@@ -1,17 +1,17 @@
 # Carried Step 1 defects and three Maintainer choices for v0.9
 
 **Author**: Gemini 4 Argon (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy — alters high-risk shipped Python (`dev/tools/_intent/`, `templates/modules/default-on/verify_counts.py`, `dev/tools/board.py`), the frozen release checker (`release/check_release_test_members.py`), and the authority closure (`tests/_gate_preflight.py`)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-23
-**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/working-agreements.md`
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/working-agreements.md`, `dev/rules/planning-board.md`
 **In brief**: Repair five small carried defects across work claims, release-member checks, signing scans, and board advisories, and settle three open design choices for v0.9 Step 1.
 
 ## Decision summary
 
-After the v0.8.1 release, re-checking [`dev/PLANNING.md`](../PLANNING.md) step 1 leaves five small code defects and three small Maintainer choices. The defects are: multi-file work claims failing above 512 bytes; two remaining Windows D2 release-member items after all ten Windows test suites passed; case-insensitive `Tests/` folders escaping line scans at signing; and `board.py --next` emitting an unattributed `"another agent holds a conflicting claim"` line in the post-commit hook right after an unclaimed-files warning. Three explicit choices at the end settle `#97` fixes 2 and 3, `verify_counts.py`'s annotation rule, and Cairn's four unadopted lockfile collisions.
+After the v0.8.1 release, re-checking [`dev/PLANNING.md`](../PLANNING.md) step 1 leaves five small code defects and three small Maintainer choices. The defects are: multi-file work claims failing above 512 bytes; two remaining Windows D2 release-member items after all ten Windows test suites passed; case-insensitive `Tests/` folders escaping line scans at signing; and `board.py --next` emitting an unattributed `"another agent holds a conflicting claim"` line in the post-commit hook right after an unclaimed-files warning. Three explicit choices at the end settle quickstart Bash/PowerShell path and execution checks (#97), `verify_counts.py`'s annotation rule, and Cairn's four unadopted lockfile collisions.
 
 ## Context
 
@@ -27,10 +27,10 @@ Direct code inspection and [`dev/measurement/windows-d2-measurements-2026-11-22.
 
 One reviewed heavy plan fixes all five defects and implements whichever options the Maintainer selects for Choices 1–3:
 
-1. **Multi-file work claims (`1.3`).** In `dev/tools/_intent/record_io.py`, `cli.py`, and their `templates/modules/team-gated/_intent/` twins, deterministically **span** over-cap `claim` requests across multiple `< 512`-byte `claim` records sharing a generated `batch` (or shared prefix id / `stem` link) while preserving `RECORD_SIZE_CAP = 512`, so `release` and `_auto_release` retire every span together and `active_intents` / `conflict_check` surface the spanned files seamlessly. Fail loudly only when a single path plus minimal JSON framing exceeds 512 bytes.
-2. **Remaining D2 fixes (`1.4(h,k)`).** Tighten `test_report_refusals` in `tests/contract/test_release_members_contract.py` line 186 to assert each fault's expected refusal message, and refuse leading `//` UNC share prefixes in `release/check_release_test_members.py` line 58 (`_file`) before `path.resolve(strict=True)`.
+1. **Multi-file work claims (`1.3`).** In `dev/tools/_intent/record_io.py`, `cli.py`, and their `templates/modules/team-gated/_intent/` twins, deterministically **span** over-cap `claim` requests across multiple `< 512`-byte `claim` records using distinct deterministic span ids derived from one base claim id (e.g., `<base>::1`, `<base>::2`, keeping the existing schema without adding a `batch` key or reusing `stem`) while preserving `RECORD_SIZE_CAP = 512`. Pre-validate every span via `_record_bytes` before writing any line (failing loudly without partial writes whenever one path plus full required fields or oversized `--action` reaches 512 bytes), have `release` (accepting the base or any span id) and `_auto_release` emit one `release` record per span id so `board.py --next`, `meter.py`, and both pruners stay consistent, and filter all sibling spans from `intent claim`'s self-overlap check.
+2. **Remaining D2 fixes (`1.4(h,k)`).** Tighten `test_report_refusals` in `tests/contract/test_release_members_contract.py` line 186 to assert each fault's expected refusal message, and refuse leading `//` UNC share prefixes and `(path.drive or path.root) and not path.is_absolute()` paths in `release/check_release_test_members.py` line 58 (`_file`) before `path.resolve(strict=True)`, testing both `//` and `\\` UNC cases on Windows.
 3. **Case-insensitive signing scan (`1.5`).** Lowercase the relative path in `tests/_gate_preflight.py` when checking `_SCAN_NEW_FILE_ROOTS`, `_SCAN_NEW_FILE_EXCLUDED`, and `_is_test_module` (keeping case-sensitive paths in reports and keeping `Tests/conftest.py` in scan scope).
-4. **Clear `board.py --next` claim-conflict message (`1.8`).** Update `_next_claim_check` (`dev/tools/board.py` line 578 and `templates/skills/_lib/board.py`) to name `"board --next: stop -- <agent> holds an active claim (<id>) on board artifact <rel>"`, separating board-selection stops from pre-commit staged-path warnings.
+4. **Clear `board.py --next` claim-conflict message (`1.8`).** Update `_next_claim_check` (`dev/tools/board.py` line 578 and `templates/skills/_lib/board.py`) to pick from conflicting claims where `claim["agent"] != identity` and raise `_NextStop("<agent> holds an active claim (<id>) on board artifact <rel>")` (keeping one `NEXT: stop -- ` prefix while naming the artifact and claimant), and update `_render_next` (line 774) to pass the stop line through `encode(...)`.
 5. **Choices for the Decision (Maintainer picks one option per choice):**
    - **Choice 1 (`1.2`, `#97` fixes 2 and 3):**
      - **Option A (Recommended):** Fix 2 only — add one portable test in `tests/test_quickstart_sequence.py` verifying every repository path named in both the Bash and PowerShell columns of `docs/quickstart.md` exists on all OSes (zero Windows release overhead; cost if wrong: PowerShell-specific syntax regressions wait until reported).
@@ -72,10 +72,10 @@ Existing suites cover the behavior, extended only where missing: span-claim/rele
 
 #### Security preflight — five questions, answered in writing
 
-- **S1 — Who supplied it?** `_intent` span claims come from repo CLI callers (`files`, `action`, `stem`); `tests/_gate_preflight.py` reads committed Git tree paths (`--no-renames`); `release/check_release_test_members.py` reads pytest JUnit `file=` attributes from test execution; `board.py --next` reads `dev/intents.jsonl` (sanitized through `_encode`) and repo artifact filenames. None trusts an external actor over the repository's own gate authority.
-- **S2 — Can it fail?** Yes: an added `Tests/conftest.py` fails to scan before fix `1.5` and fails cleanly once case-folded; a `//host/share/test.py` `file=` attribute triggers pre-`resolve` refusal instead of reaching `Path.resolve()`; `test_report_refusals` catches any single swapped refusal reason rather than accepting bare `FAIL`; span records over 512B split cleanly while an unsplittable single >512B path still fails loudly.
+- **S1 — Who supplied it?** `_intent` span claims come from repo CLI callers (`files`, `action`, `stem`) using the existing schema; `tests/_gate_preflight.py` reads committed Git tree paths (`--no-renames`); `release/check_release_test_members.py` reads pytest JUnit `file=` attributes from test execution; `board.py --next` reads `dev/intents.jsonl` (sanitized via `_encode` across `_render_next`) and repo artifact filenames. None trusts an external actor over the repository's own gate authority.
+- **S2 — Can it fail?** Yes: an added `Tests/conftest.py` fails to scan before fix `1.5` and fails cleanly once case-folded; a `//host/share/test.py` (or Windows `\\host\share\test.py`) `file=` attribute triggers pre-`resolve` refusal instead of reaching `Path.resolve()`; `test_report_refusals` catches any single swapped refusal reason rather than accepting bare `FAIL`; span records pre-validate every span before writing and unsplittable >512B spans fail loudly.
 - **S3 — What fires it, over what?** Signing preflight (`tests/_gate_preflight.py`) scans added paths under case-insensitive `install/`, `release/`, `dev/tools/`, `tests/`; `release/check_release_test_members.py` validates every `<testcase file=...>` in release JUnit XMLs; `intent.py claim/release/_auto_release` handles all multi-file claims; `board.py --next` runs manually and in `.git/hooks/post-commit`.
-- **S4 — Which way does it break?** Fail-closed throughout: `_gate_preflight.py` scans *more* paths cleanly (`Tests/`), never fewer; `_file` refuses `//` before filesystem resolution; `_intent` refuses single unsplittable >512B paths and releases whole claim batches without leaving orphans; `board.py --next` stays stopped while encoding untrusted claimant strings through `_encode`.
+- **S4 — Which way does it break?** Fail-closed throughout: `_gate_preflight.py` scans *more* paths cleanly (`Tests/`), never fewer; `_file` refuses `//` and non-absolute rooted paths before filesystem resolution; `_intent` pre-validates all spans, refuses single unsplittable >512B paths without partial writes, and emits one release per span id; `board.py --next` stays stopped while passing every `NEXT: stop` line through `encode(...)`.
 - **S5 — Who still wins?** Anyone with local commit rights who authors malicious `test_*.py` modules still bypasses the new-file scan by documented design (`_is_test_module`), and an attacker with write access to the test host can already alter files before JUnit generation. Within those boundaries, capitalization (`Tests/`), `//` share paths, multi-file claim drops, and unattributed board stops are closed structurally.
 
 ### Independent scientific check
@@ -162,3 +162,20 @@ The proposal closes four real trust-boundary and diagnostic gaps ahead of v0.9 s
 - Item 3 (`1.5`): Lowercasing `rel` at `tests/_gate_preflight.py:1450-1454` keeps `Tests/conftest.py` scanned and `_display_path(raw)` case-sensitive.
 
 **Not covered:** Did not run pytest or live Windows UNC/case-insensitive checks (read-only proposal review; ran `install/scaffold.py upgrade --target . --plan`, `diff -r` on `_intent` twins, and `cmp` on `board.py`). Over 300 words to document S1–S5, Choices 1–3, and exact replacement words for two blocking findings.
+
+## Response -- Gemini 4 Argon (Strategy) -- 2026-11-23
+
+Both Usual Review (`Gemini 4 Neon`, `33273ed1`) and Security Review (`Gemini 4 Argon`, `47ae7ec5`) are folded in full; Status advances to `awaiting-decision`.
+
+- **Usual #1 & Security #2 (blocking, `board.py --next` message and encoding):** Taken in Argon's exact words (extending Neon's): filter to conflicting claims where `claim["agent"] != identity`, keep a single `NEXT: stop -- ` prefix naming `<agent>`, `<id>`, and `<rel>`, and pass `_render_next` line 774 through `encode(...)`.
+- **Security #1 & Usual non-blocking #1 (blocking / schema, multi-file span claims):** Taken in Argon's exact words: use deterministic span IDs (`<base>::1`, `<base>::2`) preserving the existing JSONL schema (`meter.py:1599`, `board.py:556-564`), pre-validate all spans via `_record_bytes` before writing any record, fail loudly without partial writes on unsplittable single paths or oversized `--action`, emit one `release` per span ID, and filter sibling spans from self-overlap checks.
+- **Usual non-blocking #2:** Replaced `"#97 fixes 2 and 3"` in `Decision summary` with plain wording and added `dev/rules/planning-board.md` to `Rules that apply`.
+- **Security non-blocking (`_file:58`, `1.4(k)`):** Adopted `(path.drive or path.root) and not path.is_absolute()` guard and both `//` and `\\` UNC test cases in `tests/contract/test_release_members_contract.py`.
+
+### Withdrawn / superseded commitments
+
+- Dropped the optional `"batch"` key and `stem` reuse from Proposal item 1 in favor of deterministic span IDs (`<base>::N`) preserving the existing JSONL schema.
+- Dropped the duplicate `"board --next: stop -- "` prefix from Proposal item 4 in favor of `_NextStop("<agent> holds an active claim (<id>) on board artifact <rel>")` encoded via `encode(...)`.
+
+**Elapsed**: ~2 minutes
+**Tokens**: unknown
