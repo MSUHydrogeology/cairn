@@ -1,7 +1,7 @@
 # Issue #34: drain mode follows each project's own current-release roadmap
 
 **Author**: Gemini 4 Argon (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy — modifies skill instructions that authorize local edits and commits (`.agents/skills/session-start/SKILL.md` and `templates/skills/session-start/SKILL.md`) and frozen roadmap/board helper code (`dev/tools/board.py` and `templates/skills/_lib/board.py`)
 **Plan review**: required(Internal + Internal Security Review)
@@ -83,3 +83,38 @@ N/A: no scientific assumption or result touched.
 ## Assurance path
 
 **Assurance path**: high-assurance
+
+## Review -- Gemini 4 Neon (Reviewer) -- 2026-11-23
+
+```
+Reviewed commit: 8bfbd4f4e33b727f0593ffe2f4b9b572cdd92fa1
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: 2m 15s
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes — issue #34 shows `--drain board` misses queued `## Current release` rows, and adding a fifth `--drain roadmap` target with a read-only `board.py` reader preserves `--drain board` (`gh issue view 34`, `templates/skills/session-start/SKILL.md:144-162`, `templates/core/dev/PLANNING.md:48-66`).
+2. **Best alternative.** Keep `--drain` limited to `board` and `issues` (doing nothing), or keep `--drain` from authoring new proposals on unproposed rows; keeping unproposed substantive rows parked fits existing drain safety best (`SKILL.md:174`, `dev/PLANNING.md:21`).
+3. **What would show it wrong.** `--drain roadmap` acts on `## Later releases`, `Deferred`, `Blocked`, or Maintainer-gated rows, breaks `cairn-board/1` or existing `--drain` targets, or fails on Cairn's own `dev/PLANNING.md` (`docs/build-a-board-view.md:48-50`, `dev/PLANNING.md:14`, `dev/PLANNING.md:19-57`).
+
+**Does any rule weaken or disappear?** Yes (Finding 1): Proposal item 1's `unless explicitly requested` exception and item 3's `moving at most to awaiting-review` weaken `SKILL.md:174` (*park unless an accepted artifact gives the next move*) and `SKILL.md:144-161` (single-word target).
+
+**Steelman.** Anchoring `--drain roadmap` on a link-checked, terminal-encoded Python reader in `board.py` beats ad-hoc Markdown scraping, keeps `--drain board` intact, and answers S1–S5 cleanly at proposal level (`dev/tools/board.py:806-861`). The opening title, `In brief`, and `Decision summary` are clear to a Maintainer without live translation.
+
+**Findings (blocking):**
+
+1. **Rule weakening and non-current bypass in `## Proposal` items 1 & 3.** Item 1 allows reading excluded sections `"unless explicitly requested"` (incompatible with single-word `--drain roadmap`), and item 3 lets `--drain` open/commit new proposals up to `awaiting-review` from untrusted row text, weakening `SKILL.md:174`.
+   *Closing replacement:*
+   - In item 1 bullet 2, replace `ignoring ## Later releases, ## Deferred, ## Parked, and ## Onboarding items unless explicitly requested.` with `ignoring ## Later releases, ## Deferred, ## Parked, ## v0.10, and ## Onboarding items.`
+   - In item 3 bullet 1, replace `(moving at most to awaiting-review if triaged as proposal-needed, or parked cleanly if a Maintainer Decision or roadmap authorization is required).` with `(parked cleanly per SKILL.md:174; only rows with an existing open/accepted artifact or eligible trivial defect repairs advance).`
+2. **Cairn board parity, `cairn-board/2` conflict, and unlinked waits in `## Proposal` item 2.** Item 2 specifies only `## Current release`, leaving Cairn's `dev/PLANNING.md` (`## v0.9: the order of work` with `| Step | Item | Next | Record |`) uncovered; `"extend cairn-board/2"` conflicts with `docs/build-a-board-view.md:48-50` and `tests/test_board_json_contract.py:2132` (`cairn-board/1` is additive-only; separate modes use a separate schema like `cairn-board-next/1`); and `"pairs each row with any Waiting on Maintainer bullet"` lacks a fail-closed rule for unlinked/release-wide waits (`dev/PLANNING.md:14`, `templates/core/dev/PLANNING.md:12-21`).
+   *Closing replacement:* Replace item 2 with:
+   `2. **Read-only current-release extraction in \`board.py\` (\`dev/tools/board.py\` and \`templates/skills/_lib/board.py\`).** Add a safe, link-checked, terminal-encoded \`--roadmap\` flag (and separate \`--roadmap --json\` schema such as \`cairn-board-roadmap/1\`, keeping \`cairn-board/1\` unchanged) that parses \`## Current release\` (\`| Work | Next step | Record |\`) or Cairn's first current-release step table (\`| Step | Item | Next | Record |\` above \`## Parked\`/\`## v0.10\`/\`## Deferred\`), surfaces all \`Waiting on Maintainer\` bullets (stopping all rows if a wait is release-wide or unmatched), pairs linked \`Record\` stems with open \`board.py\` artifacts, and marks \`blocked\`, \`deferred\`, \`completed\`, placeholder, or Maintainer-waited rows ineligible.`
+
+**Not covered:** Independent Security Review (required next under `**Review**: usual + Security Review`); runtime test execution (proposal stage only; no code diff yet). Review text exceeds the 300-word target to provide exact closing replacements for two blocking findings.
