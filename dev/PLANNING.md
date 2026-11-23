@@ -29,6 +29,7 @@ A tightening release: the carried defects first, then the rules, the cost of tes
 | 1 | A `Tests/` folder spelled with capitals is not line-scanned at signing | fix in the scan | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md) |
 | 1 | Shipped `verify_counts.py` checks a different number than its comment says | decide which is meant | [read of six files](strategy/archive/2026-11-21-claude-read-of-six-unsigned-files.md) |
 | 1 | Cairn's own install lists five files as new and blocked | decide whether Cairn's lock adopts them | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md) |
+| 1 | The pre-commit check says "NEXT: stop -- another agent holds a conflicting claim" when paths are only unclaimed and nothing conflicts | make the message match the case | `dev/tools/board.py` and its twin |
 | 1 | Cost per plan: the meter ties each agent run to a plan and step | open the plan (accepted, heavy) | [proposal](proposals/2026-11-22-claude-cost-per-plan.md) |
 | 2 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 2 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
