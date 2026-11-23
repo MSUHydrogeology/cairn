@@ -17,7 +17,7 @@
 
 **Choices.**
 
-1. **Certification.** (a) v0.9 keeps the Mac's whole-suite run at the cut; the board serves development only (recommended for v0.9). (b) The cut uses the board's `certify` on each platform: every test file green at the release commit, or accepted for that platform. That replaces the whole-suite run and changes the frozen release comparator, so it takes a Security Review and a signing.
+1. **Certification.** (a) The cut certifies from the board on each platform, with no whole-suite run: `certify` shows every test file green on its current content, or accepted for that platform, and a random sample of green files is rerun as a spot check (recommended). A spot-check failure sends that platform to a whole run. It changes the frozen release comparator, so it takes a Security Review and a signing. (b) Keep the Mac's whole-suite run at the cut for one release while the board builds history.
 2. **Adopters.** (a) The board is Cairn's own in v0.9 and is offered to adopters as a default-off module after one release of use (recommended). (b) It ships as a module in v0.9.
 3. **Schema owner.** Cairn owns the tool and its configuration schema once it ships; modflow_tools then takes Cairn's copy (recommended).
 
@@ -32,15 +32,15 @@ modflow_tools built the board under heavy review (two Security Review passes): t
 - The board records, per platform and in the Git folder shared by all worktrees, which test files passed at which content. `run` starts only stale files; `run --retry` reruns failed and skipped ones; `board` shows the state; `certify` runs nothing and says whether every file is green or accepted. `run --full` needs the Maintainer's word.
 - A change to a function reruns the tests that guard it. If the public promises are unaffected, the change does not cascade. A file green before that then fails is logged as a miss, and the changed function joins that file's `Promises:` list.
 - An environment fingerprint guards the records; when it changes, a small canary set runs first.
-- **Gate before the rules change.** Cairn's suite may gain least (97 of its 135 test files mentioned `subprocess` when the assessment counted). The plan's first step replays Cairn's own history through the selector. The board becomes the rule only if the median rerun after a change is at most 20% of a whole run and the selector catches at least 85% of past failures. If not, B, C and E still stand.
+- **Gate before the rules change.** Cairn's suite may gain least (97 of its 135 test files mentioned `subprocess` when the assessment counted). The plan's first step replays Cairn's own history through the selector. The board becomes the rule only if the median rerun after a change is at most 20% of a whole run and the selector catches at least 85% of past failures. If not, B, C and E still stand, and certification stays as it is today.
 
 **B. Parallel runs.** `pytest-xdist` becomes a development dependency, opt-in with `-n N`, which the board passes through. The plan fixes the 12 parallel-only failures (in `test_git_read`, `test_git_read_routes`, `test_prose_tools`, `test_doc_drift_tools`, `test_oracle`, `test_portable_security_sweeps`, `test_repin`, `test_security_stack` and `test_session_kernel`). It makes the single-process hooks in `tests/conftest.py` (strict-run membership, the seeded shuffle, the broad-run guard) work under workers, or refuse plainly. One slice runs serial and parallel on each platform and must give the same pass, fail and skip sets. Worker counts follow each host: 8 on the Mac, fewer on the Windows VM (4 GB), little gain on the Linux VM (2 CPUs).
 
 **C. The test ladder.** These rules replace the testing words in `dev/agent_collaboration.md` > "Verification" and the shipped testing module, once A passes its gate:
 1. Check a change with the board. If nothing a test file reads has changed, do not run it again, whether it passed, skipped or failed.
-2. The whole suite runs only at certification, or on the Maintainer's word.
+2. The whole suite runs only on the Maintainer's word. Certification is the board's record on each platform with a spot check (choice 1).
 3. A permanent test guards a promise through a public entry point, and never pins text. A check written to get a change right is development work: run it in the scratch folder, record the result, and delete it before the work is archived.
-4. Kinds of test run at fixed times: development runs are what the board selects; the release-only files and the security family run at certification, as `dev/rules/certifying-runs.md` says today.
+4. Kinds of test run at fixed times: development runs are what the board selects; the release-only files and the security family are certified on the Mac, as `dev/rules/certifying-runs.md` says today, from the board's record.
 5. Three guards. A run that executes no test, or fewer than were chosen, fails and says what it left out. A failure counts as a host failure only against a baseline at the starting commit. A run shows that the code under test came from the checkout it ran in.
 
 **D. Promises in Markdown that instructs an agent.** Much of Cairn is Markdown that tells an agent what to do: `AGENTS.md`, skills, rules and templates. Changing it changes behavior, but no unit test checks what an agent will do. So its promises split in two. The parts a machine reads (markers, headings, paths, commands and word limits that a tool or another file relies on) are promises, tested through the tool that reads them, never by pinning sentences. The meaning of an instruction is checked by the prose gates and review when it changes, and, where a behavior matters enough, by a recorded agent trial at release, not by the suite. To the board, a Markdown file is a listed data file: an edit reruns only the tests that list it.
@@ -64,7 +64,7 @@ Testing time is spent rerunning tests whose inputs did not change. Remembering a
 Proposed paths:
 - `dev/tools/test_board.py`, `dev/tools/test_board_run.py`, `dev/tools/test_board_plugin.py` — the board, with the plan's configuration file.
 
-Edited in plans: `dev/agent_collaboration.md` > "Verification", the shipped testing module, `tests/conftest.py`, `tests/test_tiers.json`, `dev/rules/protected-surfaces.md`, `CHANGELOG.md`, and, under choice 1 (b), `dev/rules/certifying-runs.md`, `release/RELEASE_PROCESS.md` and `release/check_release_test_members.py`.
+Edited in plans: `dev/agent_collaboration.md` > "Verification", the shipped testing module, `tests/conftest.py`, `tests/test_tiers.json`, `dev/rules/protected-surfaces.md`, `CHANGELOG.md`, and, under choice 1 (a), `dev/rules/certifying-runs.md`, `release/RELEASE_PROCESS.md` and `release/check_release_test_members.py`.
 
 ## Evidence / verification plan
 
@@ -78,7 +78,7 @@ After a one-function change, `run` starts only that function's test files. After
 
 #### Security preflight
 
-The board's store is untrusted input: a malformed path rejects the whole store. Results are accepted only from the expected plugin file. The pytest argument list is fixed, so no configuration value can add one, and `certify` runs nothing. The residual risk is a stale file left green by a dependency the selector does not see; the miss log makes it visible, and choice 1 (a) keeps the whole-suite run at the cut until the board has a release of history.
+The board's store is untrusted input: a malformed path rejects the whole store. Results are accepted only from the expected plugin file. The pytest argument list is fixed, so no configuration value can add one, and `certify` runs nothing. The residual risk is a stale file left green by a dependency the selector does not see. The miss log makes it visible, and at the cut the spot check reruns a random sample of green files; a failure there sends that platform to a whole run.
 
 ### Independent scientific check
 
