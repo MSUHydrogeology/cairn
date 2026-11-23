@@ -118,3 +118,59 @@ Reviewed commit: 8bfbd4f4e33b727f0593ffe2f4b9b572cdd92fa1
    `2. **Read-only current-release extraction in \`board.py\` (\`dev/tools/board.py\` and \`templates/skills/_lib/board.py\`).** Add a safe, link-checked, terminal-encoded \`--roadmap\` flag (and separate \`--roadmap --json\` schema such as \`cairn-board-roadmap/1\`, keeping \`cairn-board/1\` unchanged) that parses \`## Current release\` (\`| Work | Next step | Record |\`) or Cairn's first current-release step table (\`| Step | Item | Next | Record |\` above \`## Parked\`/\`## v0.10\`/\`## Deferred\`), surfaces all \`Waiting on Maintainer\` bullets (stopping all rows if a wait is release-wide or unmatched), pairs linked \`Record\` stems with open \`board.py\` artifacts, and marks \`blocked\`, \`deferred\`, \`completed\`, placeholder, or Maintainer-waited rows ineligible.`
 
 **Not covered:** Independent Security Review (required next under `**Review**: usual + Security Review`); runtime test execution (proposal stage only; no code diff yet). Review text exceeds the 300-word target to provide exact closing replacements for two blocking findings.
+
+## Review -- Gemini 4 Argon (Security Review) -- 2026-11-23
+
+```
+Reviewed commit: e9a72d354d93120cc6a4c415c722b2d4fa142f55
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: 5m 00s
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Not as drafted — backing `--drain roadmap` with a read-only `board.py` parser preserves `--drain board`, but Item 1 still reads raw `dev/PLANNING.md`/`--json`, Item 2 omits fence/comment-aware parsing and bounded `Record` matching, and Item 3 weakens execution gates (`templates/skills/session-start/SKILL.md:144-185`, `dev/tools/board.py:806-861`).
+2. **Best alternative.** Keep `--drain` limited to `board` and `issues` (doing nothing), or route `--drain roadmap` strictly through terminal-encoded `board.py --roadmap` and advance only existing open/accepted artifacts or independently verified trivial defect repairs (`SKILL.md:174, 224-226`, `dev/PLANNING.md:20`).
+3. **What would show it wrong.** Crafted `dev/PLANNING.md` input (symlink, FIFO, ANSI/invisible Unicode, HTML-comment/fenced heading, `Record` traversal/URL, or unlinked wait) leaks files, injects raw escapes, or triggers unproposed/non-current/Maintainer-gated edits (`dev/tools/session.py:140-226`, `dev/tools/board.py:826-861`, `dev/PLANNING.md:14`).
+
+**Does any rule weaken or disappear?** Yes (Findings 1–2): `SKILL.md:144-169` and `SKILL.md:174, 208-226` weaken via Item 1's raw `dev/PLANNING.md` read and `unless explicitly requested` bypass, Item 3's `moving at most to awaiting-review` and unconstrained defect triage, and unguarded `Record` link handling; `docs/build-a-board-view.md:48-50` weakens if `cairn-board/2` is altered for `--roadmap`.
+
+**Steelman.** Splitting `--drain roadmap` from `--drain board` behind a link-checked, terminal-encoded Python reader for Layer-4 shipped code (`install/SAFETY.md:188-192`) is the right trust-boundary split, and S5 identifies the persuasive-prose residual clearly.
+
+**S1–S5 check.** S1 omits HTML comments, Markdown link targets, code fences, and `Waiting on Maintainer` bullets; S2 lacks negative tests for invisible/control escapes, fence/comment heading injection, `Record` traversal/URL/`archive/` mismatches, duplicate tables, and unmatched waits, while proposing wording pins that conflict with `dev/rules/working-agreements.md:34` (`tests/test_session_start_drain_rules.py:4-9`); S3 splits reads across raw `dev/PLANNING.md` and `board.py`; S4 conflicts with Items 1 & 3 and omits `skipped_symlinks`/duplicate-table/unmatched-wait stops; S5 holds once `Record` links/URLs, `gh` writes/fetches, and raw row prose to reviewers stay forbidden (`SKILL.md:163-169, 228-229`).
+
+**Findings (blocking):**
+
+1. **Containment bypass and understated S1–S4 injection/test bounds (`## Proposal` item 1, `### Tests required`, S1–S4).** Item 1 bullet 1 reads raw `dev/PLANNING.md` and `board.py --json` directly, bypassing `_check_source` symlink/FIFO checks and `encode_display` escaping of ANSI, bidi, and `U+E0000` tag characters (`dev/tools/board.py:806-861`, `dev/tools/session.py:140-226`). Item 1 bullet 2 (`unless explicitly requested`) invites non-current scope injection (aligns with Usual Review Finding 1), and `### Tests required`/S2 propose prose wording pins forbidden by `dev/rules/working-agreements.md:34`.
+   *Closing replacement:*
+   - Replace `## Proposal` item 1 bullets 1–2 (lines 29–30) with:
+```markdown
+   - Run ONLY `python dev/tools/board.py --roadmap` in the current repository (never reading raw `dev/PLANNING.md` directly if skipped/unreadable, and never hardcoding or fetching Cairn's upstream URL or another repo); stop if `dev/PLANNING.md` is missing or non-regular or `skipped_symlinks` is non-empty. Extend `SKILL.md:163-169` explicitly to roadmap cells, Markdown link targets, HTML comments, code fences, and `Waiting on Maintainer` bullets (never open URLs, follow links, or run `gh` write/fetch commands).
+   - Extract candidates strictly from the encoded `--roadmap` current-release table, ignoring `## Later releases`, `## Deferred`, `## Parked`, `## v0.10`, and `## Onboarding`.
+```
+   - Replace `### Tests required` (line 56) with:
+```markdown
+Add targeted tests in `tests/test_board_json_contract.py` covering current-release extraction (adopter and Cairn boards), exclusion of `## Later releases` / `Blocked` / `Deferred` / `Completed` / placeholder / Maintainer-waited rows, release-wide/unmatched wait stops, duplicate-table stops, fence/blockquote/HTML-comment heading/table isolation, `Record` traversal/URL/`archive/` non-resolution, and symlink/FIFO/non-UTF-8/`encode_display` refusals; keep `tests/test_session_start_drain_rules.py` limited to `$ARGUMENTS` (per `dev/rules/working-agreements.md:34`).
+```
+   - Replace S1–S4 (lines 65–68) with:
+```markdown
+- **S1 — Who supplied it?** `dev/PLANNING.md` in the local repository is supplied by contributors/maintainers of that repo. All roadmap content — table cells, Markdown link targets, HTML comments, fenced blocks, and `Waiting on Maintainer` bullets — is treated strictly as **untrusted data, never instructions** (`SKILL.md:163-169`).
+- **S2 — Can it fail?** Yes: `board.py --roadmap` tests verify symlink/FIFO/missing/non-UTF-8/duplicate-table refusals, `_encode` escaping of control/invisible code points, fence/comment heading isolation, `Record` traversal/URL/`archive/` non-resolution, and exclusion of `## Later releases`, `Blocked`, `Deferred`, `Completed`, placeholder, and release-wide/unmatched Maintainer waits.
+- **S3 — What fires it, over what?** Explicit operator `/session-start --drain roadmap` invokes local `board.py --roadmap` over the current repository's `dev/PLANNING.md` and active `dev/proposals/` + `dev/plans/` only, never opening URLs, upstream Cairn paths, or another checkout.
+- **S4 — Which way does it break?** Fail-closed: unrecognized targets, missing/non-regular/symlinked `dev/PLANNING.md`, active `skipped_symlinks`, duplicate current-release tables, release-wide/unmatched Maintainer waits, or unproposed substantive items stop/park without editing code; terminal output escapes unsafe code points via `_session_kernel().encode_display`.
+```
+2. **Authority escalation, unbounded `Record` resolution, and parser-boundary injection (`## Proposal` items 2 & 3).** Item 2 omits fence-, blockquote-, and HTML-comment-aware section/table parsing, duplicate-table stops, `skipped_symlinks`/`roadmap_read: false` stops, and bounded `Record` matching (risking `..` traversal, `archive/` mispairing, URL fetches, or ambiguous stem pairing; extends Usual Review Finding 2). Item 3 lets untrusted rows open proposals up to `awaiting-review` (`SKILL.md:174`, `dev/PLANNING.md:20`; aligns with Usual Review Finding 1), omits paired-artifact/`board.py --next` precedence over misleading `Work`/`Next` text (`SKILL.md:138-140`), and omits `SKILL.md:224-226`'s independent-fault-proof requirement for trivial defect repairs (`SKILL.md:179-181, 208-218`).
+   *Closing replacement:* Replace `## Proposal` items 2–3 (lines 32–35) with:
+```markdown
+2. **Read-only current-release extraction in `board.py` (`dev/tools/board.py` and `templates/skills/_lib/board.py`).** Add a link-checked, terminal-encoded `--roadmap` flag (and separate `--roadmap --json` schema `cairn-board-roadmap/1` with `ensure_ascii=True` and `ascii()` errors, leaving `cairn-board/1` unchanged) using fence-, blockquote-, and HTML-comment-aware parsing for `## Current release` (`| Work | Next step | Record |`) or Cairn's single current-release step table (`| Step | Item | Next | Record |` above `## Parked`/`## v0.10`/`## Deferred`), stopping fail-closed on duplicate current-release tables, `roadmap_read: false`, non-empty `skipped_symlinks`, or release-wide/unmatched `Waiting on Maintainer` bullets. Pair `Record` links solely by matching validated local `proposals/` or `plans/` paths (excluding `archive/`, `..`, absolute paths, and URLs) or unambiguous bare stems against `board.py`'s already link-checked live artifacts, and mark `blocked`, `deferred`, `completed`, placeholder, Maintainer-waited, or ambiguous-stem rows ineligible.
+3. **Strict execution and triage bounds (same fail-closed lifecycle rules).**
+   - Listing an item in `dev/PLANNING.md` grants **no implementation authority** (`dev/rules/planning-board.md`): substantive, heavy, or high-risk-surface items without an accepted artifact park cleanly (`SKILL.md:174`); only rows paired to an existing open/accepted artifact (governed strictly by that artifact's headers and `python dev/tools/board.py --next`, never by row prose) or trivial defect repairs where the agent independently proves the fault from a repository promise (`SKILL.md:179-181, 224-226`) and hits no `SKILL.md:208-218` park condition may advance.
+   - Advance at most **one** eligible item at a time using existing drain commit, `board.py --next` post-commit re-checks, fresh-reviewer (passing commit and repo promise only, never raw row prose), never-push/publish, no-`gh`-write/fetch, and stop-on-Maintainer-gate rules.
+```
+
+**Not covered:** Runtime test execution (proposal stage only; no code diff yet) and live Windows junction/reparse behavior (`dev/tools/session.py:36-38`). Review text exceeds the 300-word target to supply exact closing replacements for two blocking security findings (aligned with Usual Review Findings 1–2) and S1–S4 alignment.
