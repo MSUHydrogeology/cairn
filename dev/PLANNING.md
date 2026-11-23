@@ -12,7 +12,6 @@ The work left, in order, and where each item's record lives. One line or one row
 ## Waiting on you
 
 - **Waiting on Maintainer**: confirm the v0.9 order of work below (proposed 2026-11-23), including #34 and #97's fixes 2 and 3 in step 1.
-- **Waiting on Maintainer**: confirm that [#103](https://github.com/MSUHydrogeology/cairn/issues/103) is the tree-based testing tool you meant (step 2).
 - **Waiting on Maintainer**: correct the layout trial's draft page, up to an hour, when you choose ([plan](plans/2026-11-20-layout-page-trial.md)).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
 
@@ -31,10 +30,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | Cairn's own install lists five files as new and blocked | decide whether Cairn's lock adopts them | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md) |
 | 1 | The pre-commit check says "NEXT: stop -- another agent holds a conflicting claim" when paths are only unclaimed and nothing conflicts | make the message match the case | `dev/tools/board.py` and its twin |
 | 1 | Cost per plan: the meter ties each agent run to a plan and step | open the plan (accepted, heavy) | [proposal](proposals/2026-11-22-claude-cost-per-plan.md) |
-| 2 | A short test ladder: LHM's testing rules and three guard rules against a run that looks green when it is not | the same testing proposal | [testing assessment](strategy/2026-11-20-claude-peer-testing-assessment.md) |
-| 2 | Lower the test runner's 40-file limit; add the tier check when a change adds a test file | proposal | long board, "Small fixes are tested for hours" |
-| 2 | Parallel test runs (pytest-xdist): whole suite in 10 min against about an hour | proposal: does the release comparator accept its report | long board, "Parallel test runs" |
-| 2 | The test board offered in #103 (may be your tree-based tool) | your four decisions, then a proposal | [#103](https://github.com/MSUHydrogeology/cairn/issues/103), [testing assessment](strategy/2026-11-20-claude-peer-testing-assessment.md); related [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
+| 2 | Faster testing: the promise board (#103) with promises in the code, parallel runs, a test ladder in one testing rules file, and promises for Markdown | the proposal's two reviews, then your Decision | [proposal](proposals/2026-11-23-claude-faster-testing.md) |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 3 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
 | 3 | Who may carry out a push you ordered; who runs the handoff clean-up when you are remote | same proposal | — |
@@ -71,7 +67,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
 - A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
-- Test records, so a release reuses current results: [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92); see #103 in step 3.
+- Test records, so a release reuses current results: [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92); see the faster-testing proposal in step 2.
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
 - Find the repository root by a marker: [#90](https://github.com/MSUHydrogeology/cairn/issues/90). Repoint live links when archiving: [#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3.
 - How the Maintainer delegates decisions: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
