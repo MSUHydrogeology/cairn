@@ -125,3 +125,40 @@ The proposal groups five verified Step 1 fixes and three pre-scoped Maintainer c
 - Replace `"#97 fixes 2 and 3"` in `Decision summary` with `"quickstart Bash/PowerShell path and execution checks (#97)"` so the Maintainer needs no lookup; add `dev/rules/planning-board.md` to `Rules that apply` (`RULES.md:25`). Note Choice 2 Option A edits docstrings/messages only (`tests/test_verify_counts.py:631-634` already place `as_of` after the annotation).
 
 **Not covered:** Did not run pytest suites (read-only proposal review), trace every caller in `dev/tools/_intent/conflict.py`, or read `templates/skills/_lib/board.py` separately beyond confirming byte equality (`cmp`) with `dev/tools/board.py`.
+
+## Review -- Gemini 4 Argon (Security Review) -- 2026-11-23
+
+```
+Reviewed commit: 8bfbd4f4e33b727f0593ffe2f4b9b572cdd92fa1
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: ~6 min
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, after two schema/encoding fixes — bundling these five repairs and three choices readies all frozen and authority edits for Step 6's single signing -- `dev/PLANNING.md:21-33`, `dev/tools/meter.py:1599`, `dev/tools/board.py` (`:556-564`, `:772-774`).
+2. **Best alternative.** Raising `RECORD_SIZE_CAP` to 4096 in `dev/tools/_intent/record_io.py:64` drops span logic at the cost of the 512B local `O_APPEND` floor; distinct schema-safe span IDs keep both -- `dev/tools/_intent/record_io.py` (`:27-41`, `:64`).
+3. **What would show it wrong.** Spanned claims breaking `dev/tools/meter.py` or `dev/tools/board.py`, partial spans surviving cap errors, unencoded or self-blaming `--next` stops, `//` reaching `Path.resolve()`, or `Tests/conftest.py` escaping `_scan_range` -- `release/check_release_test_members.py:58-68`, `tests/_gate_preflight.py:1450-1454`.
+
+**Does any rule weaken or disappear?** No — no rule prose changes; Choice 2 Option A aligns `verify_counts.py` docstrings/errors with `numbers[-1]` fail-closed parsing (`tests/test_verify_counts.py` lines 540–546 and 634).
+
+The proposal closes four real trust-boundary and diagnostic gaps ahead of v0.9 signing while keeping existing `O_APPEND`, JUnit, and scan guarantees. Preflight S1–S5: S1/S4 fail on basis commit (`board.py:774` unencoded stop; `meter.py`/`board.py`/pruners schema and partial-write risks on Item 1); S2/S3 hold once Items 1 and 4 are fixed; S5 holds (`test_*.py` committer and test-host boundaries). Choices 1–3 add no boundary (`install/scaffold.py upgrade --target . --plan` confirmed the 4 blocked files).
+
+**Blocking:**
+1. **`_intent` span schema breaks `meter.py`/`board.py` and partial writes (Item 1, S2/S4).** `dev/tools/meter.py:1599` rejects any `claim` key beyond `{"event","id","ts","agent","files","action","stem"}` (`Unavailable`); `dev/tools/board.py:556-564` stops on duplicate claim `id`s or unmatched release `id`s; `dev/tools/_intent/record_io.py` (lines 352 and 475–544) and `dev/tools/prune_intents.py:162-207` pair 1-to-1 by `id`; and `_strict_record` (`record_io.py:252-260`) requires full caller fields per line.
+   Replace Proposal item 1 with exact words:
+   `1. **Multi-file work claims (1.3).** In dev/tools/_intent/record_io.py, cli.py, and their templates/modules/team-gated/_intent/ twins, deterministically **span** over-cap claim requests across multiple < 512-byte claim records using distinct deterministic span ids derived from one base claim id (e.g., <base>::1, <base>::2, keeping the existing schema without adding a batch key or reusing stem) while preserving RECORD_SIZE_CAP = 512. Pre-validate every span via _record_bytes before writing any line (failing loudly without partial writes whenever one path plus full required fields reaches 512 bytes), have release (accepting the base or any span id) and _auto_release emit one release record per span id so board.py --next, meter.py, and both pruners stay consistent, and filter all sibling spans from intent claim's self-overlap check.`
+2. **`board.py --next` unencoded `stop` line, double prefix, and self-claim pick (Item 4, S1/S4 — extending Neon's blocking #1).** Confirms `dev/tools/board.py:772-774` omits `encode(...)` and doubles the prefix; `:576-578` must also pick from `claim["agent"] != identity`.
+   Replace Proposal item 4 with exact words:
+   `4. **Clear board.py --next claim-conflict message (1.8).** Update _next_claim_check (dev/tools/board.py line 578 and templates/skills/_lib/board.py) to pick from conflicting claims where claim["agent"] != identity and raise _NextStop("<agent> holds an active claim (<id>) on board artifact <rel>") (keeping one NEXT: stop -- prefix while naming the artifact and claimant), and update _render_next (line 774) to pass the stop line through encode(...).`
+
+**Non-blocking:**
+- Item 2 (`1.4(h,k)`): `raw.startswith("//")` at `release/check_release_test_members.py:58` blocks `//host/share` and Windows `\\host\share` (`_report_file:247`) before `Path.resolve()`; also guard `(path.drive or path.root) and not path.is_absolute()` for Windows drive-relative/drive-less-root paths, and test both `//` and `\\` UNC cases in `tests/contract/test_release_members_contract.py`.
+- Item 3 (`1.5`): Lowercasing `rel` at `tests/_gate_preflight.py:1450-1454` keeps `Tests/conftest.py` scanned and `_display_path(raw)` case-sensitive.
+
+**Not covered:** Did not run pytest or live Windows UNC/case-insensitive checks (read-only proposal review; ran `install/scaffold.py upgrade --target . --plan`, `diff -r` on `_intent` twins, and `cmp` on `board.py`). Over 300 words to document S1–S5, Choices 1–3, and exact replacement words for two blocking findings.
