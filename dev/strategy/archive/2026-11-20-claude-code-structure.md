@@ -5,7 +5,7 @@
 **Date**: 2026-11-20
 **Status**: revised
 **Type**: design-exploration
-**Surfaces this would feed**: the architecture-review and legacy-agent modules; `dev/tools/code_map.py`; the plan template's **Reuse** field; [the v0.8 strategic review](2026-11-19-claude-v08-strategic-review.md)
+**Surfaces this would feed**: the architecture-review and legacy-agent modules; `dev/tools/code_map.py`; the plan template's **Reuse** field; [the v0.8 strategic review](../2026-11-19-claude-v08-strategic-review.md)
 
 ## Summary
 
