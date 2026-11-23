@@ -1,0 +1,95 @@
+# Carried Step 1 defects and three Maintainer choices for v0.9
+
+**Author**: Gemini 4 Argon (Strategy)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy — alters high-risk shipped Python (`dev/tools/_intent/`, `templates/modules/default-on/verify_counts.py`, `dev/tools/board.py`), the frozen release checker (`release/check_release_test_members.py`), and the authority closure (`tests/_gate_preflight.py`)
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-23
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`, `dev/rules/working-agreements.md`
+**In brief**: Repair five small carried defects across work claims, release-member checks, signing scans, and board advisories, and settle three open design choices for v0.9 Step 1.
+
+## Decision summary
+
+After the v0.8.1 release, re-checking [`dev/PLANNING.md`](../PLANNING.md) step 1 leaves five small code defects and three small Maintainer choices. The defects are: multi-file work claims failing above 512 bytes; two remaining Windows D2 release-member items after all ten Windows test suites passed; case-insensitive `Tests/` folders escaping line scans at signing; and `board.py --next` emitting an unattributed `"another agent holds a conflicting claim"` line in the post-commit hook right after an unclaimed-files warning. Three explicit choices at the end settle `#97` fixes 2 and 3, `verify_counts.py`'s annotation rule, and Cairn's four unadopted lockfile collisions.
+
+## Context
+
+Direct code inspection and [`dev/measurement/windows-d2-measurements-2026-11-22.md`](../measurement/windows-d2-measurements-2026-11-22.md) establish the current state:
+
+1. **Multi-file work claims (`1.3`).** `dev/tools/_intent/record_io.py` line 64 enforces `RECORD_SIZE_CAP = 512` per JSONL line (atomic local-filesystem `O_APPEND` floor). Claiming more than a handful of paths fails with `ValueError` at `_record_bytes`.
+2. **Windows D2 leftovers (`1.4`).** Reconciling `dev/PLANNING.md` against `2026-11-22-windows-273d13aa-*` and `2026-11-23-windows-{aea41ef2,bab79401,c1f4c319,fd6a4388}-*` closes `(a)`–`(g)`, `(i)`–`(j)`, `(m)`–`(u)` as passing (`0` failures across all ten D2 files on `cairn-windows`). Only `(h)` (`tests/contract/test_release_members_contract.py` line 244 checks `"FAIL"`, not each planted refusal reason) and `(k)` (`release/check_release_test_members.py` line 57 calls `Path.resolve()` before refusing a leading `//` Windows network share) remain.
+3. **Capitalized `Tests/` scan gap (`1.5`).** `tests/_gate_preflight.py` lines 1346–1354 and 1450–1454 match `_SCAN_NEW_FILE_ROOTS`, `_SCAN_NEW_FILE_EXCLUDED`, and `_is_test_module` case-sensitively. On case-insensitive macOS/Windows, adding `Tests/conftest.py` runs under `pytest` without line scanning.
+4. **Board `--next` stop message (`1.8`).** `.git/hooks/pre-commit` warns when staged files lack a claim; `.git/hooks/post-commit` runs `board.py --next`, whose `_next_claim_check` (`dev/tools/board.py` line 578) stops on an unreleased claim held on the first active board artifact without naming that artifact or claimant.
+5. **Open Maintainer choices (`1.2`, `1.6`, `1.7`).** `docs/quickstart.md` PowerShell commands (`#97`) are not checked for path existence; `templates/modules/default-on/verify_counts.py` lines 55–58 (`"immediately preceding"`) read as tighter than `tests/verify_counts.py` lines 108–112 (`numbers[-1]`) and `tests/test_verify_counts.py` lines 540–546 (`test_last_number_before_annotation_wins`); and `python install/scaffold.py upgrade --target . --plan` lists four occupied-destination collisions (`dev/scratch/README.md`, `dev/scratch/.gitignore`, `dev/upstream/foldback.md`, `dev/architecture_review.md`; `.gitattributes` is already tracked).
+
+## Proposal
+
+One reviewed heavy plan fixes all five defects and implements whichever options the Maintainer selects for Choices 1–3:
+
+1. **Multi-file work claims (`1.3`).** In `dev/tools/_intent/record_io.py`, `cli.py`, and their `templates/modules/team-gated/_intent/` twins, deterministically **span** over-cap `claim` requests across multiple `< 512`-byte `claim` records sharing a generated `batch` (or shared prefix id / `stem` link) while preserving `RECORD_SIZE_CAP = 512`, so `release` and `_auto_release` retire every span together and `active_intents` / `conflict_check` surface the spanned files seamlessly. Fail loudly only when a single path plus minimal JSON framing exceeds 512 bytes.
+2. **Remaining D2 fixes (`1.4(h,k)`).** Tighten `test_report_refusals` in `tests/contract/test_release_members_contract.py` line 186 to assert each fault's expected refusal message, and refuse leading `//` UNC share prefixes in `release/check_release_test_members.py` line 58 (`_file`) before `path.resolve(strict=True)`.
+3. **Case-insensitive signing scan (`1.5`).** Lowercase the relative path in `tests/_gate_preflight.py` when checking `_SCAN_NEW_FILE_ROOTS`, `_SCAN_NEW_FILE_EXCLUDED`, and `_is_test_module` (keeping case-sensitive paths in reports and keeping `Tests/conftest.py` in scan scope).
+4. **Clear `board.py --next` claim-conflict message (`1.8`).** Update `_next_claim_check` (`dev/tools/board.py` line 578 and `templates/skills/_lib/board.py`) to name `"board --next: stop -- <agent> holds an active claim (<id>) on board artifact <rel>"`, separating board-selection stops from pre-commit staged-path warnings.
+5. **Choices for the Decision (Maintainer picks one option per choice):**
+   - **Choice 1 (`1.2`, `#97` fixes 2 and 3):**
+     - **Option A (Recommended):** Fix 2 only — add one portable test in `tests/test_quickstart_sequence.py` verifying every repository path named in both the Bash and PowerShell columns of `docs/quickstart.md` exists on all OSes (zero Windows release overhead; cost if wrong: PowerShell-specific syntax regressions wait until reported).
+     - **Option B:** Fix 2 + Fix 3 — also execute the PowerShell column in the Windows release check (adds Windows PowerShell dependency to every release cut).
+     - **Option C:** Neither.
+   - **Choice 2 (`1.6`, `verify_counts.py`):**
+     - **Option A (Recommended):** Clarify the docstring and error message in `templates/modules/default-on/verify_counts.py` and `tests/verify_counts.py` to match the existing contract and `test_last_number_before_annotation_wins`: the **last** number on the line before the annotation (keeping `docs/quickstart.md` line 240 `"**6** modules listed <!-- verify: ... -->"` valid), and require Snapshot `as_of` dates to follow the annotation or sit on lines whose last trailing number is checked explicitly.
+     - **Option B:** Restrict the parser to refuse lines with extraneous trailing numbers/dates between a verified phrase and `<!-- verify: -->` (requires careful phrase-window design so `modules listed` and `786 lines` still pass).
+   - **Choice 3 (`1.7`, Cairn's four blocked lockfile files):**
+     - **Option A (Recommended):** Reconcile or `--adopt-collisions` Cairn's four existing files (`dev/scratch/README.md`, `dev/scratch/.gitignore`, `dev/upstream/foldback.md`, `dev/architecture_review.md`) into `dev/.cairn/cairn-lock.yml` so Cairn's self-upgrade plan shows zero blocked collisions.
+     - **Option B:** Leave them unadopted in Cairn's lockfile.
+
+## Rationale
+
+Bundling these five narrow, non-interactive repairs plus three pre-scoped Maintainer choices into one plan minimizes ceremony overhead and prepares every frozen/authority change before Step 6's single signing ceremony.
+
+## Alternatives considered
+
+- **Raise `RECORD_SIZE_CAP` to 4096 bytes (`1.3`).** Simpler code, but weakens the conservative 512-byte small-write append floor documented in `_intent/record_io.py`. Rejected in favor of spanning `< 512`-byte records; easily reversible if the Maintainer prefers raising the cap.
+- **Separate proposal per tiny defect.** Five micro-proposals would multiply review passes without changing code scope.
+
+## Documentation / doctrine surface
+
+Deliberation layer: `dev/PLANNING.md` (close step 1 rows once implemented), plus any docstring/contract update in `templates/modules/default-on/verify_counts.py` and `tests/verify_counts.py` if Choice 2 Option A is picked. Descriptive layer (`CHANGELOG.md`): concise defect-fix entries under `## Unreleased`. No new rule or `AGENTS.md` change.
+
+## Evidence / verification plan
+
+1. Unit/contract runs covering `tests/test_intents_tool.py`, `tests/contract/test_release_members_contract.py`, `tests/test_ceremony_review_report.py`, `tests/test_board_json_contract.py`, `tests/test_quickstart_sequence.py`, and `tests/test_verify_counts.py` (exact subset per selected options, run once after edits).
+2. Twin equality (`cmp`) across `_intent/*`, `board.py`, and `verify_counts` expectations; `python install/verify_integrity.py --target .`; `python tests/quality_gate.py --sub neutrality`.
+
+### Tests required
+
+Existing suites cover the behavior, extended only where missing: span-claim/release round-trip in `tests/test_intents_tool.py`; case-folded `Tests/conftest.py` scan case in `tests/test_ceremony_review_report.py`; leading `//` UNC refusal and specific fault messages in `tests/contract/test_release_members_contract.py`; named claimant/artifact stop test in `tests/test_board_json_contract.py`; and quickstart Bash+PowerShell path check if Choice 1 selects Option A/B.
+
+### Examples / smoke checks
+
+- `python install/scaffold.py upgrade --target . --plan` (if Choice 3 Option A is selected, confirms zero blocked files)
+- `python tests/check_cairn.py` and `python dev/tools/claim_check.py` on changed Markdown files.
+
+#### Security preflight — five questions, answered in writing
+
+- **S1 — Who supplied it?** `_intent` span claims come from repo CLI callers (`files`, `action`, `stem`); `tests/_gate_preflight.py` reads committed Git tree paths (`--no-renames`); `release/check_release_test_members.py` reads pytest JUnit `file=` attributes from test execution; `board.py --next` reads `dev/intents.jsonl` (sanitized through `_encode`) and repo artifact filenames. None trusts an external actor over the repository's own gate authority.
+- **S2 — Can it fail?** Yes: an added `Tests/conftest.py` fails to scan before fix `1.5` and fails cleanly once case-folded; a `//host/share/test.py` `file=` attribute triggers pre-`resolve` refusal instead of reaching `Path.resolve()`; `test_report_refusals` catches any single swapped refusal reason rather than accepting bare `FAIL`; span records over 512B split cleanly while an unsplittable single >512B path still fails loudly.
+- **S3 — What fires it, over what?** Signing preflight (`tests/_gate_preflight.py`) scans added paths under case-insensitive `install/`, `release/`, `dev/tools/`, `tests/`; `release/check_release_test_members.py` validates every `<testcase file=...>` in release JUnit XMLs; `intent.py claim/release/_auto_release` handles all multi-file claims; `board.py --next` runs manually and in `.git/hooks/post-commit`.
+- **S4 — Which way does it break?** Fail-closed throughout: `_gate_preflight.py` scans *more* paths cleanly (`Tests/`), never fewer; `_file` refuses `//` before filesystem resolution; `_intent` refuses single unsplittable >512B paths and releases whole claim batches without leaving orphans; `board.py --next` stays stopped while encoding untrusted claimant strings through `_encode`.
+- **S5 — Who still wins?** Anyone with local commit rights who authors malicious `test_*.py` modules still bypasses the new-file scan by documented design (`_is_test_module`), and an attacker with write access to the test host can already alter files before JUnit generation. Within those boundaries, capitalization (`Tests/`), `//` share paths, multi-file claim drops, and unattributed board stops are closed structurally.
+
+### Independent scientific check
+
+N/A: no scientific assumption or result touched.
+
+## Signals the change is wrong
+
+Multi-file claim records exceed 512 bytes or orphan spans after commit; `Tests/conftest.py` still escapes range review; `test_report_refusals` accepts a wrong refusal reason; `upgrade --plan` still shows blocked collisions (if Choice 3 Option A is chosen).
+
+## Scope delta
+
+**Scope delta**: preserved
+
+## Assurance path
+
+**Assurance path**: high-assurance
