@@ -13,7 +13,7 @@
 
 **The problem.** Nothing remembers a pass, and tests are chosen by which file names a change touches. One paragraph edited in `AGENTS.md` selected 23 test files and 16 minutes; one pin change at the v0.8.1 cut selected 62 of 87 Linux files (36 minutes) and 63 of 88 Windows files (an hour); the Mac's whole suite takes about an hour.
 
-**The change, in five parts.** (A) A **promise board**, offered in #103 from modflow_tools: per platform, a record of which test files are green on which content; a change makes stale only the tests that guard what changed, and nothing else reruns. (B) **Parallel runs** with `pytest-xdist`. (C) A short **test ladder** in one rules file, `dev/rules/testing.md`: which tests are permanent, when each kind runs, and three guard rules. (D) **Promises for Markdown** that instructs an agent. (E) One re-check that Cairn's wording does not push testing too often.
+**The change, in five parts.** (A) A **promise board**, offered in #103 from modflow_tools: per platform, a record of which test files are green on which content; a change makes stale only the tests that guard what changed, and nothing else reruns. Promises live with the code they describe. (B) **Parallel runs** with `pytest-xdist`. (C) A short **test ladder** in one rules file, `dev/rules/testing.md`: which tests are permanent, when each kind runs, and three guard rules. (D) **Promises for Markdown** that instructs an agent. (E) One re-check that Cairn's wording does not push testing too often.
 
 **Choices.**
 
@@ -28,9 +28,10 @@ modflow_tools built the board under heavy review (two Security Review passes): t
 ## Proposal
 
 **A. The promise board.** Cairn adopts modflow_tools' three files as `dev/tools/test_board.py` (the selector), `test_board_run.py` (the board) and `test_board_plugin.py` (the pytest plugin), with their configuration table; the plan settles where the table lives, since Cairn has no `pyproject.toml`.
-- The selector only parses: it follows imports, the `Promises:` list in each test file's docstring, and the data files a test names. It never imports or runs repository code.
+- The selector only parses: it follows imports, the promises each test file names, and the data files a test names. It never imports or runs repository code.
 - The board records, per platform and in the Git folder shared by all worktrees, which test files passed at which content. `run` starts only stale files; `run --retry` reruns failed and skipped ones; `board` shows the state; `certify` runs nothing and says whether every file is green or accepted. `run --full` needs the Maintainer's word.
-- A change to a function reruns the tests that guard it. If the public promises are unaffected, the change does not cascade. A file green before that then fails is logged as a miss, and the changed function joins that file's `Promises:` list.
+- A change to a function reruns the tests that guard it. If the public promises are unaffected, the change does not cascade. A file green before that then fails is logged as a miss, and that file then names the changed function's promise.
+- **Promises live with what makes them.** Each public entry point states its promises in its docstring, and each Markdown file a tool or agent relies on states its machine-read promises in the file; a test file names the promises it guards. modflow_tools lists promises in test files instead, but there a promise vanishes when its test is removed, the person changing the code does not see it, and a promise no test guards cannot be listed. So the selector is changed to read promises from the code, and the change is offered back to modflow_tools. Promises added to engine or frozen files join step 6's signing.
 - An environment fingerprint guards the records; when it changes, a small canary set runs first.
 - **Gate before the rules change.** Cairn's suite may gain least (97 of its 135 test files mentioned `subprocess` when the assessment counted). The plan's first step replays Cairn's own history through the selector. The board becomes the rule only if the median rerun after a change is at most 20% of a whole run and the selector catches at least 85% of past failures. If not, B, C and E still stand, and certification stays as it is today.
 
@@ -58,6 +59,7 @@ Testing time is spent rerunning tests whose inputs did not change. Remembering a
 - **Parallel runs alone.** Cheapest; over-selection by name stays.
 - **LHM's per-file record tool.** Built, but a median 22% of its default tests rerun after a change (modflow_tools' board: a median 2.1% of default-run seconds), and it remembers files rather than promises.
 - **Write Cairn's own tool.** It duplicates a reviewed tool and splits the schema.
+- **Keep promises in test files, as modflow_tools does.** Simpler to port, harder to maintain (A).
 
 ## Documentation / doctrine surface
 
