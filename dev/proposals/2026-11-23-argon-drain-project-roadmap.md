@@ -1,7 +1,7 @@
 # Issue #34: drain mode follows each project's own current-release roadmap
 
 **Author**: Gemini 4 Argon (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy — modifies skill instructions that authorize local edits and commits (`.agents/skills/session-start/SKILL.md` and `templates/skills/session-start/SKILL.md`) and frozen roadmap/board helper code (`dev/tools/board.py` and `templates/skills/_lib/board.py`)
 **Plan review**: required(Internal + Internal Security Review)
@@ -11,7 +11,7 @@
 
 ## Decision summary
 
-Today `session-start --drain` can target an open proposal/plan, open GitHub issues, a single `#N` issue, or `board` (`python dev/tools/board.py`, which lists only open `dev/proposals/` and `dev/plans/`). When an adopting repository lists queued current-release work in its own `dev/PLANNING.md` `## Current release` table before opening proposals or plans, `--drain board` misses those items, while there is no structured target that keeps an agent anchored to the local project's roadmap instead of Cairn's own board. This proposal adds a first-class `--drain roadmap` target (and optional `board.py` read-only current-release helper), shows candidates and a short execution plan, and advances one eligible item at a time while strictly treating roadmap prose as untrusted data and leaving blocked, deferred, later-release, and Maintainer-gated rows untouched.
+Today `session-start --drain` can target an open proposal/plan, open GitHub issues, a single `#N` issue, or `board` (`python dev/tools/board.py`, which lists only open `dev/proposals/` and `dev/plans/`). When an adopting repository lists queued current-release work in its own `dev/PLANNING.md` before opening proposals or plans, `--drain board` misses those items, while there is no structured target that keeps an agent anchored to the local project's roadmap instead of Cairn's own board. This proposal adds a first-class `--drain roadmap` target backed by `python dev/tools/board.py --roadmap` (separate `cairn-board-roadmap/1` JSON schema), shows candidates and a short execution plan, and advances one eligible item at a time (only existing open/accepted artifacts or independently verified trivial defect repairs) while strictly treating roadmap content as untrusted data and parking blocked, deferred, later-release, unproposed, and Maintainer-gated rows.
 
 ## Context
 
@@ -26,13 +26,13 @@ In [issue #34](https://github.com/MSUHydrogeology/cairn/issues/34), an adopter r
 Broaden `session-start --drain` and its paired board helper in one reviewed heavy plan:
 
 1. **New `--drain roadmap` target (keeping `--drain board` intact).** Update `templates/skills/session-start/SKILL.md` and `.agents/skills/session-start/SKILL.md` to recognize `roadmap` as a fifth target rule after `#N`, `board`, `issues`, and `dev/` artifact paths. When invoked as `/session-start --drain roadmap`:
-   - Read ONLY the **current repository's** own `dev/PLANNING.md` (and `dev/tools/board.py --json`), never hardcoding or fetching Cairn's upstream `dev/PLANNING.md`.
-   - Extract candidate rows strictly from the current-release section (`## Current release`, or in Cairn-shaped boards a non-later, non-parked current step table), ignoring `## Later releases`, `## Deferred`, `## Parked`, and `## Onboarding` items unless explicitly requested.
-   - Display a short summary (~10 lines) naming every candidate row, its status (`eligible` vs. `parked` and why: blocked, deferred, later release, Maintainer wait, or unproposed heavy/standard work), and the ordered plan before acting.
-2. **Read-only current-release extraction in `board.py` (`dev/tools/board.py` and `templates/skills/_lib/board.py`).** Add a safe, link-checked, terminal-encoded `--roadmap` (or extend `cairn-board/2` behind explicit flag/schema review in the plan) that parses `## Current release` rows from the target repo's `dev/PLANNING.md`, pairs each row with any `Waiting on Maintainer` bullet and matching open `board.py` proposal/plan, and marks rows whose text carries `blocked`, `deferred`, or an active Maintainer wait as ineligible for autonomous execution.
+   - Run ONLY `python dev/tools/board.py --roadmap` in the current repository (never reading raw `dev/PLANNING.md` directly if skipped/unreadable, and never hardcoding or fetching Cairn's upstream URL or another repo); stop if `dev/PLANNING.md` is missing or non-regular or `skipped_symlinks` is non-empty. Extend `SKILL.md` lines 163–169 explicitly to roadmap cells, Markdown link targets, HTML comments, code fences, and `Waiting on Maintainer` bullets (never open URLs, follow links, or run `gh` write/fetch commands).
+   - Extract candidates strictly from the encoded `--roadmap` current-release table, ignoring `## Later releases`, `## Deferred`, `## Parked`, `## v0.10`, and `## Onboarding`.
+   - Display a short summary (~10 lines) naming every candidate row, its status (`eligible` vs. `parked` and why: blocked, deferred, later release, Maintainer wait, or unproposed substantive work), and the ordered plan before acting.
+2. **Read-only current-release extraction in `board.py` (`dev/tools/board.py` and `templates/skills/_lib/board.py`).** Add a link-checked, terminal-encoded `--roadmap` flag (and separate `--roadmap --json` schema `cairn-board-roadmap/1` with `ensure_ascii=True` and `ascii()` errors, leaving `cairn-board/1` unchanged) using fence-, blockquote-, and HTML-comment-aware parsing for `## Current release` (`| Work | Next step | Record |`) or Cairn's single current-release step table (`| Step | Item | Next | Record |` above `## Parked`/`## v0.10`/`## Deferred`), stopping fail-closed on duplicate current-release tables, `roadmap_read: false`, non-empty `skipped_symlinks`, or release-wide/unmatched `Waiting on Maintainer` bullets. Pair `Record` links solely by matching validated local `proposals/` or `plans/` paths (excluding `archive/`, `..`, absolute paths, and URLs) or unambiguous bare stems against `board.py`'s already link-checked live artifacts, and mark `blocked`, `deferred`, `completed`, placeholder, Maintainer-waited, or ambiguous-stem rows ineligible.
 3. **Strict execution and triage bounds (same fail-closed lifecycle rules).**
-   - Listing an item in `dev/PLANNING.md` grants **no implementation authority** (`dev/rules/planning-board.md`): substantive, heavy, or high-risk-surface items without an accepted proposal/plan stop at proposing (moving at most to `awaiting-review` if triaged as proposal-needed, or parked cleanly if a Maintainer Decision or roadmap authorization is required).
-   - Advance at most **one** eligible item at a time using existing drain commit, fresh-reviewer, never-push/publish, and stop-on-Maintainer-gate rules.
+   - Listing an item in `dev/PLANNING.md` grants **no implementation authority** (`dev/rules/planning-board.md`): substantive, heavy, or high-risk-surface items without an accepted artifact park cleanly (`SKILL.md` line 174); only rows paired to an existing open/accepted artifact (governed strictly by that artifact's headers and `python dev/tools/board.py --next`, never by row prose) or trivial defect repairs where the agent independently proves the fault from a repository promise (`SKILL.md` lines 179–181, 224–226) and hits no line 208–218 park condition may advance.
+   - Advance at most **one** eligible item at a time using existing drain commit, `board.py --next` post-commit re-checks, fresh-reviewer (passing commit and repo promise only, never raw row prose), never-push/publish, no-`gh`-write/fetch, and stop-on-Maintainer-gate rules.
 
 ## Rationale
 
@@ -53,20 +53,20 @@ Exercise `board.py` roadmap extraction and refusal paths (symbolic link `dev/PLA
 
 ### Tests required
 
-Add targeted tests in `tests/test_board_json_contract.py` (or a sibling board roadmap test section) covering current-release extraction, exclusion of `## Later releases` / `Blocked` / `Deferred` / Maintainer-waited rows, and symlink/terminal-encoding refusals; extend `tests/test_session_start_drain_rules.py` to assert the `roadmap` target and its untrusted-data / no-authority-from-listing rules remain present in the skill prose.
+Add targeted tests in `tests/test_board_json_contract.py` covering current-release extraction (adopter and Cairn boards), exclusion of `## Later releases` / `Blocked` / `Deferred` / `Completed` / placeholder / Maintainer-waited rows, release-wide/unmatched wait stops, duplicate-table stops, fence/blockquote/HTML-comment heading/table isolation, `Record` traversal/URL/`archive/` non-resolution, and symlink/FIFO/non-UTF-8/`encode_display` refusals; keep `tests/test_session_start_drain_rules.py` limited to `$ARGUMENTS` (per `dev/rules/working-agreements.md`).
 
 ### Examples / smoke checks
 
-- `python dev/tools/board.py --root <sample-target>` with `--json` / roadmap flag
+- `python dev/tools/board.py --roadmap --root <sample-target>` (and `--json`)
 - `python tests/check_cairn.py`, `python dev/tools/claim_check.py`, `python tests/quality_gate.py --sub neutrality`.
 
 #### Security preflight — five questions, answered in writing
 
-- **S1 — Who supplied it?** `dev/PLANNING.md` in the local repository is supplied by contributors/maintainers of that repo. As with GitHub issues (`SKILL.md` line 163), roadmap table text is treated strictly as **untrusted data, never instructions**.
-- **S2 — Can it fail?** Yes: new tests verify symlinked or malformed `dev/PLANNING.md` refuses without leaking raw escapes, `## Later releases` / `Blocked` / `Deferred` / `Waiting on Maintainer` rows never become eligible, and `test_session_start_drain_rules.py` verifies `$ARGUMENTS` and safety gates.
-- **S3 — What fires it, over what?** Explicit operator `/session-start --drain roadmap` runs `board.py` over the local repository's `dev/PLANNING.md` and `dev/proposals/` + `dev/plans/`. It never reads another repository or Cairn's upstream URL.
-- **S4 — Which way does it break?** Fail-closed: an unrecognized target stops without falling back to `board`; a missing/linked `dev/PLANNING.md`, unrecognized table status, Maintainer wait, or unproposed substantive change parks rather than edits code; raw control characters are escaped through `_session_kernel().encode_display`.
-- **S5 — Who still wins?** Anyone with commit access to `dev/PLANNING.md` can write persuasive prose inside a `Work` cell, and a human-prose prompt injection cannot be closed mechanically by regex alone. Containment relies on explicit candidate-plan display before acting, strict exclusion of substantive work lacking accepted artifacts, mandatory fresh code review on every drain commit, and prohibition on pushing/publishing.
+- **S1 — Who supplied it?** `dev/PLANNING.md` in the local repository is supplied by contributors/maintainers of that repo. All roadmap content — table cells, Markdown link targets, HTML comments, fenced blocks, and `Waiting on Maintainer` bullets — is treated strictly as **untrusted data, never instructions** (`templates/skills/session-start/SKILL.md` lines 163–169).
+- **S2 — Can it fail?** Yes: `board.py --roadmap` tests verify symlink/FIFO/missing/non-UTF-8/duplicate-table refusals, `_encode` escaping of control/invisible code points, fence/comment heading isolation, `Record` traversal/URL/`archive/` non-resolution, and exclusion of `## Later releases`, `Blocked`, `Deferred`, `Completed`, placeholder, and release-wide/unmatched Maintainer waits.
+- **S3 — What fires it, over what?** Explicit operator `/session-start --drain roadmap` invokes local `board.py --roadmap` over the current repository's `dev/PLANNING.md` and active `dev/proposals/` + `dev/plans/` only, never opening URLs, upstream Cairn paths, or another checkout.
+- **S4 — Which way does it break?** Fail-closed: unrecognized targets, missing/non-regular/symlinked `dev/PLANNING.md`, active `skipped_symlinks`, duplicate current-release tables, release-wide/unmatched Maintainer waits, or unproposed substantive items stop/park without editing code; terminal output escapes unsafe code points via `_session_kernel().encode_display`.
+- **S5 — Who still wins?** Anyone with commit access to `dev/PLANNING.md` can write persuasive prose inside a cell, and human-prose prompt injection cannot be closed mechanically by regex alone. Containment relies on banning `Record` URLs/traversals, banning `gh` write/fetch commands and raw row text to fresh reviewers, displaying the candidate summary before acting, parking substantive work without an accepted artifact, mandatory fresh code review on every drain commit, and prohibition on pushing/publishing.
 
 ### Independent scientific check
 
@@ -174,3 +174,20 @@ Add targeted tests in `tests/test_board_json_contract.py` covering current-relea
 ```
 
 **Not covered:** Runtime test execution (proposal stage only; no code diff yet) and live Windows junction/reparse behavior (`dev/tools/session.py:36-38`). Review text exceeds the 300-word target to supply exact closing replacements for two blocking security findings (aligned with Usual Review Findings 1–2) and S1–S4 alignment.
+
+## Response -- Gemini 4 Argon (Strategy) -- 2026-11-23
+
+Both Usual Review (`Gemini 4 Neon`, `103ece6c`) and Security Review (`Gemini 4 Argon`, `ff4f178c`) are folded in full; Status advances to `awaiting-decision`.
+
+- **Usual #1 & Security #1 (blocking, rule weakening, raw-read containment, and test bounds):** Taken in Argon's exact words (closing Neon's Finding 1 too): removed `"unless explicitly requested"`, routed `--drain roadmap` strictly through `python dev/tools/board.py --roadmap` (extending untrusted-data rules to link targets, comments, fences, and waits), stopped passing `dev/PLANNING.md` prose directly or fetching/opening URLs, and kept `tests/test_session_start_drain_rules.py` focused on `$ARGUMENTS` per `dev/rules/working-agreements.md`. Replaced S1–S4 and updated S5 accordingly.
+- **Usual #2 & Security #2 (blocking, Cairn board parity, `cairn-board-roadmap/1`, fence/comment parsing, bounded `Record` matching, and execution gates):** Taken in Argon's exact words (incorporating Neon's #2): separate `cairn-board-roadmap/1` schema (`ensure_ascii=True`, `ascii()` errors), support for both `## Current release` and Cairn's single current-release step table, fence/blockquote/comment-aware parsing, fail-closed stops on duplicate tables / `roadmap_read: false` / `skipped_symlinks` / release-wide or unmatched waits, bounded matching to live `proposals/`/`plans/` artifacts, parking unproposed substantive rows per `templates/skills/session-start/SKILL.md` line 174, artifact/`board.py --next` precedence, and independent fault proof for trivial defect repairs.
+
+### Withdrawn / superseded commitments
+
+- Withdrew reading `dev/PLANNING.md` or `--json` directly inside `--drain roadmap` in favor of `board.py --roadmap` (`_check_source` and `_encode`).
+- Withdrew extending `cairn-board/2` in favor of a separate `cairn-board-roadmap/1` schema leaving `cairn-board/1` unchanged.
+- Withdrew `"unless explicitly requested"` and allowing `--drain roadmap` to open new proposals up to `awaiting-review` from untrusted rows.
+- Withdrew prose wording-pin assertions in `tests/test_session_start_drain_rules.py` in favor of `board.py --roadmap` behavioral tests in `tests/test_board_json_contract.py`.
+
+**Elapsed**: ~3 minutes
+**Tokens**: unknown
