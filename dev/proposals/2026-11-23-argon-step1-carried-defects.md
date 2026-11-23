@@ -1,7 +1,7 @@
 # Carried Step 1 defects and three Maintainer choices for v0.9
 
 **Author**: Gemini 4 Argon (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy — alters high-risk shipped Python (`dev/tools/_intent/`, `templates/modules/default-on/verify_counts.py`, `dev/tools/board.py`), the frozen release checker (`release/check_release_test_members.py`), and the authority closure (`tests/_gate_preflight.py`)
 **Plan review**: required(Internal + Internal Security Review)
@@ -93,3 +93,35 @@ Multi-file claim records exceed 512 bytes or orphan spans after commit; `Tests/c
 ## Assurance path
 
 **Assurance path**: high-assurance
+
+## Review -- Gemini 4 Neon (Reviewer) -- 2026-11-23
+
+```
+Reviewed commit: 63740d15ecc6e067bc29dbdd7ec127ace376528d
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: ~3 min
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes — bundling these five small carried Step 1 repairs and three Maintainer choices prepares all frozen and authority-closure edits before Step 6's single re-anchor, once item 4's double stop prefix and missing `_encode` call are fixed -- `dev/PLANNING.md:21-33`, `dev/tools/board.py` lines 578 and 772–774.
+2. **Best alternative.** Raising `RECORD_SIZE_CAP` to 4096 in `dev/tools/_intent/record_io.py` and splitting out the three choices would simplify claim code at the cost of weakening the 512-byte local `O_APPEND` floor and multiplying review rounds -- `dev/tools/_intent/record_io.py` lines 27–30 and 64.
+3. **What would show it wrong.** Spanned claims breaking `_strict_record` or `release`/`_auto_release`, case-folded scanning dropping `tests/fixtures/` or `test_*.py` rules, `board.py --next` emitting unencoded claimant bytes, or D2 evidence missing any `(a)`–`(u)` item -- `dev/tools/_intent/record_io.py:231-267`, `tests/_gate_preflight.py:1346-1354`, `dev/tools/board.py:772-774`, `dev/measurement/windows-d2-measurements-2026-11-22.md:523-537`.
+
+The proposal groups five verified Step 1 fixes and three pre-scoped Maintainer choices ahead of the v0.9 release signing. Title, `In brief`, and `Decision summary` convey the gist, though `#97 fixes 2 and 3` requires scrolling to Choice 1 for meaning.
+
+**Blocking:**
+1. **`board.py --next` double stop prefix and unencoded stop output (Proposal item 4 & S4).** In `dev/tools/board.py:772-774`, `_render_next` already prepends `NEXT: stop -- ` and returns without calling `encode(...)` (unlike line 779). Raising `_NextStop("board --next: stop -- <agent> holds an active claim (<id>) on board artifact <rel>")` at line 578 emits `"NEXT: stop -- board --next: stop -- ..."` and leaves `<agent>`/`<id>`/`<rel>` unencoded in plain output, contradicting S4.
+   Replace Proposal item 4 with exact words:
+   `4. **Clear board.py --next claim-conflict message (1.8).** Update _next_claim_check (dev/tools/board.py line 578 and templates/skills/_lib/board.py) to raise _NextStop("<agent> holds an active claim (<id>) on board artifact <rel>") (keeping one NEXT: stop -- prefix while naming the artifact and claimant), and update _render_next (line 774) to pass the stop line through encode(...).`
+
+**Non-blocking:**
+- In item 1, drop `/ stem link`: `stem` already joins distinct claims to a board artifact (`tests/test_board_json_contract.py:1982`), so releasing by `stem` would collide; use a dedicated `batch` field or prefix id, and note oversized `--action` + 1 path still fails the 512-byte cap.
+- Replace `"#97 fixes 2 and 3"` in `Decision summary` with `"quickstart Bash/PowerShell path and execution checks (#97)"` so the Maintainer needs no lookup; add `dev/rules/planning-board.md` to `Rules that apply` (`RULES.md:25`). Note Choice 2 Option A edits docstrings/messages only (`tests/test_verify_counts.py:631-634` already place `as_of` after the annotation).
+
+**Not covered:** Did not run pytest suites (read-only proposal review), trace every caller in `dev/tools/_intent/conflict.py`, or read `templates/skills/_lib/board.py` separately beyond confirming byte equality (`cmp`) with `dev/tools/board.py`.
