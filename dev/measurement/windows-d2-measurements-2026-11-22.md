@@ -513,3 +513,25 @@ Reason in the first run (as printed or inferred as stated in (f)), then the outc
 | `test_exit_zero_with_reported_findings_is_degraded` | preflight stop | failed (other) |
 | `test_missing_match_redaction_marker_is_degraded` | preflight stop | failed (other) |
 | `test_shallow_linked_worktree_marks_history_incomplete` | other | failed (other) |
+
+## Reconciliation against v0.8.1 Windows certification (2026-11-23)
+
+**Role**: Strategy. Re-checked the Windows defect-arc list (`(a)`–`(u)` in `git show fd6a4388:dev/PLANNING.md`, line 84) against the stored v0.8.1 Windows certification evidence in [`dev/measurement/certification-evidence/README.md`](certification-evidence/README.md) (`2026-11-22-windows-273d13aa-*` and `2026-11-23-windows-{aea41ef2,bab79401,c1f4c319,fd6a4388}-*`).
+
+### Closed as passing on Windows
+
+- **(a), (g)** `tests/contract/test_release_members_contract.py`: **139 passed, 0 failed, 1 skipped** (`2026-11-22-windows-273d13aa-per-file.csv` and the measurement above with Git Bash on `PATH` plus plan D1 timing fix).
+- **(b), (f)** `tests/test_portable_security_sweeps.py`: **150 passed, 0 failed, 4 skipped** (`2026-11-23-windows-fd6a4388-changed-files-per-file.csv`); `test_absent_git_is_incomplete_for_the_history_leg` and `test_absent_gitleaks_is_incomplete_not_clean` both `PASS` (`2026-11-23-windows-fd6a4388-changed-files.junit.xml.gz`).
+- **(c)** All four files covering the fifteen 2026-11-16 failures pass with 0 failures: `tests/security/test_git_read.py` **69 passed, 0 failed, 19 skipped**; `tests/test_upgrade.py` **169 passed, 0 failed, 1 skipped**; `tests/test_doc_drift_tools.py` **74 passed, 0 failed, 7 skipped**; `tests/test_session_routines.py` **20 passed, 0 failed** (`2026-11-23-windows-aea41ef2-changed-files-per-file.csv`).
+- **(d)** Both `install/PROVENANCE.md` routes on `v0.8.0` in Windows Git Bash passed above (lines 62–81; re-check also listed in `dev/PLANNING.md` step 6).
+- **(e), (i)** Ceremony files (`tests/test_repin.py`, `tests/test_repin_ceremony.py`, `tests/test_reanchor_driver_disclosures.py`) are excluded from the Windows certification list in `tests/test_tiers.json`, and stray root files did not reproduce on `cairn-windows` (line 100 above).
+- **(f) other files** All five remaining Windows-Server failure files pass with 0 failures (`2026-11-23-windows-aea41ef2-changed-files-per-file.csv`): `tests/test_upgrade_module_additions.py` **109 passed**, `tests/test_install_report_slots.py` **7 passed**, `tests/test_board_json_contract.py` **219 passed, 1 skipped**, `tests/test_replacement_tools.py` **36 passed, 2 skipped**, `tests/test_scaffold.py` **61 passed**.
+- **(j)** `tests/integration/test_gauge.py`: **76 passed, 0 failed, 2 skipped** (`2026-11-23-windows-aea41ef2-changed-files-per-file.csv`).
+- **(m), (n)** Transient `dev/tools/exact_replace.py` source-changed refusal and `upgrade --retire-wrapper` Git timeout under busy Windows Server load did not recur on `cairn-windows` (`tests/test_replacement_tools.py` and `tests/test_upgrade_module_additions.py` 0 failed at `aea41ef2`); no defect reproduction remains.
+- **(u)** `tests/test_verify_counts.py`: **38 passed, 0 failed, 1 skipped** (`2026-11-23-windows-aea41ef2-changed-files-per-file.csv`), with `test_public_api_refuses_each_binding_mutation[cached-module]` explicitly `PASS` (`2026-11-23-windows-aea41ef2-changed-files.junit.xml.gz`; the 1 skip is POSIX-only `PATH` wrapper routing).
+- **(l), (o), (p), (q), (r), (s), (t)** Already repaired before v0.8.1 (`906ada3f`, `e6937f83`, `d9edecf9`).
+
+### Remaining D2 items carried into the Step 1 Defects Proposal
+
+1. **(h)** `tests/contract/test_release_members_contract.py::test_report_refusals` (line 186) still asserts generic `FAIL` instead of the planted fault's refusal reason.
+2. **(k)** `release/check_release_test_members.py::_report_file` (line 240) still resolves a Windows `//` network-share `file=` path before refusing it.
