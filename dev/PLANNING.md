@@ -50,7 +50,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 6 | Add a short pre-cut step, "Consolidate `## Unreleased` for human readers": collapse multi-plan arcs, drop superseded bullets, keep internal test and ceremony changes out of adopter bullets (or in one brief maintainer note), check Major/Minor and Added/Changed/Fixed order | before the v0.9 cut; found at the 0.8.1 cut | `release/RELEASE_PROCESS.md`, `CHANGELOG.md` |
 | 6 | One signing for every frozen-file change in steps 2 to 5 | after step 5 | `release/REANCHOR_RUNBOOK.md` |
 | 6 | Certify the cut on Mac, Linux and Windows | at the cut | `dev/rules/certifying-runs.md` |
-| 6 | Attach a release `.zip` that leaves out Cairn's own `dev/` folder | build it at the v0.9 cut | [#94](https://github.com/MSUHydrogeology/cairn/issues/94) |
+| 6 | A release `.zip` built from the tagged commit by a committed list of what a release keeps (leaves out `dev/` and whatever else the list excludes); the publication check confirms it, and nothing kept cites `dev/` | proposal, then build before the v0.9 cut | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
 | 6 | The strict release records, their join and the history freeze: keep or retire | decide in the tightening | `release/RELEASE_PROCESS.md` |
 | 6 | Check the published v0.8.0 tag through both routes in Windows Git Bash | any time | `install/PROVENANCE.md` |
 | 6 | Recount review passes under the one-round rule | at the end | [proposal](proposals/archive/2026-11-20-claude-one-round-reviews.md) |
@@ -70,7 +70,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md).
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
-- A release module for adopters that ship software, with a keep list and cut command: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83), [#75](https://github.com/MSUHydrogeology/cairn/issues/75).
+- A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
 - Test records, so a release reuses current results: [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92); see #103 in step 3.
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
 - Find the repository root by a marker: [#90](https://github.com/MSUHydrogeology/cairn/issues/90). Repoint live links when archiving: [#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3.
