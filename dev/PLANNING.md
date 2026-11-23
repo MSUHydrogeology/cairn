@@ -12,13 +12,13 @@ The work left, in order, and where each item's record lives. One line or one row
 ## Waiting on you
 
 - **Waiting on Maintainer**: confirm the v0.9 order of work below (proposed 2026-11-23), including #34 and #97's fixes 2 and 3 in step 1.
-- **Waiting on Maintainer**: confirm that [#103](https://github.com/MSUHydrogeology/cairn/issues/103) is the tree-based testing tool you meant (step 3).
+- **Waiting on Maintainer**: confirm that [#103](https://github.com/MSUHydrogeology/cairn/issues/103) is the tree-based testing tool you meant (step 2).
 - **Waiting on Maintainer**: correct the layout trial's draft page, up to an hour, when you choose ([plan](plans/2026-11-20-layout-page-trial.md)).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
 
 ## v0.9: the order of work
 
-A tightening release: the carried defects first, then the rules, the cost of testing and the security tooling, with one signing at the end for every change to a frozen file. Listing an item authorizes no work; each needs its proposal or plan.
+A tightening release: the carried defects first, then the cost of testing (it saves time for everything after), the rules and the security tooling, with one signing at the end for every change to a frozen file. Listing an item authorizes no work; each needs its proposal or plan.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
@@ -31,16 +31,17 @@ A tightening release: the carried defects first, then the rules, the cost of tes
 | 1 | Cairn's own install lists five files as new and blocked | decide whether Cairn's lock adopts them | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md) |
 | 1 | The pre-commit check says "NEXT: stop -- another agent holds a conflicting claim" when paths are only unclaimed and nothing conflicts | make the message match the case | `dev/tools/board.py` and its twin |
 | 1 | Cost per plan: the meter ties each agent run to a plan and step | open the plan (accepted, heavy) | [proposal](proposals/2026-11-22-claude-cost-per-plan.md) |
-| 2 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
-| 2 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
-| 2 | Who may carry out a push you ordered; who runs the handoff clean-up when you are remote | same proposal | — |
-| 2 | Issues close as part of the plan that completes them, not at a release | same proposal: plan template, drain text | — |
-| 2 | The proposal and plan templates state the change several times before the work (an In brief line, a summary, then Context or Source proposal); keep one summary | same proposal | `dev/proposals/_template.md`, `dev/plans/_template.md` |
-| 2 | Cairn's own tree tracks `CLAUDE.md` and has no `VENDOR.md`; retire the wrapper as adopters do | same proposal | `AGENTS.md` > Vendor addendum |
-| 2 | The consumer: a removal pass after each release | open its plans (accepted, heavy) | [proposal](proposals/2026-11-20-claude-consumer-removal-pass.md) |
-| 3 | Lower the test runner's 40-file limit; add the tier check when a change adds a test file | proposal | long board, "Small fixes are tested for hours" |
-| 3 | Parallel test runs (pytest-xdist): whole suite in 10 min against about an hour | proposal: does the release comparator accept its report | long board, "Parallel test runs" |
-| 3 | The test board offered in #103 (may be your tree-based tool) | your four decisions, then a proposal | [#103](https://github.com/MSUHydrogeology/cairn/issues/103), [testing assessment](strategy/2026-11-20-claude-peer-testing-assessment.md); related [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
+| 2 | A short test ladder: LHM's testing rules and three guard rules against a run that looks green when it is not | the same testing proposal | [testing assessment](strategy/2026-11-20-claude-peer-testing-assessment.md) |
+| 2 | Lower the test runner's 40-file limit; add the tier check when a change adds a test file | proposal | long board, "Small fixes are tested for hours" |
+| 2 | Parallel test runs (pytest-xdist): whole suite in 10 min against about an hour | proposal: does the release comparator accept its report | long board, "Parallel test runs" |
+| 2 | The test board offered in #103 (may be your tree-based tool) | your four decisions, then a proposal | [#103](https://github.com/MSUHydrogeology/cairn/issues/103), [testing assessment](strategy/2026-11-20-claude-peer-testing-assessment.md); related [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
+| 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
+| 3 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
+| 3 | Who may carry out a push you ordered; who runs the handoff clean-up when you are remote | same proposal | — |
+| 3 | Issues close as part of the plan that completes them, not at a release | same proposal: plan template, drain text | — |
+| 3 | The proposal and plan templates state the change several times before the work (an In brief line, a summary, then Context or Source proposal); keep one summary | same proposal | `dev/proposals/_template.md`, `dev/plans/_template.md` |
+| 3 | Cairn's own tree tracks `CLAUDE.md` and has no `VENDOR.md`; retire the wrapper as adopters do | same proposal | `AGENTS.md` > Vendor addendum |
+| 3 | The consumer: a removal pass after each release | open its plans (accepted, heavy) | [proposal](proposals/2026-11-20-claude-consumer-removal-pass.md) |
 | 4 | Security tooling as one set of modules; the helper pinned in about 22 places; Cairn's reviewed false positives ship to adopters | proposal and Security Review | long board, "Security tooling"; [scan review](measurement/secrets-scan-review-2026-11-23.md) |
 | 4 | Docstrings and strings that still name old folders in protected tools (16 strings) | your call; not yet asked | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md) |
 | 5 | Move the ceremony record to `dev/measurement` | proposal | `release/repin.py` (`RECORD_REL`) |
