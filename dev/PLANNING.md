@@ -17,7 +17,7 @@ The work left, in order, and where each item's record lives. One line or one row
 
 ## v0.9: the order of work
 
-A tightening release: the carried defects first, then the cost of testing (it saves time for everything after), the rules and the security tooling, with one signing at the end for every change to a frozen file. Listing an item authorizes no work; each needs its proposal or plan.
+A tightening release: the carried defects first, then the cost of testing (it saves time for everything after), the rules and the security tooling, with a signing after step 2 and another at the end for every change to a frozen file. Listing an item authorizes no work; each needs its proposal or plan.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
@@ -29,8 +29,10 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | Shipped `verify_counts.py` checks a different number than its comment says | decide which is meant | [read of six files](strategy/archive/2026-11-21-claude-read-of-six-unsigned-files.md) |
 | 1 | Cairn's own install lists five files as new and blocked | decide whether Cairn's lock adopts them | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md) |
 | 1 | The pre-commit check says "NEXT: stop -- another agent holds a conflicting claim" when paths are only unclaimed and nothing conflicts | make the message match the case | `dev/tools/board.py` and its twin |
+| 1 | Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies); 4 labels optional, 2 kept on purpose | fix; Security Review for the help text; signed with step 2's signing | [#104](https://github.com/MSUHydrogeology/cairn/issues/104) |
 | 1 | Cost per plan: the meter ties each agent run to a plan and step | open the plan (accepted, heavy) | [proposal](proposals/2026-11-22-claude-cost-per-plan.md) |
 | 2 | Faster testing: the promise board (#103) with promises in the code, parallel runs, a test ladder in one testing rules file, and promises for Markdown | the proposal's two reviews, then your Decision | [proposal](proposals/2026-11-23-claude-faster-testing.md) |
+| 2 | A signing, then the board built green on Mac, Linux and Windows, so later work starts from a green board | after the board machinery is built | `release/REANCHOR_RUNBOOK.md` |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 3 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
 | 3 | Who may carry out a push you ordered; who runs the handoff clean-up when you are remote | same proposal | — |
@@ -39,12 +41,11 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 3 | Cairn's own tree tracks `CLAUDE.md` and has no `VENDOR.md`; retire the wrapper as adopters do | same proposal | `AGENTS.md` > Vendor addendum |
 | 3 | The consumer: a removal pass after each release | open its plans (accepted, heavy) | [proposal](proposals/2026-11-20-claude-consumer-removal-pass.md) |
 | 4 | Security tooling as one set of modules; the helper pinned in about 22 places; Cairn's reviewed false positives ship to adopters | proposal and Security Review | long board, "Security tooling"; [scan review](measurement/secrets-scan-review-2026-11-23.md) |
-| 4 | Docstrings and strings that still name old folders in protected tools (16 strings) | your call; not yet asked | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md) |
 | 5 | Move the ceremony record to `dev/measurement` | proposal | `release/repin.py` (`RECORD_REL`) |
 | 5 | Clearer passphrase prompts; the pop-up passphrase (Security Review); one ceremony folder; a plain "use Python 3.13" | same proposal | long board, "Clearer passphrase prompts" |
 | 5 | An ordinary re-signing with routine lock updates may still stop | re-check after the 2026-11-23 pin ceremony | [re-anchor plan](plans/archive/2026-11-20-simpler-reanchor-ceremony.md) |
 | 6 | Add a short pre-cut step, "Consolidate `## Unreleased` for human readers": collapse multi-plan arcs, drop superseded bullets, keep internal test and ceremony changes out of adopter bullets (or in one brief maintainer note), check Major/Minor and Added/Changed/Fixed order | before the v0.9 cut; found at the 0.8.1 cut | `release/RELEASE_PROCESS.md`, `CHANGELOG.md` |
-| 6 | One signing for every frozen-file change in steps 2 to 5 | after step 5 | `release/REANCHOR_RUNBOOK.md` |
+| 6 | A second signing, for every frozen-file change in steps 3 to 5 | after step 5 | `release/REANCHOR_RUNBOOK.md` |
 | 6 | Certify the cut on Mac, Linux and Windows | at the cut | `dev/rules/certifying-runs.md` |
 | 6 | A release `.zip` built from the tagged commit by a committed list of what a release keeps (leaves out `dev/` and whatever else the list excludes); the publication check confirms it, and nothing kept cites `dev/` | proposal, then build before the v0.9 cut | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
 | 6 | The strict release records, their join and the history freeze: keep or retire | decide in the tightening | `release/RELEASE_PROCESS.md` |
