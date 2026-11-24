@@ -15,9 +15,10 @@ import json
 import os
 import platform
 import re
+import shutil
 import sys
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 if __package__:
@@ -72,16 +73,106 @@ def _verify_readers(root: Path, head: str) -> None:
             raise ValueError(f'release reader source changed: {path.relative_to(root).as_posix()}')
 
 
+def _file_digest(path: Path) -> str:
+    with path.open('rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+
+def _pytest_runtime() -> list:
+    """Hash installed sources of the pytest runtime and its built-in dependencies."""
+    packages = []
+    for name in ('pytest', 'pluggy', 'packaging', 'iniconfig', 'pygments', 'colorama'):
+        try:
+            distribution = importlib.metadata.distribution(name)
+        except importlib.metadata.PackageNotFoundError:
+            if name == 'pytest':
+                raise ValueError('pytest is unavailable in the certification environment') from None
+            packages.append((name, None))
+            continue
+        paths = sorted(path for path in distribution.files or ()
+                       if path.suffix == '.py' and '..' not in path.parts)
+        if not paths:
+            raise ValueError(f'the installed sources for {name} could not be verified')
+        entries = [(path.as_posix(), _file_digest(distribution.locate_file(path))) for path in paths]
+        packages.append((name, distribution.version, entries))
+    return packages
+
+
 def _environment(fingerprint: dict) -> str:
-    """Identify the interpreter and available package metadata without exporting paths."""
+    """Identify the approved pytest runtime, interpreter and known toolchain inputs."""
     packages = sorted((dist.metadata.get('Name', ''), dist.version or '',
                        hashlib.sha256((dist.read_text('RECORD') or '').encode()).hexdigest())
                       for dist in importlib.metadata.distributions())
-    with Path(sys.executable).open('rb') as handle:
-        interpreter = hashlib.file_digest(handle, 'sha256').hexdigest()
-    raw = json.dumps([platform.release(), platform.machine(), interpreter,
-                      packages, fingerprint], sort_keys=True, allow_nan=False).encode()
+    tools = {name: _file_digest(Path(path)) if (path := shutil.which(name)) else None
+             for name in ('git', 'bash', 'sh')}
+    raw = json.dumps([platform.release(), platform.machine(), _file_digest(Path(sys.executable)),
+                      packages, _pytest_runtime(), tools, fingerprint],
+                     sort_keys=True, allow_nan=False).encode()
     return hashlib.sha256(raw).hexdigest()
+
+
+def _platform_value(node: ast.AST) -> object:
+    """Read only literal and known native predicates from a committed skip."""
+    name = ast.unparse(node)
+    values = {'os.name': os.name, 'sys.platform': sys.platform,
+              'sys.version_info[:2]': sys.version_info[:2]}
+    if name in values:
+        return values[name]
+    return ast.literal_eval(node)
+
+
+def _platform_condition(node: ast.AST) -> bool | None:
+    """Return an independently verified condition, or unknown."""
+    if isinstance(node, ast.Constant) and type(node.value) is bool:
+        return node.value
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        value = _platform_condition(node.operand)
+        return None if value is None else not value
+    if isinstance(node, ast.BoolOp):
+        results = [_platform_condition(value) for value in node.values]
+        if None not in results:
+            return (all if isinstance(node.op, ast.And) else any)(results)
+    if isinstance(node, ast.Compare) and len(node.ops) == 1:
+        try:
+            left, right = _platform_value(node.left), _platform_value(node.comparators[0])
+            op = node.ops[0]
+            if isinstance(op, ast.Eq):
+                return left == right
+            if isinstance(op, ast.NotEq):
+                return left != right
+            if isinstance(op, ast.In):
+                return left in right
+            if isinstance(op, ast.NotIn):
+                return left not in right
+        except (TypeError, ValueError):
+            pass
+    return None
+
+
+def _declared_skip(call: ast.AST, reason: str, *, marker: bool) -> bool:
+    if not isinstance(call, ast.Call):
+        return False
+    name = ast.unparse(call.func)
+    if name not in ({'pytest.mark.skip', 'pytest.mark.skipif'} if marker else {'pytest.skip'}):
+        return False
+    reasons = [item.value for item in call.keywords if item.arg == 'reason']
+    if name.endswith('.skipif'):
+        if not call.args or not all(_platform_condition(test) is True for test in call.args):
+            return False
+    elif call.args:
+        reasons.append(call.args[0])
+    return len(reasons) == 1 and isinstance(reasons[0], ast.Constant) and reasons[0].value == reason
+
+
+def _runtime_skip(statements: list[ast.stmt], reason: str) -> bool:
+    for item in statements:
+        if isinstance(item, ast.Expr) and _declared_skip(item.value, reason, marker=False):
+            return True
+        if isinstance(item, ast.If):
+            active = _platform_condition(item.test)
+            if active is not None and _runtime_skip(item.body if active else item.orelse, reason):
+                return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -98,6 +189,7 @@ class Candidate:
     protected: frozenset[str]
     batch_limit: int
     verify_bytes: object
+    select_inventory: object = None
 
     def verify(self) -> None:
         """Recheck the candidate's identity and exact checkout bytes."""
@@ -110,43 +202,37 @@ class Candidate:
         return {'head': self.head, 'tree': self.tree, 'host': self.host,
                 'python': self.python, 'environment': _environment(fingerprint)}
 
-    def accepts_skip(self, node: str, reason: str) -> bool:
+    def accepts_skip(self, node: str, reason: str, phase: str) -> bool:
         """Recognize the independent native policy and exact source-authored skips."""
         path, _, test = node.partition('::')
         if path not in self.files or node in self.local_native:
             return False
         if node in self.other_native:
             other = 'posix' if self.host == 'windows' else 'nt'
-            return reason == f'requires native {other} test host'
+            return phase == 'setup' and reason == f'requires native {other} test host'
         if path in self.mac_required or path in self.protected:
             return False
         source = ast.parse((self.root / path).read_bytes())
         names = [part.split('[', 1)[0] for part in test.split('::')]
-        candidates = []
+        marks = []
         scopes = [source]
         for name in names:
-            match = next((item for item in scopes[-1].body
-                          if isinstance(item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
-                          and item.name == name), None)
-            if match is None:
+            matches = [item for item in scopes[-1].body
+                       if isinstance(item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                       and item.name == name]
+            if len(matches) != 1:
                 return False
-            scopes.append(match)
-            candidates.extend(match.decorator_list)
-        candidates.extend(scopes[-1].body)
-        candidates.extend(item for item in source.body if isinstance(item, ast.Assign)
-                          and any(isinstance(target, ast.Name) and target.id == 'pytestmark'
-                                  for target in item.targets))
-        for part in candidates:
-            for call in ast.walk(part):
-                if (not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute)
-                        or call.func.attr not in {'skip', 'skipif'}):
-                    continue
-                values = [keyword.value for keyword in call.keywords if keyword.arg == 'reason']
-                if call.func.attr == 'skip' and call.args:
-                    values.append(call.args[0])
-                if any(isinstance(value, ast.Constant) and value.value == reason for value in values):
-                    return True
-        return False
+            scopes.append(matches[0])
+            marks.extend(matches[0].decorator_list)
+        for scope in scopes[:-1]:
+            for item in scope.body:
+                if isinstance(item, ast.Assign) and any(isinstance(target, ast.Name)
+                        and target.id == 'pytestmark' for target in item.targets):
+                    marks.extend(item.value.elts if isinstance(item.value, (ast.List, ast.Tuple))
+                                 else [item.value])
+        if phase == 'setup':
+            return any(_declared_skip(mark, reason, marker=True) for mark in marks)
+        return phase == 'call' and _runtime_skip(scopes[-1].body, reason)
 
 
 def open_candidate(root: Path) -> Candidate:
@@ -195,7 +281,8 @@ def open_candidate(root: Path) -> Candidate:
         raise ValueError('the configured broad-run guard limit could not be read')
     return Candidate(root, head, tree, host, platform.python_version(), files, mac_required,
                      native.other_platform, native.this_platform, protected, limits[0],
-                     security_check._verify_committed_checkout)
+                     security_check._verify_committed_checkout,
+                     partial(tier_inventory.tests_for_paths, files=found, root=root))
 
 
 def _validate_collection(root: Path, requested: set[str], facts: dict) -> dict[str, list[str]]:
@@ -250,7 +337,8 @@ def _validate_phases(facts: dict, collected: dict[str, list[str]], accepts_skip)
                 raise ValueError('a required case failed or has incomplete phases')
             report = reports[0] if order == setup_skip else reports[1]
             reason = report['reason']
-            if not isinstance(reason, str) or not accepts_skip(node, reason.removeprefix('Skipped: ')):
+            if not isinstance(reason, str) or not accepts_skip(
+                    node, reason.removeprefix('Skipped: '), report['phase']):
                 raise ValueError('an observed skip is absent from the exact release policy')
             skips[node] = reason.removeprefix('Skipped: ')
         result[path] = {'nodes': nodes, 'phases': {node: phases[node] for node in nodes}, 'skips': skips}
@@ -305,13 +393,31 @@ def _changed_paths(root: Path, first: str, last: str) -> tuple[str, ...] | None:
     return tuple(path.decode('utf-8') for path in diff.stdout.split(b'\0') if path)
 
 
+@lru_cache(maxsize=8)
+def _known_affected(candidate: Candidate, earlier: str, changes: tuple[str, ...]) -> frozenset[str]:
+    """Take the union of the graph's guards and the independent path mapping."""
+    root = candidate.root
+    config = test_graph.load_config(Path(__file__).resolve().parent)
+    old, new = test_graph._build_trees(root, test_graph._list_revision(root, earlier),
+                                       test_graph._list_revision(root, candidate.head), False, config)
+    selected = set(test_graph.select_tests(old, new, config)['selected'])
+    if candidate.select_inventory is not None:
+        # The independent path reader takes existing files. The graph reads
+        # both committed sides, so a deletion still reaches its named guards.
+        present = [path for path in changes if path in new and (root / path).is_file()]
+        selected.update(path.relative_to(root).as_posix() for path in candidate.select_inventory(present))
+    return frozenset(selected)
+
+
 def _literal_test(root: Path, path: str) -> bool:
     """Prove a test file only compares literals and has no fixtures or file readers."""
     for directory in (Path(path).parent, *Path(path).parent.parents):
         hook = root / directory / 'conftest.py'
-        if hook.exists() and any(isinstance(node, (ast.Call, ast.Import, ast.ImportFrom))
-                                 for node in ast.walk(ast.parse(hook.read_bytes()))):
-            return False
+        if hook.exists():
+            tree = ast.parse(hook.read_bytes())
+            statements = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
+            if any(not isinstance(node, ast.Pass) for node in statements):
+                return False
     tree = ast.parse((root / path).read_bytes())
     body = list(tree.body)
     if body and ast.get_docstring(tree) is not None:
@@ -350,7 +456,8 @@ def _same_inputs(candidate: Candidate, path: str, previous: dict) -> bool:
         return False
     # A literal-only test has no data or fixture input from docs. Any file
     # with a wider relationship needs affirmative evidence or remains a gap.
-    return _literal_test(candidate.root, path)
+    return (_literal_test(candidate.root, path)
+            and path not in _known_affected(candidate, earlier, changes))
 
 
 def eligible(candidate: Candidate, path: str, record: object, origin: dict, state: str) -> bool:

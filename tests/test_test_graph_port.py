@@ -4,6 +4,8 @@ Guards:
 - dev/tools/test_graph.py
 - dev/tools/test_graph_run.py
 - dev/tools/test_graph_plugin.py
+- dev/tools/graph_release.py
+- release/RELEASE_PROCESS.md
 """
 
 import json
@@ -169,7 +171,7 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
     assert "strict release/native evidence does not support xdist workers" in result.stderr
 
 
-def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root):
+def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
     root = graph_root
     # The independent roster and byte verifier are exercised separately.
     # Keep their boundary small here while running the real CLI, collector, and receipt store.
@@ -179,13 +181,26 @@ def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_roo
 def open_candidate(root):
     head, tree = _identity(root)
     return Candidate(root, head, tree, 'fixture', platform.python_version(),
-                     frozenset(('tests/test_target.py', 'tests/test_failure.py')),
+                     frozenset(('tests/test_target.py', 'tests/test_failure.py',
+                                'tests/test_neighbor.py', 'tests/test_indirect.py')),
                      frozenset(), frozenset(), frozenset(), frozenset(), 4,
                      lambda root, head: None)
 ''', encoding="utf-8")
     (root / "tests/conftest.py").write_text('', encoding="utf-8")
     (root / TARGET).write_text('def test_pass():\n    assert 1 == 1\n', encoding="utf-8")
-    _git(root, "add", "dev/tools/graph_release.py", "tests")
+    doc_input = root / "docs/release-input.md"
+    doc_input.write_text("ready", encoding="utf-8")
+    (root / NEIGHBOR).write_text(
+        '"""Guards:\n- docs/release-input.md\n"""\n'
+        'from pathlib import Path\n'
+        'def test_direct():\n    assert Path("docs/release-input.md").read_text() == "ready"\n',
+        encoding="utf-8")
+    indirect = "tests/test_indirect.py"
+    (root / indirect).write_text(
+        'from pathlib import Path\n'
+        'def test_indirect():\n    note = next(Path("docs").glob("*-input.md"))\n'
+        '    assert note.read_text() == "ready"\n', encoding="utf-8")
+    _git(root, "add", "dev/tools/graph_release.py", "tests", "docs")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Set up release fixture")
 
@@ -200,13 +215,51 @@ def open_candidate(root):
         assert result.returncode == expected, result.stdout + result.stderr
         return result.stdout
 
-    assert "2 gaps" in cli(command[1:], 1)
+    assert "4 gaps" in cli(command[1:], 1)
     fill = ["-B", "dev/tools/test_graph_run.py", "run", "--certification", "--files"]
-    cli([*fill, TARGET], 0)
+    cli([*fill, TARGET, NEIGHBOR, indirect], 0)
     outcome = cli(command[1:], 1)
-    assert "1 retained" in outcome and FAILURE in outcome and TARGET not in outcome
+    assert "3 retained" in outcome and FAILURE in outcome and TARGET not in outcome
     cli([*fill, FAILURE], 1)
-    assert "1 retained" in cli(command[1:], 1)
+    assert "3 retained" in cli(command[1:], 1)
+
+    doc_input.unlink()
+    _git(root, "add", "-u", "docs")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Remove input used by two fixture files")
+    outcome = cli(command[1:], 1)
+    assert "1 retained" in outcome and f"reused {TARGET}" in outcome
+    assert all(f"  {path}\n" in outcome for path in (NEIGHBOR, indirect, FAILURE))
+
+    program_dir = root.parent / "tools"
+    program_dir.mkdir()
+    shell = program_dir / ("bash.exe" if os.name == "nt" else "bash")
+    shell.write_bytes(b"different tool bytes")
+    shell.chmod(0o755)
+    monkeypatch.setenv("PATH", str(program_dir), prepend=os.pathsep)
+    assert "0 retained" in cli(command[1:], 1)
+
+
+def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path):
+    from dev.tools.graph_release import Candidate
+
+    path = tmp_path / TARGET
+    path.parent.mkdir()
+    path.write_text(
+        'import os\nimport pytest\n'
+        f'@pytest.mark.skipif(os.name == {os.name!r}, reason="native fixture")\n'
+        'def test_active():\n    raise AssertionError\n'
+        '@pytest.mark.skipif(False, reason="native fixture")\n'
+        'def test_inactive():\n    raise AssertionError\n'
+        'def test_dynamic():\n    if missing_tool():\n        pytest.skip("native fixture")\n',
+        encoding="utf-8")
+    candidate = Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
+                          frozenset(), frozenset(), frozenset(), frozenset(), 4, None)
+    assert candidate.accepts_skip(TARGET + '::test_active', 'native fixture', 'setup')
+    assert not candidate.accepts_skip(TARGET + '::test_active', 'native fixture', 'call')
+    assert not candidate.accepts_skip(TARGET + '::test_active', 'wrong reason', 'setup')
+    assert not candidate.accepts_skip(TARGET + '::test_inactive', 'native fixture', 'setup')
+    assert not candidate.accepts_skip(TARGET + '::test_dynamic', 'native fixture', 'call')
 
 
 def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
