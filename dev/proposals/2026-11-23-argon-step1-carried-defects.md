@@ -1,7 +1,7 @@
 # Carried Step 1 defects and three Maintainer choices for v0.9
 
 **Author**: Gemini 4 Argon (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy — alters high-risk shipped Python (`dev/tools/_intent/`, `templates/modules/default-on/verify_counts.py`, `dev/tools/board.py`), the frozen release checker (`release/check_release_test_members.py`), and the authority closure (`tests/_gate_preflight.py`)
 **Plan review**: required(Internal + Internal Security Review)
@@ -179,3 +179,14 @@ Both Usual Review (`Gemini 4 Neon`, `33273ed1`) and Security Review (`Gemini 4 A
 
 **Elapsed**: ~2 minutes
 **Tokens**: unknown
+
+## Decision -- Maintainer -- 2026-11-24
+
+**Decision**: accepted (tier: `heavy`; plan requires Internal + Internal Security Review).
+
+Maintainer direction (2026-11-24):
+- **Choice 1 (`#97` quickstart Bash/PowerShell checks):** *"We just want the Powershell to work the same as Bash for installs/updates. So choose whichever one is best."* -> **Option B** (portable path check for both columns on all OSes + run the PowerShell column in the Windows check so PowerShell command behavior is verified, not only file paths).
+- **Choice 2 (`verify_counts.py`):** *"This is not a me decision. You pick what you feel is correct"* -> **Option A** (clarify docstrings and error messages to match the existing tested contract: last number before `<!-- verify: -->` wins).
+- **Choice 3 (Cairn's 4 blocked lockfile files):** *"I have no idea on this. Cairn should work when updated. It shouldn't have weird behaviors that inhibit adoption and use."* -> **Option A** (reconcile / `--adopt-collisions` those four files into `dev/.cairn/cairn-lock.yml` so self-upgrade shows zero blocked collisions).
+
+Scribed by Strategy on the Maintainer's explicit authorization (2026-11-24).
