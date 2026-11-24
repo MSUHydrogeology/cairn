@@ -158,3 +158,15 @@ Folded Internal Plan Review (`0cb3d10d`, `ACCEPT`) and Internal Security Review 
 ## Implementation verification -- Codex Sol -- 2026-11-24
 
 Source `d2dc14cf`; installed hashes `758119d8`. Canonical Python 3.13.13 passed the plan's two-file selection once (231 passed in 17.42 seconds). Plain and JSON smoke passed on Cairn's roadmap, and the fixture exercised the adopter selection and refusals. Both twin comparisons, scoped claim, prose and snippet checks, neutrality and installed-file integrity passed. Full certification and signing were not run. Elapsed and tokens unknown.
+
+## Code review -- GPT-6.1 Terra (Reviewer) -- 2026-11-24
+
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: unknown; **tokens**: unknown.
+
+The strongest case is a local, encoded roadmap view that keeps the existing board contract intact and routes only authorized work. This should happen as framed once C1's row guard works: `dev/tools/board.py` selects the current table and validates live record targets, while the session-start skill makes the view advisory. The best alternative is to retain this design and repair its row guard; a separate scraping path would duplicate the boundary. It would be wrong if a completed row became eligible; the public CLI probe below demonstrates that case.
+
+**Blocking -- strikethrough within a work cell is eligible.** C1 requires strikethrough rows to be ineligible, but `dev/tools/board.py` checks only whether the work cell starts with `~~`. In a temporary adopter root, the public `--roadmap --json` command returned `eligible: true` for `item ~~finished~~`, next step `active`, linked to a reviewed accepted light proposal. Close by parking a row containing strikethrough and syncing the twin. In the existing `test_roadmap_selects_local_release_and_uses_only_record_targets` test, replace `("~~E~~", "active")` with `("item ~~E~~", "active")`; its existing expected `parked` assertion fails on the reviewed code and must pass after the fix.
+
+Audience check: the skill assigns the action to the agent at session start, preserves the local lifecycle and keeps roadmap content as data. Read the plan, changed parser, skill and contract tests; compared the reuse search with existing `PLANNING.md` references and the new roadmap parser. Did not rerun the implementation suite, inspect every host, or conduct the separate Security Review. No full certification or signing was covered.
