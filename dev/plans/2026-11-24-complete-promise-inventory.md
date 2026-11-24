@@ -83,3 +83,17 @@ The plan puts promises with their owners and preserves protected refusal coverag
 > Use the existing read-only AST baseline diagnosis and frozen-file comparison for affected protected paths. Record each expected fingerprint or byte delta at its reviewed commit in the Step 2 signing handoff. Investigate unexpected drift before closeout. Keep authority fixtures and release triggers unchanged.
 
 **Coverage and gaps.** Read accepted Step 2 C–E, the protected-surface rules, the named gate readers, installed-hash guidance and the earlier coupling cohort's pin handoff. Did not enumerate all owners or twins, inspect individual cuts, run tests or diagnose actual candidate fingerprints.
+
+## Ordinary plan review — GPT-6.1 Terra (Medium), 2026-11-24
+
+**Reviewed commit**: `21462ae7`. **Distance**: independent reviewer, not the author. **Result**: REVISE. Elapsed and token use: unknown.
+
+1. **Should this happen as framed?** Yes, after the blocking correction below: the tracked-tree, owner, guard and reader reconciliation follows accepted proposal D, but C4 does not yet record all the accepted cut evidence.
+2. **Best alternative.** Reuse comparable recorded pre-cut evidence where it exists and run only the missing bounded measurements; a new broad baseline would add work outside the accepted focused evidence boundary. The proposal's verification calls for actual selected files, time and counts before and after cuts.
+3. **What would show it wrong?** A tracked definition, copy or page without its true owner, an unparseable guard, a consumed docstring change, or a removed check whose caller-visible fault escapes would defeat the inventory. `dev/rules/testing.md` defines ownership and guards; `dev/tools/test_graph.py` parses guards and treats consumed module docstrings as data.
+
+**Blocking — C4 evidence.** Replace “Compare static case counts and existing baseline timings where available.” with: “Record actual selected files, elapsed time and case counts before and after each bounded comparable cut. Prefer existing comparable pre-cut evidence; obtain any missing measurement within the accepted focused evidence boundary before the cut.” The accepted proposal's Evidence / verification plan requires those three measures on both sides; static counts and optional historic timings alone do not supply them.
+
+**Precision.** In Scope, preserve all docstrings consumed as data, including readers of `__doc__`, rather than only executable docstrings; in Verification, exclude only unconsumed docstrings from AST comparison and validate each migrated guard with the graph parser. The coupling report accepts a dash-prefixed declaration that the graph parser can ignore.
+
+**Coverage and limits.** Read the plan at the named commit, accepted proposal A–D and verification, `dev/rules/testing.md`, and relevant graph and coupling parser code. Did not run tests, inspect all twin mappings or docstring consumers, or cover Security Review.
