@@ -36,7 +36,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 2 | ~~Promise declaration guide and first tool and test group~~ | done | [archived plan](plans/archive/2026-11-24-promise-declarations.md) |
 | 2 | Source-owned promises for all functions, tools and Markdown, testing rules and cuts (#92) | active: source and guard batches | [inventory plan](plans/2026-11-24-complete-promise-inventory.md), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
 | 2 | ~~Port the complete test graph with focused starts and pass reuse~~ | done | [archived port plan](plans/archive/2026-11-24-port-test-graph.md) |
-| 2 | Qualify parallel runs on each platform and check historical selection (#103, #81) | active: compare hosts and replay | [qualification plan](plans/2026-11-24-qualify-test-graph.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
+| 2 | ~~Qualify parallel runs on each platform and check historical selection (#103, #81)~~ | done | [archived qualification](plans/archive/2026-11-24-qualify-test-graph.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
 | 2 | Wire release certification to the graph on Mac, Linux and Windows | active: build the roster and verdict | [certification plan](plans/2026-11-24-graph-release-certification.md) |
 | 2 | Certify the candidate from the graph and complete Step 2 signing | after graph cutover and promise work | `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
