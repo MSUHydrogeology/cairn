@@ -63,3 +63,46 @@ The plan establishes a source-owned promise convention with one small, independe
 3. **What would show it wrong?** A new guard declaration that is missed, an old promise declaration that stops being recognized, a missing declaration that passes, or a scan that executes project code would violate the plan. `tests/test_test_coupling.py` already drives the installed CLI with declared and missing fixtures and checks that project code did not run; extending these fixtures covers the transition. The plan calls for twin comparison and scoped finalization.
 
 **Coverage and gaps.** Static review of the committed plan, accepted proposal D and E, scanner and existing tests. Searches for `Promises:`, `Guards:` and `test_coupling` found the existing reader and test fixtures, with the old declaration as a positive control; no separate guard reader appeared in the searched tools, module templates and test file. No tests, implementation, certification, full inventory or Security Review were performed. The guide's actual wording and the selected test cases remain to be reviewed as implementation.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: 04db2122b07a71ccdd44139420eb0c9b6f0554c9
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: about 1 minute
+**Tokens**: unknown
+
+The first migration gives tests a way to name what they guard while keeping
+today's release evidence requirements in force.
+
+1. **Should this happen as framed?** Yes. C1 keeps the protected-test rules and
+   delays changes to execution and release rules until graph cutover. C2 gives
+   declarations advisory value only (`Scope`, `Acceptance criteria`).
+2. **Best alternative.** Extend only the declaration check after
+   `ast.get_docstring`. The existing scanner resolves project paths and parses
+   test source as text. The self-hosted and installed sources have the same
+   Git blob (`dev/tools/test_coupling.py`, lines 191–249, and
+   `templates/modules/team-gated/test_coupling.py`).
+3. **What would show it wrong?** A valid legacy list stops counting, an empty
+   `Guards:` block counts because another section has a bullet, or the report
+   runs project code. The legacy check scans every later line. The installed
+   CLI fixture already covers private reach and non-execution
+   (`dev/tools/test_coupling.py`, lines 207–213, and
+   `tests/test_test_coupling.py`, lines 58–101).
+
+**Does any rule weaken or disappear?** No. The current three-platform
+certification rules, protected cuts and signed prior-anchor collection stay
+in their existing homes (`dev/rules/certifying-runs.md`, lines 5–41,
+`dev/rules/protected-surfaces.md`, line 43, and
+`release/REANCHOR_RUNBOOK.md`, lines 149–164).
+
+**Coverage and gaps.** Static read of C1/C2, the accepted proposal, the existing
+reporter, installer mapping and test fixtures. The board keeps the three
+upstream tools license-blocked and adopter packaging in v0.10
+(`dev/PLANNING.md`, lines 36–38 and 79). No tests, reproduction,
+implementation, licensing assessment or certification were performed.
