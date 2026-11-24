@@ -110,3 +110,15 @@ implementation, licensing assessment or certification were performed.
 Implementation `8e642b31` and installed hash `22bb0d1e`. The two selected coupling CLI cases passed once on Python 3.13.13 in 33.80 seconds. They cover a nonempty `Guards:` list, an empty list before an unrelated bullet, the existing legacy declaration, and parse-only behavior through the installed copy. The twins match, 75 recorded files passed installed integrity, and claim, link, snippet and neutrality checks passed. The changed fingerprints for both copies and the existing test remain with Step 2 signing. Certification and signing were outside this run. Elapsed and tokens unknown.
 
 **Benefit versus cost**: worth it -- Cairn can move promises to their owners while the existing reporter understands both test forms. The two cases took 33.80 seconds and no test case was added. Revisit the legacy syntax after the remaining migration.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-24
+
+**Reviewed commits**: 8e642b31c88f959e0b9e8ee74feb25ab5f92c844, 22bb0d1eda12eeb6610c9f033dc8454524399495
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Blocking finding.** `scan` checks legacy `Promises:` only when there is no `Guards:` header. A test docstring with an empty `Guards:` section followed by a valid `Promises:` list is therefore reported missing a declaration, although the previous scanner recognized it and the plan and module contract say either declaration counts. Check both forms independently, while still rejecting an empty guard followed by an unrelated bullet. The selected fixtures cover each form separately, not this combination.
+
+**Evidence and limits.** Read both implementation diffs, the guide, scanner, changed fixtures and plan acceptance and verification. The new guard fixture exercises the installed CLI and parse-only behavior; the recorded verification reports the two selected cases, twin comparison and prose and integrity checks passed. The rules retain current execution and protected-test requirements. No tests were rerun, and this pass did not independently verify installed integrity, certification, signing or conduct Security Review.
