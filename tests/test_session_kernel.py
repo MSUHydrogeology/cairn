@@ -8,7 +8,11 @@ test count. That is how a deletion sweep removes a live surface without anyone
 noticing. This file imports the kernel unconditionally: if the kernel is gone,
 these tests error, loudly, which is the whole point.
 
-Promises:
+Guards:
+- templates/skills/_lib/session.py
+- templates/skills/_lib/git_read.py
+
+Checks:
 - Display text from the project is escaped for non-printing and display-
   unsafe code points.
 - A malformed or vanished interpreter binding refuses or falls back audibly,

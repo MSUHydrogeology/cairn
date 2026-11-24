@@ -10,7 +10,15 @@ hardening: the canonical source-key namespace, expected-absence through apply,
 occupied-destination collision + duplicate-destination ownership, `--to`
 registry contract, and the UTF-8-text-only constraint).
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/install.py
+- install/_scaffold/config.py
+- install/_scaffold/lockfile.py
+- templates/
+
+Checks:
 - Stage reports files newly shipped inside an already-adopted module, and
   apply installs them only at absent destinations, and never re-adds a tracked module file the adopter deleted.
 - The upgrade never writes through a hardlinked lockfile, nor through links planted at the old fixed temporary names beside it.

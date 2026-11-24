@@ -15,7 +15,14 @@ under ``tmp_path``. That injection is legitimate precisely because
 writes an entry through adopter data (lockfile / policy content) -- that is
 what the decoy-key nodes below forbid and test.
 
-Promises:
+Guards:
+- templates/modules/default-on/run_security_verification.py
+- templates/modules/default-on/security-verification.md
+- install/_scaffold/install.py
+- install/_scaffold/config.py
+- install/_scaffold/slotmerge.py
+
+Checks:
 - The dispatcher runs only the capabilities the adopter installed, each from
   a source-owned registry entry; no lockfile or policy field can add one.
 - A capability whose child output is malformed, oversized, timed out, or

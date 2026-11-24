@@ -9,7 +9,17 @@ upgrade machinery exactly like a ``core/`` file --
   policy** -- both pinned in ``test_upgrade_side_door_parity.py``
   (``test_adopter_edit_survives_an_upstream_change``).
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/install.py
+- templates/skills/_data/vendor_targets.yml
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+- templates/skills/_lib/session.py
+- templates/skills/_lib/meter.py
+
+Checks:
 - ``upgrade --plan`` lists the skill files an upgrade will add as new files. (bootstrap/UPGRADE.md:513-530)
 - An upgrade that adds the skills records them in the lockfile and installs them into the vendor read-path. (bootstrap/UPGRADE.md:513-530)
 - The stage metadata for a new file holds only references to it, never its contents. (bootstrap/UPGRADE.md:530)
