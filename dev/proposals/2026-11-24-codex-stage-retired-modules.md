@@ -1,7 +1,7 @@
 # Let upgrades stage past retired module names
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -113,3 +113,13 @@ Use the two reviews' mixed-roster refusal and the usual review's duplicate-retir
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Decision -- Maintainer (scribed by Codex) -- 2026-11-24
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED.** The Maintainer's authorization:
+
+> Okay, I accept it with this focused verification
