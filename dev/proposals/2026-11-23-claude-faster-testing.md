@@ -158,3 +158,28 @@ The earlier certification sketch is superseded by E's explicit evidence gate.
 > I agree that shipping it should be a v0.10 item--it might already be there
 
 > And this proposal will us the new tool entirely, right? It won't circumvent pieces?
+
+## Added scope review -- GPT-6.1 Terra -- 2026-11-24
+
+```
+Reviewed commit: e7b2ae949463a7a57146e16210d0deaf152629ff
+Reviewed range: db1c8652e49db3bc18096f0f04a3516e9c0a128e..e7b2ae949463a7a57146e16210d0deaf152629ff
+```
+
+**Tier**: usual
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: about 1 minute
+**Tokens**: unknown
+
+The added direction makes the complete graph the testing and release-readiness workflow while keeping its adoption by other projects for v0.10.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes: A routes selection and execution through the graph and E uses its status for certification, with missing evidence filled by affected checks.
+2. **Best alternative.** Retaining the prior full-run release gate would give an additional whole-run observation but contradicts the Maintainer's direction; focused membership fixtures and independent security checks remain in E.
+3. **What would show it wrong.** A required result missing from the independent roster, a stale pass credited, or a needed input never selected would invalidate the release verdict. E and security preflight 2–4.
+
+**Does any rule weaken or disappear?** Yes, deliberately: C and E end routine full-suite runs at release and re-anchor, retaining a full run as an exceptional Maintainer choice. The doctrine changes and exact release checks remain plan and implementation work.
+
+**Coverage.** Read the added-scope diff and my first review only. A retains all three graph components and routes targeted selections to the runner; E gives `certify` the readiness decision; the documentation surface places adopter packaging in v0.10. No tests, experiments, implementation review or Security Review in this pass.
