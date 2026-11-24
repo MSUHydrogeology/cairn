@@ -19,6 +19,18 @@ verify the bytes match the shipped file. Put Cairn's pytest coverage in
 `tests/`. Repository tools and checks under `dev/` have their own development
 purpose. Local plans, decisions and measurements belong to Cairn's own install.
 
+Use the installer manifest to trace a delivered guide to its canonical
+template. The template owns the instructions it delivers. The cached merge
+bases under `dev/.cairn/base/` preserve the ancestor described in the upgrade
+procedure. [Installer manifest](../../install/_scaffold/install.py) and
+[upgrade procedure](../../install/UPGRADE.md)
+
+Cairn's proposal and plan templates own the formats for live decisions and
+plans. The archive rules own the retained records. A test fixture takes its
+meaning from the tests that use it. [Proposal template](../proposals/_template.md),
+[plan template](../plans/_template.md) and
+[records and archives](../agent_collaboration.md#plans-and-records)
+
 ## Owner for a live-pinned helper
 
 The callers embed a live digest for `dev/tools/git_read.py`, so this helper and

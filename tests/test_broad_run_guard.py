@@ -26,7 +26,6 @@ Guards:
 - tests/conftest.py
 - dev/tools/test_graph_run.py
 - tests/quality_gate.py
-- pyproject.toml
 """
 from __future__ import annotations
 

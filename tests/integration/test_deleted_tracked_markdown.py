@@ -1,9 +1,9 @@
 """The default whole-tree Markdown scans survive tracked files that are not on disk.
 
 Guards:
-- dev.tools.link_check
-- dev.tools.sync_doc_snippets
-- tests.check_cairn
+- dev.tools.link_check.main
+- dev.tools.sync_doc_snippets.main
+- tests.check_cairn.main
 - dev/tools/link_check.py
 - dev/tools/sync_doc_snippets.py
 - tests/check_cairn.py

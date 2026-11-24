@@ -1,9 +1,8 @@
 """Portable checks for the per-worktree interpreter binding boundary.
 
 Guards:
-- install._scaffold.install
 - install._scaffold.cli.main
-- dev.tools.session
+- dev.tools.session.main
 - templates/skills/_lib/session.py
 - install/_scaffold/install.py
 - install/_scaffold/cli.py

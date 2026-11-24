@@ -7,7 +7,6 @@ Guards:
 - install/_scaffold/upgrade.py
 - install/scaffold.py
 - templates/modules/team-gated/run_security_audit.py
-- CITATION.cff
 
 Covers:
 

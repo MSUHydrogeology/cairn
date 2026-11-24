@@ -2,9 +2,9 @@
 the numeric-claim Arm-3 fold-up).
 
 Guards:
-- tests.check_cairn
-- tests.verify_counts
-- tests.measurements
+- tests.check_cairn.check_tree
+- tests.verify_counts.verify_text
+- tests.measurements.measure
 - tests/check_cairn.py
 - tests/verify_counts.py
 - tests/measurements.py

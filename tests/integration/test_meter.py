@@ -2,7 +2,7 @@
 """Synthetic-only contracts for dev/tools/meter.py; no host-source access.
 
 Guards:
-- dev.tools.meter
+- dev.tools.meter.main
 - dev/tools/meter.py
 - dev/.cairn/meter-models.json
 - install/_scaffold/install.py

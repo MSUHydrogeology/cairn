@@ -15,7 +15,6 @@ Guards:
 - tests/_gate_manifest.py
 - tests/security_manifest.py
 - tests/fixtures/protected_test_roster.json
-- pyproject.toml
 """
 from __future__ import annotations
 

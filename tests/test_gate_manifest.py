@@ -12,7 +12,6 @@ Guards:
 - tests/security_manifest.py
 - tests/test_tiers.json
 - tests/fixtures/protected_test_roster.json
-- pyproject.toml
 """
 from __future__ import annotations
 

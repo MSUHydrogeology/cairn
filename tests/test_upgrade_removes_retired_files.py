@@ -12,8 +12,6 @@ from Cairn's own git history, by the blob ids the list carries.
 
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
-- install/_scaffold.upgrade._cmd_remove_retired
-- install/_scaffold.upgrade._cmd_finalize_lockfile
 - install/_scaffold/upgrade.py
 - install/UPGRADE.md
 """

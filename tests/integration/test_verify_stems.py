@@ -12,7 +12,7 @@ state and must NOT be flagged as ambiguous.  Only >1 proposal OR >1 plan is
 a genuine ambiguity.
 
 Guards:
-- dev.tools.verify_stems
+- dev.tools.verify_stems.main
 - templates/modules/default-on/verify_stems.py
 - install/_scaffold/install.py
 - dev/tools/verify_stems.py

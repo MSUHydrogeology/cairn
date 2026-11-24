@@ -1,7 +1,7 @@
 """Real-entry checks for the bounded, filesystem-only architecture map.
 
 Guards:
-- dev.tools.code_map
+- dev.tools.code_map.main
 - dev/tools/code_map.py
 - templates/modules/team-gated/code_map.py
 - install/_scaffold/install.py

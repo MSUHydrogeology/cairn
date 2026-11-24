@@ -14,7 +14,9 @@ Guards:
 - install/_scaffold/config.py
 - install/_scaffold/cli.py
 - install/_scaffold/install.py
-- install/profiles
+- install/profiles/collaborative-team.yml
+- install/profiles/high-rigor-legacy.yml
+- install/profiles/solo-greenfield.yml
 
 Run from the cairn repo root::
 
