@@ -1,0 +1,65 @@
+# Plan: Carried Step 1 defects and resolved Maintainer choices for v0.9
+
+**Source proposal**: dev/proposals/archive/2026-11-23-argon-step1-carried-defects.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-24
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
+**In brief**: Fix five carried Step 1 defects and deliver the three accepted choices (PowerShell quickstart checks, verify_counts wording, and adopting Cairn's four blocked lockfile files).
+
+## Build summary
+
+Closes five carried Step 1 defects — deterministic spanning for multi-file work claims above 512 bytes, the last two Windows D2 release-member gaps, case-insensitive `Tests/` scanning at signing, and an attributed, encoded `board.py --next` conflict stop — alongside the Maintainer's three chosen outcomes: verifying both Bash and PowerShell paths plus Windows PowerShell execution on `docs/quickstart.md` (`#97` Option B), clarifying `verify_counts.py` docstrings/messages (Option A), and adopting Cairn's four blocked lockfile collisions (Option A).
+
+## Source proposal
+
+Accepted heavy proposal ([2026-11-23-argon-step1-carried-defects.md](../proposals/archive/2026-11-23-argon-step1-carried-defects.md)), with Maintainer Decision (2026-11-24) selecting **Choice 1 = Option B** (`#97`: portable path check for both Bash and PowerShell columns on all OSes plus executing the PowerShell column in the Windows check), **Choice 2 = Option A** (`verify_counts.py`: clarify docstring/messages to match the existing last-number contract), and **Choice 3 = Option A** (adopt Cairn's four blocked files into `dev/.cairn/cairn-lock.yml`).
+
+## Scope
+
+- **In scope:**
+  - Multi-file span claims (`1.3`): `dev/tools/_intent/record_io.py`, `dev/tools/_intent/cli.py`, and their `templates/modules/team-gated/_intent/` twins; `tests/test_intents_tool.py`.
+  - Remaining Windows D2 items (`1.4(h,k)`): `tests/contract/test_release_members_contract.py` (`test_report_refusals`) and `release/check_release_test_members.py` (`_file`).
+  - Case-insensitive signing scan (`1.5`): `tests/_gate_preflight.py` and `tests/test_ceremony_review_report.py`.
+  - Attributed `board.py --next` stop (`1.8`): `dev/tools/board.py`, `templates/skills/_lib/board.py`, and `tests/test_board_json_contract.py`.
+  - Quickstart Bash + PowerShell checks (`1.2`, `#97` Option B): `tests/test_quickstart_sequence.py` (portable path check across both columns everywhere, plus Windows PowerShell column execution guarded cleanly off Windows).
+  - `verify_counts.py` wording (`1.6`, Option A): `templates/modules/default-on/verify_counts.py`, `tests/verify_counts.py`, and `tests/test_verify_counts.py` (confirm existing tests stay green).
+  - Cairn lockfile adoption (`1.7`, Option A): reconcile/adopt `dev/scratch/README.md`, `dev/scratch/.gitignore`, `dev/upstream/foldback.md`, and `dev/architecture_review.md`, plus finalize updated `dev/tools/` hashes in `dev/.cairn/cairn-lock.yml`.
+  - Deliberation & changelog: `CHANGELOG.md` (`## Unreleased`) and closing the completed Step 1 rows in `dev/PLANNING.md` at closeout.
+- **Out of scope:** Raising `RECORD_SIZE_CAP` past 512 bytes; changing the `intent` JSONL record keys (`meter.py` and pruners stay untouched); modifying `tests/fixtures/gate_manifest.json` (re-signing waits for Step 2 signing).
+
+**Reuse.** Inspected `dev/tools/_intent/record_io.py`, `dev/tools/_intent/cli.py`, `release/check_release_test_members.py`, `tests/_gate_preflight.py`, `dev/tools/board.py`, `templates/modules/default-on/verify_counts.py`, `tests/verify_counts.py`, and `tests/test_quickstart_sequence.py`; no near-duplicates needed or added. Extends existing `_record_bytes`, `_file`, `_is_test_module`, `_next_claim_check`/`_render_next`, and `install/scaffold.py upgrade --adopt-collisions` / `--finalize`.
+
+### Documentation / doctrine surface
+
+Deliberation layer: `dev/PLANNING.md` (status updates at closeout). Docstrings/error text: `templates/modules/default-on/verify_counts.py` and `tests/verify_counts.py`. Descriptive layer: `CHANGELOG.md` (`## Unreleased`). No rule or `AGENTS.md` change.
+
+## Sequence
+
+Declare active steps with `python dev/tools/intent.py stage --plan dev/plans/2026-11-24-step1-carried-defects.md --step <chunk>` (and `--run <id>` for sub-agents).
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Deterministic `<base>::N` span claims in `_intent` + twins + `tests/test_intents_tool.py` + finalize | None | `dev/tools/_intent/record_io.py`, `dev/tools/_intent/cli.py`, `templates/modules/team-gated/_intent/record_io.py`, `templates/modules/team-gated/_intent/cli.py`, `tests/test_intents_tool.py` |
+| C2 | Windows D2 `(h,k)` UNC/refusal checks and case-insensitive `Tests/` signing scan | None | `release/check_release_test_members.py`, `tests/contract/test_release_members_contract.py`, `tests/_gate_preflight.py`, `tests/test_ceremony_review_report.py` |
+| C3 | Attributed, encoded `board.py --next` conflict stop (+ twin) and `verify_counts.py` wording alignment (Option A) | None | `dev/tools/board.py`, `templates/skills/_lib/board.py`, `tests/test_board_json_contract.py`, `templates/modules/default-on/verify_counts.py`, `tests/verify_counts.py` |
+| C4 | Quickstart Bash+PowerShell path + Windows PowerShell check (Option B), adopt 4 blocked lockfile files (Option A), lockfile finalize, `CHANGELOG.md` | C1, C3 | `tests/test_quickstart_sequence.py`, `dev/.cairn/cairn-lock.yml`, `CHANGELOG.md` |
+
+## Acceptance criteria
+
+- **C1:** Over-512-byte multi-file `intent claim` requests split deterministically into `<base>::1`, `<base>::2` records keeping `RECORD_SIZE_CAP = 512` and the existing JSONL schema (`{"event","id","ts","agent","files","action","stem"}`); every span is pre-validated via `_record_bytes` so unsplittable single paths or oversized `--action` fail cleanly with zero partial writes; `release` (base or span id) and `_auto_release` release every span id cleanly for `board.py --next`, `meter.py`, and pruners; self-overlap filters sibling spans; twins match (`cmp`).
+- **C2:** `test_report_refusals` asserts each fault's distinct refusal reason instead of bare `"FAIL"`; `release/check_release_test_members.py` refuses leading `//` UNC and `(path.drive or path.root) and not path.is_absolute()` paths before `Path.resolve(strict=True)` (both `//` and `\\` UNC cases tested, Windows-native UNC case tested on Windows); `tests/_gate_preflight.py` matches `_SCAN_NEW_FILE_ROOTS`, `_SCAN_NEW_FILE_EXCLUDED`, and `_is_test_module` case-insensitively while preserving reported case so an added `Tests/conftest.py` fails to escape scanning.
+- **C3:** `_next_claim_check` filters conflicting claims to `claim["agent"] != identity` and raises `_NextStop("<agent> holds an active claim (<id>) on board artifact <rel>")`; `_render_next` passes the stop line through `encode(...)` with a single `NEXT: stop -- ` prefix; twins match (`cmp`); `verify_counts.py` docstrings/messages match `numbers[-1]` (`tests/test_verify_counts.py` passes).
+- **C4:** `tests/test_quickstart_sequence.py` checks every repository path cited in both Bash and PowerShell columns of `docs/quickstart.md` on all OSes and executes the PowerShell column on Windows (`pwsh`/`powershell`, skipped cleanly off Windows); `python install/scaffold.py upgrade --target . --plan` shows zero blocked collisions on Cairn (`dev/scratch/README.md`, `dev/scratch/.gitignore`, `dev/upstream/foldback.md`, `dev/architecture_review.md` adopted); `install/verify_integrity.py --target .` exits `0`; `CHANGELOG.md` updated cleanly.
+
+## Scope delta
+
+**Scope delta**: preserved — delivers all accepted repairs plus Choice 1 Option B, Choice 2 Option A, and Choice 3 Option A.
+
+## Verification
+
+- Targeted pytest suite run once after edits:
+  `python -m pytest tests/test_intents_tool.py tests/contract/test_release_members_contract.py tests/test_ceremony_review_report.py tests/test_board_json_contract.py tests/test_quickstart_sequence.py tests/test_verify_counts.py`
+  (Windows-native UNC and PowerShell execution cases are verified cleanly skipped on macOS and exercised in the Windows run.)
+- Twin parity & integrity: `cmp -s` on `_intent/{record_io.py,cli.py}` and `board.py`; `python install/scaffold.py upgrade --target . --plan` (0 blocked collisions); `python install/verify_integrity.py --target .`; `python tests/quality_gate.py --sub neutrality`; `python dev/tools/claim_check.py` and `python tests/check_cairn.py` on changed Markdown.
+- Step 2 signing note: re-signing `tests/fixtures/gate_manifest.json` stays deferred to Step 2 per `dev/PLANNING.md`.
