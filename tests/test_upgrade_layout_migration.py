@@ -1,4 +1,13 @@
-"""External layout-upgrade promises through the scaffold command."""
+"""External layout-upgrade promises through the scaffold command.
+
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/layout_migration.py
+- install/_scaffold/layout_catalog.py
+- templates/skills/_lib/git_read.py
+- templates/onboarding/dev-tour.md
+"""
 from __future__ import annotations
 
 import hashlib

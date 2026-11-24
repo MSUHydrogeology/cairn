@@ -8,7 +8,13 @@ for another. The failure this family guards against is silent -- a test that
 stops running does not announce itself -- so the checks have to be able to fail
 for the right reason.
 
-Promises:
+Guards:
+- tests/security_manifest.py
+- tests/conftest.py
+- release/check_release_test_members.py
+- tests/tier_inventory.py
+
+Checks:
 - In a per-change run, the security marker selects exactly the reviewed manifest members.
 - A per-change run without the security marker collects no manifest member.
 - The security selection and its complement partition the suite: no test is in both or in neither.

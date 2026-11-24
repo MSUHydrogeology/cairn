@@ -23,7 +23,12 @@ The distinction matters and the plan insists on it: those two establish the
 *decision*, and ``test_live_transport_*`` establishes that the implementation
 obeyed it with nothing in the path substituted at all.
 
-Promises:
+Guards:
+- templates/modules/team-gated/_security_net/net.py
+- templates/modules/team-gated/_security_net/policy.py
+- templates/modules/team-gated/_security_net/report.py
+
+Checks:
 - Refuses a target that is not plain http or https, or that carries credentials, a query, a fragment or a zero port, before any lookup or connection.
 - Connects only to an address it validated, and refuses a connected peer outside the validated set or the permitted classes.
 - Never follows a redirect; returns the redirect for the caller to decide, withholding its destination.

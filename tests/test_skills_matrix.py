@@ -1,6 +1,11 @@
 """The published skills matrix stays consistent with its public generator.
 
-Promises:
+Guards:
+- install/_scaffold/install.py
+- templates/skills/_data/vendor_targets.yml
+- docs/skills-compatibility.md
+
+Checks:
 - The committed compatibility matrix is the output of
   ``render_compatibility_matrix`` for the shipped target definitions.
 """

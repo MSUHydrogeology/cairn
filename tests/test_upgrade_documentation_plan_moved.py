@@ -14,6 +14,14 @@ lockfile. Promises, one test per row of Detail D5 of the plan:
 
 Run from the Cairn repo root:
     python -m pytest tests/test_upgrade_documentation_plan_moved.py
+
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/lockfile.py
+- install/verify_integrity.py
+- templates/modules/default-on/documentation_plan_template.md
+- install/UPGRADE.md
 """
 from __future__ import annotations
 

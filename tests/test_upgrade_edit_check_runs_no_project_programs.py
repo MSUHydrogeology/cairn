@@ -12,7 +12,12 @@ real `scaffold.py upgrade` entry point where it is the callers' behaviour. A
 stand-in `git` first on `PATH` logs every call, so a test can say which commands
 ran, and which did not.
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- templates/skills/_lib/git_read.py
+
+Checks:
 - Upgrade's apply and bare finalize refuse, changing nothing, when a file
   they would overwrite or record has unsaved edits, and name that file.
 - Upgrade stage proceeds with an advisory where apply or finalize would

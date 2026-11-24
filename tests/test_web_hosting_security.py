@@ -10,7 +10,14 @@ subject nor its oracle is derived from the other.
 
 Certificates are generated into ``tmp_path`` and never committed.
 
-Promises:
+Guards:
+- templates/modules/team-gated/web_hosting_security.py
+- templates/modules/team-gated/web_hosting_policy_stub.json
+- templates/modules/team-gated/_security_net/policy.py
+- templates/modules/team-gated/_security_net/net.py
+- templates/modules/team-gated/_security_net/report.py
+
+Checks:
 - A conformant loopback target reports CLEAN with no observations; an untouched stub reports INCOMPLETE; empty targets are refused.
 - Each missing required security header yields one observation naming that check, and no other.
 - Missing cookie attributes and absent reviewed CSP directives are reported by name; cookie values never appear in output.

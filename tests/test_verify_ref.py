@@ -26,7 +26,16 @@ a host without ``git`` or ``ssh-keygen`` must fail this module rather than
 silently record a pass.  :func:`test_verification_toolchain_is_present` is that
 fail-closed check.
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/container/verify-ref.sh
+- install/container/acceptance.sh
+- install/container/Dockerfile
+- install/container/recipe.md
+- install/PROVENANCE.md
+- dev/.cairn/allowed_signers
+
+Checks:
 - Default provenance mode exits 0 only for an annotated tag signed by a rostered principal whose signed name equals the requested tag.
 - Any failed control exits 1 and the reason names that control.
 - `--unprovenanced` accepts an immutable commit pin with exit 3 and says no signature was checked.

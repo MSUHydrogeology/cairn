@@ -6,7 +6,14 @@ Decision 7: the scaffolder reports the installed skill count, and a single
 ``dev/PLANNING.md`` at install -- a low-key day-one task, not an active-surfacing
 row.
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/install.py
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+- templates/onboarding/dev-tour.md
+
+Checks:
 - A fresh install of any preset reports the installed lifecycle skill count.
 - A fresh install seeds one session-start task into the day-one list, naming
   the session-start command once, and it is a passive entry, not an

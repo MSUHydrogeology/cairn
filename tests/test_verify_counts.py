@@ -5,7 +5,13 @@ Loads the shipped ``scripts/verify_counts.py`` + ``scripts/measurements.py``
 by file path (the house ``spec_from_file_location`` pattern) so the tests
 exercise the real files, not a re-implementation.
 
-Promises:
+Guards:
+- tests/verify_counts.py
+- tests/measurements.py
+- tests/gauge.py
+- templates/skills/_lib/pulse.py
+
+Checks:
 
 * A verify annotation checks the number immediately before it on its own line, and no other number on that line.
 * A measured count that differs from the annotated number is drift; a missing measured target is a measurement error. Both exit 1.

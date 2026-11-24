@@ -12,7 +12,10 @@ Two contracts:
 
 Stdlib only.
 
-Promises:
+Guards:
+- install/_scaffold/security.py
+
+Checks:
 - Unsafe or escaping adopter-tree writes are refused before outside bytes change.
 - Public guard failures raise the scaffold facade's exported
   ``ScaffoldSecurityError``.

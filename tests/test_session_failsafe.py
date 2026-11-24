@@ -25,7 +25,11 @@ Covers the load-bearing safety properties:
   parent, uninspectable) still refuses before running anything; with no
   config the runtime-resolver fallback is used and surfaced.
 
-Promises:
+Guards:
+- templates/skills/_lib/session.py
+- templates/skills/_lib/git_read.py
+
+Checks:
 - Session end is reflection-only by default, and a handoff without its
   marker refuses without writing.
 - A live handoff lock blocks a second handoff, and a dead holder's expired

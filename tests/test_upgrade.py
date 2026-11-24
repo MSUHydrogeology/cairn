@@ -1,7 +1,16 @@
 """
 Tests for Cairn installation, lockfile migration, module adoption and upgrade.
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/install.py
+- install/_scaffold/lockfile.py
+- install/_scaffold/config.py
+- install/_scaffold/merge.py
+- templates/
+
+Checks:
 - Installation selects the requested profile and writes a lockfile whose
   hashes match installed files; mergeable files retain raw template bases.
 - Profile changes update gated files without losing required operational

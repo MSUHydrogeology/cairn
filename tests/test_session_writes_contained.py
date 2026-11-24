@@ -12,7 +12,13 @@ The ordinary behaviour of the skills fan-out self-heal (what is linked, copied,
 quarantined, left alone) is pinned in `test_skills_self_heal.py`; this file pins
 what the kernel refuses.
 
-Promises:
+Guards:
+- templates/skills/_lib/session.py
+- templates/modules/default-on/prune_reflections.py
+- install/_scaffold/install.py
+- tests/gauge.py
+
+Checks:
 - Session start and session end never write through a link, from the project
   or from a checkout's vendor table.
 - A refused write names the path and a fix without putting control bytes on

@@ -15,7 +15,17 @@ A real scaffold of a scratch adopter repo must:
   legacy ``dev/.cairn/local-env.json`` ignore entry;
 * leave an installed, runnable CLI: ``session-start`` runs read-only.
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/install.py
+- templates/skills/_data/vendor_targets.yml
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+- templates/skills/_lib/session.py
+- templates/skills/_lib/git_read.py
+- templates/skills/_lib/meter.py
+
+Checks:
 - A fresh install with no modules installs both lifecycle skills and the
   session CLI at their canonical paths.
 - The lockfile records the session CLI and the git reader as verbatim files

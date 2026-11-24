@@ -19,7 +19,12 @@ Covers Chunk 1 of the executing plan
 * loud-failure: running outside a git repo fails with an actionable message,
   not a stack trace.
 
-Promises:
+Guards:
+- templates/skills/_lib/session.py
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+
+Checks:
 - `session-start` reports commits since the last handoff marker, falls back to recent commits when there is none, and runs on a fresh repo.
 - `session-start` skips the work-intent listing with a note when the intent tool is not installed.
 - `session-end` scaffolds one dated reflection per session, never overwrites an existing one, and `--dry-run` writes nothing.

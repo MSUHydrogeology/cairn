@@ -16,7 +16,14 @@ Matrix:
 * re-run -> no-op;
 * no-Cairn-checkout -> the installed data file alone is sufficient.
 
-Promises:
+Guards:
+- templates/skills/_lib/session.py
+- install/_scaffold/install.py
+- templates/skills/_data/vendor_targets.yml
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+
+Checks:
 - `session-start` creates a missing symlink read-path when the harness directory exists, and prints the self-heal line.
 - A rerun of `session-start` changes nothing; a wrong symlink is repointed to the canonical skills.
 - A real file or directory at the read-path is left untouched.

@@ -70,7 +70,13 @@ never a synthetic ``RegistryEntry``), on the one leg reachable without a
 credential or a trusted TLS peer (see that class's own docstring for why
 that is the reachable leg, not a live FINDINGS run).
 
-Promises:
+Guards:
+- templates/modules/team-gated/_security_net/report.py
+- templates/modules/team-gated/api_access_security.py
+- templates/modules/team-gated/web_hosting_security.py
+- templates/modules/default-on/run_security_verification.py
+
+Checks:
 - No planted marker reaches any output sink of an installed runner: stdout, stderr, the report or the scratch folder.
 - Report and scratch folders are private, and the report is written outside the checkout.
 - Two equal observations match within one run and differ across runs, so findings cannot be correlated across runs.

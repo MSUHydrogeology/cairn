@@ -32,7 +32,13 @@ Four groups of tests, because they ask different questions:
 Ordinary upgrade behaviour is pinned in `test_upgrade.py`; this file pins what
 `upgrade` refuses.
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/lockfile.py
+- install/_scaffold/security.py
+
+Checks:
 - Every upgrade action that reads the lockfile refuses a record whose src,
   dst or base cache leads outside its tree, exits 2 and changes nothing.
 - A refusal names the field and a remedy, and prints no outside text, no

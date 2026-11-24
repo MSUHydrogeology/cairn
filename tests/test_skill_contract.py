@@ -10,7 +10,12 @@ Every lifecycle SKILL.md must:
 The skill body's pointers and its length are instruction prose; review of the
 skill text protects them, not this test.
 
-Promises:
+Guards:
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+- templates/skills/_lib/session.py
+
+Checks:
 - Ships the `session-start` and `session-end` skills, each named after its directory with a non-empty description.
 - Each lifecycle skill is manual-only (`disable-model-invocation: true`), so a harness never runs it unprompted.
 - `session-end` passes `$ARGUMENTS` so flags such as `--handoff` reach the CLI.

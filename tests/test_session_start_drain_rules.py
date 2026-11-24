@@ -8,7 +8,10 @@ data, no ``gh`` command that writes to an issue, a number names an issue, an
 unknown target stops the run, the skill's own triage) are instruction prose;
 review of the skill text protects them, not this test.
 
-Promises:
+Guards:
+- templates/skills/session-start/SKILL.md
+
+Checks:
 - The session-start skill receives the arguments a user passes, so a --drain
   flag is never silently dropped.
 

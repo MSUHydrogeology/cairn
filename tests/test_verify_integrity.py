@@ -6,7 +6,14 @@ SHA-256 against the on-disk tree and **fails closed** on any mismatch /
 missing file / absent lockfile -- detecting a post-install modification of a
 shipped file without trusting the file to vouch for itself.
 
-Promises:
+Guards:
+- install/verify_integrity.py
+- install/_scaffold/lockfile.py
+- install/scaffold.py
+- install/_scaffold/install.py
+- install/_scaffold/slotmerge.py
+
+Checks:
 - Public verification fails on changed, missing or unrecorded install state.
 - A ``--finalize`` hint appears for a customized marker inside a slot body,
   including case-insensitive marker spellings, and not for a quoted marker

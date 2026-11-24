@@ -4,7 +4,13 @@
 Bandit gate: where the gate *skips* when Bandit is absent locally, the
 release check **fails closed** -- release evidence must be unskippable.
 
-Promises:
+Guards:
+- release/security_check.py
+- tests/conftest.py
+- tests/security_manifest.py
+- tests/quality_gate.py
+
+Checks:
 - Fails closed when Bandit is missing, the scanner errors, a requested file cannot be read, or a blocking finding is not allowlisted.
 - Refuses to run over a checkout with tracked or untracked changes, outside the checkout root, or without a full commit id.
 - Attempts every checking phase after an earlier failure, so one run reports every defect.

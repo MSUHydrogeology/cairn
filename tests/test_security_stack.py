@@ -18,7 +18,16 @@ Contracts pinned here:
 * ``adopt-module`` refuses (exit 2) and leaves the lockfile + tree untouched.
 * the writing upgrade paths refuse (exit 2); ``--plan`` still returns 0.
 
-Promises:
+Guards:
+- install/_scaffold/install.py
+- install/_scaffold/config.py
+- install/_scaffold/lockfile.py
+- templates/modules/team-gated/content_scan_runner.py
+- templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/run_security_audit.py
+- templates/modules/team-gated/python-security.md
+
+Checks:
 - A selected module whose required token is unfilled makes fresh install,
   dry run, adopt-module and writing upgrades exit 2 and change nothing;
   read-only plan still runs.

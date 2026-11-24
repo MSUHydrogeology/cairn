@@ -3,6 +3,9 @@
 Permanent cases from Detail D7, driven through `run_bandit_pass`. Stubbed
 cases replace `_run_tool` with hand-written JSON and record the argv. The
 real-Bandit case runs only where Bandit is installed.
+
+Guards:
+- templates/modules/team-gated/run_security_audit.py
 """
 
 import importlib.util

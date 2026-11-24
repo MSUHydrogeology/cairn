@@ -17,7 +17,13 @@ living-state record or a filled policy -- `test_f2_1_*` and `test_f2_2_*`
 has NOT landed, and nothing here asserts its shape. This file measures the
 tree **as it stands**.
 
-Promises:
+Guards:
+- install/_scaffold/install.py
+- install/_scaffold/config.py
+- templates/modules/team-gated/api_access_security.py
+- templates/modules/team-gated/web_hosting_security.py
+
+Checks:
 - Neither capability installs unless it is selected explicitly by module list, exact list or preset addition.
 - Selecting api-access-security or web-hosting-security installs its complete file group, and every installed file is recorded in the lockfile.
 - A module removal in the profile wins over the same module added in the profile.

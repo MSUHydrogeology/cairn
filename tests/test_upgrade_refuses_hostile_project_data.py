@@ -22,7 +22,13 @@ Every command-line test drives the real `bootstrap/scaffold.py` as a
 subprocess over a real install, with nothing patched.  The helpers come from
 the sibling file, which pins the same kind of project and is not edited here.
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/lockfile.py
+- install/_scaffold/security.py
+
+Checks:
 - A linked profile file stops every action that reads it with a one-line exit-2 refusal; `--finalize` is not stopped by it.
 - A linked lockfile or linked `dev/.cairn` stops `--plan`, `--stage` and `--apply` before anything is read or written through it.
 - `--init-lock` refuses a link at a mapped installed-file path or a linked parent, and names the path without showing its target.

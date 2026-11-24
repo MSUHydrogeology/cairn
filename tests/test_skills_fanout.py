@@ -11,7 +11,13 @@ This module pins:
 * containment -- a vendor row with an absolute / ``..`` / symlinked-parent
   path fails closed before any write.
 
-Promises:
+Guards:
+- install/_scaffold/install.py
+- templates/skills/_data/vendor_targets.yml
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+
+Checks:
 - Alias and manual skill targets emit nothing into the repo; a manual target gets a documented fallback only.
 - A symlink target is created only when its vendor directory already exists, linking relatively to `.agents/skills/`.
 - Re-running the fan-out on a correct link is a no-op.

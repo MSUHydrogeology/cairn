@@ -18,7 +18,15 @@ trusted activation `description`), so security is a first-class acceptance gate:
 * **generated-output leak test** -- the tracked / installed artifacts carry
   no local path, IP, token, or maintainer alias.
 
-Promises:
+Guards:
+- install/_scaffold/install.py
+- install/_scaffold/security.py
+- templates/skills/_data/vendor_targets.yml
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+- templates/skills/_lib/session.py
+
+Checks:
 - Session start opens no network socket, and no artifact name, status or
   target name can forge its output lines.
 - Git author, subject and path text cannot forge a log line with a lone

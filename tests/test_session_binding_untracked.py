@@ -10,7 +10,11 @@ These tests drive the real command (`tools/session.py`, as a subprocess) from a
 fresh `git clone` of a repository built to be hostile, and use a stand-in
 interpreter that only records that it ran.
 
-Promises:
+Guards:
+- templates/skills/_lib/session.py
+- install/_scaffold/install.py
+
+Checks:
 - A legacy binding file in checkout content is ignored by session start and
   session end.
 - A binding Git cannot be asked about is not trusted, and without git the

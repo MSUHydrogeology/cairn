@@ -17,7 +17,15 @@ overwrite it silently. This pins the refusals, using one tracked skills file
   present-and-locked-under-another-source (a distinct, non-adoptable conflict);
 * **the published manifest** refuses two rows for one destination.
 
-Promises:
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/layout_migration.py
+- install/_scaffold/install.py
+- templates/skills/_lib/board.py
+- templates/skills/session-start/SKILL.md
+
+Checks:
 - An occupied destination for a file a new release adds blocks ``--apply``, even with ``--ack-review-only`` or ``--force``, and the adopter's bytes stay untouched. (install/UPGRADE.md:237, 256)
 - A destination the lockfile tracks under another source is a conflict that ``--adopt-collisions`` cannot clear. (install/UPGRADE.md:256)
 - A tracked file the adopter deleted is not reported as a collision. (install/UPGRADE.md:530-560)

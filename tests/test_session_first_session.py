@@ -12,6 +12,9 @@ repository:
 
 Run from the repository root:
     python -m pytest tests/test_session_first_session.py
+
+Guards:
+- templates/skills/_lib/session.py
 """
 from __future__ import annotations
 
