@@ -5827,7 +5827,7 @@ def test_tier_resolution_prefix_segment_weights_and_by_tier_export(tmp_path, mon
     assert meter._resolve_model_tier("claude-fable-5-2-20261201", cfg) == "frontier"
     assert meter._resolve_model_tier("gemini-4-neon-high", cfg) == "medium"
     assert meter._resolve_model_tier("gemini-4-astra-high", cfg) == "frontier"
-    assert meter._resolve_model_tier("gemini-4-carbon-xhigh", cfg) == "high"
+    assert meter._resolve_model_tier("gemini-4-carbon-xhigh", cfg) == "frontier"
     assert meter._resolve_model_tier("my-opus-sonnet-clash", cfg) == "unknown"
     assert meter._resolve_model_tier("completely-unknown", cfg) == "unknown"
     assert meter._resolve_model_tier("claude-fable-5-2", None) == "unknown"

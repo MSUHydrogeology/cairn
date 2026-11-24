@@ -1077,10 +1077,10 @@ class TestCairnMeterModelsAlignment:
             "haiku", "luna", "hydrogen",
         }
         assert {k for k, v in by_family.items() if v == "frontier"} == {
-            "fable", "astra",
+            "fable", "astra", "carbon",
         }
         assert {k for k, v in by_family.items() if v == "high"} == {
-            "opus", "sol", "argon", "carbon",
+            "opus", "sol", "argon",
         }
         samples = {
             "fable": "claude-fable-5-2",
