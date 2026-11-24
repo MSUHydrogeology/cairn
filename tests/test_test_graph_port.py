@@ -81,7 +81,7 @@ def graph_root(tmp_path, monkeypatch):
         (tmp_path / path).write_text(_test_body(marker, value), encoding="utf-8")
     (tmp_path / PARALLEL).write_text(
         '"""Parallel fixture cases.\n\nGuards:\n- dev/component.py\n"""\n'
-        'import pytest\nfrom pathlib import Path\n'
+        'import pytest\nfrom pathlib import Path\nfrom dev.component import result\n'
         '@pytest.fixture\n'
         'def setup_skip():\n    pytest.skip("fixture setup skip")\n'
         'def test_setup_skip(setup_skip):\n    assert False\n'
@@ -89,7 +89,7 @@ def graph_root(tmp_path, monkeypatch):
         '@pytest.fixture\n'
         'def teardown_case():\n    yield\n'
         '    Path("teardown-ran").touch()\n'
-        'def test_teardown(teardown_case):\n    assert True\n', encoding="utf-8")
+        'def test_teardown(teardown_case):\n    assert result() == 1\n', encoding="utf-8")
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
@@ -106,6 +106,39 @@ def test_two_worker_run_requires_complete_worker_collections_and_records_outcome
     assert (root / "teardown-ran").is_file()
     status = _graph(root, "status").stdout
     assert "failed" in status and "skipped" in status
+
+
+def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
+    from dev.tools import test_graph, test_graph_run
+
+    config = test_graph.load_config(ROOT / "dev/tools")
+    choice = "tests/test_test_graph_port.py"
+    node = choice + "::test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence"
+    plugin = str(ROOT / "dev/tools/test_graph_plugin.py")
+    data = {
+        "plugin": plugin, "packageFile": None, "distribution": "load",
+        "workerFiles": [None, None], "workersMissing": 0,
+        "workerCollections": {"gw0": [node], "gw1": [node]},
+        "workerPlugins": {"gw0": plugin, "gw1": plugin},
+        "codeFiles": {}, "workerCodeFiles": [{}, {}],
+        "options": dict.fromkeys(test_graph_run._RESULT_OPTIONS) | {"markexpr": ""},
+        "collected": [node], "collectErrors": [], "collectSkips": [],
+        "outcomes": {node: "passed"}, "seconds": {},
+    }
+
+    def fold(results, workers=2):
+        return test_graph_run.fold_results(ROOT, [choice], 0, results, workers, "", config=config)
+
+    folded, reason = fold(data)
+    assert not reason and folded[choice]["outcome"] == "pass"
+    for change in (
+        {"workerPlugins": {"gw0": plugin}},
+        {"workerPlugins": {"gw0": plugin, "gw1": str(ROOT / "test_graph_plugin.py")}},
+        {"workerCollections": {"gw0": [node], "gw1": [node + "[extra]"]}},
+        {"distribution": "each"},
+    ):
+        assert fold(data | change)[0] is None
+    assert fold(data, workers=None)[0] is None
 
 
 @pytest.mark.parametrize("mode", [("-n", "2"), ("--looponfail",)], ids=["workers", "looponfail"])
