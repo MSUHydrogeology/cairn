@@ -51,3 +51,21 @@ The installed-in-repo tools run all five upstream command paths under the Cairn 
 ## Verification
 
 Use one small package-free CLI fixture for named execution, pass reuse, status and certification state, and a focused invalid-selection control. Confirm the port's declared roots against the current tree and run prose checks. A real test suite, release certification and signing are outside the port fixture.
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-24
+
+**Reviewed commit**: 0bf33aa06eed7b9bcc6edb75aa05fef2d6aca063
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The plan brings the reviewed selector, runner and plug-in together, allowing focused runs to begin filling the graph while keeping release certification and the full inventory in their Step 2 board homes.
+
+1. **Should this happen as framed?** Yes, after C1 specifies its canary. Proposal A requires the whole graph, origin checks and bounded selections; the plan retains the three tools, five commands, existing release workflow and package-free configuration. The Maintainer's recorded license direction permits the stated fork. The plan's cap leaves the remaining work on the Step 2 board.
+2. **Best alternative.** Extend the upstream runner rather than build a second recorder: `run_command` folds plug-in results and checks that the input snapshot did not change before recording. The proposed fixture exercises the public commands and real plug-in.
+3. **What would show it wrong?** A named run that spreads a failure outside its selection, records an invalid request, or cannot reuse its pass would break the stated bounded workflow. The source runner spreads failures in both canary and ordinary paths, so C2 must cover both while retaining ordinary behavior.
+
+**Blocking — C1 canary is not specified.** The plan says “Use a small existing unit canary,” but the source `test_graph_run.py` `_general_files` selects all listed test files under configured `canary_folders`, not an individual file. The implementer cannot choose the required configuration from the plan. Replace that sentence with “Configure `canary_folders = ["unit"]` to use `tests/unit/test_merge_module.py` as the existing unit canary.” At the reviewed commit it is the only tracked file under `tests/unit`.
+
+**Coverage and gaps.** Static review of the committed plan, proposal A and E, board, source runner selection, canary and configuration validation, and the tracked unit folder. Searched the Cairn tools and tests for a graph implementation and used the upstream `test_graph` names as a positive control; no existing Cairn implementation appeared in that search. No tests, full source audit, implementation, certification, or Security Review were performed. Future additions under `tests/unit` would also enter this folder-based canary.
