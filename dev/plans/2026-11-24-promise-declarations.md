@@ -1,9 +1,7 @@
 # Plan: Put testing promises with their owners
 
-<!-- claim-check-allow: dev/rules/testing.md -->
-
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -106,3 +104,9 @@ reporter, installer mapping and test fixtures. The board keeps the three
 upstream tools license-blocked and adopter packaging in v0.10
 (`dev/PLANNING.md`, lines 36–38 and 79). No tests, reproduction,
 implementation, licensing assessment or certification were performed.
+
+## Implementation verification -- Codex -- 2026-11-24
+
+Implementation `8e642b31` and installed hash `22bb0d1e`. The two selected coupling CLI cases passed once on Python 3.13.13 in 33.80 seconds. They cover a nonempty `Guards:` list, an empty list before an unrelated bullet, the existing legacy declaration, and parse-only behavior through the installed copy. The twins match, 75 recorded files passed installed integrity, and claim, link, snippet and neutrality checks passed. The changed fingerprints for both copies and the existing test remain with Step 2 signing. Certification and signing were outside this run. Elapsed and tokens unknown.
+
+**Benefit versus cost**: worth it -- Cairn can move promises to their owners while the existing reporter understands both test forms. The two cases took 33.80 seconds and no test case was added. Revisit the legacy syntax after the remaining migration.
