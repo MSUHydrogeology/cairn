@@ -1,0 +1,84 @@
+# Tighten Cairn's working guidance
+
+**Author**: Terra (ordinary proposal author)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy — the work changes the installed layout and guidance governing authority.
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-24
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
+**In brief**: Give each role a shorter route through Cairn's rules and carry the agreed working guidance to adopters.
+
+## Decision summary
+
+Cairn's entry and record templates repeat guidance, while some rules and model guidance remain Cairn-only. For v0.9, give operators and developers their own short routes, copy skills instead of making links, simplify the templates, and ship the agreed board and model guidance. State when an agent may carry out a Maintainer's instruction or delegated decision, and close an issue in the plan that finishes it. This changes installed files and upgrade behavior; implementation must preserve existing safeguards and adopter changes. The Maintainer decides the exact boundary of delegated decisions and whether an ordered push may be executed by an agent; the recommendation is a specific, recorded delegation, not a general transfer of authority. Meter-based retirement of manual token fields remains conditional on real-use evidence and the existing private-source opt-in; if that evidence is unavailable or insufficient, keep the fields and report the gap.
+
+## Context
+
+The Step 3 rows in `dev/PLANNING.md` name these outcomes. `RULES.md` routes Cairn's work today; `dev/rules/planning-board.md` contains the standing direction to close issues when development completes. The model mapping in `dev/.cairn/model-selection-mapping.yml` has four tiers; the shipped model-selection module and stub need the same tier framework. `dev/tools/session.py` describes skills fan-out and its ignore-file seed. The archived meter plan records that real-use comparisons and token-field retirement remain unmeasured and require private-source opt-in. The accepted Consumer proposal is separate; its suggestion of a test ladder and expiring rules is not itself authorization for either mechanism.
+
+## Proposal
+
+Deliver these outcomes for Cairn and adopters in v0.9, after Step 2 signing. Plan the work as independently finishable outcomes with existing review and signing fences; do not make a plan's closeout depend on another unfinished plan.
+
+1. Make the entry file smaller and route by role: retain universal bright lines and exact stop conditions there, put operation in an operator page and development in a page under `dev/`, and retire root `RULES.md`. Inventory each current rule and its destination before moving it; preserve its force and a working route for each role. Retire Cairn's tracked vendor wrapper in favor of the same wrapper convention offered adopters.
+2. Replace Cairn-created skill links with copies across supported harnesses. Keep one source of truth and refresh copies safely, including upgrades and existing installations; preserve local changes rather than silently overwriting them. Remove the session-start ignore-file edit when no longer needed. Define and verify behavior on macOS, Linux and Windows.
+3. Give each proposal and plan one human-facing summary, while retaining whatever compact board field its reader requires without repeating the substance. Update templates, board readers and documentation together. In plan disposition, close an issue when the plan completes its work, with evidence of closure; an unavailable issue service is a separately owned wait, not a reason to claim closure.
+4. State the Maintainer's delegation explicitly: a named scope, actor, action and limits, with a record that can be checked. Recommend that an agent may execute an expressly ordered push and remote handoff cleanup within that instruction, but may not decide what to push, re-anchor, merge or make a Decision without the corresponding authority. Preserve all existing safety checks. The Maintainer must settle this recommendation and the extent of decision delegation.
+5. Carry the applicable planning-board rules and four model tiers, including frontier task mappings, to the installed guidance and stub. Keep adopter-specific model choices configurable and maintain vendor neutrality in shipped doctrine. Reconcile existing installations through the supported upgrade path.
+6. Compare real v0.9 meter closeouts with the existing authorized sources only after the required private-source opt-in. If the comparison establishes adequate coverage and accuracy, replace manual token fields with the meter-derived record; otherwise retain them and surface the evidence gap. Preserve elapsed-time reporting and unknown values where evidence is missing.
+
+No new test ladder, automatic rule expiry or other process is proposed. Local measurements and the Consumer have their own proposals.
+
+## Rationale
+
+A short entry point makes the right instructions easier to find; role pages avoid making operators load development procedure. Copies avoid link-specific setup. A single summary and timely issue closure reduce repeated work, while explicit delegation prevents an instruction to act being mistaken for authority to decide.
+
+## Alternatives considered
+
+Keep the current routes and wrappers. This avoids migration, but leaves duplicate summaries, link maintenance and the gap between Cairn's own board and model guidance and what adopters receive. An automatic expiry for new rules would add a process before evidence shows it is needed.
+
+## Documentation / doctrine surface
+
+Universal prescriptions belong in `AGENTS.md`; role-specific procedures belong in the operator and development routes; plans and proposals remain in `dev/`; descriptive documentation belongs in `docs/`. Update corresponding installed templates, upgrade and install records, and the lifecycle skills together. Preserve the published methodology's existing authority and review requirements when changing its descriptions.
+
+Proposed paths:
+- `OPERATOR.md` — role-specific operating route.
+
+## Evidence / verification plan
+
+Inventory current rules and show where each goes, including Maintainer-only actions and refusals. Compare installed and upgraded trees with a fresh install, including locally modified skills and each supported platform. Show that board summaries remain readable, completed issues have closure evidence, and the shipped tier guidance matches the agreed framework. Record the comparison's coverage and limits; a missing rule, lost local edit, unauthorized action, or false meter attribution falsifies the outcome.
+
+### Tests required
+
+Reuse affected install, upgrade, session, board and model-selection checks; add only a public-behavior check where existing coverage cannot expose a changed promise. Exercise copy refresh with a locally modified destination and a supported upgrade.
+
+### Examples / smoke checks
+
+Run the prose-integrity gate and relevant scaffold summary, dry-run and manifest checks. Follow the operator and developer routes from a fresh install and check the plan-to-issue closure path using a safe example.
+
+#### Security preflight
+
+1. Skill source, installed copies and local edits come from the project and its harness configuration; upgrade reads existing adopter files. The target tree can therefore supply input to the overwrite decision.
+2. Use existing containment and upgrade negative controls; the plan must demonstrate a modified skill is preserved and a path escape is rejected. No new check has yet been run.
+3. The implementation plan must name the exact install and upgrade commands, selected inputs and adopter-facing promise, then demonstrate they agree; these are not established by this draft.
+4. An unreadable, conflicting or unsafe destination must stop the affected copy, preserving local data and granting no additional authority.
+5. A malicious actor who can edit an accepted skill source can still supply harmful instructions; copying does not authenticate its content.
+
+### Independent scientific check
+
+N/A: no scientific assumption or result touched.
+
+## Signals the change is wrong
+
+A role cannot find a required rule, an upgrade loses an adopter edit, summaries still repeat the same content, issue closure is asserted without evidence, or the guidance permits an action beyond its delegation.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Assurance path
+
+**Assurance path**: high-assurance. The proposal changes the install contract, skill copies and authority guidance.
+
+**Elapsed**: unknown. **Tokens**: unknown.
