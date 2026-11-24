@@ -1,7 +1,7 @@
 # Plan: Carried Step 1 defects and resolved Maintainer choices for v0.9
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-step1-carried-defects.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -173,3 +173,18 @@ Range also includes: a489cdd18a1c51194256ff38fc24c2f20a2be65b
 **Verdict**: REVISE
 **Elapsed**: ~3 minutes
 **Tokens**: unknown
+
+## Response and disposition -- Codex (Implementation) -- 2026-11-24
+
+`c7beecaa` distinguishes a short ledger write from a clean append failure and stops further writes in its release loops. The focused short-write case passed. The updated quickstart check validates operands before resolution, reads the approved PowerShell commands from the page, substitutes the local candidate for the download and clears inherited Git settings. Windows Python 3.13.18 passed that one changed check in 28.09 seconds. `3704de4b` records the final installed hashes and integrity passed. No wider rerun, final certification or signing. Elapsed and tokens unknown.
+
+The exact four digest-bound adoptions succeeded. The separate stage preview refusal on Cairn's retired `fold-back-ledger` and `lifecycle-metrics` module names is recorded on the board as an upgrade defect. Fixing the installer is outside this repair's accepted scope.
+
+The available meter export lacks per-plan counts.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | unknown | unknown | unknown | unknown | unknown |
+| C2 | unknown | unknown | unknown | unknown | unknown |
+| C3 | unknown | unknown | unknown | unknown | unknown |
+| C4 | unknown | unknown | unknown | unknown | unknown |
