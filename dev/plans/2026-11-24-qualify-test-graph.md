@@ -99,3 +99,17 @@ In C1, replace “the broad-run guard still applies with workers” with “a br
 ## Plan review response -- Codex -- 2026-11-24
 
 Applied the exact findings in `7f429e59`. Effective distributed starts refuse before protected execution. Ordinary results require consistent worker collection and origins. The historical replay uses verified old roots and leaves disposition open until each required targeted result exists. Elapsed and tokens unknown.
+
+## Worker verification -- Codex -- 2026-11-24
+
+C1 landed in `4dac8d6d`. The worker result and strict-start fixture passed with optional xdist under Python 3.12.9. The broad parallel refusal passed with Python 3.13.13 and left the body marker absent. The first C2 attempt reached the graph’s origin guard in all three hosts because nested fixtures inherited their outer checkout. `ea86514b` isolates the nested fixtures and retains the guard.
+
+C2 compared serial with two workers via `run --files` on the three named files, from clean copies of `ea86514b6343bff9f55a4abc6bf0df1a45fbba0a`. The same 19 node identities, final outcomes and accepted origin reports matched per host.
+
+| Host | Python | Passed | Skipped | Serial | Two workers |
+|---|---|---|---|---|---|
+| macOS | 3.13.13 | 19 | 0 | 9.39 s | 8.88 s |
+| Linux | 3.13.13 | 19 | 0 | 10.96 s | 3.92 s |
+| Windows | 3.13.18 | 18 | 1 | 50.79 s | 40.80 s |
+
+Windows skipped `test_warning_escapes_untrusted_name_and_never_shows_closeout` in both runs because Windows forbids control characters in filenames. These are timings of the paired selection only. No whole suite or certification. Other elapsed and tokens unknown.
