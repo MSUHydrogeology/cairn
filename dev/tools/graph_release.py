@@ -28,7 +28,13 @@ else:
 
 # Each row is (host, exact node, reason, active source predicates). The
 # plan's Security Review must approve the row before it is added here.
-_REVIEWED_ROUTINE_SKIPS: frozenset[tuple[str, str, str, tuple[str, ...]]] = frozenset()
+_REVIEWED_ROUTINE_SKIPS = frozenset({
+    ('windows', 'tests/security/test_git_read.py::test_hook_index_uses_private_snapshot_and_closed_child_environment',
+     'the test replaces the POSIX capture function; Windows runs the hook-index read in its worker',
+     ("os.name == 'nt'",)),
+    ('windows', 'tests/test_portable_security_sweeps.py::test_generated_git_shim_uses_bound_log_and_no_contact_url_forms',
+     'the POSIX Git shim; Windows reaches Git through a compiled relay', ("os.name != 'posix'",)),
+})
 
 
 def _identity(root: Path) -> tuple[str, str]:
@@ -55,18 +61,36 @@ def _module_at(root: Path, module, relative: str) -> None:
 
 def _verify_readers(root: Path, head: str) -> None:
     """Check the release readers against the candidate before importing them."""
-    roots = ('release', 'install/_scaffold', 'tests')
-    listed = test_graph._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head, '--', *roots])
+    listed = test_graph._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head])
     if listed.returncode:
         raise ValueError('the committed release readers could not be listed')
+    entries = {}
     for row in listed.stdout.split(b'\0'):
-        if not row:
+        if row:
+            fields, name = row.split(b'\t', 1)
+            entries[name.decode('utf-8')] = fields.split()
+
+    def unreadable(error):
+        raise error
+
+    actual = set()
+    for folder, subfolders, names in root.walk(on_error=unreadable):
+        if folder == root:
+            subfolders[:] = [name for name in subfolders if name != '.git']
+            names = [name for name in names if name != '.git']
+        junctions = [name for name in subfolders if (folder / name).is_junction()]
+        subfolders[:] = [name for name in subfolders if name not in junctions]
+        actual.update((folder / name).relative_to(root).as_posix() for name in [*names, *junctions])
+    if actual != set(entries):
+        raise ValueError('the checkout has missing or extra paths before release imports')
+    required = {'release/security_check.py', 'release/check_release_test_members.py',
+                'install/_scaffold/install.py', 'tests/tier_inventory.py', 'tests/security_manifest.py'}
+    if not required <= entries.keys():
+        raise ValueError('the committed release readers are incomplete')
+    for name, (mode, kind, oid) in entries.items():
+        if not name.endswith('.py') or not name.startswith(('release/', 'install/', 'tests/')):
             continue
-        fields, name = row.split(b'\t', 1)
-        if not name.endswith(b'.py'):
-            continue
-        mode, kind, oid = fields.split()
-        path = root / name.decode('utf-8')
+        path = root / name
         if (mode not in (b'100644', b'100755') or kind != b'blob' or not path.is_file()
                 or path.is_symlink() or not path.resolve().is_relative_to(root)):
             raise ValueError('the committed release readers include an unusable source path')
@@ -169,17 +193,18 @@ def _declared_skip(call: ast.AST, reason: str, *, marker: bool) -> bool:
     return len(reasons) == 1 and isinstance(reasons[0], ast.Constant) and reasons[0].value == reason
 
 
-def _runtime_skips(statements: list[ast.stmt], reason: str, predicates=()):
+def _runtime_skips(statements: list[ast.stmt], reason: str, line: int, predicates=()):
     """Yield the verified branch predicates for explicit runtime skips."""
     for item in statements:
-        if isinstance(item, ast.Expr) and _declared_skip(item.value, reason, marker=False):
+        if isinstance(item, ast.Expr) and item.lineno == line and _declared_skip(item.value, reason, marker=False):
             yield predicates
         if isinstance(item, ast.If):
             active = _platform_condition(item.test)
             if active is not None:
                 predicate = ast.unparse(item.test)
                 branch = item.body if active else item.orelse
-                yield from _runtime_skips(branch, reason, (*predicates, predicate if active else f'not ({predicate})'))
+                yield from _runtime_skips(branch, reason, line,
+                                          (*predicates, predicate if active else f'not ({predicate})'))
 
 
 @dataclass(frozen=True)
@@ -209,14 +234,15 @@ class Candidate:
         return {'head': self.head, 'tree': self.tree, 'host': self.host,
                 'python': self.python, 'environment': _environment(fingerprint)}
 
-    def accepts_skip(self, node: str, reason: str, phase: str) -> bool:
+    def accepts_skip(self, node: str, reason: str, phase: str, observed: object) -> bool:
         """Recognize the independent native policy and exact source-authored skips."""
         path, _, test = node.partition('::')
-        if path not in self.files or node in self.local_native:
+        if path not in self.files or node in self.local_native or not isinstance(observed, dict):
             return False
+        marker = phase == 'setup' and observed == {'kind': 'mark'}
         if node in self.other_native:
             other = 'posix' if self.host == 'windows' else 'nt'
-            return phase == 'setup' and reason == f'requires native {other} test host'
+            return marker and reason == f'requires native {other} test host'
         if path in self.mac_required:
             return False
         approved = {row[3] for row in _REVIEWED_ROUTINE_SKIPS if row[:3] == (self.host, node, reason)}
@@ -240,11 +266,13 @@ class Candidate:
                         and target.id == 'pytestmark' for target in item.targets):
                     marks.extend(item.value.elts if isinstance(item.value, (ast.List, ast.Tuple))
                                  else [item.value])
-        if phase == 'setup':
+        if marker:
             predicates = (tuple(ast.unparse(test) for test in mark.args)
                           for mark in marks if _declared_skip(mark, reason, marker=True))
-        elif phase == 'call':
-            predicates = _runtime_skips(scopes[-1].body, reason)
+        elif (phase == 'call' and set(observed) == {'kind', 'path', 'line'}
+              and observed['kind'] == 'call' and observed['path'] == path
+              and type(observed['line']) is int and observed['line'] > 0):
+            predicates = _runtime_skips(scopes[-1].body, reason, observed['line'])
         else:
             return False
         return any(path not in self.protected or condition in approved for condition in predicates)
@@ -287,7 +315,15 @@ def open_candidate(root: Path) -> Candidate:
         raise ValueError('the independent Mac membership is missing from its roster')
     native = membership.other_platform_skips(root, os.name)
     owner, _, _ = tier_inventory.classify(found, tier_inventory.load_tiers(root / 'tests/test_tiers.json'))
-    protected = frozenset(path for path in tracked if owner.get(Path(path).stem) == 'security')
+    gate = json.loads((root / 'tests/fixtures/gate_manifest.json').read_bytes())
+    frozen = gate.get('frozen_files') if isinstance(gate, dict) else None
+    protected_roster = gate.get('protected_roster') if isinstance(gate, dict) else None
+    protected_paths = protected_roster.get('protected_python_paths') if isinstance(protected_roster, dict) else None
+    if (not isinstance(frozen, dict) or not frozen or not isinstance(protected_paths, list)
+            or not protected_paths or not all(isinstance(path, str) for path in protected_paths)):
+        raise ValueError('the release gate protected paths could not be verified')
+    protected = ((set(frozen) | set(protected_paths)) & tracked
+                 | {path for path in tracked if owner.get(Path(path).stem) == 'security'})
     conftest = ast.parse((root / 'tests/conftest.py').read_bytes())
     limits = [ast.literal_eval(node.value) for node in conftest.body if isinstance(node, ast.Assign)
               and any(isinstance(target, ast.Name) and target.id == 'BROAD_RUN_FILE_THRESHOLD'
@@ -295,7 +331,7 @@ def open_candidate(root: Path) -> Candidate:
     if len(limits) != 1 or type(limits[0]) is not int or limits[0] < 1:
         raise ValueError('the configured broad-run guard limit could not be read')
     return Candidate(root, head, tree, host, platform.python_version(), files, mac_required,
-                     native.other_platform, native.this_platform, protected, limits[0],
+                     native.other_platform, native.this_platform, frozenset(protected), limits[0],
                      security_check._verify_committed_checkout,
                      partial(tier_inventory.tests_for_paths, files=found, root=root))
 
@@ -342,18 +378,18 @@ def _validate_phases(facts: dict, collected: dict[str, list[str]], accepts_skip)
         for node in nodes:
             reports = phases[node]
             if (not isinstance(reports, list) or not all(isinstance(entry, dict)
-                    and set(entry) == {'phase', 'outcome', 'xfail', 'reason'}
+                    and set(entry) == {'phase', 'outcome', 'xfail', 'reason', 'skipSource'}
                     and entry['xfail'] is False for entry in reports)):
                 raise ValueError('invalid or expected-failure phase report')
             order = [(entry['phase'], entry['outcome']) for entry in reports]
-            if order == passed and all(entry['reason'] is None for entry in reports):
+            if order == passed and all(entry['reason'] is None and entry['skipSource'] is None for entry in reports):
                 continue
             if order not in (setup_skip, call_skip):
                 raise ValueError('a required case failed or has incomplete phases')
             report = reports[0] if order == setup_skip else reports[1]
             reason = report['reason']
             if not isinstance(reason, str) or not accepts_skip(
-                    node, reason.removeprefix('Skipped: '), report['phase']):
+                    node, reason.removeprefix('Skipped: '), report['phase'], report['skipSource']):
                 raise ValueError('an observed skip is absent from the exact release policy')
             skips[node] = reason.removeprefix('Skipped: ')
         result[path] = {'nodes': nodes, 'phases': {node: phases[node] for node in nodes}, 'skips': skips}
@@ -475,25 +511,64 @@ def _same_inputs(candidate: Candidate, path: str, previous: dict) -> bool:
             and path not in _known_affected(candidate, earlier, changes))
 
 
-def eligible(candidate: Candidate, path: str, record: object, origin: dict, state: str) -> bool:
-    """Accept only complete outcomes bound to the same tested source and environment."""
-    if state == 'failed' or not isinstance(record, dict):
-        return False
+@lru_cache(maxsize=8)
+def _origin_tests(root: Path, head: str) -> dict[str, str]:
+    """Read the immutable test blob identities available at acquisition."""
+    result = test_graph._run_git(root, ['--no-replace-objects', 'ls-tree', '-rz', head, '--', 'tests'])
+    if result.returncode:
+        return {}
+    entries = {}
+    for row in result.stdout.split(b'\0'):
+        if row:
+            fields, path = row.split(b'\t', 1)
+            mode, kind, oid = fields.split()
+            if mode in (b'100644', b'100755') and kind == b'blob':
+                entries[path.decode('utf-8')] = oid.decode('ascii')
+    return entries
+
+
+def gap_reason(candidate: Candidate, path: str, record: object, origin: dict, board: dict,
+               current_ids: dict, state: str) -> str:
+    """Explain why a certification receipt needs work, or return an empty string if it still applies."""
+    if state == 'failed':
+        return 'a matching run failed'
+    if not isinstance(record, dict):
+        return 'no certification receipt'
     previous = record.get('origin')
-    if (not isinstance(previous, dict) or not all(previous.get(key) == origin[key]
-                                                  for key in ('host', 'python', 'environment'))
-            or not _same_inputs(candidate, path, previous)):
-        return False
+    if not isinstance(previous, dict):
+        return 'the receipt has no acquisition identity'
+    if any(previous.get(key) != origin[key] for key in ('host', 'python', 'environment')):
+        return 'the host, interpreter or toolchain evidence changed'
+    if not _same_inputs(candidate, path, previous):
+        return 'the source changed or its unchanged inputs could not be proved'
     nodes = record.get('nodes')
     if (not isinstance(nodes, list) or not nodes or any(not isinstance(node, str)
             or not node.startswith(path + '::') for node in nodes) or len(nodes) != len(set(nodes))):
-        return False
+        return 'the receipt is missing an exact collection'
+    collection = hashlib.sha256(json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
+    if record.get('collection') != collection:
+        return 'the receipt does not match the independent collection'
+    snapshots = board['snapshots']
+    snapshot, seq = record.get('snapshot'), record.get('seq')
+    if not isinstance(snapshot, str) or snapshot not in snapshots or type(seq) is not int or not 0 < seq <= board['seq']:
+        return 'the acquisition snapshot is missing or expired'
+    tested = snapshots[snapshot]['paths'].get(path)
+    if not tested or _origin_tests(candidate.root, previous['head']).get(path) != tested:
+        return 'the acquisition snapshot has a different test file'
+    for failure in board['files'].get(path, {}).get('fail', ()):
+        failed_snapshot = snapshots[failure['snapshot']]['paths']
+        if failure['seq'] > seq and (failure['snapshot'] == snapshot or failed_snapshot == current_ids):
+            return 'a newer matching run failed after this receipt'
     if any(node.startswith(path + '::') and node not in nodes
            for node in candidate.other_native | candidate.local_native):
-        return False
+        return 'the receipt omits a required native case'
     try:
         result = _validate_phases({'phases': record.get('phases')}, {path: nodes}, candidate.accepts_skip)[path]
-    except (TypeError, ValueError):
-        return False
+    except (TypeError, ValueError) as error:
+        return f'the receipt has incomplete or ineligible phase evidence ({error})'
     skips = result['skips']
-    return skips == record.get('skips') and (path not in candidate.mac_required or len(skips) < len(nodes))
+    if skips != record.get('skips'):
+        return 'the receipt has inconsistent skip evidence'
+    if path in candidate.mac_required and len(skips) == len(nodes):
+        return 'the required file has no passing case'
+    return ''

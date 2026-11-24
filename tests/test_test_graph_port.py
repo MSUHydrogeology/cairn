@@ -192,8 +192,10 @@ def open_candidate(root):
     doc_input.write_text("ready", encoding="utf-8")
     (root / NEIGHBOR).write_text(
         '"""Guards:\n- docs/release-input.md\n"""\n'
-        'from pathlib import Path\n'
-        'def test_direct():\n    assert Path("docs/release-input.md").read_text() == "ready"\n',
+        'from pathlib import Path\nimport pytest\n'
+        'def test_direct():\n    assert Path("docs/release-input.md").read_text() == "ready"\n'
+        '@pytest.mark.skipif(True, reason="fixture platform")\n'
+        'def test_other_platform():\n    raise AssertionError\n',
         encoding="utf-8")
     indirect = "tests/test_indirect.py"
     (root / indirect).write_text(
@@ -220,6 +222,23 @@ def open_candidate(root):
     cli([*fill, TARGET, NEIGHBOR, indirect], 0)
     outcome = cli(command[1:], 1)
     assert "3 retained" in outcome and FAILURE in outcome and TARGET not in outcome
+    assert "fixture platform" in outcome
+
+    store = next((root / '.git').glob('promise-board-*/board*.json'))
+    original = store.read_text(encoding="utf-8")
+    board = json.loads(original)
+    board['certification'][TARGET]['snapshot'] = 'a' * 64
+    store.write_text(json.dumps(board), encoding="utf-8")
+    assert f"{TARGET} — the acquisition snapshot is missing or expired" in cli(command[1:], 1)
+    board = json.loads(original)
+    entry = board['files'][TARGET]
+    recent = entry['pass'][0]
+    entry['fail'] = [dict(recent, seq=board['seq'] + 1)]
+    entry['pass'] = [dict(recent, seq=board['seq'] + 2)]
+    board['seq'] += 2
+    store.write_text(json.dumps(board), encoding="utf-8")
+    assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
+    store.write_text(original, encoding="utf-8")
     cli([*fill, FAILURE], 1)
     assert "3 retained" in cli(command[1:], 1)
 
@@ -229,7 +248,8 @@ def open_candidate(root):
          "commit", "-qm", "Remove input used by two fixture files")
     outcome = cli(command[1:], 1)
     assert "1 retained" in outcome and f"reused {TARGET}" in outcome
-    assert all(f"  {path}\n" in outcome for path in (NEIGHBOR, indirect, FAILURE))
+    assert all(f"  {path} — " in outcome for path in (NEIGHBOR, indirect, FAILURE))
+    assert 'unchanged inputs could not be proved' in outcome
 
     program_dir = root.parent / "tools"
     program_dir.mkdir()
@@ -237,7 +257,8 @@ def open_candidate(root):
     shell.write_bytes(b"different tool bytes")
     shell.chmod(0o755)
     monkeypatch.setenv("PATH", str(program_dir), prepend=os.pathsep)
-    assert "0 retained" in cli(command[1:], 1)
+    outcome = cli(command[1:], 1)
+    assert "0 retained" in outcome and 'toolchain evidence changed' in outcome
 
 
 def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
@@ -258,21 +279,40 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
     candidate = graph_release.Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
                                         frozenset(), frozenset(), frozenset(), frozenset(), 4, None)
     node, reason = TARGET + '::test_active', 'native fixture'
-    assert candidate.accepts_skip(node, reason, 'setup')
-    assert not candidate.accepts_skip(node, reason, 'call')
-    assert not candidate.accepts_skip(node, 'wrong reason', 'setup')
-    assert not candidate.accepts_skip(TARGET + '::test_inactive', 'native fixture', 'setup')
-    assert not candidate.accepts_skip(TARGET + '::test_dynamic', 'native fixture', 'call')
+    marker = {'kind': 'mark'}
+    assert candidate.accepts_skip(node, reason, 'setup', marker)
+    assert not candidate.accepts_skip(node, reason, 'setup', None)
+    assert not candidate.accepts_skip(node, reason, 'call', marker)
+    assert not candidate.accepts_skip(node, 'wrong reason', 'setup', marker)
+    assert not candidate.accepts_skip(TARGET + '::test_inactive', reason, 'setup', marker)
+    assert not candidate.accepts_skip(TARGET + '::test_dynamic', reason, 'call',
+                                      {'kind': 'call', 'path': TARGET, 'line': 11})
 
     protected = replace(candidate, protected=frozenset({TARGET}))
-    assert not protected.accepts_skip(node, reason, 'setup')
+    assert not protected.accepts_skip(node, reason, 'setup', marker)
     monkeypatch.setattr(graph_release, '_REVIEWED_ROUTINE_SKIPS',
                         frozenset({('fixture', node, reason, (f'os.name == {os.name!r}',))}))
-    assert protected.accepts_skip(node, reason, 'setup')
-    assert not replace(protected, host='other').accepts_skip(node, reason, 'setup')
-    assert not replace(protected, mac_required=frozenset({TARGET})).accepts_skip(node, reason, 'setup')
+    assert protected.accepts_skip(node, reason, 'setup', marker)
+    assert not replace(protected, host='other').accepts_skip(node, reason, 'setup', marker)
+    assert not replace(protected, mac_required=frozenset({TARGET})).accepts_skip(node, reason, 'setup', marker)
     path.write_text(path.read_text(encoding="utf-8").replace(f'os.name == {os.name!r}', 'True'), encoding="utf-8")
-    assert not protected.accepts_skip(node, reason, 'setup')
+    assert not protected.accepts_skip(node, reason, 'setup', marker)
+
+
+@pytest.mark.skipif(sys.version_info[:2] != (3, 13), reason="release checks use Python 3.13")
+def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
+    tool = "dev/tools/graph_release.py"
+    shutil.copyfile(ROOT / tool, graph_root / tool)
+    _git(graph_root, "add", tool)
+    _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Install production release entry point")
+    extra = graph_root / "release/__init__.py"
+    extra.write_text('raise RuntimeError("untracked initialization ran")\n', encoding="utf-8")
+    result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph_run.py", "certify", "--release"],
+                            cwd=graph_root, capture_output=True, text=True, timeout=15, check=False)
+    assert result.returncode == 2
+    assert 'missing or extra paths before release imports' in result.stderr
+    assert 'untracked initialization ran' not in result.stdout + result.stderr
 
 
 def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):

@@ -607,6 +607,7 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
                     del entry[outcome]
             if not entry:
                 del board['files'][path]
+    return name
 
 
 def write_board(pathStore, pytestHash, change, err=None, *, config):
@@ -1743,8 +1744,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         release = _release_support()
         origin = candidate.origin(fingerprint)
         saved = board.get(_CERTIFICATION_KEY, {})
-        wanted = {path for path in chosenFiles if not release.eligible(
-            candidate, path, saved.get(path), origin, files[path]['state'])}
+        wanted = {path for path in chosenFiles if release.gap_reason(
+            candidate, path, saved.get(path), origin, board, ids, files[path]['state'])}
         rested = set()
         collect = set(chosenFiles) if collect_roster else {
             path for path in wanted if not (isinstance(saved.get(path), dict)
@@ -1762,12 +1763,33 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 return 4
 
             def register(fresh):
+                candidate.verify()
+                if candidate.origin(environment_fingerprint(root, config=config)) != origin:
+                    raise ValueError('the release environment changed during collection')
+                snap = merge_run(fresh, ids, {}, {}, name)
+                seq = fresh['seq']
                 current = fresh.setdefault(_CERTIFICATION_KEY, {})
                 for path, nodes in expected.items():
-                    if not release.eligible(candidate, path, current.get(path), origin, files[path]['state']):
-                        current[path] = {'origin': origin, 'nodes': nodes, 'phases': {}, 'skips': {}}
+                    if release.gap_reason(candidate, path, current.get(path), origin, fresh, ids,
+                                          files[path]['state']):
+                        collection = hashlib.sha256(
+                            json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
+                        current[path] = {'origin': origin, 'nodes': nodes, 'phases': {}, 'skips': {},
+                                         'snapshot': snap, 'seq': seq, 'collection': collection}
 
-            if not write_board(store, pytestHash, register, err, config=config):
+            try:
+                candidate.verify()
+                if candidate.origin(environment_fingerprint(root, config=config)) != origin:
+                    raise ValueError('the release environment changed during collection')
+                recorded = write_board(store, pytestHash, register, err, config=config)
+            except (OSError, RuntimeError, ValueError, MemoryError) as error:
+                print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+                return 4
+            if not recorded:
+                return 4
+            candidate.verify()
+            if candidate.origin(environment_fingerprint(root, config=config)) != origin:
+                print('nothing recorded: the release environment changed during collection', file=err)
                 return 4
             print(f'collected {sum(map(len, expected.values()))} cases in {len(expected)} files; no cases run', file=out)
             return 0
@@ -1838,12 +1860,16 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             for path, blobId in stored.items():
                 if test_graph._is_code_path(path, config):
                     write_blob(pathMade / 'blobs', blobId, tree[path])
-            merge_run(fresh, stored, results, moves, name, misses)
+            snap = merge_run(fresh, stored, results, moves, name, misses)
             if candidate is not None:
                 current = fresh.setdefault(_CERTIFICATION_KEY, {})
                 for path in set(results) & expected.keys():
                     current.pop(path, None)
-                current.update(evidence)
+                for path, receipt in evidence.items():
+                    receipt = dict(receipt)
+                    receipt.update(snapshot=snap, seq=fresh['seq'], collection=hashlib.sha256(
+                        json.dumps(sorted(expected[path])).encode('utf-8')).hexdigest())
+                    current[path] = receipt
             if stamp:
                 _stamp_environment(fresh, fingerprint)
         return write_board(pathMade, pytestHash, change, err, config=config)
@@ -2066,15 +2092,17 @@ def _release_verdict(candidate, board, pathStore, out, err, config):
         fingerprint = environment_fingerprint(candidate.root, config=config)
         origin = candidate.origin(fingerprint)
         receipts = board.get(_CERTIFICATION_KEY, {})
-        retained, gaps = [], []
+        retained, gaps, gapReasons = [], [], {}
         for path in sorted(candidate.files):
             info = report['files'].get(path)
             state = info['state'] if info is not None else 'stale'
             record = receipts.get(path)
-            if graph_release.eligible(candidate, path, record, origin, state):
+            reason = graph_release.gap_reason(candidate, path, record, origin, board, ids, state)
+            if not reason:
                 retained.append(path)
             else:
                 gaps.append(path)
+                gapReasons[path] = reason
         if not gaps:
             candidate.verify()
     except (OSError, RuntimeError, ValueError, MemoryError, ImportError) as error:
@@ -2094,7 +2122,10 @@ def _release_verdict(candidate, board, pathStore, out, err, config):
     if gaps:
         print('gaps:', file=out)
         for path in gaps:
-            print(f'  {test_graph._safe(path)}', file=out)
+            record = receipts.get(path)
+            prior = record.get('origin', {}).get('head') if isinstance(record, dict) else None
+            source = f' (evidence from {prior})' if isinstance(prior, str) else ''
+            print(f'  {test_graph._safe(path)} — {test_graph._safe(gapReasons[path])}{source}', file=out)
     return 1 if gaps else 0
 
 
@@ -2138,12 +2169,22 @@ def main(argv=None, out=None, err=None, start=None):
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
+    candidate = None
+    pathStart = Path(__file__).resolve().parent if start is None else Path(start).resolve()
     try:
-        config = test_graph.load_config(Path(__file__).resolve().parent if start is None else start)
+        if getattr(args, 'release', False) or getattr(args, 'certification', False):
+            directory = pathStart.parent if pathStart.is_file() else pathStart
+            top = test_graph._run_git(directory, ['rev-parse', '--show-toplevel'])
+            if top.returncode or not top.stdout:
+                raise ValueError('the certification checkout does not identify a Git root')
+            candidate = _release_support().open_candidate(Path(os.fsdecode(top.stdout.rstrip(b'\r\n'))))
+        config = test_graph.load_config(pathStart)
+        if candidate is not None and config['root'].resolve() != candidate.root:
+            raise ValueError('the graph settings belong to a different checkout')
         if args.verb == 'run':
             _plugin_module(config)  # a tool folder that is no module path is refused before the store is touched
-    except ValueError as error:
-        print(f'refused: {error}', file=err)
+    except (ValueError, OSError, RuntimeError) as error:
+        print(f'refused: {test_graph._safe(str(error))}', file=err)
         return 2
     root = config['root']
     if args.verb == 'run':
@@ -2167,9 +2208,6 @@ def main(argv=None, out=None, err=None, start=None):
             print(f'usage: --seed goes with --spot and is from 0 to {_MAX_SEED - 1}', file=err)
             return 2
         try:
-            candidate = None
-            if args.certification:
-                candidate = _release_support().open_candidate(root)
             return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                config=config, named=args.files, candidate=candidate,
                                collect_roster=args.collect_roster)
@@ -2183,8 +2221,7 @@ def main(argv=None, out=None, err=None, start=None):
             return 3
         board = read_board(pathStore, pytest_hash(root, config=config), config=config)
         if args.verb == 'certify':
-            if args.release:
-                candidate = _release_support().open_candidate(root)
+            if candidate is not None:
                 return _release_verdict(candidate, board, pathStore, out, err, config)
             return certify_command(root, board, pathStore, out, err, config=config)
         if not board['snapshots']:

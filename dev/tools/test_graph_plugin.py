@@ -29,8 +29,10 @@ Promises:
 import json
 import os
 import sys
+from pathlib import Path
 
 import pytest
+from _pytest import skipping as _pytest_skipping
 
 _ACTIVE = {}  # the one session's state; empty in an xdist worker or when no results file was asked for
 _OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
@@ -146,6 +148,51 @@ def pytest_collectreport(report):
         state['skips'].add(report.nodeid)
 
 
+def _skip_source(item, call):
+    """Return observed provenance for an actual pytest skip, if known."""
+    excinfo = getattr(call, 'excinfo', None)
+    if excinfo is None or type(excinfo.value) is not pytest.skip.Exception:
+        return None
+
+    frames = []
+    current = excinfo.value.__traceback__
+    while current is not None:
+        frames.append(current)
+        current = current.tb_next
+
+    if (call.when == 'setup'
+            and any(frame.tb_frame.f_code is
+                    _pytest_skipping.pytest_runtest_setup.__code__
+                    for frame in frames)):
+        return {'kind': 'mark'}
+
+    skip_call = pytest.skip.__call__.__code__
+    skip_index = next((index for index, frame in enumerate(frames)
+                       if frame.tb_frame.f_code is skip_call), None)
+    if skip_index is None or skip_index == 0:
+        return None
+
+    caller = frames[skip_index - 1]
+    try:
+        root = Path(item.config.rootpath).resolve()
+        source = Path(caller.tb_frame.f_code.co_filename).resolve()
+        relative = source.relative_to(root)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if not source.is_file() or caller.tb_lineno < 1:
+        return None
+    return {'kind': 'call', 'path': relative.as_posix(),
+            'line': caller.tb_lineno}
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Attach skip provenance from pytest's already captured exception."""
+    report = yield
+    report._graph_skip_source = _skip_source(item, call)
+    return report
+
+
 def pytest_runtest_logreport(report):
     """Fold each phase's report into the test's record."""
     state = _ACTIVE.get('state')
@@ -165,6 +212,7 @@ def pytest_runtest_logreport(report):
             'outcome': report.outcome,
             'xfail': hasattr(report, 'wasxfail'),
             'reason': reason,
+            'skipSource': getattr(report, '_graph_skip_source', None),
         })
     test = state['tests'].setdefault(
         report.nodeid, {'failed': None, 'seen': set(), 'call': None, 'setupSkip': None, 'seconds': 0.0})
