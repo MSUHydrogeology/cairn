@@ -219,6 +219,7 @@
       "test_documentation_plan_module",
       "test_first_session_report",
       "test_install_module",
+      "test_install_report_slots",
       "test_lockfile_provenance",
       "test_merge_module",
       "test_meter_usage_free_records",

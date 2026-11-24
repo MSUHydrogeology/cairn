@@ -14,9 +14,14 @@ python -B dev/tools/test_graph_run.py certify --release
 ```
 
 The command reports required files, retained outcomes and named gaps without
-running tests. The independent roster includes the complete Mac set and the
-Linux and Windows selections from `tests/tier_inventory.py`. After writing
-the promises and guards, build Cairn’s first release graph once per platform
+running tests. The Mac certifies platform-independent tests and its applicable
+platform-dependent tests. Linux and Windows certify only their applicable
+platform-dependent tests. Use `hosts.system_independent` in
+[`tests/test_tiers.json`](../../tests/test_tiers.json) for whole files whose
+assertions and fixtures do not depend on the host. Leave mixed and unclassified
+files on all applicable hosts. The `hosts.release_only` groups retain their
+named platforms. Each graph verdict uses only its own required roster.
+After writing the promises and guards, build Cairn’s first release graph once per platform
 with `python -B dev/tools/test_graph_run.py run --certification --full` and
 the Maintainer-authorized `CAIRN_FULL_SUITE=1`. Use the same committed
 candidate on all three hosts. Usable results carry forward if other cases

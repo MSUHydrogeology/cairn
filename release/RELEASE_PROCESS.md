@@ -164,9 +164,9 @@ python -B dev/tools/test_graph_run.py certify --release
 A nonzero verdict keeps the host unpassed. Fill named gaps with
 `python -B dev/tools/test_graph_run.py run --certification --files` followed
 by the required file paths, then read the verdict again. The
-[certifying-run procedure](../dev/rules/certifying-runs.md) covers the
-one-time initial build and how a receipt carries forward. Compare the three
-hosts at the same full commit. On the Mac, after the verdict succeeds, run
+[certifying-run procedure](../dev/rules/certifying-runs.md) covers the initial
+build, which tests each host certifies, and how a receipt carries forward.
+Compare the three hosts at the same full commit. On the Mac, after the verdict succeeds, run
 the independent gates:
 
 ```bash

@@ -422,7 +422,7 @@ ROSTER
     "$V_env" -i \
         PATH=/usr/bin:/bin \
         HOME="$V_home" \
-        "$V_python" -E -s -S "$CHECKER" "$@"
+        "$V_python" -B -E -s -S "$CHECKER" "$@"
     _s1_status=$?
 
     # HAND THE OPERATOR THE NEXT COMMAND, exactly as it must be typed.
@@ -570,7 +570,7 @@ cmd_stage2() {
         PATH=/usr/bin:/bin \
         HOME="$V_home" \
         SSH_AUTH_SOCK="${SSH_AUTH_SOCK-}" \
-        "$V_python" -E -s -S "$CHECKER" "$@"
+        "$V_python" -B -E -s -S "$CHECKER" "$@"
 }
 
 # --------------------------------------------------------------------------
