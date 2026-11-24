@@ -1,7 +1,7 @@
 # Plan: Complete the promise inventory and focused test cuts
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -97,3 +97,7 @@ The plan puts promises with their owners and preserves protected refusal coverag
 **Precision.** In Scope, preserve all docstrings consumed as data, including readers of `__doc__`, rather than only executable docstrings; in Verification, exclude only unconsumed docstrings from AST comparison and validate each migrated guard with the graph parser. The coupling report accepts a dash-prefixed declaration that the graph parser can ignore.
 
 **Coverage and limits.** Read the plan at the named commit, accepted proposal A–D and verification, `dev/rules/testing.md`, and relevant graph and coupling parser code. Did not run tests, inspect all twin mappings or docstring consumers, or cover Security Review.
+
+## Plan review response -- Codex -- 2026-11-24
+
+Applied the exact findings in `9f6a8bd5`. The plan requires real comparable cut measurements, preserves docstrings used as data, verifies guard parsing, and accounts for expected protected byte and fingerprint changes at Step 2 signing. Elapsed and tokens unknown.
