@@ -112,3 +112,31 @@ The proposal aims to cut repeated testing with a reviewed graph while retaining 
 **Does any rule weaken or disappear?** The intended consolidation retains release policy, full-run approval and protected refusal coverage; exact wording and installed authoritative homes remain to be checked in the plan and implementation. Proposal C and Documentation / doctrine surface.
 
 **Coverage.** Read the committed proposal, review rules, and the sibling archived plan's scope, acceptance and closeout; sampled existing test-owned promises. The decision options separate certification and adopter timing, and the verification calls for focused checks and one replay, not an extra whole-suite rerun. Did not run tests, inspect all source functions or measure savings; Security Review and implementation are outside this pass.
+
+## Review -- GPT-6.2 Sol -- 2026-11-24
+
+```
+Reviewed commit: 65fe366de7597d2ffd091af86d290adf7d51b9d7
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 4 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Use the port for development after its replay gate. The archived modflow_tools handoff records package-free origin checks and fixture certification. Its own checkout certification remained incomplete.
+2. **Best alternative.** Keep v0.9 certification and compare graph evidence alongside it. The Mac full run and native rosters give independent baselines (`dev/rules/certifying-runs.md`, lines 5–27).
+3. **What would show it wrong.** Crediting a file despite a missing required result, an unlisted skip or an unverifiable run would defeat parity (`release/check_release_test_members.py`, lines 289–331).
+
+**Does any rule weaken or disappear?** C retains the run guard and protected refusals. E's optional route needs an explicit evidence gate to preserve release coverage.
+
+**Blocking.** The source runner at `87cf497d` stores a skip count and worktree label. It credits mixed pass/skip files as green and can accept file-level failures (`tools/test_graph_run.py`, lines 101–104, 753–785 and 1798–1813 in modflow_tools). The port's report lacks the run and case details needed to substantiate E's parity claim.
+
+In E, replace the sentences from “Seed platform records” through “A graph `certify` report is read-only.” with:
+
+> Seed release evidence with actual results from authorized integration runs on clean committed trees. Keep development records out. For reused release results, record the source run's commit, host and Python version and show its relevant inputs match the release commit. Keep current certification until the Maintainer chooses graph certification and an independent comparison at the same candidate verifies the graph's environment invalidation and parity on each host, including existing rosters, required cases and exact skip identities and reasons. Preserve independent security checks. The graph report is read-only. Missing or unverifiable evidence blocks certification. A failed sample blocks certification until an authorized full run passes.
+
+**Coverage.** Static read of the committed proposal, archived handoff, source runner and Cairn release checks. No tests, platform runs, implementation or replay measurements.
