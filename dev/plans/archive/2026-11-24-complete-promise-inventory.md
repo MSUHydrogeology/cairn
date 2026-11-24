@@ -1,7 +1,7 @@
 # Plan: Complete the promise inventory and focused test cuts
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -189,3 +189,13 @@ reconciliation, pin verification, or pin changes.
 ## Code review response -- Codex -- 2026-11-24
 
 The testing guide now names the contracts inherited by composing helpers. An ownership pass over the reviewed `d61b007a` source assigned each callable or class to its own declaration, an inherited contract, a test guard, or the governing record. A separate AST walk over the current tracked tree matched all 9,928 assignments to 371 owners. It found zero missing, duplicate, or unexplained definitions. Removing the recorded `slotmerge` owner exposed 17 unassigned definitions. Omitting `docs/templates.md` exposed that missing path. The repair changes guidance and reconciliation only. The claim, link, snippet and neutrality checks passed for the inventory. Elapsed and tokens unknown.
+
+## Closeout -- Codex -- 2026-11-24
+
+The scoped Security Review accepted the declaration, fixture and mirror boundaries. The ordinary reconciliation finding is closed by `4d5cd2b3` and its omission control. Native graph builds belong to the certification plan. The Maintainer owns the later repin.
+
+| Meter scope | Reference tokens | Test wait |
+|---|---:|---:|
+| Inventory plan | unavailable | unavailable |
+
+The cached Meter reported collection unavailable.

@@ -34,10 +34,10 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | ~~Ship the step-ordered board and document how to adopt it~~ | done | [archived proposal](proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md) |
 | 1 | ~~Cost per plan: the meter ties each agent run to a plan and step~~ | **done** (merged to 0.9-dev, archived) | [archived plan](plans/archive/2026-11-23-cost-per-plan.md), [proposal](proposals/archive/2026-11-22-claude-cost-per-plan.md) |
 | 2 | ~~Promise declaration guide and first tool and test group~~ | done | [archived plan](plans/archive/2026-11-24-promise-declarations.md) |
-| 2 | Source-owned promises for all functions, tools and Markdown, testing rules and cuts (#92) | active: clear five guard edits, reconcile owners and review test cuts | [inventory plan](plans/2026-11-24-complete-promise-inventory.md), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
+| 2 | ~~Source-owned promises for functions, tools and Markdown, testing rules and focused cuts~~ | done | [archived inventory](plans/archive/2026-11-24-complete-promise-inventory.md), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
 | 2 | ~~Port the complete test graph with focused starts and pass reuse~~ | done | [archived port plan](plans/archive/2026-11-24-port-test-graph.md) |
 | 2 | ~~Qualify parallel runs on each platform and check historical selection (#103, #81)~~ | done | [archived qualification](plans/archive/2026-11-24-qualify-test-graph.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
-| 2 | Wire release certification to the graph on Mac, Linux and Windows | review fixes pass focused checks; host builds wait for the inventory | [certification plan](plans/2026-11-24-graph-release-certification.md) |
+| 2 | Wire release certification to the graph on Mac, Linux and Windows | run one initial graph build per host | [certification plan](plans/2026-11-24-graph-release-certification.md) |
 | 2 | Certify the candidate from the graph and complete Step 2 signing | after graph cutover and promise work | `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 3 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
