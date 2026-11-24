@@ -1,5 +1,7 @@
 # The on-ramp — two ways in
 
+<!-- promises: Routes adopters to a short or detailed path based on their needs. -->
+
 Adopting Cairn is **not** all-or-nothing. You can **read it** and let the
 ideas shape how you already work, or you can **install it**. There is one
 installer, and the profile you give it decides how much it installs, so start

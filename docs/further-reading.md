@@ -1,5 +1,7 @@
 # Further reading — the craft Cairn relies on but does not re-teach
 
+<!-- promises: Points readers to external references for software practices Cairn uses. -->
+
 Cairn governs the **deliberation lifecycle**; it does not teach the
 underlying software-engineering and open-science craft. This page is a
 **curated signpost**, not a literature review: it points an adopter at

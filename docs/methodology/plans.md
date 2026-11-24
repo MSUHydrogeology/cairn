@@ -2,6 +2,8 @@
 
 # Plans — type-specific lifecycle doctrine
 
+<!-- promises: Defines what a plan records, when its review is due, and what makes it complete. -->
+
 This page covers the doctrine specific to **plan artifacts**
 (`dev/plans/<YYYY-MM-DD>-<slug>.md`).  Shared lifecycle concepts — the Registered
 Report analogy, why the record exists, the claim-marker maintenance

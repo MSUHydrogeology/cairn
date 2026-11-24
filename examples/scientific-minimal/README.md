@@ -2,6 +2,8 @@
 
 # Scientific minimal example — Cairn on a tiny science workflow
 
+<!-- promises: Shows a scientific workflow with sample inputs and a mass-balance check. -->
+
 The two [`case-studies/`](../../docs/case-studies/) are the full-apparatus
 examples on real scientific projects. The
 [`minimal/`](../minimal/README.md) example is a one-file `greet` CLI

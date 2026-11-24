@@ -1,5 +1,7 @@
 # Human team — solo ↔ multi-human
 
+<!-- promises: Explains how the human team size guides ownership and coordination choices. -->
+
 The **human team** axis is how many people are on the project, and
 in what roles. It drives how Decision authority is handled and what
 human-review patterns apply. It is independent of every codebase

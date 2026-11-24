@@ -1,5 +1,7 @@
 # Build a board view
 
+<!-- promises: Explains which board fields and advisory states a reader can use to regenerate a view. -->
+
 ## Why a view is built, never hand-kept
 
 A **view** is any web page, table, or summary panel built from the board's output so a reader can see at a glance what needs attention and what is in flight across `dev/`. When you run `python dev/tools/board.py --json`, the board prints its facts as **JSON** (JavaScript Object Notation, a plain-text data format of named fields and lists that standard-library tools in any language can read without scraping a terminal table). Cairn ships no view, no `--html` flag, and no bundled page script, because every research team wants a slightly different layout while relying on the same underlying facts. Any page you build from this guide is regenerated straight from the repository's files whenever you want a fresh look and is never hand-kept: if a row on the page looks wrong, you fix the header line in the proposal or plan and regenerate the page.

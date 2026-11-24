@@ -1,5 +1,7 @@
 # Filesystem Code Map
 
+<!-- promises: Explains the code-map commands, their output and how to read their analysis limits. -->
+
 `code_map.py` makes a bounded, read-only map of a project tree for architecture
 review. It lists top-level components and files, marks non-Python languages as
 unsupported for symbol analysis, and reports public Python functions and classes

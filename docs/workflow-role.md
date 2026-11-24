@@ -1,5 +1,7 @@
 # Cairn's role in the software-development workflow
 
+<!-- promises: Explains where Cairn fits in scientific software development and which decisions stay with people. -->
+
 People often ask whether Cairn is a test framework or a CI tool. It is
 not. Cairn is **methodology, not software**: a set of rules and records
 for how changes are argued, reviewed and recorded. It leaves running

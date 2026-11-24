@@ -1,5 +1,7 @@
 # The solo-legacy adopter recipe
 
+<!-- promises: Gives a solo maintainer an install and first-work recipe for an existing project. -->
+
 A tested adoption path for one scientist, one AI agent and an existing
 research codebase (messy, undocumented, half-tested, or all three). The
 larger profiles assume a team big enough to staff them. The shortcut of

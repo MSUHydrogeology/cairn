@@ -2,6 +2,8 @@
 
 # Session routines
 
+<!-- promises: Defines session start and handoff work and the conditions that trigger each routine. -->
+
 A unit of work in Cairn is a **session** — one agent, one stretch
 of context. Sessions end; context is lost or compacted; a
 different agent, or the same agent later, picks the work up. Two

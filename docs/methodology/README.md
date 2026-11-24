@@ -1,5 +1,7 @@
 # Cairn methodology
 
+<!-- promises: Indexes the published method and routes readers to the rules by purpose. -->
+
 This directory publishes Cairn’s vendor-neutral methodology: the shared
 practices, why they exist, and the agreements that make them usable. It
 explains the method; adopters' instructions live in their installed

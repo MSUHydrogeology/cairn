@@ -1,5 +1,7 @@
 # Complexity — simple ↔ complex
 
+<!-- promises: Explains how system complexity guides the project setup. -->
+
 A codebase's **complexity** is how much can go subtly,
 consequentially wrong — independent of how *large* it is. A small
 codebase that computes a scientific result is complex; a large

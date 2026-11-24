@@ -1,5 +1,7 @@
 # Glossary
 
+<!-- promises: Defines Cairn terms used across the methodology and software guidance. -->
+
 Cairn coins more vocabulary than it should. This page defines the terms that
 carry weight — the ones you cannot skip and still follow the doctrine. Terms
 that are ordinary English used ordinarily are not listed.

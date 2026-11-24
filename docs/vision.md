@@ -1,5 +1,7 @@
 # Cairn — vision and charter
 
+<!-- promises: States who Cairn serves and what its development method is meant to achieve. -->
+
 > Cairn's **purpose, design centers, and anti-scope** — what the project is
 > for and what it refuses to become. [`README.md`](../README.md) is the front door;
 > [`methodology/rationale.md`](methodology/rationale.md) is the research grounding. This page is distilled

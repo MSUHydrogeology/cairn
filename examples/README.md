@@ -1,5 +1,7 @@
 # Worked examples
 
+<!-- promises: Routes readers to runnable examples of a first install and a scientific workflow. -->
+
 These small runnable projects teach Cairn workflows. Their records are
 illustrative, not claims of real independent review or research. They are not
 installer templates or [real-project case studies](../docs/case-studies/).

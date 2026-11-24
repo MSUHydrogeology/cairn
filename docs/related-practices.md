@@ -1,5 +1,7 @@
 # Related practices, and what Cairn does differently
 
+<!-- promises: Explains which established practices Cairn draws on and where its workflow differs. -->
+
 Cairn's ideas are not new. Recording decisions, reviewing before building, and
 keeping a lab notebook are all long-established. If Cairn looked at you and
 said "this is unprecedented," you should be suspicious.

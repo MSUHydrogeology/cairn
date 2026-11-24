@@ -1,5 +1,7 @@
 # Roles
 
+<!-- promises: Explains the authority and duties of each role in a Cairn development team. -->
+
 Cairn's work is organized by **roles**, not by people. A role is a
 *frame* — a stance, a set of responsibilities, a kind of output.
 One contributor (a human, or an AI agent) fills different roles at

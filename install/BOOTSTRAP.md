@@ -1,5 +1,7 @@
 # BOOTSTRAP.md — the Cairn bootstrap procedure
 
+<!-- promises: Gives adopters the install commands, prerequisites, selection and integrity checks. -->
+
 **Audience**: a capable reasoning agent running alongside a Human
 Maintainer who is adopting Cairn for a repository.
 

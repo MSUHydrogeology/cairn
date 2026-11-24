@@ -1,5 +1,7 @@
 # Dimensions — adapting Cairn to a project
 
+<!-- promises: Routes profile choices through the project and team characteristics they depend on. -->
+
 The `docs/methodology/` tree describes the **invariant core** — what every
 Cairn adoption keeps. This tree describes the **adaptation**: how a
 specific project, with its specific codebase and team, selects

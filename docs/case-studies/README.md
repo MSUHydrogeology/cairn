@@ -1,5 +1,7 @@
 # Case studies
 
+<!-- promises: Indexes worked accounts of how named scientific projects use Cairn. -->
+
 Two research-software projects that use Cairn day to day, told from their own
 decision records: what the projects are, how Cairn is set up in each, moments
 where the method caught a scientific mistake or recorded a domain decision,

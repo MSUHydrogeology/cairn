@@ -1,5 +1,7 @@
 # Cairn code style guide
 
+<!-- promises: Explains the project’s code style and which requirements are binding. -->
+
 Keep this guide and `dev/rules/conventions.md` aligned when either changes.
 Optional style preferences may drift; report a discrepancy and propose a
 correction. Routed agent conventions govern coding decisions under higher-level

@@ -2,6 +2,8 @@
 
 # Proposals — type-specific lifecycle doctrine
 
+<!-- promises: Defines what a proposal records, who decides it, and how it moves forward. -->
+
 This page covers the doctrine specific to **proposal artifacts**
 (`dev/proposals/<YYYY-MM-DD>-<author>-<slug>.md`).  Shared lifecycle
 concepts — the Registered Report analogy, why the record exists,

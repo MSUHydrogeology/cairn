@@ -1,5 +1,7 @@
 # Age — greenfield ↔ legacy
 
+<!-- promises: Explains how an existing codebase changes the recommended Cairn setup. -->
+
 A codebase's **age** is whether it was built with this methodology
 from the start (greenfield) or predates it and is being
 retrofitted (legacy). Age drives the single largest block of

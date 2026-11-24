@@ -2,6 +2,8 @@
 
 # Minimal example — Cairn on a throwaway project
 
+<!-- promises: Shows a small project going through an install and a first code change. -->
+
 The two [`case-studies/`](../../docs/case-studies/) are the full-apparatus
 examples on real projects. This is the opposite: the **whole loop at
 the smallest possible scale**, so a newcomer sees the shape of a Cairn

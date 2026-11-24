@@ -1,5 +1,7 @@
 # Try Cairn through one small change, with one AI agent
 
+<!-- promises: Provides shell-specific steps for trying one complete lifecycle in a disposable project. -->
+
 This page is a recipe, not a tour.  You will take one small change
 through Cairn's lifecycle on a throwaway project, working the way most
 people work with an AI agent: **in its chat**, in the agent's own app or

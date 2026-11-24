@@ -1,5 +1,7 @@
 # Security
 
+<!-- promises: Tells reporters how to disclose a vulnerability privately and identifies the supported security surfaces. -->
+
 Cairn is a **methodology** — mostly prose (doctrine, templates, docs) plus
 a small set of stdlib-only Python tools. This file is the public,
 maintainer-facing security statement; the operational rules live in

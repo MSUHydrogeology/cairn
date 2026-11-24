@@ -1,5 +1,7 @@
 # The dependency-budget record
 
+<!-- promises: Defines the supported interpreter floor and which dependencies are development-only. -->
+
 Cairn's tooling is **standard-library-only by default**: the scaffold engine,
 the claim / link / content scanners, the lifecycle and work-intent tools all run
 with no third-party dependency, so adopting Cairn never imposes a dependency on

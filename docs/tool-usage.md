@@ -1,5 +1,7 @@
 # Tool usage — worked examples
 
+<!-- promises: Provides worked invocations for common Cairn operations and explains their results. -->
+
 Cairn ships Python tools and scripts that use only the standard library.
 `dev/tools/` contains installed files: the selected profile,
 modules and installer mapping determine what reaches a project.

@@ -1,5 +1,7 @@
 # Case study: LHM, an 18-year-old hydrology model
 
+<!-- promises: Describes Cairn’s adoption in a long-lived hydrology codebase and identifies the observed limits. -->
+
 > Written 2026-10-23 from LHM's own decision record. LHM and Cairn have the
 > same maintainer, so this is an account of use, not independent evidence that
 > Cairn works. The reviews described below ran under earlier versions of the

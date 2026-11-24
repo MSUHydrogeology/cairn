@@ -6,6 +6,14 @@ Run the fewest checks that show a change is right, once. The
 [verification rules](../agent_collaboration.md#verification) govern run scope.
 The [certifying-run procedure](certifying-runs.md) governs release checks.
 
+## Check the shipped source
+
+The shipped file owns its promise. Exercise it through its public entry point
+or a fresh Cairn install from that source. When Cairn keeps an installed twin,
+verify the bytes match the shipped file. Put Cairn's pytest coverage in
+`tests/`. Repository tools and checks under `dev/` have their own development
+purpose. Local plans, decisions and measurements belong to Cairn's own install.
+
 ## Put the promise with its owner
 
 A promise describes an outcome a caller, an adopter or another tool relies

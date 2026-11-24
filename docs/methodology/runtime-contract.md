@@ -1,5 +1,7 @@
 # Runtime contract
 
+<!-- promises: Describes the responsibilities of the installed runtime and the files its tools rely on. -->
+
 This document is the **authoritative declaration of Cairn's runtime
 requirements** — the environment an adopter must provide to run the
 Python scaffold engine. It is the single source of truth for the

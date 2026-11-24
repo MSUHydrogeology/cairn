@@ -1,5 +1,7 @@
 # Phase 0 — Understand
 
+<!-- promises: Defines the assessment that informs the profile before an install. -->
+
 Phase 0 is **Act I** of the bootstrap: *understand the project
 before installing any process.* It runs before a single template
 is copied, and it produces two durable artifacts the rest of the

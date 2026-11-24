@@ -1,5 +1,7 @@
 # Language — single ↔ multi-language
 
+<!-- promises: Explains configuration choices for projects with one language or multiple languages. -->
+
 A codebase's **language** position is whether it is written in one
 language or several. It is a secondary axis — it changes the test
 architecture and names a few extra seams, but it does not reshape

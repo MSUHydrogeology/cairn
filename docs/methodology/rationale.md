@@ -1,5 +1,7 @@
 # Rationale — why this method
 
+<!-- promises: Preserves the design reasons behind Cairn’s operative rules and routes readers to them. -->
+
 Cairn is not invented from first principles. Its practices answer
 to a body of research on how software is built with AI agents, how
 multi-agent systems are organized, how trust in AI is calibrated,

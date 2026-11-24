@@ -6,6 +6,8 @@
 
 # Onboarding -- once, at install
 
+<!-- promises: Explains how the initial onboarding work gives new adopters a usable Cairn setup. -->
+
 Cairn onboards once, at install. While the scaffold runs, it writes the
 profile's day-one tasks into `dev/PLANNING.md`, puts two tour pages in
 `dev/modules/onboarding/`, and ends its report with one line that says

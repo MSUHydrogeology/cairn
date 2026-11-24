@@ -11,6 +11,8 @@
      Rule 7 self-check greps directly for exactly this reason. -->
 # SAFETY.md — bootstrap safety constraints (R-I)
 
+<!-- promises: Names installer safety boundaries and the checks that protect them. -->
+
 The following are adopter installation paths, with source templates described above.
 
 External-repo paths:

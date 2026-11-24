@@ -1,5 +1,7 @@
 # Getting started — a change moving through Cairn
 
+<!-- promises: Walks a reader through one change from a question to an archived record. -->
+
 Agents: read `AGENTS.md`, then use this guide for the project.
 
 The [on-ramp](../install/on-ramp/README.md) helps you choose how much of Cairn to

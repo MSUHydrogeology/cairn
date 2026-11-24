@@ -1,5 +1,7 @@
 # fidelity-check.md — bootstrap verification design (R-H)
 
+<!-- promises: Describes the post-install check for expected file locations and content. -->
+
 <!-- vendor-ok-begin: this doc documents the fidelity-check practice with modflow_tools as the named case-study reference; the cites are legitimate doctrine, not vendor leak -->
 This document specifies the **fidelity-check**: the machine-readable
 manifest contract that verifies a bootstrap installation is correct

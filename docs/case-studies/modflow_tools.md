@@ -1,5 +1,7 @@
 # Case study: modflow_tools, a groundwater-modelling toolkit
 
+<!-- promises: Describes Cairn’s use in a grounded Python scientific toolkit and the practices it tested. -->
+
 > Written 2026-10-23 from modflow_tools' own decision record. modflow_tools and
 > Cairn have the same maintainer, and Cairn was first worked out on this
 > project, so this is an account of use, not independent evidence that Cairn

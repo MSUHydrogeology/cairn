@@ -101,3 +101,7 @@ The plan puts promises with their owners and preserves protected refusal coverag
 ## Plan review response -- Codex -- 2026-11-24
 
 Applied the exact findings in `9f6a8bd5`. The plan requires real comparable cut measurements, preserves docstrings used as data, verifies guard parsing, and accounts for expected protected byte and fingerprint changes at Step 2 signing. Elapsed and tokens unknown.
+
+## Implementation note -- Codex -- 2026-11-24
+
+The Maintainer clarified that shipped sources own their promises and Cairn’s own installed copies match them byte for byte. Pytest coverage belongs in `tests/`. The checks and records under `dev/` belong to Cairn’s development workflow. The C3 first batch adds promises to 57 distinct guides. Archive and mirror paths use their governing owner. Claim, link, snippet and neutrality checks passed for this work. No pytest ran for the prose. Elapsed and tokens unknown.

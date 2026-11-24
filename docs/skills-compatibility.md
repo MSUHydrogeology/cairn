@@ -1,5 +1,7 @@
 # Skills compatibility matrix
 
+<!-- promises: Documents the installed skill entry points available through each supported client. -->
+
 <!-- GENERATED from templates/skills/_data/vendor_targets.yml by
      install.scaffold.render_compatibility_matrix; hand edits are
      replaced on the next render.  Levels are CLAIMED-pending-fixture

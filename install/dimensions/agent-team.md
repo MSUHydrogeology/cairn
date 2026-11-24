@@ -1,5 +1,7 @@
 # Agent team — single agent ↔ multiple agents
 
+<!-- promises: Explains how agent concurrency guides the module and coordination choices. -->
+
 The **agent team** axis is how many AI agents work on the project,
 and whether they are of different types. It is the axis that does
 the most work: it drives the role roster, who is available to be

@@ -1,5 +1,7 @@
 # Size — small ↔ large
 
+<!-- promises: Explains how project size guides which Cairn structures a project needs. -->
+
 A codebase's **size** is how much code there is and how many
 distinct domains it spans. Size drives whether the *code* — and
 the roadmap that tracks it — is partitioned into domains. How the

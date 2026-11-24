@@ -1,5 +1,7 @@
 # The lifecycle
 
+<!-- promises: Defines the shared path from proposed work through acceptance, implementation, and archival. -->
+
 Cairn's central claim is that a change to scientific software
 should leave a **durable, reviewable record of the reasoning
 behind it** — not just the diff. The lifecycle is the mechanism:

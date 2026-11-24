@@ -1,5 +1,7 @@
 # Install, customize and upgrade in a disposable copy
 
+<!-- promises: Shows how an upgrade preserves project customizations in a disposable workflow. -->
+
 This exercise installs the real v0.7.0 scaffold and upgrades to a local current
 Cairn checkout. It needs Python 3.11+, Git, a local Cairn checkout containing
 v0.7.0 tag object `49dfa217102545d44e57190a48941cabcec422c3` (commit

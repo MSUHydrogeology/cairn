@@ -1,5 +1,7 @@
 # bootstrap-lite — the short on-ramp prompt for one-human + one-agent adopters
 
+<!-- promises: Guides a single maintainer and agent through the short install route. -->
+
 **What this is**: a short paste-into-the-agent prompt for a
 maintainer who has one repository and one AI agent and wants
 to bring Cairn in *without* walking the full procedure in

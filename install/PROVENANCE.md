@@ -1,5 +1,7 @@
 # PROVENANCE.md — release provenance (Layer 1)
 
+<!-- promises: Explains how adopters verify the origin of the Cairn release they install. -->
+
 The first-order question an adopter should be able to answer is
 **"which Cairn did I install, and where did it come from?"** A content
 scanner inspects *what is present*; provenance proves *where it came

@@ -1,5 +1,7 @@
 # Cairn Plain Language
 
+<!-- promises: Shows readers how Cairn phrases decisions, explanations, and procedure steps clearly. -->
+
 **Cairn Plain Language is a one-page writing standard for what an AI agent
 writes to a person.** It has 17 numbered rules and ships in every Cairn
 install. Its aim is that a scientist can understand what the agent wrote,

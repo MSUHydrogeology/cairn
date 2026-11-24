@@ -1,5 +1,7 @@
 # Collaboration stance — collaborative skeptics
 
+<!-- promises: Describes how agents collaborate and how reviewers challenge a proposed change. -->
+
 The role roster (`roles.md`) says *who* acts; this says *how* the
 team's agents engage each other. The stance is **collaborative
 skepticism**: respectful, curious, aligned on the same mission — and

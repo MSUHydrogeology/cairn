@@ -1,4 +1,6 @@
 # Project Profile — legacy code-state assessment
+
+<!-- promises: Prompts a legacy-project owner to record existing assets, constraints and risks. -->
 Written in Cairn Plain Language 1.0
 
 > Fill this for a **legacy** codebase — one that predates the

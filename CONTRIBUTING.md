@@ -1,5 +1,7 @@
 # Contributing to Cairn
 
+<!-- promises: Shows contributors where to discuss a change, how to submit it, and which checks it needs. -->
+
 Thank you for considering a contribution. Cairn is an open-science methodology
 for research-software teams using AI coding agents. It is built and maintained
 in the open, and contributions should leave a clear record that another reader

@@ -1,5 +1,7 @@
 # Templates
 
+<!-- promises: Shows which templates Cairn provides and when a team uses each one. -->
+
 `templates/` holds the **forkable files** that put the Cairn
 methodology into a repository. Where `docs/methodology/` *explains* the <!-- cairn-internal-ref: docs/methodology/ reason=docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, "Where docs/methodology/ references resolve") -->
 method and `install/dimensions/` describes how an adoption is *adapted*,

@@ -4,6 +4,8 @@ Agents: read `AGENTS.md`, then use this guide for the project.
 
 # Cairn
 
+<!-- promises: Explains Cairn’s purpose and routes readers to a first install, the worked guide, or the project rules. -->
+
 ![Cairn — stacked stones trail-marker logo with project tagline](docs/assets/cairn-banner.svg)
 
 [![DOI](https://zenodo.org/badge/1244751141.svg)](https://doi.org/10.5281/zenodo.23500751)

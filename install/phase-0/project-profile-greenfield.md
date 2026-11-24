@@ -1,4 +1,6 @@
 # Project Profile — greenfield design checklist
+
+<!-- promises: Prompts the owner of a new project to record the choices that drive its install. -->
 Written in Cairn Plain Language 1.0
 
 > Fill this for a **greenfield** codebase — one built with the

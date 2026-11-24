@@ -1,6 +1,8 @@
 <!-- cairn-internal-ref-allow: docs/methodology/lifecycle.md docs/methodology/proposals.md docs/methodology/plans.md docs/methodology/dual-review.md docs/methodology/session-routines.md docs/methodology/roles.md reason=docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, "Where docs/methodology/ references resolve") -->
 # The lifecycle contract
 
+<!-- promises: Defines the lifecycle status transitions and the actor responsible at each transition. -->
+
 This page records the historical design of a machine-readable lifecycle
 contract. Its checker and planner were retired; current lifecycle authority is
 in the installed instructions and proposal and plan templates, and reviewers

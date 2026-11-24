@@ -2,6 +2,8 @@
 
 # The contained-kernel recipe — run Cairn with no host-installed Python
 
+<!-- promises: Shows how to run the installer in a container without a host Python installation. -->
+
 Cairn's engine (install / upgrade / 3-way merge / lockfile) is **stdlib-only
 Python**. This recipe lets a team whose application stack is **not** Python run
 that engine **only at the install/upgrade boundary**, inside a throwaway,

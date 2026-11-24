@@ -1,5 +1,7 @@
 # Cairn guides
 
+<!-- promises: Routes a reader to a guide by the task they came to do. -->
+
 A map of the guides in this folder and where the rest of Cairn's reading lives.
 New to Cairn? Start with the [quickstart](quickstart.md).
 

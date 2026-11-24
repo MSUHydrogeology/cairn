@@ -1,5 +1,7 @@
 # Example handoff
 
+<!-- promises: Demonstrates the information a handoff preserves between sessions. -->
+
 This note is illustrative, not a conversation transcript or evidence of an
 actual review. A useful handoff is bounded enough for a new contributor to
 resume without guessing.
