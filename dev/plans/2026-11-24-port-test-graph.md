@@ -124,3 +124,28 @@ The port lets Cairn begin a package-free test graph with named runs while retain
 3. **What would show it wrong?** Starting an invalid path, spreading a named failure, losing a valid pass, or changing a newer board would break the contract. The named selection and canary checks, `spread`, and `write_board` guards address those paths; `tests/test_test_graph_port.py` exercises public commands, pass reuse, failed and ineligible canaries, failure and gap state, and newer-store refusal.
 
 **Coverage and gaps.** Static review of the committed implementation, table, fixture and reported verification. The fixture invokes all five commands. No tests were rerun, and this pass did not cover the full upstream source, other platforms, certification, or Security Review. No findings.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: bdb3e0ddaec1b95a856e0cd7959b1bb7980da038
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about two minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with both guards enforced at use. The Cairn table names `dev`, `install` and the tracked unit canary, and the selector and plug-in Git blobs match upstream `87cf497d`.
+2. **Best alternative.** Reuse the existing launch and write paths for the guards. `dev/tools/test_graph_run.py:1646` and `dev/tools/test_graph_run.py:603`.
+3. **What would show it wrong?** A named file runs after it leaves the index, or a run refuses a newer board after adding blobs. The current ordering allows both cases.
+
+**Blocking — tracked eligibility.** Tracking is checked at line 1611. Removing a file from the index while keeping its bytes during the canary evades lines 1651–1652 and 1741. At line 1648, immediately before `start_pytest` in named mode, re-read `_tracked_tests`, intersect it with `paths`, and reapply `_test_paths`. Refuse the entire start if Git fails or any path is missing from the filtered result.
+
+**Blocking — newer-store refusal.** `write_board` runs its blob-writing callback at line 648 before the newer-format check at line 662. A concurrent publisher can advance the format between those checks. Serialize lines 643–689 under one store-wide writer lock shared by graph versions using this store. Keep both format checks inside the lock. Both write paths already call `write_board`.
+
+**Coverage and gaps.** Compared the committed runner, table, fixture and `871f1b08` evidence, including origin checks, failure spread and the unchanged broad-run guard and release files. No suite, worker, certification or signing runs, nor protection against direct Git-directory edits that bypass the graph writer protocol.
