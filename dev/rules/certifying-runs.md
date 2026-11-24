@@ -6,6 +6,8 @@ Cairn certifies a committed candidate from the test graph. Run this procedure
 before a push when required, before re-anchor, before a release cut, or when
 the Maintainer asks. Use Python 3.13 and a checkout with exactly the committed
 files. Graph certification verifies the files and refuses local extras.
+Use a clean worktree of the persistent repository on each host so the graph
+keeps its results in that repository's shared `.git` directory.
 Use a checkout with Git history available. The upgrade tests read historical
 file contents from Git, which a shallow checkout may omit.
 

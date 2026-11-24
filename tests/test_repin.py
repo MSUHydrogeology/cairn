@@ -757,7 +757,7 @@ def test_baseline_preparation_builds_exact_package_after_reader_binding(tmp_path
     assert anchor == new
 
     def verify_installed_baseline(*, collect=False):
-        args = [PY, "-m", "tests._gate_manifest", "verify",
+        args = [PY, "-B", "-m", "tests._gate_manifest", "verify",
                 "--target-repo", str(repo), "--anchor-ref", new]
         if not collect:
             args.append("--no-collect")
