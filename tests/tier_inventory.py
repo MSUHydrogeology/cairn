@@ -17,7 +17,7 @@ placed automatically by its name or stopped until a pattern places it.
   python tests/tier_inventory.py list --json
   python tests/tier_inventory.py files TIER    # paths for a scoped pytest run
   python tests/tier_inventory.py for [--range BASE..HEAD] [--include-release-only] PATH...
-  python tests/tier_inventory.py cert-files [--host linux|windows] [--write PATH]
+  python tests/tier_inventory.py cert-files [--host mac|linux|windows] [--write PATH]
   python tests/tier_inventory.py release-only [--host mac|windows]
 
 ``files`` only prints paths. A tier larger than the broad-run guard allows
@@ -35,6 +35,8 @@ name each one with the hosts that run it (the Mac, and for the strict
 native-evidence check also Windows) and a reason. With no ``--host`` the output
 is the selection Linux and Windows share (``--host linux`` says the same);
 ``--host windows`` adds back the release-only files listed for Windows.
+``--host mac`` selects every committed test file, including the Mac-only
+security and system-independent files.
 ``--write PATH`` also saves the lines to a new file at an absolute path, for
 ``python -m pytest @PATH``; it never replaces a file. ``check`` also refuses a
 ``system_independent`` pattern that places no file, matches a security-tier file
@@ -458,6 +460,72 @@ def release_only_problems(groups: list[dict], files: list[Path],
     return problems
 
 
+def certification_files(files: list[Path], *, host: str = "linux",
+                        config: Path = CONFIG, test_dir: Path = TEST_DIR,
+                        root: Path = ROOT,
+                        tracked_paths: set[str] | frozenset[str] | None = None,
+                        require_tracked: bool = False) -> list[str]:
+    """Select the independent certification roster from already discovered files.
+
+    Callers doing certification supply the exact candidate pytest paths from
+    their independently verified candidate. Requiring them checks both for
+    discovered extras and for candidate test files missing from discovery.
+    """
+    if host not in ("mac", "linux", "windows"):
+        raise ValueError(f"unknown certification host {host!r}")
+    if not files:
+        raise ValueError("certification roster is empty")
+    relative = [_repo_path(p, test_dir) for p in files]
+    if len(relative) != len(set(relative)):
+        raise ValueError("certification roster has duplicate test paths")
+    if require_tracked and tracked_paths is None:
+        raise ValueError("certification roster requires independently verified tracked paths")
+    if require_tracked:
+        tracked = set(tracked_paths)
+        missing = sorted(tracked - set(relative))
+        extra = sorted(set(relative) - tracked)
+        if missing or extra:
+            parts = []
+            if missing:
+                parts.append("missing discovered paths: " + ", ".join(missing))
+            if extra:
+                parts.append("nontracked paths: " + ", ".join(extra))
+            raise ValueError("certification roster path mismatch (" + "; ".join(parts) + ")")
+        tiers = load_tiers(config)
+        owner, unplaced, unused = classify(files, tiers)
+        if unplaced or unused:
+            raise ValueError("certification roster has invalid tier placement")
+        hosts = load_hosts(config)
+        excluded = load_release_excluded(test_dir)
+        problems = host_problems(hosts, files, owner, excluded, test_dir)
+        release = load_release_only(config)
+        if release is not None:
+            problems += release_only_problems(
+                release[0], files, hosts, excluded, test_dir)
+        if problems:
+            raise ValueError("invalid certification roster membership: " + "; ".join(problems))
+    else:
+        hosts = load_hosts(config)
+        excluded = load_release_excluded(test_dir)
+        release = load_release_only(config)
+        groups = release[0] if release is not None else []
+    if host == "mac":
+        chosen = files
+    else:
+        independent, _u, _v = classify(
+            files, [{"name": "system_independent", "patterns": hosts}])
+        release_hosts = release_only_files(groups, files)[0] if release is not None else {}
+        chosen = [p for p in files
+                  if _repo_path(p, test_dir) not in excluded
+                  and p.stem not in independent
+                  and (release_hosts.get(p) is None
+                       or (host == "windows" and "windows" in release_hosts[p]))]
+    result = sorted(_repo_path(p, test_dir) for p in chosen)
+    if not result:
+        raise ValueError("certification roster is empty")
+    return result
+
+
 def _requested_paths(paths: list[str], root: Path) -> list[str]:
     """The repository-relative names of paths ``tests_for_paths`` accepted."""
     project_root = root.resolve()
@@ -671,10 +739,10 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
     scoped.add_argument("paths", nargs="+")
     cert = sub.add_parser("cert-files", help="print the test files Linux and "
                           "Windows run at certification")
-    cert.add_argument("--host", choices=("linux", "windows"),
+    cert.add_argument("--host", choices=("mac", "linux", "windows"),
                       help="windows adds back the release-only files listed "
-                      "for Windows; linux (the default) is the selection "
-                      "Linux and Windows share")
+                      "for Windows; mac selects every test file; linux (the "
+                      "default) is the selection Linux and Windows share")
     cert.add_argument("--write", metavar="PATH",
                       help="also save the lines to a new file at this absolute path")
     rel = sub.add_parser("release-only", help="print the test files that exist "
@@ -761,24 +829,12 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
 
     if args.verb == "cert-files":
         try:
-            excluded = load_release_excluded(test_dir)
+            lines = certification_files(
+                files, host=args.host or "linux", config=config,
+                test_dir=test_dir, root=root)
         except ValueError as exc:
             print(str(exc), file=err)
             return 2
-        independent, _unplaced, _unused = classify(
-            files, [{"name": "system_independent", "patterns": hosts}])
-        release_hosts = (release_only_files(release[0], files)[0]
-                         if release is not None else {})
-        windows = args.host == "windows"
-
-        def runs_on_this_host(path: Path) -> bool:
-            if _repo_path(path, test_dir) in excluded or path.stem in independent:
-                return False
-            listed = release_hosts.get(path)
-            return listed is None or (windows and "windows" in listed)
-
-        lines = sorted(_repo_path(p, test_dir) for p in files
-                       if runs_on_this_host(p))
         text = "".join(f"{line}\n" for line in lines)
         if args.write:
             target = Path(args.write)
@@ -795,10 +851,13 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
                 print(f"cannot write {target}: {exc}", file=err)
                 return 2
         out.write(text)
+        release_hosts = (release_only_files(release[0], files)[0]
+                         if release is not None else {})
         kept_release = sum(1 for p in files
-                           if windows and "windows" in release_hosts.get(p, ()))
+                           if args.host == "windows"
+                           and "windows" in release_hosts.get(p, ()))
         print(f"cert-files: {len(lines)} of {len(files)} test files run on "
-              f"{'Windows' if windows else 'Linux and Windows'} "
+              f"{'Mac' if args.host == 'mac' else 'Windows' if args.host == 'windows' else 'Linux and Windows'} "
               f"({len(files) - len(lines)} left to the Mac: Cairn-only, "
               "release-only or system-independent)"
               + (f"; release-only files listed for Windows and kept: "

@@ -26,6 +26,7 @@ Promises:
   and the system-independent files, so a new unlisted file is included.
   `--write` saves the same lines to a new absolute path and never replaces a
   file.
+  `cert-files --host mac` lists every file in the Mac roster.
 - `cert-files --host windows` keeps the release-only files listed for Windows
   and nothing else release-only; with no `--host` the selection is the one
   Linux and Windows share.
@@ -266,6 +267,33 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
         "tests/test_hostile_links.py",
     ]
     assert "3 of 5 test files" in err.getvalue()
+
+    out, err = io.StringIO(), io.StringIO()
+    code = tiers_tool.main(["cert-files", "--host", "mac"], config=config,
+                           test_dir=folder, root=tmp_path, out=out, err=err)
+    assert code == 0, err.getvalue()
+    assert out.getvalue().splitlines() == [
+        "tests/deeper/test_nested.py",
+        "tests/test_brand_new.py",
+        "tests/test_hostile_links.py",
+        "tests/test_prose.py",
+    ]
+
+
+def test_certification_selector_rejects_untracked_files_when_required(tmp_path):
+    folder = _tests(tmp_path, "test_one")
+    _excluded(folder)
+    config = _config(tmp_path, _HOST_TIERS, [])
+    files = tiers_tool.find_test_files(folder)
+    with pytest.raises(ValueError, match="nontracked paths"):
+        tiers_tool.certification_files(
+            files, host="mac", config=config, test_dir=folder, root=tmp_path,
+            tracked_paths=set(), require_tracked=True)
+    with pytest.raises(ValueError, match="missing discovered paths"):
+        tiers_tool.certification_files(
+            files, host="mac", config=config, test_dir=folder, root=tmp_path,
+            tracked_paths={"tests/test_one.py", "tests/test_missing.py"},
+            require_tracked=True)
 
 
 def test_cert_files_write_refuses_an_existing_path_and_leaves_it_alone(tmp_path):
