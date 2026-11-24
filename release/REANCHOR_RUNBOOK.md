@@ -45,6 +45,11 @@ After installation, signed P supplies the roster; named security/trust tests are
 ### Prerequisites
 Have the builder's instantiated launcher and authorization packet, a ceremony key kept out of agents, and a values file with real executable paths. The driver requires the reader-record commit at `HEAD`; its checks refuse stale or mismatched values.
 
+Follow [Cairn's certifying-run procedure](../dev/rules/certifying-runs.md) for
+routine test evidence on the committed candidate. The maintained verifier
+below runs its own collection from the signed prior manifest when that
+verification is due.
+
 ### What each existing approval permits
 
 These explanations add no step to the maintained flow. The displayed values,
