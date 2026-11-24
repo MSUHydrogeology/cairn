@@ -1,7 +1,7 @@
 # Plan: Issue #34 — drain mode follows each project's own current-release roadmap
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -153,3 +153,8 @@ Folded Internal Plan Review (`0cb3d10d`, `ACCEPT`) and Internal Security Review 
 **Disposition**: ready-to-implement
 **Elapsed**: ~2 minutes
 **Tokens**: unknown
+
+
+## Implementation verification -- Codex Sol -- 2026-11-24
+
+Source `d2dc14cf`; installed hashes `758119d8`. Canonical Python 3.13.13 passed the plan's two-file selection once (231 passed in 17.42 seconds). Plain and JSON smoke passed on Cairn's roadmap, and the fixture exercised the adopter selection and refusals. Both twin comparisons, scoped claim, prose and snippet checks, neutrality and installed-file integrity passed. Full certification and signing were not run. Elapsed and tokens unknown.
