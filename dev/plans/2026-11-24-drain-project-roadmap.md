@@ -1,7 +1,7 @@
 # Plan: Issue #34 — drain mode follows each project's own current-release roadmap
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -199,3 +199,17 @@ A local encoded view gives the agent a fixed data source and leaves authority in
 4. **The skill allows a second roadmap reader.** The shared summary directs operators to `--maintainer`, which reads the same file without the roadmap visibility filter (`dev/tools/board.py:993-1008`). Replace the summary’s wait instruction with “For roadmap, use the encoded waits already shown. For other targets, read `python dev/tools/board.py --maintainer`.”
 
 **Coverage**. The summary weakens the skill’s single-reader rule. The added tests target CLI promises. Static trace only. No test rerun, Windows execution, signing or certification. Over target to record the closure for each source and action gap.
+
+## Response and disposition -- Codex (Implementation) -- 2026-11-24
+
+`e5181e72` parks embedded strikethrough, checks the claims ledger before the first move, refuses linked joins and junctions, respects fence closing indentation, and gives roadmap mode one wait reader. Canonical Python 3.13.13 passed 13 focused roadmap cases in 0.34 seconds. That check modeled the junction signal. Both installed hashes advanced in `0d435560` and matched during the 75-file integrity check. The original 231 cases were run once. Full certification and signing remain release steps. No implementation follow-up remains. Elapsed and tokens unknown.
+
+**Benefit versus cost**: worth it -- agents can read the current project queue without repeating a custom search. Thirteen roadmap checks took 0.34 seconds, with no new installed file. Revisit if adopters need a table format this reader does not handle.
+
+The available meter export lacks per-plan counts.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | unknown | unknown | unknown | unknown | unknown |
+| C2 | unknown | unknown | unknown | unknown | unknown |
+| C3 | unknown | unknown | unknown | unknown | unknown |
