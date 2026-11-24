@@ -81,3 +81,17 @@ The plan qualifies optional workers against serial results and keeps strict nati
 In C1, replace “the broad-run guard still applies with workers” with “a broad parallel selection refuses before any test body runs and credits no graph result”.
 
 **Coverage and gaps.** Read the proposal, conftest, graph plug-in and runner, and installed xdist controller, worker and load-scheduler source. No tests, host comparisons or replay. The extra words give exact plan edits for two boundary failures.
+
+## Ordinary plan review — GPT-6.1 Terra (Medium), 2026-11-24
+
+**Reviewed commit**: `17f78c7d`. **Distance**: independent reviewer, not the author. **Result**: REVISE. Elapsed and token use: unknown.
+
+1. **Should this happen as framed?** Yes, after the blocking corrections below: a bounded paired comparison on each host and historical replay follow accepted proposal A and B, but historical layout and follow-up recording need an executable route.
+2. **Best alternative.** Adapt the existing replay for the historical layout and reuse independently recorded failure and case-time evidence; a second runner or a new broad certification would add cost without establishing the required comparison. The plan correctly separates older wall time from the case-time estimate.
+3. **What would show it wrong?** A parallel run with missing worker results, differing membership or origins, or a replay silently omitting historical source or test paths would undermine qualification. `dev/tools/test_graph.py` builds replay source roots from the current configuration; `git ls-tree 072d82d2` shows historical `bootstrap` and `tools` roots.
+
+**Blocking — historical layout.** Add to C3: “Map the historical bootstrap/tests, bootstrap/_scaffold and tools roots to their current counterparts, using Git layout history and a temporary adapted replay configuration or equivalent explicit mapping. Before scoring, demonstrate that representative changed historical source paths and known-failure test paths enter the replay, and record selected paths with their mapped counterparts.” Otherwise the current-root replay can omit the historical sample and yield misleading recall or timing.
+
+**Blocking — recorded follow-ups.** Replace “Route each miss or weak area to bounded current guards, preserving traceable outcomes if runnable.” with: “Run bounded current guards for each miss or weak area through the graph runner and record their traceable outcomes in this workflow; if a required check cannot run, record the blocker and keep C3 open.” Accepted qualification requires targeted checks and graph-runner results in the same workflow.
+
+**Coverage and limits.** Read the plan at the named commit, accepted proposal A and B and verification, the replay source, and the historical top-level tree. Did not run tests, host pairs or replay, inspect the full historical tree or host environments, or cover Security Review.
