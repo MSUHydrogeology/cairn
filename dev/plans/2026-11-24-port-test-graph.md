@@ -1,7 +1,7 @@
 # Plan: Port Cairn's complete test graph
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -149,3 +149,17 @@ Reviewed commit: bdb3e0ddaec1b95a856e0cd7959b1bb7980da038
 **Blocking — newer-store refusal.** `write_board` runs its blob-writing callback at line 648 before the newer-format check at line 662. A concurrent publisher can advance the format between those checks. Serialize lines 643–689 under one store-wide writer lock shared by graph versions using this store. Keep both format checks inside the lock. Both write paths already call `write_board`.
 
 **Coverage and gaps.** Compared the committed runner, table, fixture and `871f1b08` evidence, including origin checks, failure spread and the unchanged broad-run guard and release files. No suite, worker, certification or signing runs, nor protection against direct Git-directory edits that bypass the graph writer protocol.
+
+## Implementation closeout -- Codex -- 2026-11-24
+
+The Cairn table and three tools deliver all five commands, named cold starts, pass reuse, and visible gaps from the same graph. `c9505cd7` closes both Security Review findings. Named launches recheck Git tracking and live eligibility. Cooperating writers hold one store-wide lock through format checks, blob writes, board replacement and cleanup. The three public CLI cases passed on macOS Python 3.13.13 in 4.72 seconds, including tracking changes between starts, canary failure, newer-store refusal and a busy writer. Cross-platform worker behavior, release certification and signing were outside the port.
+
+Remaining: Qualify parallel runs and integrate the graph verdict with Cairn's release roster. Home: `dev/PLANNING.md`, Step 2 test graph and signing.
+
+Remaining: Migrate the rest of Cairn's source promises and test guards. Home: `dev/PLANNING.md`, Step 2 source promises.
+
+Elapsed and tokens unknown apart from the recorded check durations. The local Meter export has no per-plan measurements for these steps.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1–C2 | unknown | unknown | unknown | unknown | unknown |
