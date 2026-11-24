@@ -21,7 +21,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 1 | #34: drain mode follows the project's own roadmap (a fix to an existing mode) | active: resolve code-review findings | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [plan](plans/2026-11-24-drain-project-roadmap.md), [proposal](proposals/archive/2026-11-23-argon-drain-project-roadmap.md) |
+| 1 | ~~#34: drain mode follows the project's own roadmap~~ | done | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [archived plan](plans/archive/2026-11-24-drain-project-roadmap.md), [proposal](proposals/archive/2026-11-23-argon-drain-project-roadmap.md) |
 | 1 | #97, fixes 2 and 3: check both quickstart columns; run the PowerShell column on Windows | active: implement | [#97](https://github.com/MSUHydrogeology/cairn/issues/97), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | A work claim that names many files is refused (record over 512 bytes) | active: implement | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | Two Windows release-check defects carried from v0.8.1 | active: implement | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation](measurement/windows-d2-measurements-2026-11-22.md), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |

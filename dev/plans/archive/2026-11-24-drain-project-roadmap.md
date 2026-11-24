@@ -1,7 +1,7 @@
 # Plan: Issue #34 — drain mode follows each project's own current-release roadmap
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -13,7 +13,7 @@ Adds a fifth `--drain roadmap` target to the session-start skill and pairs it wi
 
 ## Source proposal
 
-Accepted heavy proposal ([2026-11-23-argon-drain-project-roadmap.md](../proposals/archive/2026-11-23-argon-drain-project-roadmap.md)) adds `--drain roadmap` backed by `python dev/tools/board.py --roadmap` and a separate `cairn-board-roadmap/1` JSON schema while keeping `--drain board` and `cairn-board/1` intact. Binding Maintainer Decision adjustments (2026-11-24):
+Accepted heavy proposal ([2026-11-23-argon-drain-project-roadmap.md](../../proposals/archive/2026-11-23-argon-drain-project-roadmap.md)) adds `--drain roadmap` backed by `python dev/tools/board.py --roadmap` and a separate `cairn-board-roadmap/1` JSON schema while keeping `--drain board` and `cairn-board/1` intact. Binding Maintainer Decision adjustments (2026-11-24):
 
 1. **Version-agnostic heading detection:** Never hard-code version headings (`v0.9`, `v0.10`, etc.) in `board.py --roadmap` or `SKILL.md`; locate the single current-release table structurally (`## Current release` or the first current-release step/work table) and ignore `## Later releases`, `## Parked`, `## Deferred`, `## Onboarding`, and any later release section.
 2. **Maintainer waits:** Skip/park rows that wait on a Decision or match a `Waiting on Maintainer` bullet; display unmatched `Waiting on Maintainer` bullets prominently in the pre-run summary as notices rather than hard-stopping unrelated accepted work.
