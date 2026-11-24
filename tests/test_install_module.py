@@ -18,10 +18,11 @@ Contracts:
 
 Stdlib only.
 
-Promises:
-- A dev-tree creation and a core install each produce a working tree.
-- Install removes a conditional region whose axis value is excluded and keeps one whose value matches.
-- Install writers refuse to write through a symlinked destination.
+Guards:
+- install._scaffold.install.create_dev_tree
+- install._scaffold.install.install_core
+- install/_scaffold/install.py
+- install/_scaffold/security.py
 """
 from __future__ import annotations
 

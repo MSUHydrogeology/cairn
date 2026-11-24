@@ -8,16 +8,10 @@
 * the notice installs to a scratch target, is recorded in the lockfile
   ``files[]``, and appears in ``--manifest``.
 
-Promises:
-- A fresh install with no modules writes NOTICE.md, byte-identical to its
-  shipped template.
-- The install records NOTICE.md in the lockfile with its source path and a
-  sha256 hash.
-- NOTICE.md is a core file that no module selection can skip.
-- Cairn's own dev-only scripts are not shipped to adopters.
-- Shipped Python sources carry the SPDX license header within their first
-  lines, and self-hosted twins stay byte-identical to those sources (so a twin
-  has the header by parity, not by a separate header check).
+Guards:
+- install._scaffold.install.install_manifest
+- install._scaffold.install.write_install_lockfile
+- install/_scaffold/install.py
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_notice_install.py
