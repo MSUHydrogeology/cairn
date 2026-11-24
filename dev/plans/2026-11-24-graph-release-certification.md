@@ -287,3 +287,49 @@ On macOS Python 3.13.13, the documented command fixture retained the complete na
 `1033580c` requires an exact reviewed host, node, reason and source predicate for a routine protected skip. Its focused positive and refusal control passed. The historical Windows report names observed outcomes and provides no corresponding approval for the current declarations. The empty approval set conservatively keeps those gaps open. Review the platform conditions in `tests/security/test_git_read.py` (`test_hook_index_uses_private_snapshot_and_closed_child_environment`) and `tests/test_portable_security_sweeps.py` (`test_generated_git_shim_uses_bound_log_and_no_contact_url_forms`) if the implemented policy supports approval. A missing Git executable leaves a gap.
 
 The re-anchor pointer passed the single-file prose gates. Its commit is held for a separate file claim. Independent code reviews and the three clean candidate verdicts remain due. Other elapsed time and tokens unknown.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-24
+
+**Reviewed commit**: `908cd9cfa26155974bb22f1d326decd986d69acd`
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The independent host rosters, exact candidate checks and bounded case
+receipts aim to make release decisions from trustworthy evidence while
+running only checks whose evidence needs repair.
+
+**Blocking — A usable baseline and reuse are missing.** `_same_inputs` in
+`dev/tools/graph_release.py` allows reuse across changed trees only for
+literal-only tests after documentation-only changes. `_literal_test` rejects
+any nonempty ancestor `conftest.py`; Cairn's `tests/conftest.py` is nonempty.
+Thus this rule cannot reuse a current Cairn test across a changed tree. The
+implementation evidence above reports 143 Mac gaps in an empty store, while
+the plan forbids seeding a broad run or its equivalent in arbitrary batches.
+Demonstrate a lawful source of qualifying baseline evidence and affirmative
+input and environment proof for actual Cairn tests, including a bounded gap
+fill and a receipt retained across a committed unrelated change. If those
+outcomes cannot be delivered, surface a grouped scope delta to the Maintainer.
+
+**Blocking — Gaps have no actionable reason.** `_release_verdict` in
+`dev/tools/test_graph_run.py` prints only file names for gaps, while
+`graph_release.eligible` returns a boolean. The plan requires a rerun reason;
+the output cannot distinguish changed inputs or environment from incomplete
+receipt evidence. Return and print a specific reason for each gap, with CLI
+controls for changed source, changed environment and incomplete receipt;
+keep the original SHA visible for reused evidence.
+
+**Foundations.** The direction is sound: use the existing graph and independent
+membership readers with conservative affirmative evidence. A normal unrelated
+change forcing the entire roster to rerun, or a missing required case passing,
+would show that the approach has failed its purpose. The developer-facing
+procedure places duties in the authoritative certifying-runs home without an
+embedded person-level decision.
+
+**Coverage.** Static read of the plan, committed graph and release changes,
+procedure, CLI and targeted existing fixture evidence. No platform runs,
+suites, complete roster-by-roster audit, shared re-anchor draft or independent
+Security Review. The findings exceed the review target because they identify
+both the workflow obstruction and the evidence needed to close it.
