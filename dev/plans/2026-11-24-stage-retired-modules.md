@@ -66,3 +66,28 @@ The plan restores review staging for the two retired names while preserving the 
 3. **What would show it wrong.** A mixed invented name or duplicate stages, a current entry disappears, original bytes or stage roster change, or an altered renderer stages. The named public cases provide the fixtures to extend (`tests/test_upgrade.py:1585`, `:1732`, `:1779`); the plan also calls for read-only AST diagnosis (`release/AST_BASELINE_RUNBOOK.md:43`).
 
 **Coverage and limits**: Compared the committed plan with the accepted proposal, read the named paths and cases, and repeated the reuse search plus a renderer search with positive matches. No tests, implementation, AST diagnosis or Security Review were performed; actual behavior after implementation remains unverified.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: 1d41181937d19ad8d15c469fc63a3dc5edb85342
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The plan lets an older installation stage a review copy by recognizing two documented retirements, while keeping the original roster as apply evidence.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Both exceptions have retirement records. The existing lockfile shape check and absent or null fallback still apply, and validating uniqueness before filtering catches a repeated retired name (`install/_scaffold/config.py:638`, `:654`, `install/_scaffold/upgrade.py:386`, `:504`, `:1537`).
+2. **Best alternative.** Extend the roster check in the existing review renderer and filter only the list passed to reconciliation. Both source verification paths and the destination guards stay in force, and apply still compares the raw stage roster with the lockfile (`install/_scaffold/upgrade.py:510`, `:580`, `:1524`, `:1551`, `:1768`, `:3711`).
+3. **What would show it wrong.** An invented or duplicate name stages, an old roster reaches a changed renderer, or staging alters the installed lock or omits retired names from apply evidence. The historical renderer refusal uses a current roster, so the implementation review should trace the retired roster through the same unconditional verification (`tests/test_upgrade.py:1732`, `:1779`, `install/_scaffold/upgrade.py:521`).
+
+The read-only AST diagnosis needs the pinned known-new manifest to compare old and live fingerprints. The runbook's baseline classification alone reports this symbol as new. The fingerprint comparison leaves the Step 2 authority update pending (`tests/fixtures/scaffold_ast_known_new.json:494`, `release/AST_BASELINE_RUNBOOK.md:94`).
+
+**Coverage and limits**: Static review of the committed plan, accepted proposal, staging and apply path, named tests and AST procedure. Runtime behavior, the resulting fingerprint and the authority update remain unverified.
