@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/test_graph.py, dev/tools/test_graph_run.py, dev/tools/test_graph_plugin.py -->
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -23,9 +23,11 @@ The Maintainer confirmed in chat on 2026-11-24:
 
 ## Scope
 
-Add the three tools and a package-free `[tool.test_graph]` table in `pyproject.toml`. Use the existing project roots and the graph's top-level origin checks. Use a small existing unit canary. Keep imports, stored formats and the five command names. Use the three tools as one workflow.
+Add the three tools and a package-free `[tool.test_graph]` table in `pyproject.toml`. Use the existing project roots and the graph's top-level origin checks. Configure `dev` and `install` as top-level code roots so reports cover imports from `dev.tools` and `install`. Configure `canary_folders = ["unit"]` to use `tests/unit/test_merge_module.py` as the existing unit canary. Keep imports, stored formats and the five command names. Use the three tools as one workflow.
 
 Add `run --files PATH ...` to the existing runner for named stale or unrecorded test files, and `--retry` for failed or skipped named files. A valid explicit selection can start an empty graph. Reject duplicate, untracked, out-of-root, linked and non-test paths together before pytest or store creation. Keep the existing environment checks and canary. A named run starts only its needed files and any required canary; do not spread failures outside its selection. Reject combinations with `--full` or `--spot`. Preserve ordinary run and origin behavior and the existing broad-run check.
+
+Apply the tracked and live file checks to required canaries on named runs. If a required canary has no eligible test or fails, stop before the named tests, leave the environment unaccepted, and start no failure spread. Refuse a newer-format store before pytest and recheck at the write boundary before writing blobs or replacing the board.
 
 **Reuse.** The upstream loader supports package-free roots. Check the named files against the tracked listing as well as `_test_paths`'s live path checks. Extend `run_command`, which already folds the plug-in's results and records them after checking input stability. Retain the store format.
 
@@ -42,7 +44,7 @@ Document the explicit selection in the tool help and the changelog. Keep the cur
 
 ## Acceptance criteria
 
-The installed-in-repo tools run all five upstream command paths under the Cairn table. In a package-free fixture, a named run on an empty graph records its required canary and specified test through the real plug-in, leaves an unrelated test unrecorded, and reuses the valid pass on a later named run. A failed named check stays failed. Invalid requested files leave the store unchanged. `status` and `certify` read the same records and identify remaining gaps.
+The installed-in-repo tools run all five upstream command paths under the Cairn table. In a package-free fixture, a named run on an empty graph records its required canary and specified test through the real plug-in, leaves an unrelated test unrecorded, and reuses the valid pass on a later named run. A failed named check stays failed. A failed or ineligible required canary leaves the environment unaccepted and starts no named checks. Invalid requested files leave the store unchanged. A newer store retains identical board bytes and blob names. `status` and `certify` read the same records and identify remaining gaps.
 
 ## Scope delta
 
@@ -50,7 +52,7 @@ The installed-in-repo tools run all five upstream command paths under the Cairn 
 
 ## Verification
 
-Use one small package-free CLI fixture for named execution, pass reuse, status and certification state, and a focused invalid-selection control. Confirm the port's declared roots against the current tree and run prose checks. A real test suite, release certification and signing are outside the port fixture.
+Use one small package-free CLI fixture for named execution, pass reuse, status and certification state, and focused controls for invalid selections, canary refusal and newer-store refusal. Confirm the port's declared roots against the current tree and run prose checks. A real test suite, release certification and signing are outside the port fixture.
 
 ## Plan review -- GPT-6.1 Terra -- 2026-11-24
 
