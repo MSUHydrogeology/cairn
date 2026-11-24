@@ -1,9 +1,7 @@
 # Plan: Port Cairn's complete test graph
 
-<!-- claim-check-allow: dev/tools/test_graph.py, dev/tools/test_graph_run.py, dev/tools/test_graph_plugin.py -->
-
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -104,3 +102,9 @@ The port can fill gaps through the reviewed runner while Cairn retains its exist
 ## Plan review response -- Codex -- 2026-11-24
 
 Applied all four blocking findings from the two reviews in `44807713`. Scope names the tracked unit canary, its refusal on no eligible test or failure, the two newer-format checks, and the top-level code roots. Acceptance and verification cover those refusals. No change to the accepted outcomes. Elapsed and tokens unknown.
+
+## Implementation verification -- Codex -- 2026-11-24
+
+Implementation `bdb3e0dd`. Three focused fixture cases covered all five commands with the Cairn configuration and real plug-in on macOS Python 3.13.13. The two refusal cases passed on the first invocation. A status assertion assumed green files were named individually; corrected the fixture and retried only that case (1 passed in 1.86 seconds). Named runs reused passes and left unrelated files untouched, refused an ineligible or failed canary, and left newer board bytes and blob names unchanged before execution and at recording. The selector also ran against the committed Cairn tree. Claims, local links and diff checks passed. No full suite, native cross-platform test, certification or signing ran. Tokens unknown.
+
+**Benefit versus cost**: able to start with a package-free graph and record focused evidence. The focused run and corrected case took 5.24 seconds in total. No new adopter tool or release requirement.
