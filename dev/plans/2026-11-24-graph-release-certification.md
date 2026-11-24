@@ -604,3 +604,59 @@ promise selection, environment canary, and a later matching failure.
 amendment. The author reported the focused CLI fixture passed in 3.57 seconds;
 this review did not rerun it. No host execution, pin work, or broader security
 review was performed.
+
+## Scoped code Security Review -- GPT-6.2 Sol -- 2026-11-24
+
+**Reviewed commit**: `59a92b4d25def100aed189bdc1d6d1eb72541811`
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes. The independent host roster and
+shared selector implement the accepted first-build and reuse rules
+(`dev/tools/test_graph_run.py`, lines 1704–1713,
+`dev/tools/graph_release.py`, lines 505–512).
+
+**Best alternative.** Keep the existing selector and canary. Preserve the
+release evidence that their decisions depend on when the development board
+moves or prunes records.
+
+**What would show it wrong?** Two simultaneous initial starts, a lost
+matching failure, a successful canary that leaves the environment unaccepted,
+or a receipt missing its acquisition proof would each violate the plan.
+
+**Blocking 1.** The initial-build check runs before the writer lock.
+Two commands can both see a fresh store and execute the full host roster
+before either writes (`dev/tools/test_graph_run.py`, lines 1704–1713,
+1875–1891). Claim the initial build atomically before case execution and
+define how an interrupted build leaves named gaps.
+
+**Blocking 2.** Moving a development failure changes its snapshot, and
+snapshot eviction deletes its record. An older release receipt can survive
+while the later failure disappears from the list checked by the verdict
+(`dev/tools/test_graph_run.py`, lines 570–610,
+`dev/tools/graph_release.py`, lines 505–512). Preserve each applicable
+failure's original snapshot and order while its release receipt is live, or
+leave a gap when the evidence is lost.
+
+**Blocking 3.** A program-only change can need only marked canary parts.
+Their successful results are discarded. When the named files already have
+reusable receipts, there are no full-file results to write, so the command
+can succeed while the report still requests the canary
+(`dev/tools/test_graph_run.py`, lines 1231–1270, 1919–1928, 1960–1964).
+Persist acceptance after a successful marked-only canary with no full-file
+results.
+
+**Blocking 4.** The acquisition validates runtime paths and discards them.
+The stored identity has the pytest version, but the reuse reader does not
+require it (`dev/tools/graph_release.py`, lines 221–226, 355–382, 432–450,
+484–493). Preserve and validate the observed runtime and test origins with
+the receipt. Check the candidate and acquisition identity inside the writer
+boundary and before returning success. The execution path currently checks
+before acquiring the writer lock (`dev/tools/test_graph_run.py`,
+lines 1856–1891, 1960–1968).
+
+**Coverage.** Static read of the exact patch, accepted amendment, selector,
+writer and eviction behavior, launch inputs, and reported fixture evidence.
+No tests, native roster builds, strict reruns, or repin.
