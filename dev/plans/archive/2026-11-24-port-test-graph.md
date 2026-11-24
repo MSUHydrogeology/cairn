@@ -1,7 +1,7 @@
 # Plan: Port Cairn's complete test graph
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -13,7 +13,7 @@ Port the three tools together. Cairn can ask the same runner to run named tests 
 
 ## Source proposal
 
-The [accepted Step 2 proposal](../proposals/archive/2026-11-23-claude-faster-testing.md) uses the whole graph and fills evidence gaps through focused runs. Start with modflow_tools commit `87cf497d6cd2346c571b582c0903043a3654e6e2`, reviewed in its archived 2026-11-24 test graph rename plan. Bring its three tools to `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py` and `dev/tools/test_graph_plugin.py`.
+The [accepted Step 2 proposal](../../proposals/archive/2026-11-23-claude-faster-testing.md) uses the whole graph and fills evidence gaps through focused runs. Start with modflow_tools commit `87cf497d6cd2346c571b582c0903043a3654e6e2`, reviewed in its archived 2026-11-24 test graph rename plan. Bring its three tools to `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py` and `dev/tools/test_graph_plugin.py`.
 
 The Maintainer confirmed in chat on 2026-11-24:
 
