@@ -101,3 +101,26 @@ Both reviews accepted. Check the existing renderer refusal once and inspect that
 Commit `e406e8de`. Canonical Python 3.13.13 passed the five specified `upgrade --stage` cases in 33.61 seconds, including preservation of the raw roster and existing files. Review rendering keeps the historical source verification on the same path for both rosters. Changelog claim, link and snippet checks passed. The read-only AST comparison found one expected known-new rekey, `_render_review_inventory` (`c58cb1f6cb8bd946` to `33da0469d64b89cc`). Step 2 owns the authority update. Full certification was outside this run. Elapsed and tokens unknown.
 
 **Benefit versus cost**: worth it -- restores the existing review workflow for older rosters. One success and two refusal cases extend existing parameterized checks, with no new installed files. The five-case run took 33.61 seconds. Revisit if another documented retirement has the same compatibility failure.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-24
+
+```
+Reviewed commit: e406e8deeee63d3d4b8c6037fe8d9688e939bd1b
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+This repair lets older rosters stage a review copy while preserving the installation record and refusing unrecognized or repeated names.
+
+1. **Should this happen as framed?** Yes. The original list is validated before either retired name is removed; renderer verification remains unconditional, and the raw lock roster is stored in stage metadata (`install/_scaffold/upgrade.py:504`, `:514`, `:580`, `:1770`). The public success case checks the current entry, original inventory and lock bytes, and metadata (`tests/test_upgrade.py:1585`).
+2. **Best alternative.** Extend the existing guard and renderer as implemented; a separate registry or editing lockfiles adds work without improving this bounded compatibility fix. The reuse search found the single staging renderer and existing retirement records (`install/_scaffold/upgrade.py:495`, `:1540`; `install/_scaffold/config.py:638`, `:654`).
+3. **What would show it wrong?** A mixed invented name or duplicate staging, a missing current entry, changed original bytes, or an unverified renderer staging would falsify it. The public cases assert these outcomes; implementation verification records five passing cases (`tests/test_upgrade.py:1585`, `:1742`, `:1797`; verification above).
+
+**Removed test coverage**: The original unknown-name input remains a parameter of the same public `upgrade --stage` refusal test, so its caller-visible fault remains checked.
+
+**Coverage and limits**: Read the committed diff, accepted proposal, public stage and metadata paths, renderer verification and named tests. Reuse and renderer searches had positive matches; no fence or deviation reached the reviewed range. No tests were rerun, no mutation or Security Review was performed, and the AST authority update remains outside this pass.
