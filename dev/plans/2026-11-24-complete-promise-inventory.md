@@ -105,3 +105,7 @@ Applied the exact findings in `9f6a8bd5`. The plan requires real comparable cut 
 ## Implementation note -- Codex -- 2026-11-24
 
 The Maintainer clarified that shipped sources own their promises and Cairn’s own installed copies match them byte for byte. Pytest coverage belongs in `tests/`. The checks and records under `dev/` belong to Cairn’s development workflow. The C3 first batch adds promises to 57 distinct guides. Archive and mirror paths use their governing owner. Claim, link, snippet and neutrality checks passed for this work. No pytest ran for the prose. Elapsed and tokens unknown.
+
+`cce85d60` and `c948c293` link eight installer, profile and upgrade test modules to their source. The graph recognized the new guard declarations and executable ASTs were unchanged. `7baa3175` and `a6b84324` add six current method pages with passing prose gates. `c087fe29` and `cb0098f4` document six more owner and installed-tool pairs. Each pair is byte-identical and its executable AST matches its prior version. The six source hashes in those commit records belong in the existing Step 2 signing evidence. Runtime hash readers and protected fixtures were left intact.
+
+A fresh tracked enumeration counted 1,238 paths, 785 Markdown files including 529 in archives, and 275 Python files. The AST walk counted 8,608 named definitions and 641 lambda expressions with no parse refusal. These are inventory totals. Classification, the remaining declarations and the wording-cut checks are still open. No pytest ran for declaration-only work. Elapsed and tokens unknown.
