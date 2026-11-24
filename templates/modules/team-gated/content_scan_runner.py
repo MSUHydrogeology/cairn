@@ -63,6 +63,14 @@ plainly: a bare hostile URL in known discussion prose is detected by neither
 ``suspicious-url`` nor ``egress`` because egress requires a supported transfer
 verb near the destination. This trusted-tree scanner is a human-review tripwire,
 not a proof that prose is safe.
+
+Promises:
+- ``main`` scans exactly the repo-relative paths resolved from
+  ``content_scan_roots.txt``, compares flags to ``content_scan_residuals.txt``,
+  and returns the documented fail-closed exit classes.
+- ``_load_verified_git_read`` runs only the pinned ``git_read.py`` helper;
+  scanner, manifest and residual helpers enforce containment, budgets and
+  baseline authority. This runner never claims the manifest is complete.
 """
 from __future__ import annotations
 

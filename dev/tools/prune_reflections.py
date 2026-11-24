@@ -38,6 +38,13 @@ Invoked from the goodnight routine or directly::
     python tools/prune_reflections.py --dry-run   # list, delete nothing
     python tools/prune_reflections.py --keep 60   # a wider window
     python tools/prune_reflections.py --dir dev/reflections
+
+Promises:
+- ``main`` prunes the selected reflection directory to its newest distinct
+  dates, preserves dry-run output, and refuses linked project directories.
+- ``reflection_dates``, ``_refuse_linked_directory`` and ``prune_reflections``
+  own filename/date selection, path refusal and deletion behavior. The default
+  input is ``dev/reflections/``; ``--dir`` selects another directory.
 """
 from __future__ import annotations
 

@@ -30,6 +30,13 @@ CLI::
     python tools/prune_intents.py --dry-run    # report; change nothing
     python tools/prune_intents.py --grace-hours 48  # override window
     python tools/prune_intents.py --log-path dev/intents.jsonl
+
+Promises:
+- ``main`` compacts the selected intent JSONL log, retaining active claims and
+  released events within the grace window; dry-run reports without writing.
+- ``partition_records`` owns the retention partition, while the ``_intent``
+  engine supplies validated record reading and atomic log replacement. The
+  default input is ``dev/intents.jsonl``; ``--log-path`` selects another file.
 """
 from __future__ import annotations
 
