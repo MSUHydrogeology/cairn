@@ -326,7 +326,7 @@ def open_candidate(root: Path) -> Candidate:
                      security_check._verify_committed_checkout)
 
 
-def _validate_collection(root: Path, requested: set[str], facts: dict) -> dict[str, list[str]]:
+def _validate_collection(root: Path, requested: set[str], facts: dict):
     initial, final = facts.get('initial'), facts.get('collected')
     if (not all(isinstance(ids, list) and ids and all(isinstance(node, str) for node in ids)
                 and len(ids) == len(set(ids)) for ids in (initial, final))
@@ -352,12 +352,11 @@ def _validate_collection(root: Path, requested: set[str], facts: dict) -> dict[s
             and Path(path).resolve().is_relative_to(root) for path in conftests)
             or (root / 'tests/conftest.py').resolve() not in {Path(path).resolve() for path in conftests}):
         raise ValueError('the required conftest origin was absent or foreign')
-    _validate_runtime(root, facts.get('runtime'), files, conftests)
-    return grouped
+    return grouped, _validate_runtime(root, facts.get('runtime'), files, conftests, grouped)
 
 
-def _validate_runtime(root: Path, observed: object, files: dict, conftests: list[str]) -> None:
-    """Check the observed pytest, collectors, plug-ins and actual test callables."""
+def _validate_runtime(root: Path, observed: object, files: dict, conftests: list[str], grouped: dict) -> dict:
+    """Check the runtime sources and record them without absolute machine paths."""
     if not isinstance(observed, dict) or set(observed) != {'pytest', 'collectors', 'callables', 'plugins'}:
         raise ValueError('pytest did not report the release runtime origins')
 
@@ -366,8 +365,9 @@ def _validate_runtime(root: Path, observed: object, files: dict, conftests: list
 
     packages = _pytest_sources()
     _, pytest_files = packages['pytest']
-    installed = {path for _, sources in packages.values() for path in sources.values()}
-    local = {Path(path).resolve() for path in conftests} | {root / 'dev/tools/test_graph_plugin.py'}
+    installed = {path: relative for _, sources in packages.values() for relative, path in sources.items()}
+    local_paths = {Path(path).resolve() for path in conftests} | {root / 'dev/tools/test_graph_plugin.py'}
+    local = {path: path.relative_to(root).as_posix() for path in local_paths}
     if origin(observed['pytest']) != pytest_files.get('pytest/__init__.py'):
         raise ValueError('pytest was loaded from an unexpected installation')
     collectors, callables, plugins = observed['collectors'], observed['callables'], observed['plugins']
@@ -380,6 +380,11 @@ def _validate_runtime(root: Path, observed: object, files: dict, conftests: list
     if (not isinstance(plugins, list) or not plugins
             or any(origin(path) not in installed | local for path in plugins)):
         raise ValueError('pytest loaded an unapproved plug-in')
+    plugin_paths = installed | local
+    verified_plugins = sorted({plugin_paths[origin(path)] for path in plugins})
+    return {path: {'callable': path, 'collectors': sorted({installed[origin(collectors[node])] for node in nodes}),
+                   'plugins': verified_plugins, 'pytest': 'pytest/__init__.py'}
+            for path, nodes in grouped.items()}
 
 
 def _validate_phases(facts: dict, collected: dict[str, list[str]], accepts_skip) -> dict[str, dict]:
@@ -413,7 +418,7 @@ def _validate_phases(facts: dict, collected: dict[str, list[str]], accepts_skip)
     return result
 
 
-def collect_nodes(candidate: Candidate, raw: dict, files: set[str]) -> dict[str, list[str]]:
+def collect_nodes(candidate: Candidate, raw: dict, files: set[str]):
     """Read exact collected IDs and required native members from the real plug-in report."""
     if not raw or raw['collectErrors'] or raw['collectSkips']:
         raise ValueError('pytest did not completely collect the named files')
@@ -421,25 +426,26 @@ def collect_nodes(candidate: Candidate, raw: dict, files: set[str]) -> dict[str,
     if not isinstance(facts, dict):
         raise ValueError('pytest did not return certification collection facts')
     required = candidate.other_native | candidate.local_native
-    nodes = _validate_collection(candidate.root, files, facts)
+    nodes, origins = _validate_collection(candidate.root, files, facts)
     for path, members in nodes.items():
         prefix = path + '::'
         if any(node.startswith(prefix) and node not in members for node in required):
             raise ValueError(f'{path} omits a required native identity')
-    return nodes
+    return nodes, origins
 
 
-def receipts(candidate: Candidate, raw: dict, expected: dict[str, list[str]], origin: dict) -> dict:
+def receipts(candidate: Candidate, raw: dict, paths: set[str],
+             expected: dict[str, list[str]], origin: dict) -> dict:
     """Create receipts only for files whose exact cases produced eligible outcomes."""
-    found = collect_nodes(candidate, raw, set(expected))
-    if any(set(found[path]) != set(nodes) for path, nodes in expected.items()):
+    found, origins = collect_nodes(candidate, raw, paths)
+    if any(set(found.get(path, ())) != set(nodes) for path, nodes in expected.items()):
         raise ValueError('runtime collection differs from the independent collection')
     facts = raw['certificate']
     entries = facts.get('phases')
     if not isinstance(entries, dict) or set(entries) != {node for nodes in found.values() for node in nodes}:
         raise ValueError('per-case evidence is incomplete or includes foreign cases')
     accepted = {}
-    for path, nodes in found.items():
+    for path, nodes in expected.items():
         bounded = {**facts, 'phases': {node: entries[node] for node in nodes}}
         try:
             result = _validate_phases(bounded, {path: nodes}, candidate.accepts_skip)[path]
@@ -447,7 +453,7 @@ def receipts(candidate: Candidate, raw: dict, expected: dict[str, list[str]], or
             continue
         if path in candidate.mac_required and len(result['skips']) == len(nodes):
             continue
-        accepted[path] = {**result, 'origin': origin}
+        accepted[path] = {**result, 'origin': origin, 'runtime': origins[path]}
     return accepted
 
 
@@ -484,11 +490,13 @@ def gap_reason(candidate: Candidate, path: str, record: object, board: dict, sel
     head = previous.get('head')
     tree = previous.get('tree')
     version = previous.get('python')
+    pytest_version = previous.get('pytest')
     environment = previous.get('environment')
     if (previous.get('host') != candidate.host or not isinstance(head, str)
             or not re.fullmatch(test_graph._HEX40, head) or not isinstance(tree, str)
             or not re.fullmatch(test_graph._HEX40, tree) or _origin_tree(candidate.root, head) != tree
             or not isinstance(version, str) or version.split('.')[:2] != candidate.python.split('.')[:2]
+            or not isinstance(pytest_version, str) or not pytest_version
             or not isinstance(environment, str) or not re.fullmatch(r'[0-9a-f]{64}', environment)):
         return 'the acquisition source or host does not match the recorded evidence'
     nodes = record.get('nodes')
@@ -507,9 +515,20 @@ def gap_reason(candidate: Candidate, path: str, record: object, board: dict, sel
         return 'the acquisition snapshot has a different test file'
     if path in selected(snapshot):
         return 'the test or a guarded input changed since this receipt'
+    if record.get('failure_evicted'):
+        return 'a newer failure could no longer be checked against this receipt'
     for failure in board['files'].get(path, {}).get('fail', ()):
         if failure['seq'] > seq and path not in selected(failure['snapshot']):
             return 'a newer matching run failed after this receipt'
+    runtime = record.get('runtime')
+    if (not isinstance(runtime, dict) or runtime.get('callable') != path
+            or runtime.get('pytest') != 'pytest/__init__.py'
+            or not all(isinstance(runtime.get(group), list) and runtime[group]
+                       and all(isinstance(source, str) and source.endswith('.py')
+                               and not source.startswith('/') and '\\' not in source
+                               and '..' not in source.split('/') for source in runtime[group])
+                       for group in ('collectors', 'plugins'))):
+        return 'the receipt has no verified runtime origins'
     if any(node.startswith(path + '::') and node not in nodes
            for node in candidate.other_native | candidate.local_native):
         return 'the receipt omits a required native case'

@@ -569,10 +569,14 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
     # The name is the hash of the paths, so an existing snapshot of that name had these paths; if a read left some
     # out (a root this worktree's table lacks), the paths are put back.
     board['snapshots'][name] = {'used': seq, 'paths': dict(snapshotPaths)}
+    receipts = board.get(_CERTIFICATION_KEY, {})
     for path, entry in moves.items():
         for kind in ('pass', 'skip', 'fail'):
             kept = board['files'].get(path, {}).get(kind, [])
             if entry in kept:
+                acquired = receipts.get(path, {}).get('seq')
+                if kind == 'fail' and type(acquired) is int and entry['seq'] > acquired:
+                    break
                 if all(record['snapshot'] != name for record in kept):
                     kept.remove(entry)
                     kept.append(dict(entry, snapshot=name))
@@ -601,6 +605,11 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
         del board['snapshots'][victim]
         for path in list(board['files']):
             entry = board['files'][path]
+            receipt = receipts.get(path, {})
+            acquired = receipt.get('seq')
+            if type(acquired) is int and any(record['snapshot'] == victim and record['seq'] > acquired
+                                             for record in entry.get('fail', ())):
+                receipt['failure_evicted'] = True
             for outcome in list(entry):
                 entry[outcome] = [record for record in entry[outcome] if record['snapshot'] != victim]
                 if not entry[outcome]:
@@ -1650,7 +1659,7 @@ def _collect_release(candidate, paths, *, config):
     why = _check_code_reports(candidate.root, raw, None, config)
     if why:
         raise ValueError(why)
-    nodes = _release_support().collect_nodes(candidate, raw, set(paths))
+    nodes, _origins = _release_support().collect_nodes(candidate, raw, set(paths))
     candidate.verify()
     return nodes
 
@@ -1809,6 +1818,23 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             print(f'collected {sum(map(len, expected.values()))} cases in {len(expected)} files; no cases run', file=out)
             return 0
         expected.update({path: saved[path]['nodes'] for path in wanted - set(expected)})
+        if initial:
+            store = find_store(root, create=True)
+            if store is None:
+                return 4
+
+            def reserve(fresh):
+                if _CERTIFICATION_KEY in fresh:
+                    raise ValueError('certification was already started in this store; use --files for named gaps')
+                candidate.verify()
+                fresh[_CERTIFICATION_KEY] = {}
+
+            try:
+                if not write_board(store, pytestHash, reserve, err, config=config):
+                    return 4
+            except ValueError as error:
+                print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+                return 4
     results, ran = {}, set()
     general = _mark_expr(config)
 
@@ -1838,10 +1864,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             selected = set(paths) & expected.keys()
             if selected and folded is not None:
                 try:
-                    members = release.collect_nodes(candidate, found, set(paths))
-                    members.update({path: expected[path] for path in selected})
-                    accepted_files = release.receipts(candidate, found, members, origin)
-                    evidence.update({path: accepted_files[path] for path in selected & accepted_files.keys()})
+                    evidence.update(release.receipts(candidate, found, set(paths),
+                                                     {path: expected[path] for path in selected}, origin))
                 except ValueError as error:
                     print(f'release evidence refused: {test_graph._safe(str(error))}', file=err)
         return code, folded, why
@@ -1873,6 +1897,10 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         _print_misses(misses, out)
 
         def change(fresh):
+            if candidate is not None:
+                candidate.verify()
+                if candidate.origin(environment_fingerprint(root, config=config)) != origin:
+                    raise ValueError('the release environment changed before storing evidence')
             for path, blobId in stored.items():
                 if test_graph._is_code_path(path, config):
                     write_blob(pathMade / 'blobs', blobId, tree[path])
@@ -1960,9 +1988,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         batch = spread(failed) if step == 0 and failed and not full else []
     moves = {path: files[path]['record'] for path in rested - set(results)}
     accept = canaryPassed or ((full or initial) and bool(results))
-    if (results or moves) and not record(moves, accepted or accept):
+    if (results or moves or canaryPassed) and not record(moves, accepted or accept):
         return 4
-    if candidate is not None and not results:
+    if candidate is not None:
         candidate.verify()
         if candidate.origin(environment_fingerprint(root, config=config)) != origin:
             print('nothing recorded: the release environment changed before completion', file=err)

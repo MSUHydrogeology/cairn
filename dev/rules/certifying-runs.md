@@ -18,7 +18,7 @@ the promises and guards, build Cairn’s first release graph once per platform
 with `python -B dev/tools/test_graph_run.py run --certification --full` and
 the Maintainer-authorized `CAIRN_FULL_SUITE=1`. Use the same committed
 candidate on all three hosts. Usable results carry forward if other cases
-fail. Fill later named gaps with
+fail. Resume an interrupted build by filling its named gaps with
 `python -B dev/tools/test_graph_run.py run --certification --files`
 followed by the required file paths. Group only the gaps you need to resolve.
 The runner collects exact cases and records eligible outcomes. A plain graph

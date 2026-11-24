@@ -173,6 +173,8 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
 
 
 def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
+    from dev.tools import test_graph_run
+
     root = graph_root
     # The independent roster and byte verifier are exercised separately.
     # Keep their boundary small here while running the real CLI, collector, and receipt store.
@@ -189,6 +191,12 @@ def open_candidate(root):
 ''', encoding="utf-8")
     (root / "tests/conftest.py").write_text('', encoding="utf-8")
     (root / TARGET).write_text('def test_pass():\n    assert 1 == 1\n', encoding="utf-8")
+    (root / CANARY).write_text('import pytest\n@pytest.mark.graph_fixture_probe\n'
+                               'def test_probe():\n    assert True\n', encoding="utf-8")
+    config = root / 'pyproject.toml'
+    config.write_text(config.read_text(encoding='utf-8').replace(
+        'programs = []', 'programs = [{name = "cairn-fixture-probe", marker = "graph_fixture_probe"}]'),
+        encoding='utf-8')
     doc_input = root / "docs/release-input.md"
     doc_input.write_text("ready", encoding="utf-8")
     component = root / "dev/component.py"
@@ -211,7 +219,7 @@ def open_candidate(root):
         'from pathlib import Path\nfrom dev.reader import read_result\n'
         'def test_indirect():\n    note = next(Path("docs").glob("*-input.md"))\n'
         '    assert note.read_text() == "ready" and read_result() > 0\n', encoding="utf-8")
-    _git(root, "add", "dev", "tests", "docs")
+    _git(root, "add", "dev", "tests", "docs", "pyproject.toml")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Set up release fixture")
 
@@ -232,7 +240,11 @@ def open_candidate(root):
     cli(initial, 4)
     with monkeypatch.context() as approved:
         approved.setenv("CAIRN_FULL_SUITE", "1")
-        assert "ran 4 test file(s)" in cli(initial, 1)
+        attempts = [subprocess.Popen([sys.executable, *initial], cwd=root, text=True,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(2)]
+        replies = [attempt.communicate(timeout=45) for attempt in attempts]
+        assert sorted(attempt.returncode for attempt in attempts) == [1, 4], replies
+        assert sum('ran 4 test file(s)' in stdout for stdout, _stderr in replies) == 1, replies
         cli(initial, 4)
     fill = ["-B", "dev/tools/test_graph_run.py", "run", "--certification", "--files"]
     outcome = cli(command[1:], 1)
@@ -241,6 +253,12 @@ def open_candidate(root):
 
     store = next((root / '.git').glob('promise-board-*/board*.json'))
     original = store.read_text(encoding="utf-8")
+    board = json.loads(original)
+    receipt = board['certification'][TARGET]
+    assert receipt['origin']['pytest'] and receipt['runtime']['callable'] == TARGET
+    receipt['runtime'].pop('collectors')
+    store.write_text(json.dumps(board), encoding="utf-8")
+    assert f'{TARGET} — the receipt has no verified runtime origins' in cli(command[1:], 1)
     board = json.loads(original)
     board['certification'][TARGET]['snapshot'] = 'a' * 64
     store.write_text(json.dumps(board), encoding="utf-8")
@@ -257,6 +275,16 @@ def open_candidate(root):
     board['seq'] += 2
     store.write_text(json.dumps(board), encoding="utf-8")
     assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
+    recent_paths = dict(board['snapshots'][recent['snapshot']]['paths'])
+    test_graph_run.merge_run(board, recent_paths, {}, {TARGET: entry['fail'][0]}, 'fixture')
+    assert entry['fail'][0]['snapshot'] == failure_snapshot
+    recent_paths['docs/unrelated.md'] = 'b' * 40
+    with monkeypatch.context() as bounded:
+        bounded.setattr(test_graph_run, '_MAX_SNAPSHOTS', 2)
+        test_graph_run.merge_run(board, recent_paths, {}, {}, 'fixture')
+    assert failure_snapshot not in board['snapshots']
+    store.write_text(json.dumps(board), encoding="utf-8")
+    assert f'{TARGET} — a newer failure could no longer be checked' in cli(command[1:], 1)
     store.write_text(original, encoding="utf-8")
 
     def commit_change(path, message):
@@ -264,11 +292,14 @@ def open_candidate(root):
         _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
              "commit", "-qm", message)
 
-    (root / 'environment.yml').write_text('dependencies:\n  - fixture-dependency\n', encoding='utf-8')
-    commit_change('environment.yml', 'Change the fixture environment')
+    programs = root.parent / 'fixture-programs'
+    programs.mkdir()
+    probe = programs / ('cairn-fixture-probe.exe' if os.name == 'nt' else 'cairn-fixture-probe')
+    probe.write_bytes(b'program fingerprint fixture')
+    monkeypatch.setenv('PATH', str(programs), prepend=os.pathsep)
     outcome = cli(command[1:], 1)
     assert '3 retained' in outcome and 'needs the graph canary' in outcome
-    assert 'ran 1 test file(s)' in cli([*fill, TARGET], 0)
+    assert 'ran 0 test file(s)' in cli([*fill, TARGET], 0)
     assert 'needs the graph canary' not in cli(command[1:], 1)
 
     changed = body.replace('    return 1', '    return 2')

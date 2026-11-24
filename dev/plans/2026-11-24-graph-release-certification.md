@@ -660,3 +660,7 @@ lines 1856–1891, 1960–1968).
 **Coverage.** Static read of the exact patch, accepted amendment, selector,
 writer and eviction behavior, launch inputs, and reported fixture evidence.
 No tests, native roster builds, strict reruns, or repin.
+
+## Code review response -- Codex -- 2026-11-24
+
+The first build now reserves its place with the existing graph writer before running tests. Later failures keep their acquisition snapshots. If the store drops that evidence, the corresponding receipt becomes a gap. A successful marked canary records environment acceptance even when the graph has no test files to rerun. Receipts store the observed source paths without machine-specific absolute paths and carry the pytest version. The writer and the exit path recheck acquisition identity. The amended command fixture passed in 3.67 seconds. It exercised concurrent first-build requests, failure retention and eviction, the marked canary, and refusal of missing provenance. No native roster or repeated strict run. Elapsed for implementation and tokens unknown.
