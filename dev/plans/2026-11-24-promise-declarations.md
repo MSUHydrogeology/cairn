@@ -122,3 +122,37 @@ Implementation `8e642b31` and installed hash `22bb0d1e`. The two selected coupli
 **Blocking finding.** `scan` checks legacy `Promises:` only when there is no `Guards:` header. A test docstring with an empty `Guards:` section followed by a valid `Promises:` list is therefore reported missing a declaration, although the previous scanner recognized it and the plan and module contract say either declaration counts. Check both forms independently, while still rejecting an empty guard followed by an unrelated bullet. The selected fixtures cover each form separately, not this combination.
 
 **Evidence and limits.** Read both implementation diffs, the guide, scanner, changed fixtures and plan acceptance and verification. The new guard fixture exercises the installed CLI and parse-only behavior; the recorded verification reports the two selected cases, twin comparison and prose and integrity checks passed. The rules retain current execution and protected-test requirements. No tests were rerun, and this pass did not independently verify installed integrity, certification, signing or conduct Security Review.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+**Reviewed commits**: 8e642b31c88f959e0b9e8ee74feb25ab5f92c844, 22bb0d1eda12eeb6610c9f033dc8454524399495
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The declaration convention lets authors migrate tests while the same advisory
+report reads their docstrings as text.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once both formats can coexist. `scan` parses test source without importing it and returns an advisory finding (`dev/tools/test_coupling.py`, lines 215–249 and 270–283).
+2. **Best alternative.** Keep the next-nonblank-line check for `Guards:` and fall back to the existing legacy check whenever there is no valid guard list (`dev/rules/testing.md`, lines 27–31).
+3. **What would show it wrong?** An empty `Guards:` section followed by a valid `Promises:` list sets `missing_promises`, because the header alone skips legacy detection (`dev/tools/test_coupling.py`, lines 227–249).
+
+**Blocking findings.** Accept either declaration independently. Also assert the
+exact `test_unit.py` report row in the empty-guard case. Its existing
+first-row and strict-exit assertions can pass from the missing declaration in
+`test_helper.py` alone (`tests/test_test_coupling.py`, lines 115–128, and
+`dev/tools/test_coupling.py`, lines 250 and 281).
+
+**Does any rule weaken or disappear?** The guide routes to the existing release
+and test-cut rules. The changed files leave certification, protected rosters
+and signed prior-anchor collection in force.
+
+**Evidence and limits.** Traced the installed CLI to the parser and checked the
+committed twins share a blob whose SHA-256 matches the lock entry. The test's
+execution markers are relative to the inherited working directory, while its
+assertions look under the fixture root. The parse-only conclusion comes from
+the source trace. This pass ran no tests, reproduction, full installed-integrity
+check, certification or signing.
