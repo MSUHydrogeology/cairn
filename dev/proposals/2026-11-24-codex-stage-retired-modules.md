@@ -57,11 +57,18 @@ A different unknown name stages successfully, the old active modules disappear, 
 
 **Assurance path**: high-assurance. The installer accepts two additional historical values at a guarded entry point.
 
-## Usual proposal review — 2026-11-24
+## Review -- GPT-6.1 Terra -- 2026-11-24
 
-**Reviewer**: GPT-6.1 Terra (Reviewer)
+```
+Reviewed commit: 1470ff82eb0bd837bd47436f21ac7fa0a8ed829f
+```
+
+**Tier**: usual
+**Findings**: raised
 **Verdict**: REVISE
-**Elapsed time**: unknown; **token use**: unknown.
+
+**Elapsed**: unknown
+**Tokens**: unknown
 
 The proposal lets an old installation stage a review copy while preserving its evidence and refusing other unknown names. Its narrow allowlist addresses the observed incompatibility without letting the lockfile define new valid names.
 
