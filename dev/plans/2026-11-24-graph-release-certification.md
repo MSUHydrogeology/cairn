@@ -275,3 +275,11 @@ prior-anchor routes. No tests, platform runs or implementation review.
 ## Plan review response -- Codex -- 2026-11-24
 
 Applied the review findings in `73851f99`. Each verdict verifies the exact candidate. The plan preserves the two existing skip rules and requires positive proof for reuse. The graph shares its launch boundary with strict sessions at the separate existing trigger, and a focused control verifies the transport. Verification drives the documented command and checks the re-anchor pointer. Elapsed and tokens unknown.
+
+## Implementation evidence -- Codex -- 2026-11-24
+
+`58a767e6` adds the independent file roster. `330dd341` records receipts through the graph and shares the launch boundary with the separately triggered strict sessions. A clean Mac checkout reported 143 gaps with no receipts. Running the named merge test file passed four cases; the next verdict retained that file and reported 142 gaps.
+
+On macOS Python 3.13.13, the documented command fixture retained the complete named receipt and kept the failed file as a gap. The selected roster and XML comparator cases passed. The first strict transport rehearsal found that the layout check did not recognize Cairn's own graph tools. With the exact paths recognized in `330dd341`, the committed strict record and join fixture passed in 32.36 seconds. The full release selection did not run.
+
+Remaining evidence includes positive reuse across supported source and environment changes, the protected-skip policy, the re-anchor pointer, independent code reviews and the three clean candidate verdicts. Other elapsed time and tokens unknown.

@@ -151,3 +151,13 @@ The five historic paths map to the same relative file names under the current `t
 **Blocking — missing worker origins.** At `4dac8d6d`, `fold_results` accepts `workerFiles` entries of `None` in the package-root branch, and `_check_code_reports` accepts an empty per-worker dictionary in the code-root branch (no entries are examined). Thus a worker can provide no usable origin yet receive credit. Require each worker to report at least one usable in-checkout origin, and add a focused negative control proving absent or empty worker origins cannot be credited.
 
 **Coverage and limits.** Reviewed the committed implementation and plan evidence. No tests, host pairs, replay or certification were rerun; the separate Security Review and in-flight certification implementation were outside this pass.
+
+## Code review response -- Codex -- 2026-11-24
+
+`330dd341` and `a8043200` close the worker findings. The graph requires load mode, matching collection and checkout plug-in origins for every requested worker. It refuses workers in a serial request. Strict startup refuses both workers and loop-on-fail before collection. The cost guard totals the files across workers and preserves an earlier collection error.
+
+Focused macOS checks used Python 3.13.13 and isolated xdist 3.8.0. The actual two-worker run, strict startup refusals, incomplete and foreign evidence control, and broad parallel refusal passed. A scratch control refused a 42-file union with exit 4 before any test body ran. Another kept exit 2 for a collection failure before any body ran. The three-host comparison remains evidence for `ea86514b`; the focused fixes did not repeat it. The historical replay did not establish either target. Other elapsed time and tokens unknown.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1–C3 | unknown | unknown | unknown | unknown | unknown |

@@ -6,6 +6,11 @@ Run the fewest checks that show a change is right, once. The
 [verification rules](../agent_collaboration.md#verification) govern run scope.
 The [certifying-run procedure](certifying-runs.md) governs release checks.
 
+For a focused development run, `python -B dev/tools/test_graph_run.py run -n 2 --files`
+followed by the test paths uses optional pytest-xdist workers in load mode.
+Serial graph runs refuse worker settings inherited from pytest. Release receipts
+and strict native reports require serial evidence.
+
 ## Check the shipped source
 
 The shipped file owns its promise. Exercise it through its public entry point
