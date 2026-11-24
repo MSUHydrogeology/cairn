@@ -1048,7 +1048,14 @@ def _read_inputs_error(message):
 
 
 def read_inputs(options, meter_aggregate_bytes=None):
-    """Read and validate only explicit, bounded public inputs."""
+    """Read and validate only explicit, bounded public inputs.
+
+    Promises:
+    - Reads only the reports, inventories, aggregate and artifact inputs the
+      caller supplied, within the shared byte limits.
+    - Turns unreadable, linked, oversized or malformed inputs into an
+      incomplete pulse input; never fills a failed read with an empty result.
+    """
     if options.meter_aggregate is not None and meter_aggregate_bytes is not None:
         _read_inputs_error("meter aggregate path and bytes cannot both be used")
     if meter_aggregate_bytes is not None and not isinstance(meter_aggregate_bytes, bytes):
@@ -1144,7 +1151,13 @@ def read_inputs(options, meter_aggregate_bytes=None):
 
 
 def build_pulse(options, inputs):
-    """Build the public cairn-pulse/1 record from validated inputs."""
+    """Build the public cairn-pulse/1 record from validated inputs.
+
+    Promises:
+    - Preserves explicit report coverage, possible duplicate case records,
+      comparability and unknown-usage states in the public record.
+    - Refuses unsafe labels and non-finite or out-of-range time summaries.
+    """
     parsed = inputs["reports"]
     before_parsed = inputs["before_reports"]
     after_inventory = inputs["tier_inventory"]
@@ -1222,7 +1235,12 @@ def build_pulse(options, inputs):
 
 
 def render_text(pulse):
-    """Render the existing human-readable pulse from a validated record."""
+    """Render the existing human-readable pulse from a validated record.
+
+    Promises:
+    - Renders the validated record's counts, times, labels and known/unknown
+      states without adding private collection evidence.
+    """
     lines = ["gauge: public JUnit pulse (cairn-pulse/1)"]
     lines.append(f"gauge: reports={pulse['coverage']['report_count']} "
                  f"case-records={pulse['case_records']} "
@@ -1459,6 +1477,12 @@ def render_text(pulse):
 
 def run_pulse(args: argparse.Namespace, parser: argparse.ArgumentParser,
              meter_aggregate_bytes=None) -> int:
+    """Promises:
+    - Rejects incompatible snapshot and root options, then prints the bounded
+      validated pulse as JSON or human-readable text.
+    - Returns exit 2 with an incomplete diagnostic when supplied inputs cannot
+      be read or validated; it does not perform a private collection join.
+    """
     if getattr(args, "snapshot", False):
         parser.error("--pulse cannot be combined with --snapshot")
     if getattr(args, "root", None) is not None:
@@ -1477,6 +1501,10 @@ def run_pulse(args: argparse.Namespace, parser: argparse.ArgumentParser,
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Promises:
+    - Exposes the bounded public pulse command and delegates its result to
+      ``run_pulse``.
+    """
     parser = argparse.ArgumentParser(
         prog="pulse", description="Build a bounded public Cairn pulse.")
     register_arguments(parser)

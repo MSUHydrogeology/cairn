@@ -9,7 +9,14 @@ import sys
 
 
 def greet(name: str = "world") -> str:
-    """Return a greeting for ``name`` (default ``world``)."""
+    """Return a greeting for ``name`` (default ``world``).
+
+    Promises:
+    - Returns ``Hello, {name}!`` for the supplied name, defaulting to
+      ``Hello, world!``.
+    - When this file runs as a script, prints one greeting using the first
+      optional command-line argument or the default.
+    """
     return f"Hello, {name}!"
 
 

@@ -62,7 +62,14 @@ def _member_paths() -> "tuple[Path, ...]":
 
 
 def _check_members_present() -> None:
-    """Presence check with no imports, so a missing member is still nameable."""
+    """Presence check with no imports, so a missing member is still nameable.
+
+    Promises:
+    - Requires every listed engine member to be a present regular file, not a
+      symlink.
+    - Raises ``EngineIncomplete`` before any facade can read policy when a
+      member is absent or unsuitable.
+    """
     for path in _member_paths():
         if path.is_symlink() or not path.is_file():
             raise EngineIncomplete("member_absent")
@@ -80,6 +87,11 @@ def verify_engine_complete() -> str:
     reading and every credential lookup.  Criterion A-10 executes a facade
     against a copy of the engine with one member removed and requires exit 20
     with no policy read.
+
+    Promises:
+    - Returns the engine contract version only when every member exists and
+      each imported engine module declares the same version.
+    - Raises ``EngineIncomplete`` on absence or contract disagreement.
     """
     _check_members_present()
     from . import net, policy, report

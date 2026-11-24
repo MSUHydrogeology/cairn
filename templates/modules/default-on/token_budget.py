@@ -38,7 +38,12 @@ _CORE_NAMES = ("AGENTS.md", "RULES.md")
 
 
 def _detect_manifest(root: Path) -> list[Path]:
-    """The common adopter always-on shape, in cache-stable order (stable first)."""
+    """The common adopter always-on shape, in cache-stable order (stable first).
+
+    Promises:
+    - Returns only the recognized wrapper and core files that exist, with no
+      duplicate path and in the documented stable order.
+    """
     found: list[Path] = []
     for name in _WRAPPER_NAMES + _CORE_NAMES:
         p = root / name
@@ -48,10 +53,22 @@ def _detect_manifest(root: Path) -> list[Path]:
 
 
 def _counter():
+    """Return the labelled token-count estimate used by this command.
+
+    Promises:
+    - Uses the standard-library characters-divided-by-four estimate and labels
+      it as an estimate rather than measured tokenizer output.
+    """
     return (lambda s: round(len(s) / 4), "chars/4 proxy (estimate)")
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - Counts only the explicit manifest or the common auto-detected always-on
+      files, and reports tokens, bytes, missing files and the optional cap.
+    - An over-cap run warns and exits zero by default; ``--strict`` exits one,
+      while a missing explicit file exits two.
+    """
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="*", help="always-on manifest files (auto-detect if omitted)")

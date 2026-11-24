@@ -26,7 +26,13 @@ _NUMBER_RE = re.compile(r'(?P<num>\d{1,3}(?:,\d{3})+|\d+)')
 def _load_measurements(name: str = 'cairn_measurements') -> ModuleType:
     """Import the sibling ``measurements.py`` by file path (the house
     spec_from_file_location pattern; register before exec so its
-    ``@dataclass`` defs resolve)."""
+    ``@dataclass`` defs resolve).
+
+    Promises:
+    - Loads the sibling source by its explicit file path and registers it
+      before execution so its dataclasses resolve.
+    - Refuses when the sibling module cannot be found or loaded.
+    """
     spec = importlib.util.spec_from_file_location(name, _MEASUREMENTS_SRC)
     if spec is None or spec.loader is None:
         raise ImportError(f'cannot load measurements from {_MEASUREMENTS_SRC}')
@@ -56,6 +62,11 @@ def parse_annotations(text: str) -> list[tuple[int, int | None, str]]:
     same line. Put a Snapshot's ISO date after the annotation on that line
     unless its trailing number is the checked value. No preceding number
     yields ``None``, which the caller reports as an error.
+
+    Promises:
+    - Returns one row for every attempted verify marker, preserving malformed
+      markers as an error row instead of silently skipping them.
+    - Uses the last number before each valid marker on its own line.
     """
     out: list[tuple[int, int | None, str]] = []
     attempted = re.compile(r"<!--\s*verify:")
@@ -84,7 +95,14 @@ def parse_annotations(text: str) -> list[tuple[int, int | None, str]]:
 def verify_text(
     text: str, path: Path, registry: dict, measurements: ModuleType,
 ) -> list[Result]:
-    """Verify every annotation in *text* against *registry*."""
+    """Verify every annotation in *text* against *registry*.
+
+    Promises:
+    - Reports each marker as pass, drift, refusal, error or visible skip;
+      unknown registry keys never pass.
+    - Compares snapshots without re-measuring and checks their recorded date;
+      measures live invariants only when their root exists.
+    """
     results: list[Result] = []
     for lineno, annotated, key in parse_annotations(text):
         if annotated is None:
@@ -164,6 +182,12 @@ def _exit_code(results: list[Result]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - Checks the requested Markdown files against the installed registry and
+      reports each result without modifying the files.
+    - Returns nonzero for drift, refusal or error, and returns three when any
+      live-invariant root is visibly absent.
+    """
     parser = argparse.ArgumentParser(
         prog='verify_counts',
         description=(

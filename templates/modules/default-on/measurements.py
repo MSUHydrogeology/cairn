@@ -25,7 +25,13 @@ _GIT_READ_MAX_BYTES = 256 * 1024
 
 
 def _load_verified_git_read():
-    """Execute only the fixed, caller-pinned helper buffer from this delivery."""
+    """Execute only the fixed, caller-pinned helper buffer from this delivery.
+
+    Promises:
+    - Executes the helper only after a bounded link-free read matches the
+      source-owned SHA-256 pin.
+    - Refuses a changed, unreadable or substituted helper before execution.
+    """
     path = os.path.abspath(os.path.join(_REPO_ROOT, "dev", "tools", "git_read.py"))
     chain = []
     current = os.path.splitdrive(path)[0] + os.sep
@@ -168,6 +174,10 @@ def _resolve_within(root: Path, target: str) -> Path:
     ``..`` segment inside *target* that would leave the tree is caught
     (containment).  *root* must exist (the caller -- ``verify_counts``
     -- gates an absent root into a visible skip before reaching here).
+
+    Promises:
+    - Returns a resolved target only when it remains under the resolved root.
+    - Refuses any target that escapes the root.
     """
     root_real = root.resolve(strict=True)
     candidate = (root / target).resolve()
@@ -180,7 +190,12 @@ def _resolve_within(root: Path, target: str) -> Path:
 
 
 def count_lines(root: Path, target: str) -> int:
-    """Number of newline-terminated lines in the contained ``target`` file."""
+    """Number of newline-terminated lines in the contained ``target`` file.
+
+    Promises:
+    - Counts lines only in a file resolved within the supplied root.
+    - Refuses an escaping target or a target that is not a file.
+    """
     path = _resolve_within(root, target)
     if not path.is_file():
         raise FileNotFoundError(f'count_lines: not a file: {path}')
@@ -191,7 +206,13 @@ def count_lines(root: Path, target: str) -> int:
 def count_files(root: Path, target: str) -> int:
     """Number of files (not directories) under the contained ``target``
     directory, excluding dot-entries (``.git`` and friends).  Bounded by
-    the target subtree -- a registered target is a small dir."""
+    the target subtree -- a registered target is a small dir.
+
+    Promises:
+    - Counts files beneath the resolved target directory and excludes every
+      path with a dot-prefixed component.
+    - Refuses an escaping child or a target that is not a directory.
+    """
     path = _resolve_within(root, target)
     if not path.is_dir():
         raise NotADirectoryError(f'count_files: not a directory: {path}')
@@ -208,7 +229,13 @@ def count_files(root: Path, target: str) -> int:
 
 def count_defs(root: Path, target: str) -> int:
     """Number of ``def`` / ``async def`` / ``class`` statements in the
-    contained ``target`` Python file (every level, via :mod:`ast`)."""
+    contained ``target`` Python file (every level, via :mod:`ast`).
+
+    Promises:
+    - Counts every function, async function and class definition at every
+      nesting level in the contained target file.
+    - Refuses an escaping target or a target that is not a file.
+    """
     path = _resolve_within(root, target)
     if not path.is_file():
         raise FileNotFoundError(f'count_defs: not a file: {path}')
@@ -225,7 +252,13 @@ def git_commits_in_range(root: Path, target: str) -> int:
     """Number of commits in the rev-range ``target`` (e.g. ``A..B``) in
     the git repo at ``root``.  Runs ``git`` with a **fixed argument
     vector** (``shell=False``) and a validated range -- no shell, no
-    document-supplied command."""
+    document-supplied command.
+
+    Promises:
+    - Counts commits only for the accepted ref-range grammar in the exact Git
+      worktree root, using fixed Git read forms without a shell.
+    - Refuses unsupported Git, invalid ranges, and unavailable history.
+    """
     if target.startswith("-") or not _REV_RANGE_RE.fullmatch(target):
         raise ValueError(
             f'git_commits_in_range: unsafe rev-range {target!r} -- expected '
@@ -255,6 +288,13 @@ MEASURE_FNS = {
 
 
 def measure(invariant: Invariant) -> int:
+    """Measure one invariant using only the fixed ``MEASURE_FNS`` allowlist.
+
+    Promises:
+    - Dispatches the invariant to the named registered counter with its
+      supplied root and target.
+    - Does not execute a function name or command supplied by a document.
+    """
     return MEASURE_FNS[invariant.fn](invariant.root, invariant.target)
 
 
@@ -268,6 +308,13 @@ def _unique(pairs):
 
 
 def load_registry():
+    """Load and validate the installed project's measurement registry.
+
+    Promises:
+    - Reads only the project-contained ``dev/.cairn/measurements.json`` and
+      rejects duplicate keys, unknown fields, invalid values and escaping roots.
+    - Returns only the closed ``Invariant`` and ``Snapshot`` entry types.
+    """
     project = _REPO_ROOT.resolve(strict=True)
     registry_path = (project / "dev/.cairn/measurements.json").resolve(strict=True)
     if not registry_path.is_relative_to(project):
