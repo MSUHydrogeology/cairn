@@ -127,6 +127,17 @@ def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_ro
     assert not (root / "target-ran").exists()
     assert "environment: NOT accepted" in _graph(root, "certify", status=1).stdout
 
+    (root / CANARY).write_text(
+        _test_body("canary-untracked-target", 1)
+        + "    from subprocess import run\n"
+        + f"    run(['git', 'rm', '--cached', '--', {TARGET!r}], check=True)\n",
+        encoding="utf-8",
+    )
+    _graph(root, "run", "--files", TARGET, status=4)
+    assert (root / "canary-untracked-target").is_file()
+    assert (root / TARGET).is_file()
+    assert not (root / "target-ran").exists()
+
 
 def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     root = graph_root
@@ -144,6 +155,14 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     assert not (root / "target-ran").exists()
 
     path.unlink()
+    lock = store / "writer.lock"
+    lock.write_bytes(b"held")
+    _graph(root, "run", "--files", TARGET, status=4)
+    assert not path.exists()
+    assert lock.read_bytes() == b"held"
+    assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
+    lock.unlink()
+    (root / "target-ran").unlink(missing_ok=True)
     (root / TARGET).write_text(
         _test_body("target-ran", 1) + f"    Path({path.relative_to(root).as_posix()!r}).write_bytes({newer!r})\n",
         encoding="utf-8",

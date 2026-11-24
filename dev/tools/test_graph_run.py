@@ -79,6 +79,7 @@ _STORE_NAME = 'promise-board-4'
 _OLD_STORE_NAME = 'promise-board'
 _OLD_FORMAT = 3
 _BOARD_NAME = f'board-{sys.platform}.json'
+_WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
 _BOARD_LIMIT = 16 * 1024 * 1024
 _BLOB_LIMIT = 2 * 1024 * 1024
 _MAX_SNAPSHOTS = 8
@@ -603,10 +604,10 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
 def write_board(pathStore, pytestHash, change, err=None, *, config):
     """Re-read the board, apply ``change`` to what was read, and replace the file.
 
-    The new text goes to a temporary file in the store folder. Immediately
-    before the replace the board is read again and ``change(board)`` is
-    applied to that fresh copy, so a record another process wrote in the
-    meantime survives. On ``PermissionError`` the replace is retried 5 times,
+    A store-wide lock serializes the fresh board read, blob writes, board
+    replacement and deletion of old blobs with cooperating graph writers.
+    A busy writer is refused. The new text goes to a temporary file and is
+    checked again at replacement. On ``PermissionError`` the replace is retried 5 times,
     0.2 s apart; then the temporary file is deleted and nothing is recorded.
     The result must pass the same shape rules as a read, or it is not written, and it is written as
     ``FORMAT`` (a format-4 or format-5 board is upgraded, its records kept). A board file whose
@@ -640,6 +641,16 @@ def write_board(pathStore, pytestHash, change, err=None, *, config):
     if not _store_is_plain(pathStore):
         print('nothing recorded: the store folder is not plain any more', file=err)
         return False
+    pathLock = pathStore / _WRITER_LOCK
+    try:
+        with pathLock.open('xb'):
+            pass
+    except FileExistsError:
+        print('nothing recorded: the test graph store has a writer lock', file=err)
+        return False
+    except OSError as error:
+        print(f'nothing recorded: {type(error).__name__}', file=err)
+        return False
     try:
         handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
         pathTemp = Path(nameTemp)
@@ -668,6 +679,17 @@ def write_board(pathStore, pytestHash, change, err=None, *, config):
                     print('nothing recorded: the board file is in use', file=err)
                     return False
                 time.sleep(_REPLACE_PAUSE)
+        if _store_is_plain(pathStore):
+            named = {blobId for snapshot in board['snapshots'].values() for blobId in snapshot['paths'].values()}
+            try:
+                for pathBlob in (pathStore / 'blobs').iterdir():
+                    if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
+                            and not pathBlob.is_symlink() and not pathBlob.is_junction()
+                            and pathBlob.is_file()):
+                        pathBlob.unlink(missing_ok=True)
+            except OSError:
+                pass
+        return True
     except _NewerBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return False
@@ -675,21 +697,14 @@ def write_board(pathStore, pytestHash, change, err=None, *, config):
         print(f'nothing recorded: {type(error).__name__}', file=err)
         return False
     finally:
-        if pathTemp is not None and pathTemp.exists():
-            pathTemp.unlink(missing_ok=True)
-    if not _store_is_plain(pathStore):
-        return True
-    named = {blobId for snapshot in board['snapshots'].values() for blobId in snapshot['paths'].values()}
-    pathBlobs = pathStore / 'blobs'
-    try:
-        for pathBlob in pathBlobs.iterdir():
-            if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
-                    and not pathBlob.is_symlink() and not pathBlob.is_junction()
-                    and pathBlob.is_file()):
-                pathBlob.unlink(missing_ok=True)
-    except OSError:
-        pass
-    return True
+        if _store_is_plain(pathStore):
+            for path in (pathTemp, pathLock):
+                if path is None:
+                    continue
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError as error:
+                    print(f'test graph store cleanup failed: {type(error).__name__}', file=err)
 
 
 def _older_board_note(pathStore, config):
@@ -1645,6 +1660,13 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
 
     def start(paths, markExpr):
         """One start and its fold: ``(status, folded results or None, why)``. Nothing is recorded here."""
+        if chosenFiles is not None:
+            try:
+                eligible = _test_paths(root, tree, _tracked_tests(root, config) & set(paths), config=config)
+            except (OSError, ValueError):
+                return 4, None, 'the tracked test listing is unavailable at launch'
+            if eligible != paths:
+                return 4, None, 'test tracking or path eligibility changed before launch'
         code, found = start_pytest(root, paths, workers, markExpr, config=config)
         folded, why = fold_results(root, paths, code, found, workers, markExpr, config=config)
         if folded is not None:
