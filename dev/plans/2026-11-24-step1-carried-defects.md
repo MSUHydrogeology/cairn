@@ -1,7 +1,7 @@
 # Plan: Carried Step 1 defects and resolved Maintainer choices for v0.9
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-step1-carried-defects.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -125,3 +125,9 @@ Reviewed commit: df3b5a9a83eca634eb6875c52aca6bc74a191710
 ## Response -- Codex (Implementation) -- 2026-11-24
 
 Folded the Security Review findings into C1–C4. The portable quickstart check needs no platform skip. The board will say four collisions at closeout. Step 2 retains the signed authority transition. Verification selects changed public promises and the native PowerShell check.
+
+## Implementation verification -- Codex -- 2026-11-24
+
+Code `a489cdd1`, local adoption `f64f4a79`. Canonical Python 3.13.13 passed 37 focused cases across the selection and two targeted fixture corrections. Windows Python 3.13.18 passed the quickstart path and native PowerShell run in 23.18 seconds. The upgrade preview found zero blocked collisions and integrity matched 75 records after adoption. Installed twins match. The stage preview refused the existing legacy module roster. The supported adoption command bound the committed local bytes and rendered upstream bytes by hash and kept all four local files. Full certification and signing were outside this run. Elapsed and tokens unknown.
+
+**Benefit versus cost**: worth it -- removes known refusals and verifies the Windows recipe. Remaining recurring cost is one native quickstart case, measured at 23.18 seconds. Revisit if the quickstart adds a new native command or changes its source layout.
