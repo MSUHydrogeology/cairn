@@ -48,3 +48,36 @@ Document optional workers and any unsupported modes where developers invoke the 
 ## Verification
 
 The public promises are `run -n` and the existing serial and release/native checks. Use the C1 fixture and negative controls, the single C2 paired set on each host, and C3's one replay and targeted checks. Record actual commands, evidence and elapsed time; no broad run, artificial timing or full certification. Run applicable prose gates and `python dev/tools/claim_check.py` for changed documents before commit. Code review and Security Review inspect worker trust boundaries and unsupported modes; close only when required host evidence and replay disposition exist.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: 17f78c7de70116165b57b3047bac35ef2bc0e13c
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The plan qualifies optional workers against serial results and keeps strict native evidence on its established serial route.
+
+1. **Should this happen as framed?** Yes, after closing the launch and collection boundaries below. Step 2 A and B require complete collection, outcomes and origins or refusal.
+2. **Best alternative.** Use xdist's existing collection comparison wherever it guarantees agreement and keep the graph's own evidence checks. The installed xdist load scheduler compares initial worker collections before scheduling.
+3. **What would show it wrong?** Distributed native initialization or pass credit backed by missing or inconsistent worker collection. The graph plug-in unions IDs and records worker origins separately at `dev/tools/test_graph_plugin.py` lines 67–87.
+
+**Does any rule weaken or disappear?** Retain the existing serial release, native and broad-run rules. Qualify those boundaries before enabling parallel graph use.
+
+**Blocking 1.** The installed xdist checks `dist` and `tx` independently of `numprocesses`, and clears `numprocesses` in workers. Replace the first Scope sentence with these words.
+
+> When the exact release token is active or any strict native context variable is present, refuse an effective xdist launch on the controller and refuse an xdist worker before native initialization. Cover distribution via `--dist` and `--tx` as well as `-n`. With no workers, including `-n 0`, keep the serial route.
+
+**Blocking 2.** In C1, replace the second sentence with these words.
+
+> Compare serial and parallel node membership and final outcomes. Require complete, consistent collection and usable checkout origins from each worker before crediting results. Reuse xdist's collection comparison where it establishes agreement. Reject missing or inconsistent worker collection and missing or foreign worker origins.
+
+In C1, replace “the broad-run guard still applies with workers” with “a broad parallel selection refuses before any test body runs and credits no graph result”.
+
+**Coverage and gaps.** Read the proposal, conftest, graph plug-in and runner, and installed xdist controller, worker and load-scheduler source. No tests, host comparisons or replay. The extra words give exact plan edits for two boundary failures.
