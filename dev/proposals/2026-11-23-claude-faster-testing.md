@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/test_graph.py, dev/tools/test_graph_run.py, dev/tools/test_graph_plugin.py, dev/rules/testing.md -->
 
 **Author**: Claude Opus 5.5 (`claude-opus-5-5`), Strategy. Revised by Codex, 2026-11-24.
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy. The runner credits passes and changes guarded test execution in `tests/conftest.py`.
 **Plan review**: required(Internal + Internal Security Review)
@@ -18,6 +18,8 @@
 
 **The change.** The **test graph** connects each promise, such as an upgrade keeping your existing board, to the checks that can show it holds. Step 2 brings in the three reviewed tools and their settings, covers all Cairn functions, tools and Markdown, adds optional parallel testing, and consolidates the rules. It reuses existing checks and cuts cases that add no protection.
 
+A saved pass is evidence about the code and inputs tested. The graph checks environment changes to decide whether that evidence still applies.
+
 **Recommendation.** Use the graph for development once Cairn's replay shows it pays. Keep the current v0.9 release checks and make Cairn the owner of its copy. Offer it to adopters after a release of use.
 
 1. **Certification.** Keep the current v0.9 checks and collect graph evidence alongside them (recommended). It costs the current Mac full run and native selections. Or use graph-based certification after it proves the same per-host coverage. That can save release time, but adds comparator work, a random check of reused results, and an approved full run if the sample fails.
@@ -29,9 +31,9 @@ The modflow_tools test-graph rename plan is archived. Its reviewed tool commit `
 
 ## Proposal
 
-**A. Port and qualify.** Bring `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py` and `dev/tools/test_graph_plugin.py` from the reviewed source. Keep `[tool.test_graph]` in `pyproject.toml` and the `select`, `replay`, `status`, `run` and `certify` interface. Configure Cairn as package-free. The selector parses without importing project code. The runner tracks actual passes by content, environment and platform in Cairn's Git common directory. Keep its staleness, origin, environment canary and newer-store refusals. Use only Cairn's results. Keep the existing run guard, including when records are empty. Use `tests/tier_inventory.py` and direct checks for unmapped or opaque inputs.
+**A. Port and qualify.** Bring `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py` and `dev/tools/test_graph_plugin.py` from the reviewed source. Keep `[tool.test_graph]` in `pyproject.toml` and the `select`, `replay`, `status`, `run` and `certify` interface. Configure Cairn as package-free. The selector parses without importing project code. The runner records Cairn's passes against tested content on each platform. Preserve the graph's policy of checking environment changes and using canaries, small groups of tests, to decide which results to reuse. Keep staleness, origin and newer-store refusals, and the existing run guard even when records are empty. Use `tests/tier_inventory.py` and direct checks for unmapped or opaque inputs.
 
-**Gate.** Fix a representative replay set before scoring. Use recorded timings and failures to check a median rerun cost of at most 20% of a whole run and detection of at least 85% of known failures. Required security and release checks keep their coverage separately. If the data or result falls short, the graph stays advisory and current selection and certification stand. The remaining work still lands.
+**Gate.** Before scoring, record how the replay commits and known failures were selected, the timing source and the comparable whole-run denominator. Use recorded evidence to check a median rerun cost of at most 20% of a whole run and detection of at least 85% of known failures. Account for known misses in the direct-check fallback before making the graph the default. Required security and release checks keep their coverage. If the evidence or result falls short, the graph stays advisory. The remaining work still lands.
 
 **B. Parallel runs.** Make `pytest-xdist` opt-in. Fix parallel-only failures and make the hooks in `tests/conftest.py` preserve collection, outcomes and origin checks under workers or refuse plainly. Compare serial and parallel on a small representative set once per platform.
 
@@ -39,7 +41,7 @@ The modflow_tools test-graph rename plan is archived. Its reviewed tool commit `
 
 **D. Full promise inventory.** Account for every tracked function, tool and Markdown file in bounded batches. Give callable behavior a `Promises:` docstring. For helpers that compose an existing contract, record their owner once. Give each live Markdown page a short `promises:` comment or a pointer to its governing promise. Map generated copies to their source and archived records to the rule that preserves their evidence. Link tests to symbols and exact data paths through `Guards:`. Migrate Cairn tests off test-owned promises. Machine-read document contracts use their real reader; review and prose gates check meaning. Report the uncovered promises and close gaps that matter. An inventory entry alone earns no permanent test.
 
-**E. Cutover.** Recheck test-trigger wording once. Join the tooling, promises and protected-file changes before Step 2 signing. Seed platform records with the authorized integration runs and their actual executed files. Match the existing platform rosters and strict skip policy if graph results are used at release. Preserve the independent security checks. A graph `certify` report is read-only. Missing inputs or results require work or an explicit Maintainer disposition.
+**E. Cutover.** Recheck test-trigger wording once. Join the tooling, promises and protected-file changes before Step 2 signing. Seed release evidence with actual results from authorized integration runs on clean committed trees. Keep development records out. For reused release results, record the source run's commit, host and Python version and show its relevant inputs match the release commit. Keep current certification until the Maintainer chooses graph certification and an independent comparison at the same candidate verifies the graph's environment invalidation and parity on each host, including existing rosters, required cases and exact skip identities and reasons. Preserve independent security checks. The graph report is read-only. Missing or unverifiable evidence blocks certification. A failed sample blocks certification until an authorized full run passes.
 
 ## Rationale
 
@@ -140,3 +142,14 @@ In E, replace the sentences from “Seed platform records” through “A graph 
 > Seed release evidence with actual results from authorized integration runs on clean committed trees. Keep development records out. For reused release results, record the source run's commit, host and Python version and show its relevant inputs match the release commit. Keep current certification until the Maintainer chooses graph certification and an independent comparison at the same candidate verifies the graph's environment invalidation and parity on each host, including existing rosters, required cases and exact skip identities and reasons. Preserve independent security checks. The graph report is read-only. Missing or unverifiable evidence blocks certification. A failed sample blocks certification until an authorized full run passes.
 
 **Coverage.** Static read of the committed proposal, archived handoff, source runner and Cairn release checks. No tests, platform runs, implementation or replay measurements.
+
+## Response -- Codex -- 2026-11-24
+
+The plan will set the replay sample and scoring before measurement. E adopts the Security Review's release-evidence gate. As the Maintainer clarified, a pass describes tested code and inputs. Environment changes govern whether that evidence remains usable. This preserves the reviewed graph's reuse model and makes the optional certification route conditional on demonstrated parity.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+The earlier certification sketch is superseded by E's explicit evidence gate.
