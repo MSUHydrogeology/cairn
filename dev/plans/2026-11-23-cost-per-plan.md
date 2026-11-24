@@ -1,7 +1,7 @@
 # Plan: Cost per plan, from the usage meter
 
 **Source proposal**: `dev/proposals/archive/2026-11-22-claude-cost-per-plan.md`
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-23
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/working-agreements.md`, `dev/rules/conventions.md`, `dev/rules/custom_session_routines.md`, `dev/rules/development-environment.md`
@@ -159,3 +159,57 @@ Folded all findings from both one-round reviews (`Gemini 4 Neon` Usual Plan Revi
 - **Argon F4 (non-blocking):** Retained protected negative-control tests, added one negative case per C1–C3 guard, and added `tests/test_security_lint.py` plus the `<= 2000`-word instruction-budget gate.
 
 Plan advances to `ready-to-implement`.
+
+## Code review -- Gemini 4 Neon (Reviewer) -- 2026-11-24
+
+```
+Reviewed commit: bf01565cb332da7bc4d1b8856e43808c809ae257
+```
+
+Range: `9a37f2da..bf01565c` (C1 `4e041d6a`, C2-C3 `be168c8c`, C4 `97b4aeaa`, C5 `65714004`, status `bf01565c`).
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: ~7 minutes
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Partly — C1–C5 deliver `intent.py stage`, `v6`/`v7 -> v8` migration, run ties, `cairn-meter-project/4` + `pulse.py`, and doc updates, except migrated pre-v8 items (`run_kind=None`) falsely trigger `conflicting_binding` when re-encountering a `v8` record (`dev/tools/meter.py:2588-2594`, `dev/tools/meter.py:2695-2709`).
+2. **Best alternative.** Compare `(run_key, run_kind)` in `_merge_retained_event` and `_merge_wait_rows` only when both `prior["run_kind"]` and incoming `run_kind` are non-`None`, keeping `"before_run_tracking"` attribution and project ownership intact while preserving `v8` conflict detection (`dev/tools/meter.py:1840-1852`, `dev/tools/meter.py:2511-2518`).
+3. **What would show it wrong.** Re-reading a retained `v7` Claude reply (e.g., a second streaming chunk with matching `requestId`/`message.id`) via `meter._refresh_ledger` wiped `ownership` to `"unknown"`, `project_alias` to `None`, `run_kind` to `"unknown"`, `reasons` to `["conflicting_binding"]`, and `before_run_tracking` to `None` (`dev/tools/meter.py:2588-2612`).
+
+**Does any rule weaken or disappear?** No — `AGENTS.md` + `CLAUDE.md` + `RULES.md` total `1,627` words (`<= 2,000`; `templates/core/AGENTS.md` `1,281`), `dev/measurement/README.md` + twin carry the exact S3 wording, and `AGENTS.md`, `dev/plans/_template.md` + twin, and `dev/rules/custom_session_routines.md` keep token, consent, private-data, and pre-prune refresh rules intact.
+
+**Does every removed caller-visible fault remain caught by a retained promise check through its public entry point?** Yes — `_build_mappings` was removed with its private-helper tests (`tests/test_meter_claude_usage.py:213-227` at `9a37f2da`), while claim-tie tests in `tests/integration/test_meter.py` were ported to `_refresh_ledger`, `_stage_snapshot`, `_project_export`, and `pulse.py` alongside retained symlink (`test_the_work_stages_are_not_read_through_a_link`), `MAX_CLAIM_BYTES` (`dev/tools/meter.py:1031` `_read_limited`), `ledger_old_schema`, unsafe-name, and `"mystery"` `_strict_record` controls.
+
+**Waiting-line check.** `git log -p 9a37f2da..bf01565c -- dev/plans/2026-11-23-cost-per-plan.md` records only status transitions (`ready-to-implement -> implementing -> awaiting-code-review`); `## Sequence` has no Maintainer fences and no deviation requests were made.
+
+**Findings:**
+
+1. **Blocking (Migrated pre-v8 merge collision, C2):** `dev/tools/meter.py:2511-2518` migrates `v6`/`v7` retained events and waits with `run_key=None, run_kind=None`, yet `_merge_retained_event` (`dev/tools/meter.py:2588-2590`) and `_merge_wait_rows` (`dev/tools/meter.py:2695-2700`) treat `run_kind` `None` vs `"session"`/`"subagent"`/`"unknown"` as `conflicting_binding`, wiping project ownership, model, and `"before_run_tracking"` counts whenever a second streaming chunk or `resume_failed_*` re-read touches a retained pre-v8 item.
+   *Exact closure:* In `dev/tools/meter.py` (and twin `templates/skills/_lib/meter.py`, updating `dev/.cairn/cairn-lock.yml` and adding a regression check in `tests/integration/test_meter.py`):
+   (a) Replace `dev/tools/meter.py:2588-2589` with:
+   ```python
+       run_conflict = (prior["run_kind"] is not None
+                       and incoming["run_kind"] is not None
+                       and (prior["run_key"] != incoming["run_key"]
+                            or prior["run_kind"] != incoming["run_kind"]))
+   ```
+   (b) Replace `dev/tools/meter.py:2695-2700` with:
+   ```python
+           binding = ("thread_key", "session_key", "session_digest", "turn_key",
+                      "root_turn_key", "lineage_key", "project_alias",
+                      "project_association", "ownership", "model", "model_provenance")
+           run_conflict = (prior["run_kind"] is not None
+                           and incoming_row["run_kind"] is not None
+                           and (prior["run_key"] != incoming_row["run_key"]
+                                or prior["run_kind"] != incoming_row["run_kind"]))
+           binding_conflict = run_conflict or any(
+               prior[field] != incoming_row[field] for field in binding)
+   ```
+2. **Non-blocking:** Remove unreachable duplicated return block at `dev/tools/meter.py:4240-4242` (and twin); reset `report["pruned_stages"] = 0` in the `FileExistsError` guard at `dev/tools/_intent/record_io.py:701-705` (and twin); drop the stale `_build_mappings` mention at `tests/test_meter_claude_usage.py:6`.
+
+**Covered and not covered.** Checked diff `9a37f2da..bf01565c`, `cmp -s` across all 8 shipped code twins (byte-identical; `dev/plans/_template.md` differs intentionally on Cairn's own slots), `install/verify_integrity.py --target .` (`71` files OK), `tests/quality_gate.py --sub neutrality` (`fail=0`), `dev/tools/sync_doc_snippets.py --check` (`769` docs OK), `tests/test_security_lint.py` (`4 passed`), `dev/tools/claim_check.py`, `tests/check_cairn.py`, `wc -w`, and targeted probes on `v7 -> v8` merge and `pulse._parse_utc_z`. Exceeds the 300-word target to provide exact code replacements and required checks. Not covered: Security Code Review (separate sequential pass by Argon), live private meter logs, re-running the full 9-file pytest suite, `CAIRN_FULL_SUITE=1`, Windows execution, and Step 6 `tests/fixtures/gate_manifest.json` signing.
