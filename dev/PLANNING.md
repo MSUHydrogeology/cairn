@@ -33,7 +33,8 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | ~~Upgrade staging refuses Cairn's legacy module roster~~ | done | [archived plan](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 1 | ~~Ship the step-ordered board and document how to adopt it~~ | done | [archived proposal](proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md) |
 | 1 | ~~Cost per plan: the meter ties each agent run to a plan and step~~ | **done** (merged to 0.9-dev, archived) | [archived plan](plans/archive/2026-11-23-cost-per-plan.md), [proposal](proposals/archive/2026-11-22-claude-cost-per-plan.md) |
-| 2 | Test graph (#103), passing records (#81), promises for all functions, tools and Markdown, parallel runs, testing rules and cuts (#92) | focused review of graph certification | [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92), [proposal](proposals/2026-11-23-claude-faster-testing.md) |
+| 2 | Source-owned promises for all functions, tools and Markdown, testing rules and cuts (#92) | active: first cohort plan review | [plan](plans/2026-11-24-promise-declarations.md), [accepted scope](proposals/archive/2026-11-23-claude-faster-testing.md), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
+| 2 | Full test graph (#103), passing records (#81), parallel runs and graph certification | blocked on compatible license for the three upstream tools | [accepted proposal](proposals/archive/2026-11-23-claude-faster-testing.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
 | 2 | Certify from test graph status on Mac, Linux and Windows and complete Step 2 signing | after the graph and promise work is built | `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 3 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
@@ -75,7 +76,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
 - A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
-- Ship the test graph and its guidance to adopters via the testing module: [Step 2 proposal](proposals/2026-11-23-claude-faster-testing.md).
+- Ship the test graph and its guidance to adopters via the testing module: [Step 2 proposal](proposals/archive/2026-11-23-claude-faster-testing.md).
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
 - One local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).

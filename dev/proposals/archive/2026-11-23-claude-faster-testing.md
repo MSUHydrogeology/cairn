@@ -24,7 +24,7 @@ A saved pass is evidence about the code and inputs tested. The graph checks envi
 
 ## Context
 
-The modflow_tools test-graph rename plan is archived. Its reviewed tool commit `87cf497d` exercises package-free projects and preserves the result store and origin checks. Its checkout certification still reported stale results and an unaccepted environment. The [Cairn testing assessment](../strategy/2026-11-20-claude-peer-testing-assessment.md) identifies the remaining risks. Cairn's savings are unmeasured.
+The modflow_tools test-graph rename plan is archived. Its reviewed tool commit `87cf497d` exercises package-free projects and preserves the result store and origin checks. Its checkout certification still reported stale results and an unaccepted environment. The [Cairn testing assessment](../../strategy/2026-11-20-claude-peer-testing-assessment.md) identifies the remaining risks. Cairn's savings are unmeasured.
 
 ## Proposal
 
