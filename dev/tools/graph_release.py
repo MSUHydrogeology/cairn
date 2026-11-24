@@ -125,8 +125,7 @@ def execution_environment(root: Path) -> dict[str, str]:
     excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE'}
     env = {key: value for key, value in os.environ.items() if key.upper() not in excluded
            and not key.upper().startswith(('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_'))}
-    env.update(PYTEST_DISABLE_PLUGIN_AUTOLOAD='1', PYTHONDONTWRITEBYTECODE='1',
-               PYTHONPATH=str(root), PYTHONNOUSERSITE='1')
+    env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(root), PYTHONNOUSERSITE='1')
     return env
 
 

@@ -60,6 +60,9 @@ The upgrade and readiness guides own adopter upgrade and readiness. The
 release and ceremony runbooks own their command procedures and the ceremony
 record keeps receipts. `install/_scaffold/SECURITY_MUTATIONS.md` owns the
 installer mutation cases. `tests/README.md` owns placement of test support.
+The [generated skills compatibility matrix](../../docs/skills-compatibility.md)
+inherits its promise from `install._scaffold.install.render_compatibility_matrix`,
+which documents the installed skill entry points for each supported client.
 
 Module-level promises cover the internal helpers that serve those outcomes.
 The source's callable promise takes precedence when it owns a public result

@@ -1485,7 +1485,8 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         if workers is not None:
             raise ValueError('release receipt collection requires serial execution')
         args.insert(1, '-B')
-        args += ['--graph-certification', '-p', 'no:cacheprovider']
+        # Set this only for the top-level pytest; nested release checks own their settings.
+        args += ['--graph-certification', '--disable-plugin-autoload', '-p', 'no:cacheprovider']
         if collect_only:
             args.append('--collect-only')
     args += ['--', *paths]

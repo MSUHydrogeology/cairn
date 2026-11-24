@@ -190,7 +190,11 @@ def open_candidate(root):
                      lambda root, head: None)
 ''', encoding="utf-8")
     (root / "tests/conftest.py").write_text('', encoding="utf-8")
-    (root / TARGET).write_text('def test_pass():\n    assert 1 == 1\n', encoding="utf-8")
+    (root / TARGET).write_text(
+        'import os\n'
+        'def test_pass():\n'
+        '    assert "PYTEST_DISABLE_PLUGIN_AUTOLOAD" not in os.environ\n',
+        encoding="utf-8")
     (root / CANARY).write_text('import pytest\n@pytest.mark.graph_fixture_probe\n'
                                'def test_probe():\n    assert True\n', encoding="utf-8")
     config = root / 'pyproject.toml'
