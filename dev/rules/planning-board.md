@@ -1,5 +1,7 @@
 # Keeping the planning board
 
+<!-- promises: Defines the board's rows, ordering, status, waits and completion rules and the checks required when editing it. -->
+
 `dev/PLANNING.md` lists the work left, in order, and points to where each item's record lives. It is a work list, not a notebook.
 
 ## Using the board
