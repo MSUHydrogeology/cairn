@@ -1,7 +1,7 @@
 # Issue #34: drain mode follows each project's own current-release roadmap
 
 **Author**: Gemini 4 Argon (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy — modifies skill instructions that authorize local edits and commits (`.agents/skills/session-start/SKILL.md` and `templates/skills/session-start/SKILL.md`) and frozen roadmap/board helper code (`dev/tools/board.py` and `templates/skills/_lib/board.py`)
 **Plan review**: required(Internal + Internal Security Review)
@@ -191,3 +191,15 @@ Both Usual Review (`Gemini 4 Neon`, `103ece6c`) and Security Review (`Gemini 4 A
 
 **Elapsed**: ~3 minutes
 **Tokens**: unknown
+
+## Decision -- Maintainer -- 2026-11-24
+
+**Decision**: accepted (tier: `heavy`; plan requires Internal + Internal Security Review).
+
+Maintainer direction (2026-11-24): *"Yeah definitely do not hard-code in particular version headers... Accept with these adjustments."*
+
+Binding adjustments carried into the plan:
+1. **Version-agnostic heading detection:** Do not hard-code version headings (`## v0.9`, `## v0.10`, etc.) in `board.py --roadmap` or `SKILL.md`. Identify the single current-release table structurally (`## Current release` or the first current-release step table `| Step | Item | Next | Record |` / `| Work | Next step | Record |`) and ignore `## Later releases`, `## Parked`, `## Deferred`, `## Onboarding`, and any later release section.
+2. **Maintainer waits:** Skip/park rows that wait on a Decision or match a `Waiting on Maintainer` bullet; display unmatched `Waiting on Maintainer` bullets prominently in the pre-run summary as notices instead of hard-stopping unrelated accepted items.
+
+Scribed by Strategy on the Maintainer's explicit authorization (2026-11-24).
