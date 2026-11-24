@@ -1,7 +1,7 @@
 # Ship the step-ordered planning board
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -48,3 +48,28 @@ An installed board loses onboarding, a fresh board fails to parse, or adopting t
 ## Assurance path
 
 **Assurance path**: standard. Revise only the prose and Markdown table in the installed board. The installer and parser keep their current behavior.
+
+## Review -- GPT-6.1 Terra -- 2026-11-24
+
+Reviewed commit: 16c1f0d3ac626912fc110a4eb229c1482f9a99dd
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The strongest case is a small, readable release board that shows order and completion while leaving each adopter's existing board and onboarding intact. Light fits this prose-only change: no parser or installer behavior is changed.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, subject to correcting its verification: `dev/tools/board.py` recognizes both table headers and the template keeps onboarding in a separate slot.
+2. **Best alternative.** Keep the existing table; it avoids editing the template but leaves work order and release-long completion visibility to each team (`templates/core/dev/PLANNING.md`, Current release and Terms).
+3. **What would show it wrong.** A fresh board losing onboarding, an unreadable current-release table, or replacement of an existing board would defeat the proposal's stated purpose (Evidence / verification plan).
+
+**Blocking — verification cannot show onboarding as written.** `_roadmap_table` in `dev/tools/board.py` reads the current-release table and explicitly skips Onboarding, so its output cannot confirm the generated onboarding entries are preserved. Replace the sentence beginning “Read the rendered board” with: “Run `python dev/tools/board.py --roadmap` and confirm that it recognizes the current-release section. Inspect the generated Onboarding section and confirm its entries and markers are preserved.”
+
+**Functional prose.** The intended completion schedule changes from removal at goodnight to removal at the next release; the proposal explicitly keeps removal checks. A filename stem can identify the archived record without changing a moving path; completion can be marked in the archive commit while keeping that stem. The final edit must reconcile the existing Terms and Working rules with the new schedule.
+
+**Coverage and limits.** Read the proposal, template, board rules, reader and relevant upgrade code; did not run tests, install a project or verify every upgrade route. The audience is agents maintaining an installed board; the existing authoritative lifecycle and removal duties remain in their homes.
