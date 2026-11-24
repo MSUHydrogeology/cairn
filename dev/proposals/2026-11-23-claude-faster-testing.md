@@ -1,86 +1,75 @@
-# Faster testing: a promise board, parallel runs and a test ladder
+# Faster testing with Cairn's test graph
 
-**Author**: Claude Opus 5.5 (`claude-opus-5-5`), Strategy
+<!-- claim-check-allow: dev/tools/test_graph.py, dev/tools/test_graph_run.py, dev/tools/test_graph_plugin.py, dev/rules/testing.md -->
+
+**Author**: Claude Opus 5.5 (`claude-opus-5-5`), Strategy. Revised by Codex, 2026-11-24.
 **Status**: awaiting-review
 **Review**: usual + Security Review
-**Proposed tier**: heavy — it changes how every change is checked and may change how a release is certified; it adds a tool and a pytest plugin, and edits the run guards in `tests/conftest.py`.
+**Proposed tier**: heavy. The runner credits passes and changes guarded test execution in `tests/conftest.py`.
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-23
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md
-**In brief**: Cairn reruns far more tests than a change can affect; this keeps, on each platform, a record of which test files passed on which content, reruns only what a change made stale, runs that in parallel, and keeps only tests that guard a promise.
+**In brief**: Adopt the reviewed test graph, record Cairn's promises, and reuse trustworthy passing results so each change runs fewer tests.
 
 
 ## Decision summary
 
-**The problem.** Nothing remembers a passing test, and tests are chosen by which file names a change touches. One paragraph edited in `AGENTS.md` selected 23 test files and 16 minutes; one pin change at the v0.8.1 cut selected 62 of 87 Linux files and 63 of 88 Windows files; the Mac's whole suite takes about an hour.
+**The problem.** A paragraph edit in `AGENTS.md` selected 23 test files and took 16 minutes. Passing results are hard to reuse because the current selector starts from changed files.
 
-**The change.** (A) A **promise board** (#103, from modflow_tools): per platform, a record of which test files passed on which content; a change reruns only the tests that guard what changed. Promises live with the code they describe. (B) **Parallel runs** with `pytest-xdist`. (C) A **test ladder** in one rules file, `dev/rules/testing.md`. (D) **Promises for Markdown** that instructs an agent. (E) One re-check that Cairn's wording does not push testing too often.
+**The change.** The **test graph** connects each promise, such as an upgrade keeping your existing board, to the checks that can show it holds. Step 2 brings in the three reviewed tools and their settings, covers all Cairn functions, tools and Markdown, adds optional parallel testing, and consolidates the rules. It reuses existing checks and cuts cases that add no protection.
 
-**Choices.**
+**Recommendation.** Use the graph for development once Cairn's replay shows it pays. Keep the current v0.9 release checks and make Cairn the owner of its copy. Offer it to adopters after a release of use.
 
-1. **Certification.** (a) Each platform certifies from the board: `certify` shows every test file green on its current content, or accepted for that platform, and a random sample of green files is rerun; a failed sample sends that platform to a whole run (recommended). It changes the frozen release comparator, so it takes a Security Review and a signing. (b) Keep the Mac's whole-suite run for one more release.
-2. **Adopters.** (a) Cairn's own first, offered to adopters as a default-off module after one release of use (recommended). (b) A module in v0.9.
-3. **Schema owner.** Cairn owns the tool and its configuration schema once it ships (recommended).
+1. **Certification.** Keep the current v0.9 checks and collect graph evidence alongside them (recommended). It costs the current Mac full run and native selections. Or use graph-based certification after it proves the same per-host coverage. That can save release time, but adds comparator work, a random check of reused results, and an approved full run if the sample fails.
+2. **Adopters.** Use it in Cairn first (recommended), or ship a default-off module in v0.9. Shipping now adds installation, upgrade and documentation work before Cairn has measured its own results. Cairn owns its copy and configuration either way.
 
 ## Context
 
-modflow_tools built the board under heavy review; #103 holds its design, measurements and reviews. There, a change reruns a median 2.1% of the default run's seconds, against 56% when tests are chosen by name. Cairn's testing rules are spread over `RULES.md`, `dev/agent_collaboration.md`, three rule files and the shipped testing module, and the [testing assessment](../strategy/2026-11-20-claude-peer-testing-assessment.md) found three ways a run looks green when it is not, with no Cairn rule against any.
+The modflow_tools test-graph rename plan is archived. Its reviewed tool commit `87cf497d` exercises package-free projects and preserves the result store and origin checks. Its checkout certification still reported stale results and an unaccepted environment. The [Cairn testing assessment](../strategy/2026-11-20-claude-peer-testing-assessment.md) identifies the remaining risks. Cairn's savings are unmeasured.
 
 ## Proposal
 
-**A. The promise board.** Cairn adopts modflow_tools' board (a selector, a runner and a pytest plugin: `dev/tools/test_board.py`, `test_board_run.py` and `test_board_plugin.py`) once modflow_tools has moved promises out of test files, which the Maintainer is doing there now. Each public entry point states its promises in its docstring; each Markdown file a tool or agent relies on states its machine-read promises in the file; each test file names the promises it guards. The selector only parses (imports, named promises, named data files) and never runs repository code. The board keeps, per platform and in the Git folder all worktrees share, which test files passed on which content. It runs only stale files, logs a green file that later fails as a miss, and runs a canary set when the environment changes. A full run needs the Maintainer's word. Once the board is built, a signing and a first green run on each platform give later work a green board to start from; promises added to engine or frozen files join that signing.
+**A. Port and qualify.** Bring `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py` and `dev/tools/test_graph_plugin.py` from the reviewed source. Keep `[tool.test_graph]` in `pyproject.toml` and the `select`, `replay`, `status`, `run` and `certify` interface. Configure Cairn as package-free. The selector parses without importing project code. The runner tracks actual passes by content, environment and platform in Cairn's Git common directory. Keep its staleness, origin, environment canary and newer-store refusals. Use only Cairn's results. Keep the existing run guard, including when records are empty. Use `tests/tier_inventory.py` and direct checks for unmapped or opaque inputs.
 
-**Gate.** The plan first replays Cairn's history through the selector. The board becomes the rule only if the median rerun after a change is at most 20% of a whole run and the selector catches at least 85% of past failures. Otherwise B, C and E still stand, and selection and certification stay as they are.
+**Gate.** Fix a representative replay set before scoring. Use recorded timings and failures to check a median rerun cost of at most 20% of a whole run and detection of at least 85% of known failures. Required security and release checks keep their coverage separately. If the data or result falls short, the graph stays advisory and current selection and certification stand. The remaining work still lands.
 
-**B. Parallel runs.** `pytest-xdist` becomes an opt-in development dependency (`-n N`). The plan fixes the 12 tests that fail only in parallel and makes the single-process hooks in `tests/conftest.py` work under workers or refuse plainly. Serial and parallel runs must give the same results on each platform. On the Mac the whole suite took 10 minutes with eight workers, against about an hour.
+**B. Parallel runs.** Make `pytest-xdist` opt-in. Fix parallel-only failures and make the hooks in `tests/conftest.py` preserve collection, outcomes and origin checks under workers or refuse plainly. Compare serial and parallel on a small representative set once per platform.
 
-**C. The test ladder.** A new `dev/rules/testing.md` becomes the one home of Cairn's testing rules, routed once from `RULES.md`. The testing words elsewhere shrink to pointers; `dev/rules/certifying-runs.md` keeps certification, and the shipped testing module stays the adopters' guidance.
+**C. Testing rules and cuts.** Route one `dev/rules/testing.md` from `RULES.md` and shorten duplicated guidance. Keep release policy in `dev/rules/certifying-runs.md` and the adopter testing module. Routine work checks changed promises once. Refuse incomplete collection, require a matching starting baseline before blaming a host, and verify checkout origins. Full runs need the Maintainer's approval. For #92, reuse `test_coupling` and the modflow_tools wording-pin and cut checks where they support a concrete reduction. Keep protected refusal coverage. Move temporary checks to scratch and discard them at closeout.
 
-1. Check a change with the board. Do not rerun a file whose inputs have not changed, whatever its last result.
-2. The whole suite runs only on the Maintainer's word.
-3. A permanent test guards a promise through a public entry point and never pins text. A check written to get a change right runs in the scratch folder and is deleted before the work is archived.
-4. Development runs are what the board selects; the release-only files and the security family are certified on the Mac.
-5. Three guards: a run that executes fewer tests than were chosen fails and says what it left out; a failure counts as a host failure only against a baseline at the starting commit; a run shows that the code under test came from its own checkout.
+**D. Full promise inventory.** Account for every tracked function, tool and Markdown file in bounded batches. Give callable behavior a `Promises:` docstring. For helpers that compose an existing contract, record their owner once. Give each live Markdown page a short `promises:` comment or a pointer to its governing promise. Map generated copies to their source and archived records to the rule that preserves their evidence. Link tests to symbols and exact data paths through `Guards:`. Migrate Cairn tests off test-owned promises. Machine-read document contracts use their real reader; review and prose gates check meaning. Report the uncovered promises and close gaps that matter. An inventory entry alone earns no permanent test.
 
-Rules 1, 2 and 4 wait for the gate.
-
-**D. Markdown that instructs an agent.** Changing it changes behavior, but no unit test checks what an agent will do. Its machine-read parts (markers, headings, paths, commands, word limits) are promises, tested through the tool that reads them, never by pinning sentences. An instruction's meaning is checked by review and the prose gates and, where a behavior matters enough, by a recorded agent trial at release. To the board, a Markdown file is a listed data file: an edit reruns only the tests that list it.
-
-**E. Wording.** The plan reruns, once, the search behind the 2026-11-21 change that removed sentences asking for tests, and rewrites what still asks for more than C allows.
-
-**Not covered.** The consumer follows the rules work. Science projects' own testing guidance is unchanged.
+**E. Cutover.** Recheck test-trigger wording once. Join the tooling, promises and protected-file changes before Step 2 signing. Seed platform records with the authorized integration runs and their actual executed files. Match the existing platform rosters and strict skip policy if graph results are used at release. Preserve the independent security checks. A graph `certify` report is read-only. Missing inputs or results require work or an explicit Maintainer disposition.
 
 ## Rationale
 
-Most testing time reruns tests whose inputs did not change. Remembering a pass per content removes it, promises keep a change from cascading, parallel runs cut what remains, and the gate changes the rules only on Cairn's own evidence.
+Reusing verified passes removes repeated work. A contract at its source gives the selector and reviewer a reason to keep a test.
 
 ## Alternatives considered
 
-- **Parallel runs alone.** Selection by name still over-selects.
-- **LHM's record tool.** Built, but it remembers files, not promises, and reruns more.
-- **Cairn's own tool.** It duplicates a reviewed tool and splits the schema.
+Keep the existing path selector and add only parallel execution. Setup is cheaper and broad selections remain. An independent Cairn implementation adds a second interface and loses the reviewed port's head start.
 
 ## Documentation / doctrine surface
 
-Proposed paths:
-- `dev/tools/test_board.py`, `dev/tools/test_board_run.py`, `dev/tools/test_board_plugin.py` — the board and its configuration file.
-- `dev/rules/testing.md` — Cairn's testing rules.
-
-Edited in plans: `RULES.md`, `dev/agent_collaboration.md`, `dev/rules/working-agreements.md`, the shipped testing module, `tests/conftest.py`, `tests/test_tiers.json`, `dev/rules/protected-surfaces.md`, `CHANGELOG.md`, the docstrings of public entry points, and under choice 1 (a) `dev/rules/certifying-runs.md`, `release/RELEASE_PROCESS.md` and `release/check_release_test_members.py`.
+Add the three tools, configuration and testing rules. Update their existing pointers, suite policy, developer guide, changelog and promises at source. An approved certification change also updates `release/RELEASE_PROCESS.md` and `release/check_release_test_members.py`. The separate adopter module is conditional on choice 2.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-The board keeps only the tests that guard its own promises. The gate is one recorded replay. B's serial-versus-parallel comparison runs once per platform. Each guard in C is shown failing on a planted case.
+Use focused public checks, one historical replay and the paired worker checks above. Compare the promise inventory with the tracked tree and resolve unmatched entries. Record retained cases and actual selected files, time and counts before and after cuts. Show each new guard rejecting one bad input.
 
 ### Examples / smoke checks
 
-After a one-function change, the board starts only the test files that guard that function's promises. After a wording edit to `AGENTS.md`, it starts only the tests that list `AGENTS.md`.
+Show one function change and one Markdown input change selecting their expected guards. Verify one stale pass is rerun and one usable pass is reused. Run integration only at the approved cutover.
 
 #### Security preflight
 
-The board's store is untrusted input; results are accepted only from the expected plugin; no configuration value can add a pytest argument; `certify` runs nothing. Residual: a dependency the selector cannot see leaves a file green. The miss log shows it, and the certification sample catches some before a release.
+1. Git paths, configuration and saved results are input. The runner trusts only reviewed code, its plug-in and the selected environment.
+2. Reuse outside-origin, malformed-config and newer-store controls. Check omitted required members and skipped or failed outcomes against Cairn's release policy.
+3. `select` and `replay` parse only. `run` credits actual results; `certify` reports without running tests. Compare release membership independently of graph settings.
+4. Unclear inputs fall back to direct checks. A stale, foreign or incomplete record cannot satisfy release verification. A failed sample with graph certification requires the existing whole-run authorization.
+5. Trusted code can falsify the evidence it supplies and hidden dependencies can evade selection. Keep unreviewed runs out of the certification store, and keep canaries, independent controls and review of misses.
 
 ### Independent scientific check
 
@@ -88,11 +77,11 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-The gate fails. A defect reaches a release that a stale green file would have caught. Serial and parallel runs disagree. Agents run whole suites anyway. The next cut is not shorter.
+The graph misses a required check, a false pass survives an input change, the inventory misses a surface, or comparable runs show no worthwhile saving.
 
 ## Scope delta
 
-**Scope delta**: none; new work, carrying v0.9 step 2 of `dev/PLANNING.md`.
+**Scope delta**: preserved. The renamed port and full promise inventory replace the earlier adoption sketch. Certification and adopter timing remain decisions.
 
 ## Assurance path
 
