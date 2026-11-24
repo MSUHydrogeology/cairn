@@ -108,3 +108,19 @@ Applied all four blocking findings from the two reviews in `44807713`. Scope nam
 Implementation `bdb3e0dd`. Three focused fixture cases covered all five commands with the Cairn configuration and real plug-in on macOS Python 3.13.13. The two refusal cases passed on the first invocation. A status assertion assumed green files were named individually; corrected the fixture and retried only that case (1 passed in 1.86 seconds). Named runs reused passes and left unrelated files untouched, refused an ineligible or failed canary, and left newer board bytes and blob names unchanged before execution and at recording. The selector also ran against the committed Cairn tree. Claims, local links and diff checks passed. No full suite, native cross-platform test, certification or signing ran. Tokens unknown.
 
 **Benefit versus cost**: able to start with a package-free graph and record focused evidence. The focused run and corrected case took 5.24 seconds in total. No new adopter tool or release requirement.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-24
+
+**Reviewed commit**: bdb3e0ddaec1b95a856e0cd7959b1bb7980da038
+**Obligation**: Internal
+**Verdict**: PASS
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The port lets Cairn begin a package-free test graph with named runs while retaining the upstream workflow and environment checks.
+
+1. **Should this happen as framed?** Yes. The Cairn table names `dev` and `install` as top-level code roots and the existing unit canary; the fixture uses that table with the real plug-in.
+2. **Best alternative.** Extend the existing runner as done here: `run_command` uses its report and input-stability checks to select and record named files, instead of a separate recorder.
+3. **What would show it wrong?** Starting an invalid path, spreading a named failure, losing a valid pass, or changing a newer board would break the contract. The named selection and canary checks, `spread`, and `write_board` guards address those paths; `tests/test_test_graph_port.py` exercises public commands, pass reuse, failed and ineligible canaries, failure and gap state, and newer-store refusal.
+
+**Coverage and gaps.** Static review of the committed implementation, table, fixture and reported verification. The fixture invokes all five commands. No tests were rerun, and this pass did not cover the full upstream source, other platforms, certification, or Security Review. No findings.
