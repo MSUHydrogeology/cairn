@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/test_graph.py, dev/tools/test_graph_run.py, dev/tools/test_graph_plugin.py, dev/rules/testing.md -->
 
 **Author**: Claude Opus 5.5 (`claude-opus-5-5`), Strategy. Revised by Codex, 2026-11-24.
-**Status**: awaiting-decision
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy. The runner credits passes and changes guarded test execution in `tests/conftest.py`.
 **Plan review**: required(Internal + Internal Security Review)
@@ -20,10 +20,7 @@
 
 A saved pass is evidence about the code and inputs tested. The graph checks environment changes to decide whether that evidence still applies.
 
-**Recommendation.** Use the graph for development once Cairn's replay shows it pays. Keep the current v0.9 release checks and make Cairn the owner of its copy. Offer it to adopters after a release of use.
-
-1. **Certification.** Keep the current v0.9 checks and collect graph evidence alongside them (recommended). It costs the current Mac full run and native selections. Or use graph-based certification after it proves the same per-host coverage. That can save release time, but adds comparator work, a random check of reused results, and an approved full run if the sample fails.
-2. **Adopters.** Use it in Cairn first (recommended), or ship a default-off module in v0.9. Shipping now adds installation, upgrade and documentation work before Cairn has measured its own results. Cairn owns its copy and configuration either way.
+**Release direction.** The graph certifies v0.9. Its selector, runner and pytest plug-in work together, and the release reads the same graph status that development uses. Fill gaps with focused runs and reuse valid results. Cairn owns its tools and configuration. Adopter packaging is already on the v0.10 board.
 
 ## Context
 
@@ -31,17 +28,17 @@ The modflow_tools test-graph rename plan is archived. Its reviewed tool commit `
 
 ## Proposal
 
-**A. Port and qualify.** Bring `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py` and `dev/tools/test_graph_plugin.py` from the reviewed source. Keep `[tool.test_graph]` in `pyproject.toml` and the `select`, `replay`, `status`, `run` and `certify` interface. Configure Cairn as package-free. The selector parses without importing project code. The runner records Cairn's passes against tested content on each platform. Preserve the graph's policy of checking environment changes and using canaries, small groups of tests, to decide which results to reuse. Keep staleness, origin and newer-store refusals, and the existing run guard even when records are empty. Use `tests/tier_inventory.py` and direct checks for unmapped or opaque inputs.
+**A. Port the whole graph.** Bring `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py` and `dev/tools/test_graph_plugin.py` from the reviewed source. Keep `[tool.test_graph]` in `pyproject.toml` and the `select`, `replay`, `status`, `run` and `certify` interface. Configure Cairn as package-free. The selector parses without importing project code. The runner executes bounded selections with the plug-in and records passes against tested content on each platform. Keep staleness, origin and newer-store refusals, environment-change canaries and the broad-run guard, including on an empty graph. Resolve unmapped inputs with `tests/tier_inventory.py` or direct tracing, and feed those targeted selections to the graph runner.
 
-**Gate.** Before scoring, record how the replay commits and known failures were selected, the timing source and the comparable whole-run denominator. Use recorded evidence to check a median rerun cost of at most 20% of a whole run and detection of at least 85% of known failures. Account for known misses in the direct-check fallback before making the graph the default. Required security and release checks keep their coverage. If the evidence or result falls short, the graph stays advisory. The remaining work still lands.
+**Qualification.** Score one historical replay using a declared sample, known failures and existing timings. Aim for at most 20% of comparable whole-run time and detection of at least 85% of known failures. Route known misses and areas with weak selection evidence to targeted checks. The graph runner records those results as part of the same workflow.
 
 **B. Parallel runs.** Make `pytest-xdist` opt-in. Fix parallel-only failures and make the hooks in `tests/conftest.py` preserve collection, outcomes and origin checks under workers or refuse plainly. Compare serial and parallel on a small representative set once per platform.
 
-**C. Testing rules and cuts.** Route one `dev/rules/testing.md` from `RULES.md` and shorten duplicated guidance. Keep release policy in `dev/rules/certifying-runs.md` and the adopter testing module. Routine work checks changed promises once. Refuse incomplete collection, require a matching starting baseline before blaming a host, and verify checkout origins. Full runs need the Maintainer's approval. For #92, reuse `test_coupling` and the modflow_tools wording-pin and cut checks where they support a concrete reduction. Keep protected refusal coverage. Move temporary checks to scratch and discard them at closeout.
+**C. Testing rules and cuts.** Route one `dev/rules/testing.md` from `RULES.md` and shorten duplicated guidance. Update Cairn's release rules in `dev/rules/certifying-runs.md`. Check changed promises once, refuse incomplete collection, verify checkout origins and use matching baseline evidence when attributing host failures. A full run is an exceptional Maintainer choice. Reuse `test_coupling` and the modflow_tools wording-pin and cut checks for #92. Keep protected refusal coverage. Discard temporary checks at closeout.
 
 **D. Full promise inventory.** Account for every tracked function, tool and Markdown file in bounded batches. Give callable behavior a `Promises:` docstring. For helpers that compose an existing contract, record their owner once. Give each live Markdown page a short `promises:` comment or a pointer to its governing promise. Map generated copies to their source and archived records to the rule that preserves their evidence. Link tests to symbols and exact data paths through `Guards:`. Migrate Cairn tests off test-owned promises. Machine-read document contracts use their real reader; review and prose gates check meaning. Report the uncovered promises and close gaps that matter. An inventory entry alone earns no permanent test.
 
-**E. Cutover.** Recheck test-trigger wording once. Join the tooling, promises and protected-file changes before Step 2 signing. Seed release evidence with actual results from authorized integration runs on clean committed trees. Keep development records out. For reused release results, record the source run's commit, host and Python version and show its relevant inputs match the release commit. Keep current certification until the Maintainer chooses graph certification and an independent comparison at the same candidate verifies the graph's environment invalidation and parity on each host, including existing rosters, required cases and exact skip identities and reasons. Preserve independent security checks. The graph report is read-only. Missing or unverifiable evidence blocks certification. A failed sample blocks certification until an authorized full run passes.
+**E. Certify from graph status.** Recheck test-trigger wording once. For the clean candidate, `certify` reads the same graph as `status` and checks the independent required roster on each host, including protected cases and exact allowed skip identities and reasons. Reuse eligible passes with verifiable source, tested inputs and status under the environment invalidation policy. Fill missing or invalidated evidence only with affected checks through `run`. Failed or unverifiable required results leave certification unpassed. An empty graph reports gaps, and preparation, cutover and failure handling use bounded selections. End the routine full-suite requirement at release and re-anchor. Keep signing and independent security checks at their existing triggers, using eligible graph evidence for test outcomes they require. Validate the release verdict on focused fixtures with independently specified expected membership and outcomes.
 
 ## Rationale
 
@@ -53,7 +50,7 @@ Keep the existing path selector and add only parallel execution. Setup is cheape
 
 ## Documentation / doctrine surface
 
-Add the three tools, configuration and testing rules. Update their existing pointers, suite policy, developer guide, changelog and promises at source. An approved certification change also updates `release/RELEASE_PROCESS.md` and `release/check_release_test_members.py`. The separate adopter module is conditional on choice 2.
+Add the three tools, configuration and testing rules. Align Cairn's live instructions, release and re-anchor procedures, and release membership checks with graph certification. Update the developer guide, changelog and promises at source. Adopter packaging remains on the v0.10 board.
 
 ## Evidence / verification plan
 
@@ -63,15 +60,15 @@ Use focused public checks, one historical replay and the paired worker checks ab
 
 ### Examples / smoke checks
 
-Show one function change and one Markdown input change selecting their expected guards. Verify one stale pass is rerun and one usable pass is reused. Run integration only at the approved cutover.
+Show one function change and one Markdown input change selecting their expected guards. Verify a usable pass is reused and a stale pass selects just its affected tests. Exercise the graph's release verdict on a small fixture before cutover.
 
 #### Security preflight
 
 1. Git paths, configuration and saved results are input. The runner trusts only reviewed code, its plug-in and the selected environment.
-2. Reuse outside-origin, malformed-config and newer-store controls. Check omitted required members and skipped or failed outcomes against Cairn's release policy.
-3. `select` and `replay` parse only. `run` credits actual results; `certify` reports without running tests. Compare release membership independently of graph settings.
-4. Unclear inputs fall back to direct checks. A stale, foreign or incomplete record cannot satisfy release verification. A failed sample with graph certification requires the existing whole-run authorization.
-5. Trusted code can falsify the evidence it supplies and hidden dependencies can evade selection. Keep unreviewed runs out of the certification store, and keep canaries, independent controls and review of misses.
+2. Reuse outside-origin, malformed-config and newer-store controls. Exercise a missing required member and the existing strict outcome policy.
+3. `select` and `replay` parse only. `run` credits actual results; `certify` checks graph status against the independent release roster.
+4. Missing, failed, foreign or stale evidence blocks certification. Resolve affected gaps through the graph runner.
+5. Trusted code can falsify reported outcomes. Keep unreviewed execution out of eligible evidence, and retain canaries and independent security controls.
 
 ### Independent scientific check
 
@@ -83,7 +80,7 @@ The graph misses a required check, a false pass survives an input change, the in
 
 ## Scope delta
 
-**Scope delta**: preserved. The renamed port and full promise inventory replace the earlier adoption sketch. Certification and adopter timing remain decisions.
+**Scope delta**: the Maintainer directed graph certification and v0.10 adopter packaging. The full promise inventory and all three reviewed components remain in Step 2.
 
 ## Assurance path
 
@@ -153,3 +150,11 @@ The plan will set the replay sample and scoring before measurement. E adopts the
 ### Withdrawn / superseded commitments
 
 The earlier certification sketch is superseded by E's explicit evidence gate.
+
+## Maintainer scope direction -- 2026-11-24
+
+> I don't want full certification runs. I want the graph status to certify it. We aren't shipping control software for fighter jets. Look at our testing rules--we want to ship great code, not endlessly iterate toward unshipped perfect.
+
+> I agree that shipping it should be a v0.10 item--it might already be there
+
+> And this proposal will us the new tool entirely, right? It won't circumvent pieces?
