@@ -170,3 +170,32 @@ The strongest case is a local, encoded roadmap view that keeps the existing boar
 **Blocking -- strikethrough within a work cell is eligible.** C1 requires strikethrough rows to be ineligible, but `dev/tools/board.py` checks only whether the work cell starts with `~~`. In a temporary adopter root, the public `--roadmap --json` command returned `eligible: true` for `item ~~finished~~`, next step `active`, linked to a reviewed accepted light proposal. Close by parking a row containing strikethrough and syncing the twin. In the existing `test_roadmap_selects_local_release_and_uses_only_record_targets` test, replace `("~~E~~", "active")` with `("item ~~E~~", "active")`; its existing expected `parked` assertion fails on the reviewed code and must pass after the fix.
 
 Audience check: the skill assigns the action to the agent at session start, preserves the local lifecycle and keeps roadmap content as data. Read the plan, changed parser, skill and contract tests; compared the reuse search with existing `PLANNING.md` references and the new roadmap parser. Did not rerun the implementation suite, inspect every host, or conduct the separate Security Review. No full certification or signing was covered.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: 758119d860020ba1263c494c9a1f486ec2a05cd3
+Range: 7eded908..758119d8
+```
+
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+A local encoded view gives the agent a fixed data source and leaves authority in the artifact and lifecycle.
+
+**Foundations**
+
+1. **Should this happen as framed?** Keep the separate schema and shared terminal encoder. Fix the source and first-action gaps below (`dev/tools/board.py:1121-1198`).
+2. **Best alternative.** Keep one roadmap reader and enforce the existing claim and link checks before selection (`dev/tools/board.py:533-581`, `dev/tools/session.py:1070`).
+3. **What would show it wrong?** A claimed artifact appearing eligible or a fenced row reaching selection. Both paths are visible in the reader (`dev/tools/board.py:1024-1027`, `dev/tools/board.py:1173-1182`).
+
+**Blocking**
+
+1. **Initial eligibility bypasses claims.** Roadmap calls the lifecycle selector and skips the claim check at `dev/tools/board.py:755-770`. The skill checks `--next` after committing. Apply the per-artifact claim check before eligibility and preserve the unavailable signal. The public roadmap contract should park a claimed row while leaving an unrelated row eligible.
+2. **Linked evidence can disappear from the stop decision.** The accepted-proposal join uses a private skip list checked only after a yield. The plan-source join discards skips (`dev/tools/board.py:640-666`). Propagate both to the roadmap result, including skips after the last yield. Reject Windows junctions along roadmap source paths, using the existing session guard as a reference. Extend source-refusal coverage to linked join evidence and Windows directory links.
+3. **Fence closing accepts invalid indentation.** `line.lstrip()` in the closing check lets an indented code line terminate a fence early. Respect Markdown’s closing indentation. Extend the public visibility check to require that such a fence’s contents remain absent.
+4. **The skill allows a second roadmap reader.** The shared summary directs operators to `--maintainer`, which reads the same file without the roadmap visibility filter (`dev/tools/board.py:993-1008`). Replace the summary’s wait instruction with “For roadmap, use the encoded waits already shown. For other targets, read `python dev/tools/board.py --maintainer`.”
+
+**Coverage**. The summary weakens the skill’s single-reader rule. The added tests target CLI promises. Static trace only. No test rerun, Windows execution, signing or certification. Over target to record the closure for each source and action gap.
