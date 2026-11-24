@@ -1,7 +1,7 @@
 # Plan: Qualify parallel graph runs and selection
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md, dev/rules/working-agreements.md, dev/rules/development-environment.md
@@ -17,7 +17,7 @@ The accepted Step 2 proposal, parts A Qualification and B, calls for opt-in xdis
 
 ## Scope
 
-Extend `tests/conftest.py`'s `pytest_configure` to refuse nonzero xdist worker counts when release mode or strict native report inputs are active, before native initialization or any test starts. Keep the serial route and broad-run guard. For regular graph runs, check complete worker collection and per-node outcomes via the existing plug-in and preserve its missing-worker and foreign-origin refusal. Use `dev/tools/test_graph_run.py` and `dev/tools/test_graph_plugin.py` for any fixes established by the fixture. Use optional `pytest-xdist` from an isolated environment and document its command in `dev/rules/development-environment.md`. Keep permanent tests at the public interface.
+Before native initialization in `tests/conftest.py`, refuse an effective xdist start on the controller, including distribution requested with `--dist` and `--tx`, and refuse any xdist worker when the exact release token is active or any strict native context variable is present. This check applies to the controller and worker only in those modes. Retain serial execution including `-n 0` and the broad-run guard. In ordinary graph runs use the existing runner and plug-in to verify per-worker collection, outcomes and origins. Use optional `pytest-xdist` in an isolated environment and document the command in `dev/rules/development-environment.md`.
 
 **Reuse.** `dev/tools/test_graph_run.py` already accepts `-n`, folds plugin results and checks worker origins; `dev/tools/test_graph_plugin.py` collects worker IDs and origins. Searches for `xdist`, `replay`, collection and origin hooks found these and the conftest guards. Extend them rather than create another runner. `test_graph.py replay` reports edited-test recall, which is not failure recall; score the latter independently.
 
@@ -35,11 +35,11 @@ Document optional workers and any unsupported modes where developers invoke the 
 
 ## Acceptance criteria
 
-**C1.** One small fixture uses real collection, setup skip, failure and teardown through the graph runner and plug-in. Check that both serial and worker mode report equivalent node membership and outcomes and reject incomplete or foreign worker origins. Show that protected release and strict native modes reject a parallel start before tests or evidence writes, and the broad-run guard still applies with workers. Keep the serial strict route unchanged. Use a single negative control per refusal class where the code or existing evidence does not already establish it.
+**C1.** One small fixture uses real collection, setup skip, failure and teardown through the graph runner and plug-in. Require complete, consistent collection and usable in-checkout origins from every worker before crediting results. Reuse xdist's collection comparison where it provides this guarantee. Reject missing or inconsistent reports and foreign origins. Release and strict native modes refuse an effective parallel start before tests or report writes. A broad parallel selection refuses before a test body runs and earns no result. Use one negative control per refusal class where committed evidence does not establish it.
 
 **C2.** Run `tests/unit/test_merge_module.py`, `tests/test_test_graph_port.py`, and `tests/contract/test_board_closeout_warning.py` once serially and once with two workers on each host. Use two fresh disposable checkouts of one committed candidate per host, a shared isolated dependency environment and `run --files` (add `-n 2` on the worker run). Capture the actual plug-in result passed to `fold_results` with an ignored observer that delegates unchanged. Compare collected IDs, final outcomes and origin checks; read any skip reasons from the tests. Record candidate, Python, host, commands, exit status, elapsed and divergence. Fix worker-only failures and retry the affected check only. A missing host or unresolved divergence keeps C2 open.
 
-**C3.** Freeze the known failure paths and counts from the 2026-11-12 macOS certification at `072d82d2` before replay: six failures across the five files with nonzero failures in `dev/measurement/certification-run-2026-11-12-per-file.csv`. Use Git rename and layout history to establish the historical path map and the replay sample's parent plus `072d82d2`. Replay once and record the selected files, known misses and weak mappings. Calculate detection as selected known failures divided by six, and estimate share using selected case-time sums divided by the full CSV's case-time sum. Compare with the 85% and 20% targets, state where the measured inputs make the comparison indeterminate, and label the older run's wall time separately. This records file-level recall for that sample. Route each miss or weak area to bounded current guards, preserving traceable outcomes if runnable.
+**C3.** Freeze the six failures across five paths from `dev/measurement/certification-run-2026-11-12-per-file.csv` before selection. Replay `072d82d2` against its parent once in a disposable historical checkout with the current tool. Configure the old `tests` and `_scaffold` directories under `bootstrap`, and the old top-level `tools`. Verify those roots and show that the declared failure paths and changed code enter the replay. Map historical paths via Git rename and layout history and record unmapped paths. Score selected known failures divided by six and estimate share as selected case-time sums divided by the full CSV's case-time sum. Compare with the 85% and 20% targets and describe limits at file level. Link route misses or weak areas to actual bounded current graph-runner outcomes. Missing or unavailable evidence leaves C3 open.
 
 ## Scope delta
 
