@@ -108,6 +108,19 @@ def test_two_worker_run_requires_complete_worker_collections_and_records_outcome
     assert "failed" in status and "skipped" in status
 
 
+def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root, monkeypatch):
+    pytest.importorskip("xdist")
+    monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
+    path = graph_root / "pyproject.toml"
+    text = path.read_text(encoding="utf-8")
+    assert "[tool.pytest.ini_options]" not in text
+    text += '\n[tool.pytest.ini_options]\naddopts = "-n 2"\n'
+    path.write_text(text, encoding="utf-8")
+    result = _graph(graph_root, "run", "--files", TARGET, status=4)
+    assert "pytest worker mode did not match the graph request" in result.stderr
+    assert not (graph_root / "canary-ran").exists() and not (graph_root / "target-ran").exists()
+
+
 def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
     from dev.tools import test_graph, test_graph_run
 

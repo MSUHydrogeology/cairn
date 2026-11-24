@@ -51,6 +51,26 @@ def pytest_addoption(parser):
         '--graph-certification', action='store_true', default=False,
         dest='graph_certification',
         help='include exact collection and per-phase certification evidence')
+    parser.getgroup('graph').addoption(
+        '--graph-workers', type=int, default=0,
+        help='worker count requested by the graph runner')
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_cmdline_main(config):
+    """Refuse unrequested worker modes before xdist can launch them."""
+    if config.getoption('graph_results') and not hasattr(config, 'workerinput'):
+        options = config.option
+        count = getattr(options, 'numprocesses', None)
+        dist = 'load' if getattr(options, 'distload', False) else getattr(options, 'dist', 'no')
+        requested = config.getoption('graph_workers')
+        distributed = count not in (None, 0) or (count is None and dist != 'no'
+                                                   and bool(getattr(options, 'tx', None)))
+        if (getattr(options, 'looponfail', False)
+                or (requested == 0 and distributed)
+                or (requested != 0 and (count != requested or dist != 'load'))):
+            raise pytest.UsageError('pytest worker mode did not match the graph request')
+    return (yield)
 
 
 def pytest_configure(config):

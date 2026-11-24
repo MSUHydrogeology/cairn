@@ -1462,7 +1462,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         sys.executable, '-m', 'pytest', '-c', str(root / config['pytest_config']), '--rootdir', str(root),
         '--confcutdir', str(root.joinpath(*config['testsPrefix'].split('/')[:-1])),
         *(['-p', 'no:' + config['skip_plugin']] if config['skip_plugin'] else []), '-p', _plugin_module(config),
-        '--graph-results', str(pathResults), *originArgs, '-m', markExpr,
+        '--graph-results', str(pathResults), '--graph-workers', str(workers or 0), *originArgs, '-m', markExpr,
     ]
     if workers is not None:
         args += ['-n', str(workers), '--dist=load']
