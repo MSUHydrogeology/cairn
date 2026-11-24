@@ -1740,6 +1740,54 @@ class TestManualRelease:
         assert [r["event"] for r in rows] == ["claim", "release", "release"]
 
 
+@pytest.mark.parametrize("release_mode", ["base", "span", "commit"])
+def test_long_work_claim_releases_its_spans(tmp_path, release_mode):
+    tool = _git_repo(tmp_path)
+    log = tmp_path / "dev" / "intents.jsonl"
+    owner = _clean_env(CAIRN_AGENT="span-owner")
+    paths = ["dev/" + str(i) + "-" + "part-" * 19 + ".md" for i in range(6)]
+
+    def run(*args, env=owner):
+        return _run_tool(tool, ["--log-path", str(log), *args], cwd=tmp_path, env=env)
+
+    def rows():
+        return [json.loads(line) for line in log.read_bytes().splitlines()]
+
+    result = run("claim", "--files", *paths, "--action", "span work")
+    assert result.returncode == 0, result.stderr
+    assert "no active overlaps" in result.stderr
+    base = result.stdout.strip()
+    spans = rows()
+    assert len(spans) > 1
+    ids = [row["id"] for row in spans]
+    assert ids == [f"{base}::{i}" for i in range(1, len(spans) + 1)]
+    assert [path for row in spans for path in row["files"]] == paths
+    assert all(len(line) < 512 for line in log.read_bytes().splitlines(keepends=True))
+    original = log.read_bytes()
+    refused = run("claim", "--files", paths[0], "dev/" + "x" * 512, "--action", "work")
+    assert refused.returncode == 2 and log.read_bytes() == original
+
+    if release_mode == "commit":
+        other = run("claim", "--files", paths[0], "--action", "overlap",
+                    env=_clean_env(CAIRN_AGENT="other-owner"))
+        assert other.returncode == 0, other.stderr
+        # Model one already-released span in a partially completed release.
+        with log.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"event": "release", "id": ids[0],
+                                     "ts": spans[0]["ts"]}) + "\n")
+        path_list = tmp_path / "commit-paths"
+        path_list.write_bytes(paths[0].encode() + b"\0")
+        result = run("_auto_release", "--paths-from-file", str(path_list))
+        assert result.returncode == 0, result.stderr
+        assert other.stdout.strip() in run("list").stdout
+    else:
+        target = base if release_mode == "base" else ids[-1]
+        assert run("release", target).returncode == 0
+        released = log.read_bytes()
+        assert run("release", target).returncode == 0 and log.read_bytes() == released
+    assert [row["id"] for row in rows() if row["event"] == "release"] == ids
+
+
 class TestPrecommitCheck:
     """The classifier under the real `git diff --cached` staged set."""
 

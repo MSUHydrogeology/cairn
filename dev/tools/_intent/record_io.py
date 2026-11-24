@@ -276,7 +276,37 @@ def write_claim(
         action=action,
         stem=stem,
     )
-    append_record(record.to_dict(), log_path=log_path)
+    try:
+        _record_bytes(record.to_dict())
+    except ValueError:
+        if len(normalized_files) < 2:
+            raise
+        spans = []
+        span_files: List[str] = []
+        for path in normalized_files:
+            span = dataclasses.replace(record, id=f"{claim_id}::{len(spans) + 1}",
+                                       files=[*span_files, path])
+            try:
+                _record_bytes(span.to_dict())
+            except ValueError:
+                if not span_files:
+                    raise
+                spans.append(dataclasses.replace(span, files=span_files))
+                span_files = [path]
+                _record_bytes(dataclasses.replace(span, id=f"{claim_id}::{len(spans) + 1}",
+                                                  files=span_files).to_dict())
+            else:
+                span_files = span.files
+        spans.append(dataclasses.replace(record, id=f"{claim_id}::{len(spans) + 1}",
+                                        files=span_files))
+        try:
+            for span in spans:
+                append_record(span.to_dict(), log_path=log_path)
+        except OSError as exc:
+            raise ValueError(f"cannot finish claim {claim_id}; release that ID "
+                             f"to recover any recorded spans: {exc}") from exc
+    else:
+        append_record(record.to_dict(), log_path=log_path)
     return record
 
 
@@ -453,7 +483,11 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
 
 def active_intents(log_path: Optional[Path] = None) -> List[Dict[str, object]]:
     """Return the claim records that lack a matching release (by id)."""
-    records = read_log(log_path=log_path)
+    claims, released = _claim_state(read_log(log_path=log_path))
+    return [claim for cid, claim in claims.items() if cid not in released]
+
+
+def _claim_state(records: Sequence[Dict[str, object]]):
     released_ids = set()
     claims_by_id: Dict[str, Dict[str, object]] = {}
     for record in records:
@@ -469,10 +503,31 @@ def active_intents(log_path: Optional[Path] = None) -> List[Dict[str, object]]:
             released_ids.add(rid)
         elif event == "claim":
             claims_by_id[rid] = record
-    return [
-        claim for cid, claim in claims_by_id.items()
-        if cid not in released_ids
-    ]
+    return claims_by_id, released_ids
+
+
+def _claim_span_base(record: Dict[str, object]) -> Optional[str]:
+    """Recognize generated span IDs without treating legacy IDs as groups."""
+    base, _, suffix = str(record.get("id", "")).rpartition("::")
+    agent, timestamp = record.get("agent"), record.get("ts")
+    if (not re.fullmatch(r"[1-9][0-9]*", suffix)
+            or not isinstance(agent, str) or not isinstance(timestamp, str)):
+        return None
+    try:
+        stored_base = generate_id(agent, datetime.datetime.fromisoformat(timestamp))
+    except ValueError:
+        return None
+    return base if base == stored_base else None
+
+
+def _release_group(claim_id: str, claims: Dict[str, Dict[str, object]]):
+    exact = claims.get(claim_id)
+    base = _claim_span_base(exact) if exact is not None else claim_id
+    if base is not None and base not in claims:
+        siblings = [row for row in claims.values() if _claim_span_base(row) == base]
+        if len({row["agent"] for row in siblings}) == 1:
+            return siblings
+    return [exact] if exact is not None else []
 
 
 #: Default age, in days, past which a RELEASED claim/release pair is garbage on

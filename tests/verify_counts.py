@@ -23,10 +23,9 @@ The tool never executes Markdown and never resolves a document-supplied
 path.
 
 **The annotation contract.**  ``<!-- verify: <key> -->`` sits on the
-same line as the single number it verifies; the verified number is the
-one **immediately preceding** the annotation on that line (a narrow,
-defined window -- never a paragraph scan).  ``as_of`` is authoritative in
-the registry (a ``Snapshot`` carries ``as_of: YYYY-MM-DD``), not in prose.
+same line as the number it verifies. The last number before the annotation
+on that line is the checked value. Put a Snapshot's ISO date after the
+annotation on the same line unless its trailing number is the checked value.
 
 **An absent root skips visibly.**  When an ``Invariant``'s ``root`` is
 absent (a single-repo checkout without the sibling tree), the tool prints
@@ -95,10 +94,9 @@ def parse_annotations(text: str) -> list[tuple[int, int | None, str]]:
     """Return ``(lineno, annotated_number_or_None, key)`` for every
     ``<!-- verify: <key> -->`` annotation.
 
-    The annotated number is the one **immediately preceding** the
-    annotation on the *same* line.  A line whose annotation has no
-    preceding number yields ``None`` (a malformed annotation the caller
-    reports as an error -- the annotation exists to verify a number).
+    The annotated number is the last number before the annotation on the
+    same line. No preceding number yields ``None``, which the caller reports as
+    an error.
     """
     out: list[tuple[int, int | None, str]] = []
     for lineno, line in enumerate(text.split('\n'), start=1):
@@ -123,8 +121,7 @@ def verify_text(
         if annotated is None:
             results.append(Result(
                 path, lineno, key, None, 'error',
-                f'`<!-- verify: {key} -->` has no number immediately '
-                f'preceding it on the line',
+                f'`<!-- verify: {key} -->` has no number before it on the same line',
             ))
             continue
         entry = registry.get(key)

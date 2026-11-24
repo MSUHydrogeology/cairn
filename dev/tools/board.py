@@ -580,8 +580,11 @@ def _next_claim_check(root: Path, artifact: str) -> bool:
     if by_path is None:
         return False
     relative = artifact.split(":", 1)[1]
-    if relative in by_path:
-        raise _NextStop("another agent holds a conflicting claim")
+    claim = by_path.get(relative)
+    if claim is not None:
+        raise _NextStop(
+            f"{claim['agent']} holds an active claim ({claim['id']}) "
+            f"on board artifact {relative}")
     return True
 
 
@@ -778,7 +781,7 @@ def _next_result(root: Path) -> Dict[str, object]:
 
 def _render_next(result: Dict[str, object], encode) -> str:
     if "stop" in result:
-        return f"NEXT: stop -- {result['stop']}"
+        return f"NEXT: stop -- {encode(result['stop'])}"
     line = (f"NEXT ({result['role']}, {result['tier']}): "
             f"{result['artifact']} -- {result['move']}")
     if result.get("claim_check") == "unavailable":

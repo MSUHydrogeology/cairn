@@ -52,10 +52,10 @@ def parse_annotations(text: str) -> list[tuple[int, int | None, str]]:
     """Return ``(lineno, annotated_number_or_None, key)`` for every
     ``<!-- verify: <key> -->`` annotation.
 
-    The annotated number is the one **immediately preceding** the
-    annotation on the *same* line.  A line whose annotation has no
-    preceding number yields ``None`` (a malformed annotation the caller
-    reports as an error -- the annotation exists to verify a number).
+    The annotated number is the last number before the annotation on the
+    same line. Put a Snapshot's ISO date after the annotation on that line
+    unless its trailing number is the checked value. No preceding number
+    yields ``None``, which the caller reports as an error.
     """
     out: list[tuple[int, int | None, str]] = []
     attempted = re.compile(r"<!--\s*verify:")
@@ -90,8 +90,7 @@ def verify_text(
         if annotated is None:
             results.append(Result(
                 path, lineno, key, None, 'error',
-                f'`<!-- verify: {key} -->` has no number immediately '
-                f'preceding it on the line',
+                f'`<!-- verify: {key} -->` has no number before it on the same line',
             ))
             continue
         entry = registry.get(key)

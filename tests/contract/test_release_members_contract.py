@@ -177,13 +177,32 @@ def test_minimal_report_passes(evidence):
     assert _check(root, report, start).returncode == 0
 
 
-@pytest.mark.parametrize("fault", [
-    "absent", "stale", "future", "malformed", "dtd", "utf16", "symlink", "oversized",
-    "empty", "counts", "duplicate", "two-suites", "unknown-class", "ambiguous-class",
-    "file-disagrees", "missing-name", "nested-case", "two-outcomes", "no-success",
-    "skipped", "failure", "error", "missing-source",
+@pytest.mark.parametrize("fault,reason", [
+    ("absent", "report is absent or malformed"),
+    ("stale", "report is stale or has a future modification time"),
+    ("future", "report is stale or has a future modification time"),
+    ("malformed", "report is absent or malformed"),
+    ("dtd", "report contains unsupported XML declarations"),
+    ("utf16", "report is absent or malformed"),
+    ("symlink", "report must be a regular, non-symlink file"),
+    ("oversized", "report exceeds the size limit"),
+    ("empty", "required files without successful executed cases"),
+    ("counts", "suite counts are absent or disagree"),
+    ("duplicate", "ambiguous or duplicate test identity"),
+    ("two-suites", "report must describe exactly one pytest suite"),
+    ("unknown-class", "test classname does not resolve to exactly one source file"),
+    ("ambiguous-class", "test classname does not resolve to exactly one source file"),
+    ("file-disagrees", "test file and classname identities disagree"),
+    ("missing-name", "ambiguous or duplicate test identity"),
+    ("nested-case", "test case has ambiguous outcomes"),
+    ("two-outcomes", "test case has ambiguous outcomes"),
+    ("no-success", "required files without successful executed cases"),
+    ("skipped", "a required file has a skipped case"),
+    ("failure", "a required file has a failed case"),
+    ("error", "a required file has a failed case"),
+    ("missing-source", "test file is missing or outside the project"),
 ])
-def test_report_refusals(evidence, fault: str):
+def test_report_refusals(evidence, fault: str, reason: str):
     root, report, start = evidence
     suite = _xml()
     case = suite.find("testcase")
@@ -241,7 +260,21 @@ def test_report_refusals(evidence, fault: str):
         ET.ElementTree(suite).write(report, encoding="utf-8")
     result = _check(root, report, start)
     assert result.returncode != 0, fault
-    assert "FAIL" in result.stderr
+    assert reason in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize("file_identity", [
+    "//example.invalid/share/test_sample.py",
+    r"\\example.invalid\share\test_sample.py",
+])
+def test_report_rejects_unc_file_identity(evidence, file_identity):
+    root, report, start = evidence
+    suite = _xml()
+    suite.find("testcase").set("file", file_identity)
+    ET.ElementTree(suite).write(report, encoding="utf-8")
+    result = _check(root, report, start)
+    assert result.returncode != 0
+    assert "invalid test-file identity" in result.stderr, result.stderr
 
 
 @pytest.mark.skipif(os.name == "nt",

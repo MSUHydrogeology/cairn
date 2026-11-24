@@ -23,6 +23,9 @@ from typing import List, Optional
 from .shared import INTENTS_LOG_PATH, _read_nul_delimited_paths, normalize_path
 from .record_io import (
     DEFAULT_PRUNE_GRACE_DAYS,
+    _claim_span_base,
+    _claim_state,
+    _release_group,
     active_intents,
     conflict_check,
     prune_released_pairs,
@@ -80,6 +83,8 @@ def _cmd_claim(args) -> int:
     overlap = [
         active for active in conflict_check(record.files, log_path=log_path)
         if active.get("id") != record.id
+        and not (active.get("agent") == record.agent
+                 and _claim_span_base(active) == record.id)
     ]
     if overlap:
         sys.stderr.write(_format_conflict_warning(record, overlap))
@@ -92,25 +97,11 @@ def _cmd_claim(args) -> int:
     return 0
 
 
-def _unknown_claim_refusal(claim_id: str, log_path: Path) -> Optional[str]:
-    """Return a refusal when *claim_id* matches no claim record, else None.
-
-    The suggestions prefer claims that have no release yet, then any claim.
-    """
-    records = read_log(log_path=log_path)
-    claim_ids = [
-        str(rec["id"]) for rec in records
-        if rec.get("event") == "claim" and isinstance(rec.get("id"), str)
-    ]
-    if claim_id in claim_ids:
-        return None
-    released = {
-        rec["id"] for rec in records
-        if rec.get("event") == "release" and isinstance(rec.get("id"), str)
-    }
-    unreleased = [cid for cid in claim_ids if cid not in released]
+def _unknown_claim_refusal(claim_id: str, claims, released) -> str:
+    """Prefer close IDs that have no release yet."""
+    unreleased = [cid for cid in claims if cid not in released]
     near = (difflib.get_close_matches(claim_id, unreleased, n=3)
-            or difflib.get_close_matches(claim_id, claim_ids, n=3))
+            or difflib.get_close_matches(claim_id, claims, n=3))
     message = f"no claim has id {claim_id!r}; nothing was recorded."
     if near:
         message += " Closest claim ids: " + ", ".join(near) + "."
@@ -122,20 +113,24 @@ def _cmd_release(args) -> int:
     log_path = (
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
     )
-    refusal = _unknown_claim_refusal(args.id, log_path)
-    if refusal is not None:
+    claims, released = _claim_state(read_log(log_path=log_path))
+    group = _release_group(args.id, claims)
+    if not group:
+        refusal = _unknown_claim_refusal(args.id, claims, released)
         sys.stderr.write(f"intent: {refusal}\n")
         return 2
+    spanned = _claim_span_base(group[0]) is not None
     try:
-        record = write_release(
-            claim_id=args.id, commit=args.commit, log_path=log_path,
-        )
-    except ValueError as exc:
+        for member in group:
+            claim_id = str(member["id"])
+            if not spanned or claim_id not in released:
+                write_release(claim_id=claim_id, commit=args.commit, log_path=log_path)
+    except (OSError, ValueError) as exc:
         sys.stderr.write(f"intent: {exc}\n")
         return 2
     sys.stderr.write(
-        f"intent: release recorded (id: {record.id}"
-        + (f", commit: {record.commit}" if record.commit else "")
+        f"intent: release recorded (id: {args.id}"
+        + (f", commit: {args.commit}" if args.commit else "")
         + ").\n"
     )
     return 0
@@ -383,7 +378,8 @@ def _cmd_auto_release(args) -> int:
         # once per replayed commit through a rebase, is exactly the nuisance
         # this command's contract forbids.  An absent log reads as []
         # (``read_log``), so a fresh adopter is silent here too.
-        actives = active_intents(log_path=log_path)
+        claims, released = _claim_state(read_log(log_path=log_path))
+        actives = [row for cid, row in claims.items() if cid not in released]
 
         agent = resolve_agent_identity()
         if agent is None:
@@ -454,19 +450,25 @@ def _cmd_auto_release(args) -> int:
 
         committed_set = {normalize_path(p) for p in committed_paths}
         released_count = 0
+        seen = set()
         for active in actives:
-            if active.get("agent") != agent:
+            claim_id = str(active["id"])
+            if active.get("agent") != agent or claim_id in seen:
                 continue
-            active_files = active.get("files") or []
-            if not isinstance(active_files, list):
-                continue
-            active_set = {normalize_path(str(f)) for f in active_files}
-            if active_set & committed_set:
-                claim_id = active.get("id")
-                if isinstance(claim_id, str):
+            group = _release_group(claim_id, claims)
+            seen.update(row["id"] for row in group)
+            original_paths = {
+                normalize_path(str(f)) for row in group
+                if isinstance(row.get("files"), list) for f in row["files"]
+            }
+            if original_paths & committed_set:
+                for member in group:
+                    member_id = str(member["id"])
+                    if member_id in released:
+                        continue
                     try:
                         write_release(
-                            claim_id=claim_id,
+                            claim_id=member_id,
                             commit=commit,
                             log_path=log_path,
                         )
@@ -474,7 +476,7 @@ def _cmd_auto_release(args) -> int:
                     except (OSError, ValueError) as inner:
                         sys.stderr.write(
                             f"intent: auto-release failed for claim "
-                            f"{claim_id}: {inner}\n"
+                            f"{member_id}: {inner}\n"
                         )
         if released_count > 0:
             sys.stderr.write(

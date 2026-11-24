@@ -1350,6 +1350,7 @@ _SCAN_NEW_FILE_EXCLUDED = ("tests/fixtures/",)
 def _is_test_module(rel: str) -> bool:
     """A file under tests/ named test_*.py: pytest runs it as a test, and the
     layout before 0.8 left it out of the new-file scan on purpose."""
+    rel = rel.lower()
     return (rel.startswith("tests/") and rel.endswith(".py")
             and rel.rsplit("/", 1)[-1].startswith("test_"))
 
@@ -1447,10 +1448,11 @@ def _scan_range(anchor_tree: str, candidate_tree: str, changed: list[bytes],
         old, new = old_ents.get(rel), new_ents.get(rel)
         change = "added" if old is None else "deleted" if new is None else "modified"
         mode = new[0] if new else None
+        lower_rel = rel.lower()
         in_scope = (rel in decides or R.A.is_sensitive(rel)
                     or (change == "added"
-                        and rel.startswith(_SCAN_NEW_FILE_ROOTS)
-                        and not rel.startswith(_SCAN_NEW_FILE_EXCLUDED)
+                        and lower_rel.startswith(_SCAN_NEW_FILE_ROOTS)
+                        and not lower_rel.startswith(_SCAN_NEW_FILE_EXCLUDED)
                         and not _is_test_module(rel)))
         facts[raw] = {"change": change, "mode": mode, "scanned": False}
         if mode in _LISTED_MODES:

@@ -43,6 +43,10 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 - **Changed: Drain the local roadmap.** Session start can show and pick up eligible items from your project's current release. It leaves items waiting on you parked and shows unmatched waits as notices. ([proposal](dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md))
 
+### Minor changes
+
+- **Fixed** — Work claims can cover more files, and the board names the holder when a claim blocks work. Release checks reject network paths and scan added files under capitalized `Tests/`. The quickstart checks both shell columns, and `verify_counts.py` explains which number it checks. ([plan](dev/plans/2026-11-24-step1-carried-defects.md))
+
 ## 0.8.1 — 2026-11-23
 
 The main changes: the usage meter now counts Claude and Antigravity work toward your project using a price and tier file you control, reviews take one round instead of two, `DOCUMENTATION_PLAN.md` moves into `dev/`, and Windows and Linux support is brought up to parity with macOS.

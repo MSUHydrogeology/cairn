@@ -55,11 +55,13 @@ class NativeSkips(NamedTuple):
 
 
 def _file(root: Path, raw: str) -> str:
-    if (not isinstance(raw, str) or not raw or "\\" in raw
+    if (not isinstance(raw, str) or not raw or raw.startswith("//") or "\\" in raw
             or any(ord(char) < 32 for char in raw)):
         raise CheckError("invalid test-file identity")
     path = Path(raw)
     if not path.is_absolute():
+        if path.drive or path.root:
+            raise CheckError("invalid test-file identity")
         parts = PurePosixPath(raw).parts
         if ".." in parts or PurePosixPath(raw).as_posix() != raw:
             raise CheckError("test-file identity is not a canonical relative path")

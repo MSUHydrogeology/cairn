@@ -106,7 +106,8 @@ def test_roadmap_respects_claims_before_the_first_move(tmp_path, capsys, monkeyp
         shared=SimpleNamespace(_has_link_or_reparse=lambda root: False,
                                _shared_intents_path=lambda: (tmp_path / "ledger", None)),
         read_log=lambda **kwargs: [
-            {"id": "claim", "event": "claim", "agent": "other", "files": [claimed]}],
+            {"id": "claim", "event": "claim", "agent": "other\x1b", "files": [claimed]},
+            {"id": "own", "event": "claim", "agent": "current", "files": [free]}],
         resolve_agent_identity=lambda: "current",
         normalize_path=lambda path, **kwargs: path,
     )
@@ -115,6 +116,11 @@ def test_roadmap_respects_claims_before_the_first_move(tmp_path, capsys, monkeyp
     parked, ready = json.loads(capsys.readouterr().out)["items"]
     assert parked["reason"] == "claim-conflict" and not parked["eligible"]
     assert ready["eligible"] and "claim_check" not in ready
+    assert board.main(["--root", str(tmp_path), "--next"]) == 0
+    stop = capsys.readouterr().out
+    assert stop.count("NEXT: stop -- ") == 1
+    assert "holds an active claim (claim)" in stop and claimed in stop
+    assert "\x1b" not in stop
 
 
 def test_roadmap_stops_on_linked_archive_join(tmp_path, capsys, monkeypatch):

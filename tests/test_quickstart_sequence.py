@@ -48,8 +48,10 @@ Run from the cairn repo root::
 
 from __future__ import annotations
 
+import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -100,6 +102,75 @@ def disposable_repo(tmp_path: Path) -> Path:
     _run_git("add", "README.md", cwd=repo)
     _run_git("commit", "-q", "-m", "init", cwd=repo)
     return repo
+
+
+def test_quickstart_shell_paths(tmp_path: Path) -> None:
+    quickstart = (CAIRN_ROOT / "docs" / "quickstart.md").read_text(encoding="utf-8")
+    paths = {}
+    for shell in ("bash", "powershell"):
+        blocks = re.findall(r"(?ms)^```" + shell + r"\n(.*?)^```$", quickstart)
+        paths[shell] = {
+            reference.replace("\\", "/")
+            for block in blocks
+            for reference in re.findall(r'"\$CAIRN[/\\]([^"]+)"', block)
+        }
+        assert paths[shell], f"no Cairn source paths in the {shell} column"
+        for relative in paths[shell]:
+            source = (CAIRN_ROOT / relative).resolve()
+            assert source.is_relative_to(CAIRN_ROOT) and source.is_file(), relative
+    assert paths["bash"] == paths["powershell"]
+    if os.name != "nt":
+        return
+
+    powershell = shutil.which("pwsh") or shutil.which("powershell")
+    assert powershell, "the Windows quickstart requires PowerShell"
+    profiles = [name for name in paths["powershell"] if name.endswith(".yml")]
+    installers = [name for name in paths["powershell"] if name.endswith(".py")]
+    assert len(profiles) == len(installers) == 1
+    # Exercise the documented commands with a local source and disposable
+    # project. The document supplies paths, never executable test input.
+    env = {
+        **os.environ, "CAIRN_TEST_PYTHON": sys.executable,
+        "CAIRN_TEST_PROFILE": str(CAIRN_ROOT / profiles[0]),
+        "CAIRN_TEST_INSTALLER": str(CAIRN_ROOT / installers[0]),
+        "GIT_AUTHOR_NAME": "Quickstart Test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
+        "GIT_COMMITTER_NAME": "Quickstart Test", "GIT_COMMITTER_EMAIL": "test@example.invalid",
+    }
+    script = r"""
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory cairn-try | Out-Null
+Set-Location cairn-try
+New-Item -ItemType Directory quickstart | Out-Null
+Set-Location quickstart
+git init -q
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Set-Content README.md '# quickstart'
+git add README.md
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+git -c commit.gpgsign=false commit -q -m init
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Copy-Item -LiteralPath $env:CAIRN_TEST_PROFILE -Destination profile.yml
+& $env:CAIRN_TEST_PYTHON $env:CAIRN_TEST_INSTALLER --config profile.yml --target . --summary
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+if (Test-Path AGENTS.md) { throw 'preview installed files' }
+& $env:CAIRN_TEST_PYTHON $env:CAIRN_TEST_INSTALLER --config profile.yml --target .
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+git log --oneline
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Get-ChildItem dev\proposals\archive
+if (-not ((Get-Content CHANGELOG.md) -contains '## Unreleased')) {
+    throw 'install did not create an Unreleased changelog'
+}
+Set-Location ..\..
+Remove-Item -Recurse -Force cairn-try
+"""
+    result = subprocess.run(
+        [powershell, "-NoProfile", "-NonInteractive", "-Command", script],
+        cwd=tmp_path, env=env, capture_output=True, text=True, errors="replace",
+        timeout=90,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (tmp_path / "cairn-try").exists()
 
 
 # ---------------------------------------------------------------------------
