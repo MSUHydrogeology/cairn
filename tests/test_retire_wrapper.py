@@ -7,17 +7,12 @@ Retiring it records that choice on the wrapper's lockfile record
 whether a record is a retired wrapper (`_wrapper_retired` in
 `install/_scaffold/upgrade.py`, repeated inline in `install/verify_integrity.py`).
 
-Promises:
-- After `--retire-wrapper`, `--plan`, `--finalize` and `verify_integrity` pass,
-  and the OK line says a wrapper record was retired.
-- Before retiring, a deleted wrapper is a failure that names the command.
-- A retired record whose file is restored is checked again; a modified restored
-  wrapper fails.
-- `--retire-wrapper` refuses a name that is not a wrapper, a wrapper file that is
-  present, and a lockfile with no wrapper record. It changes nothing then.
-- A lockfile edit cannot hide a deleted file: a shipped script, `AGENTS.md`, or
-  two `core/VENDOR.md` records still fail the check and are not planned as
-  `up-to-date`.
+Guards:
+- install/scaffold.py
+- install/verify_integrity.py
+- install/_scaffold/upgrade.py
+- install/_scaffold/lockfile.py
+- templates/core/VENDOR.md
 
 Run from the Cairn repo root:
     python -m pytest tests/test_retire_wrapper.py

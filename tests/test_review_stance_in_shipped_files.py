@@ -5,17 +5,22 @@ functional-prose plan. These checks cover roster slots, template
 fields/placeholders, copy parity, roster fidelity, and the figure's accessible
 structure and geometry.
 
-Promises:
-- Cairn's own copies of the model-selection module, session-start skill and
-  onboarding pages match their shipped or public sources byte for byte.
-- The fidelity manifest's sample roster names exactly the roles the review loop
-  document defines.
-- The review figure carries an accessible title and description, and its
-  description opens with the title.
-- The review figure keeps a 640 by 260 viewBox and no fixed width or height, so
-  pages that embed it can scale it.
-- Mergeable templates carry no one-word double-brace placeholder the engine
-  cannot fill, so an upgrade can advance them.
+Guards:
+- templates/core/AGENTS.md
+- templates/core/dev/agent_collaboration.md
+- dev/agent_collaboration.md
+- templates/core/dev/proposals/_template.md
+- dev/proposals/_template.md
+- templates/core/dev/plans/_template.md
+- dev/plans/_template.md
+- templates/modules/team-gated/model-selection.md
+- dev/modules/model-selection.md
+- templates/skills/session-start/SKILL.md
+- .agents/skills/session-start/SKILL.md
+- install/fidelity-check.md
+- docs/assets/dual-review-independence.svg
+- templates/onboarding/agent-team-onboarding.md
+- templates/onboarding/dev-tour.md
 """
 from __future__ import annotations
 

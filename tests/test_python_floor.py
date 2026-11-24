@@ -1,7 +1,18 @@
 """Floor check: vermin-based Python minimum-version assertion.
 
-Promises:
-- The scaffold engine does not require a Python newer than its declared minimum, 3.11; a higher floor needs the declared floor updated first.
+Guards:
+- install/_scaffold/__init__.py
+- install/_scaffold/_guard.py
+- install/_scaffold/cli.py
+- install/_scaffold/config.py
+- install/_scaffold/install.py
+- install/_scaffold/layout_catalog.py
+- install/_scaffold/layout_migration.py
+- install/_scaffold/lockfile.py
+- install/_scaffold/merge.py
+- install/_scaffold/security.py
+- install/_scaffold/slotmerge.py
+- install/_scaffold/upgrade.py
 Source: docs/methodology/runtime-contract.md:11 (requires-python >=3.11).
 
 Verifies that the scaffold engine (``bootstrap/_scaffold/``) does not

@@ -1,4 +1,10 @@
-"""Public install and Git behavior for the shipped root attributes file."""
+"""Public install and Git behavior for the shipped root attributes file.
+
+Guards:
+- install/scaffold.py
+- install/_scaffold/upgrade.py
+- templates/core/gitattributes.txt
+"""
 from __future__ import annotations
 
 import hashlib

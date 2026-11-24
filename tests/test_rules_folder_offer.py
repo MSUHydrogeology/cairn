@@ -2,6 +2,12 @@
 
 The trigger and offer are prose in files Cairn installs. Exercise them from
 fresh installed copies so the checks follow the same paths an adopter gets.
+
+Guards:
+- install/scaffold.py
+- install/verify_integrity.py
+- templates/core/dev/rules/README.md
+- templates/skills/session-start/SKILL.md
 """
 from __future__ import annotations
 

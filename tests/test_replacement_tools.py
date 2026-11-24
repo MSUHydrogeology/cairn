@@ -1,16 +1,13 @@
 # SPDX-License-Identifier: MIT
 """The three small tools that replace what the sweep removes.
 
-Promises:
-- The board's --maintainer view lists each declared waiting-on-Maintainer item once and nothing it infers; its footer names what it cannot see.
-- The board lists active proposals and plans, shows archived ones only with --archive, and never lists templates.
-- The board prints only header fields an author wrote, with every printed value escaped.
-- The gauge sorts each path into one of its classes and prints unclassified paths rather than bucketing them.
-- The audit sample is reproducible from its salt and does not depend on input order.
-- The audit report marks independent review identity unknown, warns on a ledger with no numbers, and accepts pending as an outcome.
-- The audit report summarizes the last real implementation-verification record and treats malformed benefit lines as unknown.
-- Ambiguous review files stay orphaned in the pulse snapshot.
-- The legacy review generator reads only the pinned commit tree and refuses a target-local git route.
+Guards:
+- dev/tools/board.py
+- tests/gauge.py
+- tests/audit_report.py
+- dev/tools/pulse.py
+- tests/gen_legacy_code_review_passes.py
+- tests/test_verify_counts.py
 
 Each carries one property the thing it replaces had, and these tests pin that
 property rather than the output format. They import unconditionally: a tool

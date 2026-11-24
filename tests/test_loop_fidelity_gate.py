@@ -7,14 +7,9 @@ implementation->adoption failure (#57, the 9-lens roster). The gate fails
 closed on such a reference unless it is transplanted or marked a deliberate
 citation.
 
-Promises:
-- A Cairn-internal doctrine path named in a shipped template is flagged unless the file marks it as an allowed citation.
-- Backticked references and raw Markdown link targets to those paths are both flagged.
-- An allow marker exempts only the path it names.
-- Files outside the shipped template surfaces are not scanned for these references.
-- check_cairn exits non-zero when an unexempted internal reference remains (fail-closed).
-- An invalid scanner config grants no exemption, and legacy inline markers stop working too.
-- Unused or stale config entries are reported without failing the run.
+Guards:
+- tests/check_cairn.py
+- dev/.cairn/scanner-check-allow.json
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/

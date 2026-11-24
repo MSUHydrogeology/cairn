@@ -1,19 +1,10 @@
 """Tests for the `incident-trackers` default-on module
 (Proposal C: fold-back-incident-trackers).
 
-Promises:
-- A default install with no modules key installs the incident-trackers
-  doctrine, the tracker template and the archive marker under dev/modules/.
-- A default install creates the dev/strategy folder and its archive folder.
-- A profile whose modules list omits incident-trackers installs none of its
-  files.
-- A repeat install leaves the adopter's own archive note unchanged.
-- An install refuses a linked archive parent and writes nothing through the
-  link.
-- An upgrade with --adopt-module incident-trackers delivers the archive home.
-- A dry run names the module and writes no archive marker.
-- The installed tracker template carries the canonical columns, the three
-  Impact values and the three Resolved By forms.
+Guards:
+- install/scaffold.py
+- templates/modules/default-on/incident-trackers.md
+- templates/modules/default-on/incident_log_template.md
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_incident_trackers_module.py

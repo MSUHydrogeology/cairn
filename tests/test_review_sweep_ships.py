@@ -1,12 +1,11 @@
 """The review loop installs cleanly and stays upgradable.
 
-Promises:
-- Every install of each shipped profile carries the review sweep, as shipped,
-  in its review-loop document.
-- A fresh install of each shipped profile leaves no one-word double-brace
-  placeholder the engine cannot fill, so upgrades can advance its files.
-- The review sweep is body text, not a slot, so upgrades keep delivering its
-  updates.
+Guards:
+- install/scaffold.py
+- install/profiles/collaborative-team.yml
+- install/profiles/high-rigor-legacy.yml
+- install/profiles/solo-greenfield.yml
+- templates/core/dev/agent_collaboration.md
 
 Checked on the real files and on a real install of every shipped profile.
 

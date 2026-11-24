@@ -5,6 +5,10 @@ shapes in Detail D1, D2 and D5. No assistant log is read. The reader is driven
 through `meter.read_records`, the public entry point the criterion names, and
 `meter._project_for_folder` is called directly
 where the plan names them.
+
+Guards:
+- dev/tools/meter.py
+- dev/tools/pulse.py
 """
 
 import importlib.util

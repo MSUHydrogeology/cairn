@@ -7,18 +7,19 @@ the Maintainer's agent: the one lookup that would ask the login session
 (`launchctl`) is a parameter the harness always sets.  The throwaway key's
 passphrase exists only inside these tests.
 
-Promises:
-- A ceremony refuses to run without a signed record that matches the reviewed commit.
-- Only the exact word yes continues at each question; any other answer stops the ceremony.
-- A ceremony refuses an unencrypted key, a key outside the pinned roster, and a key already loaded in an agent.
-- A ceremony refuses when the launcher, package, values or roster differ from the reviewed packet.
-- The typed passphrase is never written to any output file or record.
-- The new anchor moves only after the signature verifies against the roster, and the ceremony then reports done.
-- A stage two that does not move the anchor forward leaves the ceremony not done.
-- Signing tools run by absolute path, with a short fixed environment and no inherited steering variables.
-- Across the layout move, the prior verifier still reports protected removals, and unreviewed inputs refuse before candidate collection.
-- A transition ceremony, whatever its history, checks the three pinned files against the reader's digests, refuses a wrong, missing, duplicate or malformed digest line before any candidate code runs, and shows their net change before Summary 2.
-- `ceremony --check-only` makes every check before the key probe with no terminal, runs no command against a private key, writes nothing in the ceremony folder, and refuses what the real run refuses, for the same reason.
+Guards:
+- release/repin.py
+- release/reanchor.sh
+- release/reanchor_ceremony.py
+- release/reanchor-launcher.template.sh
+- release/REANCHOR_RUNBOOK.md
+- tests/_gate_manifest.py
+- tests/_gate_preflight.py
+- tests/_gate_reanchor.py
+- tests/_gate_transition.py
+- tests/_oracle.py
+- tests/_oracle_activation.py
+- tests/_oracle_trust.py
 """
 from __future__ import annotations
 

@@ -1,15 +1,7 @@
 """CLI contract tests for ``scripts/quality_gate.py``.
 
-Promises:
-
-- ``--sub <name>`` runs a single sub-gate; default runs all.
-- ``--report`` emits TAB-separated machine-readable output.
-- ``--root`` overrides the repo root.
-- Bad ``--root`` exits 2 (usage error).
-- ``--seed-list a,b,c`` parses; ``--seed-count N`` produces ``[0..N-1]``;
-  ``--seed N`` produces ``[N]``; absent flags produce ``[0]``.
-- Each selected sub-gate prints a header with its failure count, even when it finds nothing.
-- ``--seed-list`` takes precedence over ``--seed-count`` and ``--seed``.
+Guards:
+- tests/quality_gate.py
 """
 from __future__ import annotations
 

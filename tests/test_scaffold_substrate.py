@@ -18,14 +18,21 @@ the real `install/scaffold.py` launcher and the `install/_scaffold/` engine:
 * **Import-purity:** importing the trust anchors writes no files and
   runs no CLI.
 
-Promises:
-- Running the launcher as a script installs correctly from any working directory.
-- A decoy engine folder placed first on the module path is not loaded; the real engine loads from the Cairn root.
-- A symlink inside the engine that points outside the Cairn root is refused, by the launcher and by direct import.
-- A sitecustomize module that preloads the canonical engine is refused.
-- A failed load leaves a clean namespace, and a retry of the load succeeds.
-- Importing the trust anchors writes no files and runs no command.
-- The release security scan covers the launcher and every file in the engine package.
+Guards:
+- install/scaffold.py
+- install/_scaffold/__init__.py
+- install/_scaffold/_guard.py
+- install/_scaffold/cli.py
+- install/_scaffold/config.py
+- install/_scaffold/install.py
+- install/_scaffold/layout_catalog.py
+- install/_scaffold/layout_migration.py
+- install/_scaffold/lockfile.py
+- install/_scaffold/merge.py
+- install/_scaffold/security.py
+- install/_scaffold/slotmerge.py
+- install/_scaffold/upgrade.py
+- release/security_check.py
 
 Stdlib only.
 """

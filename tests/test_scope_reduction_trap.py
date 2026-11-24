@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Keep both-profile installation of the shipped plan template intact.
 
-Promises:
-- Installing the solo-greenfield or high-rigor-legacy profile writes the shipped
-  plan template to dev/plans/_template.md byte for byte.
+Guards:
+- install/scaffold.py
+- install/profiles/solo-greenfield.yml
+- install/profiles/high-rigor-legacy.yml
+- templates/core/dev/plans/_template.md
 """
 import subprocess
 import sys

@@ -3,6 +3,9 @@
 Arc C3, issue #96. Every record here is written by hand from the shapes in
 Detail D6. No assistant log is read. The reader is driven through
 `meter.read_records`, the public entry point the criterion names.
+
+Guards:
+- dev/tools/meter.py
 """
 
 import importlib.util

@@ -9,6 +9,10 @@ Windows runs shell hooks through its own shell and files have no execute bit.
 
 Run from the repository root:
     python -m pytest tests/test_intent_precommit_classify.py
+
+Guards:
+- dev/tools/intent.py
+- dev/tools/_intent/hooks.py
 """
 from __future__ import annotations
 

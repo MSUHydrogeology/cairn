@@ -1,13 +1,9 @@
 """What the re-anchor ceremony driver tells the operator about trust.
 
-Promises:
-- The printed closure names every member that changed and counts them; an unchanged closure is reported as unchanged.
-- A changed closure is announced as a transition ceremony.
-- A packet that disagrees with the candidate refuses the pair, and the refusal names the member at fault.
-- An absent or unfilled launcher, or one bound to another packet or lacking the environment fix, refuses the pair.
-- The rehearsal says it executes candidate code before it loads any candidate module.
-- The driver runs no stage and refuses a run option as unknown; printed commands run the reviewed launcher, never the working-tree artifact.
-- `release/repin.py` shows the net change of the three pinned files key by key (a key on one side only as `(absent)`, old fixture paths mapped to the new ones, every key and value escaped for a terminal) and refuses a pinned file the candidate lacks or that cannot be read, or a file that repeats a JSON key or a lock that repeats a destination, since the display would show one copy; after a passing `--check-only` it prints the command it was given, without that flag.
+Guards:
+- release/reanchor_ceremony.py
+- release/reanchor.sh
+- release/repin.py
 Sources: release/reanchor_ceremony.py module docstring (the banner and "IT RUNS NO STAGE"); release/reanchor_ceremony.py --help; release/repin.py `net_change_lines`.
 
 

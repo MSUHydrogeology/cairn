@@ -1,15 +1,50 @@
 """
 Tests for the reference-script install + generalization.
 
-Promises:
-- A selected reference-script module installs each script byte-identical to its shipped source, and its doctrine note into dev/modules/.
-- Re-running the scaffold leaves an existing script unchanged; the force option overwrites it.
-- An upgrade adds the missing files of a selected reference-script module.
-- The documentation module's scanner seed is editable, and re-scaffolding and upgrading preserve adopter edits.
-- An upgrade adds a missing scanner seed, but never overwrites an occupied one or adds it under an explicit --to ref.
-- The installed claim-check flags a broken local path and an out-of-bounds line citation, and passes a marker-exempt forward reference.
-- A file-scoped external-path allowance exempts matching files only; a genuine broken path still flags.
-- The default claim-check command token names the path the scaffold installs the script to.
+Guards:
+- install/_scaffold/config.py
+- install/_scaffold/install.py
+- install/_scaffold/upgrade.py
+- release/security_check.py
+- install/scaffold.py
+- templates/modules/default-on/claim_check.py
+- templates/modules/default-on/verify_stems.py
+- templates/modules/team-gated/intent.py
+- templates/modules/team-gated/_intent/__init__.py
+- templates/modules/team-gated/_intent/cli.py
+- templates/modules/team-gated/_intent/conflict.py
+- templates/modules/team-gated/_intent/hooks.py
+- templates/modules/team-gated/_intent/identity.py
+- templates/modules/team-gated/_intent/record_io.py
+- templates/modules/team-gated/_intent/shared.py
+- templates/modules/team-gated/prune_intents.py
+- templates/modules/team-gated/link_check.py
+- templates/modules/team-gated/sync_doc_snippets.py
+- templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/content_scan_runner.py
+- templates/modules/team-gated/prose_diff.py
+- templates/modules/team-gated/exact_replace.py
+- templates/modules/team-gated/api_access_security.py
+- templates/modules/team-gated/_security_net/__init__.py
+- templates/modules/team-gated/_security_net/policy.py
+- templates/modules/team-gated/_security_net/net.py
+- templates/modules/team-gated/_security_net/report.py
+- templates/modules/team-gated/web_hosting_security.py
+- templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
+- templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
+- templates/modules/team-gated/code_map.py
+- templates/modules/default-on/documentation-plan.md
+- templates/modules/default-on/documentation_plan_template.md
+- templates/modules/team-gated/test_coupling.py
+- templates/modules/team-gated/doc-drift-prevention.md
+- templates/modules/team-gated/content-security.md
+- templates/modules/team-gated/api-access-security.md
+- templates/modules/team-gated/web-hosting-security.md
+- templates/modules/team-gated/architecture-review.md
+- templates/modules/team-gated/architecture_review_template.md
+- templates/modules/team-gated/issue-capture.md
+- templates/modules/team-gated/examples-gallery.md
+- templates/modules/team-gated/coordination-tiers.md
 
 Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):
 * install-path: scripts land verbatim in scripts/ + tools/; the .md

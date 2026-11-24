@@ -14,14 +14,12 @@ Two halves:
 
 Stdlib only.
 
-Promises:
-- The gate fails with a diff report when an evaluated engine changes a file's bytes.
-- The gate refuses to evaluate an engine that is itself the verifier, and requires a target root.
-- The gate runs every required scenario and does not skip one silently.
-- A content-only difference between engines (a rewritten installed file, a changed per-file hash in the lockfile) is reported, not normalized away.
-- A file missing from or added to the evaluated engine is reported as a difference.
-- An unchanged engine reports no differences across the fixture matrix.
-- An untrusted baseline fails the gate closed.
+Guards:
+- tests/_oracle.py
+- install/scaffold.py
+- install/_scaffold/config.py
+- install/_scaffold/install.py
+- install/_scaffold/upgrade.py
 """
 from __future__ import annotations
 
