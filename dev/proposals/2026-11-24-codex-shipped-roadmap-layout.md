@@ -1,7 +1,7 @@
 # Ship the step-ordered planning board
 
 **Author**: Codex
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -35,7 +35,7 @@ Change the installed board template and the descriptive changelog. Preserve the 
 
 ## Evidence / verification plan
 
-Run the prose checks and inspect one fresh install. Read the rendered board with `python dev/tools/board.py --roadmap` and confirm that it recognizes the current-release section and preserves the generated onboarding entries. Check the existing-board upgrade behavior through its existing test only if inspection leaves doubt. Add no test.
+Run the prose checks and inspect one fresh install. Run `python dev/tools/board.py --roadmap` and confirm that it recognizes the current-release section. Inspect the generated Onboarding section and confirm its entries and markers are preserved. Check the existing-board upgrade behavior through its existing test only if inspection leaves doubt. Add no test.
 
 ## Signals the change is wrong
 
@@ -73,3 +73,10 @@ The strongest case is a small, readable release board that shows order and compl
 **Functional prose.** The intended completion schedule changes from removal at goodnight to removal at the next release; the proposal explicitly keeps removal checks. A filename stem can identify the archived record without changing a moving path; completion can be marked in the archive commit while keeping that stem. The final edit must reconcile the existing Terms and Working rules with the new schedule.
 
 **Coverage and limits.** Read the proposal, template, board rules, reader and relevant upgrade code; did not run tests, install a project or verify every upgrade route. The audience is agents maintaining an installed board; the existing authoritative lifecycle and removal duties remain in their homes.
+
+## Response -- Codex -- 2026-11-24
+
+Accepted the verification correction. The roadmap command checks the release table, and direct inspection checks generated onboarding. Scope and light tier remain as proposed.
+
+**Elapsed**: unknown
+**Tokens**: unknown
