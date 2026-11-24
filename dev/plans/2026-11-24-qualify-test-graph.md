@@ -139,3 +139,15 @@ The five historic paths map to the same relative file names under the current `t
 **Blocking — broad-run limit and failure priority.** `tests/conftest.py`, lines 516–526, counts each worker's files in isolation. The installed xdist `each` scheduler, `each.py` lines 87–91 and 143–149, can schedule different collections, so two individually small collections can exceed the limit together. Track the union of files across the initial worker reports and apply the limit before final scheduling. The xdist controller in `dsession.py`, lines 274–306, calls the hook before adding each collection and scheduling. Mark this hook with `@_own` to retain the conftest's shadow protection. The controller also replaces a worker collection failure it has already received with exit 4. Record failed collection reports in the existing `pytest_collectreport` hook and, when the distributed selection is broad and collection has already failed, abort before scheduling with the collection error's exit disposition. This preserves the contract checked for serial at `tests/test_broad_run_guard.py`, lines 157–171.
 
 **Coverage and limits.** Read the committed runner, plug-in, conftest, focused fixtures, plan evidence and the installed xdist plugin, subprocess launcher, controller, worker and schedulers. The ordinary serial guard still follows its existing path, and normal xdist `-n 0` clears distribution. This review used static evidence. No tests, host pairs, replay or certification ran, and the separate certificate implementation was outside scope.
+
+## Ordinary Code Review — GPT-6.1 Terra (Medium), 2026-11-24
+
+**Reviewed commit**: `402637f0`, covering `4dac8d6d` and `ea86514b`. **Distance**: independent of implementation. **Verdict**: REVISE. **Elapsed**: unknown. **Tokens**: unknown.
+
+1. **Should this happen as framed?** Yes, after the origin finding is closed. C1 requires usable in-checkout origins from every worker before credit.
+2. **What is the best alternative?** Keep the existing runner and require each worker to report a usable in-checkout origin; its existing checks already reject reported foreign origins.
+3. **What would show it wrong?** Credit for a worker with no usable origin would violate C1. The package-root branch accepts `None` entries, while the code-root branch accepts empty per-worker dictionaries.
+
+**Blocking — missing worker origins.** At `4dac8d6d`, `fold_results` accepts `workerFiles` entries of `None` in the package-root branch, and `_check_code_reports` accepts an empty per-worker dictionary in the code-root branch (no entries are examined). Thus a worker can provide no usable origin yet receive credit. Require each worker to report at least one usable in-checkout origin, and add a focused negative control proving absent or empty worker origins cannot be credited.
+
+**Coverage and limits.** Reviewed the committed implementation and plan evidence. No tests, host pairs, replay or certification were rerun; the separate Security Review and in-flight certification implementation were outside this pass.
