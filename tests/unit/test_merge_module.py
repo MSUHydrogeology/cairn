@@ -1,6 +1,6 @@
 """Stage 3 — the extracted 3-way merge engine (`bootstrap/_scaffold/merge.py`).
 
-Contracts:
+Checks:
 
 * **Second-layer module, correct dependency direction** — `merge` imports only
   the stdlib and the `slotmerge` leaf; it must never import back into the engine
@@ -14,11 +14,13 @@ Contracts:
   3-way merge round-trips (clean / needs-value), so the import boundary didn't
   silently break the engine.
 
-Stdlib only.
+Guards:
+- install._scaffold.merge.parse_slots
+- install._scaffold.merge.merge_file
+- install/_scaffold/merge.py
+- install/_scaffold/slotmerge.py
 
-Promises:
-- Malformed merge-slot declarations fail closed rather than being guessed.
-- A three-way merge keeps clean edits from both sides and reports a slot that needs a value.
+Stdlib only.
 """
 from __future__ import annotations
 

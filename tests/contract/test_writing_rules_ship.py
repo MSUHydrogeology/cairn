@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: MIT
 """Keep the published writing standard aligned and verify shipped behavior.
 
-Promises:
-- The public plain-language page words the five changed numbered rules the same
-  as the shipped standard.
-- Cairn's own copy of the Cairn Plain Language section matches the shipped copy.
-- A real install writes the Cairn Plain Language section as shipped.
-- A real install writes the proposal, plan and strategy templates byte for byte
-  as shipped.
+Guards:
+- dev/agent_collaboration.md
+- docs/plain-language.md
+- install/scaffold.py
+- templates/core/dev/agent_collaboration.md
+- templates/core/dev/plans/_template.md
+- templates/core/dev/proposals/_template.md
+- templates/core/dev/strategy/_template.md
 """
 from pathlib import Path
 import re

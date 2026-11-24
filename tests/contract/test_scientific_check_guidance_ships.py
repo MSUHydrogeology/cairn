@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Keep the acceptance-template machine slot available to the installer.
 
-Promises:
-- Each plan template, shipped and Cairn's own copy, has exactly one
-  acceptance-doc-tooling slot for the installer to fill.
+Guards:
+- dev/plans/_template.md
+- install/scaffold.py
+- install/_scaffold/merge.py
+- templates/core/dev/plans/_template.md
 """
 from pathlib import Path
 

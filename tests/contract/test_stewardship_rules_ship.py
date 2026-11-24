@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: MIT
 """Keep the small-fix rule and its capture pointer on the real install path.
 
-Promises:
-- A real install writes AGENTS.md as shipped, with only the project name filled in.
-- A real install of the issue-capture module writes it byte for byte as shipped.
+Guards:
+- install/scaffold.py
+- templates/core/AGENTS.md
+- templates/modules/team-gated/issue-capture.md
 """
 from pathlib import Path
 import subprocess
