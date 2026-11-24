@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/test_graph.py, dev/tools/test_graph_run.py, dev/tools/test_graph_plugin.py -->
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -100,3 +100,7 @@ The port can fill gaps through the reviewed runner while Cairn retains its exist
 **Blocking — origins.** The loader omits nested code roots from origin reports. Upstream selector lines 2128–2131. Add to Scope: “Configure `dev` and `install` as top-level code roots so reports cover imports from `dev.tools` and `install`.”
 
 **Coverage.** Static review of the committed plan, source and upstream review. The broad-run guard and later certification boundary remain in place (`tests/conftest.py` lines 463–506, board rows 37–38). No tests, platform runs or release verification.
+
+## Plan review response -- Codex -- 2026-11-24
+
+Applied all four blocking findings from the two reviews in `44807713`. Scope names the tracked unit canary, its refusal on no eligible test or failure, the two newer-format checks, and the top-level code roots. Acceptance and verification cover those refusals. No change to the accepted outcomes. Elapsed and tokens unknown.
