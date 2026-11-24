@@ -22,6 +22,11 @@ separate trusted checkout with the evaluated tree as **data**; this module is
 that verifier's materialization logic and **never executes target code to decide
 trust**. Execute-after-proof holds in every mode: no extraction or run happens
 before ``verify_baseline_trust`` succeeds.
+
+Promises:
+- Prove the baseline ref is reachable from the out-of-band trusted ref before extraction.
+- Validate the complete bounded archive before writing; refusal leaves the destination empty.
+- Report an unrunnable baseline separately from a behavior difference.
 """
 from __future__ import annotations
 

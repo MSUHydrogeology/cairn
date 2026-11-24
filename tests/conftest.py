@@ -44,6 +44,12 @@ Repeat-call protection: an invocation can pass multiple
 ``--quality-gate-shuffle-seed`` values; pytest keeps only the last
 one.  That is sufficient for the quality-gate sub-gate's "run once
 per seed" contract (the sub-gate spawns a subprocess per seed).
+
+Promises:
+- The shuffle hook is deterministic for a supplied seed and inert without one.
+- Release evidence records exact outcomes and rejects skips, xfails, or xpasses.
+- The release runner decides whether a recorded opposite-platform setup skip is eligible.
+- Broad-run protection refuses before test bodies when the required release context is absent.
 """
 from __future__ import annotations
 

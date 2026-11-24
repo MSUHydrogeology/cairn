@@ -29,6 +29,11 @@ so the engine's mutable singletons are never duplicated into divergent copies.
 
 This module is stdlib-only and import-pure (defining it loads nothing, writes
 nothing, consults no ``sys.path``).
+
+Promises:
+- Resolve the engine relative to the launcher and refuse modules outside the verified Cairn root.
+- Repeated loads return the same canonical engine object.
+- A failed load removes partially registered package state.
 """
 from __future__ import annotations
 

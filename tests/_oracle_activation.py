@@ -19,9 +19,10 @@ module is the data-only logic for that:
   supplied trusted expectation — deletion, scope-narrowing, nonce/baseline
   mismatch, and uncovered sensitive changes all HOLD).
 
-The *external anchoring itself* (the pre-pinned transition checker, the
-path/promotion manifests) is the supervised Phase 0/4 machinery; this module
-consumes the trusted expectation as an input — it never self-authorizes.
+Promises:
+- Sensitive changes HOLD unless an external trusted expectation authorizes the exact scope.
+- Missing, narrowed, stale, or mismatched authorization cannot pass acceptance.
+- This module consumes trust inputs and never self-authorizes.
 """
 from __future__ import annotations
 

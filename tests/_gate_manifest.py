@@ -531,7 +531,12 @@ def _collect(repo: Path = _REPO) -> tuple[list[str], list[str], int]:
 
 
 def produce(repo: Path = _REPO, protected_roster: dict | None = None) -> dict:
-    """Build the gate-integrity manifest dict from the current tree."""
+    """Build the gate-integrity manifest dict from the current tree.
+
+    Promises:
+    - Record the frozen surface and collected node membership used by verification.
+    - Derive membership from the supplied trusted roster when present.
+    """
     collected, marked, rc = _collect(repo)
     if rc != 0:
         raise RuntimeError(
@@ -676,7 +681,12 @@ def verify(manifest_path: str | Path, *, anchor_ref: str | None = None,
     (Codex confirmation R2-2 Finding 3): run the tool from the trusted ``master``
     checkout and point ``repo`` / ``--target-repo`` at the batch worktree.
     ``require_anchor=True`` makes a missing anchor a HOLD (the unattended mode).
-    ``do_collect=False`` skips the pytest collection check (static-only)."""
+    ``do_collect=False`` skips the pytest collection check (static-only).
+
+    Promises:
+    - Verify the manifest against its immutable anchor and target tree.
+    - HOLD on frozen edits, missing pinned nodes, newly marked nodes, or malformed authority.
+    """
     if out is None:
         out = sys.stderr
     manifest_path = Path(manifest_path)

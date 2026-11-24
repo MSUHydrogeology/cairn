@@ -317,7 +317,12 @@ def gather_evidence(
     temp tree and gather the (NON-authoritative) evidence bundle. Never executes
     from the live target. The seams (*run_oracle_fn*, *produce_fn*,
     *materialize_fn*) exist because evidence is non-authoritative — Stage B
-    re-verifies the bundle hash + every candidate byte against git objects."""
+    re-verifies the bundle hash + every candidate byte against git objects.
+
+    Promises:
+    - Gather candidate evidence in an isolated, credential-scrubbed tree.
+    - Return non-authoritative evidence; Stage B must reverify it against Git objects.
+    """
     run_oracle_fn = run_oracle_fn or O.run_oracle
     produce_fn = produce_fn or M.produce
     materialize_fn = materialize_fn or _trust.extract_ref_tree
@@ -441,7 +446,12 @@ def promote_data_only(
     exactly, executes **no** candidate code, constructs ``N`` and (with *confirm*)
     advances the designated ref ``A → N`` via expected-old CAS, then statically
     verifies ``N``. Without *confirm* it stops before the CAS and reports the
-    prepared ``N`` (``reanchored=False``) — advancing the ref is the supervised act."""
+    prepared ``N`` (``reanchored=False``) — advancing the ref is the supervised act.
+
+    Promises:
+    - Verify authorization and candidate bytes from trusted Git objects without executing candidate code.
+    - Advance only the designated ref with expected-old compare-and-swap after explicit confirmation.
+    """
     trusted_repo = Path(trusted_repo)
     refusals: list[str] = []
     checks: dict[str, bool] = {}

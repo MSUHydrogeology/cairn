@@ -543,7 +543,13 @@ def run_oracle(workdir: Path, baseline_ref: str | None = None,
     (refusing self-measurement — the default-self target a trusted-checkout caller
     would otherwise silently get), resolves the target's **immutable candidate
     SHA**, and records it in the report. Without *gate* the soundness/teeth callers
-    may legitimately point both at one tree."""
+    may legitimately point both at one tree.
+
+    Promises:
+    - Run the fixed differential scenario set only after baseline trust is verified.
+    - Compare installed trees after the documented provenance normalization.
+    - In gate mode, bind results to an immutable candidate SHA distinct from the trusted checkout.
+    """
     if gate:
         if Path(target_root).resolve() == Path(repo).resolve():
             raise OracleError(

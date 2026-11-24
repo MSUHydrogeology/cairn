@@ -3472,6 +3472,11 @@ def stage1(*, repo: Path = _REPO, package_out: Path,
     candidate code, because the whole point is that candidate code and the key
     are never simultaneously available. Probing afterwards would prove the
     boundary held at a moment that no longer matters.
+
+    Promises:
+    - Execute candidate evidence collection only with the signing key unavailable.
+    - Revalidate the transition and derive evidence before writing the authorization package.
+    - Keep Stage 1 read-only with respect to authoritative refs.
     """
     repo = _require_worktree_root(repo)
     key = require_stage1_cannot_sign(signing_key, out=out)
@@ -3969,7 +3974,12 @@ def check(*, repo: Path = _REPO, evidence: dict | None = None,
           admitted_authority: dict | None = None,
           protected_roster: dict | None = None) -> Report:
     """Run every read-only check. Returns a :class:`Report`; raises only on a
-    condition that must not be summarised into a finding."""
+    condition that must not be summarised into a finding.
+
+    Promises:
+    - Report trust, authority, evidence, and candidate-state findings without mutating refs.
+    - Refuse conditions that cannot safely be reduced to report findings.
+    """
     report = Report()
     check_interpreter(report)
     check_tracked_clean(report, repo=repo)

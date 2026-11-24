@@ -12,6 +12,11 @@ target edit** (supervised Phase 0). A candidate that alters the checker is
 rejected because the promotion manifest pins the checker's own expected hash.
 The *pinning, manifest authoring, and the actual promotion / re-anchor* are the
 supervised Phase 0/4 steps — this module is only the verification logic they run.
+
+Promises:
+- Bind the candidate, checker, reviewed file hashes, evidence, and manifest into the transition record.
+- Reject malformed, mismatched, or reused authorization data.
+- Verify transition evidence without executing candidate code.
 """
 from __future__ import annotations
 

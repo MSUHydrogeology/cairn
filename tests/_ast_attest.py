@@ -259,6 +259,10 @@ def verify(baseline_path: str | Path, module_paths: list[str | Path],
     unconstrained forever. Pass it for any real-tree verification.
     ``require_known_new`` makes its absence an error rather than a warning, so
     a caller that means to enforce cannot silently fall back to advisory mode.
+
+    Promises:
+    - Compare every baselined top-level symbol and enforce the known-new manifest when requested.
+    - Treat unpinned new symbols as advisory only unless enforcement is required.
     """
     baseline: dict[str, dict] = json.loads(Path(baseline_path).read_text(encoding="utf-8"))
     merged, _ = _merge_current(module_paths)

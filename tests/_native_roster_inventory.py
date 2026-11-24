@@ -4,6 +4,11 @@
 This reads Python syntax and an existing protected node list. It never imports
 test source, collects tests, observes host skips, or decides skip eligibility.
 Dynamic parameters and parameterized fixtures remain explicit review items.
+
+Promises:
+- Reconcile statically recoverable node IDs against source and the protected roster.
+- Leave dynamic or ambiguous identities as review items rather than inventing IDs.
+- Do not import test code, collect tests, or decide skip eligibility.
 """
 from __future__ import annotations
 

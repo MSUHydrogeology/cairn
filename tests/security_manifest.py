@@ -26,6 +26,11 @@ unmarks a member and requires the check to fail.  A check that merely asserted
 A change to a security surface still runs the full canonical pair with no
 deselection, per the accepted contract.  The carve-out is temporal for everyone
 else and simply absent for the surface under test.
+
+Promises:
+- ``SECURITY_FAMILY`` is the single file-by-file membership and rationale source for the security suite.
+- Marker application follows that manifest; changing membership is detectable by the manifest mutation check.
+- Local runs may defer members, while release runs select them without weakening failure or skip policy.
 """
 
 from __future__ import annotations
