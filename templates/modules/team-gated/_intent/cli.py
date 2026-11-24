@@ -29,13 +29,16 @@ from .record_io import (
     read_log,
     write_claim,
     write_release,
+    write_stage,
 )
 from .identity import (
     AGENT_ENV_VAR,
     _load_config,
     effective_harness_vars,
     resolve_agent_identity,
+    resolve_raw_harness_session_id,
     resolve_session_token,
+    run_fingerprint,
 )
 from .conflict import (
     _read_claim_ttl_hours,
@@ -135,6 +138,46 @@ def _cmd_release(args) -> int:
         + (f", commit: {record.commit}" if record.commit else "")
         + ").\n"
     )
+    return 0
+
+
+def _cmd_stage(args) -> int:
+    """``intent stage`` -- declare active plan and step for the current run."""
+    log_path = (
+        Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
+    )
+    try:
+        raw_id = (
+            args.run
+            if args.run is not None
+            else resolve_raw_harness_session_id()
+        )
+        if raw_id is None:
+            sys.stderr.write(
+                "intent: cannot resolve a harness session id for stage; set a "
+                "harness session env var or pass --run <id> (CAIRN_AGENT and "
+                "static agent.json are never used).\n"
+            )
+            return 2
+        run_hash = run_fingerprint(raw_id)
+        record = write_stage(
+            run=run_hash,
+            plan=args.plan,
+            step=args.step,
+            log_path=log_path,
+        )
+    except (ValueError, OSError) as exc:
+        sys.stderr.write(f"intent: {exc}\n")
+        return 2
+    if getattr(args, "json", False):
+        sys.stdout.write(
+            json.dumps(record.to_dict(), ensure_ascii=True, sort_keys=True) + "\n"
+        )
+    else:
+        sys.stderr.write(
+            f"intent: stage recorded (plan={record.plan!r}, "
+            f"step={record.step!r}, run={record.run[:12]}...).\n"
+        )
     return 0
 
 
@@ -572,6 +615,31 @@ def _build_parser():
         ),
     )
     p_release.set_defaults(func=_cmd_release)
+
+    p_stage = sub.add_parser(
+        "stage",
+        help="Record an active plan/step stage declaration for the current run.",
+    )
+    p_stage.add_argument(
+        "--plan", required=True,
+        help="Relative forward-slash plan path or identifier.",
+    )
+    p_stage.add_argument(
+        "--step", required=True,
+        help="Active step name or identifier within the plan.",
+    )
+    p_stage.add_argument(
+        "--run", default=None,
+        help=(
+            "Raw run id to hash instead of resolving the current harness "
+            "session env var."
+        ),
+    )
+    p_stage.add_argument(
+        "--json", action="store_true",
+        help="Emit the hashed JSON stage record to stdout.",
+    )
+    p_stage.set_defaults(func=_cmd_stage)
 
     p_list = sub.add_parser(
         "list", help="Print active intents (claims without matching releases).",

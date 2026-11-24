@@ -46,6 +46,7 @@ import dataclasses
 import datetime
 import json
 import os
+import re
 import stat
 import sys
 from pathlib import Path
@@ -62,6 +63,47 @@ from .shared import (
 #: non-interleaved concurrent appends; larger records are rejected with
 #: a precise diagnostic.
 RECORD_SIZE_CAP = 512
+
+#: Upper bound on individual stage plan/step name length before JSON wrapping.
+STAGE_NAME_MAX_CHARS = 2048
+
+#: Sentinel names reserved for unattributed/overflow meter buckets.
+STAGE_RESERVED_NAMES = frozenset({
+    "untied",
+    "before run tracking",
+    "before_run_tracking",
+    "other",
+})
+
+_HEX64_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def validate_stage_name(value: object, *, field: str = "name") -> str:
+    """Validate and return a safe POSIX-relative plan or step name.
+
+    Rejects non-strings, empty names, leading/trailing whitespace, names longer
+    than :data:`STAGE_NAME_MAX_CHARS`, C0/DEL/C1 control characters, backslashes,
+    drive colons, leading slashes, ``.``/``..``/empty segments, non-normalized
+    paths, and reserved reporting sentinels.
+    """
+    if not isinstance(value, str):
+        raise ValueError(f"stage {field} must be a string")
+    if not value or value != value.strip():
+        raise ValueError(f"stage {field} must be non-empty without surrounding whitespace")
+    if len(value) > STAGE_NAME_MAX_CHARS:
+        raise ValueError(
+            f"stage {field} exceeds {STAGE_NAME_MAX_CHARS} characters"
+        )
+    if any(ord(ch) < 32 or 127 <= ord(ch) <= 159 for ch in value):
+        raise ValueError(f"stage {field} contains control characters")
+    if value.startswith("/") or "\\" in value or ":" in value:
+        raise ValueError(f"stage {field} must be a safe POSIX-relative path")
+    parts = value.split("/")
+    if any(part in ("", ".", "..") for part in parts) or "/".join(parts) != value:
+        raise ValueError(f"stage {field} contains disallowed path segments")
+    if value in STAGE_RESERVED_NAMES:
+        raise ValueError(f"stage {field} cannot use reserved sentinel name {value!r}")
+    return value
 
 
 @dataclasses.dataclass(frozen=True)
@@ -110,6 +152,26 @@ class ReleaseRecord:
         return d
 
 
+@dataclasses.dataclass(frozen=True)
+class StageRecord:
+    """A ``stage`` event declaring active plan/step for one run."""
+
+    ts: str
+    run: str
+    plan: str
+    step: str
+    event: str = "stage"
+
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "event": self.event,
+            "ts": self.ts,
+            "run": self.run,
+            "plan": self.plan,
+            "step": self.step,
+        }
+
+
 def _record_bytes(record_dict: Dict[str, object]) -> bytes:
     """Serialize a record dict to a single JSON line + ``\\n``, UTF-8.
 
@@ -120,6 +182,11 @@ def _record_bytes(record_dict: Dict[str, object]) -> bytes:
     line = json.dumps(record_dict, separators=(",", ":"), ensure_ascii=False)
     payload = (line + "\n").encode("utf-8")
     if len(payload) >= RECORD_SIZE_CAP:
+        if record_dict.get("event") == "stage":
+            raise ValueError(
+                f"stage record is {len(payload)} bytes; cap is "
+                f"{RECORD_SIZE_CAP} bytes. Use shorter --plan / --step names."
+            )
         files = record_dict.get("files") or []
         files_bytes = len(json.dumps(files).encode("utf-8"))
         action = record_dict.get("action") or ""
@@ -228,11 +295,55 @@ def write_release(
     return record
 
 
+def write_stage(
+    *,
+    run: str,
+    plan: str,
+    step: str,
+    ts: Optional[datetime.datetime] = None,
+    log_path: Optional[Path] = None,
+) -> StageRecord:
+    """Append a ``stage`` event for a hashed run id; return :class:`StageRecord`."""
+    if not isinstance(run, str) or not _HEX64_RE.fullmatch(run):
+        raise ValueError("stage run must be a 64-character lowercase hex digest")
+    safe_plan = validate_stage_name(plan, field="plan")
+    safe_step = validate_stage_name(step, field="step")
+    if ts is None:
+        stamp_dt = datetime.datetime.now(datetime.timezone.utc)
+    elif ts.tzinfo is None:
+        stamp_dt = ts.replace(tzinfo=datetime.timezone.utc)
+    else:
+        stamp_dt = ts.astimezone(datetime.timezone.utc)
+    record = StageRecord(
+        ts=stamp_dt.isoformat().replace("+00:00", "Z"),
+        run=run,
+        plan=safe_plan,
+        step=safe_step,
+    )
+    append_record(record.to_dict(), log_path=log_path)
+    return record
+
+
 def _strict_record(value: object, line_no: int) -> Dict[str, object]:
     """Validate one claims-ledger record for the advisory NEXT reader."""
     if not isinstance(value, dict):
         raise ValueError(f"claims line {line_no} is not an object")
     event = value.get("event")
+    if event == "stage":
+        if set(value) != {"event", "ts", "run", "plan", "step"}:
+            raise ValueError(f"claims line {line_no} has invalid stage fields")
+        ts_val = value["ts"]
+        if not isinstance(ts_val, str) or not ts_val.strip():
+            raise ValueError(f"claims line {line_no} has an invalid ts")
+        try:
+            datetime.datetime.fromisoformat(ts_val.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"claims line {line_no} has an invalid timestamp") from exc
+        if not isinstance(value["run"], str) or not _HEX64_RE.fullmatch(value["run"]):
+            raise ValueError(f"claims line {line_no} has an invalid run")
+        validate_stage_name(value["plan"], field="plan")
+        validate_stage_name(value["step"], field="step")
+        return value
     required = {"claim": ("id", "ts", "agent", "files", "action"),
                 "release": ("id", "ts")}
     if not isinstance(event, str) or event not in required:
@@ -245,7 +356,7 @@ def _strict_record(value: object, line_no: int) -> Dict[str, object]:
         if not isinstance(item, str) or not item.strip():
             raise ValueError(f"claims line {line_no} has an invalid {field}")
     try:
-        datetime.datetime.fromisoformat(str(value["ts"]))
+        datetime.datetime.fromisoformat(str(value["ts"]).replace("Z", "+00:00"))
     except ValueError as exc:
         raise ValueError(f"claims line {line_no} has an invalid timestamp") from exc
     if event == "claim":
@@ -297,7 +408,7 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
                     or (opened.st_dev, opened.st_ino) != identity
                     or (after.st_dev, after.st_ino) != identity):
                 raise OSError("claims ledger changed during open")
-            fh = os.fdopen(fd, "r", encoding="utf-8")
+            fh = os.fdopen(fd, "rb")
             fd = -1
         finally:
             if fd != -1:
@@ -305,14 +416,15 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
     elif not target.exists():
         return []
     else:
-        fh = target.open("r", encoding="utf-8")
+        fh = target.open("rb")
     records: List[Dict[str, object]] = []
     with fh:
-        for line_no, line in enumerate(fh, start=1):
-            stripped = line.strip()
-            if not stripped:
-                continue
+        for line_no, raw_line in enumerate(fh, start=1):
             try:
+                line = raw_line.decode("utf-8") if isinstance(raw_line, (bytes, bytearray)) else raw_line
+                stripped = line.strip()
+                if not stripped:
+                    continue
                 if strict:
                     def no_duplicate_keys(pairs):
                         record = {}
@@ -324,8 +436,11 @@ def read_log(log_path: Optional[Path] = None, *, strict: bool = False
                     value = json.loads(stripped, object_pairs_hook=no_duplicate_keys)
                     records.append(_strict_record(value, line_no))
                 else:
-                    records.append(json.loads(stripped))
-            except (json.JSONDecodeError, ValueError) as exc:
+                    value = json.loads(stripped)
+                    if not isinstance(value, dict):
+                        raise ValueError("intent log line is not an object")
+                    records.append(value)
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
                 if strict:
                     raise ValueError(f"claims line {line_no} is malformed") from exc
                 sys.stderr.write(
@@ -342,7 +457,11 @@ def active_intents(log_path: Optional[Path] = None) -> List[Dict[str, object]]:
     released_ids = set()
     claims_by_id: Dict[str, Dict[str, object]] = {}
     for record in records:
+        if not isinstance(record, dict):
+            continue
         event = record.get("event")
+        if event == "stage":
+            continue
         rid = record.get("id")
         if not isinstance(rid, str):
             continue
@@ -452,29 +571,37 @@ def prune_released_pairs(
     """
     target = log_path if log_path is not None else INTENTS_LOG_PATH
     report: Dict[str, object] = {
-        "path": str(target), "pruned_pairs": 0, "pruned_lines": 0,
-        "kept_lines": 0, "unparseable_kept": 0, "stale_unreleased": [],
-        "refused": None, "dry_run": bool(dry_run),
+        "path": str(target), "pruned_pairs": 0, "pruned_stages": 0,
+        "pruned_lines": 0, "kept_lines": 0, "unparseable_kept": 0,
+        "stale_unreleased": [], "refused": None, "dry_run": bool(dry_run),
     }
     if not target.exists():
         return report
 
-    raw_lines = target.read_bytes().decode("utf-8").splitlines(keepends=True)
+    raw_bytes = target.read_bytes()
+    raw_lines = raw_bytes.splitlines(keepends=True)
 
-    # Parse what we can; remember which raw index each parsed record came from.
+    # Parse what we can; remember which raw index each parsed dict came from.
     parsed: List[tuple] = []          # (index, record dict)
     unparseable: set = set()
-    for idx, line in enumerate(raw_lines):
-        if not line.strip():
+    for idx, raw_line in enumerate(raw_lines):
+        if not raw_line.strip():
             continue
         try:
-            parsed.append((idx, json.loads(line.strip())))
-        except json.JSONDecodeError:
+            obj = json.loads(raw_line.decode("utf-8").strip())
+        except (UnicodeDecodeError, json.JSONDecodeError):
             unparseable.add(idx)
+            continue
+        if not isinstance(obj, dict):
+            unparseable.add(idx)
+            continue
+        parsed.append((idx, obj))
 
     releases: Dict[str, str] = {}     # id -> release ts
     claims: Dict[str, Dict[str, object]] = {}
     for _idx, rec in parsed:
+        if rec.get("event") == "stage":
+            continue
         rid = rec.get("id")
         if not isinstance(rid, str):
             continue
@@ -493,7 +620,7 @@ def prune_released_pairs(
         if not isinstance(ts_text, str) or not ts_text:
             return None
         try:
-            when = datetime.datetime.fromisoformat(ts_text)
+            when = datetime.datetime.fromisoformat(ts_text.replace("Z", "+00:00"))
         except (ValueError, TypeError):
             return None
         return when.replace(tzinfo=datetime.timezone.utc) if when.tzinfo is None \
@@ -538,14 +665,17 @@ def prune_released_pairs(
                 "ts": claim.get("ts"), "files": claim.get("files"),
             })
 
+    stage_drops = {idx for idx, rec in parsed
+                   if rec.get("event") == "stage" and _older(rec.get("ts"))}
     drop_indices = {idx for idx, rec in parsed
                     if isinstance(rec.get("id"), str)
                     and rec["id"] in prunable
-                    and rec.get("event") in ("claim", "release")}
+                    and rec.get("event") in ("claim", "release")} | stage_drops
     # Invariant 3: never drop what we could not parse.
     drop_indices -= unparseable
 
     report["pruned_pairs"] = len(prunable)
+    report["pruned_stages"] = len(stage_drops - unparseable)
     report["pruned_lines"] = len(drop_indices)
     report["kept_lines"] = len(raw_lines) - len(drop_indices)
     report["unparseable_kept"] = len(unparseable)
@@ -554,7 +684,7 @@ def prune_released_pairs(
         return report
 
     kept = [ln for idx, ln in enumerate(raw_lines) if idx not in drop_indices]
-    payload = "".join(kept).encode("utf-8")
+    payload = b"".join(kept)
 
     # Exclusive, symlink-proof temp creation.  The previous fixed
     # ``.prune-tmp`` name written via ``Path.write_text`` FOLLOWED a
@@ -570,6 +700,7 @@ def prune_released_pairs(
     except FileExistsError:
         report["refused"] = f"temporary path {tmp.name} already exists"
         report["pruned_pairs"] = 0
+        report["pruned_stages"] = 0
         report["pruned_lines"] = 0
         report["kept_lines"] = len(raw_lines)
         return report
@@ -590,14 +721,14 @@ def prune_released_pairs(
     # record, degrading a collision *warning* -- not a mutual-exclusion lock,
     # which this file has never been.
     try:
-        if target.stat().st_size != sum(len(ln.encode("utf-8"))
-                                        for ln in raw_lines):
+        if target.stat().st_size != len(raw_bytes):
             tmp.unlink(missing_ok=True)
             report["refused"] = (
                 "the ledger changed while pruning -- skipped, so no concurrent "
                 "append is dropped; it will be retried next time"
             )
             report["pruned_pairs"] = 0
+            report["pruned_stages"] = 0
             report["pruned_lines"] = 0
             report["kept_lines"] = len(raw_lines)
             return report
@@ -632,18 +763,21 @@ def conflict_check(
 
 
 def iter_log(log_path: Optional[Path] = None) -> Iterator[Dict[str, object]]:
-    """Yield records one at a time; same forgiveness as :func:`read_log`."""
+    """Yield dict records one at a time; same forgiveness as :func:`read_log`."""
     target = log_path if log_path is not None else INTENTS_LOG_PATH
     if not target.exists():
         return
-    with target.open("r", encoding="utf-8") as fh:
-        for line_no, line in enumerate(fh, start=1):
-            stripped = line.strip()
+    with target.open("rb") as fh:
+        for line_no, raw_line in enumerate(fh, start=1):
+            stripped = raw_line.strip()
             if not stripped:
                 continue
             try:
-                yield json.loads(stripped)
-            except json.JSONDecodeError as exc:
+                value = json.loads(stripped.decode("utf-8"))
+                if not isinstance(value, dict):
+                    raise ValueError("intent log line is not an object")
+                yield value
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
                 sys.stderr.write(
                     f"intent: skipping malformed line {line_no} in "
                     f"{target}: {exc}\n"

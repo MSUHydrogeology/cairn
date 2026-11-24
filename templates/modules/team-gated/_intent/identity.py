@@ -148,6 +148,61 @@ def effective_harness_vars(
     return HARNESS_SESSION_VARS + tuple(extras)
 
 
+#: Upper bound on raw run/session identifier length accepted for hashing.
+MAX_RUN_ID_CHARS = 4096
+
+
+def _has_control_chars(value: str) -> bool:
+    """Return True if *value* contains any C0, DEL, or C1 control character."""
+    return any(ord(ch) < 32 or 127 <= ord(ch) <= 159 for ch in value)
+
+
+def run_fingerprint(raw_run_id: str) -> str:
+    """Return the full 64-hex sha256 run fingerprint matching ``meter._digest``.
+
+    Validates that *raw_run_id* is a non-empty string after stripping, bounded
+    at :data:`MAX_RUN_ID_CHARS`, and free of C0/DEL/C1 control characters.
+    Never returns or logs the raw identifier.
+    """
+    if not isinstance(raw_run_id, str):
+        raise ValueError("run id must be a string")
+    cleaned = raw_run_id.strip()
+    if not cleaned:
+        raise ValueError("run id must be non-empty")
+    if len(cleaned) > MAX_RUN_ID_CHARS:
+        raise ValueError(f"run id exceeds {MAX_RUN_ID_CHARS} characters")
+    if _has_control_chars(cleaned):
+        raise ValueError("run id contains control characters")
+    payload = json.dumps(["run", cleaned], ensure_ascii=True).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def resolve_raw_harness_session_id(
+    *, config_path: Optional[Path] = None,
+) -> Optional[str]:
+    """Resolve the raw current-session identifier from harness env vars only.
+
+    Never reads ``$CAIRN_AGENT`` or static config ``agent``; returns ``None``
+    when no harness session variable is populated.  Raises ``ValueError`` if a
+    populated harness variable exceeds :data:`MAX_RUN_ID_CHARS` or contains
+    control characters.
+    """
+    config = _load_config(config_path)
+    for _tool_tag, session_var in effective_harness_vars(config):
+        raw_val = os.environ.get(session_var)
+        if raw_val is None:
+            continue
+        cleaned = raw_val.strip()
+        if not cleaned:
+            continue
+        if len(cleaned) > MAX_RUN_ID_CHARS or _has_control_chars(cleaned):
+            raise ValueError(
+                f"harness session variable {session_var} is malformed or oversized"
+            )
+        return cleaned
+    return None
+
+
 def resolve_agent_identity(
     *,
     env_var: str = AGENT_ENV_VAR,

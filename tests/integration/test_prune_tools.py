@@ -425,3 +425,34 @@ assert alias.INTENTS_LOG_PATH == Path(sys.argv[4])
             cwd=linked, env=env, capture_output=True, text=True,
         )
         assert imported.returncode == 0, imported.stderr
+
+
+def test_prune_intents_prunes_old_stage_keeps_recent_and_non_utf8_non_dict(
+    tmp_path: Path,
+) -> None:
+    import datetime as _dt
+
+    pi = _load("c4_prune_intents", CAIRN_ROOT / "dev" / "tools" / "prune_intents.py")
+    log = tmp_path / "dev" / "intents.jsonl"
+    log.parent.mkdir(parents=True)
+    recent_ts = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=1)).isoformat()
+    run_hex = "a" * 64
+    log.write_bytes(
+        json.dumps({"event": "stage", "ts": "2020-01-01T00:00:00+00:00",
+                    "run": run_hex, "plan": "dev/plans/old.md", "step": "C1"}).encode() + b"\n"
+        + json.dumps({"event": "stage", "ts": recent_ts,
+                      "run": run_hex, "plan": "dev/plans/recent.md", "step": "C2"}).encode() + b"\n"
+        + json.dumps({"event": "stage", "ts": "not-a-timestamp",
+                      "run": run_hex, "plan": "dev/plans/bad-ts.md", "step": "C3"}).encode() + b"\n"
+        + b"\xff\xfe\n"
+        + b"[1, 2]\n"
+    )
+    report = pi.compact(log_path=log, grace_hours=72)
+    assert "refused" not in report
+    assert report["pruned_count"] == 1
+    assert report["kept_active_count"] == 2
+    after = log.read_bytes()
+    assert b"dev/plans/old.md" not in after
+    assert b"dev/plans/recent.md" in after
+    assert b"dev/plans/bad-ts.md" in after
+    assert b"\xff\xfe" not in after and b"[1, 2]" not in after

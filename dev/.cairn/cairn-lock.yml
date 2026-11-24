@@ -35,7 +35,7 @@
     },
     {
       "dst": "AGENTS.md",
-      "hash": "sha256:412111d773dfe9877917aa3d6447c49c96e378df788556ba3a64b5332981fe2c",
+      "hash": "sha256:ec8458b4dc66f28074b2f4f08f049dda0436d51f316d21aa822bf37fe97abddc",
       "src": "core/AGENTS.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -121,7 +121,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:5ad08d0a2e6c6eb573ec40f9a6b89394bccba05348347f613c71110075da77c3",
+      "hash": "sha256:5757b9b9fa8b067436a83d83fbd575c58a6ac4dc59ff239fb4ffcf2188f5f32f",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -235,7 +235,7 @@
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:55f5cbefa9d872eeac36d06378955197a350276b26c654d2d4a30e9607e6f724",
+      "hash": "sha256:a50f67a6ccb44f5401bf14b6888b705e92a697111e979f4fd3b3553ff6091929",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -278,14 +278,14 @@
     {
       "base_hash": "sha256:452ee35610b087feecedb10d9f8526e9662cec030db7cf9de908923a16d25738",
       "dst": "dev/tools/_intent/__init__.py",
-      "hash": "sha256:452ee35610b087feecedb10d9f8526e9662cec030db7cf9de908923a16d25738",
+      "hash": "sha256:22664d0d57c18b7d71083120ac30fcc181064781f3b4a9866f7ce0ea99a3e13d",
       "src": "modules/team-gated/_intent/__init__.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:b2f70d33646f306ce61008b8d883bf38e1dd7532ac57fcb48448c10bca95827a",
       "dst": "dev/tools/_intent/cli.py",
-      "hash": "sha256:b2f70d33646f306ce61008b8d883bf38e1dd7532ac57fcb48448c10bca95827a",
+      "hash": "sha256:e5a7f344a5e16542f889e02c1719619fec9f60ca98b032c71c8abf1afa1ec432",
       "src": "modules/team-gated/_intent/cli.py",
       "verbatim": true
     },
@@ -306,14 +306,14 @@
     {
       "base_hash": "sha256:db8ab84cd8d26ecc4ab8904c0060893bf001adf6b0d229ecee72e9469107585f",
       "dst": "dev/tools/_intent/identity.py",
-      "hash": "sha256:d9c7f5e721d10b62fe21116b5d47969aeeca9db64039ea98a5aa7933f68ea62b",
+      "hash": "sha256:c12cebd216e4bbd8c5ea65c2853fe47c243fbcbcc242c3a17438c7b45530bd72",
       "src": "modules/team-gated/_intent/identity.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:1d69294f4c58c5db042fd32ee7435296cf9dbdc07293ed2d5f94bcd2d3f1bef3",
       "dst": "dev/tools/_intent/record_io.py",
-      "hash": "sha256:1d69294f4c58c5db042fd32ee7435296cf9dbdc07293ed2d5f94bcd2d3f1bef3",
+      "hash": "sha256:66251e12e8b47cd81093ce2e08331158bfefc3e7b0e90f2a187fb87fd57b9217",
       "src": "modules/team-gated/_intent/record_io.py",
       "verbatim": true
     },
@@ -327,7 +327,7 @@
     {
       "base_hash": "sha256:05195db4bf26aafd6f17267c59c24ee51acf73390d51f8128fde3d34efa76102",
       "dst": "dev/tools/board.py",
-      "hash": "sha256:03b718f1d15fbf9dcb79d6b030dffe658a2b5fa878828b40478b8aef841a7407",
+      "hash": "sha256:fe7aeea40ae05e4551f244e0dac806111890e5951cfe1e76b40279af427526fe",
       "src": "skills/_lib/board.py",
       "verbatim": true
     },
@@ -439,7 +439,7 @@
     {
       "base_hash": "sha256:9cd9141086c2776aaaef557af3886983723c4f374717332dd5b3f00127f8b4b3",
       "dst": "dev/tools/meter.py",
-      "hash": "sha256:f9da54068f77da15b12e0266ed97345ac9e6a246cf4890f50afa4ea8667ba2a3",
+      "hash": "sha256:814fbf19265f8e74bb0f6756b915149e1db246ec66201ff1d85276601ef47484",
       "src": "skills/_lib/meter.py",
       "verbatim": true
     },
@@ -467,7 +467,7 @@
     {
       "base_hash": "sha256:da57cf757a3905b47cfb122f79649aa1260118c8143211bcf4e080e17fde9086",
       "dst": "dev/tools/prune_intents.py",
-      "hash": "sha256:da57cf757a3905b47cfb122f79649aa1260118c8143211bcf4e080e17fde9086",
+      "hash": "sha256:194e8804c88a5f5cf9c65d52c3680d4a358dbff988e61621b4bfb2269bc57f23",
       "src": "modules/team-gated/prune_intents.py",
       "verbatim": true
     },
@@ -481,7 +481,7 @@
     {
       "base_hash": "sha256:c4a9e3146a859a8d4af17ba29328479246b1bf7789fecf6198215226aa37fe79",
       "dst": "dev/tools/pulse.py",
-      "hash": "sha256:7698d36ee40243cc56fd23c6c6badd05ff347b2b0a3deb04fe261b3208b7137b",
+      "hash": "sha256:527765b7e1e48a2b17938d8bde71c461d86cfef93199be03f7ec73b4fe6a5880",
       "src": "skills/_lib/pulse.py",
       "verbatim": true
     },

@@ -248,6 +248,93 @@ def _inventory_count(value: object) -> int:
     return value
 
 
+_STAGE_NAME_MAX_CHARS = 2048
+_STAGE_RESERVED_NAMES = frozenset({
+    "untied", "before run tracking", "before_run_tracking", "other",
+})
+
+
+def _validate_stage_name(value: object) -> str:
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise _PulseInputError
+    if len(value) > _STAGE_NAME_MAX_CHARS:
+        raise _PulseInputError
+    if any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in value):
+        raise _PulseInputError
+    if value.startswith("/") or "\\" in value or ":" in value:
+        raise _PulseInputError
+    parts = value.split("/")
+    if any(part in {"", ".", ".."} for part in parts) or "/".join(parts) != value:
+        raise _PulseInputError
+    if value in _STAGE_RESERVED_NAMES:
+        raise _PulseInputError
+    return value
+
+
+def _parse_utc_z(stamp: object) -> Tuple[str, _dt.datetime]:
+    if not isinstance(stamp, str) or not stamp.endswith("Z"):
+        raise _PulseInputError
+    try:
+        parsed = _dt.datetime.fromisoformat(stamp[:-1] + "+00:00")
+    except ValueError as exc:
+        raise _PulseInputError from exc
+    if parsed.tzinfo is None:
+        raise _PulseInputError
+    utc = parsed.astimezone(_dt.timezone.utc)
+    if utc.isoformat().replace("+00:00", "Z") != stamp:
+        raise _PulseInputError
+    return stamp, utc
+
+
+def _utc_microseconds(dt: _dt.datetime) -> int:
+    return int((dt - _dt.datetime(1970, 1, 1, tzinfo=_dt.timezone.utc))
+               // _dt.timedelta(microseconds=1))
+
+
+def _resolved_model(row: dict) -> Optional[str]:
+    if row["effective_model"] is not None:
+        return row["effective_model"]
+    if row["model_provenance"] == "selected_context":
+        return row["model"]
+    return None
+
+
+def _validate_usage_sums(entry: dict, group: list[dict], kind_names: set[str],
+                         number_form: re.Pattern[str]) -> tuple[int, int, dict, dict]:
+    events = _inventory_count(entry["events"])
+    unknown = _inventory_count(entry["unknown_events"])
+    if (events < 1 or unknown > events
+            or events != sum(r["events"] for r in group)
+            or unknown != sum(r["unknown_events"] for r in group)):
+        raise _PulseInputError
+    ekinds = entry["kinds"]
+    if type(ekinds) is not dict or set(ekinds) != kind_names:
+        raise _PulseInputError
+    parsed_ekinds = {name: (None if ekinds[name] is None
+                            else _inventory_count(ekinds[name]))
+                     for name in kind_names}
+    for name in kind_names:
+        exp_kind = (None if any(r["kinds"][name] is None for r in group)
+                    else sum(r["kinds"][name] for r in group))
+        if parsed_ekinds[name] != exp_kind:
+            raise _PulseInputError
+    erefs = entry["reference_tokens"]
+    if type(erefs) is not dict or set(erefs) != {*kind_names, "total"}:
+        raise _PulseInputError
+    for name in (*kind_names, "total"):
+        amount = erefs[name]
+        if amount is not None and (not isinstance(amount, str)
+                                   or not number_form.fullmatch(amount)):
+            raise _PulseInputError
+        vals = [r["reference_tokens"][name] for r in group]
+        exp_ref = (None if any(v is None for v in vals)
+                   else _fraction_text(sum(
+                       (Fraction(Decimal(v)) for v in vals), Fraction(0))))
+        if amount != exp_ref:
+            raise _PulseInputError
+    return events, unknown, parsed_ekinds, erefs
+
+
 def _parse_tier_inventory(data: bytes) -> dict:
     if b"\0" in data:
         raise _PulseInputError
@@ -311,16 +398,23 @@ def _parse_meter_aggregate(data: bytes) -> dict:
             ValueError, TypeError) as exc:
         raise _PulseInputError from exc
     schema = value.get("schema") if type(value) is dict else None
-    if schema not in {"cairn-meter-project/1", "cairn-meter-project/2", "cairn-meter-project/3"}:
+    if schema not in {
+            "cairn-meter-project/1", "cairn-meter-project/2",
+            "cairn-meter-project/3", "cairn-meter-project/4"}:
         raise _PulseInputError
     required = {"schema", "project_alias", "ratio_version", "aggregates", "wait", "coverage"}
     if schema == "cairn-meter-project/3":
         required = required | {"by_tier"}
+    elif schema == "cairn-meter-project/4":
+        required = required | {
+            "by_tier", "by_plan_step", "by_plan",
+            "untied", "before_run_tracking", "stage_skipped_lines",
+        }
     if type(value) is not dict or set(value) != required:
         raise _PulseInputError
     ratio_version = value["ratio_version"]
     if ratio_version is None:
-        if schema != "cairn-meter-project/3":
+        if schema not in {"cairn-meter-project/3", "cairn-meter-project/4"}:
             raise _PulseInputError
     elif (not isinstance(ratio_version, str)
           or not RATIO_VERSION_FORM.fullmatch(ratio_version)):
@@ -329,11 +423,15 @@ def _parse_meter_aggregate(data: bytes) -> dict:
             or not _PULSE_LABEL.fullmatch(value["project_alias"])):
         raise _PulseInputError
     rows = value["aggregates"]
-    row_fields = {"week", "day", "artifact", "tool", "model", "model_provenance",
+    row_fields = {"week", "day", "tool", "model", "model_provenance",
                   "effective_model", "events", "unknown_events", "kinds",
                   "reference_tokens"}
-    if schema == "cairn-meter-project/3":
-        row_fields = row_fields | {"tier"}
+    if schema == "cairn-meter-project/4":
+        row_fields = row_fields | {"plan", "step", "tie_status", "tier"}
+    else:
+        row_fields = row_fields | {"artifact"}
+        if schema == "cairn-meter-project/3":
+            row_fields = row_fields | {"tier"}
     if type(rows) is not list or len(rows) > _PULSE_MAX_METER_ROWS:
         raise _PulseInputError
     normalized = []
@@ -344,7 +442,7 @@ def _parse_meter_aggregate(data: bytes) -> dict:
     for row in rows:
         if type(row) is not dict or set(row) != row_fields:
             raise _PulseInputError
-        day, week, artifact = row["day"], row["week"], row["artifact"]
+        day, week = row["day"], row["week"]
         if day is None:
             if week is not None:
                 raise _PulseInputError
@@ -358,12 +456,26 @@ def _parse_meter_aggregate(data: bytes) -> dict:
             if parsed_day.isoformat() != day or week != (
                     f"{parsed_day.isocalendar().year}-W{parsed_day.isocalendar().week:02d}"):
                 raise _PulseInputError
-        if artifact is not None:
-            if (not isinstance(artifact, str) or not artifact or len(artifact) > 4096
-                    or artifact.startswith("/") or "\\" in artifact
-                    or any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in artifact)
-                    or any(part in {"", ".", ".."} for part in artifact.split("/"))):
+        if schema == "cairn-meter-project/4":
+            tie_status = row["tie_status"]
+            plan, step = row["plan"], row["step"]
+            if tie_status not in {"tied", "untied", "before_run_tracking"}:
                 raise _PulseInputError
+            if tie_status == "tied":
+                if plan is None or step is None or day is None:
+                    raise _PulseInputError
+                _validate_stage_name(plan)
+                _validate_stage_name(step)
+            elif plan is not None or step is not None:
+                raise _PulseInputError
+        else:
+            artifact = row["artifact"]
+            if artifact is not None:
+                if (not isinstance(artifact, str) or not artifact or len(artifact) > 4096
+                        or artifact.startswith("/") or "\\" in artifact
+                        or any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in artifact)
+                        or any(part in {"", ".", ".."} for part in artifact.split("/"))):
+                    raise _PulseInputError
         if row["tool"] not in {"codex", "claude", "antigravity", None}:
             raise _PulseInputError
         for model_field in ("model", "effective_model"):
@@ -374,16 +486,13 @@ def _parse_meter_aggregate(data: bytes) -> dict:
         if row["model_provenance"] not in {
                 "usage_record", "selected_context", "unknown"}:
             raise _PulseInputError
-        if schema == "cairn-meter-project/3":
+        if schema in {"cairn-meter-project/3", "cairn-meter-project/4"}:
             row_tier = row["tier"]
             if (not isinstance(row_tier, str)
                     or not _PULSE_TIER_NAME.fullmatch(row_tier)
                     or row_tier == "unspecified"):
                 raise _PulseInputError
-            resolved_model = (row["effective_model"] if row["effective_model"] is not None
-                              else (row["model"]
-                                    if row["model_provenance"] == "selected_context"
-                                    else None))
+            resolved_model = _resolved_model(row)
             if resolved_model is None:
                 if row_tier != "unknown":
                     raise _PulseInputError
@@ -408,14 +517,19 @@ def _parse_meter_aggregate(data: bytes) -> dict:
             if amount is not None and (not isinstance(amount, str)
                     or not number_form.fullmatch(amount)):
                 raise _PulseInputError
-        identity = (week, day, artifact, row["tool"], row["model"],
-                    row["model_provenance"], row["effective_model"])
+        if schema == "cairn-meter-project/4":
+            identity = (week, day, row["plan"], row["step"], row["tie_status"],
+                        row["tool"], row["model"], row["model_provenance"],
+                        row["effective_model"])
+        else:
+            identity = (week, day, row["artifact"], row["tool"], row["model"],
+                        row["model_provenance"], row["effective_model"])
         if identity in seen:
             raise _PulseInputError
         seen.add(identity)
         normalized.append({**row, "events": events, "unknown_events": unknown,
                            "kinds": parsed_kinds})
-    if schema == "cairn-meter-project/3":
+    if schema in {"cairn-meter-project/3", "cairn-meter-project/4"}:
         by_tier = value["by_tier"]
         if type(by_tier) is not list or len(by_tier) > _PULSE_MAX_TIERS + 1:
             raise _PulseInputError
@@ -440,37 +554,8 @@ def _parse_meter_aggregate(data: bytes) -> dict:
             group = tier_groups.get(tier)
             if not group:
                 raise _PulseInputError
-            events = _inventory_count(entry["events"])
-            unknown = _inventory_count(entry["unknown_events"])
-            if (events < 1 or unknown > events
-                    or events != sum(r["events"] for r in group)
-                    or unknown != sum(r["unknown_events"] for r in group)):
-                raise _PulseInputError
-            ekinds = entry["kinds"]
-            if type(ekinds) is not dict or set(ekinds) != kind_names:
-                raise _PulseInputError
-            parsed_ekinds = {name: (None if ekinds[name] is None
-                                    else _inventory_count(ekinds[name]))
-                             for name in kind_names}
-            for name in kind_names:
-                exp_kind = (None if any(r["kinds"][name] is None for r in group)
-                            else sum(r["kinds"][name] for r in group))
-                if parsed_ekinds[name] != exp_kind:
-                    raise _PulseInputError
-            erefs = entry["reference_tokens"]
-            if type(erefs) is not dict or set(erefs) != {*kind_names, "total"}:
-                raise _PulseInputError
-            for name in (*kind_names, "total"):
-                amount = erefs[name]
-                if amount is not None and (not isinstance(amount, str)
-                        or not number_form.fullmatch(amount)):
-                    raise _PulseInputError
-                vals = [r["reference_tokens"][name] for r in group]
-                exp_ref = (None if any(v is None for v in vals)
-                           else _fraction_text(sum(
-                               (Fraction(Decimal(v)) for v in vals), Fraction(0))))
-                if amount != exp_ref:
-                    raise _PulseInputError
+            events, unknown, parsed_ekinds, erefs = _validate_usage_sums(
+                entry, group, kind_names, number_form)
             normalized_by_tier.append({
                 "tier": tier, "events": events, "unknown_events": unknown,
                 "kinds": parsed_ekinds, "reference_tokens": erefs,
@@ -480,17 +565,167 @@ def _parse_meter_aggregate(data: bytes) -> dict:
         if seen_tier_set != set(tier_groups):
             raise _PulseInputError
         value = {**value, "by_tier": normalized_by_tier}
+    if schema == "cairn-meter-project/4":
+        stage_skipped = _inventory_count(value["stage_skipped_lines"])
+        tied_rows = [row for row in normalized if row["tie_status"] == "tied"]
+        ps_groups = {}
+        p_groups = {}
+        for row in tied_rows:
+            ps_key = (row["plan"], row["step"], _resolved_model(row), row["tier"])
+            ps_groups.setdefault(ps_key, []).append(row)
+            p_groups.setdefault(row["plan"], []).append(row)
+        by_plan_step = value["by_plan_step"]
+        if type(by_plan_step) is not list or len(by_plan_step) > 201:
+            raise _PulseInputError
+        ps_fields = {"plan", "step", "model", "tier", "events", "unknown_events",
+                     "kinds", "reference_tokens", "first_at", "last_at"}
+        normalized_ps = []
+        seen_ps = set()
+        covered_ps_rows = []
+        previous_ps_sort = None
+        prev_ps_last_dt = None
+        for idx, entry in enumerate(by_plan_step):
+            if type(entry) is not dict or set(entry) != ps_fields:
+                raise _PulseInputError
+            first_at, first_dt = _parse_utc_z(entry["first_at"])
+            last_at, last_dt = _parse_utc_z(entry["last_at"])
+            if first_dt > last_dt:
+                raise _PulseInputError
+            is_overflow = (idx == 200 and len(by_plan_step) == 201)
+            if is_overflow:
+                if (entry["plan"] != "other" or entry["step"] != "other"
+                        or entry["model"] is not None or entry["tier"] != "unknown"
+                        or prev_ps_last_dt is None or last_dt > prev_ps_last_dt):
+                    raise _PulseInputError
+                remainder_keys = set(ps_groups) - seen_ps
+                if not remainder_keys:
+                    raise _PulseInputError
+                group = [row for key in remainder_keys for row in ps_groups[key]]
+                seen_ps |= remainder_keys
+            else:
+                plan = _validate_stage_name(entry["plan"])
+                step = _validate_stage_name(entry["step"])
+                model = entry["model"]
+                if model is not None and (not isinstance(model, str)
+                                          or not _PULSE_LABEL.fullmatch(model)):
+                    raise _PulseInputError
+                tier = entry["tier"]
+                if (not isinstance(tier, str)
+                        or not _PULSE_TIER_NAME.fullmatch(tier)
+                        or tier == "unspecified"):
+                    raise _PulseInputError
+                if model is None:
+                    if tier != "unknown":
+                        raise _PulseInputError
+                elif model_tiers.get(model) != tier:
+                    raise _PulseInputError
+                ps_key = (plan, step, model, tier)
+                if ps_key in seen_ps or ps_key not in ps_groups:
+                    raise _PulseInputError
+                seen_ps.add(ps_key)
+                group = ps_groups[ps_key]
+                covered_ps_rows.extend(group)
+                sort_key = (-_utc_microseconds(last_dt), plan, step, model or "", tier)
+                if previous_ps_sort is not None and sort_key <= previous_ps_sort:
+                    raise _PulseInputError
+                previous_ps_sort = sort_key
+                prev_ps_last_dt = last_dt
+            group_days = [r["day"] for r in group if r["day"] is not None]
+            if group_days and (
+                    first_dt.date().isoformat() != min(group_days)
+                    or last_dt.date().isoformat() != max(group_days)):
+                raise _PulseInputError
+            events, unknown, parsed_ekinds, erefs = _validate_usage_sums(
+                entry, group, kind_names, number_form)
+            normalized_ps.append({
+                "plan": entry["plan"], "step": entry["step"],
+                "model": entry["model"], "tier": entry["tier"],
+                "events": events, "unknown_events": unknown,
+                "kinds": parsed_ekinds, "reference_tokens": erefs,
+                "first_at": first_at, "last_at": last_at,
+            })
+        if seen_ps != set(ps_groups):
+            raise _PulseInputError
+
+        by_plan = value["by_plan"]
+        if type(by_plan) is not list or len(by_plan) > len(tied_rows):
+            raise _PulseInputError
+        p_fields = {"plan", "events", "unknown_events", "kinds",
+                    "reference_tokens", "first_at", "last_at"}
+        normalized_plans = []
+        seen_plans = set()
+        previous_plan_sort = None
+        for entry in by_plan:
+            if type(entry) is not dict or set(entry) != p_fields:
+                raise _PulseInputError
+            plan = _validate_stage_name(entry["plan"])
+            if plan in seen_plans or plan not in p_groups:
+                raise _PulseInputError
+            seen_plans.add(plan)
+            first_at, first_dt = _parse_utc_z(entry["first_at"])
+            last_at, last_dt = _parse_utc_z(entry["last_at"])
+            if first_dt > last_dt:
+                raise _PulseInputError
+            sort_key = (-_utc_microseconds(last_dt), plan)
+            if previous_plan_sort is not None and sort_key <= previous_plan_sort:
+                raise _PulseInputError
+            previous_plan_sort = sort_key
+            group = p_groups[plan]
+            group_days = [r["day"] for r in group if r["day"] is not None]
+            if group_days and (
+                    first_dt.date().isoformat() != min(group_days)
+                    or last_dt.date().isoformat() != max(group_days)):
+                raise _PulseInputError
+            events, unknown, parsed_ekinds, erefs = _validate_usage_sums(
+                entry, group, kind_names, number_form)
+            normalized_plans.append({
+                "plan": plan, "events": events, "unknown_events": unknown,
+                "kinds": parsed_ekinds, "reference_tokens": erefs,
+                "first_at": first_at, "last_at": last_at,
+            })
+        if seen_plans != set(p_groups):
+            raise _PulseInputError
+
+        rollup_fields = {"events", "unknown_events", "kinds", "reference_tokens"}
+        rollups = {}
+        for key_name, target_status in (("untied", "untied"),
+                                        ("before_run_tracking", "before_run_tracking")):
+            group = [row for row in normalized if row["tie_status"] == target_status]
+            raw_bucket = value[key_name]
+            if not group:
+                if raw_bucket is not None:
+                    raise _PulseInputError
+                rollups[key_name] = None
+            else:
+                if type(raw_bucket) is not dict or set(raw_bucket) != rollup_fields:
+                    raise _PulseInputError
+                events, unknown, parsed_ekinds, erefs = _validate_usage_sums(
+                    raw_bucket, group, kind_names, number_form)
+                rollups[key_name] = {
+                    "events": events, "unknown_events": unknown,
+                    "kinds": parsed_ekinds, "reference_tokens": erefs,
+                }
+        value = {
+            **value,
+            "by_plan_step": normalized_ps,
+            "by_plan": normalized_plans,
+            "untied": rollups["untied"],
+            "before_run_tracking": rollups["before_run_tracking"],
+            "stage_skipped_lines": stage_skipped,
+        }
     wait = value["wait"]
     if value["schema"] == "cairn-meter-project/1":
         if (type(wait) is not dict or set(wait) != {"seconds", "coverage"}
                 or wait["seconds"] is not None or wait["coverage"] != "unknown"):
             raise _PulseInputError
     else:
+        wait_breakdown_key = ("by_plan_step" if value["schema"] == "cairn-meter-project/4"
+                              else "by_artifact")
         if (type(wait) is not dict
-                or set(wait) != {"coverage", "observed", "by_day", "by_artifact"}
+                or set(wait) != {"coverage", "observed", "by_day", wait_breakdown_key}
                 or wait["coverage"] != "unknown"
                 or type(wait["by_day"]) is not list
-                or type(wait["by_artifact"]) is not list):
+                or type(wait[wait_breakdown_key]) is not list):
             raise _PulseInputError
 
         def triple(item, fields):
@@ -529,39 +764,61 @@ def _parse_meter_aggregate(data: bytes) -> dict:
             previous_day = day
             values = triple({name: item[name] for name in observed_fields}, observed_fields)
             day_totals[day] = values
-        artifact_seen = set()
-        previous_artifact = None
-        artifact_totals = {}
-        for item in wait["by_artifact"]:
-            if type(item) is not dict or set(item) != {"day", "artifact", *observed_fields}:
+        breakdown_seen = set()
+        previous_breakdown = None
+        breakdown_totals = {}
+        expected_item_fields = (
+            {"day", "plan", "step", *observed_fields}
+            if wait_breakdown_key == "by_plan_step"
+            else {"day", "artifact", *observed_fields}
+        )
+        for item in wait[wait_breakdown_key]:
+            if type(item) is not dict or set(item) != expected_item_fields:
                 raise _PulseInputError
-            day, artifact = item["day"], item["artifact"]
-            if day not in day_seen or not isinstance(artifact, str):
+            day = item["day"]
+            if day not in day_seen:
                 raise _PulseInputError
-            if (not artifact or len(artifact) > 4096 or artifact.startswith("/")
-                    or "\\" in artifact
-                    or any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in artifact)
-                    or any(part in {"", ".", ".."} for part in artifact.split("/"))):
+            if wait_breakdown_key == "by_plan_step":
+                plan = _validate_stage_name(item["plan"])
+                step = _validate_stage_name(item["step"])
+                identity = (day, plan, step)
+            else:
+                artifact = item["artifact"]
+                if not isinstance(artifact, str):
+                    raise _PulseInputError
+                if (not artifact or len(artifact) > 4096 or artifact.startswith("/")
+                        or "\\" in artifact
+                        or any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in artifact)
+                        or any(part in {"", ".", ".."} for part in artifact.split("/"))):
+                    raise _PulseInputError
+                identity = (day, artifact)
+            if identity in breakdown_seen or (previous_breakdown is not None
+                    and identity <= previous_breakdown):
                 raise _PulseInputError
-            identity = (day, artifact)
-            if identity in artifact_seen or (previous_artifact is not None
-                    and identity <= previous_artifact):
-                raise _PulseInputError
-            artifact_seen.add(identity)
-            previous_artifact = identity
-            artifact_totals[identity] = triple(
+            breakdown_seen.add(identity)
+            previous_breakdown = identity
+            breakdown_totals[identity] = triple(
                 {name: item[name] for name in observed_fields}, observed_fields)
         if observed is None:
-            if day_seen or artifact_seen:
+            if day_seen or breakdown_seen:
                 raise _PulseInputError
         else:
             summed = tuple(sum(values[index] for values in day_totals.values())
                            for index in range(3))
             if summed != observed_values:
                 raise _PulseInputError
-            for (day, _artifact), values in artifact_totals.items():
+            for key_id, values in breakdown_totals.items():
+                day = key_id[0]
                 if any(values[index] > day_totals[day][index] for index in range(3)):
                     raise _PulseInputError
+            if wait_breakdown_key == "by_plan_step":
+                per_day_sums = {}
+                for (day, _plan, _step), values in breakdown_totals.items():
+                    prev = per_day_sums.get(day, (0, 0))
+                    per_day_sums[day] = (prev[0] + values[0], prev[1] + values[1])
+                for day, (sum_exec, sum_exec_ms) in per_day_sums.items():
+                    if sum_exec > day_totals[day][0] or sum_exec_ms > day_totals[day][1]:
+                        raise _PulseInputError
     coverage = value["coverage"]
     if (type(coverage) is not dict or set(coverage) != {"global", "reasons"}
             or coverage["global"] != "unknown"
@@ -1001,10 +1258,18 @@ def render_text(pulse):
             model_part = f"model={row['model'] or 'unknown'} "
             if "tier" in row:
                 model_part += f"tier={row['tier']} "
+            if meter_usage["schema"] == "cairn-meter-project/4":
+                scope_part = (
+                    f"plan={row['plan'] or 'none'} "
+                    f"step={row['step'] or 'none'} "
+                    f"tie={row['tie_status']} "
+                )
+            else:
+                scope_part = f"artifact={row['artifact'] or 'project'} "
             lines.append("gauge: usage "
                          + f"week={row['week'] or 'unknown'} "
                          + f"day={row['day'] or 'unknown'} "
-                         + f"artifact={row['artifact'] or 'project'} "
+                         + scope_part
                          + f"tool={row['tool'] or 'unknown'} "
                          + model_part
                          + f"events={row['events']} unknown-events={row['unknown_events']} "
@@ -1025,6 +1290,61 @@ def render_text(pulse):
                          + (str(entry['reference_tokens']['total'])
                             if entry['reference_tokens']['total'] is not None
                             else 'unknown'))
+        for entry in meter_usage.get("by_plan_step", ()):
+            kind_values = " ".join(
+                f"{name}={entry['kinds'][name] if entry['kinds'][name] is not None else 'unknown'}"
+                for name in ("fresh_input", "cache_read", "cache_write", "output"))
+            lines.append("gauge: usage by plan_step "
+                         + f"plan={entry['plan']} step={entry['step']} "
+                         + f"model={entry['model'] or 'unknown'} tier={entry['tier']} "
+                         + f"events={entry['events']} unknown-events={entry['unknown_events']} "
+                         + kind_values
+                         + " weighted="
+                         + (str(entry['reference_tokens']['total'])
+                            if entry['reference_tokens']['total'] is not None
+                            else 'unknown')
+                         + f" first={entry['first_at']} last={entry['last_at']}")
+        for entry in meter_usage.get("by_plan", ()):
+            kind_values = " ".join(
+                f"{name}={entry['kinds'][name] if entry['kinds'][name] is not None else 'unknown'}"
+                for name in ("fresh_input", "cache_read", "cache_write", "output"))
+            lines.append("gauge: usage by plan "
+                         + f"plan={entry['plan']} "
+                         + f"events={entry['events']} unknown-events={entry['unknown_events']} "
+                         + kind_values
+                         + " weighted="
+                         + (str(entry['reference_tokens']['total'])
+                            if entry['reference_tokens']['total'] is not None
+                            else 'unknown')
+                         + f" first={entry['first_at']} last={entry['last_at']}")
+        if meter_usage.get("untied") is not None:
+            entry = meter_usage["untied"]
+            kind_values = " ".join(
+                f"{name}={entry['kinds'][name] if entry['kinds'][name] is not None else 'unknown'}"
+                for name in ("fresh_input", "cache_read", "cache_write", "output"))
+            lines.append("gauge: usage untied "
+                         + f"events={entry['events']} unknown-events={entry['unknown_events']} "
+                         + kind_values
+                         + " weighted="
+                         + (str(entry['reference_tokens']['total'])
+                            if entry['reference_tokens']['total'] is not None
+                            else 'unknown'))
+        if meter_usage.get("before_run_tracking") is not None:
+            entry = meter_usage["before_run_tracking"]
+            kind_values = " ".join(
+                f"{name}={entry['kinds'][name] if entry['kinds'][name] is not None else 'unknown'}"
+                for name in ("fresh_input", "cache_read", "cache_write", "output"))
+            lines.append("gauge: usage before_run_tracking "
+                         + f"events={entry['events']} unknown-events={entry['unknown_events']} "
+                         + kind_values
+                         + " weighted="
+                         + (str(entry['reference_tokens']['total'])
+                            if entry['reference_tokens']['total'] is not None
+                            else 'unknown'))
+        if meter_usage.get("stage_skipped_lines"):
+            lines.append(
+                f"gauge: stage skipped-lines={meter_usage['stage_skipped_lines']}"
+            )
         wait = meter_usage["wait"]
         if "observed" not in wait or wait["observed"] is None:
             lines.append("gauge: test waits observed=unknown; coverage=unknown")
@@ -1039,9 +1359,15 @@ def render_text(pulse):
                              + f"day={row['day']} executions={row['executions']} "
                              + f"execution-ms={row['execution_ms']} "
                              + f"wall-wait-ms={row['wall_wait_ms']}; coverage=unknown")
-            for row in wait["by_artifact"]:
+            for row in wait.get("by_artifact", ()):
                 lines.append("gauge: test waits by artifact "
                              + f"day={row['day']} artifact={row['artifact']} "
+                             + f"executions={row['executions']} "
+                             + f"execution-ms={row['execution_ms']} "
+                             + f"wall-wait-ms={row['wall_wait_ms']}; coverage=unknown")
+            for row in wait.get("by_plan_step", ()):
+                lines.append("gauge: test waits by plan_step "
+                             + f"day={row['day']} plan={row['plan']} step={row['step']} "
                              + f"executions={row['executions']} "
                              + f"execution-ms={row['execution_ms']} "
                              + f"wall-wait-ms={row['wall_wait_ms']}; coverage=unknown")

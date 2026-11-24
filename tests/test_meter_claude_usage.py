@@ -3,7 +3,7 @@
 Arc C1 of the Claude usage plan. Every record here is written by hand from the
 shapes in Detail D1, D2 and D5. No assistant log is read. The reader is driven
 through `meter.read_records`, the public entry point the criterion names, and
-`meter._project_for_folder` and `meter._build_mappings` are called directly
+`meter._project_for_folder` is called directly
 where the plan names them.
 """
 
@@ -203,27 +203,23 @@ def test_same_records_read_under_two_roots_are_one_event():
     assert len(merged) == 1
 
 
-def _claim(session_digest, *, released_at="2026-11-05T13:00:00Z"):
-    return {"claim_key": "a" * 64, "project_alias": "alpha", "tool": "claude",
-            "session_digest": session_digest, "claimed_at": "2026-11-05T11:00:00Z",
-            "released_at": released_at, "confidence": "reliable",
-            "targets": ["artifact-a"]}
+def test_claude_run_key_and_run_kind_distinguish_session_sidechain_and_missing():
+    main_ev, = read([rec(sessionId="sess-main")])["events"]
+    assert main_ev["run_kind"] == "session"
+    assert main_ev["run_key"] == meter._digest("run", "sess-main")
 
+    sub_rec = rec(sessionId="sess-main")
+    sub_rec["isSidechain"] = True
+    sub_rec["agentId"] = "agent-sub-1"
+    sub_ev, = read([sub_rec])["events"]
+    assert sub_ev["run_kind"] == "subagent"
+    assert sub_ev["run_key"] == meter._digest("run", "agent-sub-1")
 
-def test_proven_event_joins_the_one_claim_that_covers_it():
-    config = cfg()
-    event, = read([rec()], config=config)["events"]
-    mappings = meter._build_mappings([event], [_claim(event["session_digest"])], config)
-    assert mappings == [{"event_key": event["event_key"], "claim_key": "a" * 64,
-                         "artifact": "artifact-a", "confidence": "reliable"}]
-
-
-def test_proven_event_without_a_covering_claim_stays_unmapped():
-    config = cfg()
-    event, = read([rec()], config=config)["events"]
-    assert meter._build_mappings([event], [], config) == []
-    open_claim = _claim(event["session_digest"], released_at=None)
-    assert meter._build_mappings([event], [open_claim], config) == []
+    missing_sub = rec(sessionId="sess-main")
+    missing_sub["isSidechain"] = True
+    missing_ev, = read([missing_sub])["events"]
+    assert missing_ev["run_kind"] == "unknown"
+    assert missing_ev["run_key"] is None
 
 
 # Arc C2: summaries of finished sub-agents and transcripts, read at read time.

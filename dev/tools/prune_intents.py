@@ -90,22 +90,30 @@ DEFAULT_GRACE_HOURS = 24
 
 
 def _iter_log(log_path: Path) -> Iterator[Dict[str, object]]:
-    """Yield records from a JSONL log, skipping malformed lines."""
+    """Yield dict records from a JSONL log, skipping malformed lines."""
     if not log_path.exists():
         return
-    with log_path.open("r", encoding="utf-8") as fh:
-        for line_no, line in enumerate(fh, start=1):
-            stripped = line.strip()
+    with log_path.open("rb") as fh:
+        for line_no, raw_line in enumerate(fh, start=1):
+            stripped = raw_line.strip()
             if not stripped:
                 continue
             try:
-                yield json.loads(stripped)
-            except json.JSONDecodeError as exc:
+                text = stripped.decode("utf-8")
+                rec = json.loads(text)
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                 sys.stderr.write(
                     f"prune_intents: skipping malformed line {line_no} in "
                     f"{log_path}: {exc}\n"
                 )
                 continue
+            if not isinstance(rec, dict):
+                sys.stderr.write(
+                    f"prune_intents: skipping non-object line {line_no} in "
+                    f"{log_path}\n"
+                )
+                continue
+            yield rec
 
 
 # ---------------------------------------------------------------------------
@@ -164,6 +172,11 @@ def partition_records(
     others: List[Dict[str, object]] = []
     for record in records:
         event = record.get('event')
+        if event == 'stage':
+            stage_ts = _parse_ts(record.get('ts'))
+            if stage_ts is None or stage_ts >= threshold:
+                others.append(record)
+            continue
         rid = record.get('id')
         if not isinstance(rid, str):
             others.append(record)

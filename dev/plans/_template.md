@@ -266,7 +266,9 @@ Do not make a routine human-run trust or release operation a final plan chunk
 or a condition of completion.
 Missing checks, defects and functional or scientific evidence stay in the
 implementation. Archive is not permission to activate or release; an issue
-closes at its fixing commit, not at release.
+closes at its fixing commit, not at release. Where `dev/tools/intent.py` and
+Meter are installed, declare each active step with `python dev/tools/intent.py stage --plan <plan> --step <step>`
+(passing `--run <id>` when starting a sub-agent).
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|
@@ -387,6 +389,13 @@ work, or exceeds the cost bar). Present `defer` requests as one batch and set
 `**Waiting on Maintainer**: <what>` in the header until answered; an archiving
 plan carries no Waiting line and leaves no item homed only in an archived
 file.
+
+Include a meter-derived cost table across the plan's steps (omitting times of
+day and raw run IDs; record `unknown` where Meter was not run or unavailable):
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | unknown | unknown | unknown | unknown | unknown |
 
 ## Plan review -- <reviewer> -- <YYYY-MM-DD>
 

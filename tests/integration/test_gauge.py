@@ -1339,3 +1339,216 @@ class TestGaugePhysicalBinding:
     def test_real_cli_refuses_each_binding_mutation(
             self, mutation: str, tmp_path: Path) -> None:
         _assert_bound_member_mutation(tmp_path, "tests/gauge.py", mutation)
+
+
+def test_project_meter_v4_validation_and_rendering(tmp_path: Path) -> None:
+    import copy
+
+    meter = tmp_path / "meter-v4.json"
+    value = {
+        "schema": "cairn-meter-project/4",
+        "project_alias": "sample",
+        "ratio_version": "cairn-api-token-index/2026-11-22",
+        "aggregates": [
+            {
+                "week": "2026-W45", "day": "2026-11-05",
+                "plan": "dev/plans/p1.md", "step": "C1", "tie_status": "tied",
+                "tool": "claude", "model": "claude-fable-5-2",
+                "model_provenance": "usage_record", "effective_model": "claude-fable-5-2",
+                "tier": "frontier",
+                "events": 1, "unknown_events": 0,
+                "kinds": {"fresh_input": 10, "cache_read": 0, "cache_write": 0, "output": 2},
+                "reference_tokens": {
+                    "fresh_input": "50", "cache_read": "0",
+                    "cache_write": "0", "output": "50", "total": "100",
+                },
+            },
+            {
+                "week": "2026-W45", "day": "2026-11-05",
+                "plan": None, "step": None, "tie_status": "untied",
+                "tool": "codex", "model": None,
+                "model_provenance": "unknown", "effective_model": None,
+                "tier": "unknown",
+                "events": 1, "unknown_events": 1,
+                "kinds": {"fresh_input": 3, "cache_read": None, "cache_write": None, "output": 1},
+                "reference_tokens": {
+                    "fresh_input": None, "cache_read": None,
+                    "cache_write": None, "output": None, "total": None,
+                },
+            },
+            {
+                "week": "2026-W45", "day": "2026-11-04",
+                "plan": None, "step": None, "tie_status": "before_run_tracking",
+                "tool": "claude", "model": None,
+                "model_provenance": "unknown", "effective_model": None,
+                "tier": "unknown",
+                "events": 1, "unknown_events": 1,
+                "kinds": {"fresh_input": 5, "cache_read": None, "cache_write": None, "output": 1},
+                "reference_tokens": {
+                    "fresh_input": None, "cache_read": None,
+                    "cache_write": None, "output": None, "total": None,
+                },
+            },
+        ],
+        "by_tier": [
+            {
+                "tier": "frontier", "events": 1, "unknown_events": 0,
+                "kinds": {"fresh_input": 10, "cache_read": 0, "cache_write": 0, "output": 2},
+                "reference_tokens": {
+                    "fresh_input": "50", "cache_read": "0",
+                    "cache_write": "0", "output": "50", "total": "100",
+                },
+            },
+            {
+                "tier": "unknown", "events": 2, "unknown_events": 2,
+                "kinds": {"fresh_input": 8, "cache_read": None, "cache_write": None, "output": 2},
+                "reference_tokens": {
+                    "fresh_input": None, "cache_read": None,
+                    "cache_write": None, "output": None, "total": None,
+                },
+            },
+        ],
+        "by_plan_step": [
+            {
+                "plan": "dev/plans/p1.md", "step": "C1",
+                "model": "claude-fable-5-2", "tier": "frontier",
+                "events": 1, "unknown_events": 0,
+                "kinds": {"fresh_input": 10, "cache_read": 0, "cache_write": 0, "output": 2},
+                "reference_tokens": {
+                    "fresh_input": "50", "cache_read": "0",
+                    "cache_write": "0", "output": "50", "total": "100",
+                },
+                "first_at": "2026-11-05T10:00:00Z", "last_at": "2026-11-05T10:00:00Z",
+            },
+        ],
+        "by_plan": [
+            {
+                "plan": "dev/plans/p1.md",
+                "events": 1, "unknown_events": 0,
+                "kinds": {"fresh_input": 10, "cache_read": 0, "cache_write": 0, "output": 2},
+                "reference_tokens": {
+                    "fresh_input": "50", "cache_read": "0",
+                    "cache_write": "0", "output": "50", "total": "100",
+                },
+                "first_at": "2026-11-05T10:00:00Z", "last_at": "2026-11-05T10:00:00Z",
+            },
+        ],
+        "untied": {
+            "events": 1, "unknown_events": 1,
+            "kinds": {"fresh_input": 3, "cache_read": None, "cache_write": None, "output": 1},
+            "reference_tokens": {
+                "fresh_input": None, "cache_read": None,
+                "cache_write": None, "output": None, "total": None,
+            },
+        },
+        "before_run_tracking": {
+            "events": 1, "unknown_events": 1,
+            "kinds": {"fresh_input": 5, "cache_read": None, "cache_write": None, "output": 1},
+            "reference_tokens": {
+                "fresh_input": None, "cache_read": None,
+                "cache_write": None, "output": None, "total": None,
+            },
+        },
+        "stage_skipped_lines": 3,
+        "wait": {
+            "coverage": "unknown",
+            "observed": {"executions": 2, "execution_ms": 2000, "wall_wait_ms": 1500},
+            "by_day": [{"day": "2026-11-05", "executions": 2,
+                        "execution_ms": 2000, "wall_wait_ms": 1500}],
+            "by_plan_step": [{"day": "2026-11-05", "plan": "dev/plans/p1.md", "step": "C1",
+                              "executions": 1, "execution_ms": 1000, "wall_wait_ms": 1000}],
+        },
+        "coverage": {"global": "unknown", "reasons": ["global_completeness_unknown"]},
+    }
+    meter.write_text(json.dumps(value), encoding="utf-8")
+    record = _record(_run("--json", "--meter-aggregate", str(meter)))
+    assert record["project_usage"]["stage_skipped_lines"] == 3
+    text = _run("--meter-aggregate", str(meter))
+    assert text.returncode == 0, text.stderr
+    assert "plan=dev/plans/p1.md step=C1" in text.stdout
+    assert "untied" in text.stdout
+    assert "before_run_tracking" in text.stdout
+    assert "stage skipped-lines=3" in text.stdout
+    assert "run_key" not in text.stdout
+
+    # Valid 201-row export with overflow "other" at index [200] passes.
+    overflow_val = {
+        "schema": "cairn-meter-project/4",
+        "project_alias": "sample",
+        "ratio_version": "cairn-api-token-index/2026-11-22",
+        "aggregates": [
+            {
+                "week": "2026-W45", "day": "2026-11-05",
+                "plan": f"dev/plans/m{i:03d}.md", "step": f"S{i:03d}", "tie_status": "tied",
+                "tool": "claude", "model": "claude-fable-5-2",
+                "model_provenance": "usage_record", "effective_model": "claude-fable-5-2",
+                "tier": "frontier", "events": 1, "unknown_events": 0,
+                "kinds": {"fresh_input": 1, "cache_read": 0, "cache_write": 0, "output": 0},
+                "reference_tokens": {"fresh_input": "5", "cache_read": "0",
+                                     "cache_write": "0", "output": "0", "total": "5"},
+            }
+            for i in range(202)
+        ],
+        "by_tier": [{
+            "tier": "frontier", "events": 202, "unknown_events": 0,
+            "kinds": {"fresh_input": 202, "cache_read": 0, "cache_write": 0, "output": 0},
+            "reference_tokens": {"fresh_input": "1010", "cache_read": "0",
+                                 "cache_write": "0", "output": "0", "total": "1010"},
+        }],
+        "by_plan_step": [
+            {
+                "plan": f"dev/plans/m{i:03d}.md", "step": f"S{i:03d}",
+                "model": "claude-fable-5-2", "tier": "frontier",
+                "events": 1, "unknown_events": 0,
+                "kinds": {"fresh_input": 1, "cache_read": 0, "cache_write": 0, "output": 0},
+                "reference_tokens": {"fresh_input": "5", "cache_read": "0",
+                                     "cache_write": "0", "output": "0", "total": "5"},
+                "first_at": "2026-11-05T12:00:00Z", "last_at": "2026-11-05T12:00:00Z",
+            }
+            for i in range(200)
+        ] + [{
+            "plan": "other", "step": "other", "model": None, "tier": "unknown",
+            "events": 2, "unknown_events": 0,
+            "kinds": {"fresh_input": 2, "cache_read": 0, "cache_write": 0, "output": 0},
+            "reference_tokens": {"fresh_input": "10", "cache_read": "0",
+                                 "cache_write": "0", "output": "0", "total": "10"},
+            "first_at": "2026-11-05T10:00:00Z", "last_at": "2026-11-05T11:00:00Z",
+        }],
+        "by_plan": [
+            {
+                "plan": f"dev/plans/m{i:03d}.md", "events": 1, "unknown_events": 0,
+                "kinds": {"fresh_input": 1, "cache_read": 0, "cache_write": 0, "output": 0},
+                "reference_tokens": {"fresh_input": "5", "cache_read": "0",
+                                     "cache_write": "0", "output": "0", "total": "5"},
+                "first_at": ("2026-11-05T11:00:00Z" if i == 200 else ("2026-11-05T10:00:00Z" if i == 201 else "2026-11-05T12:00:00Z")),
+                "last_at": ("2026-11-05T11:00:00Z" if i == 200 else ("2026-11-05T10:00:00Z" if i == 201 else "2026-11-05T12:00:00Z")),
+            }
+            for i in range(202)
+        ],
+        "untied": None,
+        "before_run_tracking": None,
+        "stage_skipped_lines": 0,
+        "wait": {"coverage": "unknown", "observed": None, "by_day": [], "by_plan_step": []},
+        "coverage": {"global": "unknown", "reasons": ["global_completeness_unknown"]},
+    }
+    ov_path = tmp_path / "meter-v4-overflow.json"
+    ov_path.write_text(json.dumps(overflow_val), encoding="utf-8")
+    assert _run("--json", "--meter-aggregate", str(ov_path)).returncode == 0
+
+    def reject(mutator):
+        bad = copy.deepcopy(value)
+        mutator(bad)
+        meter.write_text(json.dumps(bad), encoding="utf-8")
+        assert _run("--json", "--meter-aggregate", str(meter)).returncode == 2
+
+    reject(lambda d: d["aggregates"][0].update(plan=None))
+    reject(lambda d: d["aggregates"][1].update(step="C1"))
+    reject(lambda d: d["by_plan_step"][0].update(plan="dev/plans/bad\x9b.md"))
+    reject(lambda d: d["by_plan_step"][0].update(plan="dev:plans/bad.md"))
+    reject(lambda d: d["by_plan_step"][0].update(plan="../escape"))
+    reject(lambda d: d["by_plan_step"][0].update(step="before_run_tracking"))
+    reject(lambda d: d["by_plan_step"][0].update(plan="other", step="other", model=None, tier="unknown"))
+    reject(lambda d: d["by_plan_step"][0].update(first_at="2026-11-05T11:00:00Z"))
+    reject(lambda d: d.update(stage_skipped_lines=True))
+    reject(lambda d: d["by_plan_step"][0].update(events=99))
+    reject(lambda d: d["wait"]["by_plan_step"][0].update(wall_wait_ms=9999))

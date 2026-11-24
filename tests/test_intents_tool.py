@@ -3587,3 +3587,150 @@ def test_windows_drive_case_normalization_for_pointer_chain(tmp_path: Path, monk
     path, reason = shared._shared_intents_path()
     assert reason is None
     assert shared._path_key(path) == shared._path_key(main / "dev" / "intents.jsonl")
+
+
+def test_stage_cli_hashes_run_rejects_bad_inputs_and_ignores_ca_agent(
+    tmp_path: Path,
+) -> None:
+    tool = _git_repo(tmp_path)
+    fake_home = tmp_path / "fake-home"
+    (fake_home / ".cairn").mkdir(parents=True)
+    (fake_home / ".cairn" / "agent.json").write_text(
+        json.dumps({"agent": "static-agent-only"}), encoding="utf-8",
+    )
+
+    meter_spec = importlib.util.spec_from_file_location(
+        "c4_meter_parity", CAIRN_ROOT / "dev" / "tools" / "meter.py",
+    )
+    assert meter_spec is not None and meter_spec.loader is not None
+    meter_mod = importlib.util.module_from_spec(meter_spec)
+    meter_spec.loader.exec_module(meter_mod)
+
+    shared = _load_tool(CAIRN_ROOT / "dev" / "tools" / "intent.py", name="c4_intent_pkg")
+    assert shared.run_fingerprint("raw-parity-id") == meter_mod._digest("run", "raw-parity-id")
+
+    no_harness_env = _clean_env(HOME=str(fake_home), CAIRN_AGENT="ignored-ca-agent")
+    missing = _run_tool(
+        tool, ["stage", "--plan", "dev/plans/sample.md", "--step", "C1"],
+        cwd=tmp_path, env=no_harness_env,
+    )
+    assert missing.returncode != 0
+    assert not (tmp_path / "dev" / "intents.jsonl").exists()
+
+    env = _clean_env(
+        HOME=str(fake_home),
+        CAIRN_AGENT="ignored-ca-agent",
+        CLAUDE_CODE_SESSION_ID="raw-claude-id",
+    )
+    ok = _run_tool(
+        tool, ["stage", "--plan", "dev/plans/sample.md", "--step", "C1", "--json"],
+        cwd=tmp_path, env=env,
+    )
+    assert ok.returncode == 0, ok.stderr
+    payload = json.loads(ok.stdout)
+    assert set(payload) == {"event", "ts", "run", "plan", "step"}
+    assert payload["run"] == meter_mod._digest("run", "raw-claude-id")
+    assert "raw-claude-id" not in ok.stdout
+    log = tmp_path / "dev" / "intents.jsonl"
+    raw_lines = log.read_bytes().splitlines(keepends=True)
+    assert len(raw_lines) == 1 and len(raw_lines[0]) < 512
+    assert b"raw-claude-id" not in raw_lines[0]
+
+    explicit = _run_tool(
+        tool,
+        ["stage", "--plan", "dev/plans/sample.md", "--step", "C2", "--run", "explicit-sub-id"],
+        cwd=tmp_path, env=no_harness_env,
+    )
+    assert explicit.returncode == 0, explicit.stderr
+    assert "explicit-sub-id" not in explicit.stdout
+    lines = log.read_bytes().splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[1])["run"] == meter_mod._digest("run", "explicit-sub-id")
+    assert b"explicit-sub-id" not in lines[1]
+
+    before_bad = log.read_bytes()
+    for bad_run in ("", "   ", "r" * 4097, "bad\x9brun"):
+        res = _run_tool(
+            tool,
+            ["stage", "--plan", "dev/plans/sample.md", "--step", "C3", "--run", bad_run],
+            cwd=tmp_path, env=no_harness_env,
+        )
+        assert res.returncode != 0
+    for bad_plan, bad_step in (
+        ("dev/plans/p\x9b.md", "C1"),
+        ("dev:plans/p.md", "C1"),
+        ("../escape", "C1"),
+        ("dev\\win.md", "C1"),
+        ("/abs/path.md", "C1"),
+        (" lead.md", "C1"),
+        ("untied", "C1"),
+        ("dev/plans/p.md", "before run tracking"),
+        ("dev/plans/p.md", "before_run_tracking"),
+        ("other", "C1"),
+        ("dev/plans/" + ("a" * 420) + ".md", "C1"),
+    ):
+        res = _run_tool(
+            tool,
+            ["stage", "--plan", bad_plan, "--step", bad_step, "--run", "valid-run"],
+            cwd=tmp_path, env=no_harness_env,
+        )
+        assert res.returncode != 0, (bad_plan, bad_step)
+    assert log.read_bytes() == before_bad
+
+
+def test_stage_records_skip_active_intents_conflict_check_validate_strictly_and_prune(
+    tmp_path: Path,
+) -> None:
+    tool = _git_repo(tmp_path)
+    if str(tool.parent) not in sys.path:
+        sys.path.insert(0, str(tool.parent))
+    shared = _load_tool(tool, name="c4_stage_shared")
+    import _intent.record_io as record_io
+
+    run_hex = shared.run_fingerprint("session-run-1")
+    valid_stage = {
+        "event": "stage", "ts": _ts(45), "run": run_hex,
+        "plan": "dev/plans/sample.md", "step": "C1",
+    }
+    assert record_io._strict_record(valid_stage, 1) == valid_stage
+    with pytest.raises(ValueError):
+        record_io._strict_record({"event": "mystery", "id": "x", "ts": _ts(1)}, 2)
+    with pytest.raises(ValueError):
+        record_io._strict_record({**valid_stage, "extra": 1}, 3)
+
+    log = tmp_path / "dev" / "intents.jsonl"
+    live_claim = {
+        "event": "claim", "id": "c-live", "ts": _ts(0.1),
+        "agent": "other-session", "files": ["a.py"], "action": "edit",
+    }
+    recent_stage = {
+        "event": "stage", "ts": _ts(2), "run": run_hex,
+        "plan": "dev/plans/sample.md", "step": "C2",
+    }
+    log.write_bytes(
+        json.dumps(valid_stage).encode("utf-8") + b"\n"
+        + json.dumps(recent_stage).encode("utf-8") + b"\n"
+        + b"\xff\xfe\n"
+        + b"[]\n"
+        + json.dumps(live_claim).encode("utf-8") + b"\n"
+    )
+    active = record_io.active_intents(log_path=log)
+    assert [c["id"] for c in active] == ["c-live"]
+    hits = shared.conflict_check(["a.py"], log_path=log, repo_root=tmp_path)
+    assert [h["id"] for h in hits] == ["c-live"]
+
+    # Remove live claim before pruning so non-UTF-8 + non-dict + stage pruning are verified.
+    log.write_bytes(
+        json.dumps(valid_stage).encode("utf-8") + b"\n"
+        + json.dumps(recent_stage).encode("utf-8") + b"\n"
+        + b"\xff\xfe\n"
+        + b"[]\n"
+    )
+    report = record_io.prune_released_pairs(older_than_days=30, log_path=log)
+    assert report["refused"] is None
+    assert report["pruned_stages"] == 1
+    kept_bytes = log.read_bytes()
+    assert b'"step": "C2"' in kept_bytes or b'"step":"C2"' in kept_bytes
+    assert b'"step": "C1"' not in kept_bytes and b'"step":"C1"' not in kept_bytes
+    assert b"\xff\xfe\n" in kept_bytes
+    assert b"[]\n" in kept_bytes

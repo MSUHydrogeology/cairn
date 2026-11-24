@@ -551,6 +551,8 @@ def _next_claim_check(root: Path, artifact: str) -> bool:
     releases = set()
     for record in records:
         event = record["event"]
+        if event == "stage":
+            continue
         rid = record["id"]
         if event == "claim":
             if rid in claims:

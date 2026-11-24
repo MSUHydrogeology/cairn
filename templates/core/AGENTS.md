@@ -42,7 +42,7 @@ judgment in `dev/agent_collaboration.md` > "The review loop".
 
 Review rules, External reads, lanes and cheap follow-ups: `dev/agent_collaboration.md` > "Review rules". Asking the Maintainer to choose: the same file, "Surfacing judgment calls to the Maintainer".
 
-**Every review shows its evidence.** Say what the pass did not cover; a bare "checked" is an incomplete review. Append the review to the artifact; its author commits it. Record elapsed time and token use for each step (`unknown` if unavailable). The reading aid and the three review questions: `dev/agent_collaboration.md` > "The review sweep" and "Review rules".
+**Every review shows its evidence.** Say what the pass did not cover; a bare "checked" is an incomplete review. Append the review to the artifact; its author commits it. Record elapsed time and token use for each step (`unknown` if unavailable). The reading aid and the three review questions: `dev/agent_collaboration.md` > "The review sweep" and "Review rules". Where Meter is installed, declare active work with `python dev/tools/intent.py stage --plan <plan> --step <step>` (plus `--run <id>` for a spawned sub-agent) to attribute usage, and close each plan with a meter-derived cost table omitting times of day.
 
 ## Roles
 

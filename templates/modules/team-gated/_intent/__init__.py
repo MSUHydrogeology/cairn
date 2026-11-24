@@ -39,6 +39,9 @@ from .record_io import (  # noqa: F401  (re-exported for the facade)
     ClaimRecord,
     RECORD_SIZE_CAP,
     ReleaseRecord,
+    STAGE_NAME_MAX_CHARS,
+    STAGE_RESERVED_NAMES,
+    StageRecord,
     _record_bytes,
     active_intents,
     append_record,
@@ -46,19 +49,24 @@ from .record_io import (  # noqa: F401  (re-exported for the facade)
     generate_id,
     iter_log,
     read_log,
+    validate_stage_name,
     write_claim,
     write_release,
+    write_stage,
 )
 from .identity import (  # noqa: F401  (re-exported for the facade)
     AGENT_ENV_VAR,
     DEFAULT_CONFIG_PATH,
     HARNESS_SESSION_VARS,
+    MAX_RUN_ID_CHARS,
     _load_config,
     _session_digest,
     _session_identity,
     effective_harness_vars,
     resolve_agent_identity,
+    resolve_raw_harness_session_id,
     resolve_session_token,
+    run_fingerprint,
 )
 from .conflict import (  # noqa: F401  (re-exported for the facade)
     ALLOW_UNCLAIMED_ENV_VAR,
@@ -126,6 +134,7 @@ from .cli import (  # noqa: F401  (re-exported for the facade)
     _cmd_list,
     _cmd_precommit_check,
     _cmd_release,
+    _cmd_stage,
     _cmd_whoami,
     main,
 )

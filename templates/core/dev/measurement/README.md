@@ -38,8 +38,15 @@ them.
   status and reason; an older project export is never used as fallback. Full
   handoff retains its separate locked pre-prune refresh.
 
-  Each summary row (`cairn-meter-project/3`) also carries a capability
-  `tier`, a top-level `by_tier` rollup, and weighted totals: its tokens priced at
+  Instead of matching file claims by time window, a reply counts toward a plan
+  only when the project's own record declares the run that made it
+  (`python dev/tools/intent.py stage --plan <plan> --step <step>`, storing only
+  a one-way SHA-256 `run` fingerprint). Each summary (`cairn-meter-project/4`)
+  replaces `artifact` with `plan`, `step`, and `tie_status` (`"tied"`,
+  `"untied"`, or `"before_run_tracking"`), adds `by_plan_step` (capped at 200
+  entries plus an `other` overflow rollup), `by_plan`, `untied`,
+  `before_run_tracking`, `stage_skipped_lines`, and `wait.by_plan_step`, while
+  keeping capability `tier`, `by_tier` rollups, and weighted totals: its tokens priced at
   each model maker's list weights in reference units per million tokens from
   your external model config (`cairn-meter-models/1`). Pricing weights, tier
   rules, and adapter field settings load only from `~/.cairn/meter-models.json`
@@ -59,16 +66,17 @@ them.
   Configurable `tiers` default to `["high", "medium", "low"]`, with optional
   `prefix` and hyphen-split `segment` tier rules. When the table changes, the
   ledger keeps working: replies still held one by one are weighted by the new
-  table at the next refresh, and a day already folded keeps the weighting of its
-  day. The table date on a summary names the current table; a day folded earlier
-  may carry an earlier one. For an `antigravity` source, the Meter reads only the
-  configured single `log_filename` per conversation (default
-  `transcript.jsonl`), extracts optional top-level `model` and any configured
-  `cache_read_field`, and weights matching models accordingly. The pulse prints
-  `tier=` and `weighted=` (or `weighted=unknown`) per usage row plus
-  `gauge: usage by tier ...` summaries. Ledgers at `cairn-meter-ledger/6`
-  migrate in place to `cairn-meter-ledger/7`; earlier `v3`–`v5` ledgers raise
-  `ledger_old_schema`.
+  table at the next refresh, and a day already folded keeps `(plan, step,
+  tie_status)` attribution and the weighting of its day. The table date on a
+  summary names the current table; a day folded earlier may carry an earlier
+  one. For an `antigravity` source, the Meter reads only the configured single
+  `log_filename` per conversation (default `transcript.jsonl`), extracts
+  optional top-level `model` and any configured `cache_read_field`, and weights
+  matching models accordingly. The pulse prints `tier=` and `weighted=` (or
+  `weighted=unknown`) per usage row plus `gauge: usage by tier ...`, `by
+  plan_step`, `by plan`, and `wait` summaries. Ledgers at `cairn-meter-ledger/6`
+  and `cairn-meter-ledger/7` migrate in place to `cairn-meter-ledger/8`; earlier
+  `v3`–`v5` ledgers raise `ledger_old_schema`.
 
   An `antigravity` conversation counts toward the listed project that the most
   of its own saved files name, when that project's file count is at least ten
