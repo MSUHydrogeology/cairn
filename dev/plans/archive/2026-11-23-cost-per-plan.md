@@ -1,7 +1,7 @@
 # Plan: Cost per plan, from the usage meter
 
 **Source proposal**: `dev/proposals/archive/2026-11-22-claude-cost-per-plan.md`
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-23
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/working-agreements.md`, `dev/rules/conventions.md`, `dev/rules/custom_session_routines.md`, `dev/rules/development-environment.md`
@@ -9,7 +9,7 @@
 
 ## Build summary
 
-This plan replaces the broken claim-window file tie in [`dev/tools/meter.py`](../tools/meter.py) with run-based attribution across Claude, Codex, and Antigravity logs. Agents and sub-agent starters declare `(run, plan, step)` with `intent.py stage`, stored strictly as SHA-256 run fingerprints never printed in exports or pulses. Ledgers bump from `cairn-meter-ledger/7` to `cairn-meter-ledger/8` (migrating both `v6` and `v7` cleanly), project exports bump from `cairn-meter-project/3` to `cairn-meter-project/4` while keeping `tier` and `by_tier`, and plan closeouts gain a meter-derived cost table without times of day. Five chunks execute in a linked worktree (`step1-cost-per-plan`), keeping all shipped twins byte-identical (`cmp`) and lockfile hashes verified.
+This plan replaces the broken claim-window file tie in [`dev/tools/meter.py`](../../tools/meter.py) with run-based attribution across Claude, Codex, and Antigravity logs. Agents and sub-agent starters declare `(run, plan, step)` with `intent.py stage`, stored strictly as SHA-256 run fingerprints never printed in exports or pulses. Ledgers bump from `cairn-meter-ledger/7` to `cairn-meter-ledger/8` (migrating both `v6` and `v7` cleanly), project exports bump from `cairn-meter-project/3` to `cairn-meter-project/4` while keeping `tier` and `by_tier`, and plan closeouts gain a meter-derived cost table without times of day. Five chunks execute in a linked worktree (`step1-cost-per-plan`), keeping all shipped twins byte-identical (`cmp`) and lockfile hashes verified.
 
 ## Source proposal
 
