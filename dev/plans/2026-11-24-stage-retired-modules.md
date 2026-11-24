@@ -1,7 +1,7 @@
 # Plan: Stage upgrades from older module rosters
 
 **Source proposal**: dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -147,3 +147,13 @@ Reviewed commit: e406e8deeee63d3d4b8c6037fe8d9688e939bd1b
 The old unknown-name test remains a parameter of the public refusal check. The reported single AST fingerprint change, `_render_review_inventory` from `c58cb1f6cb8bd946` to `33da0469d64b89cc`, matches the pinned prior fingerprint and the only changed engine function (`tests/fixtures/scaffold_ast_known_new.json:494`; implementation verification above).
 
 **Coverage and limits**: Read the committed diff, acceptance criteria, stage and apply evidence, renderer branches, destination guards and five-case verification record. No runtime or AST checks were repeated. The authority update and certification are separate work.
+
+## Implementation closeout -- Codex -- 2026-11-24
+
+The ordinary and Security code reviews accepted without findings. The five focused cases and read-only fingerprint comparison complete the implementation checks. The renderer rekey remains with Step 2 signing. Full certification and signing were outside this work. No implementation follow-ups remain. Elapsed and tokens unknown.
+
+The available meter export lacks per-plan counts.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | unknown | unknown | unknown | unknown | unknown |
