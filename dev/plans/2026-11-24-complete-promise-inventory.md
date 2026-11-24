@@ -1,0 +1,58 @@
+# Plan: Complete the promise inventory and focused test cuts
+
+**Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-24
+**Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
+**In brief**: Put Cairn's testing promises with their owners, connect checks to them, and remove wording pins that add no protection.
+
+## Build summary
+
+Finish the tracked-tree inventory started by the coupling-tool work. Source declarations describe outcomes. Test declarations point to exact owners or inputs. Cut wording assertions whose useful coverage is already present. Close material gaps through existing public entry points.
+
+## Source proposal
+
+The accepted Step 2 Decision requires all functions, tools and Markdown to be accounted for, tests migrated to owner-linked guards, and targeted wording-pin and cut checks, while retaining protected refusal coverage. The first cohort established the format and migrated the coupling tool; graph certification, parallel qualification and adopter packaging have separate homes.
+
+## Scope
+
+Use `git ls-files` as the tracked-tree boundary, including hidden paths, extensionless tools, templates, tests, and historical Markdown. Enumerate Python functions, methods and nested callables, plus executable tools. State the outcome in a callable's `Promises:` docstring or name its owning contract in a source comment for composing helpers and callbacks. Keep executable docstrings with machine readers unchanged and place the promise at their named owner. Tests exercise promises and fixtures support those checks. Map generated and installed twins to canonical owners and preserve required byte identity. Give live Markdown a `promises:` comment or a specific governing owner. Map archived records to their archive rules and licenses to the project license notice without editing those files. Check machine-read document contracts through their real readers.
+
+Migrate test module declarations from test-owned `Promises:` to `Guards:` naming actual public symbols and exact repository-relative data inputs; preserve family guards only where the entire family really is input. Inspect tests that reach private helpers and keep direct invariant checks only where callers depend on that invariant. Trace each changed guard to the owning promise, and record uncovered promises; close gaps that matter through existing public entry points, adding one focused permanent check only where no existing check covers the behavior.
+
+Scan wording pins and review each candidate against the real contract. Remove or generalize only redundant assertions or cases whose caller-visible faults remain caught; retain required exact machine-read text and protected refusal, hostile-state and negative-guard checks. Follow protected-surface procedure and Security Review for any protected cut. Do not change runtime behavior, release gates, or independent security triggers as a shortcut. An unexpected defect or material scope change follows existing stop rules.
+
+**Reuse.** `dev/tools/test_coupling.py` already reports declarations and private reach; `dev/tools/test_graph.py` parses source declarations. The sibling `modflow_tools/dev/tests/cut_tools/text_pin_scan.py`, `cut_ledger_check.py` and `junit_compare.py` are candidates for straightforward reuse as temporary, adapted checks; inspect their assumptions and prove applicability before use. No separate licensing or packaging work is part of this plan.
+
+### Documentation / doctrine surface
+
+Source and test docstrings, source comments, live Markdown and canonical archive ownership; `dev/rules/testing.md` remains authoritative. Update changelog and board at completion as required. Changes to functional prose preserve its rules and follow exact-patch and prose-gate requirements.
+
+## Sequence
+
+Each group uses bounded path batches and records its boundary and unresolved items; independent groups may run in parallel after plan review, with exclusive file ownership and coordinated twin edits. Merge their evidence before cuts and final verification.
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Inventory Python tools and helpers under `dev/`, including matches to shipped twins | Plan review | Source contracts, twin ownership and gap findings |
+| C2 | Inventory remaining Python and executable tools outside `tests/` and coordinate twin changes with C1 | Plan review | Source promises, mirror mapping and exact guards for examples |
+| C3 | Inventory all Markdown and `tests/` Python; divide these disjoint sets into bounded batches | Plan review | Live page contracts, archive ownership and exact test guards |
+| C4 | Review wording pins, private reach and material uncovered promises across C1–C3; make justified cuts and close material gaps | C1–C3 | Retained-coverage evidence and focused changes |
+| C5 | Reconcile all tracked files and definitions against batches, verify reader and selection examples, and finalize records | C4 | Coverage reconciliation, focused evidence and closeout |
+
+## Acceptance criteria
+
+C1–C3: Every tracked function, tool and Markdown file is assigned once to a reviewed batch and classified; every applicable behavior has a meaningful owner or named owning contract, each live page has its promise or specific owner, and archives and copies resolve to the right source. Every migrated guard resolves to its actual symbol or exact data path. No real uncovered material promise is hidden by a declaration alone.
+
+C4: For each removed or generalized assertion or case, identify its retained contract check or why the assertion tested wording alone. Compare static case counts and existing baseline timings where available. Preserve refusal classes and all protected obligations. Show each new guard rejecting one bad input. Discard scratch probes.
+
+C5: A fresh tracked-tree and AST enumeration reconciles all paths and definitions to the recorded classifications, with no missing, duplicate or unexplained entries; positive controls demonstrate that an omitted path and omitted definition are detected. Report uncovered promises and their disposition. A function change and a Markdown input change select the expected guards through the graph, and an actual document reader rejects a representative malformed contract. Checks and reviews identify untested boundaries; no suite or certification is implied.
+
+## Scope delta
+
+**Scope delta**: preserved. No accepted inventory or cut outcome is deferred.
+
+## Verification
+
+Use parse-only enumeration and the coupling report, validated against known-positive omissions. Compare executable ASTs with docstrings excluded, check mirrors and scoped install hashes, and reconcile against fresh tracked enumeration. Run the fewest focused graph-runner selections for changed public behavior and affected retained cases once. Review prose locations and exercise real readers of changed machine contracts, with applicable claim, link, snippet and neutrality gates. Verify the graph's function and Markdown selection examples. Read protected-surface rules before any protected edit or cut. Historical baseline is existing evidence only. Record elapsed time and available token use by step and close with the meter-derived cost table. Full-suite, signing and re-anchor authority operations stay separate.
