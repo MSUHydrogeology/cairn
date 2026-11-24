@@ -1,7 +1,7 @@
 # Plan: Qualify parallel graph runs and selection
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md, dev/rules/working-agreements.md, dev/rules/development-environment.md
@@ -95,3 +95,7 @@ In C1, replace “the broad-run guard still applies with workers” with “a br
 **Blocking — recorded follow-ups.** Replace “Route each miss or weak area to bounded current guards, preserving traceable outcomes if runnable.” with: “Run bounded current guards for each miss or weak area through the graph runner and record their traceable outcomes in this workflow; if a required check cannot run, record the blocker and keep C3 open.” Accepted qualification requires targeted checks and graph-runner results in the same workflow.
 
 **Coverage and limits.** Read the plan at the named commit, accepted proposal A and B and verification, the replay source, and the historical top-level tree. Did not run tests, host pairs or replay, inspect the full historical tree or host environments, or cover Security Review.
+
+## Plan review response -- Codex -- 2026-11-24
+
+Applied the exact findings in `7f429e59`. Effective distributed starts refuse before protected execution. Ordinary results require consistent worker collection and origins. The historical replay uses verified old roots and leaves disposition open until each required targeted result exists. Elapsed and tokens unknown.
