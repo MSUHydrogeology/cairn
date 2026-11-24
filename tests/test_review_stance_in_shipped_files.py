@@ -135,10 +135,12 @@ def test_the_review_figure_keeps_an_accessible_conclusion() -> None:
     import xml.etree.ElementTree as ET
     root = ET.fromstring(_text(FIGURE))
     ns = "{http://www.w3.org/2000/svg}"
-    title = " ".join(root.find(ns + "title").text.split())
-    desc = " ".join(root.find(ns + "desc").text.split())
-    assert root.get("aria-labelledby") == "fig-title fig-desc"
-    assert desc.startswith(title), "the description opens with the figure text"
+    title = root.find(ns + "title")
+    desc = root.find(ns + "desc")
+    assert root.attrib["aria-labelledby"].split() == [title.attrib["id"], desc.attrib["id"]]
+    assert " ".join(desc.text.split()).startswith(" ".join(title.text.split())), (
+        "the description opens with the figure text"
+    )
 
 def test_the_figure_parses_and_keeps_its_embed_geometry() -> None:
     import xml.etree.ElementTree as ET

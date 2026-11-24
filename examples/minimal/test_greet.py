@@ -1,7 +1,7 @@
 """The test absorbed by proposal 0001 -- 'a change absorbs its tests.'
 
 Guards:
-- examples/minimal/greet.py::greet
+- examples/minimal/greet.py
 
 Run with: ``python -m pytest test_greet.py`` (Cairn does not run this;
 your test framework does -- see ../../docs/workflow-role.md).

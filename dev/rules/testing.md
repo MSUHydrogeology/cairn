@@ -37,6 +37,30 @@ and `install._scaffold.cli.main` dispatches to the install and upgrade
 workflows. Historical ceremony scripts are evidence owned by the
 [measurement index](../measurement/README.md).
 
+## Find owners for shared documents and helpers
+
+The root `AGENTS.md`, `RULES.md` and `CLAUDE.md` own agent entry and local
+routing. `NOTICE.md` owns the license mapping, and `CHANGELOG.md` owns the
+release history. GitHub issue and pull request forms own their intake fields.
+The session skill templates own the installed skill instructions.
+
+`dev/agent_collaboration.md` owns lifecycle and review. The documentation
+plan owns information placement, `PLANNING.md` owns current work, and
+the architecture review owns Cairn's architecture findings. The local rules
+own their topics and the `README.md` files in `dev/` own placement in their
+respective folders. `dev/upstream/_template.md` owns the foldback format.
+The published methodology pages own the workflows they explain.
+
+The upgrade and readiness guides own adopter upgrade and readiness. The
+release and ceremony runbooks own their command procedures and the ceremony
+record keeps receipts. `install/_scaffold/SECURITY_MUTATIONS.md` owns the
+installer mutation cases. `tests/README.md` owns placement of test support.
+
+Module-level promises cover the internal helpers that serve those outcomes.
+The source's callable promise takes precedence when it owns a public result
+or a distinct invariant. Test fixtures and test-only helpers inherit the
+guard of the check that uses them.
+
 ## Owner for a live-pinned helper
 
 The callers embed a live digest for `dev/tools/git_read.py`, so this helper and
