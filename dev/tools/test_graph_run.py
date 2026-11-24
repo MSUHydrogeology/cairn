@@ -71,10 +71,10 @@ else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
-# a board this code writes. Formats 4, 5 and 6 share ``promise-board-4/``. Each runner refuses to replace
+# a board this code writes. Formats 4 through 7 share ``promise-board-4/``. Each runner refuses to replace
 # a board above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
-FORMAT = 6
-_READ_FORMATS = (4, 5, 6)
+FORMAT = 7
+_READ_FORMATS = (4, 5, 6, 7)
 _STORE_NAME = 'promise-board-4'
 _OLD_STORE_NAME = 'promise-board'
 _OLD_FORMAT = 3
@@ -94,9 +94,10 @@ _SNAPSHOT_NAME = re.compile(r'[0-9a-f]{64}')
 _PLUGIN_NAME = 'test_graph_plugin'  # the plugin's module name: its file lies beside this one
 _RESULTS_LIMIT = 64 * 1024 * 1024
 _RESULT_KEYS = {
-    'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'workerCollections', 'options', 'collected', 'collectErrors',
-    'collectSkips', 'outcomes', 'seconds'}
+    'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'workerCollections', 'workerPlugins',
+    'distribution', 'options', 'collected', 'collectErrors', 'collectSkips', 'outcomes', 'seconds'}
 _CODE_RESULT_KEYS = {'codeFiles', 'workerCodeFiles'}
+_CERTIFICATION_KEY = 'certification'
 _RESULT_OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
 _DROPPED_VARIABLES = ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS')
 # A file's records: a pass, a failure, or "skip" (every collected test skipped: not a pass, not a failure).
@@ -248,7 +249,8 @@ def _valid_board(board, oldFormat=False, *, config):
     kept for boards already written: it must be 64 lowercase hex characters and is not compared
     with anything (the hash of the pytest settings file is part of the environment fingerprint now). A
     fingerprint has one of three shapes: the three old keys, plus ``pytestIni``, plus ``config``
-    (format 5); each hash must be 64 lowercase hex characters.
+    (format 5); each hash must be 64 lowercase hex characters. Format 7 can hold independently
+    validated certification receipts.
     """
     if oldFormat and not config['packagePrefix']:
         return False
@@ -269,13 +271,19 @@ def _valid_board(board, oldFormat=False, *, config):
             stack.extend(item)
         elif not (item is None or isinstance(item, (bool, int, float))):
             return False
-    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= _BOARD_KEYS | {_MISS_KEY}):
+    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY}):
         return False
     if isinstance(board['format'], bool) or board['format'] not in ((_OLD_FORMAT,) if oldFormat else _READ_FORMATS):
         return False
     if not (isinstance(board['pytestIni'], str) and _SNAPSHOT_NAME.fullmatch(board['pytestIni'])
             and _is_count(board['seq'])):
         return False
+    if _CERTIFICATION_KEY in board:
+        receipts = board[_CERTIFICATION_KEY]
+        if (board['format'] < 7 or not isinstance(receipts, dict) or len(receipts) > _MAX_PATHS
+                or not all(_valid_path(path, config=config) and isinstance(record, dict)
+                           for path, record in receipts.items())):
+            return False
     snapshots = board['snapshots']
     if not isinstance(snapshots, dict) or len(snapshots) > _MAX_SNAPSHOTS:
         return False
@@ -1363,15 +1371,20 @@ def _load_results(pathResults):
                 stack.extend(item.values())
             elif isinstance(item, list):
                 stack.extend(item)
-        if not (isinstance(data, dict) and set(data) in (_RESULT_KEYS, _RESULT_KEYS | _CODE_RESULT_KEYS)
+        if not (isinstance(data, dict)
+                and set(data) - {'certificate'} in (_RESULT_KEYS, _RESULT_KEYS | _CODE_RESULT_KEYS)
+                and ('certificate' not in data or isinstance(data['certificate'], dict))
                 and isinstance(data['plugin'], str)
                 and (data['packageFile'] is None or isinstance(data['packageFile'], str))
                 and isinstance(data['workerFiles'], list)
                 and all(item is None or isinstance(item, str) for item in data['workerFiles'])
                 and _is_count(data['workersMissing'])
-                and isinstance(data['workerCollections'], list)
+                and isinstance(data['workerCollections'], dict)
                 and all(isinstance(items, list) and all(isinstance(i, str) for i in items)
-                        for items in data['workerCollections'])
+                        for items in data['workerCollections'].values())
+                and isinstance(data['workerPlugins'], dict)
+                and all(isinstance(origin, str) for origin in data['workerPlugins'].values())
+                and (data['distribution'] is None or isinstance(data['distribution'], str))
                 and isinstance(data['options'], dict) and set(data['options']) == set(_RESULT_OPTIONS)
                 and all(isinstance(data[key], list) and all(isinstance(i, str) for i in data[key])
                         for key in ('collected', 'collectErrors', 'collectSkips'))
@@ -1398,7 +1411,14 @@ def _plugin_module(config):
     return '.'.join(parts)
 
 
-def start_pytest(root, paths, workers=None, markExpr=None, *, config):
+def launch_pytest(argv, *, cwd, env, **options):
+    """Launch the fixed Python/pytest entry point with the caller's bound inputs."""
+    if argv[:3] != [sys.executable, '-m', 'pytest'] or 'shell' in options:
+        raise ValueError('the launch needs the active interpreter and pytest module')
+    return subprocess.run(argv, cwd=cwd, env=env, **options)
+
+
+def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificate=False, collect_only=False):
     """Start pytest once on ``paths`` and return ``(exit status, parsed results or None)``.
 
     The only place that starts pytest. The argument list is fixed: ``sys.executable -m pytest``
@@ -1445,14 +1465,24 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config):
         '--graph-results', str(pathResults), *originArgs, '-m', markExpr,
     ]
     if workers is not None:
-        args += ['-n', str(workers)]
+        args += ['-n', str(workers), '--dist=load']
+    if certificate:
+        if workers is not None:
+            raise ValueError('release receipt collection requires serial execution')
+        args += ['--graph-certification', '-p', 'no:cacheprovider']
+        if collect_only:
+            args.append('--collect-only')
     args += ['--', *paths]
     env = {key: value for key, value in os.environ.items() if key not in _DROPPED_VARIABLES}
+    if certificate:
+        env = {key: value for key, value in env.items()
+               if not (key.startswith(('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_'))
+                       or key in {'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE'})}
+        env.update(PYTEST_DISABLE_PLUGIN_AUTOLOAD='1', PYTHONDONTWRITEBYTECODE='1')
     inherited = env.get('PYTHONPATH')
     env['PYTHONPATH'] = str(root) + (os.pathsep + inherited if inherited else '')
     try:
-        done = subprocess.run(
-            args, cwd=str(root), env=env, shell=False, check=False, stdin=subprocess.DEVNULL)
+        done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL)
         return done.returncode, _load_results(pathResults)
     finally:
         shutil.rmtree(pathTemp, ignore_errors=True)
@@ -1523,19 +1553,31 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
         return None, f'pytest exited with status {status}'  # status 5 only when every file skipped itself
     if results is None:
         return None, 'the plugin wrote no usable results'
-    if workers is not None:
-        workerCollections = results['workerCollections']
+    workerCollections = results['workerCollections']
+    workerPlugins = results['workerPlugins']
+    distribution = results['distribution']
+    if workers is None:
+        if (workerCollections or workerPlugins or results['workerFiles'] or results['workersMissing']
+                or distribution not in (None, 'no')):
+            return None, 'pytest started unrequested xdist work'
+    else:
         expected = set(results['collected'])
+        if distribution != 'load':
+            return None, 'the xdist distribution mode did not match the requested load mode'
         if (results['workersMissing'] or len(workerCollections) != workers
+                or set(workerCollections) != set(workerPlugins)
                 or any(len(items) != len(set(items)) or set(items) != expected
-                       for items in workerCollections)):
-            return None, 'an xdist worker did not report the complete, consistent collection'
+                       for items in workerCollections.values())):
+            return None, 'an xdist worker did not report the complete, consistent collection and origin'
     options = results['options']
     name = config['packageName']
     try:
         pathPlugin = root.joinpath(*filter(None, config['toolFolder'].split('/')), _PLUGIN_NAME + '.py').resolve()
         if Path(results['plugin']).resolve() != pathPlugin:
             return None, "the plugin file is not this root's"
+        if any(not Path(origin).is_absolute() or Path(origin).resolve() != pathPlugin
+               for origin in workerPlugins.values()):
+            return None, 'an xdist worker did not load the plugin from this root'
         if config['packagePrefix']:
             pathPackage = root.joinpath(*config['packagePrefix'].split('/')[:-1]).resolve()
             if results['packageFile'] is not None and not (
@@ -1582,7 +1624,33 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
     return folded, ''
 
 
-def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None):
+def _release_support():
+    if __package__:
+        from . import graph_release
+    else:
+        import graph_release
+    return graph_release
+
+
+def _collect_release(candidate, paths, *, config):
+    """Collect exact IDs without executing any case, using the regular launch path."""
+    candidate.verify()
+    status, raw = start_pytest(candidate.root, paths, config=config, certificate=True, collect_only=True)
+    plugin = candidate.root.joinpath(*config['toolFolder'].split('/'), _PLUGIN_NAME + '.py')
+    if (status != 0 or raw is None or Path(raw['plugin']).resolve() != plugin.resolve()
+            or raw['workerCollections'] or raw['workerPlugins'] or raw['workerFiles']
+            or raw['workersMissing'] or raw['distribution'] not in (None, 'no')):
+        raise ValueError('the independent serial collection failed or used a foreign plug-in')
+    why = _check_code_reports(candidate.root, raw, None, config)
+    if why:
+        raise ValueError(why)
+    nodes = _release_support().collect_nodes(candidate, raw, set(paths))
+    candidate.verify()
+    return nodes
+
+
+def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None,
+                candidate=None, collect_roster=False):
     """Select, run and record; return the exit status (0 green, 1 a file failed, 4 not accepted or nothing recorded).
 
     The worktree is read once before pytest starts, every root in one call; that reading is the
@@ -1642,6 +1710,10 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             print('nothing recorded: --files requires unique tracked, regular test files under the tests root',
                   file=err)
             return 4
+    if candidate is not None and (not chosenFiles or not chosenFiles <= candidate.files
+                                  or len(chosenFiles) > candidate.batch_limit):
+        print('nothing recorded: choose a bounded batch of required certification files', file=err)
+        return 4
     if not os.path.lexists(pathStore / _BOARD_NAME):  # a new store: the old board is imported once
         board = _import_old_board(root, pathStore, pytestHash, out, err, config=config) or board
     status = environment_gate(board, full, err, explicit=named is not None)
@@ -1665,6 +1737,41 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             chosen = random.Random(seed).sample(greens, min(spot, len(greens)))
             print(f'spot check: {len(chosen)} green file(s), seed {seed}', file=out)
             wanted |= set(chosen)
+    evidence = {}
+    expected = {}
+    if candidate is not None:
+        release = _release_support()
+        origin = candidate.origin(fingerprint)
+        saved = board.get(_CERTIFICATION_KEY, {})
+        wanted = {path for path in chosenFiles if not release.eligible(
+            candidate, path, saved.get(path), origin, files[path]['state'])}
+        rested = set()
+        collect = set(chosenFiles) if collect_roster else {
+            path for path in wanted if not (isinstance(saved.get(path), dict)
+            and saved[path].get('origin') == origin and isinstance(saved[path].get('nodes'), list)
+            and saved[path]['nodes'])}
+        if collect:
+            paths = _test_paths(root, tree, _tracked_tests(root, config) & collect, config=config)
+            if set(paths) != collect:
+                print('nothing recorded: a required test changed before collection', file=err)
+                return 4
+            expected.update(_collect_release(candidate, paths, config=config))
+        if collect_roster:
+            store = find_store(root, create=True)
+            if store is None:
+                return 4
+
+            def register(fresh):
+                current = fresh.setdefault(_CERTIFICATION_KEY, {})
+                for path, nodes in expected.items():
+                    if not release.eligible(candidate, path, current.get(path), origin, files[path]['state']):
+                        current[path] = {'origin': origin, 'nodes': nodes, 'phases': {}, 'skips': {}}
+
+            if not write_board(store, pytestHash, register, err, config=config):
+                return 4
+            print(f'collected {sum(map(len, expected.values()))} cases in {len(expected)} files; no cases run', file=out)
+            return 0
+        expected.update({path: saved[path]['nodes'] for path in wanted - set(expected)})
     results, ran = {}, set()
     general = _mark_expr(config)
 
@@ -1677,7 +1784,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 return 4, None, 'the tracked test listing is unavailable at launch'
             if eligible != paths:
                 return 4, None, 'test tracking or path eligibility changed before launch'
-        code, found = start_pytest(root, paths, workers, markExpr, config=config)
+        if candidate is not None:
+            candidate.verify()
+        code, found = start_pytest(root, paths, workers, markExpr, config=config, certificate=candidate is not None)
         folded, why = fold_results(root, paths, code, found, workers, markExpr, config=config)
         if folded is not None:
             after = test_graph.read_worktree(root, config, io.StringIO())[1]  # the same roots as the snapshot
@@ -1686,6 +1795,17 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 shown = ', '.join(test_graph._safe(path) for path in changed[:_SHOWN_CHANGED])
                 more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
                 folded, why = None, f'the worktree changed during the run: {shown}{more}'
+        if candidate is not None:
+            candidate.verify()
+            selected = set(paths) & expected.keys()
+            if selected and folded is not None:
+                try:
+                    members = release.collect_nodes(candidate, found, set(paths))
+                    members.update({path: expected[path] for path in selected})
+                    accepted_files = release.receipts(candidate, found, members, origin)
+                    evidence.update({path: accepted_files[path] for path in selected & accepted_files.keys()})
+                except ValueError as error:
+                    print(f'release evidence refused: {test_graph._safe(str(error))}', file=err)
         return code, folded, why
 
     def spread(failedPaths):
@@ -1696,6 +1816,11 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
 
     def record(moves, stamp):
         """Write the code blobs, then the board with this run's results; True if the board was written."""
+        if candidate is not None:
+            candidate.verify()
+            if candidate.origin(fingerprint) != origin:
+                print('nothing recorded: the release environment changed during execution', file=err)
+                return False
         pathMade = find_store(root, create=True)
         if pathMade is None:
             print('nothing recorded: no usable store for this repository', file=err)
@@ -1714,6 +1839,11 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 if test_graph._is_code_path(path, config):
                     write_blob(pathMade / 'blobs', blobId, tree[path])
             merge_run(fresh, stored, results, moves, name, misses)
+            if candidate is not None:
+                current = fresh.setdefault(_CERTIFICATION_KEY, {})
+                for path in set(results) & expected.keys():
+                    current.pop(path, None)
+                current.update(evidence)
             if stamp:
                 _stamp_environment(fresh, fingerprint)
         return write_board(pathMade, pytestHash, change, err, config=config)
@@ -1811,6 +1941,10 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     if accept:
         print('environment accepted', file=out)
     _print_unguarded(unguarded, out)
+    if candidate is not None and (missing := sorted(expected.keys() - evidence.keys())):
+        for path in missing:
+            print(f'release evidence gap: {test_graph._safe(path)}', file=err)
+        return 1
     return 1 if failedFiles else 0
 
 
@@ -1922,6 +2056,48 @@ def certify_command(root, board, pathStore, out, err, *, config):
     return 1 if problems else 0
 
 
+def _release_verdict(candidate, board, pathStore, out, err, config):
+    """Report whether every required release file has a retained eligible receipt."""
+    graph_release = _release_support()
+
+    try:
+        tree, ids = test_graph.read_worktree(candidate.root, config, err)
+        report = board_report(board, pathStore / 'blobs', tree, ids, config=config)
+        fingerprint = environment_fingerprint(candidate.root, config=config)
+        origin = candidate.origin(fingerprint)
+        receipts = board.get(_CERTIFICATION_KEY, {})
+        retained, gaps = [], []
+        for path in sorted(candidate.files):
+            info = report['files'].get(path)
+            state = info['state'] if info is not None else 'stale'
+            record = receipts.get(path)
+            if graph_release.eligible(candidate, path, record, origin, state):
+                retained.append(path)
+            else:
+                gaps.append(path)
+        if not gaps:
+            candidate.verify()
+    except (OSError, RuntimeError, ValueError, MemoryError, ImportError) as error:
+        print(f'release certification refused: {test_graph._safe(str(error))}', file=err)
+        return 2
+    print(f'release candidate: {candidate.head} host {candidate.host} Python {candidate.python}', file=out)
+    print(f'release receipts: {len(retained)} retained; {len(candidate.files)} required; {len(gaps)} gaps', file=out)
+    skipped = sum(len(receipts[path]['skips']) for path in retained)
+    passed = sum(len(receipts[path]['nodes']) for path in retained) - skipped
+    print(f'release cases retained: {passed} passed, {skipped} skipped', file=out)
+    for path in retained:
+        previous = receipts[path]['origin']['head']
+        if previous != candidate.head:
+            print(f'  reused {test_graph._safe(path)} from {previous}', file=out)
+        for node, reason in receipts[path]['skips'].items():
+            print(f'  skip {test_graph._safe(node)}: {test_graph._safe(reason)}', file=out)
+    if gaps:
+        print('gaps:', file=out)
+        for path in gaps:
+            print(f'  {test_graph._safe(path)}', file=out)
+    return 1 if gaps else 0
+
+
 def main(argv=None, out=None, err=None, start=None):
     """Run the command line; return the exit status.
 
@@ -1945,7 +2121,8 @@ def main(argv=None, out=None, err=None, start=None):
     parser = argparse.ArgumentParser(prog='test_graph_run', description=__doc__.split('\n\n')[0])
     sub = parser.add_subparsers(dest='verb', required=True)
     sub.add_parser('status', help='show which test files are green, stale or failed')
-    sub.add_parser('certify', help='say from the records whether this tree is releasable; runs no test')
+    parserCertify = sub.add_parser('certify', help='say from the records whether this tree is releasable; runs no test')
+    parserCertify.add_argument('--release', action='store_true', help='check exact release certification receipts')
     parserRun = sub.add_parser('run', help='run the test files that are not green and record the results')
     selection = parserRun.add_mutually_exclusive_group()
     selection.add_argument('--full', action='store_true', help='run every test file')
@@ -1955,6 +2132,8 @@ def main(argv=None, out=None, err=None, start=None):
     parserRun.add_argument('-n', dest='workers', type=int, default=None, help='xdist workers, 1 to 64')
     parserRun.add_argument('--spot', type=int, default=None, help='also rerun N green files chosen at random, 1 to 50')
     parserRun.add_argument('--seed', type=int, default=None, help='the seed of a spot check, to repeat its choice')
+    parserRun.add_argument('--certification', action='store_true', help='record release certification evidence')
+    parserRun.add_argument('--collect-roster', action='store_true', help='collect the exact release roster')
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
@@ -1978,12 +2157,22 @@ def main(argv=None, out=None, err=None, start=None):
         if args.files is not None and args.spot is not None:
             print('usage: --files excludes --spot', file=err)
             return 2
+        if args.collect_roster and not args.certification:
+            print('usage: --collect-roster requires --certification', file=err)
+            return 2
+        if args.certification and (args.files is None or args.full or args.spot is not None or args.workers is not None):
+            print('usage: --certification requires --files and excludes --full, --spot and -n', file=err)
+            return 2
         if args.seed is not None and not (args.spot is not None and 0 <= args.seed < _MAX_SEED):
             print(f'usage: --seed goes with --spot and is from 0 to {_MAX_SEED - 1}', file=err)
             return 2
         try:
+            candidate = None
+            if args.certification:
+                candidate = _release_support().open_candidate(root)
             return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
-                               config=config, named=args.files)
+                               config=config, named=args.files, candidate=candidate,
+                               collect_roster=args.collect_roster)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             print(f'run failed: {type(error).__name__}', file=err)
             return 2
@@ -1994,6 +2183,9 @@ def main(argv=None, out=None, err=None, start=None):
             return 3
         board = read_board(pathStore, pytest_hash(root, config=config), config=config)
         if args.verb == 'certify':
+            if args.release:
+                candidate = _release_support().open_candidate(root)
+                return _release_verdict(candidate, board, pathStore, out, err, config)
             return certify_command(root, board, pathStore, out, err, config=config)
         if not board['snapshots']:
             print('the board is empty: nothing has been recorded for this repository and its pytest settings'

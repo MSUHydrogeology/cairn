@@ -193,9 +193,22 @@ def _run_order_independence(
                     "strict release evidence context is incomplete",
                 ))
                 continue
-        # subprocess.run is the boundary; pytest's own exit code is
+            sys.path.insert(0, str(repo_root))
+            try:
+                from dev.tools.test_graph_run import launch_pytest
+            except ImportError:
+                findings.append(Finding(
+                    "order-independence", "fail", test_dir, 0,
+                    "the strict graph launch boundary is unavailable",
+                ))
+                continue
+            finally:
+                sys.path.pop(0)
+        else:
+            launch_pytest = subprocess.run
+        # The launch boundary returns pytest's own exit code. That is
         # the contract here (no parsing of stdout for finding shape).
-        proc = subprocess.run(
+        proc = launch_pytest(
             cmd, cwd=str(repo_root), capture_output=True, text=True, env=env,
         )
         if proc.returncode == 0:

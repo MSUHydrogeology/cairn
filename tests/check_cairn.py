@@ -669,6 +669,14 @@ def check_layout(root: Path) -> list[str]:
             errors.append(f"unused template: {path}")
     owned = {destination for _source, destination, _verbatim in manifest
              if destination.startswith("dev/tools/")}
+    # These tools belong to Cairn's own release process; the installer has no
+    # source twin to own. Keep the exception to the exact graph tool paths.
+    owned.update({
+        "dev/tools/graph_release.py",
+        "dev/tools/test_graph.py",
+        "dev/tools/test_graph_plugin.py",
+        "dev/tools/test_graph_run.py",
+    })
     for path in tracked:
         if path.startswith("dev/tools/") and path not in owned:
             errors.append(f"unowned installed tool: {path}")

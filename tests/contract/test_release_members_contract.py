@@ -8,7 +8,7 @@ Promises:
 - An empty security manifest is never a pass.
 - Cairn's own run allows a skipped case only when the manifest's native-only list names that exact test for the other platform and the skip is a genuine pytest.skip; every required file still needs a passing case, and each refusal carries a stable identifier.
 - An adopter-owned list stays strict and never reads the manifest.
-Sources: release/check_release_test_members.py module docstring; release/RELEASE_PROCESS.md (the release sequence, around lines 115-148); tests/security_manifest.py (NATIVE_ONLY_NODE_IDS and NATIVE_ONLY_POLICY_ID).
+Sources: release/check_release_test_members.py module docstring; tests/security_manifest.py (NATIVE_ONLY_NODE_IDS and NATIVE_ONLY_POLICY_ID).
 
 
 Small isolated release-shaped fixtures do not run Cairn's certifying suite.
@@ -37,7 +37,6 @@ from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
 SCRIPT = ROOT / "release/check_release_test_members.py"
-DOC = ROOT / "release/RELEASE_PROCESS.md"
 MANIFEST = ROOT / "tests/security_manifest.py"
 VICTIM = "tests/test_security_lint.py"
 
@@ -77,28 +76,28 @@ def _env() -> dict[str, str]:
 
 def _sequence(root: Path, *, omit: str | None = None, adopter: bool = False,
               family: str = "xunit2", preexisting: bool = False) -> subprocess.CompletedProcess:
-    block = re.search(r"```bash\n(\(\n.*?\n\))\n```", DOC.read_text(), re.S)
-    assert block is not None
-    command = block.group(1)
-    assert "CAIRN_FULL_SUITE=1 python -m pytest tests --quality-gate-shuffle-seed=0" in command
-    # Only a tiny fixture is executed. Never set the certification override.
-    command = command.replace("CAIRN_FULL_SUITE=1 ", "")
-    option = f"--quality-gate-shuffle-seed=0 -o junit_family={family}"
-    if omit:
-        option += f" --ignore={omit}"
-    command = command.replace("--quality-gate-shuffle-seed=0", option)
-    if adopter:
-        command = command.replace("python release/check_release_test_members.py",
-                                  "python release/check_release_test_members.py --required-files required.json")
+    report = root / "pytest.xml"
+    env = _env()
     if preexisting:
-        command = command.replace('report="$report_dir/pytest.xml"',
-                                  'report="$report_dir/pytest.xml"\ntouch "$report"')
-    return subprocess.run(["bash", "-c", command], cwd=root, env=_env(),
-                          capture_output=True, text=True, timeout=30)
+        report.touch(exist_ok=False)
+    start = time.time_ns()
+    pytest_argv = [sys.executable, "-m", "pytest", "tests", "--quality-gate-shuffle-seed=0",
+                   "-o", f"junit_family={family}", "--junitxml", str(report)]
+    if omit:
+        pytest_argv.extend(["--ignore", omit])
+    args = [sys.executable, f"release/{SCRIPT.name}", str(report), "--started-ns", str(start)]
+    if adopter:
+        args.extend(["--required-files", "required.json"])
+    if preexisting:
+        return subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=30)
+    tested = subprocess.run(pytest_argv, cwd=root, env=env, capture_output=True, text=True, timeout=30)
+    checked = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=30)
+    return subprocess.CompletedProcess(args, tested.returncode or checked.returncode,
+                                       tested.stdout + checked.stdout, tested.stderr + checked.stderr)
 
 
 @pytest.mark.parametrize("family", ["xunit1", "xunit2"])
-def test_actual_pytest_identities_and_documented_sequence(project: Path, family: str):
+def test_actual_pytest_identities_are_accepted_by_the_comparator(project: Path, family: str):
     result = _sequence(project, family=family)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "release membership: PASS: 15 required files" in result.stdout
@@ -133,11 +132,10 @@ def test_pytest_failure_is_preserved_even_if_comparison_passes(project: Path):
     assert "1 failed" in result.stdout
 
 
-def test_documented_sequence_refuses_existing_report_path(project: Path):
+def test_comparator_refuses_stale_report(project: Path):
     result = _sequence(project, preexisting=True)
     assert result.returncode != 0
     assert "passed" not in result.stdout
-    assert "release membership" not in result.stdout + result.stderr
 
 
 def _xml(*, classname: str = "tests.test_security_lint",

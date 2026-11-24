@@ -154,66 +154,31 @@ automatic release gate. Scanner silence is not proof of safety.
 These are the mechanical gates; a sweep is judgement on top of them, not a
 substitute for them.
 
-Use the canonical Python 3.13 environment. The first block keeps the existing
-pytest selection and seed, writes a fresh JUnit report and immediately compares
-its file outcomes with the independently owned security family. Stop on a nonzero
-block result; neither a pytest failure nor a comparison failure may be lost.
+On each native host, use canonical Python 3.13 in an exact checkout of the
+committed candidate. Read the graph verdict before starting any cases:
 
 ```bash
-(
-report_dir=$(python -c 'import tempfile; print(tempfile.mkdtemp(prefix="cairn-release-"))') || exit 1
-report="$report_dir/pytest.xml"
-test ! -e "$report" && test ! -L "$report" || exit 1
-started_ns=$(python -c 'import time; print(time.time_ns())') || exit 1
-pytest_status=0
-CAIRN_FULL_SUITE=1 python -m pytest tests --quality-gate-shuffle-seed=0 --junitxml="$report" || pytest_status=$?
-compare_status=0
-python release/check_release_test_members.py "$report" --started-ns "$started_ns" || compare_status=$?
-test "$pytest_status" -eq 0 || exit "$pytest_status"
-test "$compare_status" -eq 0 || exit "$compare_status"
-)
+python -B dev/tools/test_graph_run.py certify --release
 ```
 
-After that block succeeds, run the remaining existing gates:
+A nonzero verdict keeps the host unpassed. Fill named gaps with
+`python -B dev/tools/test_graph_run.py run --certification --files` followed
+by the required file paths, then read the verdict again. Compare the three
+hosts at the same full commit. On the Mac, after the verdict succeeds, run
+the independent gates:
 
 ```bash
 python tests/quality_gate.py --sub neutrality --sub redundancy
 python tests/check_cairn.py
 ```
 
-The comparison requires every file in
-`tests/security_manifest.py`'s `SECURITY_FAMILY` and a successful case
-from `tests/test_security_marker.py`. Verify the reviewed family pin
-through that file's `test_the_manifest_still_names_exactly_the_reviewed_set`
-test as part of the selected run. The comparator rejects missing or stale
-reports, malformed or ambiguous identities, missing source files, missing
-executed cases, and skipped or failed required cases (one listed skip excepted,
-below). Preserve the report for inspection; its path is in pytest's output. Do not reuse an old report path.
-The first block above names neither strict variable, so it runs every test,
-including the files the strict run leaves out.
-
-This is file-level presence and reported outcomes only, not every required node,
-command provenance or semantic adequacy. It does not authenticate forged XML.
-The separate `release/security_check.py` run and all existing safety, security
-and release checks remain required at their own triggers. A goodnight smoke
-result does not replace any of them.
-
-Cairn's own run, which passes no `--required-files`, allows one kind of skip.
-A skipped case in a required file is accepted only when it is a genuine
-`pytest.skip` and the `NATIVE_ONLY_NODE_IDS` list in
-`tests/security_manifest.py` names that exact test (file, class and case, with
-its parameter label) for the other platform than the one that produced the
-report. The comparator reads that list as literals without importing the file,
-and refuses a list that is malformed, bound more than once or does not match
-`NATIVE_ONLY_POLICY_ID`. A listed skip is never the passing case a required
-file needs, so every required file still needs one passing case. A skip of a
-test that belongs on this platform, an unlisted skip, any failure or error and
-any skip under an adopter-supplied `--required-files` list stay refused. Each
-refusal ends with a bracketed identifier such as `[skip-unlisted]`. This
-exception only says the skip was expected on this host. The separate Mac and
-Windows records that `release/security_check.py` joins (next section) remain
-the proof that each platform-only test ran and passed on its own host (not at
-v0.8.1; see step 3 of "The cut").
+The graph checks the independent platform roster. The Mac additionally
+requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with
+at least one passing case in each. A skip in that family needs the exact
+opposite-host ID and reason from the policy in `tests/security_manifest.py`.
+The reviewed family pin still runs through the marker test. Retain the
+host verdicts and record the cases skipped and their reasons. Each separate
+safety, security and release check remains due at its existing trigger.
 
 ## Strict release-security evidence
 
@@ -264,8 +229,9 @@ joined output to the existing release notes. The local records are not
 authenticated; their suppliers remain a human-reviewed part of the ceremony.
 The join also prints a `NOT CERTIFIED` block with the left-out test files,
 their count and the sentence that they run when their own files change. Paste
-it into the release notes with the joined output. Certifying runs before a
-re-anchor (`dev/rules/certifying-runs.md`) still run every test.
+it into the release notes with the joined output. Use the graph to certify the
+current candidate before re-anchor. The signed prior-anchor verifier performs
+its own collection under the re-anchor procedure.
 
 Cairn has no configured slow-file roster. An adopter using an independently
 owned required-file list can supply it with `--required-files <json-path>` and
@@ -323,23 +289,12 @@ stay with the Maintainer.
    changelog below included.
 2. Merge that commit into `master` with `git merge --ff-only`, so the tagged
    commit is on the protected branch. Do not push yet.
-3. From `master` at that commit, run the tests on each of the Mac, Linux
-   and Windows, under Python 3.13 on a clean tree. On the Mac, run the whole
-   suite once: the first block of "Checks to run" as written (the suite and the
-   membership check), then the remaining gates there. On Linux and Windows,
-   run only the shipped files that can depend on the system:
-   `python tests/tier_inventory.py cert-files --write <new absolute path>`
-   saves their names (on Windows add `--host windows`, which keeps the strict
-   native-evidence check's file), and, from the repository root,
-   `CAIRN_FULL_SUITE=1 python -m pytest @<that path> --quality-gate-shuffle-seed=0 -rs`
-   runs them (on Windows, set the variable first). A file that passed in an
-   earlier run on that platform, with every input unchanged since, is left
-   out of the list (`dev/rules/certifying-runs.md`, last paragraph). The
-   Cairn-only tests, the release-only files (the strict native-evidence check's file also on Windows) and the system-independent files run on the Mac only. Write the three results
-   in the release notes (`dev/rules/certifying-runs.md`), with every test
-   skipped on each platform and its reason, and, for Linux and Windows, the
-   `cert-files` command and its file count. Any nonzero exit on any platform, a membership refusal on
-   the Mac included, stops the cut. Then, on the Mac, in a fresh `git clone`
+3. At that commit, follow [Checks to run](#checks-to-run) on Mac, Linux and
+   Windows using Python 3.13. Save the graph verdict and exact skips with
+   reasons for each host. Fill only the named gaps and confirm that every
+   host's final verdict names the same full candidate. A nonzero verdict
+   stops the cut unless the Maintainer records an exception under the
+   certifying-run rule. Then, on the Mac, in a fresh `git clone`
    of the Mac's repository, made at `/private/tmp/cairn-cut` (remove an earlier
    one first) and checked out at that commit, fetch nothing more and run
    `python dev/tools/run_portable_security_sweeps.py --target . --policy dev/tools/portable_security_policy.json --json`.

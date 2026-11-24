@@ -1712,11 +1712,16 @@ def run_suite() -> int:
           f"({RELEASE_GATE_ENV}={RELEASE_GATE_VALUE}) -- only fixed opposite-"
           "platform setup skips are eligible; all other incomplete outcomes refuse.")
     try:
-        proc = subprocess.run(
+        child_env = _release_child_env()
+        if _native_context_from_environment() is not None:
+            from dev.tools.test_graph_run import launch_pytest
+        else:
+            launch_pytest = subprocess.run
+        proc = launch_pytest(
             [sys.executable, "-m", "pytest", "tests", "-q"],
-            cwd=str(CAIRN_ROOT), env=_release_child_env(), check=False,
+            cwd=str(CAIRN_ROOT), env=child_env, check=False,
         )
-    except OSError as exc:
+    except (ImportError, OSError, ValueError) as exc:
         print(f"security_check: cannot run the suite ({exc}) -- fail closed.",
               file=sys.stderr)
         return 1

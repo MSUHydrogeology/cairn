@@ -27,6 +27,7 @@ Promises:
   modules are included alongside ordinary module paths.
 """
 import json
+import os
 import sys
 
 import pytest
@@ -46,6 +47,10 @@ def pytest_addoption(parser):
     parser.getgroup('graph').addoption(
         '--graph-code-root', action='append', default=[], dest='graph_code_roots',
         help='top-level import name of a code root whose loaded modules the promise board plugin reports')
+    parser.getgroup('graph').addoption(
+        '--graph-certification', action='store_true', default=False,
+        dest='graph_certification',
+        help='include exact collection and per-phase certification evidence')
 
 
 def pytest_configure(config):
@@ -55,7 +60,10 @@ def pytest_configure(config):
     _ACTIVE['state'] = {
         'collected': set(), 'errors': set(), 'skips': set(), 'tests': {},
         'workerFiles': [], 'workerCodeFiles': [], 'workersMissing': 0,
-        'workerCollections': {}}
+        'workerCollections': {}, 'workerPlugins': {}}
+    if config.getoption('graph_certification'):
+        _ACTIVE['state']['certificate'] = {
+            'initial': [], 'deselected': [], 'phases': {}}
 
 
 def pytest_collection_finish(session):
@@ -63,6 +71,24 @@ def pytest_collection_finish(session):
     state = _ACTIVE.get('state')
     if state is not None:
         state['collected'].update(item.nodeid for item in session.items)
+
+
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_collection_modifyitems(session, config, items):
+    """Capture the collected order before collection modifiers run."""
+    state = _ACTIVE.get('state')
+    certificate = state.get('certificate') if state is not None else None
+    if certificate is not None and not certificate['initial']:
+        certificate['initial'] = [item.nodeid for item in items]
+    yield
+
+
+def pytest_deselected(items):
+    """Retain deselected node ids in the order pytest reports them."""
+    state = _ACTIVE.get('state')
+    certificate = state.get('certificate') if state is not None else None
+    if certificate is not None:
+        certificate['deselected'].extend(item.nodeid for item in items)
 
 
 @pytest.hookimpl(optionalhook=True)
@@ -82,7 +108,8 @@ def pytest_testnodedown(node, error):
     if state is None:
         return
     output = getattr(node, 'workeroutput', None) or {}
-    if 'boardPackageFile' in output:
+    if error is None and 'boardPackageFile' in output and 'boardPlugin' in output:
+        state['workerPlugins'][str(node.gateway.id)] = output['boardPlugin']
         state['workerFiles'].append(output['boardPackageFile'])
         if 'boardCodeFiles' in output:
             state['workerCodeFiles'].append(output['boardCodeFiles'])
@@ -104,6 +131,21 @@ def pytest_runtest_logreport(report):
     state = _ACTIVE.get('state')
     if state is None:
         return
+    certificate = state.get('certificate')
+    if certificate is not None:
+        reason = None
+        if report.skipped:
+            longrepr = report.longrepr
+            if isinstance(longrepr, tuple) and len(longrepr) >= 3:
+                reason = str(longrepr[2])
+            elif longrepr is not None:
+                reason = str(longrepr)
+        certificate['phases'].setdefault(report.nodeid, []).append({
+            'phase': report.when,
+            'outcome': report.outcome,
+            'xfail': hasattr(report, 'wasxfail'),
+            'reason': reason,
+        })
     test = state['tests'].setdefault(
         report.nodeid, {'failed': None, 'seen': set(), 'call': None, 'setupSkip': None, 'seconds': 0.0})
     test['seen'].add(report.when)
@@ -157,6 +199,7 @@ def pytest_sessionfinish(session):
     if hasattr(config, 'workerinput'):
         output = getattr(config, 'workeroutput', None)
         if output is not None:
+            output['boardPlugin'] = str(__file__)
             output['boardPackageFile'] = _origin(namePackage)
             if not namePackage:
                 output['boardCodeFiles'] = _code_origins(config.getoption('graph_code_roots'))
@@ -179,8 +222,9 @@ def pytest_sessionfinish(session):
         'packageFile': _origin(namePackage),
         'workerFiles': state['workerFiles'],
         'workersMissing': state['workersMissing'],
-        'workerCollections': [state['workerCollections'][key]
-                              for key in sorted(state['workerCollections'])],
+        'workerCollections': state['workerCollections'],
+        'workerPlugins': state['workerPlugins'],
+        'distribution': getattr(config.option, 'dist', None),
         'options': options,
         'collected': sorted(state['collected']),
         'collectErrors': sorted(state['errors']),
@@ -188,6 +232,20 @@ def pytest_sessionfinish(session):
         'outcomes': outcomes,
         'seconds': seconds,
     }
+    certificate = state.get('certificate')
+    if certificate is not None:
+        items = getattr(session, 'items', ())
+        certificate['collected'] = [item.nodeid for item in items]
+        certificate['files'] = {
+            item.nodeid: os.path.realpath(str(item.path)) for item in items
+        }
+        manager = config.pluginmanager
+        conftestPlugins = getattr(manager, '_conftest_plugins', ())
+        certificate['conftests'] = sorted({
+            os.path.realpath(str(getattr(plugin, '__file__')))
+            for plugin in conftestPlugins if getattr(plugin, '__file__', None)
+        })
+        results['certificate'] = certificate
     if not namePackage:
         results['codeFiles'] = _code_origins(config.getoption('graph_code_roots'))
         results['workerCodeFiles'] = state['workerCodeFiles']

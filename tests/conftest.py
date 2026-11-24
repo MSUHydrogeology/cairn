@@ -96,6 +96,9 @@ _NATIVE_CONTEXT_ENV_NAMES = (
 )
 _NATIVE_RUN_CONTEXT: dict[str, str] | None = None
 _PARALLEL_CONTROLLER_CONFIG = None
+_PARALLEL_COLLECTED_FILES: set[str] = set()
+_PARALLEL_COLLECTED_IDS: set[str] = set()
+_PARALLEL_COLLECTION_FAILED = False
 _RELEASE_EXCLUDED_PATHS: frozenset[str] = frozenset()
 _NATIVE_INPUT_IDS: list[str] = []
 _NATIVE_COLLECTED_IDS: list[str] = []
@@ -513,6 +516,7 @@ def _broad_run_message(items: int, span: int) -> str:
     )
 
 
+@_own
 @pytest.hookimpl(optionalhook=True)
 def pytest_xdist_node_collection_finished(node, ids):
     """Refuse broad xdist selections on the controller before scheduling."""
@@ -520,10 +524,16 @@ def pytest_xdist_node_collection_finished(node, ids):
     if (config is None or _release_mode() or _full_suite_override()
             or config.getoption("--collect-only", default=False)):
         return
-    files = {nodeid.split("::", 1)[0] for nodeid in ids}
-    span = len(files)
+    _PARALLEL_COLLECTED_FILES.update(
+        nodeid.split("::", 1)[0] for nodeid in ids)
+    _PARALLEL_COLLECTED_IDS.update(ids)
+    span = len(_PARALLEL_COLLECTED_FILES)
     if span > BROAD_RUN_FILE_THRESHOLD:
-        raise pytest.exit(_broad_run_message(len(ids), span), returncode=4)
+        if _PARALLEL_COLLECTION_FAILED:
+            pytest.exit("xdist worker collection failed", returncode=pytest.ExitCode.INTERRUPTED)
+        pytest.exit(_broad_run_message(
+            len(_PARALLEL_COLLECTED_IDS), span),
+            returncode=pytest.ExitCode.USAGE_ERROR)
 
 
 def _record_refused_report(report) -> None:
@@ -595,6 +605,20 @@ def _initialize_native_run_context() -> None:
         os.environ.pop(name, None)
 
 
+def _strict_evidence_requested() -> bool:
+    return _release_mode() or any(name in os.environ for name in _NATIVE_CONTEXT_ENV_NAMES)
+
+
+@_own
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_cmdline_main(config):
+    """Refuse xdist's early looponfail process before it starts a strict run."""
+    if _strict_evidence_requested() and getattr(config.option, "looponfail", False):
+        raise pytest.UsageError(
+            "strict release/native evidence does not support xdist workers")
+    return (yield)
+
+
 def _refuse_parallel_strict_run(config) -> None:
     """Keep strict release/native evidence on pytest's serial route."""
     worker = hasattr(config, "workerinput")
@@ -602,11 +626,7 @@ def _refuse_parallel_strict_run(config) -> None:
     count = getattr(options, "numprocesses", None)
     requested = worker or (count not in (None, 0, "0", False)) or (
         getattr(options, "dist", "no") != "no" and bool(getattr(options, "tx", None)))
-    if not requested:
-        return
-    strict = _release_mode() or any(
-        name in os.environ for name in _NATIVE_CONTEXT_ENV_NAMES)
-    if strict:
+    if requested and _strict_evidence_requested():
         raise pytest.UsageError(
             "strict release/native evidence does not support xdist workers")
 
@@ -681,6 +701,9 @@ def pytest_collectreport(report):
     allow_module_level=True)`` produce collection reports. They are incomplete
     release evidence for the same reason as a runtime skip.
     """
+    global _PARALLEL_COLLECTION_FAILED
+    if report.failed:
+        _PARALLEL_COLLECTION_FAILED = True
     _record_refused_report(report)
     if _NATIVE_RUN_CONTEXT is not None:
         _NATIVE_COLLECT_REPORTS.append({
@@ -697,9 +720,12 @@ def pytest_configure(config):
     Membership itself lives in ``bootstrap/tests/security_manifest.py``; this
     only makes the marker known so ``-m`` selections are not warnings.
     """
-    global _PARALLEL_CONTROLLER_CONFIG
+    global _PARALLEL_CONTROLLER_CONFIG, _PARALLEL_COLLECTION_FAILED
     if not hasattr(config, "workerinput"):
         _PARALLEL_CONTROLLER_CONFIG = config
+        _PARALLEL_COLLECTED_FILES.clear()
+        _PARALLEL_COLLECTED_IDS.clear()
+        _PARALLEL_COLLECTION_FAILED = False
     config.addinivalue_line(
         "markers",
         "security: a member of the security test family (see "

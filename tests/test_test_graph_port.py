@@ -8,6 +8,7 @@ Guards:
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -107,16 +108,59 @@ def test_two_worker_run_requires_complete_worker_collections_and_records_outcome
     assert "failed" in status and "skipped" in status
 
 
-def test_strict_release_refuses_parallel_start_before_collection(monkeypatch):
+@pytest.mark.parametrize("mode", [("-n", "2"), ("--looponfail",)], ids=["workers", "looponfail"])
+def test_strict_release_refuses_parallel_start_before_collection(mode):
     pytest.importorskip("xdist")
+    if mode == ("--looponfail",):
+        pytest.importorskip("xdist.looponfail")
     env = dict(os.environ)
     env["CAIRN_RELEASE_GATE_ACTIVE"] = "1"
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-n", "2",
+        [sys.executable, "-m", "pytest", "-q", *mode,
          "tests/test_test_graph_port.py::test_named_runs_reuse_passes_and_leave_uncertified_gaps"],
         cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=30)
     assert result.returncode == 4
     assert "strict release/native evidence does not support xdist workers" in result.stderr
+
+
+def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root):
+    root = graph_root
+    # The independent roster and byte verifier are exercised separately.
+    # Keep their boundary small here while running the real CLI, collector, and receipt store.
+    source = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
+    support = root / "dev/tools/graph_release.py"
+    support.write_text(source + '''
+def open_candidate(root):
+    head, tree = _identity(root)
+    return Candidate(root, head, tree, 'fixture', platform.python_version(),
+                     frozenset(('tests/test_target.py', 'tests/test_failure.py')),
+                     frozenset(), frozenset(), frozenset(), frozenset(), 4,
+                     lambda root, head: None)
+''', encoding="utf-8")
+    (root / "tests/conftest.py").write_text('', encoding="utf-8")
+    (root / TARGET).write_text('def test_pass():\n    assert 1 == 1\n', encoding="utf-8")
+    _git(root, "add", "dev/tools/graph_release.py", "tests")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Set up release fixture")
+
+    doc = (ROOT / "release/RELEASE_PROCESS.md").read_text(encoding="utf-8")
+    command = next(shlex.split(line) for line in doc.splitlines()
+                   if line.startswith("python ") and "test_graph_run.py certify" in line
+                   and "--release" in line)
+
+    def cli(args, expected):
+        result = subprocess.run([sys.executable, *args], cwd=root, capture_output=True,
+                                text=True, timeout=45, check=False)
+        assert result.returncode == expected, result.stdout + result.stderr
+        return result.stdout
+
+    assert "2 gaps" in cli(command[1:], 1)
+    fill = ["-B", "dev/tools/test_graph_run.py", "run", "--certification", "--files"]
+    cli([*fill, TARGET], 0)
+    outcome = cli(command[1:], 1)
+    assert "1 retained" in outcome and FAILURE in outcome and TARGET not in outcome
+    cli([*fill, FAILURE], 1)
+    assert "1 retained" in cli(command[1:], 1)
 
 
 def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
