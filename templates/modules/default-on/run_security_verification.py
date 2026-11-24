@@ -11,8 +11,8 @@ runs that capability's own ``local`` runner as a child process under a
 hardened, minimal-environment, bounded invocation, validates what comes
 back against the registry entry's own declared schema, and prints one
 aggregate verdict. Standard library only; ships verbatim (byte-for-byte,
-hash-pinned by the install lockfile) to an adopter's ``scripts/`` directory,
-so it never imports Cairn's own ``bootstrap/`` engine tooling -- an adopter
+hash-pinned by the install lockfile) to an adopter's ``dev/tools/`` directory,
+so it never imports Cairn's own ``install/`` engine tooling -- an adopter
 tree never has one.
 
 Deliberately NOT representable, by construction rather than by runtime
@@ -47,7 +47,7 @@ distinct state):
 
 Command separation is not actor authentication (recorded in full in this
 module's shipped doctrine, ``security-verification.md``, and in
-``bootstrap/SAFETY.md``): a shell process cannot prove who invoked it, and an
+``install/SAFETY.md``): a shell process cannot prove who invoked it, and an
 agent with the operator's terminal and credentials could run any script
 directly. This dispatcher's authority is strictly narrowing -- it can only
 ever refuse or downgrade, never grant a capability an adopter file did not

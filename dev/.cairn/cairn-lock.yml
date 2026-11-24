@@ -355,7 +355,7 @@
     {
       "base_hash": "sha256:8510bf0b8a405adef1611b9255ace0c1987b0a499d0007a1a7dfc093dbf2a924",
       "dst": "dev/tools/claim_check.py",
-      "hash": "sha256:542d2db92f1ccc88b62be0bbd148f72c8efc94a40f0ddbb849b724ba989a8be3",
+      "hash": "sha256:86dbe191e612ed176c4c9c8dc0fb8147c966fa51c28c55abf8591e3f7cb61857",
       "src": "modules/default-on/claim_check.py",
       "verbatim": true
     },
@@ -369,7 +369,7 @@
     {
       "base_hash": "sha256:8ab87d1b562e8a54bf552e1e93f0bd9b33d9cc3ec1bbeafb1933bdeaa30149c3",
       "dst": "dev/tools/content_scan.py",
-      "hash": "sha256:6c164e45d8cb6a38ccf20fdbcb18cba679fcd013a53a1d7001e8a8d19dc5f7eb",
+      "hash": "sha256:b2f9320fec430a31beb7cf50bfd63db79b0c65b26a39739d478b27b8209544cb",
       "src": "modules/team-gated/content_scan.py",
       "verbatim": true
     },

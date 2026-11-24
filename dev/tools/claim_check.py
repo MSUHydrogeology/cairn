@@ -5,7 +5,7 @@
 """Write-time claim checker -- proactive verify-before-asserting validation.
 
 The Cairn ``claim-check`` module's reference implementation.  The
-scaffold installs this script into an adopting repo's ``scripts/``
+scaffold installs this script into an adopting repo's ``dev/tools/``
 directory (verbatim -- no token substitution over code); the
 ``{{claim_check_command}}`` token in the adopter's ``AGENTS.md`` points
 at it.  It is vendor-neutral and **standard-library only** -- nothing
@@ -126,7 +126,7 @@ disabling path discipline.
 *describe other repositories* -- a ``case-studies/`` write-up of an
 external project, a porting note -- and routinely cite that repo's
 relative paths.  When such a path's first segment happens to collide
-with a real local top-level directory name (``scripts/``, ``docs/``,
+with a real local top-level directory name (``dev/``, ``docs/``,
 ...), the hard repo-path check would false-flag it: the path is a
 faithful reference to the *external* tree, not a broken local one.
 The ``--external-allow GLOB`` option (repeatable) names file globs --
@@ -253,10 +253,10 @@ declaration.
 
 Usage::
 
-    python scripts/claim_check.py <file>                  # check one file
-    python scripts/claim_check.py <file> --fail-on-soft    # soft flags exit non-zero too
-    python scripts/claim_check.py <file> --root <dir>      # override the repo root
-    python scripts/claim_check.py <file> \\
+    python dev/tools/claim_check.py <file>                  # check one file
+    python dev/tools/claim_check.py <file> --fail-on-soft    # soft flags exit non-zero too
+    python dev/tools/claim_check.py <file> --root <dir>      # override the repo root
+    python dev/tools/claim_check.py <file> \\
         --external-allow 'case-studies/*.md'               # treat matches as external
 
 Exit codes: ``0`` clean (or only soft flags without
@@ -1135,7 +1135,7 @@ def allow_glob_error(glob: str) -> str | None:
 
     Acceptable when the glob is **fully literal** (no wildcard) or has
     **>= 2 literal path segments before its first wildcard** -- so it
-    cannot exempt a whole top-level directory (``dev/*``, ``scripts/*``)
+    cannot exempt a whole top-level directory (``dev/*``, ``docs/*``)
     or everything (``*``).  Returns an error message, or ``None`` when
     the glob is acceptable.  (Note: a "N literal chars before a
     wildcard" rule would NOT reject ``dev/*``; the segment rule does.)

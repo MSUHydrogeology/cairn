@@ -9,7 +9,7 @@ doctrine become an adopter's ``AGENTS.md`` + ``dev/`` tree, auto-loaded
 by AI agents as governing instructions.  An upstream compromise has an
 LLM blast radius -- it reaches every adopter's agents at once.  This
 scanner is **Layer 2/3** of the four-layer model in
-``bootstrap/SAFETY.md`` (Rules 7-8) and ``bootstrap/PROVENANCE.md``.
+``install/SAFETY.md`` (Rules 7-8) and ``install/PROVENANCE.md``.
 
 **It is a witness, not the trust model.**  A static pattern set is
 high-noise and incomplete *by design* -- semantic, adversarial injection
@@ -18,10 +18,10 @@ evades any fixed pattern set.  So the scanner **forces human review**
 file safe.
 
 **Dual role (single-sourced).**  This one file serves two callers: Cairn
-composes it via ``scripts/check_cairn.py`` over its **own** source prose
+composes it via ``tests/check_cairn.py`` over its **own** source prose
 (Layer 2) and scaffolded generated output (Layer 3); and the
 ``content-security`` module ships it **verbatim to adopters** (installed
-as ``scripts/content_scan.py``) so an adopter's agents can scan
+as ``dev/tools/content_scan.py``) so an adopter's agents can scan
 working-tree files / incoming PRs for these patterns before ingesting
 them.  Same code, no second copy.  (Rule 8 carries the separate
 adopter-side profile-trust obligation.)
@@ -35,7 +35,7 @@ What it flags (each a ``pattern_id`` usable in a suppression marker):
   destination (a URL or an ``@`` address).
 * ``suspicious-url`` -- a non-allowlisted external ``http(s)`` URL, in
   files scanned with ``scan_urls=True`` (executed templates).  The
-  allowlist is configurable (``scripts/content_scan_allowlist.txt``, one
+  allowlist is configurable (``dev/tools/content_scan_allowlist.txt``, one
   domain per line) so a legitimate domain is added without editing code.
 * ``unicode-zero-width`` -- zero-width characters (U+200B-200D, U+FEFF).
   A leading U+FEFF at file index 0 is a benign byte-order mark and is
@@ -145,9 +145,9 @@ allowlists**.  An inline marker quotes a dangerous string with a reason:
 
 Usage::
 
-    python scripts/content_scan.py <file> [<file> ...]
-    python scripts/content_scan.py <file> --no-urls   # skip URL flagging
-    python scripts/content_scan.py <file> --allowlist <path>
+    python dev/tools/content_scan.py <file> [<file> ...]
+    python dev/tools/content_scan.py <file> --no-urls   # skip URL flagging
+    python dev/tools/content_scan.py <file> --allowlist <path>
 
 Exit codes: ``0`` clean; ``1`` at least one (unsuppressed) flag; ``2``
 usage error.
@@ -877,7 +877,7 @@ def main(argv: list[str] | None = None) -> int:
                              "discussion prose that legitimately cites URLs).")
     parser.add_argument("--allowlist", type=Path, default=None,
                         help="URL-domain allowlist file (default: "
-                             "scripts/content_scan_allowlist.txt).")
+                             "content_scan_allowlist.txt beside this script).")
     args = parser.parse_args(argv)
 
     if not args.files:

@@ -10,7 +10,7 @@ doctrine for that subject lives in a *separate* `docs/methodology/<stem>.md`
 file in the Cairn repo, and that body is several times larger than the
 stub.
 
-`bootstrap/fidelity-check.md` step 6a's **body-coverage dimension**
+`install/fidelity-check.md` step 6a's **body-coverage dimension**
 asks: for a module whose stem matches an upstream `docs/methodology/<stem>.md`,
 do the doctrine body's load-bearing topics reach the adopter's live
 surfaces — not just the short `Adds to:` stub? A stub that silently
@@ -29,7 +29,7 @@ Usage
 -----
 
     # From an adopter tree, against the Cairn checkout this script is in:
-    python /path/to/cairn/bootstrap/check_module_body_coverage.py
+    python /path/to/cairn/install/check_module_body_coverage.py
 
     # Explicit paths:
     python .../check_module_body_coverage.py \
