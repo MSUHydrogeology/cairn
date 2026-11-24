@@ -3334,6 +3334,13 @@ def prepare_values(repo, output, signing_key, home, ceremony_dir):
 
 
 def main(argv=None, *, launchctl=launchctl_socket):
+    """Promises:
+
+    - Report pin status or carry out the explicitly requested preparation,
+      verification, or ceremony action.
+    - Require the corresponding reviewed inputs and operator approvals for
+      actions that change protected evidence or trusted refs.
+    """
     ap = argparse.ArgumentParser(prog="repin", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="verb", required=True)
     st = sub.add_parser("status", help="show what the pins owe; writes nothing")

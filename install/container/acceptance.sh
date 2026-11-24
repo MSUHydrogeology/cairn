@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Promises:
+# - Check a contained-kernel install and upgrade in a disposable adopter project.
+# - Fail when a required outcome or containment check fails.
 #
 # Cairn contained-kernel recipe — the F4 two-version acceptance test (proposal R6).
 #

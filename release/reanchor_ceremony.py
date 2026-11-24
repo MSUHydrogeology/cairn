@@ -429,6 +429,11 @@ def packet_artifact_digest(packet: Path) -> str | None:
 # ---------------------------------------------------------------------------
 
 def main() -> int:
+    """Promises:
+
+    - Check the supplied ceremony values and candidate for the named checkout.
+    - Report a readiness finding without running a ceremony stage or using a key.
+    """
     parser = argparse.ArgumentParser(
         description="Read-only preflight for the re-anchor ceremony. Runs no "
                     "stage, writes nothing, touches no key.")

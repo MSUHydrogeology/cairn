@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Promises:
+# - Verify the requested release against the configured signer roster.
+# - Report an unprovenanced checkout distinctly from a verified release.
 #
 # Phase 1 (acquire + verify) release-provenance gate for the contained-kernel
 # recipe.

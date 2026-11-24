@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Promises:
+# - Check the declared Python floor with both source analysis and engine runs.
+# - Fail when a required check is unavailable or fails.
 #
 # Cairn contained-kernel recipe — the Move-3 FLOOR GATE (proposal F3 / Codex R8).
 #

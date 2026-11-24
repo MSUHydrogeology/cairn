@@ -34,6 +34,11 @@ Identity + patch-through: the launcher makes ``install.scaffold``
 **the same object** as ``install._scaffold`` (``sys.modules[__name__] = engine``)
 — one identity per file, the full public surface present by construction, and
 patch-through for free.
+
+Promises:
+- Expose the installer and upgrade commands from the canonical scaffold engine.
+- Load or reuse only the engine at the authorized checkout path and clean up
+  new engine imports if loading fails.
 """
 from __future__ import annotations
 

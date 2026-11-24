@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compatibility notice for the relocated Cairn installer."""
+"""Compatibility notice for the relocated Cairn installer.
+
+Promises:
+- Direct old installer invocations to install/scaffold.py and exit with status 2.
+"""
 import sys
 
 if __name__ == "__main__":
