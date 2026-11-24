@@ -1,7 +1,7 @@
 # Issue #104: Repair stale pre-0.8 folder names in protected tool docstrings and help text
 
 **Author**: Gemini 4 Argon (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: light -- no behavior, parser, or trust-boundary code changes; only docstring/help string literals across frozen tools, with Security Review required because `content_scan.py`'s `--allowlist` help string changes
 **Plan review**: not required(no plan: light tier)
@@ -11,20 +11,20 @@
 
 ## Decision summary
 
-After Cairn's v0.8 layout move, 16 string literals inside 7 protected tools still name pre-0.8 directories (`scripts/`, `tools/`, `bootstrap/`), documented in [#104](https://github.com/MSUHydrogeology/cairn/issues/104). Ten strings are unambiguously stale guidance for adopters and developers (8 docstring literals plus the `--allowlist` CLI help string in both copies of `content_scan.py`), 2 are intentional runtime paths for pre-0.8 adopter upgrades, and 4 are internal `<verified tools/git_read.py buffer>` labels never shown to adopters unless an internal loader error occurs. This `light` proposal updates the 10 stale strings after Decision, asks the Maintainer whether to also update the 4 internal buffer labels, keeps twins byte-identical and `dev/.cairn/cairn-lock.yml` current, and defers `tests/fixtures/gate_manifest.json` re-signing to Step 2's planned signing ceremony.
+After Cairn's v0.8 layout move, 16 string literals inside 6 protected tools still name pre-0.8 directories (`scripts/`, `tools/`, `bootstrap/`), documented in [#104](https://github.com/MSUHydrogeology/cairn/issues/104). Ten strings are unambiguously stale guidance for adopters and developers (8 docstring literals plus the `--allowlist` CLI help string in both copies of `content_scan.py`), 2 are intentional runtime paths for pre-0.8 adopter upgrades, and 4 are internal `<verified tools/git_read.py buffer>` labels never shown to adopters unless an internal loader error occurs. This `light` proposal updates the 10 stale strings after Decision, asks the Maintainer whether to also update the 4 internal buffer labels, keeps twins byte-identical and `dev/.cairn/cairn-lock.yml` current, and defers `tests/fixtures/gate_manifest.json` re-signing to Step 2's planned signing ceremony.
 
 ## Context
 
 Python's AST string parser confirms the exact inventory from [#104](https://github.com/MSUHydrogeology/cairn/issues/104) on `0.9-dev`:
 
 1. **`install/check_module_body_coverage.py` line 2 (1 literal):** module docstring names `"bootstrap/fidelity-check.md"` (now `install/fidelity-check.md`, line 13) and `"python /path/to/cairn/bootstrap/check_module_body_coverage.py"` (now `install/check_module_body_coverage.py`, line 32). Lines 65–67 quote LHM's original fold-back provenance (kept historical).
-2. **`dev/tools/claim_check.py` and `templates/modules/default-on/claim_check.py` lines 5 and 1134 (4 literals):** module docstring names an adopting repo's `"scripts/"` directory (now `dev/tools/`, line 8) and `"python scripts/claim_check.py ..."` examples (lines 256–260); `allow_glob_error` line 1138 gives `("dev/*", "scripts/*")`.
+2. **`dev/tools/claim_check.py` and `templates/modules/default-on/claim_check.py` lines 5 and 1134 (4 literals):** module docstring names an adopting repo's `"scripts/"` directory (now `dev/tools/`, line 8), `"scripts/"` beside `"docs/"` at line 129, and `"python scripts/claim_check.py ..."` examples (lines 256–260); `allow_glob_error` line 1138 gives `("dev/*", "scripts/*")`.
 3. **`dev/tools/content_scan.py` and `templates/modules/team-gated/content_scan.py` lines 5 and 879 (4 literals):** module docstring cites `"bootstrap/SAFETY.md"`, `"bootstrap/PROVENANCE.md"` (line 12, now `install/SAFETY.md`, `install/PROVENANCE.md`), `"scripts/check_cairn.py"` (line 21, now `tests/check_cairn.py`), `"scripts/content_scan.py"` (line 24), `"scripts/content_scan_allowlist.txt"` (line 38), and `"python scripts/content_scan.py ..."` examples (lines 148–150). CLI help text at lines 879–880 prints `"URL-domain allowlist file (default: scripts/content_scan_allowlist.txt)."` although `_DEFAULT_ALLOWLIST` at line 165 resolves `content_scan_allowlist.txt` beside the script.
 4. **`templates/modules/default-on/run_security_verification.py` line 5 (1 literal):** module docstring cites `"scripts/"` (line 14, now `dev/tools/`) and `"bootstrap/"` (lines 15 and 50, now `install/` and `install/SAFETY.md`).
 5. **Kept on purpose (2 literals):** `templates/modules/default-on/run_security_verification.py` lines 338 and 360 select `"scripts/"` and `"tools/git_read.py"` only for pre-0.8 adopter upgrades.
 6. **Optional cosmetic labels (4 literals):** `module.__file__ = "<verified tools/git_read.py buffer>"` in `dev/tools/content_scan_runner.py` line 191, `templates/modules/team-gated/content_scan_runner.py` line 191, `dev/tools/run_portable_security_sweeps.py` line 169, and `templates/modules/team-gated/run_portable_security_sweeps.py` line 169 (also used in `tests/gauge.py` line 149 and `tests/tier_inventory.py` line 190).
 
-Every edited script is covered by `tests/fixtures/gate_manifest.json` (`tests/test_claim_check_module.py`, `tests/test_content_scan.py`, `tests/test_security_verification.py`, `tests/test_security_stack.py`, `tests/test_portable_security_sweeps.py`), and the four `dev/tools/` files are hash-pinned in `dev/.cairn/cairn-lock.yml`. Per `dev/PLANNING.md` line 32, signing waits for Step 2.
+Every edited script is covered by `tests/fixtures/gate_manifest.json` (`tests/test_claim_check_module.py`, `tests/test_content_scan.py`, `tests/test_security_verification.py`, `tests/test_security_finding_confidentiality.py`, `tests/test_security_stack.py`, `tests/test_portable_security_sweeps.py`), and the four `dev/tools/` files are hash-pinned in `dev/.cairn/cairn-lock.yml`. Per `dev/PLANNING.md` line 32, signing waits for Step 2.
 
 ## Proposal
 
@@ -38,12 +38,12 @@ Apply the string repairs directly on `0.9-dev` after Decision (light tier, no pl
 2. **CLI help text (2 strings across 2 files; Security Review surface):**
    - In both copies of `content_scan.py` lines 879–880, change `--allowlist` help text to `"URL-domain allowlist file (default: content_scan_allowlist.txt beside this script)."`, matching `_DEFAULT_ALLOWLIST` at line 165 across Cairn and legacy installs.
 3. **Compatibility strings retained (2 strings):** leave `templates/modules/default-on/run_security_verification.py` lines 338 and 360 untouched until pre-0.8 upgrade support retires.
-4. **Lockfile & signing:** advance `dev/.cairn/cairn-lock.yml` hashes for updated `dev/tools/` scripts so `python install/verify_integrity.py --target .` exits `0`. Defer `tests/fixtures/gate_manifest.json` re-signing to Step 2 (`dev/PLANNING.md` lines 32 and 35).
+4. **Lockfile & signing:** run `python install/scaffold.py upgrade --target . --finalize <updated dev/tools/ paths>` (`dev/tools/claim_check.py dev/tools/content_scan.py` under Option A) so `dev/.cairn/cairn-lock.yml` advances and `python install/verify_integrity.py --target .` exits `0`. Defer `tests/fixtures/gate_manifest.json` re-signing to Step 2 (`dev/PLANNING.md` lines 32 and 35).
 
 ### Choice for the Decision
 
 - **Option A (Recommended):** Fix only the **10 stale strings** above (smallest frozen diff; leaves internal `<verified tools/git_read.py buffer>` labels in `content_scan_runner.py`, `run_portable_security_sweeps.py`, `tests/gauge.py`, and `tests/tier_inventory.py` unchanged).
-- **Option B:** Fix **14 strings** by also changing `module.__file__ = "<verified dev/tools/git_read.py buffer>"` in both twins of `content_scan_runner.py` (line 191) and `run_portable_security_sweeps.py` (line 169). (If chosen without editing `tests/gauge.py` and `tests/tier_inventory.py`, two test harnesses keep the old label.)
+- **Option B:** Fix **14 strings** by also changing `module.__file__ = "<verified dev/tools/git_read.py buffer>"` in both twins of `content_scan_runner.py` (line 191) and `run_portable_security_sweeps.py` (line 169). Note this dirties 4 more `frozen_files` in `tests/fixtures/gate_manifest.json`, expands `--finalize` from 2 lockfile entries to 4, mislabels pre-0.8 (lines 96 / 77) and template (lines 90 / 71) buffer loads as `dev/tools/`, requires adding `tests/test_portable_security_sweeps.py` (6 test files vs Option A's 5), and leaves `"<verified tools/git_read.py buffer>"` in 9 other repo files besides `tests/gauge.py` and `tests/tier_inventory.py`.
 
 ## Rationale
 
@@ -62,17 +62,18 @@ No `AGENTS.md`, `RULES.md`, or `docs/methodology/` change. CLI help becomes accu
 
 ### Tests required
 
-Existing suites already cover these tools. Re-run only the affected targeted suites once after edits (`tests/test_claim_check_module.py`, `tests/test_content_scan.py`, `tests/test_security_verification.py`, `tests/test_security_stack.py`, and under Option B `tests/test_portable_security_sweeps.py`). Add one assertion in `tests/test_content_scan.py` checking `--help` reflects the updated `--allowlist` default text.
+Existing suites already cover these tools (including `tests/test_content_scan.py:330-348` and `tests/test_security_stack.py:832-905` for runtime allowlist loading and lockfile binding, so zero frozen test files are edited). Re-run only the affected targeted suites once after edits (`tests/test_claim_check_module.py`, `tests/test_content_scan.py`, `tests/test_security_verification.py`, `tests/test_security_finding_confidentiality.py`, `tests/test_security_stack.py`, and under Option B `tests/test_portable_security_sweeps.py`).
 
 ### Examples / smoke checks
 
-- AST string-literal re-scan across all 10 files confirming `0` remaining `bootstrap/` or `scripts/` references outside `run_security_verification.py:338, 360`, historical fold-back provenance in `install/check_module_body_coverage.py:65-67`, and (under Option A) the four `<verified tools/git_read.py buffer>` labels.
+- Run `python dev/tools/content_scan.py --help` and confirm `--allowlist` names `content_scan_allowlist.txt beside this script` with no `"scripts/"` path.
+- AST string-literal re-scan across all 10 files confirming `0` remaining `"bootstrap/"`, `"scripts/"`, or bare `"tools/"` (excluding `dev/tools/`) references outside `run_security_verification.py:338, 360`, historical fold-back provenance in `install/check_module_body_coverage.py:65-67`, and (under Option A) the four `<verified tools/git_read.py buffer>` labels; verify `("tools", "git_read.py")` tuples at `dev/tools/content_scan_runner.py:96` and `dev/tools/run_portable_security_sweeps.py:77` remain untouched.
 - Byte-for-byte `cmp` on every modified twin pair; `python install/verify_integrity.py --target .`; `python tests/quality_gate.py --sub neutrality`.
 
 #### Security preflight -- five questions, answered in writing
 
 - **S1 -- Who supplied it?** Every edited literal is source-authored text inside Cairn's own protected Python files. `content_scan.py --allowlist` help text is static argparse configuration printed to stdout on `--help`; runtime path selection (`_DEFAULT_ALLOWLIST` at line 165) and CLI `--allowlist` loading are unchanged.
-- **S2 -- Can it fail?** Yes: forgetting to sync a `templates/` twin breaks `cmp` and upgrade parity checks; forgetting `dev/.cairn/cairn-lock.yml` fails `install/verify_integrity.py` and runtime verification (`DEGRADED`); touching lines 338/360 breaks pre-0.8 layout binding tests in `tests/test_security_verification.py`.
+- **S2 -- Can it fail?** Yes: forgetting to sync a `templates/` twin breaks `cmp` and upgrade parity checks; forgetting `dev/.cairn/cairn-lock.yml` fails `install/verify_integrity.py` and runtime verification (`DEGRADED`); touching line 338 breaks pre-0.8 `web-hosting-security` tests in `tests/test_security_finding_confidentiality.py`, and touching line 360 breaks pre-0.8 `content-security` (`"tools/git_read.py"`) verified by inspection against `dev/tools/content_scan_runner.py:96`.
 - **S3 -- What fires it, over what?** Developers invoking `--help` or reading tool headers; `install/verify_integrity.py` and `run_security_verification.py`'s SHA-256 self-checks fire over `dev/.cairn/cairn-lock.yml`; Step 2's signing ceremony fires over `tests/fixtures/gate_manifest.json`.
 - **S4 -- Which way does it break?** Fail-closed: any hash mismatch or missing twin sync fails `verify_integrity.py` and `test_security_verification.py` / `test_security_stack.py` immediately; no fail-open path exists.
 - **S5 -- Who still wins?** None beyond someone already holding write access to protected source files before signing; docstring and help-text changes grant no new execution, network, or file capability.
@@ -91,7 +92,7 @@ AST scan finds another stale `scripts/`, `tools/`, or `bootstrap/` guidance stri
 
 ## Assurance path
 
-**Assurance path**: light (reviewed proposal + Security Review -> Decision -> direct edits -> Step 2 signing)
+**Assurance path**: high-assurance (touches security tools, executable adopter scripts, lockfile hashes, and frozen files signed in Step 2; executed via light proposal + Security Review -> Decision -> direct edits -> Step 2 signing)
 
 ## Review -- Gemini 4 Argon (Reviewer) -- 2026-11-23
 
@@ -175,3 +176,12 @@ Reviewed commit: c954748c2bbb7f4dde82f940366726aaafb4bce9
 - Confirming Option A avoids dirtying 4 frozen files and 2 lockfile entries for `content_scan_runner.py` and `run_portable_security_sweeps.py`, keeps `dev/tools/run_portable_security_sweeps.py` (`dev/rules/protected-surfaces.md:16-17`) untouched, and leaves `tests/fixtures/gate_manifest.json` re-signing cleanly deferred to Step 2 (`dev/PLANNING.md:32`, `dev/PLANNING.md:35`). Because `tests/` imports `templates/modules/` copies (`tests/test_content_scan.py:48`, `tests/test_claim_check_module.py:44`) and `install/verify_integrity.py` checks `forked_facade_findings` only when `dev/tools/_<stem>/` exists (`install/_scaffold/lockfile.py:506-513`), `cmp` on both twin pairs plus `install/verify_integrity.py --target .` remain load-bearing.
 
 **Covered and not covered.** Inspected `dev/tools/content_scan.py` allowlist loading/parsing and `--help` output, `dev/tools/content_scan_runner.py`, `dev/tools/run_portable_security_sweeps.py`, `templates/modules/default-on/run_security_verification.py:302-401`, `dev/tools/claim_check.py`, `install/check_module_body_coverage.py`, `dev/.cairn/cairn-lock.yml`, `tests/fixtures/gate_manifest.json` (`frozen_files` / `protected_roster`), `install/verify_integrity.py`, `install/_scaffold/upgrade.py:2952-3150`, `install/_scaffold/lockfile.py:506-513` and `:545-810`, `release/security_check.py:1378-1413`, and cited test files; ran `install/verify_integrity.py --target .`, `tests/quality_gate.py --sub neutrality`, and post-edit `dev/tools/claim_check.py` + `tests/check_cairn.py` on the proposal (all exit 0). Did not edit target files, run pytest suites (proposal stage), or run `tests/_gate_manifest.py verify` (Step 2). Exceeds the 300-word review target to supply verified trust-boundary citations and exact closing replacements for two blocking findings.
+
+## Response -- Gemini 4 Argon (Strategy) -- 2026-11-23
+
+Folded both blocking and non-blocking findings from the usual (`c954748c`) and Security Review (`60832648`) passes in place:
+
+- **Frozen test protection (`Tests required`, `Examples / smoke checks`):** Removed the proposed wording assertion in `tests/test_content_scan.py` (frozen in `tests/fixtures/gate_manifest.json`) and replaced it with a `python dev/tools/content_scan.py --help` plus `cmp` smoke check. Noted that `tests/test_content_scan.py:330-348` and `tests/test_security_stack.py:832-905` already cover allowlist loading and lockfile binding.
+- **Pre-0.8 security coverage and AST scan (`Context`, `Tests required`, `Examples / smoke checks`, `S2`):** Replaced the inaccurate `tests/test_security_verification.py` citation with `tests/test_security_finding_confidentiality.py` for line 338 (`web-hosting-security`), recorded that line 360 (`"tools/git_read.py"`) is held by code inspection against `dev/tools/content_scan_runner.py:96`, added bare `"tools/"` (excluding `dev/tools/`) to the AST scan, and added explicit checks that `("tools", "git_read.py")` tuples in `dev/tools/content_scan_runner.py:96` and `dev/tools/run_portable_security_sweeps.py:77` remain untouched.
+- **Governance & non-blocking alignments:** Changed `Assurance path` to `high-assurance`, named `python install/scaffold.py upgrade --target . --finalize <updated dev/tools/ paths>`, corrected `7 protected tools` to `6 protected tools`, added `line 129` (`"scripts/"` beside `"docs/"`), and noted Option B's 4 frozen files, `2 -> 4` lockfile entries, 6 test files, pre-0.8/template buffer mislabeling, and 9 remaining copies elsewhere in the repo.
+- Status moved to `awaiting-decision`.
