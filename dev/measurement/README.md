@@ -152,8 +152,8 @@ them.
   A reply with an unknown count gets no total, and no figure at all where the
   model has a long-prompt level. A Codex reply is weighted by the model its turn
   had selected. Configurable `tiers` default to `["high", "medium", "low"]`,
-  while Cairn configures `["frontier", "high", "medium", "low"]` (putting Fable,
-  Astra, and Carbon in `frontier`), plus `prefix` and hyphen-split `segment`
+  while Cairn configures `["frontier", "high", "medium", "low"]` (putting Fable
+  and Astra in `frontier`, and Carbon in `high`), plus `prefix` and hyphen-split `segment`
   rules. When the table changes, the ledger keeps working: replies still held
   one by one are weighted by the new table at the next refresh, and a day already
   folded keeps the weighting of its day. The table date on a summary names the
