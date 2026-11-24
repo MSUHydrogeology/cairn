@@ -1,7 +1,7 @@
 # Plan: Qualify parallel graph runs and selection
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md, dev/rules/working-agreements.md, dev/rules/development-environment.md
@@ -154,7 +154,7 @@ The five historic paths map to the same relative file names under the current `t
 
 ## Code review response -- Codex -- 2026-11-24
 
-`330dd341` and `a8043200` close the worker findings. The graph requires load mode, matching collection and checkout plug-in origins for every requested worker. It refuses workers in a serial request. Strict startup refuses both workers and loop-on-fail before collection. The cost guard totals the files across workers and preserves an earlier collection error.
+`330dd341`, `a8043200` and `1c3b3ca0` close the worker findings. The graph requires load mode, matching collection and checkout plug-in origins for every requested worker. It refuses configured workers before they start in a serial request. Strict startup refuses workers and loop-on-fail before collection. The cost guard totals the files across workers and preserves an earlier collection error.
 
 Focused macOS checks used Python 3.13.13 and isolated xdist 3.8.0. The actual two-worker run, strict startup refusals, incomplete and foreign evidence control, and broad parallel refusal passed. A scratch control refused a 42-file union with exit 4 before any test body ran. Another kept exit 2 for a collection failure before any body ran. The three-host comparison remains evidence for `ea86514b`; the focused fixes did not repeat it. The historical replay did not establish either target. Other elapsed time and tokens unknown.
 
