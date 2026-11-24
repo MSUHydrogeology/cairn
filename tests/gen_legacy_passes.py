@@ -205,6 +205,11 @@ def report(root: Path) -> int:
 
 
 def main(argv: List[str] | None = None) -> int:
+    """Promises:
+
+    - Independently enumerate the legacy review pass headings in the named artifact tree.
+    - Use exact heading digests and occurrence counts as the exemption keys.
+    """
     ap = argparse.ArgumentParser(prog="gen_legacy_passes")
     ap.add_argument("--report", action="store_true",
                     help="print the corpus inventory instead of the manifest")

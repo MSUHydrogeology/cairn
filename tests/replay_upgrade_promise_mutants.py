@@ -59,6 +59,11 @@ def probe(root,node,source,out):
  data=json.loads(out.with_suffix('.trace.json').read_text());data['seconds']=round(time.monotonic()-started,3)
  return data
 def main():
+ """Promises:
+
+ - Replay the existing upgrade witnesses in the supplied old and new checkouts.
+ - Keep the case logs and aggregate evidence in the requested output directory.
+ """
  p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=Path(__file__).resolve().parents[1]/'bootstrap/tests/fixtures/upgrade_promise_mutants.json');p.add_argument('--old',type=Path,required=True);p.add_argument('--new',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--only',choices=tuple(MAP));a=p.parse_args()
  a.output.mkdir(exist_ok=True)
  sealed=json.loads(a.data.read_text()); records=[]

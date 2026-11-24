@@ -637,6 +637,11 @@ def _output_dir(path: Path):
 
 
 def main(argv=None):
+    """Promises:
+
+    - Replay the sealed probes in distinct, clean checkouts and record their outcomes outside them.
+    - Refuse overlapping checkouts and invalid output placement.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--old", type=Path, required=True, help="clean disposable old checkout")
     parser.add_argument("--new", type=Path, required=True, help="clean disposable new checkout")

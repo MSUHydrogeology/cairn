@@ -1,4 +1,7 @@
 #!/bin/sh
+# Promises:
+# - Run the requested re-anchor ceremony action from the reviewed inputs.
+# - Keep write and signing actions behind the ceremony's operator confirmations.
 #
 # The Cairn re-anchor ceremony, as an artifact the Maintainer runs.
 #

@@ -105,6 +105,10 @@ def _commit_copy(root: Path) -> None:
 
 
 def main() -> int:
+    """Promises:
+
+    - Replay the fixed default-security witnesses in a disposable copy and report their outcomes.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", action="append", choices=tuple(NODES))
     args = parser.parse_args()

@@ -414,6 +414,11 @@ def report(root: Path, commit: str = BASELINE_COMMIT) -> int:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Promises:
+
+    - Report or emit the legacy code-review pass inventory from the named Git commit.
+    - Count the eligible exact headings separately for each source artifact.
+    """
     ap = argparse.ArgumentParser(prog="gen_legacy_code_review_passes")
     ap.add_argument("--report", action="store_true",
                     help="print the corpus inventory instead of the manifest")

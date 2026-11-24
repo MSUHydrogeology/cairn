@@ -112,7 +112,12 @@ def place_program(path: Path, body: str) -> Path:
     itself on a POSIX host, *path* with `.exe` added on Windows.
 
     The script sees its own file as ``sys.argv[0]``; it must not use
-    ``__file__``, which on Windows names a place inside the archive."""
+    ``__file__``, which on Windows names a place inside the archive.
+
+    Promises:
+    - Place the requested fixture body in a program the current native host can start.
+    - Return the path of the program that was placed.
+    """
     if os.name != "nt":
         path.write_text(body, encoding="utf-8")
         path.chmod(0o755)

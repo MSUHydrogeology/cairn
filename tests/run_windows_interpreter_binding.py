@@ -20,6 +20,11 @@ import xml.etree.ElementTree as ET
 
 
 def main() -> int:
+    """Promises:
+
+    - Run the named interpreter-binding checks on native Windows against a clean committed checkout.
+    - Treat a failed or skipped case as incomplete evidence.
+    """
     if os.name != "nt" or sys.version_info[:2] != (3, 13):
         print("Native Windows and Python 3.13 are required.", file=sys.stderr)
         return 2

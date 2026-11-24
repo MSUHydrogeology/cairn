@@ -5,7 +5,11 @@ from pathlib import Path
 
 
 def repository_root(start: Path) -> Path:
-    """Find the nearest ancestor containing Cairn's repository marker."""
+    """Promises:
+
+    - Return the nearest resolved ancestor containing Cairn's repository marker.
+    - Raise FileNotFoundError when the marker is absent.
+    """
     start = start.resolve()
     for candidate in (start, *start.parents):
         if (candidate / ".zenodo.json").is_file():
