@@ -465,3 +465,26 @@ plug-in, receipt store, skip and reuse validators, native policy and
 strict launch handoff. Read the implementation's focused fixture evidence
 and historical Windows report. No pytest, platform run, historical import
 or audit of every skip, dependency or fixture ran in this pass.
+
+## Plan amendment review -- GPT-6.1 Terra -- 2026-11-24
+
+**Reviewed commit**: `035e35aa`
+**Tier**: usual
+**Findings**: none
+**Verdict**: APPROVE
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+The amendment follows the Maintainer's direction: complete Cairn's declarations
+before one initial roster build per host, and use modflow_tools' green-result
+rules. In both selectors, an ordinary definition change selects its guards;
+a promise change also spreads to guards of direct users
+(`tools/test_graph.py` in modflow_tools and `dev/tools/test_graph.py` in Cairn,
+`select_tests`). The proposed acceptance checks exercise that distinction.
+The existing graph is the simpler route; a second testing system is not needed.
+Strict evidence remains at its separately scheduled trigger.
+
+**Coverage.** Static review of the amendment and the corresponding selection
+branches in both repositories. No tests, platform runs, implementation review,
+or broader security review were performed. Independent Security Review remains
+separate.
