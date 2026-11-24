@@ -8,21 +8,13 @@ modflow_tools, Chunk 1).  Each is a thin profile YAML that names
 its dimensional axes in a comment header and references a
 named governance preset via the ``preset:`` key.
 
-Promises:
-- Each shipped profile in bootstrap/profiles/ reads cleanly and names a known preset. (bootstrap/profiles/*.yml)
-- A shipped profile's install includes the default-on modules and every module its preset's baseline names. (BOOTSTRAP.md:188-189)
-- ``--summary`` on a shipped profile names its preset, shows its axes and default-on modules, and writes nothing. (production code: bootstrap/_scaffold/cli.py:169)
-- The solo-greenfield profile installs default-on modules only. (BOOTSTRAP.md:188)
-
-The tests below verify three things for each YAML:
-
-1. The YAML loads under Cairn's own minimal parser (the same
-   parser ``scaffold.py`` uses without PyYAML installed).
-2. The ``preset:`` value resolves to one of ``_PRESETS``.
-3. ``scaffold.py --summary --config <yaml>`` produces a profile
-   summary that lists the preset's axes and the expected
-   baseline module roster, including the default-on set and
-   any coordination modules added by the team-staffing gate.
+Guards:
+- install._scaffold.config.expand_preset
+- install._scaffold.cli.main
+- install/_scaffold/config.py
+- install/_scaffold/cli.py
+- install/_scaffold/install.py
+- install/profiles
 
 Run from the cairn repo root::
 
