@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -566,3 +566,15 @@ check. No additional blocking finding arose in this narrow review.
 **Coverage.** Read the replacement wording and the prior ordinary amendment
 review. No tests, platform runs, implementation edits, or independent security
 review were performed.
+
+## Plan response -- Codex -- 2026-11-24
+
+**Prior reviewed commit**: `33a13b12c56c866f484e6d6366ac432cb477fc7d`
+**Replacement commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
+**Disposition**: ready-to-implement
+
+The bound ordinary and Security Reviews accepted the replacement in
+`e57b2f67` and `c12e18d3`. The same selection rule decides which newer failures
+apply. The initial host runs wait for the promise inventory and the reviewed
+implementation. The advisory reader still encounters the legacy review
+format; the two exact approvals above establish this disposition.
