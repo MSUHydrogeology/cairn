@@ -60,3 +60,32 @@ Declare active steps with `python dev/tools/intent.py stage --plan dev/plans/202
 - Smoke checks:
   `python dev/tools/board.py --roadmap` and `python dev/tools/board.py --roadmap --json` against Cairn's tree and a sample adopter `--root` fixture; `cmp -s` on both twin pairs (`board.py`, `session-start/SKILL.md`); `python install/verify_integrity.py --target .`; `python tests/quality_gate.py --sub neutrality`; `python dev/tools/claim_check.py` and `python tests/check_cairn.py` on changed Markdown files.
 - Step 2 signing note: re-signing `tests/fixtures/gate_manifest.json` stays deferred to Step 2 per `dev/PLANNING.md`.
+
+## Plan review -- Gemini 4 Neon (Reviewer) -- 2026-11-24
+
+```
+Reviewed commit: 14529facd0098bcc85718120f83f83fcc3b51daf
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Elapsed**: 2m 15s
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes — the 3-chunk plan pairs a read-only `board.py --roadmap` parser (`cairn-board-roadmap/1`) with `--drain roadmap`, preserves `cairn-board/1` and `--drain board`, and carries both 2026-11-24 Maintainer Decision adjustments (version-agnostic structural table detection; unmatched `Waiting on Maintainer` bullets surfaced as pre-run notices) into Scope, Sequence, and Acceptance criteria without weakening untrusted-data bounds -- checked `dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md:195-205`, `dev/rules/planning-board.md:8-11`, `dev/tools/board.py:540-890`, `templates/skills/session-start/SKILL.md:135-234`.
+2. **Best alternative.** Keep the 3-chunk sequence; ad-hoc LLM table scraping or altering `--drain board` breaks compatibility, and no near-duplicate roadmap parser exists -- verified via `grep -rn "PLANNING.md" dev/tools/ templates/` and `grep -rn -- "--drain" docs/` (0 matches).
+3. **What would show it wrong.** Hard-coding version headings, treating a later release table as a duplicate current-release table, letting unmatched waits block unrelated accepted rows, or acting on unproposed/blocked rows -- checked `dev/PLANNING.md:14-81`, `templates/core/dev/PLANNING.md:48-65`.
+
+**Does any rule weaken or disappear?** No — `SKILL.md:135-234` drain bounds, `dev/rules/planning-board.md` ("Listing an item authorizes no work"), and Step-2 signing deferral stay intact, with untrusted-data bounds extended to roadmap cells, links, comments, fences, and waits.
+
+**Pareto 80/20 test check:** Pass — permanent tests guard public `board.py --roadmap` contracts and refusal classes in `tests/test_board_json_contract.py`; `tests/test_session_start_drain_rules.py` keeps its `$ARGUMENTS`-only invariant without wording pins or private-helper tests (`dev/rules/working-agreements.md:33-34`).
+
+**Non-blocking**:
+- In C1, reuse `_roadmap_waits` (`dev/tools/board.py:993-1008`) and `_next_sections` (`98-123`) fence/blockquote guards; scope "duplicate current-release tables" to >1 `## Current release` heading or >1 table inside that section so later release tables are ignored per Decision #1; preserve `--root` symlink checks (`dev/tools/board.py:1158`).
+
+**Not covered**: Internal Security Review (`Status` stays `awaiting-plan-review` per `dev/tools/board.py:691-698`), pytest execution, and `verify_integrity.py`.
