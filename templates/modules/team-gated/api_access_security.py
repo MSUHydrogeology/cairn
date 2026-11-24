@@ -367,6 +367,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: "list[str] | None" = None) -> int:
+    """Promises:
+
+    - Check the configured API access policy in the requested local or deployed mode.
+    - Report incomplete engine or invalid policy evidence without exposing credentials.
+    """
     # First act, ahead of argument parsing, policy reading, and every credential
     # lookup: a partial engine reports degraded evidence, never partial evidence.
     engine, load_failure = _load_engine()

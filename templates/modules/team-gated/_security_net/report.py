@@ -546,6 +546,11 @@ def render_details(
 ) -> str:
     """Render a child document's ``details`` as ONE scrubbed string.
 
+    Promises:
+    - Return a single sanitized details string from the supplied findings, refusal and notes.
+
+    Report inputs:
+
     ``run_security_verification.py``'s dispatcher requires ``details`` to be
     a string -- it is control-sanitized (``_safe_render``) and is the ONLY
     channel a child's text ever reaches the operator's aggregate report

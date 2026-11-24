@@ -620,6 +620,10 @@ def perform_request(
     becomes the ``Authorization`` header value on **this** request only; since
     a ``3xx`` terminates the call, there is no second request for it to be
     carried to (criterion A-4).
+
+    Promises:
+    - Make one bounded request over a freshly validated socket and return its response.
+    - Treat a redirect as a response and limit supplied credentials to that request.
     """
     if method not in ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"):
         raise SecurityRefusal(E_POLICY_REFUSED, "unsupported_method")

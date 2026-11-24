@@ -1006,6 +1006,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+
+    - Aggregate the local checks for the selected installed security capabilities.
+    - Distinguish an empty selection from incomplete installed or child-check evidence.
+    """
     build_arg_parser().parse_args(argv)  # validates 'local'; unused further
 
     lock = _load_lockfile()

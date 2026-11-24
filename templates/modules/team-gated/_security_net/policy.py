@@ -629,6 +629,10 @@ def load_policy(path: object, *, kind: str) -> Policy:
     property the activation dispatcher binds for a living-state policy record,
     checked here as well so the runner does not depend on the dispatcher having
     run first.
+
+    Promises:
+    - Parse a regular policy file for the requested capability and return the validated policy.
+    - Refuse links, unreadable files and invalid policy content.
     """
     candidate = Path(path)
     if candidate.is_symlink():

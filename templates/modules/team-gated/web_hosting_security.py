@@ -356,6 +356,11 @@ def _refuse_non_loopback_target(engine, url) -> object:
 
 
 def main(argv: "list[str] | None" = None) -> int:
+    """Promises:
+
+    - Check the web-hosting policy in the requested local or deployed mode.
+    - Distinguish verified findings from missing engine or invalid policy evidence.
+    """
     engine, load_failure = _load_engine()
     if engine is None:
         return _fail_engine_incomplete(load_failure)

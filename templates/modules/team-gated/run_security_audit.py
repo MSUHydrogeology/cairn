@@ -1976,6 +1976,11 @@ def parse_pass_env(args: list[str]) -> tuple[str, ...]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+
+    - Validate the installed audit inputs and report the results of the applicable checks.
+    - Distinguish incomplete evidence from a completed audit and require opt-in for network access.
+    """
     args = sys.argv[1:] if argv is None else argv
     allow_egress = ("--allow-network" in args)
     passthrough_env = parse_pass_env(args)
