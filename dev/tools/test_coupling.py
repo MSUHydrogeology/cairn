@@ -228,17 +228,16 @@ def scan(root: Path) -> tuple[list[dict[str, object]], list[str]]:
             (index for index, line in enumerate(lines) if line.strip() == "Guards:"),
             None,
         )
-        if guard_header is None:
-            has_promises = any(
-                lines[index].strip() == "Promises:"
-                and any(line.strip().startswith("- ") for line in lines[index + 1:])
-                for index in range(len(lines))
-            )
-        else:
+        has_promises = any(
+            lines[index].strip() == "Promises:"
+            and any(line.strip().startswith("- ") for line in lines[index + 1:])
+            for index in range(len(lines))
+        )
+        if guard_header is not None:
             first_entry = next(
                 (line.strip() for line in lines[guard_header + 1:] if line.strip()), "",
             )
-            has_promises = first_entry.startswith("- ")
+            has_promises = has_promises or first_entry.startswith("- ")
         reach = _Reach(path, root, failures)
         try:
             reach.visit(tree)

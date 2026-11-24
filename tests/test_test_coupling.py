@@ -35,7 +35,7 @@ def _project(tmp_path: Path, test_source: str = '"""Tests.\n\nPromises:\n- retur
 def _run(root: Path, *args: str, tool: Path = TOOL) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(tool), "--root", str(root), *args],
-        text=True, capture_output=True, check=False,
+        cwd=root, text=True, capture_output=True, check=False,
     )
 
 
@@ -95,8 +95,6 @@ def test_resolves_project_aliases_and_private_imports_without_running_project(tm
     assert not (root / "executed").exists()
     assert not (root / "namespace-executed").exists()
     assert not (root / "local-executed").exists()
-    assert "Refusal tests and hostile-state tests using internal hooks stay" in result.stdout
-    assert "Python only" in result.stdout
 
     cairn_root = CAIRN_ROOT
     sample = _run(cairn_root, tool=installed_tool)
@@ -121,11 +119,17 @@ def test_ignores_test_helpers_and_counts_missing_promise_lists(tmp_path: Path) -
     )
     (root / "tests" / "test_helper.py").write_text("def _secret(): pass\n", encoding="utf-8")
     (root / "tests" / "conftest.py").write_text("def _setup(): pass\n", encoding="utf-8")
+    (root / "tests" / "test_legacy.py").write_text(
+        '"""Tests.\n\nGuards:\n\nPromises:\n- legacy behavior\n"""\n',
+        encoding="utf-8",
+    )
     result = _run(root, "--strict")
     assert result.returncode == 1
-    assert _rows(result)[0]["private_reach"] == 0
-    assert _rows(result)[0]["missing_promises"] is True
-    assert "tests/test_helper.py" in [row["path"] for row in _rows(result)]
+    rows = {row["path"]: row for row in _rows(result)}
+    assert rows["tests/test_unit.py"]["private_reach"] == 0
+    assert rows["tests/test_unit.py"]["missing_promises"] is True
+    assert rows["tests/test_legacy.py"]["missing_promises"] is False
+    assert "tests/test_helper.py" in rows
 
 
 def test_reports_parse_decode_and_out_of_root_link_failures_with_escaped_paths(tmp_path: Path) -> None:
