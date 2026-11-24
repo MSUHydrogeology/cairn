@@ -42,6 +42,103 @@ def _load_board():
 
 board = _load_board()
 
+_ROADMAP_TEST_HEADER = "| Work | Next step | Record |\n| --- | --- | --- |\n"
+
+
+def test_roadmap_selects_local_release_and_uses_only_record_targets(tmp_path, capsys):
+    for stem in ("2026-01-04-ready-to-pick-up-on-the-local-project-board", "2026-01-03-wait"):
+        _write(tmp_path, f"dev/proposals/{stem}.md", _next_accepted_source("light"))
+    _write(tmp_path, "dev/plans/2026-01-03-wait.md", "# Colliding stem\n")
+    ready = "2026-01-04-ready-to-pick-up-on-the-local-project-board"
+    path = f"proposals/{ready}.md"
+    hidden = "## Current release\n" + _ROADMAP_TEST_HEADER + f"| Hidden | Active | [{ready}]({path}) |\n"
+    _write(tmp_path, "dev/PLANNING.md",
+           "<!--\n```\n" + hidden + "-->\n"
+           "~~~\n<!--\n" + hidden + "~~~\n"
+           + "\n".join("> " + line for line in hidden.splitlines()) + "\n"
+           "## Waiting on you\n"
+           "- **Waiting on Maintainer**: choose how #97 will run\n"
+           "- **Waiting on Maintainer**: notes \x1b\U000e0000\n"
+           "## v12.4: our work\n"
+           "| Step | Item | Next | Record |\n| --- | --- | --- | --- |\n"
+           f"| 1 | #970 Ready | Active | [proposal]({path}), [issue](https://example.test/970) |\n"
+           f"| 1 | #97 Wait | Active | [proposal]({path}) |\n"
+           f"| 1 | Bad link | Active | [{ready}](https://example.test/{ready}) [{ready}](../{path}) |\n"
+           f"| 1 | Archive | Active | [old](proposals/archive/{ready}.md) |\n"
+           "| 1 | Ambiguous | Active | `2026-01-03-wait` |\n"
+           + "".join(f"| 1 | {work} | {step} | [record]({path}) |\n" for work, step in (
+               ("A", "blocked"), ("B", "deferred"), ("C", "completed"), ("D", "done"),
+               ("~~E~~", "active"), ("F", "partial, after signing"),
+               ("*(Empty at adoption.)*", "queued"), ("G", "awaiting Decision")))
+           + "\n## Later releases\n" + _ROADMAP_TEST_HEADER + "| Later | Queued | |\n")
+    args = ["--root", str(tmp_path), "--roadmap"]
+    assert board.main(args + ["--json"]) == 0
+    raw = capsys.readouterr().out
+    assert raw.isascii()
+    report = json.loads(raw)
+    assert report["schema"] == "cairn-board-roadmap/1"
+    assert report["section"] == "v12.4: our work"
+    assert [row["reason"] for row in report["items"]] == [
+        None, "maintainer-wait", "no-active-artifact", "no-active-artifact", "ambiguous",
+    ] + ["parked"] * 8
+    assert report["items"][0]["artifact"] == f"dev/{path}"
+    assert len(report["unmatched_waits"]) == 1
+    assert board.main(args) == 0
+    terminal = capsys.readouterr().out
+    assert f"dev/{path}" in terminal
+    assert "NOTICE:" in terminal and "\x1b" not in terminal and "\U000e0000" not in terminal
+
+
+def test_roadmap_named_release_is_authoritative_and_duplicate_tables_refuse(tmp_path, capsys):
+    table = _ROADMAP_TEST_HEADER + "| Unpaired | Queued | |\n"
+    leaf = _write(tmp_path, "dev/PLANNING.md", "## Earlier\n" + table + "\n## CURRENT RELEASE\n")
+    args = ["--root", str(tmp_path), "--roadmap", "--json"]
+    assert board.main(args) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["section"] == "CURRENT RELEASE" and result["items"] == []
+    leaf.write_text("## Current release\n" + table + "\n" + table, encoding="utf-8")
+    assert board.main(args) == 1
+    captured = capsys.readouterr()
+    assert captured.out == "" and "duplicate current release table" in captured.err
+
+
+@pytest.mark.parametrize("kind", ["missing", "linked", "non-utf8", "non-regular"])
+def test_roadmap_stops_unreadable_sources(tmp_path, capsys, monkeypatch, kind):
+    leaf = tmp_path / "dev/PLANNING.md"
+    leaf.parent.mkdir()
+    args = ["--root", str(tmp_path), "--roadmap"]
+    if kind == "linked":
+        target = _write(tmp_path, "outside.md", "## Current release\n")
+        try:
+            leaf.symlink_to(target)
+        except (OSError, NotImplementedError):
+            is_symlink = Path.is_symlink
+            monkeypatch.setattr(Path, "is_symlink", lambda p: p == leaf or is_symlink(p))
+    elif kind == "non-utf8":
+        leaf.write_bytes(b"\xff")
+    elif kind == "non-regular":
+        if hasattr(os, "mkfifo"):
+            os.mkfifo(leaf)
+        else:
+            leaf.mkdir()
+    if kind in {"missing", "linked"}:
+        assert board.main(args + ["--json"]) == 0
+        result = json.loads(capsys.readouterr().out)
+        assert not result["roadmap_read"] and result["items"] == [] and result["stop"]
+        assert result["skipped_symlinks"] == (["dev/PLANNING.md"] if kind == "linked" else [])
+        assert board.main(args) == 1
+    else:
+        assert board.main(args + ["--json"]) == 1
+        assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("flag", ["--maintainer", "--next", "--archive"])
+def test_roadmap_refuses_mixed_modes(capsys, flag):
+    with pytest.raises(SystemExit) as exc:
+        board.main(["--roadmap", "--json", flag])
+    assert exc.value.code == 2
+    assert capsys.readouterr().out == ""
+
 
 def _write(root: Path, rel: str, content: str) -> Path:
     path = root / rel

@@ -41,6 +41,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 - **Added: Cost per plan from the usage meter.** Agents now record the active plan and step with a session fingerprint (`intent.py stage`), and the usage meter groups replies and test waits by plan and step into a version-4 project summary (`cairn-meter-project/4`) for plan closeout tables without times of day. Existing version-6 and version-7 ledgers migrate automatically to version 8 (`cairn-meter-ledger/8`), and legacy claim-window attribution is removed. ([archived plan](dev/plans/archive/2026-11-23-cost-per-plan.md); [accepted proposal](dev/proposals/archive/2026-11-22-claude-cost-per-plan.md))
 
+- **Changed: Drain the local roadmap.** Session start can show and pick up eligible items from your project's current release. It leaves items waiting on you parked and shows unmatched waits as notices. ([proposal](dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md))
+
 ## 0.8.1 — 2026-11-23
 
 The main changes: the usage meter now counts Claude and Antigravity work toward your project using a price and tier file you control, reviews take one round instead of two, `DOCUMENTATION_PLAN.md` moves into `dev/`, and Windows and Linux support is brought up to parity with macOS.

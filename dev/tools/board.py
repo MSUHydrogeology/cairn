@@ -1008,6 +1008,197 @@ def _roadmap_waits(root: Path,
     return waits, True
 
 
+_ROADMAP_HEADERS = (("work", "next step", "record"),
+                    ("step", "item", "next", "record"))
+_ROADMAP_LINK = re.compile(r"\[[^\[\]\n]*\]\(([^()\s]+)\)")
+_ROADMAP_REF = re.compile(
+    r"(?:dev/)?(?:(proposals|plans)/)?(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)(\.md)?")
+_ROADMAP_ISSUE = re.compile(r"(?<![\w#])#[0-9]+(?![\w])")
+
+
+def _roadmap_visible(text: str):
+    """Yield only Markdown lines outside quotations, fences and comments."""
+    fence = ""
+    in_comment = False
+    for line in text.split("\n"):
+        if fence:
+            if re.fullmatch(re.escape(fence[0]) + r"{%d,}\s*" % len(fence),
+                            line.lstrip()):
+                fence = ""
+            yield ""
+            continue
+        if not in_comment and line.lstrip().startswith(">"):
+            yield ""
+            continue
+        opening = re.match(r"`{3,}|~{3,}", line.lstrip()) if not in_comment else None
+        if opening:
+            fence = opening.group()
+            yield ""
+            continue
+        pieces = []
+        while line:
+            before, found, rest = line.partition("-->" if in_comment else "<!--")
+            if not in_comment:
+                pieces.append(before)
+            if not found:
+                break
+            pieces.append(" ")
+            in_comment = not in_comment
+            line = rest
+        yield "".join(pieces)
+
+
+def _roadmap_cells(line: str) -> List[str]:
+    line = line.strip()
+    if not line.startswith("|") or not line.endswith("|"):
+        return []
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", line[1:-1])]
+
+
+def _roadmap_table(lines: List[str]) -> Tuple[Optional[str], List[List[str]]]:
+    headings = [(i, re.sub(r"\s+#+\s*$", "", line[3:]).strip())
+                for i, line in enumerate(lines) if line.startswith("## ")]
+    current = [i for i, name in headings if " ".join(name.lower().split()) == "current release"]
+    if len(current) > 1:
+        raise _BoardSourceError("dev/PLANNING.md", "duplicate current release heading")
+    sections = headings + [(len(lines), "")]
+    for (start, name), (end, _) in zip(sections, sections[1:]):
+        key = name.casefold()
+        if current and start != current[0]:
+            continue
+        if key in {"waiting on you", "later releases", "onboarding", "terms",
+                   "removal preconditions"} or key.startswith((
+                       "where ", "parked", "deferred", "working rules", "archive preconditions")):
+            continue
+        tables = []
+        for i in range(start + 1, end - 1):
+            header = _roadmap_cells(lines[i])
+            if tuple(cell.casefold() for cell in header) not in _ROADMAP_HEADERS:
+                continue
+            separator = _roadmap_cells(lines[i + 1])
+            if len(separator) == len(header) and all(
+                    re.fullmatch(r":?-{3,}:?", cell) for cell in separator):
+                tables.append((i + 2, len(header)))
+        if len(tables) > 1:
+            raise _BoardSourceError("dev/PLANNING.md", "duplicate current release table")
+        if not tables:
+            if current:
+                return name, []
+            continue
+        first, width = tables[0]
+        rows = []
+        for line in lines[first:end]:
+            cells = _roadmap_cells(line)
+            if not cells:
+                break
+            if len(cells) == width:
+                rows.append(cells[-3:])
+        return name, rows
+    return None, []
+
+
+def _roadmap_refs(text: str, available: Dict[str, Tuple[str, Path, str]]) -> set[str]:
+    targets = _ROADMAP_LINK.findall(text)
+    # Strip full links before looking for bare names. Never use a link label.
+    outside = _ROADMAP_LINK.sub(" ", text)
+    if "[" not in outside and "]" not in outside:
+        targets.extend(token.strip("`*.,;:()") for token in outside.split())
+    found = set()
+    for target in targets:
+        match = _ROADMAP_REF.fullmatch(target)
+        if not match:
+            continue
+        folder, stem, suffix = match.groups()
+        if folder and not suffix:
+            continue
+        for directory in (folder,) if folder else ("proposals", "plans"):
+            rel = f"dev/{directory}/{stem}.md"
+            if rel in available:
+                found.add(rel)
+    return found
+
+
+def _roadmap_result(root: Path) -> Dict[str, object]:
+    skipped: List[str] = []
+    result: Dict[str, object] = {
+        "schema": "cairn-board-roadmap/1", "roadmap_read": False,
+        "skipped_symlinks": skipped, "section": None,
+        "items": [], "unmatched_waits": [], "stop": None,
+    }
+    path = _check_source(root, "dev/PLANNING.md", "file", skipped)
+    if path is None:
+        result["stop"] = "roadmap is missing or linked"
+        return result
+    try:
+        lines = list(_roadmap_visible(path.read_text(encoding="utf-8")))
+    except (OSError, UnicodeError) as exc:
+        raise _BoardSourceError("dev/PLANNING.md", "cannot read UTF-8 text") from exc
+    result["roadmap_read"] = True
+    section, rows = _roadmap_table(lines)
+    result["section"] = section
+    available = {artifact.relative_to(root).as_posix(): (kind, artifact, body)
+                 for kind, artifact, body in _artifacts(root, False, skipped)}
+    if skipped:
+        result["stop"] = "roadmap or artifact path is linked"
+        return result
+    waits = []
+    for line in lines:
+        match = _HEADER_FIELD_RE.fullmatch(_ROW_BULLET_RE.sub("", line).strip())
+        if match and match.group("name") == _WAIT:
+            note = match.group("value")
+            waits.append((note, _roadmap_refs(note, available), set(_ROADMAP_ISSUE.findall(note))))
+    matched = set()
+    items = []
+    for work, step, record in rows:
+        refs = _roadmap_refs(record, available)
+        ids = set(_ROADMAP_ISSUE.findall(f"{work} {record}"))
+        row_waits = {i for i, (_, paths, issues) in enumerate(waits)
+                     if paths & refs or ids & issues}
+        matched.update(row_waits)
+        artifact = next(iter(refs)) if len(refs) == 1 else None
+        label = step.strip("*` ").casefold()
+        reason = None
+        move = None
+        if row_waits:
+            reason = "maintainer-wait"
+        elif (not work or work.startswith("~~") or "empty at adoption" in work.casefold()
+                or re.match(r"(?:blocked|deferred|completed|done)\b", label)
+                or "maintainer" in label or "decision" in label
+                or label.startswith("partial") and re.search(r"sign|re-anchor|approval", label)):
+            reason = "parked"
+        elif len(refs) > 1:
+            reason = "ambiguous"
+        elif artifact is None:
+            reason = "no-active-artifact"
+        else:
+            try:
+                move = _next_for_artifact(root, *available[artifact])
+            except _NextStop:
+                reason = "artifact-gated"
+            if move is None:
+                reason = reason or "artifact-gated"
+        items.append({"work": work, "next": step, "record": record,
+                      "artifact": artifact, "eligible": reason is None, "reason": reason,
+                      "role": move[0] if move else None, "move": move[2] if move else None})
+    result["items"] = items
+    result["unmatched_waits"] = [note for i, (note, _, _) in enumerate(waits) if i not in matched]
+    return result
+
+
+def _render_roadmap(result: Dict[str, object], encode) -> str:
+    if result["stop"]:
+        return f"ROADMAP: stop -- {encode(result['stop'])}"
+    lines = [f"ROADMAP: {encode(result['section'] or 'no current release table')}"]
+    for row in result["items"]:
+        state = (f"{row['role']}: {row['move']}" if row["eligible"] else row["reason"])
+        lines.append(f"- {encode(row['work'])} | {encode(state)} | {encode(row['artifact'] or '')}")
+        if not row["artifact"] and row["record"]:
+            lines.append(f"  Record: {encode(row['record'])}")
+    for notice in result["unmatched_waits"]:
+        lines.append(f"NOTICE: Waiting on Maintainer: {encode(notice)}")
+    return "\n".join(lines)
+
+
 def _waiting(root: Path) -> Dict[str, object]:
     """What authors declared as waiting on the Maintainer.
 
@@ -1140,6 +1331,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--next", action="store_true",
                         help="Select one advisory owner and move from written "
                              "artifact evidence. This does not grant authority.")
+    parser.add_argument("--roadmap", action="store_true",
+                        help="Read the local current-release roadmap. With --json, "
+                             "emit cairn-board-roadmap/1. Advisory only.")
     parser.add_argument("--json", action="store_true",
                         help="Print the board as JSON data (schema "
                              "cairn-board/1): header fields, title and "
@@ -1149,12 +1343,30 @@ def main(argv: Optional[List[str]] = None) -> int:
                              "--maintainer.")
     parser.add_argument("--root", default=None, help="Repository root.")
     args = parser.parse_args(argv)
+    if args.roadmap and (args.maintainer or args.next or args.archive):
+        parser.error("--roadmap cannot be combined with --maintainer, --next or --archive")
     if args.json and args.maintainer:
         parser.error("--json cannot be combined with --maintainer")
     if args.next and args.maintainer:
         parser.error("--next cannot be combined with --maintainer")
     if args.next and args.archive:
         parser.error("--next always reads active artifacts; omit --archive")
+    if args.roadmap:
+        try:
+            root = Path(args.root).resolve() if args.root else _repo_root()
+            result = _roadmap_result(root)
+        except _BoardSourceError as exc:
+            print(f"board: error: cannot read {ascii(exc.rel)} ({exc.reason})",
+                  file=sys.stderr)
+            return 1
+        except (OSError, RuntimeError, ValueError):
+            print("board: error: roadmap or repository path is unreadable", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(result, ensure_ascii=True, sort_keys=True))
+        else:
+            print(_render_roadmap(result, _session_kernel().encode_display))
+        return 1 if result["stop"] and not args.json else 0
     root = (Path(args.root).absolute() if args.next and args.root
             else Path(args.root).resolve() if args.root else _repo_root())
     if args.next:
