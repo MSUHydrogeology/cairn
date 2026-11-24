@@ -23,6 +23,12 @@ Record which public behavior a private helper supports. Give a helper its
 own invariant when callers depend on it directly. Identify the source of a
 generated copy or installed twin so the same contract has one owner.
 
+The shipped `templates/modules/team-gated/prose_diff.py` and its installed
+twin share the exact bytes pinned by the prose editor. `report_text_change`
+owns normalized and raw text comparisons. The command compares the requested
+revisions within its read and output limits and reports incomplete evidence.
+Unit extraction and formatting helpers serve those outcomes.
+
 For a live Markdown page, state its local contract in a `promises:` HTML
 comment or point to its owning rule. For a tool outside Python, use a source
 comment or its command guide. Treat archived records as evidence owned by the
