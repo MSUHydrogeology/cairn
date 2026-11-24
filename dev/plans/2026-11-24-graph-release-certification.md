@@ -333,3 +333,122 @@ procedure, CLI and targeted existing fixture evidence. No platform runs,
 suites, complete roster-by-roster audit, shared re-anchor draft or independent
 Security Review. The findings exceed the review target because they identify
 both the workflow obstruction and the evidence needed to close it.
+
+## Code review -- GPT-6.2 Sol -- 2026-11-24
+
+**Reviewed commit**: `908cd9cfa26155974bb22f1d326decd986d69acd` (`58a767e6`, `330dd341`, `9fae4d16`, `1033580c`)
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes. The independent tier roster
+(`tests/tier_inventory.py`, lines 474–526), Mac membership reader and native
+policy (`dev/tools/graph_release.py`, lines 278–290,363–376) give release evidence
+an independent expected population. The fixed case-phase validator
+(`graph_release.py`, lines 332–360) rejects missing teardown and expected failures.
+
+**What is the best alternative?** Keep the graph's bounded acquisition
+route and reuse the existing exact checkout verifier, with the state
+checks below before evidence is read or credited. Leave strict validation
+with its independent checker. Its default and seed-0 calls pass the
+existing inputs through the shared launch boundary
+(`release/security_check.py`, lines 1714–1737, `tests/quality_gate.py`, lines 171–213).
+The committed fixture checks both order reports and a structurally valid
+synthetic counterpart at join (`tests/test_security_check.py`, lines 1170–1215).
+
+**What would show it wrong?** An extra module loaded before exact checkout
+verification, a retained receipt after its proof is lost, an inapplicable
+skip credited as native, or reused evidence from a different loaded
+environment would invalidate a release verdict.
+
+**Blocking 1 — Put the checkout check before candidate inputs.** The CLI
+loads graph configuration and the verdict reads the board before opening
+the candidate (`dev/tools/test_graph_run.py`, lines 2141–2188).
+`graph_release.py`, lines 56–77,253–278 hashes committed reader sources and then
+imports from the worktree before rejecting extra leaves. In particular,
+`release/` is a namespace directory in the reviewed tree and an extra
+package initializer can execute before the anticipated refusal. Use a
+trusted bootstrap to pin HEAD and the tree and check exact paths, modes
+and bytes before importing candidate readers or reading candidate
+configuration. Use the release checker's sterile Git posture through the
+certification identity and historical selection reads
+(`release/security_check.py`, lines 797–873, `dev/tools/test_graph.py`, lines 435–469,504–532).
+Recheck the candidate at the final successful boundary of each release
+entry, including collection-only writes and no-op execution. Close with
+a clean production-entry control and a dirty-reader refusal that shows no
+candidate initializer was loaded. The connected fixture currently replaces
+both `open_candidate` and the byte verifier
+(`tests/test_test_graph_port.py`, lines 174–188).
+
+**Blocking 2 — Keep the receipt attached to its proof and order.** Receipt
+validation accepts `stale` and the stored origin, IDs and phases without
+checking an acquisition sequence or evidence reference
+(`graph_release.py`, lines 478–499). Snapshot eviction drops the file history
+without invalidating those receipts
+(`test_graph_run.py`, lines 595–610,1837–1846,2068–2077). The ordinary board
+summary can also hide an applicable later failure if an even later
+ordinary pass turns the row green (`test_graph_run.py`, lines 913–947). Bind the
+receipt and collection proof to the original acquisition under the writer
+lock, leave a gap when the proof is lost, and compare applicable failures
+directly with the receipt's acquisition. A development pass cannot reinstate
+an invalidated certification receipt. The focused refusal should cover
+eviction and a release pass followed by a matching failure and an ordinary
+pass.
+
+**Blocking 3 — Bind the actual environment and prove the full input closure.**
+The environment hash covers selected Python sources, distribution metadata
+and known executable bytes (`graph_release.py`, lines 85–116). It does not bind
+the actual pytest, collector and loaded plug-in origins to the acquisition
+(`test_graph_plugin.py`, lines 255–268), most installed runtime bytes, or relevant
+inherited launch settings. The test report records the collector item path
+without the origin of its test callable. The canary compares only the
+development fingerprint, so a changed Bash that invalidates release
+receipts can still bypass the canary on re-execution
+(`test_graph_run.py`, lines 1722–1725,1742–1758,1817–1823,1851–1855). Capture
+the effective release environment and actual origins for collection and
+execution, check them again before binding evidence, and use that identity
+for both canaries and receipt eligibility. Keep raw private environment
+values out of the store. The documented literal-only reuse proof also
+misses package initializers and configured plug-ins that can read changed
+documentation even when the test body and every conftest are inert
+(`graph_release.py`, lines 427–475). Include that surrounding import and hook
+closure in the positive proof, or keep the file as a gap. A changed
+initializer input and an environment-sensitive case should each make a
+previously eligible receipt ineligible.
+
+**Blocking 4 — Require review and observed provenance for protected skips.**
+The implementation treats only the security tier as protected
+(`graph_release.py`, lines 289–290). The project rule also protects hostile-state
+and refusal cases. For example, the integration-tier
+`test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant`
+has a Windows skip that the ordinary path can accept
+(`tests/test_doc_drift_tools.py`, lines 461–470). Use the operative protected
+case coverage across tiers. A matching phase and reason with an eligible
+declaration somewhere in the AST does not show which declaration produced
+the skip (`graph_release.py`, lines 212–250,353–358). Bind the observed skip to
+the exact source declaration or the independent collector policy. Leave
+unknown declarations and unreviewed protected cases as gaps.
+
+**Exact Windows routine skip approvals.** The following committed
+setup markers are approved for Windows routine graph certification. The
+first is a POSIX capture test and Windows has a separate real-worker
+hook-index case (`tests/security/test_git_read.py`, lines 614–619,1988–2001).
+The second directly constructs and invokes the POSIX shim. Windows has a
+different relay route (`tests/test_portable_security_sweeps.py`, lines 2773–2818,3423–3427).
+
+| Host | Exact node | Exact reason | Exact source predicate |
+| --- | --- | --- | --- |
+| windows | `tests/security/test_git_read.py::test_hook_index_uses_private_snapshot_and_closed_child_environment` | the test replaces the POSIX capture function; Windows runs the hook-index read in its worker | `os.name == 'nt'` |
+| windows | `tests/test_portable_security_sweeps.py::test_generated_git_shim_uses_bound_log_and_no_contact_url_forms` | the POSIX Git shim; Windows reaches Git through a compiled relay | `os.name != 'posix'` |
+
+Missing Git and other dynamic conditions remain gaps. These two approvals
+apply to routine graph evidence and grant no strict verifier policy change.
+
+**Coverage.** Static read of the committed roster, graph CLI, collection
+plug-in, receipt store, skip and reuse validators, native policy and
+strict launch handoff. Read the implementation's focused fixture evidence
+and historical Windows report. No pytest, platform run, historical import
+or audit of every skip, dependency or fixture ran in this pass.
