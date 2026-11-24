@@ -121,3 +121,31 @@ The modflow_tools text scanner screened all 143 test modules in about a second. 
 The tracked-file and Python AST reconciliation found 1,238 paths, 275 Python files and 9,928 functions, classes and lambdas. It classified 89 distinct Python bodies with parsed source declarations, four active executable shell tools, and 145 guarded test modules including both examples. The installed and generated files, live guides, records, archives, and fixtures resolve through their source or governing rule. An omitted Markdown file and an omitted definition each made reconciliation fail. A function edit and a Markdown input edit selected their stated guards. The board reader refused duplicate release tables.
 
 The figure guard checks that the accessibility links point to the actual title and description. It no longer fixes their literal ID spelling. A broken description link failed the check. The same two nodes in `tests/test_review_stance_in_shipped_files.py` and `tests/test_board_json_contract.py` passed before and after on macOS Python 3.13.13, in 0.23 seconds and 0.43 seconds. The case count stayed at two. Protected refusal tests and machine-read fields were left in place. The scanner and coupling report identify review candidates. Their counts alone do not establish uncovered public promises or justify cuts. Elapsed for implementation and tokens unknown.
+
+## Ordinary code review -- GPT-6.1 Terra -- 2026-11-24
+
+**Reviewed commit**: `d61b007a5a81c038cd9fc7577cd2f2f8508d0b1d`
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Blocking — Reconcile classifications, not enumeration alone.** The temporary
+`/private/tmp/cairn-step2-reconcile.py` adds every AST definition directly to
+`unique_defs` from the same fresh tree against which it later compares that
+set. It does not map each definition to a recorded batch, classification or
+owner. A Python file passes its source-contract check if any one module or
+callable has a `Promises:` section; that alone does not establish that each
+definition is classified or that a distinct invariant has an owner. Removing
+an entry from the constructed set proves the set comparison detects deletion,
+but does not show it detects an unclassified definition. Reconcile each fresh
+definition against independently recorded batch and owner classifications,
+report missing, duplicate or unexplained entries, and demonstrate detection of
+an omitted classification.
+
+The figure cut retains the semantic relationship between accessibility links
+and the title and description. No blocking finding arose in that focused cut.
+
+**Coverage.** Static read of the plan, closeout evidence, reconciliation
+script, final declaration changes and figure cut. No tests, broad checks, pin
+work, exhaustive owner audit or independent security review were performed.
