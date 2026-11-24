@@ -502,3 +502,47 @@ separate.
 the same graph rule, and allow the one authorized first roster build per host.
 **Reason**: Apply the Maintainer's testing decision recorded in the scope delta.
 **Required obligations**: Internal + Internal Security Review
+
+## Plan amendment review -- GPT-6.2 Sol -- 2026-11-24
+
+**Prior reviewed commit**: `33a13b12c56c866f484e6d6366ac432cb477fc7d`
+**Replacement commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
+**Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Elapsed**: about 5 minutes of review
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes. The quoted Maintainer direction
+authorizes one first roster build per native host, on the same clean
+candidate after the declarations are complete. The existing opt-in is
+an exact `CAIRN_FULL_SUITE=1` check (`tests/conftest.py`,
+`_full_suite_override`). The first command is bounded by the independent
+host roster, and later runs fill named gaps. The recorded scope delta
+authorizes adopting the graph's selection and environment rules in place
+of the extra reuse proofs.
+
+**Best alternative.** Reuse the existing selector and canary for routine
+release reuse and keep the release receipt tied to its original acquisition.
+This follows modflow_tools `c440b214` (`tools/test_graph.py`'s
+`select_tests` and `tools/test_graph_run.py`'s `canary_parts` and
+`run_command`). The independent roster, collection and skip validators
+still judge ordinary release evidence. The exact native skip rules, Mac
+passing-case requirement, and the strict checker's separate `--record`
+and `--join` triggers remain operative.
+
+**What would show it wrong?** A later ordinary pass could hide an
+applicable failure from an intervening snapshot if validation kept the
+exact-snapshot comparison at `graph_release.py:558–561` in `035e35aa`.
+The development report compares failures only above its best ordinary
+pass (`test_graph_run.py:914–929`). The replacement compares later
+failures directly against the release receipt's acquisition sequence using
+the same graph selector and requires the focused different-snapshot
+refusal even after a later ordinary pass. An unauthorized broad start,
+wrong host roster, or a passing verdict with unsupported skip or phase
+evidence would also fail the plan.
+
+**Coverage.** Static review of the amended provision, its authority,
+the existing full-suite opt-in, the referenced modflow_tools selector
+and canary, and the receipt and independent evidence boundaries. No
+implementation review, test execution, native run or release ceremony.
