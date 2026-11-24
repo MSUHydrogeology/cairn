@@ -2013,7 +2013,7 @@ def _run_record_check_in_child(cbed, tmp_path):
         "R.check_record(ctx, packet, launcher)\n"
     )
     child = subprocess.run(
-        [sys.executable, "-I", "-c", code, str(cbed.repo), str(tmp_path),
+        [sys.executable, "-I", "-B", "-c", code, str(cbed.repo), str(tmp_path),
          str(REAL / "release/repin.py"), packet_digest, launcher_digest,
          str(record), str(template)],
         cwd=REAL, env=dict(os.environ), capture_output=True, text=True, timeout=240,

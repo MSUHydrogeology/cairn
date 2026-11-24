@@ -664,3 +664,15 @@ No tests, native roster builds, strict reruns, or repin.
 ## Code review response -- Codex -- 2026-11-24
 
 The first build now reserves its place with the existing graph writer before running tests. Later failures keep their acquisition snapshots. If the store drops that evidence, the corresponding receipt becomes a gap. A successful marked canary records environment acceptance even when the graph has no test files to rerun. Receipts store the observed source paths without machine-specific absolute paths and carry the pytest version. The writer and the exit path recheck acquisition identity. The amended command fixture passed in 3.67 seconds. It exercised concurrent first-build requests, failure retention and eviction, the marked canary, and refusal of missing provenance. No native roster or repeated strict run. Elapsed for implementation and tokens unknown.
+
+## First native builds -- Codex -- 2026-11-24
+
+Early preflight and collection stopped before running cases. `0a487bfb` fixes the checked Linux and Windows roster branch and restores the signed policy's 14 session case names without editing the policy. The focused roster case passed and all 14 names collected. The three hosts then started cases on `0a487bfbb41a337e6745c70bef5a32eb0adabb15`.
+
+| Host | Python | Pytest observation | Release verdict |
+|---|---|---|---|
+| macOS | 3.13.13 | Stopped at 74% after finding checkout artifacts. Pytest reported 4,360 passes, 155 failures, 34 errors and 37 skips at interruption. | Unpassed. No receipts. |
+| Linux | 3.13.13 | 4,323 passed, 51 failed and 45 skipped in 42 minutes. | Unpassed. The postflight refused the checkout. No receipts. |
+| Windows | 3.13.18 | Stopped at 52% after finding the same checkout artifact. | Unpassed. No receipts. |
+
+All three checkouts contained an untracked Code Map bytecode file. macOS also contained checkout-local Gate and Repin bytecode. The initial checkouts were shallow. Linux reported 44 failures in the retired-file upgrade test file, which needs historical blobs available in the full development branch. The targeted repairs disable bytecode writes in the identified isolated Code Map and Repin test subprocesses, correct the Mac roster fixture for the approved full roster, and document the history requirement. The Code Map and roster checks passed together in 0.41 seconds. The focused Repin record check passed in 2.34 seconds. No second roster run was started. macOS Gate bytecode still needs to be addressed before another attempt. Pin updates remain with the Maintainer. Elapsed for review work and tokens unknown.

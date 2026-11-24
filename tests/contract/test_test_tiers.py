@@ -253,6 +253,7 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
         "tests/test_brand_new.py",
         "tests/test_hostile_links.py",
         "tests/test_prose.py",
+        "tests/test_signing.py",
     ]
 
 

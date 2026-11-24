@@ -88,7 +88,7 @@ def _internal(script: Path, body: str, *args: str,
         + body
     )
     return subprocess.run(
-        [sys.executable, "-I", "-c", runner, str(script), *args],
+        [sys.executable, "-I", "-B", "-c", runner, str(script), *args],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout,
         check=False,
     )
@@ -618,7 +618,7 @@ def test_windows_native_worker_job_kills_child_on_forced_timeout(
         "Path(sys.argv[2]).write_text(str(child.pid)+'\\n',encoding='ascii');time.sleep(60)\n"
     )
     worker = subprocess.Popen(
-        [sys.executable, "-I", "-c", runner, str(SCRIPT), str(handshake)],
+        [sys.executable, "-I", "-B", "-c", runner, str(SCRIPT), str(handshake)],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     kernel = C.WinDLL("kernel32.dll", winmode=0x800, use_last_error=True)
