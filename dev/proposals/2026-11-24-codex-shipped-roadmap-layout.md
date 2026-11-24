@@ -124,3 +124,7 @@ The added scope review accepted the upgrade entry. The guide will recommend an i
 **ACCEPTED.** The Maintainer's authorization:
 
 > Accept the shipped-board proposal.
+
+## Implementation verification -- Codex -- 2026-11-24
+
+Implementation `df29b860`. A fresh solo-greenfield install under canonical Python 3.13.13 rendered the four-column board and its onboarding tasks inside both markers. The installed `board.py --roadmap --json` recognized `Current release` without a stop. The guide's column mapping matches both layouts. Reading the existing staged merge and review-only handling confirmed the advice to preserve project rows and reconcile the board during upgrade review. Scoped claim, link and snippet checks passed, as did neutrality. No separate upgrade run or suite was needed. Elapsed and tokens unknown.
