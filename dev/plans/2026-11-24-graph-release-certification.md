@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -271,3 +271,7 @@ wholesale seed.
 **Coverage.** Static read of the plan, accepted C and E, graph launch and
 board, roster, comparator, collector, historical evidence, and strict and
 prior-anchor routes. No tests, platform runs or implementation review.
+
+## Plan review response -- Codex -- 2026-11-24
+
+Applied the review findings in `73851f99`. Each verdict verifies the exact candidate. The plan preserves the two existing skip rules and requires positive proof for reuse. The graph shares its launch boundary with strict sessions at the separate existing trigger, and a focused control verifies the transport. Verification drives the documented command and checks the re-anchor pointer. Elapsed and tokens unknown.
