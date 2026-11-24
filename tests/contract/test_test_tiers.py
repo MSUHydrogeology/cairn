@@ -468,6 +468,14 @@ def test_cert_files_leaves_out_release_only_files_and_host_windows_adds_one_back
     assert "3 of 6 test files run on Windows" in err
     assert "release-only files listed for Windows and kept: 1" in err
 
+    files = tiers_tool.find_test_files(folder)
+    tracked = {p.relative_to(tmp_path).as_posix() for p in files}
+    for host, expected in (("linux", shared), ("windows", lines)):
+        assert tiers_tool.certification_files(
+            files, host=host, config=config, test_dir=folder, root=tmp_path,
+            tracked_paths=tracked, require_tracked=True,
+        ) == expected
+
 
 def test_release_only_prints_the_files_with_counts_and_filters_by_host(tmp_path):
     config, folder = _cert_tree(tmp_path)

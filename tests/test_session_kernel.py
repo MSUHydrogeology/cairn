@@ -428,7 +428,9 @@ def _session_route_exercise(tmp_path: Path, owner: str, route: str,
 @pytest.mark.parametrize(
     "owner,route,function,method,args,expected",
     _SESSION_ROUTE_CASES,
-    ids=[f"{owner.replace('/', '-')}-{route}" for owner, route, *_ in _SESSION_ROUTE_CASES],
+    # The native policy binds these identities across the move into dev/tools.
+    ids=[f"{owner.removeprefix('dev/').replace('/', '-')}-{route}"
+         for owner, route, *_ in _SESSION_ROUTE_CASES],
 )
 def test_session_start_git_routes_refuse_hostile_path_and_tripwire_bypass(
         tmp_path: Path, owner: str, route: str, function: str, method: str,

@@ -508,13 +508,12 @@ def certification_files(files: list[Path], *, host: str = "linux",
         hosts = load_hosts(config)
         excluded = load_release_excluded(test_dir)
         release = load_release_only(config)
-        groups = release[0] if release is not None else []
     if host == "mac":
         chosen = files
     else:
         independent, _u, _v = classify(
             files, [{"name": "system_independent", "patterns": hosts}])
-        release_hosts = release_only_files(groups, files)[0] if release is not None else {}
+        release_hosts = release_only_files(release[0], files)[0] if release is not None else {}
         chosen = [p for p in files
                   if _repo_path(p, test_dir) not in excluded
                   and p.stem not in independent
