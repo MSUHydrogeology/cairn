@@ -5,12 +5,12 @@
 ## Using the board
 
 - **One line or one table row per item:** the item, its next step, and its record (a plan, a proposal, an issue or a measurement file). Evidence, measurements, history and quotes go in the record, never on the board.
-- **Order:** the current release's items in the order they will be done; then later releases; then deferred items, each with the trigger that brings it back.
+- **Order:** the current release's items in one step-ordered table (`| Step | Item | Next | Record |`) in the order they will be done (never hard-code version names in tools); then later releases; then deferred items, each with the trigger that brings it back.
 - **Size:** keep the board under 2,000 words; check with `wc -w` before committing.
 - **Editing:** no session owns the board. Claim it, edit by exact replacement, run `python dev/tools/claim_check.py` and `python dev/tools/board.py`, and commit by path; one commit for a batch the Maintainer asks for.
-- **Waits:** a next move only the Maintainer can make is its own bullet under "Waiting on you", starting `**Waiting on Maintainer**: `. `python dev/tools/board.py --maintainer` reads only that line.
-- **Status, where a row needs one:** `queued`, `active`, `blocked` (name what it waits on) or `deferred` (name its trigger).
-- **Removing:** remove a row when its item is done. At a plan's disposition each leftover is fixed, rejected, a one- or two-line row here, or an issue; archived plans are removed at the next release. A deferral needs the Maintainer's word in its record.
+- **Waits:** a next move only the Maintainer can make is its own bullet under "Waiting on you", starting `**Waiting on Maintainer**: `. `python dev/tools/board.py --maintainer` reads only that line. A wait matched to a row parks that row; unmatched waits are surfaced as notices rather than blocking unrelated accepted work.
+- **Status, where a row needs one:** `queued`, `active`, `blocked` (name what it waits on), `deferred` (name its trigger), `partial`, or `done`.
+- **Completing and removing:** mark completed current-release rows `done` (strikethrough, status `done`, and archive links) so progress stays visible during the release, and remove completed and archived rows when cutting the next release. At a plan's disposition each leftover is fixed, rejected, a one- or two-line row here, or an issue. A deferral needs the Maintainer's word in its record.
 - **Security residuals** live in the [security strategy's register](../strategy/2026-08-05-codex-security-strategy.md#live-residual-register); add a row when a trigger fires.
 - **Onboarding:** keep it; session start reads it.
 

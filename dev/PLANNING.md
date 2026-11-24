@@ -1,6 +1,6 @@
 # Cairn — development board
 
-The work left, in order, and where each item's record lives. One line or one row per item: evidence, history, measurements and quotes go in the record it points to, never here. Finished work leaves the board. **Keep this page under 2,000 words.**
+The work left, in order, and where each item's record lives. One line or one row per item: evidence, history, measurements and quotes go in the record it points to, never here. Completed current-release rows stay marked done during the release and leave at the cut. **Keep this page under 2,000 words.**
 
 `python dev/tools/board.py` lists open proposals and plans; `--maintainer` lists the lines below that start with **Waiting on Maintainer**. How to keep this board, the Maintainer's standing directions and the working rules not stated elsewhere: [`rules/planning-board.md`](rules/planning-board.md). "Long board" below means the board before this cleanup, kept in Git: `git show fd6a4388:dev/PLANNING.md` (v0.8: `9be9474c`; v0.7: `dbb83261`).
 
@@ -21,7 +21,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 1 | #34: drain mode follows the project's own roadmap (a fix to an existing mode) | Decision | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [proposal](proposals/2026-11-23-argon-drain-project-roadmap.md) |
+| 1 | #34: drain mode follows the project's own roadmap (a fix to an existing mode) | open plan (accepted, heavy) | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [proposal](proposals/2026-11-23-argon-drain-project-roadmap.md) |
 | 1 | #97, fixes 2 and 3: check both quickstart columns; run the PowerShell column on Windows | Decision (Choice 1) | [#97](https://github.com/MSUHydrogeology/cairn/issues/97), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | A work claim that names many files is refused (record over 512 bytes) | Decision | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | Windows leftovers of the defect arc; plan D2 was never written (~~(a)–(g), (i)–(j), (m)–(u) closed against 0.8.1 run~~; (h), (k) carried) | partial (**done**: 0.8.1 reconciliation; remaining: Decision) | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation](measurement/windows-d2-measurements-2026-11-22.md), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
