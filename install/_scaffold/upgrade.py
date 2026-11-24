@@ -501,8 +501,10 @@ def _render_review_inventory(
     files must match the running implementation before it is reused. The
     selected template itself remains the input to reconciliation.
     """
+    retired_modules = {"fold-back-ledger", "lifecycle-metrics"}
     if (not isinstance(modules, list)
-            or any(not isinstance(name, str) or name not in _MODULE_DISCOVERY
+            or any(not isinstance(name, str)
+                   or (name not in _MODULE_DISCOVERY and name not in retired_modules)
                    for name in modules)
             or len(set(modules)) != len(modules)):
         raise ModuleDiscoveryConflict(
@@ -577,7 +579,8 @@ def _render_review_inventory(
     if stack:
         raise ModuleDiscoveryConflict(
             f"upstream inventory has unmatched entry marker for {stack[-1]!r}")
-    return _substitute_module_inventory(text, modules)
+    current_modules = [name for name in modules if name not in retired_modules]
+    return _substitute_module_inventory(text, current_modules)
 
 
 #: Kinds that may be staged + applied (they advance the machine

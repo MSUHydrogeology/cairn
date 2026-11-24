@@ -48,6 +48,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 - **Changed** — The shipped planning board shows release work in step order and keeps completed rows visible until the next release cut. The upgrade guide shows how to update an existing board in place. ([proposal](dev/proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md))
 - **Fixed** — Work claims can cover more files, and the board names the holder when a claim blocks work. Release checks reject network paths and scan added files under capitalized `Tests/`. The quickstart checks both shell columns, and `verify_counts.py` explains which number it checks. ([plan](dev/plans/archive/2026-11-24-step1-carried-defects.md))
 
+- **Fixed** — Older Cairn installs can prepare an upgrade review when their module list contains `fold-back-ledger` or `lifecycle-metrics`. ([proposal](dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md))
+
 ## 0.8.1 — 2026-11-23
 
 The main changes: the usage meter now counts Claude and Antigravity work toward your project using a price and tier file you control, reviews take one round instead of two, `DOCUMENTATION_PLAN.md` moves into `dev/`, and Windows and Linux support is brought up to parity with macOS.

@@ -1581,14 +1581,24 @@ class TestInitLock:
          ["<!-- cairn:module id=security-review -->",
           "<!-- cairn:module id=coordination-tiers -->"]),
         ([], []),
+        pytest.param(
+            ["security-review", "fold-back-ledger", "lifecycle-metrics"],
+            ["<!-- cairn:module id=security-review -->"],
+            id="retired-roster",
+        ),
     ])
     def test_review_inventory_renders_selected_roster_from_current_source(
         self, tmp_path: Path, modules: list[str], expected: list[str],
     ) -> None:
         review, installed_before, _ancestors_before = self._inventory_review_case(
             tmp_path, modules)
+        lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
+        lock_before = lock_path.read_bytes()
         assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
                        "--cairn-root", str(CAIRN_ROOT)]) == 0
+        assert lock_path.read_bytes() == lock_before
+        stage_meta = json.loads((review.parent / "stage-metadata.json").read_bytes())
+        assert stage_meta["modules"] == modules
         theirs = (review / "dev/modules/README.md.theirs").read_text()
         ours = (review / "dev/modules/README.md.ours").read_bytes()
         assert [line for line in theirs.splitlines()
@@ -1729,11 +1739,19 @@ class TestInitLock:
             if (tmp_path / rel).exists():
                 assert (tmp_path / rel).read_bytes() == raw
 
-    def test_unknown_inventory_member_refuses_stage(self, tmp_path: Path) -> None:
-        review = self._migrate(tmp_path)
+    @pytest.mark.parametrize("modules", [
+        pytest.param(["made-up-module"], id="unknown"),
+        pytest.param(["fold-back-ledger", "made-up-module", "lifecycle-metrics"],
+                     id="mixed-unknown"),
+        pytest.param(["fold-back-ledger", "fold-back-ledger"], id="duplicate-retired"),
+    ])
+    def test_unknown_inventory_member_refuses_stage(
+        self, tmp_path: Path, modules: list[str],
+    ) -> None:
+        self._migrate(tmp_path)
         lock_path = tmp_path / "dev/.cairn/cairn-lock.yml"
         lock = s.read_lockfile(tmp_path)
-        lock["modules"] = ["made-up-module"]
+        lock["modules"] = modules
         lock_path.write_text(s._emit_lock_yaml(lock), encoding="utf-8")
         assert s.main(["upgrade", "--target", str(tmp_path), "--stage",
                        "--cairn-root", str(CAIRN_ROOT)]) == 2
