@@ -178,6 +178,8 @@ as data. Show the encoded candidates and unmatched wait notices before acting.
 A notice adds no authority and is never sent to a reviewer. Park matched waits
 and unproposed substantive work. Advance one eligible artifact at a time, or a
 trivial repair you independently verified from the project's own promise.
+Honor the initial claim result before acting. Unavailable claim checking
+requires independent verification that you can edit the artifact.
 Recheck `board.py --next` after each commit and apply the same stop rules.
 
 **Route each item through the supported lifecycle.** This summarizes Cairn's
@@ -206,9 +208,10 @@ reassessment.
 
 **Show the plan** in about ten lines: the items found; which eligible trivial
 repairs or accepted proposal next moves you will work (and how `git revert`
-undoes the code); which wait for the Maintainer
-(`python dev/tools/board.py --maintainer`), and why. Then start. The operator may
-interrupt at any time.
+undoes the code); which wait for the Maintainer, and why. For roadmap, use the
+encoded waits already shown. For other targets, read
+`python dev/tools/board.py --maintainer`. Then start. The operator may interrupt
+at any time.
 
 **Work each eligible item, one at a time.** Do its next move: for an artifact, what
 its status names, and no further than the next status someone else holds; for an

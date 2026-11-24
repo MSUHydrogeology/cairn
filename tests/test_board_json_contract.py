@@ -45,7 +45,9 @@ board = _load_board()
 _ROADMAP_TEST_HEADER = "| Work | Next step | Record |\n| --- | --- | --- |\n"
 
 
-def test_roadmap_selects_local_release_and_uses_only_record_targets(tmp_path, capsys):
+def test_roadmap_selects_local_release_and_uses_only_record_targets(
+        tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(board, "_trusted_intent_engine", lambda: None)
     for stem in ("2026-01-04-ready-to-pick-up-on-the-local-project-board", "2026-01-03-wait"):
         _write(tmp_path, f"dev/proposals/{stem}.md", _next_accepted_source("light"))
     _write(tmp_path, "dev/plans/2026-01-03-wait.md", "# Colliding stem\n")
@@ -54,7 +56,7 @@ def test_roadmap_selects_local_release_and_uses_only_record_targets(tmp_path, ca
     hidden = "## Current release\n" + _ROADMAP_TEST_HEADER + f"| Hidden | Active | [{ready}]({path}) |\n"
     _write(tmp_path, "dev/PLANNING.md",
            "<!--\n```\n" + hidden + "-->\n"
-           "~~~\n<!--\n" + hidden + "~~~\n"
+           "~~~\n<!--\n    ~~~\n" + hidden + "~~~\n"
            + "\n".join("> " + line for line in hidden.splitlines()) + "\n"
            "## Waiting on you\n"
            "- **Waiting on Maintainer**: choose how #97 will run\n"
@@ -68,7 +70,7 @@ def test_roadmap_selects_local_release_and_uses_only_record_targets(tmp_path, ca
            "| 1 | Ambiguous | Active | `2026-01-03-wait` |\n"
            + "".join(f"| 1 | {work} | {step} | [record]({path}) |\n" for work, step in (
                ("A", "blocked"), ("B", "deferred"), ("C", "completed"), ("D", "done"),
-               ("~~E~~", "active"), ("F", "partial, after signing"),
+               ("item ~~E~~", "active"), ("F", "partial, after signing"),
                ("*(Empty at adoption.)*", "queued"), ("G", "awaiting Decision")))
            + "\n## Later releases\n" + _ROADMAP_TEST_HEADER + "| Later | Queued | |\n")
     args = ["--root", str(tmp_path), "--roadmap"]
@@ -82,11 +84,52 @@ def test_roadmap_selects_local_release_and_uses_only_record_targets(tmp_path, ca
         None, "maintainer-wait", "no-active-artifact", "no-active-artifact", "ambiguous",
     ] + ["parked"] * 8
     assert report["items"][0]["artifact"] == f"dev/{path}"
+    assert report["items"][0]["claim_check"] == "unavailable"
     assert len(report["unmatched_waits"]) == 1
     assert board.main(args) == 0
     terminal = capsys.readouterr().out
     assert f"dev/{path}" in terminal
     assert "NOTICE:" in terminal and "\x1b" not in terminal and "\U000e0000" not in terminal
+
+
+def test_roadmap_respects_claims_before_the_first_move(tmp_path, capsys, monkeypatch):
+    from types import SimpleNamespace
+
+    claimed = "dev/proposals/2026-01-04-claimed.md"
+    free = "dev/proposals/2026-01-04-free.md"
+    for path in (claimed, free):
+        _write(tmp_path, path, _next_accepted_source("light"))
+    _write(tmp_path, "dev/PLANNING.md", "## Current release\n" + _ROADMAP_TEST_HEADER
+           + f"| Claimed | Active | {claimed} |\n| Free | Active | {free} |\n")
+    engine = SimpleNamespace(
+        _REPO_ROOT=tmp_path,
+        shared=SimpleNamespace(_has_link_or_reparse=lambda root: False,
+                               _shared_intents_path=lambda: (tmp_path / "ledger", None)),
+        read_log=lambda **kwargs: [
+            {"id": "claim", "event": "claim", "agent": "other", "files": [claimed]}],
+        resolve_agent_identity=lambda: "current",
+        normalize_path=lambda path, **kwargs: path,
+    )
+    monkeypatch.setattr(board, "_trusted_intent_engine", lambda: engine)
+    assert board.main(["--root", str(tmp_path), "--roadmap", "--json"]) == 0
+    parked, ready = json.loads(capsys.readouterr().out)["items"]
+    assert parked["reason"] == "claim-conflict" and not parked["eligible"]
+    assert ready["eligible"] and "claim_check" not in ready
+
+
+def test_roadmap_stops_on_linked_archive_join(tmp_path, capsys, monkeypatch):
+    artifact = "dev/proposals/2026-01-04-active.md"
+    _write(tmp_path, artifact, _next_accepted_source("light"))
+    _write(tmp_path, "dev/PLANNING.md", "## Current release\n" + _ROADMAP_TEST_HEADER
+           + f"| Active | Active | {artifact} |\n")
+    linked = tmp_path / "dev/plans/archive"
+    linked.mkdir(parents=True)
+    # Match the junction signal directly on hosts without Windows directory links.
+    monkeypatch.setattr(Path, "is_junction", lambda path: path == linked)
+    assert board.main(["--root", str(tmp_path), "--roadmap", "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["items"] == [] and result["stop"]
+    assert result["skipped_symlinks"] == ["dev/plans/archive"]
 
 
 def test_roadmap_named_release_is_authoritative_and_duplicate_tables_refuse(tmp_path, capsys):

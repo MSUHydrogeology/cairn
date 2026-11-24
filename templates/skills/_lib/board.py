@@ -530,11 +530,11 @@ def _trusted_intent_engine():
         sys.modules.pop(spec.name, None)
 
 
-def _next_claim_check(root: Path, artifact: str) -> bool:
-    """Fail closed on unverifiable claims; return whether checking was used."""
+def _next_claims(root: Path):
+    """Return other owners' active claims by path, or None if not installed."""
     engine = _trusted_intent_engine()
     if engine is None:
-        return False
+        return None
     trusted_root = Path(engine._REPO_ROOT).resolve()
     if engine.shared._has_link_or_reparse(root):
         raise _NextStop("requested root contains a linked path")
@@ -564,24 +564,29 @@ def _next_claim_check(root: Path, artifact: str) -> bool:
                     f"release authority is inconsistent: release id {rid!r} "
                     f"has no earlier claim")
             releases.add(rid)
-    active = [claim for rid, claim in claims.items() if rid not in releases]
+    by_path = {}
+    for rid, claim in claims.items():
+        if rid in releases or claim["agent"] == identity:
+            continue
+        for raw in claim["files"]:
+            relative = engine.normalize_path(raw, repo_root=root)
+            by_path.setdefault(relative, claim)
+    return by_path
+
+
+def _next_claim_check(root: Path, artifact: str) -> bool:
+    """Fail closed on unverifiable claims; return whether checking was used."""
+    by_path = _next_claims(root)
+    if by_path is None:
+        return False
     relative = artifact.split(":", 1)[1]
-    relative = engine.normalize_path(relative, repo_root=root)
-    conflicts = []
-    for claim in active:
-        files = claim["files"]
-        claim_paths = {
-            engine.normalize_path(value, repo_root=root) for value in files
-        }
-        if relative in claim_paths:
-            conflicts.append(claim)
-    if conflicts:
-        if any(claim["agent"] != identity for claim in conflicts):
-            raise _NextStop("another agent holds a conflicting claim")
+    if relative in by_path:
+        raise _NextStop("another agent holds a conflicting claim")
     return True
 
 
-def _next_for_artifact(root: Path, kind: str, path: Path, text: str
+def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
+                       skipped: Optional[List[str]] = None
                        ) -> Optional[Tuple[str, str, str, str]]:
     match = _NEXT_NAME_RE.fullmatch(path.name)
     if match is None:
@@ -638,15 +643,15 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str
                     "heavy Decision requires a proposal Security Review obligation")
             source_path = path.relative_to(root).as_posix()
             linked = []
-            skipped: List[str] = []
-            for plan_kind, plan_path, plan_text in _artifacts(root, True, skipped):
-                if skipped:
-                    raise _NextStop("plan join contains a linked path")
+            joins_skipped = skipped if skipped is not None else []
+            for plan_kind, plan_path, plan_text in _artifacts(root, True, joins_skipped):
                 if plan_kind != "plan":
                     continue
                 plan_fields = _next_header(plan_text)
                 if plan_fields.get("Source proposal") == source_path:
                     linked.append((plan_path, plan_fields.get("Status", "")))
+            if joins_skipped:
+                raise _NextStop("plan join contains a linked path")
             if len(linked) > 1:
                 raise _NextStop("proposal has duplicate plan joins")
             if linked:
@@ -661,7 +666,7 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str
     if (Path(source).is_absolute() or not source.startswith("dev/proposals/")
             or ".." in source_parts):
         raise _NextStop("plan proposal join is missing or invalid")
-    proposal_path = _check_source(root, source, "file", [])
+    proposal_path = _check_source(root, source, "file", skipped if skipped is not None else [])
     if proposal_path is None:
         raise _NextStop("plan proposal join cannot be read")
     try:
@@ -838,7 +843,7 @@ def _check_source(root: Path, rel: str, expect: str,
     for idx in range(len(parts)):
         sub_rel = "/".join(parts[:idx + 1])
         cur = root.joinpath(*parts[:idx + 1])
-        if cur.is_symlink():
+        if cur.is_symlink() or cur.is_junction():
             if sub_rel not in skipped:
                 skipped.append(sub_rel)
             return None
@@ -1022,17 +1027,17 @@ def _roadmap_visible(text: str):
     in_comment = False
     for line in text.split("\n"):
         if fence:
-            if re.fullmatch(re.escape(fence[0]) + r"{%d,}\s*" % len(fence),
-                            line.lstrip()):
+            if re.fullmatch(r" {0,3}" + re.escape(fence[0]) + r"{%d,}[ \t]*" % len(fence),
+                            line):
                 fence = ""
             yield ""
             continue
         if not in_comment and line.lstrip().startswith(">"):
             yield ""
             continue
-        opening = re.match(r"`{3,}|~{3,}", line.lstrip()) if not in_comment else None
+        opening = re.match(r" {0,3}(`{3,}|~{3,})", line) if not in_comment else None
         if opening:
-            fence = opening.group()
+            fence = opening.group(1)
             yield ""
             continue
         pieces = []
@@ -1149,6 +1154,9 @@ def _roadmap_result(root: Path) -> Dict[str, object]:
             waits.append((note, _roadmap_refs(note, available), set(_ROADMAP_ISSUE.findall(note))))
     matched = set()
     items = []
+    claims_read = False
+    claims = None
+    claim_error = False
     for work, step, record in rows:
         refs = _roadmap_refs(record, available)
         ids = set(_ROADMAP_ISSUE.findall(f"{work} {record}"))
@@ -1161,7 +1169,8 @@ def _roadmap_result(root: Path) -> Dict[str, object]:
         move = None
         if row_waits:
             reason = "maintainer-wait"
-        elif (not work or work.startswith("~~") or "empty at adoption" in work.casefold()
+        elif (not work or work.startswith("~~") or re.search(r"~~.+?~~", work)
+                or "empty at adoption" in work.casefold()
                 or re.match(r"(?:blocked|deferred|completed|done)\b", label)
                 or "maintainer" in label or "decision" in label
                 or label.startswith("partial") and re.search(r"sign|re-anchor|approval", label)):
@@ -1172,14 +1181,32 @@ def _roadmap_result(root: Path) -> Dict[str, object]:
             reason = "no-active-artifact"
         else:
             try:
-                move = _next_for_artifact(root, *available[artifact])
+                move = _next_for_artifact(root, *available[artifact], skipped=skipped)
             except _NextStop:
                 reason = "artifact-gated"
+            if skipped:
+                result["stop"] = "roadmap or artifact path is linked"
+                return result
             if move is None:
                 reason = reason or "artifact-gated"
-        items.append({"work": work, "next": step, "record": record,
-                      "artifact": artifact, "eligible": reason is None, "reason": reason,
-                      "role": move[0] if move else None, "move": move[2] if move else None})
+            else:
+                if not claims_read:
+                    try:
+                        claims = _next_claims(root)
+                    except (OSError, ValueError, _NextStop):
+                        claim_error = True
+                    claims_read = True
+                if claim_error:
+                    reason = "claims-unverified"
+                elif claims is not None and artifact in claims:
+                    reason = "claim-conflict"
+        item = {"work": work, "next": step, "record": record,
+                "artifact": artifact, "eligible": reason is None, "reason": reason,
+                "role": move[0] if reason is None and move else None,
+                "move": move[2] if reason is None and move else None}
+        if reason is None and claims is None:
+            item["claim_check"] = "unavailable"
+        items.append(item)
     result["items"] = items
     result["unmatched_waits"] = [note for i, (note, _, _) in enumerate(waits) if i not in matched]
     return result
@@ -1191,6 +1218,8 @@ def _render_roadmap(result: Dict[str, object], encode) -> str:
     lines = [f"ROADMAP: {encode(result['section'] or 'no current release table')}"]
     for row in result["items"]:
         state = (f"{row['role']}: {row['move']}" if row["eligible"] else row["reason"])
+        if row.get("claim_check") == "unavailable":
+            state += " (claim checking unavailable)"
         lines.append(f"- {encode(row['work'])} | {encode(state)} | {encode(row['artifact'] or '')}")
         if not row["artifact"] and row["record"]:
             lines.append(f"  Record: {encode(row['record'])}")
