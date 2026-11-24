@@ -1,7 +1,7 @@
 # Plan: Carried Step 1 defects and resolved Maintainer choices for v0.9
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-step1-carried-defects.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -13,7 +13,7 @@ Closes five carried Step 1 defects — deterministic spanning for multi-file wor
 
 ## Source proposal
 
-Accepted heavy proposal ([2026-11-23-argon-step1-carried-defects.md](../proposals/archive/2026-11-23-argon-step1-carried-defects.md)), with Maintainer Decision (2026-11-24) selecting **Choice 1 = Option B** (`#97`: portable path check for both Bash and PowerShell columns on all OSes plus executing the PowerShell column in the Windows check), **Choice 2 = Option A** (`verify_counts.py`: clarify docstring/messages to match the existing last-number contract), and **Choice 3 = Option A** (adopt Cairn's four blocked files into `dev/.cairn/cairn-lock.yml`).
+Accepted heavy proposal ([2026-11-23-argon-step1-carried-defects.md](../../proposals/archive/2026-11-23-argon-step1-carried-defects.md)), with Maintainer Decision (2026-11-24) selecting **Choice 1 = Option B** (`#97`: portable path check for both Bash and PowerShell columns on all OSes plus executing the PowerShell column in the Windows check), **Choice 2 = Option A** (`verify_counts.py`: clarify docstring/messages to match the existing last-number contract), and **Choice 3 = Option A** (adopt Cairn's four blocked files into `dev/.cairn/cairn-lock.yml`).
 
 ## Scope
 

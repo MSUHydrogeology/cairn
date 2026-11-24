@@ -11,7 +11,7 @@ The work left, in order, and where each item's record lives. One line or one row
 
 ## Waiting on you
 
-- **Waiting on Maintainer**: confirm the v0.9 order of work below (proposed 2026-11-23), including #34 and #97's fixes 2 and 3 in step 1.
+- **Waiting on Maintainer**: confirm the order of remaining v0.9 work (proposed 2026-11-23).
 - **Waiting on Maintainer**: correct the layout trial's draft page, up to an hour, when you choose ([plan](plans/2026-11-20-layout-page-trial.md)).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
 
@@ -22,15 +22,15 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | ~~#34: drain mode follows the project's own roadmap~~ | done | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [archived plan](plans/archive/2026-11-24-drain-project-roadmap.md), [proposal](proposals/archive/2026-11-23-argon-drain-project-roadmap.md) |
-| 1 | #97, fixes 2 and 3: check both quickstart columns; run the PowerShell column on Windows | active: implement | [#97](https://github.com/MSUHydrogeology/cairn/issues/97), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
-| 1 | A work claim that names many files is refused (record over 512 bytes) | active: implement | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
-| 1 | Two Windows release-check defects carried from v0.8.1 | active: implement | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation](measurement/windows-d2-measurements-2026-11-22.md), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
-| 1 | A `Tests/` folder spelled with capitals is not line-scanned at signing | active: implement | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
-| 1 | Shipped `verify_counts.py` checks a different number than its comment says | active: implement | [read of six files](strategy/archive/2026-11-21-claude-read-of-six-unsigned-files.md), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
-| 1 | Cairn's own install lists four files as new and blocked | active: implement | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md), [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
-| 1 | The pre-commit check reports a conflicting claim when paths are only unclaimed | active: implement | `dev/tools/board.py` and its twin, [plan](plans/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~#97, fixes 2 and 3: check both quickstart columns; run the PowerShell column on Windows~~ | done | [#97](https://github.com/MSUHydrogeology/cairn/issues/97), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~A work claim that names many files is refused (record over 512 bytes)~~ | done | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~Two Windows release-check defects carried from v0.8.1~~ | done | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation](measurement/windows-d2-measurements-2026-11-22.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~A `Tests/` folder spelled with capitals is not line-scanned at signing~~ | done | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~Shipped `verify_counts.py` checks a different number than its comment says~~ | done | [read of six files](strategy/archive/2026-11-21-claude-read-of-six-unsigned-files.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~Cairn's own install lists four files as new and blocked~~ | done | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~The pre-commit check reports a conflicting claim when paths are only unclaimed~~ | done | `dev/tools/board.py` and its twin, [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies)~~; 4 labels optional (Option A kept), 2 kept on purpose | partial (**done**: 10 strings applied; remaining: step 2 signing) | [#104](https://github.com/MSUHydrogeology/cairn/issues/104), [proposal](proposals/2026-11-23-argon-step1-stale-tool-strings.md) |
-| 1 | Find the repository root by a marker; repoint live links when archiving | proposal; signed with step 2's signing | [#90](https://github.com/MSUHydrogeology/cairn/issues/90), [#91](https://github.com/MSUHydrogeology/cairn/issues/91) part 3 |
+| 1 | Upgrade staging refuses Cairn's legacy module roster | queued: investigate | [disposition](plans/archive/2026-11-24-step1-carried-defects.md#response-and-disposition----codex-implementation----2026-11-24) |
 | 1 | Ship `PLANNING.md` template matching our current board format | proposal | `templates/core/dev/PLANNING.md` |
 | 1 | ~~Cost per plan: the meter ties each agent run to a plan and step~~ | **done** (merged to 0.9-dev, archived) | [archived plan](plans/archive/2026-11-23-cost-per-plan.md), [proposal](proposals/archive/2026-11-22-claude-cost-per-plan.md) |
 | 2 | Faster testing: the promise board (#103) and test records (#81) with promises in the code, parallel runs, a test ladder in one testing rules file, promises for Markdown, and #92's test-cut helpers | the proposal's two reviews, then your Decision | [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92), [proposal](proposals/2026-11-23-claude-faster-testing.md) |
@@ -70,6 +70,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 
 ## v0.10
 
+- Find the repository root by a marker ([#90](https://github.com/MSUHydrogeology/cairn/issues/90)) and repoint live links when archiving ([#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3). [Release decision](proposals/archive/2026-11-20-claude-v09-defect-arc.md).
 - A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md).
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
