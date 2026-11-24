@@ -15,7 +15,7 @@ The installed planning board uses three columns and tells teams to remove comple
 
 ## Context
 
-The [shipped template](../../templates/core/dev/PLANNING.md#current-release) has `Work`, `Next step`, and `Record` columns. The [Cairn board rules](../rules/planning-board.md#using-the-board) use `Step`, `Item`, `Next`, and `Record` and keep done rows until the next release. The roadmap reader accepts both table layouts.
+The [shipped template](../../../templates/core/dev/PLANNING.md#current-release) has `Work`, `Next step`, and `Record` columns. The [Cairn board rules](../../rules/planning-board.md#using-the-board) use `Step`, `Item`, `Next`, and `Record` and keep done rows until the next release. The roadmap reader accepts both table layouts.
 
 ## Proposal
 
