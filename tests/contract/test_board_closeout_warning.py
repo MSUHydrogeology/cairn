@@ -1,6 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Public board behavior for implementation closeout warnings and appendices."""
+"""Public board behavior for implementation closeout warnings and appendices.
 
+Guards:
+- dev.tools.board.main
+- dev/tools/board.py
+- templates/core/dev/plans/_template.md
+- templates/skills/_lib/board.py
+"""
 from __future__ import annotations
 
 import json
