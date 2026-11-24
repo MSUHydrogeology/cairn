@@ -69,3 +69,32 @@ The plan brings the reviewed selector, runner and plug-in together, allowing foc
 **Blocking — C1 canary is not specified.** The plan says “Use a small existing unit canary,” but the source `test_graph_run.py` `_general_files` selects all listed test files under configured `canary_folders`, not an individual file. The implementer cannot choose the required configuration from the plan. Replace that sentence with “Configure `canary_folders = ["unit"]` to use `tests/unit/test_merge_module.py` as the existing unit canary.” At the reviewed commit it is the only tracked file under `tests/unit`.
 
 **Coverage and gaps.** Static review of the committed plan, proposal A and E, board, source runner selection, canary and configuration validation, and the tracked unit folder. Searched the Cairn tools and tests for a graph implementation and used the upstream `test_graph` names as a positive control; no existing Cairn implementation appeared in that search. No tests, full source audit, implementation, certification, or Security Review were performed. Future additions under `tests/unit` would also enter this folder-based canary.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: 0bf33aa06eed7b9bcc6edb75aa05fef2d6aca063
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The port can fill gaps through the reviewed runner while Cairn retains its existing release checks.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, after specifying the guards below. The archived modflow_tools review names `87cf497d` and records package-free origin and store refusal evidence.
+2. **Best alternative.** Constrain `run_command` and reuse its live path, origin and input-stability checks. Upstream runner lines 1281–1306, 1487–1503 and 1600–1611.
+3. **What would show it wrong?** An untracked test runs during a named start, a failed canary accepts the environment, or a newer store gains blobs. Upstream runner lines 1232–1245, 1617–1640 and 1642–1687.
+
+**Blocking — canary.** The tests root is walked, so its canary listing can include untracked files. Upstream selector lines 658–700 and 1871. Add to Scope: “Apply the tracked and live file checks to required canaries on named runs. If a required canary has no eligible test or fails, stop before the named tests, leave the environment unaccepted, and start no failure spread.” Exercise the refusal in the CLI fixture.
+
+**Blocking — newer store.** Upstream `read_board` presents newer formats as empty, and `record` writes blobs before `write_board` refuses replacement. Upstream runner lines 402–429, 633–639 and 1617–1640. Add to Scope: “Refuse a newer-format store before pytest and recheck at the write boundary before writing blobs or replacing the board.” Check unchanged board bytes and blob names.
+
+**Blocking — origins.** The loader omits nested code roots from origin reports. Upstream selector lines 2128–2131. Add to Scope: “Configure `dev` and `install` as top-level code roots so reports cover imports from `dev.tools` and `install`.”
+
+**Coverage.** Static review of the committed plan, source and upstream review. The broad-run guard and later certification boundary remain in place (`tests/conftest.py` lines 463–506, board rows 37–38). No tests, platform runs or release verification.
