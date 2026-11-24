@@ -37,7 +37,8 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 2 | Source-owned promises for all functions, tools and Markdown, testing rules and cuts (#92) | plan review | [inventory plan](plans/2026-11-24-complete-promise-inventory.md), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
 | 2 | ~~Port the complete test graph with focused starts and pass reuse~~ | done | [archived port plan](plans/archive/2026-11-24-port-test-graph.md) |
 | 2 | Qualify parallel runs on each platform and check historical selection (#103, #81) | plan review | [qualification plan](plans/2026-11-24-qualify-test-graph.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
-| 2 | Certify from test graph status on Mac, Linux and Windows and complete Step 2 signing | after the graph and promise work is built | `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
+| 2 | Wire release certification to the graph on Mac, Linux and Windows | plan review | [certification plan](plans/2026-11-24-graph-release-certification.md) |
+| 2 | Certify the candidate from the graph and complete Step 2 signing | after graph cutover and promise work | `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 3 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
 | 3 | Who may carry out a push you ordered; who runs the handoff clean-up when you are remote | same proposal | — |
