@@ -546,3 +546,23 @@ evidence would also fail the plan.
 the existing full-suite opt-in, the referenced modflow_tools selector
 and canary, and the receipt and independent evidence boundaries. No
 implementation review, test execution, native run or release ceremony.
+
+## Bound plan amendment review -- GPT-6.1 Terra -- 2026-11-24
+
+**Prior reviewed commit**: `33a13b12c56c866f484e6d6366ac432cb477fc7d`
+**Replacement commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
+**Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 1 minute
+**Tokens**: unknown
+
+The replacement makes a later failure match when the same graph comparison
+from its snapshot to the candidate leaves the file unselected, and prevents a
+later development pass from clearing the release gap. This gives the earlier
+review's green-result rule a concrete comparison and preserves the failure
+check. No additional blocking finding arose in this narrow review.
+
+**Coverage.** Read the replacement wording and the prior ordinary amendment
+review. No tests, platform runs, implementation edits, or independent security
+review were performed.
