@@ -30,8 +30,10 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | Cairn's own install lists five files as new and blocked | Decision (Choice 3) | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | The pre-commit check says "NEXT: stop -- another agent holds a conflicting claim" when paths are only unclaimed and nothing conflicts | Decision | `dev/tools/board.py` and its twin, [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies); 4 labels optional, 2 kept on purpose | Decision (Option A/B); signed with step 2's signing | [#104](https://github.com/MSUHydrogeology/cairn/issues/104), [proposal](proposals/2026-11-23-argon-step1-stale-tool-strings.md) |
+| 1 | Find the repository root by a marker; repoint live links when archiving | proposal; signed with step 2's signing | [#90](https://github.com/MSUHydrogeology/cairn/issues/90), [#91](https://github.com/MSUHydrogeology/cairn/issues/91) part 3 |
+| 1 | Ship `PLANNING.md` template matching our current board format | proposal | `templates/core/dev/PLANNING.md` |
 | 1 | ~~Cost per plan: the meter ties each agent run to a plan and step~~ | **done** (merged to 0.9-dev, archived) | [archived plan](plans/archive/2026-11-23-cost-per-plan.md), [proposal](proposals/archive/2026-11-22-claude-cost-per-plan.md) |
-| 2 | Faster testing: the promise board (#103) with promises in the code, parallel runs, a test ladder in one testing rules file, and promises for Markdown | the proposal's two reviews, then your Decision | [proposal](proposals/2026-11-23-claude-faster-testing.md) |
+| 2 | Faster testing: the promise board (#103) and test records (#81) with promises in the code, parallel runs, a test ladder in one testing rules file, promises for Markdown, and #92's test-cut helpers | the proposal's two reviews, then your Decision | [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92), [proposal](proposals/2026-11-23-claude-faster-testing.md) |
 | 2 | A signing, then the board built green on Mac, Linux and Windows, so later work starts from a green board | after the board machinery is built | `release/REANCHOR_RUNBOOK.md` |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 3 | No links of Cairn's own: copy the skills folder (ends the session-start `.gitignore` edit) | same proposal | — |
@@ -39,6 +41,9 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 3 | Issues close as part of the plan that completes them, not at a release | same proposal: plan template, drain text | — |
 | 3 | The proposal and plan templates state the change several times before the work (an In brief line, a summary, then Context or Source proposal); keep one summary | same proposal | `dev/proposals/_template.md`, `dev/plans/_template.md` |
 | 3 | Cairn's own tree tracks `CLAUDE.md` and has no `VENDOR.md`; retire the wrapper as adopters do | same proposal | `AGENTS.md` > Vendor addendum |
+| 3 | How the Maintainer delegates decisions | same proposal | [#84](https://github.com/MSUHydrogeology/cairn/issues/84) |
+| 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
+| 3 | Ship planning-board rules to adopters | same proposal | [planning-board rules](rules/planning-board.md), `templates/core/dev/PLANNING.md` |
 | 3 | The consumer: a removal pass after each release | open its plans (accepted, heavy) | [proposal](proposals/2026-11-20-claude-consumer-removal-pass.md) |
 | 4 | Security tooling as one set of modules; the helper pinned in about 22 places; Cairn's reviewed false positives ship to adopters | proposal and Security Review | long board, "Security tooling"; [scan review](measurement/secrets-scan-review-2026-11-23.md) |
 | 5 | Move the ceremony record to `dev/measurement` | proposal | `release/repin.py` (`RECORD_REL`) |
@@ -68,14 +73,11 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
 - A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
-- Test records, so a release reuses current results: [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92); see the faster-testing proposal in step 2.
+- Ship the new testing capabilities (tools and rules) to adopters via the testing module: [faster-testing proposal](proposals/2026-11-23-claude-faster-testing.md).
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
-- Find the repository root by a marker: [#90](https://github.com/MSUHydrogeology/cairn/issues/90). Repoint live links when archiving: [#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3.
-- How the Maintainer delegates decisions: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
 - One local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
 - The four-view comparison on Cairn's code map: long board, v0.10 table.
-- Real-use meter comparisons and Tokens retirement: [meter plan](plans/archive/2026-11-04-metered-cost.md).
 
 ## Deferred follow-ups
 
