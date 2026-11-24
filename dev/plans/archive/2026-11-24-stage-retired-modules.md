@@ -1,7 +1,7 @@
 # Plan: Stage upgrades from older module rosters
 
 **Source proposal**: dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -13,7 +13,7 @@ The installer will recognize `fold-back-ledger` and `lifecycle-metrics` as retir
 
 ## Source proposal
 
-The Maintainer accepted the [retired-module staging proposal](../proposals/archive/2026-11-24-codex-stage-retired-modules.md) with focused verification in `0063b786`.
+The Maintainer accepted the [retired-module staging proposal](../../proposals/archive/2026-11-24-codex-stage-retired-modules.md) with focused verification in `0063b786`.
 
 ## Scope
 
