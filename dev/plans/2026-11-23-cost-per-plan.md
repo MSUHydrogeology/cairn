@@ -1,7 +1,7 @@
 # Plan: Cost per plan, from the usage meter
 
 **Source proposal**: `dev/proposals/archive/2026-11-22-claude-cost-per-plan.md`
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-23
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/working-agreements.md`, `dev/rules/conventions.md`, `dev/rules/custom_session_routines.md`, `dev/rules/development-environment.md`
@@ -255,3 +255,30 @@ Range: `9a37f2da..bf01565c` (C1 `4e041d6a`, C2-C3 `be168c8c`, C4 `97b4aeaa`, C5 
    *Exact closure:* Apply the `run_kind is not None` guard in `dev/tools/meter.py:2588-2589` and `2695-2700` (+ twin `templates/skills/_lib/meter.py`, `dev/.cairn/cairn-lock.yml`, and a `v7 -> v8` merge regression test in `tests/integration/test_meter.py`), matching the exact replacement already specified in Neon's review (`dev/plans/2026-11-23-cost-per-plan.md:194-212`).
 
 **Covered and not covered.** Checked diff `9a37f2da..bf01565c`, `cmp -s` across all 8 shipped code twins, `install/verify_integrity.py --target .` (`71` files OK), `pytest -q tests/test_security_lint.py` (`4 passed`), `tests/quality_gate.py --sub neutrality` (`fail=0`), `dev/tools/sync_doc_snippets.py --check` (`769` docs OK), `wc -w`, `git diff` emptiness on protected surfaces/manifests, and direct probes on `v7 -> v8` merge collision, `_stage_snapshot` hostile lines, `MAX_CLAIM_BYTES`, and `pulse._parse_utc_z`. Exceeds the 300-word target to document S1–S5 verification, retained security controls, and exact closure reference. Not covered: re-running the 9-file pytest suite, `CAIRN_FULL_SUITE=1`, live private provider logs, Windows execution, and Step 6 `tests/fixtures/gate_manifest.json` re-signing.
+
+## Code review response -- Gemini 4 Neon (Implementation) -- 2026-11-24
+
+Applied and verified fixes in commit `695b32a7` for all blocking and non-blocking findings raised by Gemini 4 Neon (`6c89954d`) and Gemini 4 Argon (`78bfb900`):
+
+- **Pre-v8 merge collision (Blocking F1, Neon & Argon):** Updated `_merge_retained_event` (`dev/tools/meter.py`) and `_merge_wait_rows` (`dev/tools/meter.py`, synced twin `templates/skills/_lib/meter.py`) to check `(run_key, run_kind)` conflicts only when both `prior["run_kind"]` and incoming `run_kind` are non-`None`, keeping migrated `v6`/`v7` ownership and `"before_run_tracking"` totals intact while retaining `v8` conflict detection. Added end-to-end regression test `tests/integration/test_meter.py::test_migrated_v7_event_and_wait_merge_cleanly_with_v8_reread`.
+- **Non-blocking fixes (Neon F2):** Removed the unreachable duplicate return block in `dev/tools/meter.py` (+ twin), initialized `report["pruned_stages"] = 0` in the `FileExistsError` guard of `dev/tools/_intent/record_io.py` (+ twin `templates/modules/team-gated/_intent/record_io.py`), and removed the stale `_build_mappings` docstring mention in `tests/test_meter_claude_usage.py`.
+- **Verification after `695b32a7`:** Updated `dev/.cairn/cairn-lock.yml` (`dev/tools/meter.py`, `dev/tools/_intent/record_io.py`), `install/verify_integrity.py --target .` (`71` files OK), `cmp -s` across all 8 twin pairs OK, `tests/test_security_lint.py` (`4 passed`), `tests/integration/test_meter.py` + `tests/test_meter_claude_usage.py` + `tests/test_intents_tool.py` (`737 passed, 1 skipped`). Plan transitions to `ready-to-archive`.
+
+## Implementation closeout -- Gemini 4 Neon (Implementation) -- 2026-11-24
+
+All acceptance criteria **C1–C5** hold on branch `step1-cost-per-plan` (`4e041d6a`, `be168c8c`, `97b4aeaa`, `65714004`, `695b32a7`):
+
+- **C1 (`intent.py stage`, `_strict_record`, pruners, twins):** `stage` hashes raw run IDs identically to `meter._digest("run", raw_id)`, ignores `CAIRN_AGENT` and static `agent.json`, enforces unified safe-name/control/sentinel checks, validates `"stage"` strictly, skips `"stage"` in active/conflict/board checks, ages `"stage"` in both pruners while tolerating non-UTF-8/non-dict lines, and matches shipped twins (`cmp -s`).
+- **C2 (`ledger/8`, run tagging & tie engine):** Replies and waits record `(run_key, run_kind)`, `_capture_project_stages` preserves link/`S_ISREG`/`8 MiB` guards while skipping+counting invalid lines, `v6`/`v7` ledgers migrate to `v8` cleanly without colliding on pre-v8 `run_kind=None`, and claim-window ties are removed.
+- **C3 (`project/4` & `pulse.py`):** Exports emit `cairn-meter-project/4` (`by_plan_step` 200-row + `other` cap, `by_plan`, `untied`, `before_run_tracking`, `stage_skipped_lines`, `wait.by_plan_step`, `tier`/`by_tier`), validated strictly in `pulse.py` with zero `run_key` or raw ID leakage.
+- **C4–C5 (tests, docs & integrity):** `1,100 passed, 1 skipped` across the 9 targeted test files at C5 (`65714004`), followed after `695b32a7` by `CMP_8_OK`, `verify_integrity.py --target .` (`71` files OK), `tests/test_security_lint.py` (`4 passed`), and `737 passed, 1 skipped` across `tests/integration/test_meter.py`, `tests/test_meter_claude_usage.py`, and `tests/test_intents_tool.py`; `AGENTS.md + CLAUDE.md + RULES.md = 1,627` words; `dev/measurement/README.md` + twin carry the exact S3 wording.
+
+Not checked in worktree: live private `~/.cairn/meter.json` refresh, `CAIRN_FULL_SUITE=1` (Step 6 certification), Windows execution, and `tests/fixtures/gate_manifest.json` re-signing (Step 6). No accepted scope or follow-up work remains open.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | unknown | unknown | unknown | unknown | unknown |
+| C2 | unknown | unknown | unknown | unknown | unknown |
+| C3 | unknown | unknown | unknown | unknown | unknown |
+| C4 | unknown | unknown | unknown | unknown | unknown |
+| C5 | unknown | unknown | unknown | unknown | unknown |
