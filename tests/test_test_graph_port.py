@@ -240,8 +240,10 @@ def open_candidate(root):
     assert "0 retained" in cli(command[1:], 1)
 
 
-def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path):
-    from dev.tools.graph_release import Candidate
+def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from dev.tools import graph_release
 
     path = tmp_path / TARGET
     path.parent.mkdir()
@@ -253,13 +255,24 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path):
         'def test_inactive():\n    raise AssertionError\n'
         'def test_dynamic():\n    if missing_tool():\n        pytest.skip("native fixture")\n',
         encoding="utf-8")
-    candidate = Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
-                          frozenset(), frozenset(), frozenset(), frozenset(), 4, None)
-    assert candidate.accepts_skip(TARGET + '::test_active', 'native fixture', 'setup')
-    assert not candidate.accepts_skip(TARGET + '::test_active', 'native fixture', 'call')
-    assert not candidate.accepts_skip(TARGET + '::test_active', 'wrong reason', 'setup')
+    candidate = graph_release.Candidate(tmp_path, '', '', 'fixture', '', frozenset({TARGET}),
+                                        frozenset(), frozenset(), frozenset(), frozenset(), 4, None)
+    node, reason = TARGET + '::test_active', 'native fixture'
+    assert candidate.accepts_skip(node, reason, 'setup')
+    assert not candidate.accepts_skip(node, reason, 'call')
+    assert not candidate.accepts_skip(node, 'wrong reason', 'setup')
     assert not candidate.accepts_skip(TARGET + '::test_inactive', 'native fixture', 'setup')
     assert not candidate.accepts_skip(TARGET + '::test_dynamic', 'native fixture', 'call')
+
+    protected = replace(candidate, protected=frozenset({TARGET}))
+    assert not protected.accepts_skip(node, reason, 'setup')
+    monkeypatch.setattr(graph_release, '_REVIEWED_ROUTINE_SKIPS',
+                        frozenset({('fixture', node, reason, (f'os.name == {os.name!r}',))}))
+    assert protected.accepts_skip(node, reason, 'setup')
+    assert not replace(protected, host='other').accepts_skip(node, reason, 'setup')
+    assert not replace(protected, mac_required=frozenset({TARGET})).accepts_skip(node, reason, 'setup')
+    path.write_text(path.read_text(encoding="utf-8").replace(f'os.name == {os.name!r}', 'True'), encoding="utf-8")
+    assert not protected.accepts_skip(node, reason, 'setup')
 
 
 def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):

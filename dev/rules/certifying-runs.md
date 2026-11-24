@@ -29,6 +29,11 @@ protected skips. The Mac requires every independent security-family file to
 have at least one passing test and allows only the exact opposite-host IDs
 named in the native policy for skips in those files.
 
+For other protected cases, the Security Review records the exact host, test
+identity, reason and source predicates before the allowance is added to
+[`graph_release.py`](../tools/graph_release.py). A skip for a missing tool or
+an unverified condition stays a gap.
+
 For the release, collect all three host verdicts for the same full commit.
 Record each platform, interpreter, file and case counts, exact skips with
 reasons, and prior commits reused. If a host lacks a passing verdict, the

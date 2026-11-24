@@ -26,6 +26,10 @@ if __package__:
 else:
     import test_graph
 
+# Each row is (host, exact node, reason, active source predicates). The
+# plan's Security Review must approve the row before it is added here.
+_REVIEWED_ROUTINE_SKIPS: frozenset[tuple[str, str, str, tuple[str, ...]]] = frozenset()
+
 
 def _identity(root: Path) -> tuple[str, str]:
     head = test_graph._verify_revision(root, 'HEAD')
@@ -104,7 +108,8 @@ def _environment(fingerprint: dict) -> str:
                        hashlib.sha256((dist.read_text('RECORD') or '').encode()).hexdigest())
                       for dist in importlib.metadata.distributions())
     tools = {name: _file_digest(Path(path)) if (path := shutil.which(name)) else None
-             for name in ('git', 'bash', 'sh')}
+             for name in ('git', 'bash', 'sh', 'ssh-keygen', 'ssh-agent', 'openssl',
+                          'gitleaks', 'bandit', 'pwsh', 'powershell')}
     raw = json.dumps([platform.release(), platform.machine(), _file_digest(Path(sys.executable)),
                       packages, _pytest_runtime(), tools, fingerprint],
                      sort_keys=True, allow_nan=False).encode()
@@ -164,15 +169,17 @@ def _declared_skip(call: ast.AST, reason: str, *, marker: bool) -> bool:
     return len(reasons) == 1 and isinstance(reasons[0], ast.Constant) and reasons[0].value == reason
 
 
-def _runtime_skip(statements: list[ast.stmt], reason: str) -> bool:
+def _runtime_skips(statements: list[ast.stmt], reason: str, predicates=()):
+    """Yield the verified branch predicates for explicit runtime skips."""
     for item in statements:
         if isinstance(item, ast.Expr) and _declared_skip(item.value, reason, marker=False):
-            return True
+            yield predicates
         if isinstance(item, ast.If):
             active = _platform_condition(item.test)
-            if active is not None and _runtime_skip(item.body if active else item.orelse, reason):
-                return True
-    return False
+            if active is not None:
+                predicate = ast.unparse(item.test)
+                branch = item.body if active else item.orelse
+                yield from _runtime_skips(branch, reason, (*predicates, predicate if active else f'not ({predicate})'))
 
 
 @dataclass(frozen=True)
@@ -210,7 +217,10 @@ class Candidate:
         if node in self.other_native:
             other = 'posix' if self.host == 'windows' else 'nt'
             return phase == 'setup' and reason == f'requires native {other} test host'
-        if path in self.mac_required or path in self.protected:
+        if path in self.mac_required:
+            return False
+        approved = {row[3] for row in _REVIEWED_ROUTINE_SKIPS if row[:3] == (self.host, node, reason)}
+        if path in self.protected and not approved:
             return False
         source = ast.parse((self.root / path).read_bytes())
         names = [part.split('[', 1)[0] for part in test.split('::')]
@@ -231,8 +241,13 @@ class Candidate:
                     marks.extend(item.value.elts if isinstance(item.value, (ast.List, ast.Tuple))
                                  else [item.value])
         if phase == 'setup':
-            return any(_declared_skip(mark, reason, marker=True) for mark in marks)
-        return phase == 'call' and _runtime_skip(scopes[-1].body, reason)
+            predicates = (tuple(ast.unparse(test) for test in mark.args)
+                          for mark in marks if _declared_skip(mark, reason, marker=True))
+        elif phase == 'call':
+            predicates = _runtime_skips(scopes[-1].body, reason)
+        else:
+            return False
+        return any(path not in self.protected or condition in approved for condition in predicates)
 
 
 def open_candidate(root: Path) -> Candidate:
