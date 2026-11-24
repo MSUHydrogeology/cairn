@@ -131,3 +131,19 @@ Folded the Security Review findings into C1–C4. The portable quickstart check 
 Code `a489cdd1`, local adoption `f64f4a79`. Canonical Python 3.13.13 passed 37 focused cases across the selection and two targeted fixture corrections. Windows Python 3.13.18 passed the quickstart path and native PowerShell run in 23.18 seconds. The upgrade preview found zero blocked collisions and integrity matched 75 records after adoption. Installed twins match. The stage preview refused the existing legacy module roster. The supported adoption command bound the committed local bytes and rendered upstream bytes by hash and kept all four local files. Full certification and signing were outside this run. Elapsed and tokens unknown.
 
 **Benefit versus cost**: worth it -- removes known refusals and verifies the Windows recipe. Remaining recurring cost is one native quickstart case, measured at 23.18 seconds. Revisit if the quickstart adds a new native command or changes its source layout.
+
+## Code review -- GPT-6.1 Terra (Reviewer) -- 2026-11-24
+
+**Reviewed:** `a489cdd1` and `f64f4a79`. **Obligation:** Internal.
+
+The change aims to make coordination and release checks reliable across hosts while preserving the accepted quickstart and upgrade choices. The plan's summary identifies those outcomes without needing the body.
+
+1. **Should this happen as framed?** Yes, after the C4 gap below closes. `_release_group` groups generated siblings only for one recorded owner; `_auto_release` tests original group paths and writes only unreleased members (`dev/tools/_intent/record_io.py`, `_release_group`; `dev/tools/_intent/cli.py`, `_cmd_auto_release`).
+2. **Best alternative:** Retain the existing focused public checks and execute the documented PowerShell blocks with only controlled local-source substitutions; this avoids a second independent recipe (`tests/test_quickstart_sequence.py`, `test_quickstart_shell_paths`; `docs/quickstart.md`, Steps 1–3).
+3. **What would show it wrong?** A changed documented command that the native check does not exercise, a release of another owner's group, or a missed capitalized `Tests/` source would contradict the stated outcomes. The check below already permits the first; the other cases have code and focused-case evidence (`tests/test_intents_tool.py`, `test_long_work_claim_releases_its_spans`; `tests/test_ceremony_review_report.py`, `test_a_new_non_test_file_under_tests_is_scanned_and_a_new_test_module_is_not`).
+
+**Blocking -- C4:** `test_quickstart_shell_paths` reads only `$CAIRN` path literals from the document, then executes its own PowerShell script. For example, changing the documented `Copy-Item` command to an invalid command leaves its path literal intact and does not change the executed script. This does not meet the accepted requirement to execute the PowerShell column. Close by replacing the handwritten command sequence with execution of the document's PowerShell blocks against a disposable workspace and candidate source, using explicit local-source/interpreter substitutions and native exit checks; retain the path checks and missing-PowerShell refusal. The document supplies commands, so keep substitutions bounded to the known clone/source setup rather than silently dropping commands.
+
+**Coverage:** Read the committed implementation, accepted plan and relevant quickstart commands; examined release grouping, public test cases, scan, board and adoption diff. Reuse searches for claim grouping and PowerShell checks found the existing implementations (positive matches); no new duplicate was needed. Reviewed the changelog's audience: it is descriptive, and no agent duty was displaced. Did not rerun implementation tests, execute Windows, independently verify adoption hashes or perform Security Review. Elapsed: unknown; tokens: unknown.
+
+**Verdict:** REVISE
