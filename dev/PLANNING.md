@@ -6,7 +6,7 @@ The work left, in order, and where each item's record lives. One line or one row
 
 ## Where Cairn stands
 
-- Released: [0.8.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.8.0) on 2026-11-19, DOI [10.5281/zenodo.24381175](https://doi.org/10.5281/zenodo.24381175). Next: the 0.8.1 defect-fix cut (`release/RELEASE_PROCESS.md`). Work continues on `0.9-dev`.
+- Released: [0.8.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.8.1) on 2026-11-23, DOI [10.5281/zenodo.24481014](https://doi.org/10.5281/zenodo.24481014). Work continues on `0.9-dev`.
 - Standing directions, in short: science projects first; ship good code, not perfect; Windows is an equal partner; run the fewest tests, once; v0.9 is a tightening release, defects first. Full text: [`rules/planning-board.md`](rules/planning-board.md) > Standing directions.
 
 ## Waiting on you
@@ -21,16 +21,15 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 1 | #34: drain mode follows the project's own roadmap (a fix to an existing mode) | proposal | [#34](https://github.com/MSUHydrogeology/cairn/issues/34) |
-| 1 | #97, fixes 2 and 3: check both quickstart columns; run the PowerShell column on Windows | decide; at most one check | [#97](https://github.com/MSUHydrogeology/cairn/issues/97) |
-| 1 | A work claim that names many files is refused (record over 512 bytes) | raise the limit or span records | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md) |
-| 1 | Windows leftovers of the defect arc; plan D2 was never written | re-check against the 0.8.1 Windows run; close what passes | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [evidence](measurement/certification-evidence/README.md) |
-| 1 | A `Tests/` folder spelled with capitals is not line-scanned at signing | fix in the scan | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md) |
-| 1 | Shipped `verify_counts.py` checks a different number than its comment says | decide which is meant | [read of six files](strategy/archive/2026-11-21-claude-read-of-six-unsigned-files.md) |
-| 1 | Cairn's own install lists five files as new and blocked | decide whether Cairn's lock adopts them | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md) |
-| 1 | The pre-commit check says "NEXT: stop -- another agent holds a conflicting claim" when paths are only unclaimed and nothing conflicts | make the message match the case | `dev/tools/board.py` and its twin |
-| 1 | Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies); 4 labels optional, 2 kept on purpose | fix; Security Review for the help text; signed with step 2's signing | [#104](https://github.com/MSUHydrogeology/cairn/issues/104) |
-| 1 | Cost per plan: the meter ties each agent run to a plan and step | open the plan (accepted, heavy) | [proposal](proposals/2026-11-22-claude-cost-per-plan.md) |
+| 1 | #34: drain mode follows the project's own roadmap (a fix to an existing mode) | Decision | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [proposal](proposals/2026-11-23-argon-drain-project-roadmap.md) |
+| 1 | #97, fixes 2 and 3: check both quickstart columns; run the PowerShell column on Windows | Decision (Choice 1) | [#97](https://github.com/MSUHydrogeology/cairn/issues/97), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | A work claim that names many files is refused (record over 512 bytes) | Decision | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | Windows leftovers of the defect arc; plan D2 was never written ((a)–(g), (i)–(j), (m)–(u) closed against 0.8.1 run; (h), (k) carried) | Decision | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation](measurement/windows-d2-measurements-2026-11-22.md), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | A `Tests/` folder spelled with capitals is not line-scanned at signing | Decision | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | Shipped `verify_counts.py` checks a different number than its comment says | Decision (Choice 2) | [read of six files](strategy/archive/2026-11-21-claude-read-of-six-unsigned-files.md), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | Cairn's own install lists five files as new and blocked | Decision (Choice 3) | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md), [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | The pre-commit check says "NEXT: stop -- another agent holds a conflicting claim" when paths are only unclaimed and nothing conflicts | Decision | `dev/tools/board.py` and its twin, [proposal](proposals/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies); 4 labels optional, 2 kept on purpose | Decision (Option A/B); signed with step 2's signing | [#104](https://github.com/MSUHydrogeology/cairn/issues/104), [proposal](proposals/2026-11-23-argon-step1-stale-tool-strings.md) |
 | 2 | Faster testing: the promise board (#103) with promises in the code, parallel runs, a test ladder in one testing rules file, and promises for Markdown | the proposal's two reviews, then your Decision | [proposal](proposals/2026-11-23-claude-faster-testing.md) |
 | 2 | A signing, then the board built green on Mac, Linux and Windows, so later work starts from a green board | after the board machinery is built | `release/REANCHOR_RUNBOOK.md` |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
