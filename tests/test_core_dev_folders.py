@@ -5,13 +5,14 @@ Three folders ship default-on in every fresh scaffold:
   - dev/rules/      — project-owned agent-discipline detail
   - dev/strategy/   — Stage-0 exploration notes
 
-Promises:
-- A fresh scaffold creates the upstream, rules and strategy folders with
-  their READMEs and templates, and fills the project name into the upstream
-  README.
-- An upgrade plan leaves an adopter-edited upstream README on disk unchanged.
-- A fresh install verifies clean and records the core-folder files in the
-  lockfile as hash-tracked, not living state.
+Guards:
+- install._scaffold.install.install_core
+- install._scaffold.install.install_manifest
+- install._scaffold.upgrade.cmd_upgrade
+- install/verify_integrity.py
+- templates/core/dev/upstream/README.md
+- templates/core/dev/rules/README.md
+- templates/core/dev/strategy/README.md
 
 Run from the Cairn repo root:
     python -m pytest bootstrap/tests/test_core_dev_folders.py

@@ -1,12 +1,9 @@
 """Literal selection-contract pins for the default security stance.
 
-Promises:
-- Shipped presets and the no-preset default select content security; an exact
-  module list, empty list or explicit removal is respected.
-- A filled Python package token selects Python security where permitted; an
-  absent, blank or placeholder token does not, and explicit removal wins.
-- The summary reports the selected roster and token additions consistently
-  with installation; an existing adopter must opt in to a newly available module.
+Guards:
+- install._scaffold.config.expand_preset
+- install._scaffold.config.format_profile_summary
+- install/_scaffold/config.py
 """
 
 from __future__ import annotations

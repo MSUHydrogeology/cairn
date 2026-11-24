@@ -1,12 +1,11 @@
 """Tests for honest fan-out
 report + real invitation).
 
-Promises:
-- The install closing output names the real session-start command and no
-  slash command the install does not provide.
-- A harness whose config folder does not exist yet gets a calm no-action
-  fan-out line, never one phrased as skipped or error.
-- A re-run install prints the same calm no-action fan-out line again.
+Guards:
+- install._scaffold.install.fan_out_skills
+- install/_scaffold/install.py
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
 
 Run from the cairn repo root:
     python -m pytest tests/test_first_session_report.py

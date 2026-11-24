@@ -1,16 +1,14 @@
 # SPDX-License-Identifier: MIT
 """Contract and safety tests for tools/board.py and its JSON data mode.
 
-Promises:
-- `board --json` prints one JSON object with schema `cairn-board/1`, present even when dev/ is absent or empty.
-- Within `cairn-board/1` Cairn only adds keys; an absent header line is null and a blank one is the empty string.
-- Symbolic links are never read; each is named in `skipped_symlinks` in every mode.
-- A failing run writes nothing to standard output and exits nonzero.
-- Roadmap waits in the JSON agree with what `--maintainer` lists.
-- The guide's field tables agree with the JSON output and baseline.
-- `--next` stops when written evidence is missing, and grants no authority.
-- `--next --json` uses schema `cairn-board-next/1` with role, tier, artifact and move.
-- The scaffolded board JSON CLI matches the repository board on the same fixture.
+Guards:
+- dev/tools/board.py
+- templates/skills/_lib/board.py
+- dev/rules/planning-board.md
+- templates/core/dev/PLANNING.md
+- install/_scaffold/install.py
+- install/_scaffold/cli.py
+- dev/PLANNING.md
 """
 
 from __future__ import annotations

@@ -28,16 +28,20 @@ Ordinary copy behaviour (what is copied, quarantined, left alone) is pinned in
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_engine_copy_fallback_contained.py
 
-Promises:
-- A project's own folders and links cannot make the install write outside the project, whatever they are named.
-- A folder at the old link-probe name does not make the install copy the skills.
-- Where links are unavailable, the install refuses a hostile project before writing anything, and files outside the project are left unchanged.
-- A refusal names files in fixed words, with a project-relative name and a remedy, and puts no raw control bytes on the terminal.
-- A divergent skill copy is quarantined and regenerated, and the divergence warning names escaped project-relative files.
-- An upgrade whose skills fan-out is refused warns, finishes with exit 0, records the skills and leaves no stage behind.
-- A link swapped in after its safety check is replaced, not followed.
-- Where no open can refuse a link (Windows), the install looks first and refuses a link or junction at, or above, a name it writes or renames, and a link followed anyway is caught before a byte is written.
-- Lockfile text, a forged Cairn version or a line break in a finding reason, prints as escaped text on one line.
+Guards:
+- install._scaffold.install.fan_out_skills
+- install._scaffold.install._emit_skill_copy_fallback
+- install._scaffold.install.create_dev_tree
+- install/_scaffold/install.py
+- install/_scaffold/upgrade.py
+- templates/skills/session-start/SKILL.md
+- templates/skills/session-end/SKILL.md
+- templates/skills/_lib/session.py
+- templates/skills/_lib/pulse.py
+- templates/skills/_lib/git_read.py
+- templates/skills/_lib/board.py
+- templates/skills/_lib/meter.py
+- templates/skills/_data/vendor_targets.yml
 """
 from __future__ import annotations
 

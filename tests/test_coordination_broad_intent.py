@@ -7,10 +7,10 @@ doctrine file, and selecting the module writes that file. They do not check
 the doctrine's wording or whether the generated tree carries the broad
 obligation.
 
-Promises:
-- A minimal install with no modules does not write the coordination-tiers
-  doctrine file.
-- Installing the coordination-tiers module writes its doctrine file.
+Guards:
+- templates/modules/team-gated/coordination-tiers.md
+- install/_scaffold/install.py
+- install/_scaffold/config.py
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/

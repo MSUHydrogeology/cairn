@@ -27,6 +27,10 @@ re-implementation.
 Run from the cairn repo root::
 
     python -m pytest tests/test_claim_check_module.py
+
+Guards:
+- templates/modules/default-on/claim_check.py
+- dev/.cairn/claim-check-allow.json
 """
 from __future__ import annotations
 

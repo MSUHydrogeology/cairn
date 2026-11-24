@@ -5,11 +5,10 @@ The #54 adoption->canonical drift surfacing (cairn-loop-fidelity-verification).
 (the installed ref) with the canonical source's commit and prints a one-line
 surfacing message. Informational, never blocks.
 
-Promises:
-- ``upgrade --plan`` reports how many commits an installed Cairn version trails the canonical one.
-- ``upgrade --plan`` reports the drift as current when the installed and canonical versions match.
-- ``upgrade --plan`` says the drift is unavailable, rather than failing, when a version is unknown or missing.
-- ``upgrade --plan`` says the drift is unavailable, rather than failing, when the Cairn source is not a git repository.
+Guards:
+- install._scaffold.upgrade.cmd_upgrade
+- install/_scaffold/upgrade.py
+- install/UPGRADE.md
 
 Run from the cairn repo root:
     python -m pytest tests/
