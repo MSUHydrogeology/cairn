@@ -1840,7 +1840,7 @@ def _copy_event(event):
             for name, value in event.items()}
 
 
-def _validate_run_fields(row):
+def _validate_run_fields(row, *, check_conflict=True):
     run_kind = row["run_kind"]
     run_key = row["run_key"]
     if run_kind not in {"session", "subagent", "unknown", None}:
@@ -1850,7 +1850,7 @@ def _validate_run_fields(row):
             raise ValueError
     elif run_key is not None:
         raise ValueError
-    if "conflicting_binding" in row["reasons"] and (
+    if check_conflict and "conflicting_binding" in row["reasons"] and (
             run_key is not None or run_kind not in {"unknown", None}):
         raise ValueError
 
@@ -1877,7 +1877,7 @@ def _validate_stage(stage):
         raise ValueError
 
 
-def _validate_event(event, *, legacy=False):
+def _validate_event(event, *, legacy=False, check_conflict=True):
     expected_fields = _LEGACY_V6_V7_EVENT_FIELDS if legacy else _LEDGER_EVENT_FIELDS
     if not isinstance(event, dict) or set(event) != expected_fields:
         raise ValueError
@@ -1955,7 +1955,7 @@ def _validate_event(event, *, legacy=False):
                    for reason in event["reasons"])):
         raise ValueError
     if not legacy:
-        _validate_run_fields(event)
+        _validate_run_fields(event, check_conflict=check_conflict)
 
 
 def _validate_claim(claim):
@@ -2657,7 +2657,7 @@ def _merge_retained_event(prior, incoming):
 def _merge_events(retained, incoming):
     by_key = {event["event_key"]: _copy_event(event) for event in retained}
     for event in incoming:
-        _validate_event(event)
+        _validate_event(event, check_conflict=False)
         prior = by_key.get(event["event_key"])
         if prior is None:
             by_key[event["event_key"]] = _copy_event(event)

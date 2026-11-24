@@ -461,13 +461,13 @@ def _parse_meter_aggregate(data: bytes) -> dict:
             plan, step = row["plan"], row["step"]
             if tie_status not in {"tied", "untied", "before_run_tracking"}:
                 raise _PulseInputError
-            if (tie_status == "tied") != (plan is not None and step is not None):
-                raise _PulseInputError
             if tie_status == "tied":
+                if plan is None or step is None or day is None:
+                    raise _PulseInputError
                 _validate_stage_name(plan)
                 _validate_stage_name(step)
-                if day is None:
-                    raise _PulseInputError
+            elif plan is not None or step is not None:
+                raise _PulseInputError
         else:
             artifact = row["artifact"]
             if artifact is not None:

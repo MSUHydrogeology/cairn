@@ -3013,3 +3013,45 @@ def test_next_amendment_malformed_or_incomplete_chain_stops(
     run = subprocess.run([sys.executable, str(staged), "--next", "--json"],
                          cwd=tmp_path, capture_output=True, text=True, check=True)
     assert json.loads(run.stdout).get("stop")
+
+
+def test_next_succeeds_with_stage_lines_in_intents_log(tmp_path):
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("GIT_", "CAIRN_", "CODEX_", "CLAUDE_", "ANTIGRAVITY_"))}
+    env.update(CAIRN_AGENT="trial-agent", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, env=env, check=True)
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    for name in ("board.py", "session.py", "intent.py", "git_read.py"):
+        shutil.copyfile(CAIRN_ROOT / "dev/tools" / name, tools / name)
+    shutil.copytree(CAIRN_ROOT / "dev/tools/_intent", tools / "_intent")
+    _write(
+        tmp_path,
+        "dev/proposals/2026-01-01-sample.md",
+        "# Proposal: Stage tolerance\n\n"
+        "**Status**: awaiting-review\n"
+        "**Review**: usual\n",
+    )
+    _write(
+        tmp_path,
+        "dev/intents.jsonl",
+        json.dumps({
+            "event": "stage", "ts": "2026-11-23T00:00:00Z",
+            "run": "a" * 64, "plan": "dev/plans/sample.md", "step": "C1",
+        }) + "\n"
+        + json.dumps({
+            "event": "claim", "id": "done-1", "ts": "2026-11-23T00:00:00Z",
+            "agent": "codex-a1b2c3d4", "files": ["other.md"], "action": "edit",
+        }) + "\n"
+        + json.dumps({
+            "event": "release", "id": "done-1",
+            "ts": "2026-11-23T00:01:00Z", "commit": "abc123",
+        }) + "\n",
+    )
+    run = subprocess.run(
+        [sys.executable, str(tools / "board.py"), "--next", "--json"],
+        cwd=tmp_path, env=env, capture_output=True, text=True, check=True,
+    )
+    payload = json.loads(run.stdout)
+    assert payload.get("role") == "reviewer"
+    assert "stop" not in payload

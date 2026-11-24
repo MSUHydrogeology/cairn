@@ -53,7 +53,8 @@ def install_models_config(home, data=None, mode=0o600):
 STAMP = "2026-11-05T12:00:00Z"
 POSIX_ONLY = pytest.mark.skipif(os.name != "posix", reason="private-file checks require POSIX evidence")
 EVENT_FIELDS = {"event_key", "source_aliases", "thread_key", "session_key", "turn_key",
-                "session_digest", "root_turn_key", "observed_at", "time_coverage", "kinds",
+                "session_digest", "root_turn_key", "run_key", "run_kind",
+                "observed_at", "time_coverage", "kinds",
                 "cache_write_ttl", "project_alias", "project_association", "ownership",
                 "model", "model_provenance", "effective_model", "account", "lineage_key",
                 "reasons"}
@@ -332,6 +333,17 @@ def c2_claim_records(owner):
     ]
 
 
+def c2_stage_records(owner, *, plan="dev/plans/sample-plan.md", step="C1",
+                     ts="2026-11-05T11:00:00Z"):
+    return [{
+        "event": "stage",
+        "ts": ts,
+        "run": meter._digest("run", owner),
+        "plan": plan,
+        "step": step,
+    }]
+
+
 def scan_fork_files(tmp_path, monkeypatch, *, parent_input=100,
                     child_mutation=None):
     home, source, project, config_path = c2_home(tmp_path)
@@ -463,7 +475,7 @@ def test_report_freshness_public(tmp_path, monkeypatch, capsys):
 def test_explicit_refresh_commands_emit_closed_receipt_from_synthetic_home(
         tmp_path, monkeypatch, capsys, command):
     result = {"status": "written", "reason": "none", "events": 123,
-              "claims": 456, "coverage": "complete"}
+              "stages": 456, "coverage": "complete"}
     code, captured = run_main_with_synthetic_home(
         tmp_path, monkeypatch, capsys, command=command, refresh_result=result)
     receipt = json.loads(captured.out)
@@ -758,15 +770,17 @@ def test_wait_rows_bind_dedupe_retain_and_export_sanitized_utc_totals(
     assert wait["wait_key"] == meter._digest("codex-wait", "codex", owner,
                                               "turn-a", "item-a")
     assert owner not in json.dumps(wait)
-    claim = {"claim_key": meter._digest("synthetic-wait-claim"),
-             "project_alias": "sample", "tool": "codex",
-             "session_digest": meter._short_session_digest(owner),
-             "claimed_at": "2026-11-05T23:00:00+00:00",
-             "released_at": "2026-11-06T01:00:00+00:00",
-             "targets": ["src/app.py"], "confidence": "reliable"}
+    rk = meter._digest("run", owner)
+    declared_at = "2026-11-05T23:00:00Z"
+    stage = {
+        "stage_key": meter._digest(
+            "stage", "sample", rk, declared_at, "dev/plans/wait-plan.md", "C1"),
+        "project_alias": "sample", "run_key": rk, "declared_at": declared_at,
+        "plan": "dev/plans/wait-plan.md", "step": "C1",
+    }
     prior = meter._load_ledger(None)
     ledger = meter._new_ledger(
-        prior, config, events, waits, cursors, [claim],
+        prior, config, events, waits, cursors, [stage],
         [{"alias": "sample", "remote": "https://example.test/team/project.git"}],
         {"captured"}, reasons, forks, conflicts)
     assert meter._load_ledger((json.dumps(ledger) + "\n").encode())["waits"] == waits
@@ -780,11 +794,11 @@ def test_wait_rows_bind_dedupe_retain_and_export_sanitized_utc_totals(
             {"day": "2026-11-06", "executions": 1,
              "execution_ms": 1500, "wall_wait_ms": 1500},
         ],
-        "by_artifact": [
-            {"day": "2026-11-05", "artifact": "src/app.py", "executions": 0,
-             "execution_ms": 1000, "wall_wait_ms": 1000},
-            {"day": "2026-11-06", "artifact": "src/app.py", "executions": 1,
-             "execution_ms": 1500, "wall_wait_ms": 1500},
+        "by_plan_step": [
+            {"day": "2026-11-05", "plan": "dev/plans/wait-plan.md", "step": "C1",
+             "executions": 0, "execution_ms": 1000, "wall_wait_ms": 1000},
+            {"day": "2026-11-06", "plan": "dev/plans/wait-plan.md", "step": "C1",
+             "executions": 1, "execution_ms": 1500, "wall_wait_ms": 1500},
         ],
     }
     serialized = json.dumps(exported)
@@ -1049,13 +1063,13 @@ def test_first_publication_canonicalizes_conflicted_binding_and_repeats_stably(
     event, = events
     event["reasons"] = sorted(set(event["reasons"]) | {"conflicting_binding"})
     prior = meter._load_ledger(None)
-    _claim_id, claim_rows = c2_claim_records(
-        "019a0000-0000-7000-8000-000000000001")
-    claims = meter._claim_snapshot("sample", encoded(claim_rows))
+    owner = "019a0000-0000-7000-8000-000000000001"
+    stages, skipped = meter._stage_snapshot("sample", encoded(c2_stage_records(owner)))
+    assert skipped == 0
     remotes = [{"alias": "sample",
                 "remote": "https://example.test/team/project.git"}]
 
-    ledger = meter._new_ledger(prior, config, events, waits, cursors, claims,
+    ledger = meter._new_ledger(prior, config, events, waits, cursors, stages,
         remotes, {"captured"}, reasons, proofs, conflicts)
     published, = ledger["events"]
     assert published["ownership"] == "unknown"
@@ -1066,13 +1080,15 @@ def test_first_publication_canonicalizes_conflicted_binding_and_repeats_stably(
     assert published["session_key"] is None
     assert published["turn_key"] is None
     assert published["root_turn_key"] is None
+    assert published["run_key"] is None
+    assert published["run_kind"] == "unknown"
     assert published["model"] is None
     assert "conflicting_binding" in published["reasons"]
-    assert ledger["mappings"] == []
+    assert ledger["aggregates"][0]["tie_status"] == "untied"
 
     first_bytes = json.dumps(ledger, sort_keys=True, separators=(",", ":")) + "\n"
     restored = meter._load_ledger(first_bytes.encode())
-    repeated = meter._new_ledger(restored, config, events, waits, cursors, claims,
+    repeated = meter._new_ledger(restored, config, events, waits, cursors, stages,
         remotes, {"captured"}, reasons, proofs, conflicts)
     repeated_bytes = json.dumps(repeated, sort_keys=True,
                                 separators=(",", ":")) + "\n"
@@ -1115,12 +1131,13 @@ def test_combined_owner_headers_stay_unassociated_after_ledger_roundtrip(
     ledger = meter._new_ledger(meter._load_ledger(None), config,
         scanned["events"], [], [], [], remotes, {"captured"},
         scanned["issues"], [], [])
-    assert ledger["mappings"] == []
     assert all(event["ownership"] == "unknown"
                and event["project_association"] == "unknown"
                and event["project_alias"] is None
                and event["session_digest"] is None
                and event["thread_key"] is None
+               and event["run_key"] is None
+               and event["run_kind"] == "unknown"
                for event in ledger["events"])
 
     first_bytes = json.dumps(ledger, sort_keys=True, separators=(",", ":")) + "\n"
@@ -1701,44 +1718,67 @@ def test_session_digest_matches_existing_intent_identity_rule():
     assert meter._short_session_digest("  ") is None
 
 
-def test_claim_snapshot_retains_only_hashed_claim_and_safe_targets():
+def test_stage_snapshot_retains_only_hashed_stage_and_skips_invalid_lines():
     owner = "synthetic-owner"
-    claim_id, rows = c2_claim_records(owner)
-    rows[0]["files"] = ["src/app.py", "/outside/SECRET", "../escape", "safe\nsecret"]
-    claims = meter._claim_snapshot("sample", encoded(rows))
-    claim, = claims
-    assert claim["tool"] == "codex"
-    assert claim["session_digest"] == meter._short_session_digest(owner)
-    assert claim["targets"] == ["src/app.py"]
-    assert claim["confidence"] == "ambiguous"
-    assert claim["released_at"] == "2026-11-05T13:00:00Z"
-    assert claim_id not in json.dumps(claim)
-    assert "SECRET" not in json.dumps(claim)
-
-
-def test_claim_snapshot_skips_a_claim_whose_agent_is_not_a_session_tag():
-    owner = "synthetic-owner"
-    claim_id, rows = c2_claim_records(owner)
-    named = [
-        {"event": "claim", "id": "named-claim", "ts": "2026-11-05T10:00:00Z",
-         "agent": "Codex named coordinator", "files": ["src/app.py"],
-         "action": "x"},
-        {"event": "release", "id": "named-claim", "ts": "2026-11-05T10:30:00Z"},
+    run_key = meter._digest("run", owner)
+    valid = c2_stage_records(owner)
+    _cid, claim_rows = c2_claim_records(owner)
+    hostile = [
+        b"\n",
+        *encoded(claim_rows),
+        b"not json\n",
+        b"\xff\xfe\n",
+        b'{"event":"stage"',
+        b'{"event":"stage","ts":"2026-11-05T11:00:00Z","run":"' + run_key.encode()
+        + b'","plan":"' + (b"a" * meter.MAX_CLAIM_LINE) + b'","step":"C1"}\n',
+        b"[]\n",
+        *encoded([
+            {"event": "mystery", "ts": "2026-11-05T11:00:00Z"},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": "short",
+             "plan": "dev/plans/p.md", "step": "C1"},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+             "plan": "dev/plans/p.md", "step": "C1", "extra": 1},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+             "plan": "dev/plans/p\x9b.md", "step": "C1"},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+             "plan": "dev:plans/p.md", "step": "C1"},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+             "plan": "../escape", "step": "C1"},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+             "plan": "dev/plans/p.md", "step": "before_run_tracking"},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+             "plan": "other", "step": "C1"},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+             "plan": " lead", "step": "C1"},
+            {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+             "plan": "a" * 2049, "step": "C1"},
+            {"event": "stage", "ts": "not-a-timestamp", "run": run_key,
+             "plan": "dev/plans/p.md", "step": "C1"},
+        ]),
     ]
-    claim, = meter._claim_snapshot("sample", encoded(named + rows))
-    assert claim["tool"] == "codex"
-    assert claim["session_digest"] == meter._short_session_digest(owner)
-    with pytest.raises(meter.Unavailable):
-        meter._claim_snapshot("sample", encoded([dict(named[0], files="not-a-list")]))
+    stages, skipped = meter._stage_snapshot("sample", encoded(valid) + hostile)
+    stage, = stages
+    assert skipped == 16
+    assert stage == {
+        "stage_key": meter._digest(
+            "stage", "sample", run_key, "2026-11-05T11:00:00Z",
+            "dev/plans/sample-plan.md", "C1"),
+        "project_alias": "sample",
+        "run_key": run_key,
+        "declared_at": "2026-11-05T11:00:00Z",
+        "plan": "dev/plans/sample-plan.md",
+        "step": "C1",
+    }
+    assert owner not in json.dumps(stages)
 
 
-def test_refresh_persists_normalized_history_and_claims_without_raw_inputs(
+def test_refresh_persists_normalized_history_and_stages_without_raw_inputs(
         tmp_path, monkeypatch):
     owner = "019a0000-0000-7000-8000-000000000001"
-    claim_id, claim_rows = c2_claim_records(owner)
+    stage_rows = c2_stage_records(owner)
     records = c2_codex_records(tmp_path / "approved-project")
     home, source, project, _config_path = c2_home(
-        tmp_path, records=records, claims=claim_rows)
+        tmp_path, records=records, claims=stage_rows)
 
     result = refresh_counted(home, source)
 
@@ -1746,22 +1786,25 @@ def test_refresh_persists_normalized_history_and_claims_without_raw_inputs(
     raw = ledger_path.read_bytes()
     ledger = meter._load_ledger(raw)
     event, = ledger["events"]
-    claim, = ledger["claims"]
-    mapping, = ledger["mappings"]
+    stage, = ledger["stages"]
     assert result == {"status": "written", "reason": "none", "events": 1,
-                      "claims": 1, "coverage": "unknown"}
+                      "stages": 1, "coverage": "unknown"}
+    assert "claims" not in ledger and "mappings" not in ledger
     assert event["session_digest"] == meter._short_session_digest(owner)
+    assert event["run_key"] == meter._digest("run", owner)
+    assert event["run_kind"] == "session"
     assert event["project_alias"] == "sample"
     assert event["kinds"] == {"fresh_input": 12, "cache_read": 8,
                               "cache_write": 0, "output": 4}
-    assert claim["claim_key"] != claim_id
-    assert claim["targets"] == ["src/app.py"]
-    assert mapping == {"event_key": event["event_key"],
-                       "claim_key": claim["claim_key"],
-                       "artifact": "src/app.py", "confidence": "reliable"}
-    assert ledger["aggregates"][0]["kinds"] == event["kinds"]
-    for secret in (owner, claim_id, "SECRET-ACTION", "SECRET-STEM", "SECRET-COMMIT",
-                   str(home), str(source), str(project), "session.jsonl"):
+    assert stage["run_key"] == meter._digest("run", owner)
+    assert stage["plan"] == "dev/plans/sample-plan.md"
+    assert stage["step"] == "C1"
+    agg, = ledger["aggregates"]
+    assert agg["kinds"] == event["kinds"]
+    assert agg["tie_status"] == "tied"
+    assert agg["plan"] == "dev/plans/sample-plan.md"
+    assert agg["step"] == "C1"
+    for secret in (owner, str(home), str(source), str(project), "session.jsonl"):
         assert secret.encode() not in raw
     assert not (home / ".cairn" / "meter" / "ledger.lock").exists()
     if os.name == "posix":
@@ -1773,8 +1816,8 @@ def test_project_export_contains_only_sanitized_project_aggregates(
         tmp_path, monkeypatch):
     home, source, project, config_path = c2_home(tmp_path)
     owner = "019a0000-0000-7000-8000-000000000001"
-    claim_id, claim_rows = c2_claim_records(owner)
-    (project / "dev" / "intents.jsonl").write_bytes(b"".join(encoded(claim_rows)))
+    stage_rows = c2_stage_records(owner)
+    (project / "dev" / "intents.jsonl").write_bytes(b"".join(encoded(stage_rows)))
     records = c2_codex_records(project)
     (source / "session.jsonl").write_bytes(b"".join(encoded(records)))
 
@@ -1792,27 +1835,38 @@ def test_project_export_contains_only_sanitized_project_aggregates(
     ledger["events"].append(other)
     models_cfg = reference_models()
     ledger["aggregates"] = meter._recompute_aggregates(
-        ledger["events"], config, models_cfg)
+        ledger["events"], config, models_cfg, ledger["stages"])
     export = meter._project_export(ledger, config, "sample", models_cfg)
     assert set(export) == {
         "schema", "project_alias", "ratio_version", "aggregates", "by_tier",
-        "wait", "coverage"}
+        "by_plan_step", "by_plan", "untied", "before_run_tracking",
+        "stage_skipped_lines", "wait", "coverage"}
     row, = export["aggregates"]
     assert len(export["aggregates"]) == 1
-    assert row["artifact"] == "src/app.py"
+    assert row["plan"] == "dev/plans/sample-plan.md"
+    assert row["step"] == "C1"
+    assert row["tie_status"] == "tied"
     assert row["tool"] == "codex"
     assert row["tier"] == "unknown"
     assert row["kinds"] == {
         "fresh_input": 12, "cache_read": 8, "cache_write": 0, "output": 4}
     assert export["ratio_version"] == models_cfg["ratio_version"]
-    assert export["schema"] == "cairn-meter-project/3"
+    assert export["schema"] == "cairn-meter-project/4"
     assert [entry["tier"] for entry in export["by_tier"]] == ["unknown"]
+    assert len(export["by_plan_step"]) == 1
+    assert export["by_plan_step"][0]["plan"] == "dev/plans/sample-plan.md"
+    assert export["by_plan_step"][0]["step"] == "C1"
+    assert len(export["by_plan"]) == 1
+    assert export["by_plan"][0]["plan"] == "dev/plans/sample-plan.md"
+    assert export["untied"] is None
+    assert export["before_run_tracking"] is None
+    assert export["stage_skipped_lines"] == 0
     assert export["wait"] == {"coverage": "unknown", "observed": None,
-                               "by_day": [], "by_artifact": []}
+                              "by_day": [], "by_plan_step": []}
     serialized = json.dumps(export)
-    for secret in (owner, claim_id, str(home), str(source), str(project),
-                   "other-project", "session.jsonl", "session_digest",
-                   "event_key", "cursor"):
+    for secret in (owner, meter._digest("run", owner), str(home), str(source),
+                   str(project), "other-project", "session.jsonl",
+                   "session_digest", "event_key", "run_key", "cursor"):
         assert secret not in serialized
 
 
@@ -1830,10 +1884,10 @@ def test_public_refresh_repeat_and_rebuild_publish_distinct_project_exports(
     beta_alias = "beta"
     alpha_owner = "019a0000-0000-7000-8000-000000000011"
     beta_owner = "019a0000-0000-7000-8000-000000000022"
-    _alpha_claim_id, alpha_claims = c2_claim_records(alpha_owner)
-    _beta_claim_id, beta_claims = c2_claim_records(beta_owner)
-    (alpha / "dev" / "intents.jsonl").write_bytes(b"".join(encoded(alpha_claims)))
-    (beta / "dev" / "intents.jsonl").write_bytes(b"".join(encoded(beta_claims)))
+    alpha_stages = c2_stage_records(alpha_owner, plan="dev/plans/alpha.md", step="C1")
+    beta_stages = c2_stage_records(beta_owner, plan="dev/plans/beta.md", step="C2")
+    (alpha / "dev" / "intents.jsonl").write_bytes(b"".join(encoded(alpha_stages)))
+    (beta / "dev" / "intents.jsonl").write_bytes(b"".join(encoded(beta_stages)))
     alpha_records = c2_bound_records(alpha, alpha_owner, "turn-alpha", 10,
                                      [("alpha-test", 1000)])
     beta_records = c2_bound_records(beta, beta_owner, "turn-beta", 30,
@@ -1884,25 +1938,28 @@ def test_public_refresh_repeat_and_rebuild_publish_distinct_project_exports(
         "executions": 1, "execution_ms": 1000, "wall_wait_ms": 1000}
     assert exported_beta["wait"]["observed"] == {
         "executions": 1, "execution_ms": 3000, "wall_wait_ms": 3000}
-    assert {row["artifact"] for row in exported_alpha["wait"]["by_artifact"]} == {
-        "src/app.py"}
-    assert {row["artifact"] for row in exported_beta["wait"]["by_artifact"]} == {
-        "src/app.py"}
+    assert exported_alpha["wait"]["by_plan_step"] == [{
+        "day": "2026-11-05", "plan": "dev/plans/alpha.md", "step": "C1",
+        "executions": 1, "execution_ms": 1000, "wall_wait_ms": 1000}]
+    assert exported_beta["wait"]["by_plan_step"] == [{
+        "day": "2026-11-05", "plan": "dev/plans/beta.md", "step": "C2",
+        "executions": 1, "execution_ms": 3000, "wall_wait_ms": 3000}]
     for raw in snapshots:
         text = raw.decode("ascii")
         for secret in (str(home), str(source), str(alpha), str(beta),
                        alpha_owner, beta_owner, "response-turn-alpha",
-                       "response-turn-beta", "SECRET"):
+                       "response-turn-beta", "run_key"):
             assert secret not in text
     assert str(beta) not in snapshots[0].decode("ascii")
     assert str(alpha) not in snapshots[1].decode("ascii")
     assert str(home).encode() not in ledger_raw
 
 
-def test_public_refresh_exports_many_closed_claims_without_pairwise_work(
+def test_public_refresh_ties_many_stages_without_pairwise_wait_work(
         tmp_path, monkeypatch, capsys):
     home, source, project, _config_path = c2_home(tmp_path)
     owner = "019a0000-0000-7000-8000-000000000011"
+    run_key = meter._digest("run", owner)
     records = c2_bound_records(project, owner, "turn-sweep", 10,
                                [("wait-one", 1000), ("wait-two", 1000)])
     start = datetime(2026, 11, 5, 12, 0, tzinfo=timezone.utc)
@@ -1921,33 +1978,24 @@ def test_public_refresh_exports_many_closed_claims_without_pairwise_work(
         return datetime(2026, 11, 5, hour, minute, second,
                         tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
 
-    claims = []
+    stages = []
     for index in range(445):
-        left = datetime(2026, 11, 5, 0, 0, tzinfo=timezone.utc) + timedelta(
+        when = datetime(2026, 11, 5, 0, 0, tzinfo=timezone.utc) + timedelta(
             seconds=index * 2)
-        right = left + timedelta(seconds=1)
-        claim_id = f"closed-{index:03d}"
-        claims.extend([
-            {"event": "claim", "id": claim_id,
-             "ts": left.isoformat().replace("+00:00", "Z"),
-             "agent": "codex-" + meter._short_session_digest(owner),
-             "files": [f"src/{index}.py"], "action": "Synthetic claim"},
-            {"event": "release", "id": claim_id,
-             "ts": right.isoformat().replace("+00:00", "Z"), "commit": "abc123"},
-        ])
-    for claim_id, left, right in (
-            ("claim-a", stamp(11, 59), stamp(12, 0)),
-            ("claim-b", stamp(12, 0), stamp(12, 1)),
-            ("claim-c", stamp(14, 0), stamp(17, 0)),
-            ("claim-d", stamp(15, 0), stamp(16, 0)),
-            ("claim-e", stamp(16, 30), stamp(18, 0))):
-        claims.extend([
-            {"event": "claim", "id": claim_id, "ts": left,
-             "agent": "codex-" + meter._short_session_digest(owner),
-             "files": [f"src/{claim_id}.py"], "action": "Synthetic claim"},
-            {"event": "release", "id": claim_id, "ts": right, "commit": "abc123"},
-        ])
-    (project / "dev" / "intents.jsonl").write_bytes(b"".join(encoded(claims)))
+        stages.append({
+            "event": "stage",
+            "ts": when.isoformat().replace("+00:00", "Z"),
+            "run": run_key,
+            "plan": "dev/plans/early.md",
+            "step": f"S{index:03d}",
+        })
+    stages.extend([
+        {"event": "stage", "ts": stamp(11, 59), "run": run_key,
+         "plan": "dev/plans/sample-plan.md", "step": "C1"},
+        {"event": "stage", "ts": stamp(12, 0, 1), "run": run_key,
+         "plan": "dev/plans/sample-plan.md", "step": "C2"},
+    ])
+    (project / "dev" / "intents.jsonl").write_bytes(b"".join(encoded(stages)))
 
     start_counting(home, source)()
     final_clock = datetime(2026, 11, 6, 0, 0, tzinfo=timezone.utc)
@@ -1959,17 +2007,19 @@ def test_public_refresh_exports_many_closed_claims_without_pairwise_work(
     exported = json.loads((project / "dev" / "measurement" / "meter.json").read_text())
     assert exported["wait"]["observed"] == {
         "executions": 2, "execution_ms": 2000, "wall_wait_ms": 2000}, exported["wait"]
-    assert exported["wait"]["by_artifact"] == [{
-        "day": "2026-11-05", "artifact": "src/claim-b.py",
-        "executions": 1, "execution_ms": 1000, "wall_wait_ms": 1000,
-    }]
+    assert exported["wait"]["by_plan_step"] == [
+        {"day": "2026-11-05", "plan": "dev/plans/sample-plan.md", "step": "C1",
+         "executions": 1, "execution_ms": 1000, "wall_wait_ms": 1000},
+        {"day": "2026-11-05", "plan": "dev/plans/sample-plan.md", "step": "C2",
+         "executions": 1, "execution_ms": 1000, "wall_wait_ms": 1000},
+    ]
     serialized = json.dumps(exported, sort_keys=True)
-    assert owner not in serialized and str(project) not in serialized
+    assert owner not in serialized and run_key not in serialized and str(project) not in serialized
 
     prior = (project / "dev" / "measurement" / "meter.json").read_bytes()
     code, captured = run_main_with_synthetic_home(
         home, monkeypatch, capsys, command="refresh",
-        global_overrides={"MAX_WAIT_EXPORT_WORK": 448})
+        global_overrides={"MAX_WAIT_EXPORT_WORK": 1})
     assert code != 0
     assert json.loads(captured.out)["reason"] == "source_budget_exceeded"
     assert (project / "dev" / "measurement" / "meter.json").read_bytes() == prior
@@ -1981,8 +2031,8 @@ def test_retained_wait_binding_is_sticky_across_refresh_and_rebuild(
     owner = "019a0000-0000-7000-8000-000000000033"
     records = c2_bound_records(tmp_path / "approved-project", owner, "turn-retained",
                                12, [("old-item", 2500)])
-    _claim_id, claims = c2_claim_records(owner)
-    home, source, project, config_path = c2_home(tmp_path, claims=claims)
+    stages = c2_stage_records(owner)
+    home, source, project, config_path = c2_home(tmp_path, claims=stages)
     session_path = source / "session.jsonl"
     session_path.write_bytes(b"".join(encoded(records)))
     config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -2070,9 +2120,10 @@ def test_retained_wait_binding_is_sticky_across_refresh_and_rebuild(
         "execution_ms": 6500 if binding_change == "unchanged" else 4000,
         "wall_wait_ms": 4000,
     }
-    artifact_rows = exported["wait"]["by_artifact"]
-    assert sum(item["executions"] for item in artifact_rows) == (
+    plan_rows = exported["wait"]["by_plan_step"]
+    assert sum(item["executions"] for item in plan_rows) == (
         2 if binding_change == "unchanged" else 1)
+    assert {item["step"] for item in plan_rows} == {"C1"}
 
 
 def _make_folder_link(link, target):
@@ -2111,8 +2162,8 @@ def test_posix_project_export_refuses_missing_or_linked_parents(
         measurement.rename(dev / "measurement-original")
         _make_folder_link(measurement, outside)
 
-    monkeypatch.setattr(meter, "_capture_project_claims",
-                        lambda _project: ([], "captured"))
+    monkeypatch.setattr(meter, "_capture_project_stages",
+                        lambda _project: ([], 0, "captured"))
     result = meter._refresh_ledger(home)
 
     assert result["status"] == "unavailable"
@@ -2541,8 +2592,8 @@ def test_first_refresh_records_where_each_log_ends_and_counts_nothing(tmp_path, 
 
     ledger = ledger_of(home)
     assert result["status"] == "written" and result["events"] == 0
-    assert ledger["schema"] == "cairn-meter-ledger/7"
-    assert ledger["reader_version"] == "cairn-source-readers/7"
+    assert ledger["schema"] == "cairn-meter-ledger/8"
+    assert ledger["reader_version"] == "cairn-source-readers/8"
     assert ledger["events"] == [] and ledger["waits"] == []
     assert ledger["fold_horizon"] == "2026-10-22" and ledger["daily"] == []
     assert ledger["starts"] == [
@@ -2744,7 +2795,9 @@ def test_summary_without_its_transcript_is_incomplete_until_it_is_read(tmp_path,
 
 
 def daily_row(day="2026-11-01", **changes):
-    row = {"project_alias": None, "day": day, "tool": "claude",
+    row = {"project_alias": None, "day": day, "tie_status": "before_run_tracking",
+           "plan": None, "step": None, "first_at": None, "last_at": None,
+           "tool": "claude",
            "model": "synthetic-model", "model_provenance": "usage_record",
            "effective_model": "synthetic-model", "events": 3, "unknown_events": 0,
            "kinds": {"fresh_input": 30, "cache_read": 24, "cache_write": 6, "output": 12},
@@ -2827,7 +2880,7 @@ INVALID_LEDGER_EDITS = {
 @pytest.mark.parametrize("name", sorted(INVALID_LEDGER_EDITS))
 def test_hand_edited_ledger_is_refused_as_invalid(tmp_path, monkeypatch, name):
     ledger = ledger_with_cursors(tmp_path, monkeypatch)
-    assert meter._load_ledger(as_bytes(ledger), CLOCK)["schema"].endswith("/7")
+    assert meter._load_ledger(as_bytes(ledger), CLOCK)["schema"].endswith("/8")
     INVALID_LEDGER_EDITS[name](ledger)
     with pytest.raises(meter.Unavailable) as refused:
         meter._load_ledger(as_bytes(ledger))
@@ -2865,7 +2918,8 @@ def test_a_retained_event_before_the_horizon_is_refused(tmp_path, monkeypatch):
 def test_the_empty_ledger_has_the_new_fields():
     empty = meter._load_ledger(None)
     assert empty["starts"] == [] and empty["fold_horizon"] is None and empty["daily"] == []
-    assert empty["schema"] == "cairn-meter-ledger/7"
+    assert empty["stages"] == [] and empty["stage_skipped_lines"] == {}
+    assert empty["schema"] == "cairn-meter-ledger/8"
     assert meter._load_ledger(as_bytes(empty), CLOCK) == empty
 
 
@@ -4222,7 +4276,6 @@ def test_a_proof_may_name_an_event_the_ledger_does_not_hold(tmp_path, monkeypatc
     assert ledger["lineages"][0]["proofs"][0]["child_event_keys"] == [
         meter._digest("codex", child, CHILD_EVENT)]
     ledger["events"] = []
-    ledger["mappings"] = []
     loaded = meter._load_ledger(as_bytes(ledger), CLOCK)
     assert loaded["events"] == [] and len(loaded["lineages"]) == 1
 
@@ -4316,7 +4369,7 @@ def test_folding_changes_no_aggregate_sum(tmp_path, monkeypatch):
         never["events"], config, models_cfg)
     assert folded["fold_horizon"] == "2026-11-16" and daily_events(folded) == 20
     assert [event["observed_at"] for event in folded["events"]] == [None]   # no time: never folded
-    assert folded["mappings"] == []
+    assert folded["stages"] == []
     assert meter._load_ledger(as_bytes(folded), LATER)["daily"] == folded["daily"]
 
 
@@ -4357,31 +4410,33 @@ def test_a_ledger_written_under_an_older_table_loads_and_is_weighted_by_the_curr
     assert totals == {"claude-sonnet-4-6": "92.4", "claude-sonnet-5-5": "60.8"}
 
 
-def test_the_export_shows_folded_days_without_an_artifact_and_waits_are_unchanged(
+def test_the_export_shows_folded_days_keeping_plan_step_and_waits(
         tmp_path, monkeypatch):
     owner = "019a0000-0000-7000-8000-000000000033"
     records = c2_bound_records(tmp_path / "approved-project", owner, "turn-fold", 12,
                                [("old-item", 2500)])
-    _claim_id, claims = c2_claim_records(owner)
-    home, source, project, _config = c2_home(tmp_path, claims=claims)
+    stages = c2_stage_records(owner)
+    home, source, project, _config = c2_home(tmp_path, claims=stages)
     (source / "session.jsonl").write_bytes(b"".join(encoded(records)))
     assert refresh_counted(home, source)["status"] == "written"
     export_path = project / "dev" / "measurement" / "meter.json"
     before = json.loads(export_path.read_bytes())
     row_before, = before["aggregates"]
-    assert row_before["artifact"] == "src/app.py" and before["wait"]["by_artifact"]
+    assert row_before["plan"] == "dev/plans/sample-plan.md"
+    assert row_before["step"] == "C1"
+    assert row_before["tie_status"] == "tied"
+    assert before["wait"]["by_plan_step"]
 
     at_clock(monkeypatch, LATER)
     assert meter._refresh_ledger(home)["status"] == "written"
 
     ledger = ledger_of(home)
-    assert ledger["events"] == [] and ledger["mappings"] == [] and daily_events(ledger) == 1
+    assert ledger["events"] == [] and daily_events(ledger) == 1
     after = json.loads(export_path.read_bytes())
     row_after, = after["aggregates"]
-    assert row_after["artifact"] is None
-    assert ({key: value for key, value in row_after.items() if key != "artifact"}
-            == {key: value for key, value in row_before.items() if key != "artifact"})
-    assert row_after["week"] == row_before["week"] and row_after["day"] == "2026-11-05"
+    assert row_after == row_before
+    assert after["by_plan_step"] == before["by_plan_step"]
+    assert after["by_plan"] == before["by_plan"]
     assert after["wait"] == before["wait"]
 
 
@@ -4767,9 +4822,9 @@ def test_a_link_out_of_a_log_folder_is_not_followed(tmp_path, monkeypatch, case)
 
 
 @pytest.mark.parametrize("case", ["dev-link"] + (["file-link"] if _can_make_file_link() else []))
-def test_the_work_claims_are_not_read_through_a_link(tmp_path, case):
+def test_the_work_stages_are_not_read_through_a_link(tmp_path, case):
     _home, _source, project, _config_path = c2_home(tmp_path)
-    _claim_id, rows = c2_claim_records("019a0000-0000-7000-8000-000000000001")
+    rows = c2_stage_records("019a0000-0000-7000-8000-000000000001")
     outside = tmp_path / "outside-dev"
     outside.mkdir()
     (outside / "intents.jsonl").write_bytes(b"".join(encoded(rows)))
@@ -4782,7 +4837,7 @@ def test_the_work_claims_are_not_read_through_a_link(tmp_path, case):
     approved = {"alias": "sample", "path": str(project),
                 "remote": "https://example.test/team/project.git"}
 
-    assert meter._capture_project_claims(approved) == ([], "attribution_unavailable")
+    assert meter._capture_project_stages(approved) == ([], 0, "attribution_unavailable")
 
 
 # ---- Antigravity: attribution to a project and the log reads (plan antigravity-reader, C2) ----
@@ -5531,7 +5586,7 @@ def test_models_config_absence_degrades_gracefully_and_bare_status_skips_opening
     assert set(row["reference_tokens"].values()) == {None}
     export = json.loads((project / "dev" / "measurement" / "meter.json").read_text(
         encoding="utf-8"))
-    assert export["schema"] == "cairn-meter-project/3"
+    assert export["schema"] == "cairn-meter-project/4"
     assert export["ratio_version"] is None
     assert export["aggregates"][0]["tier"] == "unknown"
     assert len(export["by_tier"]) == 1
@@ -5656,40 +5711,84 @@ def test_models_config_path_containment_unc_link_hardlink_and_schema_rejections(
     reject_mut(lambda d: d["tools"]["antigravity"].update(cache_read_field="usage"))
 
 
-def test_ledger_v6_migrates_to_v7_in_place_and_rejects_mismatched_pairs(
+def test_ledger_v6_and_v7_migrate_to_v8_in_place_and_reject_mismatched_pairs(
         tmp_path, monkeypatch):
     at_clock(monkeypatch, CLOCK)
     home, log, config_path = claude_home_started(tmp_path, monkeypatch)
     project = json.loads(config_path.read_text(encoding="utf-8"))["projects"][0]["path"]
-    grow(log, priced_lines("old-1", day_stamp(5), cwd=project))
+    grow(log, priced_lines("old-1", day_stamp(5), cwd=project)
+         + priced_lines("recent-held", day_stamp(29), cwd=project))
     at_clock(monkeypatch, LATER)
     assert meter._refresh_ledger(home)["status"] == "written"
 
     ledger_path = home / ".cairn" / "meter" / "ledger.json"
-    v6 = json.loads(ledger_path.read_bytes())
-    v6["schema"] = "cairn-meter-ledger/6"
-    v6["reader_version"] = "cairn-source-readers/6"
-    saved_daily = copy.deepcopy(v6["daily"])
-    assert saved_daily and saved_daily[0]["reference_tokens"]["total"] == "92.4"
-    ledger_path.write_bytes(as_bytes(v6))
+    v8_base = json.loads(ledger_path.read_bytes())
+    saved_total_events = len(v8_base["events"])
+    assert v8_base["daily"] and v8_base["daily"][0]["reference_tokens"]["total"] == "92.4"
 
-    migrated_direct = meter._load_ledger(as_bytes(v6), LATER)
-    assert migrated_direct["schema"] == "cairn-meter-ledger/7"
-    assert migrated_direct["reader_version"] == "cairn-source-readers/7"
-    assert migrated_direct["daily"] == saved_daily
+    # Build authentic legacy v6 and v7 payloads matching legacy v6/v7 schemas.
+    def make_legacy(ver):
+        raw_ledger = copy.deepcopy(v8_base)
+        raw_ledger["schema"] = f"cairn-meter-ledger/{ver}"
+        raw_ledger["reader_version"] = f"cairn-source-readers/{ver}"
+        raw_ledger.pop("stages", None)
+        raw_ledger.pop("stage_skipped_lines", None)
+        raw_ledger["claims"] = [{
+            "claim_key": meter._digest("legacy-claim"),
+            "project_alias": "sample", "tool": "claude",
+            "session_digest": "a1b2c3d4", "claimed_at": "2026-11-05T09:00:00Z",
+            "released_at": "2026-11-05T11:00:00Z", "targets": ["old/file.md"],
+            "confidence": "reliable",
+        }]
+        raw_ledger["mappings"] = [{
+            "event_key": raw_ledger["events"][0]["event_key"],
+            "claim_key": raw_ledger["claims"][0]["claim_key"],
+            "artifact": "old/file.md", "confidence": "reliable",
+        }]
+        for ev in raw_ledger["events"]:
+            ev.pop("run_key", None)
+            ev.pop("run_kind", None)
+        for w in raw_ledger["waits"]:
+            w.pop("run_key", None)
+            w.pop("run_kind", None)
+        for col in ("aggregates", "daily"):
+            for r in raw_ledger[col]:
+                for k in ("tie_status", "plan", "step", "first_at", "last_at"):
+                    r.pop(k, None)
+        return raw_ledger
 
-    # Incremental refresh migrates v6->v7 in place while preserving daily sums & counting forward.
-    grow(log, priced_lines("new-2", day_stamp(29), model="claude-fable-5-2", cwd=project))
+    for legacy_ver in (6, 7):
+        legacy = make_legacy(legacy_ver)
+        migrated = meter._load_ledger(as_bytes(legacy), LATER)
+        assert migrated["schema"] == "cairn-meter-ledger/8"
+        assert migrated["reader_version"] == "cairn-source-readers/8"
+        assert "claims" not in migrated and "mappings" not in migrated
+        assert migrated["stages"] == [] and migrated["stage_skipped_lines"] == {}
+        assert len(migrated["events"]) == saved_total_events
+        assert all(ev["run_key"] is None and ev["run_kind"] is None for ev in migrated["events"])
+        assert all(r["tie_status"] == "before_run_tracking" and r["plan"] is None
+                   for r in migrated["daily"])
+        assert migrated["daily"][0]["reference_tokens"]["total"] == "92.4"
+
+    # Incremental refresh on a saved v7 ledger migrates in place -> v8 and exports before_run_tracking.
+    ledger_path.write_bytes(as_bytes(make_legacy(7)))
+    grow(log, priced_lines("new-2", day_stamp(29, hour=14), model="claude-fable-5-2", cwd=project))
     assert meter._refresh_ledger(home)["status"] == "written"
     after = ledger_of(home)
-    assert after["schema"] == "cairn-meter-ledger/7"
-    assert after["reader_version"] == "cairn-source-readers/7"
-    assert after["daily"] == saved_daily
+    assert after["schema"] == "cairn-meter-ledger/8"
+    assert after["reader_version"] == "cairn-source-readers/8"
+    assert after["daily"][0]["tie_status"] == "before_run_tracking"
+    export = json.loads((Path(project) / "dev" / "measurement" / "meter.json").read_bytes())
+    assert export["schema"] == "cairn-meter-project/4"
+    assert export["before_run_tracking"] is not None
+    assert export["before_run_tracking"]["events"] == 2
+    assert export["untied"] is not None and export["untied"]["events"] == 1
 
     # Mismatched (schema, reader_version) or asymmetric null ratio fields fail closed.
     for schema, reader in (
-        ("cairn-meter-ledger/6", "cairn-source-readers/7"),
-        ("cairn-meter-ledger/7", "cairn-source-readers/6"),
+        ("cairn-meter-ledger/6", "cairn-source-readers/8"),
+        ("cairn-meter-ledger/7", "cairn-source-readers/8"),
+        ("cairn-meter-ledger/8", "cairn-source-readers/7"),
     ):
         bad = {**after, "schema": schema, "reader_version": reader}
         with pytest.raises(meter.Unavailable) as exc:
@@ -5844,3 +5943,257 @@ def test_antigravity_model_cache_read_tokens_and_adapter_bounds(tmp_path):
     custom_event = max(ledger_of(home)["events"], key=lambda e: e["observed_at"])
     # max_entries=1 caps the 2-entry conversation directory as search incomplete.
     assert custom_event["reasons"] == ["antigravity_search_incomplete"]
+
+
+def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pulse(
+        tmp_path, monkeypatch, capsys):
+    home, claude_root, codex_root, sample, config_path = c1_home(tmp_path, monkeypatch)
+    foreign = tmp_path / "approved-foreign-project"
+    foreign.mkdir()
+    (foreign / ".git").mkdir()
+    (foreign / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = https://example.test/team/foreign.git\n',
+        encoding="utf-8")
+    (foreign / "dev").mkdir()
+    (foreign / "dev" / "measurement").mkdir()
+    cfg = json.loads(config_path.read_text(encoding="utf-8"))
+    cfg["projects"].append({
+        "alias": "foreign", "path": str(foreign),
+        "remote": "https://example.test/team/foreign.git",
+    })
+    config_path.write_text(json.dumps(cfg), encoding="utf-8")
+    config_path.chmod(0o600)
+    install_models_config(home, reference_models())
+
+    clock = datetime(2026, 11, 10, 0, 0, tzinfo=timezone.utc)
+    at_clock(monkeypatch, clock)
+    for log_path in (claude_root / "session.jsonl",
+                     codex_root / "undecl.jsonl",
+                     codex_root / "waited.jsonl"):
+        log_path.write_bytes(b"")
+    # Establish byte-0 counting watermarks under clock=2026-11-10 before growing logs.
+    assert meter._refresh_ledger(home)["events"] == 0
+
+    def claude_msg(msg_id, ts, session, *, sidechain=False, agent_id=None,
+                   fresh=10, output=4, cache_read=8, model="claude-sonnet-4-6"):
+        rec = claude_record(msg_id, ts, session=session)
+        rec["cwd"] = str(sample)
+        rec["message"]["model"] = model
+        rec["message"]["usage"] = {
+            "input_tokens": fresh, "output_tokens": output,
+            "cache_creation_input_tokens": 0, "cache_read_input_tokens": cache_read,
+        }
+        if sidechain:
+            rec["isSidechain"] = True
+            if agent_id is not None:
+                rec["agentId"] = agent_id
+        return json.dumps(rec).encode() + b"\n"
+
+    session_main = "main-session-1"
+    agent_sub = "sub-agent-a"
+    coll_run = "coll-session-1"
+    bulk_session = "bulk-session-1"
+    undecl_codex = "019a0000-0000-7000-8000-000000000099"
+    wait_codex = "019a0000-0000-7000-8000-000000000088"
+
+    claude_bytes = bytearray()
+    # Main session: 1 pre-declaration reply (untied), 1 C1 reply, 1 resumed C1 reply on day+1.
+    claude_bytes += claude_msg("m-pre", "2026-11-05T09:00:00Z", session_main, fresh=3)
+    claude_bytes += claude_msg("m-c1", "2026-11-05T10:30:00Z", session_main, fresh=10)
+    claude_bytes += claude_msg("m-c1-resumed", "2026-11-06T09:30:00Z", session_main, fresh=20)
+    # Concurrent sub-agent: pre-declaration reply ties to first declaration (p2, C1).
+    claude_bytes += claude_msg(
+        "s-pre", "2026-11-05T09:30:00Z", session_main,
+        sidechain=True, agent_id=agent_sub, fresh=5)
+    claude_bytes += claude_msg(
+        "s-after", "2026-11-05T10:45:00Z", session_main,
+        sidechain=True, agent_id=agent_sub, fresh=7)
+    # Sidechain missing agentId -> run_kind="unknown" -> "untied" (never before_run_tracking).
+    claude_bytes += claude_msg(
+        "s-no-agent", "2026-11-05T10:50:00Z", session_main,
+        sidechain=True, agent_id=None, fresh=11)
+    # Same parsed-UTC-instant stage collision -> whole run stays untied.
+    claude_bytes += claude_msg("c-coll", "2026-11-05T13:05:00Z", coll_run, fresh=13)
+
+    # 201 bulk (plan, step) groups so total tied groups = 204 (> 200 -> 4 overflow into "other").
+    bulk_stages = []
+    base_bulk = datetime(2026, 11, 6, 1, 0, tzinfo=timezone.utc)
+    for idx in range(201):
+        when = (base_bulk + timedelta(seconds=idx * 2)).isoformat().replace("+00:00", "Z")
+        step_name = f"B{idx:03d}"
+        bulk_stages.append({
+            "event": "stage", "ts": when,
+            "run": meter._digest("run", bulk_session),
+            "plan": "dev/plans/bulk.md", "step": step_name,
+        })
+        claude_bytes += claude_msg(f"bulk-{idx}", when, bulk_session, fresh=1, output=1, cache_read=0)
+    (claude_root / "session.jsonl").write_bytes(bytes(claude_bytes))
+
+    # Codex: undeclared run (declared only in foreign) + wait attribution at started_at_ms.
+    undecl_rows = c2_bound_records(sample, undecl_codex, "turn-undecl", 15, [("wu", 500)])
+    wait_rows = c2_bound_records(sample, wait_codex, "turn-wait", 9, [("ww", 2000)])
+    t_row = [r for r in wait_rows if r["type"] == "event_msg" and r["payload"].get("type") == "item_completed"][0]
+    t_row["payload"]["started_at_ms"] = int(datetime(2026, 11, 5, 11, 0, 5, tzinfo=timezone.utc).timestamp() * 1000)
+    t_row["payload"]["completed_at_ms"] = int(datetime(2026, 11, 5, 11, 0, 15, tzinfo=timezone.utc).timestamp() * 1000)
+    t_row["payload"]["item"]["cwd"] = str(sample)
+    (codex_root / "undecl.jsonl").write_bytes(b"".join(encoded(undecl_rows)))
+    (codex_root / "waited.jsonl").write_bytes(b"".join(encoded(wait_rows)))
+
+    sample_stages = [
+        {"event": "claim", "id": "ignored-c", "ts": "2026-11-05T08:00:00Z",
+         "agent": "codex-a1b2c3d4", "files": ["a.py"], "action": "edit"},
+        {"event": "release", "id": "ignored-c", "ts": "2026-11-05T08:05:00Z", "commit": "abc"},
+        {"event": "stage", "ts": "2026-11-05T10:00:00Z",
+         "run": meter._digest("run", session_main), "plan": "dev/plans/p1.md", "step": "C1"},
+        {"event": "stage", "ts": "2026-11-05T12:00:00Z",
+         "run": meter._digest("run", session_main), "plan": "dev/plans/p1.md", "step": "C2"},
+        {"event": "stage", "ts": "2026-11-06T09:00:00Z",
+         "run": meter._digest("run", session_main), "plan": "dev/plans/p1.md", "step": "C1"},
+        {"event": "stage", "ts": "2026-11-05T10:15:00Z",
+         "run": meter._digest("run", agent_sub), "plan": "dev/plans/p2.md", "step": "C1"},
+        {"event": "stage", "ts": "2026-11-05T11:00:00Z",
+         "run": meter._digest("run", wait_codex), "plan": "dev/plans/p3.md", "step": "C1"},
+        {"event": "stage", "ts": "2026-11-05T11:00:10Z",
+         "run": meter._digest("run", wait_codex), "plan": "dev/plans/p3.md", "step": "C2"},
+        {"event": "stage", "ts": "2026-11-05T13:00:00Z",
+         "run": meter._digest("run", coll_run), "plan": "dev/plans/p1.md", "step": "C1"},
+        {"event": "stage", "ts": "2026-11-05T13:00:00+00:00",
+         "run": meter._digest("run", coll_run), "plan": "dev/plans/p1.md", "step": "C2"},
+        *bulk_stages,
+    ]
+    hostile_tail = (
+        b"\n"
+        + b"{broken\n"
+        + b"\xff\xfe\n"
+        + b'{"event":"mystery","ts":"2026-11-05T10:00:00Z"}\n'
+        + b'{"event":"stage","ts":"2026-11-05T10:00:00Z","run":"'
+        + meter._digest("run", session_main).encode()
+        + b'","plan":"' + (b"x" * meter.MAX_CLAIM_LINE) + b'","step":"C1"}\n'
+        + json.dumps({
+            "event": "stage", "ts": "2026-11-05T10:00:00Z",
+            "run": meter._digest("run", session_main),
+            "plan": "dev/plans/p\x9b.md", "step": "C1"}).encode() + b"\n"
+        + json.dumps({
+            "event": "stage", "ts": "2026-11-05T10:00:00Z",
+            "run": meter._digest("run", session_main),
+            "plan": "before_run_tracking", "step": "C1"}).encode() + b"\n"
+        + b'{"event":"stage"'
+    )
+    (sample / "dev" / "intents.jsonl").write_bytes(
+        b"".join(encoded(sample_stages)) + hostile_tail)
+    # Foreign project stage for undecl_codex must never attribute to sample.
+    (foreign / "dev" / "intents.jsonl").write_bytes(b"".join(encoded([{
+        "event": "stage", "ts": "2026-11-05T09:00:00Z",
+        "run": meter._digest("run", undecl_codex), "plan": "dev/plans/foreign.md", "step": "F1",
+    }])))
+
+    res = meter._refresh_ledger(home)
+    assert res["status"] == "written"
+    ledger = ledger_of(home)
+    assert ledger["stage_skipped_lines"] == {"sample": 7, "foreign": 0}
+    by_event = {(ev["plan"], ev["step"], ev["tie_status"]): ev for ev in ledger["aggregates"]}
+    assert ("dev/plans/p1.md", "C1", "tied") in by_event
+    assert ("dev/plans/p2.md", "C1", "tied") in by_event
+    assert by_event[("dev/plans/p2.md", "C1", "tied")]["events"] == 2
+    assert ("dev/plans/foreign.md", "F1", "tied") not in by_event
+    no_agent_ev = next(
+        ev for ev in ledger["events"]
+        if ev["run_kind"] == "unknown" and "claude-source" in ev["source_aliases"]
+        and ev["kinds"]["fresh_input"] == 11)
+    assert no_agent_ev["run_key"] is None
+
+    export_path = sample / "dev" / "measurement" / "meter.json"
+    export_bytes = export_path.read_bytes()
+    export = json.loads(export_bytes)
+    assert export["stage_skipped_lines"] == 7
+    assert export["before_run_tracking"] is None
+    # Untied = m-pre (3) + s-no-agent (11) + c-coll (13) + undecl_codex (15) = 42 fresh_input.
+    assert export["untied"]["events"] == 4
+    assert export["untied"]["kinds"]["fresh_input"] == 42
+    # Wait w1 overlaps before C2 stage -> waits attribute by started_at_ms to (p3, C1).
+    assert export["wait"]["by_plan_step"] == [{
+        "day": "2026-11-05", "plan": "dev/plans/p3.md", "step": "C1",
+        "executions": 1, "execution_ms": 10000, "wall_wait_ms": 10000,
+    }]
+    # >200 cap: top 200 + overflow "other" row at [200].
+    assert len(export["by_plan_step"]) == 201
+    overflow = export["by_plan_step"][200]
+    assert overflow["plan"] == "other" and overflow["step"] == "other"
+    assert overflow["model"] is None and overflow["tier"] == "unknown"
+    assert overflow["first_at"] <= overflow["last_at"]
+    plans_map = {row["plan"]: row for row in export["by_plan"]}
+    assert plans_map["dev/plans/p1.md"]["events"] == 2
+    assert plans_map["dev/plans/p2.md"]["events"] == 2
+    assert "dev/plans/foreign.md" not in plans_map
+
+    serialized = export_bytes.decode("ascii")
+    for raw_id in (session_main, agent_sub, coll_run, bulk_session, undecl_codex, wait_codex,
+                   meter._digest("run", session_main), meter._digest("run", agent_sub), "run_key"):
+        assert raw_id not in serialized
+
+    # Cross-validate through pulse._parse_meter_aggregate and pulse CLI render.
+    pulse_spec = importlib.util.spec_from_file_location(
+        "pulse_b_check", ROOT / "dev" / "tools" / "pulse.py")
+    pulse_mod = importlib.util.module_from_spec(pulse_spec)
+    pulse_spec.loader.exec_module(pulse_mod)
+    parsed = pulse_mod._parse_meter_aggregate(export_bytes)
+    assert len(parsed["by_plan_step"]) == 201
+    assert parsed["stage_skipped_lines"] == 7
+    capsys.readouterr()
+    assert pulse_mod.main(["--meter-aggregate", str(export_path)]) == 0
+    out = capsys.readouterr().out
+    assert "plan=other step=other" in out
+    assert "stage skipped-lines=7" in out
+    assert meter._digest("run", session_main) not in out
+
+    # Fold past 14-day horizon keeps daily ties, then remote change drops sample stages and clears daily tie.
+    at_clock(monkeypatch, LATER)
+    assert meter._refresh_ledger(home)["status"] == "written"
+    folded = ledger_of(home)
+    assert any(row["tie_status"] == "tied" and row["plan"] == "dev/plans/p1.md"
+               for row in folded["daily"])
+
+    # Simulate repo switch on remote change (old stages no longer on disk -> changed_aliases drops prior["stages"]).
+    cfg["projects"][0]["remote"] = "https://example.test/team/sample-moved.git"
+    config_path.write_text(json.dumps(cfg), encoding="utf-8")
+    config_path.chmod(0o600)
+    (sample / "dev" / "intents.jsonl").write_bytes(b"")
+    assert meter._refresh_ledger(home)["status"] == "written"
+    after_remote = ledger_of(home)
+    assert all(stage["project_alias"] != "sample" for stage in after_remote["stages"])
+    assert any(stage["project_alias"] == "foreign" for stage in after_remote["stages"])
+    assert all(row["tie_status"] != "tied" and row["plan"] is None and row["step"] is None
+               for row in after_remote["daily"])
+
+    # Project removal drops remaining retained stages for the removed project.
+    cfg["projects"] = [p for p in cfg["projects"] if p["alias"] != "foreign"]
+    config_path.write_text(json.dumps(cfg), encoding="utf-8")
+    config_path.chmod(0o600)
+    assert meter._refresh_ledger(home)["status"] == "written"
+    assert ledger_of(home)["stages"] == []
+
+
+def test_load_ledger_rejects_tampered_stage_key_and_over_max_retained_stages(
+        tmp_path, monkeypatch):
+    owner = "019a0000-0000-7000-8000-000000000001"
+    home, source, _project, _cfg_path = c2_home(
+        tmp_path, records=c2_codex_records(tmp_path / "approved-project"),
+        claims=c2_stage_records(owner))
+    assert refresh_counted(home, source)["status"] == "written"
+    ledger = ledger_of(home)
+
+    tampered = copy.deepcopy(ledger)
+    tampered["stages"][0]["stage_key"] = meter._digest("wrong-stage-key")
+    with pytest.raises(meter.Unavailable, match="ledger_invalid"):
+        meter._load_ledger(as_bytes(tampered))
+
+    monkeypatch.setattr(meter, "MAX_RETAINED_STAGES", 1)
+    too_many = copy.deepcopy(ledger)
+    s2 = copy.deepcopy(too_many["stages"][0])
+    s2["step"] = "C2"
+    s2["stage_key"] = meter._digest(
+        "stage", s2["project_alias"], s2["run_key"],
+        s2["declared_at"], s2["plan"], s2["step"])
+    too_many["stages"].append(s2)
+    with pytest.raises(meter.Unavailable, match="ledger_invalid"):
+        meter._load_ledger(as_bytes(too_many))
