@@ -43,3 +43,26 @@ Add one descriptive changelog entry. Existing upgrade and signing procedure rema
 ## Verification
 
 Run once on canonical Python the `TestInitLock` cases `test_review_inventory_renders_selected_roster_from_current_source`, `test_unknown_inventory_member_refuses_stage` and `test_changed_historical_renderer_refuses_and_cleans_stage`, selecting just the added old-roster success parameter and the three refusal inputs where applicable. Run the changelog prose gates. Diagnose the changed `_render_review_inventory` fingerprint with the read-only AST baseline procedure in `release/AST_BASELINE_RUNBOOK.md`. Step 2 owns the reviewed authority update. The whole suite runs at certification.
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-24
+
+```
+Reviewed commit: 1d41181937d19ad8d15c469fc63a3dc5edb85342
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The plan restores review staging for the two retired names while preserving the original record and refusing invented or duplicate names.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Scope validates the original roster before filtering and retains the null fallback; acceptance and verification carry the accepted success, refusal, preservation and renderer checks. The existing call uses the fallback and validates before stage creation (`install/_scaffold/upgrade.py:495`, `:1537`).
+2. **Best alternative.** Extend the existing inventory guard and public cases: the renderer search found one staging entry point and the existing current renderer, so a separate registry or path adds burden (`install/_scaffold/upgrade.py:495`, `install/_scaffold/install.py:1578`).
+3. **What would show it wrong.** A mixed invented name or duplicate stages, a current entry disappears, original bytes or stage roster change, or an altered renderer stages. The named public cases provide the fixtures to extend (`tests/test_upgrade.py:1585`, `:1732`, `:1779`); the plan also calls for read-only AST diagnosis (`release/AST_BASELINE_RUNBOOK.md:43`).
+
+**Coverage and limits**: Compared the committed plan with the accepted proposal, read the named paths and cases, and repeated the reuse search plus a renderer search with positive matches. No tests, implementation, AST diagnosis or Security Review were performed; actual behavior after implementation remains unverified.
