@@ -1,5 +1,7 @@
 # `dev/rules/` — project-owned agent-discipline detail
 
+<!-- promises: Explains which project-owned rules belong in this folder and how RULES.md routes readers to them. -->
+
 **This folder ships from Cairn, but its rule files are entirely the
 adopter's own — Cairn never templates them.** The folder and this README
 arrive at adoption; the files inside are written by the project team as

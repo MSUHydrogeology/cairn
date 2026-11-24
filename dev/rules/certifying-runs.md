@@ -1,5 +1,7 @@
 # Certifying runs
 
+<!-- promises: Defines when Cairn certifies a committed candidate and how named gaps receive evidence. -->
+
 Cairn certifies a committed candidate from the test graph. Run this procedure
 before a push when required, before re-anchor, before a release cut, or when
 the Maintainer asks. Use Python 3.13 and a checkout with exactly the committed

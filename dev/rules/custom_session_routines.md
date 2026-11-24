@@ -1,5 +1,7 @@
 # Custom session routines
 
+<!-- promises: Defines the attended session-start and session-end routines, including limits on Meter consent and private data access. -->
+
 ## Session start
 
 At an attended, explicitly requested session-start, offer the opt-in Meter only

@@ -1,5 +1,7 @@
 # Conventions
 
+<!-- promises: Defines Cairn's dependency, file-naming, placement, licensing and retry-budget conventions. -->
+
 Cairn's dependency and file-naming conventions. Routed from `RULES.md`. The text below moved from `AGENTS.md` on 2026-11-10 unchanged.
 
 Everything Cairn ships to adopters is standard-library-only. Read
