@@ -61,6 +61,29 @@ The source's callable promise takes precedence when it owns a public result
 or a distinct invariant. Test fixtures and test-only helpers inherit the
 guard of the check that uses them.
 
+For installer helpers, `config` owns profile and module selection,
+`install` owns placement and the installed roster, and `upgrade` and
+`layout_migration` own staged changes and carry-forward of adopter files.
+`lockfile` owns installed provenance. `merge` and `slotmerge` own slot
+preservation and conflict reporting. `_guard` and `security` own the
+installer's containment and safe file operations.
+
+The release command modules own the evidence they assemble and validate.
+Their verification helpers serve the checkout, membership, publication,
+or signing preconditions of the command that calls them. The gate, AST,
+oracle, fixture-root and host helpers in `tests/` own the corresponding
+assertions about that evidence. The remaining `tests/` support commands own
+their reporting or replay output and the commands in `dev/tools/` own the
+local workflow they run.
+
+The shipped Meter, Pulse and session modules own usage accounting, reporting
+and session routing respectively. The security verification, audit, portable
+sweep and network modules own their reported checks and refusal outcomes.
+Their argument, parsing and formatting helpers inherit those contracts.
+The scientific example's computing and CLI helpers share its water balance
+invariant. The container checks and integrity and module-coverage tools own
+the acceptance outcomes named in their command documentation.
+
 ## Owner for a live-pinned helper
 
 The callers embed a live digest for `dev/tools/git_read.py`, so this helper and

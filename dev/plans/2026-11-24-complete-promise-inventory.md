@@ -185,3 +185,7 @@ assertion, coedited mirrors, and fixture byte boundary. AST comparison
 excludes docstrings and cannot by itself establish that a docstring is
 unused. No independent figure test, native certification, exhaustive owner
 reconciliation, pin verification, or pin changes.
+
+## Code review response -- Codex -- 2026-11-24
+
+The testing guide now names the contracts inherited by composing helpers. An ownership pass over the reviewed `d61b007a` source assigned each callable or class to its own declaration, an inherited contract, a test guard, or the governing record. A separate AST walk over the current tracked tree matched all 9,928 assignments to 371 owners. It found zero missing, duplicate, or unexplained definitions. Removing the recorded `slotmerge` owner exposed 17 unassigned definitions. Omitting `docs/templates.md` exposed that missing path. The repair changes guidance and reconciliation only. The claim, link, snippet and neutrality checks passed for the inventory. Elapsed and tokens unknown.
