@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/test_graph.py, dev/tools/test_graph_run.py, dev/tools/test_graph_plugin.py, dev/rules/testing.md -->
 
 **Author**: Claude Opus 5.5 (`claude-opus-5-5`), Strategy. Revised by Codex, 2026-11-24.
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy. The runner credits passes and changes guarded test execution in `tests/conftest.py`.
 **Plan review**: required(Internal + Internal Security Review)
@@ -38,7 +38,7 @@ The modflow_tools test-graph rename plan is archived. Its reviewed tool commit `
 
 **D. Full promise inventory.** Account for every tracked function, tool and Markdown file in bounded batches. Give callable behavior a `Promises:` docstring. For helpers that compose an existing contract, record their owner once. Give each live Markdown page a short `promises:` comment or a pointer to its governing promise. Map generated copies to their source and archived records to the rule that preserves their evidence. Link tests to symbols and exact data paths through `Guards:`. Migrate Cairn tests off test-owned promises. Machine-read document contracts use their real reader; review and prose gates check meaning. Report the uncovered promises and close gaps that matter. An inventory entry alone earns no permanent test.
 
-**E. Certify from graph status.** Recheck test-trigger wording once. For the clean candidate, `certify` reads the same graph as `status` and checks the independent required roster on each host, including protected cases and exact allowed skip identities and reasons. Reuse eligible passes with verifiable source, tested inputs and status under the environment invalidation policy. Fill missing or invalidated evidence only with affected checks through `run`. Failed or unverifiable required results leave certification unpassed. An empty graph reports gaps, and preparation, cutover and failure handling use bounded selections. End the routine full-suite requirement at release and re-anchor. Keep signing and independent security checks at their existing triggers, using eligible graph evidence for test outcomes they require. Validate the release verdict on focused fixtures with independently specified expected membership and outcomes.
+**E. Certify from graph status.** Recheck test-trigger wording once. For the clean candidate, `certify` reads the same graph as `status` and checks the independent required roster on each host, including protected cases and exact allowed skip identities and reasons. Reuse eligible passes with verifiable source, tested inputs and status under the environment invalidation policy. Fill missing or invalidated evidence only with affected checks through `run`. Failed or unverifiable required results leave certification unpassed. An empty graph reports gaps, and preparation, cutover and failure handling use bounded selections. End the routine full-suite requirement at release and re-anchor. Keep signing and independent security checks at their existing triggers, including the signed prior-anchor verifier's own collection. Feed graph test evidence to an independent check only when it validates all of its existing evidence requirements. Where strict native evidence is due, this includes exact candidate, host, Python version, collection membership, both orders and per-case phase outcomes. Fill gaps through the graph runner. Validate the release verdict on focused fixtures with independently specified expected membership and outcomes.
 
 ## Rationale
 
@@ -210,3 +210,14 @@ Reviewed range: db1c8652e49db3bc18096f0f04a3516e9c0a128e..e7b2ae949463a7a57146e1
 > Keep signing and independent security checks at their existing triggers, including the signed prior-anchor verifier's own collection. Feed graph test evidence to an independent check only when it validates all of its existing evidence requirements. Where strict native evidence is due, this includes exact candidate, host, Python version, collection membership, both orders and per-case phase outcomes. Fill gaps through the graph runner.
 
 **Coverage.** Static read of the added scope, first review and affected release checks. No tests, experiments, implementation or platform runs.
+
+## Response -- Codex -- 2026-11-24
+
+The usual review accepted. E adopts the Security Review's exact evidence requirements for independent checks. Graph status remains the readiness check, and the same runner fills affected gaps.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+The Maintainer's graph certification direction supersedes the full-run fallback. The v0.10 board carries adopter packaging.
