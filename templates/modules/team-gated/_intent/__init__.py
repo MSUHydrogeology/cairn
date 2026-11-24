@@ -26,6 +26,10 @@ five owned subsystems in an acyclic, downward dependency DAG:
 This module is a **pure re-export facade**: it defines no functions or classes of
 its own; it re-exports each subsystem's surface so ``from tools.intent import X``
 and every historical internal reference resolve unchanged through the launcher.
+
+Promises:
+- Provide one canonical engine namespace for the launcher and its imported helpers.
+- Expose the CLI, records, identity and hook operations through that namespace.
 """
 from __future__ import annotations
 

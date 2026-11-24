@@ -14,6 +14,10 @@ Depends on the shared, record-I/O, and identity leaves. A few cross-subsystem
 primitives are co-located here, at their earliest consumer, to keep the package
 acyclic (the later git-hook-install + CLI layers import them from here):
 PRECOMMIT_SENTINEL_BEGIN / PRECOMMIT_SENTINEL_END, _git_path, _git_toplevel, INVOKE_HINT.
+
+Promises:
+- Compare staged paths with active claims and apply the configured pre-commit mode.
+- Treat stale claims as advisory and block only overlaps with a proven different live session.
 """
 from __future__ import annotations
 

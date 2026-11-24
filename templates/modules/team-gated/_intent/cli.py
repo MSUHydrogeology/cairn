@@ -7,6 +7,10 @@
 The argparse command surface: claim / release / list / whoami / install-hook /
 install-precommit / hooks-status / precommit-check / auto-release dispatch, plus
 ``main``. The top layer — imports downward from every other subsystem.
+
+Promises:
+- Dispatch claim, release, stage, listing and hook commands to their owning operations.
+- Report command outcomes and conflicting claims through the CLI.
 """
 from __future__ import annotations
 

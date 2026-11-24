@@ -39,6 +39,10 @@ tooling is exercised on (APFS, ext4, xfs, btrfs). It is **not** guaranteed on
 and container overlay FS can interleave or reorder appends. A team running the
 intent log on such a filesystem, or at very high concurrency, should treat the
 append as advisory and prefer a local checkout for the ``dev/`` tree.
+
+Promises:
+- Write bounded claim, release and stage records and read their active state.
+- Report malformed records in strict reads and retain active claims during pruning.
 """
 from __future__ import annotations
 

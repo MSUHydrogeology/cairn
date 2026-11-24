@@ -7,6 +7,10 @@
 Repo-root anchoring plus the path helpers used across the record-I/O,
 identity, conflict-check, CLI, and git-hook-install subsystems. This is the
 leaf of the ``_intent/`` dependency DAG: stdlib-only, no intra-package imports.
+
+Promises:
+- Resolve repository and Git administration paths for the work-intent operations.
+- Reject unsafe relative paths and unusable repository targets before callers use them.
 """
 from __future__ import annotations
 

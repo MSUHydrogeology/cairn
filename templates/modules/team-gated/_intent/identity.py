@@ -7,6 +7,10 @@
 Per-session agent-identity resolution: env-var + static-config sources, the
 session-token digest, and the harness-session registry. stdlib-only; no
 intra-package dependencies.
+
+Promises:
+- Resolve the agent identity from the available harness session, explicit configuration and fallback sources.
+- Derive a per-session token from the complete harness session identifier.
 """
 from __future__ import annotations
 

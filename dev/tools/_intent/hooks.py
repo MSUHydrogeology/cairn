@@ -9,6 +9,10 @@ pre-commit work-intent check, and reports hook status. The security-relevant
 surface: it writes executable hooks into ``.git/hooks/``. Depends on the shared
 and conflict-check leaves (the latter owns the pre-commit sentinels + classifiers
 + the git helpers).
+
+Promises:
+- Install, remove and report Git hook integration for the named repository.
+- Preserve an existing hook outside the managed block and refuse an unsafe hook destination.
 """
 from __future__ import annotations
 

@@ -30,6 +30,10 @@ the git hooks must invoke is computed file-relative by the engine
 **fail-closed**: it must be a real directory inside this file's own directory,
 never a symlink or out-of-tree path (parity with ``bootstrap/scaffold.py``'s
 launcher; the loader never trusts ``sys.path``).
+
+Promises:
+- Expose the existing work-intent commands through the canonical engine.
+- Load the sibling engine only from its authorized repository path.
 """
 from __future__ import annotations
 
