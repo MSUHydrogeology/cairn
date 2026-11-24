@@ -1,7 +1,7 @@
 # Plan: Carried Step 1 defects and resolved Maintainer choices for v0.9
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-step1-carried-defects.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
