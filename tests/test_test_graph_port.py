@@ -404,6 +404,22 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
     assert f"selected {TARGET}" in _graph(root, "replay", "--commits", "commits").stdout
 
 
+def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
+    selector = graph_root / 'tests/tier_inventory.py'
+    selector.write_text(f'print({TARGET!r})\n', encoding='utf-8')
+
+    empty = _graph(graph_root, 'run', '--cross-platform', '--files', NEIGHBOR)
+    assert '1 test file(s) deselected' in empty.stdout
+    assert not (graph_root / 'canary-ran').exists()
+
+    result = _graph(graph_root, 'run', '--cross-platform', '--files', TARGET, NEIGHBOR)
+    assert '1 test file(s) deselected' in result.stdout
+    assert 'ran 1 test file(s)' in result.stdout
+    assert (graph_root / 'target-ran').is_file()
+    assert not (graph_root / 'neighbor-ran').exists()
+    assert not (graph_root / 'canary-ran').exists()
+
+
 def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_root):
     root = graph_root
     store = root / ".git/promise-board-4"

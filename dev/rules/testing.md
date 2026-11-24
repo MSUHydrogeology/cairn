@@ -11,6 +11,11 @@ followed by the test paths uses optional pytest-xdist workers in load mode.
 Serial graph runs refuse worker settings inherited from pytest. Release receipts
 and strict native reports require serial evidence.
 
+For a set of files checked on macOS, Linux and Windows, pass the same list to
+`python -B dev/tools/test_graph_run.py run --cross-platform --files` on each
+host. The graph applies that host's roster to the requested tests and its
+canary. Read [how to classify files](../../tests/README.md#which-test-files-run-on-each-host).
+
 ## Check the shipped source
 
 The shipped file owns its promise. Exercise it through its public entry point

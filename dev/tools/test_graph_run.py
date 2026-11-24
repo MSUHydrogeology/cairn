@@ -35,6 +35,7 @@ Promises:
 - ``run`` leaves unchanged files alone, except for deliberate retries, full runs,
   canaries and failure spread. A failure spreads through direct users once.
   A table or environment change can require a canary without losing passes.
+  Cross-platform named runs apply the host roster to tests and canaries.
 - ``start_pytest`` uses an argument list, the configured settings, a scrubbed
   environment and verified paths under the tests folder. A result is recorded
   only after a usable import report, complete collection and outcomes, and an
@@ -1647,6 +1648,22 @@ def _release_support():
     return graph_release
 
 
+def _platform_files(root):
+    """Read Cairn's existing test-file roster for this host."""
+    host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}.get(sys.platform)
+    if host is None:
+        raise ValueError('cross-platform graph checks require macOS, Linux or Windows')
+    selector = root / 'tests/tier_inventory.py'
+    if not selector.is_file():
+        raise ValueError('cross-platform checks require Cairn’s test roster')
+    run = subprocess.run([sys.executable, '-B', str(selector), 'cert-files', '--host', host],
+                         cwd=root, capture_output=True, text=True, encoding='utf-8',
+                         stdin=subprocess.DEVNULL, check=False)
+    if run.returncode or not run.stdout.strip():
+        raise ValueError('the cross-platform test roster could not be read')
+    return set(run.stdout.splitlines())
+
+
 def _collect_release(candidate, paths, *, config):
     """Collect exact IDs without executing any case, using the regular launch path."""
     candidate.verify()
@@ -1665,7 +1682,7 @@ def _collect_release(candidate, paths, *, config):
 
 
 def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None,
-                candidate=None, collect_roster=False):
+                candidate=None, collect_roster=False, platform_files=None):
     """Select, run and record; return the exit status (0 green, 1 a file failed, 4 not accepted or nothing recorded).
 
     The worktree is read once before pytest starts, every root in one call; that reading is the
@@ -1699,6 +1716,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
 
     ``named`` bounds selection to unique tracked live tests, even on an empty board. Any required
     canary must also be tracked and live. Failures never start neighboring files in this mode.
+    ``platform_files`` optionally filters named checks and canaries to the current host's roster.
     """
     pathStore = find_store(root)
     if pathStore is None:
@@ -1734,6 +1752,13 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             print('nothing recorded: --files requires unique tracked, regular test files under the tests root',
                   file=err)
             return 4
+        if platform_files is not None:
+            deselected = chosenFiles - platform_files
+            chosenFiles &= platform_files
+            if deselected:
+                print(f'{len(deselected)} test file(s) deselected by the host roster', file=out)
+            if not chosenFiles:
+                return 0
     if candidate is not None and (not chosenFiles or not chosenFiles <= candidate.files
                                   or (not initial and len(chosenFiles) > candidate.batch_limit)):
         print('nothing recorded: choose a bounded batch of required certification files', file=err)
@@ -1920,6 +1945,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
 
     canaryPassed = False
     if not (full or initial or accepted):
+        canary_files = platform_files
+        if candidate is not None and candidate.host in ('linux', 'windows'):
+            canary_files = candidate.files
         queue = _canary_plan(board, fingerprint, tree, config=config)
         index = 0
         while index < len(queue):
@@ -1928,8 +1956,13 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             marked = markExpr != general
             if chosenFiles is not None:
                 wantedPart = wantedPart & tracked
+            if canary_files is not None:
+                wantedPart = wantedPart & canary_files
             paths = _test_paths(root, tree, wantedPart, config=config)
-            if not paths and chosenFiles is not None:
+            if not paths and canary_files is not None and not marked:
+                # A Mac-only canary cannot run here. Check one requested file from this host.
+                paths = _test_paths(root, tree, {min(wanted or chosenFiles)}, config=config)
+            if not paths and chosenFiles is not None and not (marked and canary_files is not None):
                 print('environment not accepted: no tracked, regular test file for a required canary', file=err)
                 return 4
             if paths:
@@ -2215,6 +2248,8 @@ def main(argv=None, out=None, err=None, start=None):
     parserRun.add_argument('--seed', type=int, default=None, help='the seed of a spot check, to repeat its choice')
     parserRun.add_argument('--certification', action='store_true', help='record release certification evidence')
     parserRun.add_argument('--collect-roster', action='store_true', help='collect the exact release roster')
+    parserRun.add_argument('--cross-platform', action='store_true',
+                           help='filter the requested files and canaries to this host’s test roster')
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
@@ -2251,6 +2286,9 @@ def main(argv=None, out=None, err=None, start=None):
         if args.collect_roster and not args.certification:
             print('usage: --collect-roster requires --certification', file=err)
             return 2
+        if args.cross_platform and (args.files is None or args.certification):
+            print('usage: --cross-platform requires --files; certification uses the host roster automatically', file=err)
+            return 2
         if args.certification and ((args.files is None and not args.full) or args.spot is not None
                                    or args.workers is not None or (args.full and args.collect_roster)):
             print('usage: --certification requires --files or --full and excludes --spot and -n; '
@@ -2262,7 +2300,8 @@ def main(argv=None, out=None, err=None, start=None):
         try:
             return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                config=config, named=args.files, candidate=candidate,
-                               collect_roster=args.collect_roster)
+                               collect_roster=args.collect_roster,
+                               platform_files=_platform_files(root) if args.cross_platform else None)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             reason = test_graph._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
             print(f'run failed: {reason}', file=err)
