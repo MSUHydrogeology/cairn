@@ -149,3 +149,39 @@ and the title and description. No blocking finding arose in that focused cut.
 **Coverage.** Static read of the plan, closeout evidence, reconciliation
 script, final declaration changes and figure cut. No tests, broad checks, pin
 work, exhaustive owner audit or independent security review were performed.
+
+## Scoped code Security Review -- GPT-6.2 Sol -- 2026-11-24
+
+**Reviewed commit**: `d61b007a5a81c038cd9fc7577cd2f2f8508d0b1d`
+**Obligation**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes. In the inventory commits, a read-only
+Python 3.13 AST comparison checked 283 Python file and commit pairs after
+excluding docstrings. It found one executable difference, the figure assertion
+in `tests/test_review_stance_in_shipped_files.py`. The five declarations in
+`6f64b02b` and the sampled protected reader and membership changes preserve
+their executable ASTs.
+
+**Best alternative.** Keep the existing runtime and fixture boundary and
+assert the SVG's accessibility relationships directly. The revised assertion
+checks that the two ordered references name the title and description nodes.
+It keeps the description-prefix requirement and neighboring geometry checks.
+The author recorded the before-and-after controls above.
+
+**What would show it wrong?** A changed protected executable node, a diverging
+installed copy, an edited authority fixture, or an accepted broken
+accessibility reference would fail the scoped review. All 28 coedited source
+and installed-tool pairs checked remain byte-identical at the reviewed
+commit. The committed comparison from inventory start found no diff under
+`tests/fixtures/` or in the runtime-pinned git-read and prose-diff source and
+installed files. Refreshing pins remains the Maintainer's separate operation.
+
+**Coverage.** Static review of the declaration changes, focused figure
+assertion, coedited mirrors, and fixture byte boundary. AST comparison
+excludes docstrings and cannot by itself establish that a docstring is
+unused. No independent figure test, native certification, exhaustive owner
+reconciliation, pin verification, or pin changes.
