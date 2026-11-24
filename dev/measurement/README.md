@@ -100,7 +100,8 @@ them.
   and counts nothing before that, and `rebuild` does not back-fill. Later runs
   read only what a log has gained, except Codex logs, which are read again from
   their first line when they grow. Usage events older than 14 days (or beyond
-  50,000) are folded into daily totals, which lose the per-artifact split. A run
+  50,000) are folded into daily totals keeping `(plan, step, tie_status)`
+  attribution instead of per-artifact splits. A run
   that stopped at its limit or could not open a log prints `meter partial:
   catching_up` and exits 5; run `refresh` again until it prints `ok`. A Codex
   log over 512 MiB is skipped each run (`meter partial: source_too_large`), and
@@ -123,8 +124,15 @@ them.
   unavailable. Aggregate coverage remains globally unknown; the output does not
   claim complete project history.
 
-  Each summary row (`cairn-meter-project/3`) also carries a capability
-  `tier`, a top-level `by_tier` rollup, and weighted totals: its tokens priced at
+  Instead of matching file claims by time window, a reply counts toward a plan
+  only when the project's own record declares the run that made it
+  (`python dev/tools/intent.py stage --plan <plan> --step <step>`, storing only
+  a one-way SHA-256 `run` fingerprint). Each summary (`cairn-meter-project/4`)
+  replaces `artifact` with `plan`, `step`, and `tie_status` (`"tied"`,
+  `"untied"`, or `"before_run_tracking"`), adds `by_plan_step` (capped at 200
+  entries plus an `other` overflow rollup), `by_plan`, `untied`,
+  `before_run_tracking`, `stage_skipped_lines`, and `wait.by_plan_step`, and
+  keeps capability `tier`, `by_tier` rollups, and weighted totals: its tokens priced at
   the model maker's public list prices, in US dollars per million tokens, from
   Cairn's external model table (`dev/.cairn/meter-models.json`, schema
   `cairn-meter-models/1`, dated 2026-11-22). Pricing weights, tier rules, and
@@ -155,9 +163,10 @@ them.
   extracts top-level `model` and the configured `cache_read_field`
   (`cache_read_tokens`), and weights matching models accordingly. The pulse
   prints `tier=` and `weighted=` (or `weighted=unknown`) per usage row plus
-  `gauge: usage by tier ...` summaries. An older `v3`–`v5` ledger is refused with
-  `ledger_old_schema`, while `cairn-meter-ledger/6` migrates in place to
-  `cairn-meter-ledger/7`.
+  `gauge: usage by tier ...`, `by plan_step`, `by plan`, and `wait` summaries.
+  Older `v3`–`v5` ledgers are refused with `ledger_old_schema`, while
+  `cairn-meter-ledger/6` and `cairn-meter-ledger/7` migrate in place to
+  `cairn-meter-ledger/8`.
 
   An `antigravity` conversation counts toward the listed project that the most
   of its own saved files name, when that project's file count is at least ten
