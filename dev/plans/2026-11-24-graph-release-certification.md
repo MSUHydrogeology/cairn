@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -64,31 +64,33 @@ entry-point autoload and clear inherited Python, pytest and strict controls.
 Load the committed graph plug-in and any independently required reviewed
 plug-ins with fixed serial whole-file options. Check
 collector, test and graph plug-in origins as well as existing code-root
-reports. Bind the Python/pytest version, loaded plug-ins and known relevant
-toolchain and host capabilities. Use serial evidence starts. Add a versioned
+reports. Record the interpreter, pytest version and verified source origins
+at acquisition. Use the existing environment checks for later starts. Use
+serial evidence starts. Add a versioned
 certification receipt field to the existing board under its writer lock and
 bump the write format. Keep older boards readable for development. A receipt
 binds each file's original tested snapshot and candidate even when a
 development pass moves to a newer snapshot. If its proof is evicted, show a gap.
 
-**Reuse.** Compare the origin and candidate's full committed diff, including
-deletions. Use graph selection and `tier_inventory.py for --include-release-only`
-to find known affected files. Reuse an unselected file only after establishing
-unchanged fixture and import closure, named and computed paths, subprocess
-inputs and filesystem sweeps. Trace uncertain relations even if a changed
-input also selects another test. Unknown relations leave gaps. Apply the same
-standard to environment dependencies. Canaries accept an environment for new
-execution. A newer matching failure supersedes a pass. Check
-`dev/measurement/certification-evidence/` before planning runs. An eligible
-old result may retain its original identity through the same validator if
-its contemporaneous provenance and full case coverage can be recovered.
-The sampled fd6a4388 XMLs give case outcomes and skip reasons. They require
-separate proof of checkout origins and carry neither strict phase facts nor
-both orders. Keep unverifiable records as audit material. Use
-`run --certification --files PATH ...` to fill only named, tracked gaps,
-including an ordinarily green file lacking qualifying evidence. Cap each
-start at the existing guard limit. Keep canaries and newer-store refusals.
-Never seed with a broad run or its equivalent split into arbitrary batches.
+**Reuse.** Adopt the current modflow_tools graph's selection and green-result
+rules. Use the same graph comparison for development and release records,
+including deletions. A function implementation change selects its existing
+guards. A change to its declared promise also selects guards of its direct
+callers. Test edits, fixtures and named inputs keep the graph's existing
+selection rules. Carry an unselected green result forward with its original
+acquisition. A relevant environment change uses the existing canary and
+keeps applicable green results. A newer matching failure supersedes a pass.
+Retain the release roster, acquisition evidence and newer-store refusal.
+Use `run --certification --files PATH ...` for named gaps, within the existing
+broad-run guard. Keep historical reports as reference evidence.
+
+**First graph build.** Finish the Cairn source promise and guard inventory
+before the first build. Allow one initial certification run per platform on
+the same clean committed candidate. Use `run --certification --full` with
+the existing Maintainer-authorized `CAIRN_FULL_SUITE=1` opt-in to select that
+host's independently required roster. Run each test case at most once in the
+initial build and retain usable outcomes even if other cases fail. Apply
+the named-gap rule to later runs.
 
 **Independent strict evidence.** Keep `release/security_check.py --record`
 and `--join` as the strict entry points and retain the Step 6 activation
@@ -117,23 +119,25 @@ after the reviewed fixture proves it. Leave the adopter templates alone.
 | # | Chunk | Gate | Ships |
 |---|---|---|---|
 | C1 | Define committed host rosters and reuse independent membership validators | Port | Roster and evidence boundary with fixture expectations |
-| C2 | Record case evidence from named gaps and expose the verdict | C1 plus parallel graph and hook changes | Graph tools and focused fixtures |
+| C2 | Record initial and named case evidence and use the standard graph verdict | C1 plus parallel graph and hook changes | Graph tools and focused fixtures |
 | C3 | Route existing release commands and strict transport | C2 | Cutover documentation and strict transport control |
 
 ## Acceptance criteria
 
-**C1–C2.** A tiny committed fixture runs a trusted, bounded batch through the
-real plug-in, retains original provenance and preserves a reusable result
-across a demonstrably unrelated change. A changed dependency or environment,
-foreign origin or incomplete collection leaves the corresponding gap
-visible. Include a changed input mapped to one file and read indirectly by
-another. A development green row cannot hide a certification gap. An empty
-store reports the independent roster without starting pytest.
+**C1–C2.** A tiny committed fixture proves the initial command's opt-in and
+host roster. A body edit selects the function's own guards and keeps green
+caller tests. A promise edit selects those direct caller tests. A fixture or
+named input change uses the existing graph selection. An environment change
+uses the graph canary and retains applicable passes. Retained release results
+show original provenance. Foreign origins, incomplete case evidence and
+newer matching failures leave named gaps with reasons. An empty store reports
+the required roster without starting pytest.
 
 **C3.** Each host requires its independently expected members. The Mac
 comparator rejects a missing protected ID, incorrect reason or required file
-with no passing case. Wrong candidate, host, patch or collection, a missing
-phase or an unsupported waiver leaves a visible gap. The graph output
+with no passing case. An invalid acquisition identity, unexpected host or
+collection, a missing phase or an unsupported waiver leaves a visible gap.
+The graph output
 leaves strict and signed-prior-verifier evidence to their existing checks.
 The strict transport's fixture gives the checker genuine default and seed-0
 reports over a tiny committed roster and proves it refuses invalid evidence.
@@ -142,7 +146,15 @@ retains the actual evidence.
 
 ## Scope delta
 
-N/A.
+**Scope delta**: The release path adopts the standard modflow_tools rules for
+which green tests rerun. The original extra proof requirements for reusing
+an unselected case and the original ban on a one-time first build are replaced
+by the rules above. Keep independent release membership, acquisition,
+protected-skip and strict native checks at their existing boundaries.
+
+Maintainer, chat, 2026-11-24:
+
+> Go ahead and finish Cairn’s Promises and Guards first. Then do one initial graph run per platform, keeping the modflow_tools rules for when green tests rerun--those become our rules here.
 
 ## Verification
 
@@ -157,7 +169,8 @@ and `git diff --check`. When the implementation is reviewed, run `certify` throu
 `python -B dev/tools/test_graph_run.py` in the clean candidate checkout on each
 host, using its bound Python 3.13 interpreter. On Linux that is
 `/home/cairn/opt/python-3.13.13/bin/python3.13`; confirm the executable on the
-VM before running. Fill reported gaps only with the named graph command.
+VM before running. Perform the one authorized first build per platform after
+the inventory is complete. Fill later gaps only with the named graph command.
 Join the three host verdicts in the release note only for the same full SHA.
 Record any missing authority or evidence as unpassed. No signing or
 re-anchoring is part of implementation verification.
