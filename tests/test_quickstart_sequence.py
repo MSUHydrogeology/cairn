@@ -54,7 +54,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -116,6 +116,8 @@ def test_quickstart_shell_paths(tmp_path: Path) -> None:
         }
         assert paths[shell], f"no Cairn source paths in the {shell} column"
         for relative in paths[shell]:
+            operand = PureWindowsPath(relative)
+            assert not operand.anchor and ".." not in operand.parts, relative
             source = (CAIRN_ROOT / relative).resolve()
             assert source.is_relative_to(CAIRN_ROOT) and source.is_file(), relative
     assert paths["bash"] == paths["powershell"]
@@ -124,48 +126,60 @@ def test_quickstart_shell_paths(tmp_path: Path) -> None:
 
     powershell = shutil.which("pwsh") or shutil.which("powershell")
     assert powershell, "the Windows quickstart requires PowerShell"
-    profiles = [name for name in paths["powershell"] if name.endswith(".yml")]
-    installers = [name for name in paths["powershell"] if name.endswith(".py")]
-    assert len(profiles) == len(installers) == 1
-    # Exercise the documented commands with a local source and disposable
-    # project. The document supplies paths, never executable test input.
-    env = {
-        **os.environ, "CAIRN_TEST_PYTHON": sys.executable,
-        "CAIRN_TEST_PROFILE": str(CAIRN_ROOT / profiles[0]),
-        "CAIRN_TEST_INSTALLER": str(CAIRN_ROOT / installers[0]),
-        "GIT_AUTHOR_NAME": "Quickstart Test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
-        "GIT_COMMITTER_NAME": "Quickstart Test", "GIT_COMMITTER_EMAIL": "test@example.invalid",
-    }
-    script = r"""
-$ErrorActionPreference = 'Stop'
+    # Approve the public command sequence before executing any of its text.
+    # A change to the recipe must be reviewed here before it can run.
+    approved = r"""
 New-Item -ItemType Directory cairn-try | Out-Null
 Set-Location cairn-try
+git clone https://github.com/MSUHydrogeology/cairn.git cairn
+$CAIRN = Join-Path (Get-Location).Path "cairn"
 New-Item -ItemType Directory quickstart | Out-Null
 Set-Location quickstart
 git init -q
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Set-Content README.md '# quickstart'
+Set-Content README.md "# quickstart"
 git add README.md
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-git -c commit.gpgsign=false commit -q -m init
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Copy-Item -LiteralPath $env:CAIRN_TEST_PROFILE -Destination profile.yml
-& $env:CAIRN_TEST_PYTHON $env:CAIRN_TEST_INSTALLER --config profile.yml --target . --summary
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-if (Test-Path AGENTS.md) { throw 'preview installed files' }
-& $env:CAIRN_TEST_PYTHON $env:CAIRN_TEST_INSTALLER --config profile.yml --target .
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+git commit -q -m "init"
+Copy-Item "$CAIRN\install\profiles\solo-greenfield.yml" profile.yml
+python "$CAIRN\install\scaffold.py" --config profile.yml --target . --summary
+python "$CAIRN\install\scaffold.py" --config profile.yml --target .
 git log --oneline
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Get-ChildItem dev\proposals\archive
-if (-not ((Get-Content CHANGELOG.md) -contains '## Unreleased')) {
-    throw 'install did not create an Unreleased changelog'
-}
-Set-Location ..\..
+Get-Content CHANGELOG.md
 Remove-Item -Recurse -Force cairn-try
-"""
+""".strip().splitlines()
+    commands = [line.strip() for block in blocks for line in block.splitlines() if line.strip()]
+    assert commands == approved, "review the changed PowerShell recipe before running it"
+    empty_config = tmp_path / "empty.gitconfig"
+    empty_config.touch()
+    templates = tmp_path / "empty-git-templates"
+    templates.mkdir()
+    env = {
+        **{key: value for key, value in os.environ.items()
+           if not key.upper().startswith("GIT_")},
+        "CAIRN_TEST_PYTHON": sys.executable, "CAIRN_TEST_SOURCE": str(CAIRN_ROOT),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": str(empty_config),
+        "GIT_TEMPLATE_DIR": str(templates),
+        "GIT_AUTHOR_NAME": "Quickstart Test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
+        "GIT_COMMITTER_NAME": "Quickstart Test", "GIT_COMMITTER_EMAIL": "test@example.invalid",
+    }
+    script = ["$ErrorActionPreference = 'Stop'", "Set-Alias python $env:CAIRN_TEST_PYTHON"]
+    for command in commands:
+        if command.startswith("git clone "):
+            continue  # The VM already holds the exact candidate to run.
+        if command.startswith("Remove-Item "):
+            script += ["Set-Location -LiteralPath $env:CAIRN_TEST_WORKSPACE",
+                       "if (-not ((Get-Content cairn-try/quickstart/CHANGELOG.md)"
+                       " -contains '## Unreleased')) { throw 'missing installed changelog' }"]
+        script.append(command)
+        if command.startswith(("git ", "python ")):
+            script.append("if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }")
+        if command.startswith("$CAIRN ="):
+            script.append("$CAIRN = $env:CAIRN_TEST_SOURCE")
+        if command.endswith(" --summary"):
+            script.append("if (Test-Path AGENTS.md) { throw 'preview installed files' }")
+    env["CAIRN_TEST_WORKSPACE"] = str(tmp_path)
     result = subprocess.run(
-        [powershell, "-NoProfile", "-NonInteractive", "-Command", script],
+        [powershell, "-NoProfile", "-NonInteractive", "-Command", "\n".join(script)],
         cwd=tmp_path, env=env, capture_output=True, text=True, errors="replace",
         timeout=90,
     )

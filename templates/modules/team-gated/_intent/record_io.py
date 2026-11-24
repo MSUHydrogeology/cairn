@@ -203,6 +203,10 @@ def _record_bytes(record_dict: Dict[str, object]) -> bytes:
     return payload
 
 
+class _ShortAppend(OSError):
+    """The ledger may contain an incomplete final record."""
+
+
 def append_record(
     record_dict: Dict[str, object],
     *,
@@ -231,10 +235,10 @@ def append_record(
     try:
         written = os.write(fd, payload)
         if written != len(payload):
-            raise IOError(
+            raise _ShortAppend(
                 f"partial write to {target}: wrote {written} of "
-                f"{len(payload)} bytes (atomicity contract broken; "
-                f"investigate filesystem / platform interaction)"
+                f"{len(payload)} bytes; stop appending and repair the "
+                f"malformed claims ledger before retrying"
             )
     finally:
         os.close(fd)
@@ -302,6 +306,9 @@ def write_claim(
         try:
             for span in spans:
                 append_record(span.to_dict(), log_path=log_path)
+        except _ShortAppend as exc:
+            raise _ShortAppend(f"cannot finish claim {claim_id}: {exc}; "
+                               "then release that ID") from exc
         except OSError as exc:
             raise ValueError(f"cannot finish claim {claim_id}; release that ID "
                              f"to recover any recorded spans: {exc}") from exc

@@ -23,6 +23,7 @@ from typing import List, Optional
 from .shared import INTENTS_LOG_PATH, _read_nul_delimited_paths, normalize_path
 from .record_io import (
     DEFAULT_PRUNE_GRACE_DAYS,
+    _ShortAppend,
     _claim_span_base,
     _claim_state,
     _release_group,
@@ -77,7 +78,7 @@ def _cmd_claim(args) -> int:
             stem=args.stem,
             log_path=log_path,
         )
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         sys.stderr.write(f"intent: {exc}\n")
         return 2
     overlap = [
@@ -478,6 +479,8 @@ def _cmd_auto_release(args) -> int:
                             f"intent: auto-release failed for claim "
                             f"{member_id}: {inner}\n"
                         )
+                        if isinstance(inner, _ShortAppend):
+                            return 0
         if released_count > 0:
             sys.stderr.write(
                 f"intent: auto-released {released_count} "

@@ -1788,6 +1788,31 @@ def test_long_work_claim_releases_its_spans(tmp_path, release_mode):
     assert [row["id"] for row in rows() if row["event"] == "release"] == ids
 
 
+def test_short_span_append_requires_ledger_repair(tmp_path, monkeypatch, capsys):
+    tool = _load_tool(_git_repo(tmp_path), name="span_short_append")
+    log = tmp_path / "dev" / "intents.jsonl"
+    write = os.write
+    attempts = 0
+
+    def short_second_write(fd, payload):
+        nonlocal attempts
+        if b'"event":"claim"' in payload:
+            attempts += 1
+            if attempts == 2:
+                return write(fd, payload[:20])
+        return write(fd, payload)
+
+    monkeypatch.setattr(os, "write", short_second_write)
+    paths = ["dev/" + str(i) + "-" + "part-" * 19 + ".md" for i in range(8)]
+    assert tool.main(["--log-path", str(log), "claim", "--files", *paths,
+                      "--agent", "span-owner", "--action", "work"]) == 2
+    first = json.loads(log.read_bytes().splitlines()[0])
+    captured = capsys.readouterr()
+    assert not captured.out and attempts == 2
+    assert first["id"].rsplit("::", 1)[0] in captured.err
+    assert "repair the malformed claims ledger" in captured.err
+
+
 class TestPrecommitCheck:
     """The classifier under the real `git diff --cached` staged set."""
 
