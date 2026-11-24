@@ -4,10 +4,13 @@ The invariant the test pins is the mass-balance closure: every row's
 residual must satisfy ``|residual| < RESIDUAL_TOL_MM``.  This is the
 scientific contract; the synthetic input is constructed to satisfy it.
 
-Promises:
-- computes residuals using the documented mass-balance equation
-- preserves supplied inputs when adding residuals and writing the output table
-- reports success and writes output for balanced input through ``main``
+Guards:
+- examples/scientific-minimal/water_budget.py::compute_residual
+- examples/scientific-minimal/water_budget.py::compute_residuals
+- examples/scientific-minimal/water_budget.py::write_residuals_csv
+- examples/scientific-minimal/water_budget.py::main
+- examples/scientific-minimal/data/water_budget_2025.csv
+- examples/scientific-minimal/data/unbalanced.csv
 
 Run with: ``python -m pytest test_water_budget.py``.  Cairn does not
 run this; your test framework does -- see ``../../docs/workflow-role.md``.
@@ -36,6 +39,7 @@ DEFAULT_INPUT = HERE / "data" / "water_budget_2025.csv"
 
 
 def _load_rows(csv_path: Path) -> list[dict]:
+    """Test helper: read CSV rows written by the guarded example workflow."""
     with csv_path.open(newline="") as fh:
         return list(csv.DictReader(fh))
 

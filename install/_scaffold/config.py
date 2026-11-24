@@ -501,7 +501,11 @@ def load_config(config_path: Path) -> dict[str, Any]:
        naming every unrecognized key and printing the recognized set.
 
     No third outcome: the returned mapping is equal to ``yaml.safe_load``'s, or
-    a :class:`ProfileGrammarError` says which line and how to rewrite it."""
+    a :class:`ProfileGrammarError` says which line and how to rewrite it.
+
+    Promises: accepts only the closed profile grammar, supported schema, and
+    recognized keys; refusal occurs before any adopter-tree write.
+    """
     text = config_path.read_text(encoding="utf-8")
     cfg = _minimal_yaml_parse(text, source=str(config_path))
 
@@ -981,6 +985,9 @@ _OPTIONAL_TEMPLATES: tuple[tuple[str, str, str, frozenset[str]], ...] = (
 def select_optional_templates(axes: dict[str, object]) -> list[tuple[str, str]]:
     """Return ``(src, dst)`` for each optional template whose dimension
     gate the profile satisfies.
+
+    Promises: selects only templates whose gate axis has a listed value;
+    missing or non-selecting axes select none.
 
     *axes* is the **resolved** dimension profile — a preset's canonical
     point merged with the adopter's overrides (``resolve_axes``), or the

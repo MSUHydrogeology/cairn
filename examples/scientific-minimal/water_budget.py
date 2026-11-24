@@ -85,6 +85,11 @@ def write_residuals_csv(rows: list[dict], destination: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - reads the selected CSV, writes residuals, and returns 0 below the
+      configured tolerance or 2 when a nonempty input exceeds it
+    - returns 1 without writing when the selected input has no rows
+    """
     args = list(sys.argv[1:] if argv is None else argv)
     here = Path(__file__).resolve().parent
     input_path = Path(args[0]) if len(args) >= 1 else here / "data" / "water_budget_2025.csv"

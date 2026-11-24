@@ -178,14 +178,22 @@ def coverage_for_module(
 
 
 def warn(msg: str) -> None:
+    """Promises: writes a prefixed diagnostic to stderr for configuration errors."""
     print(f"check_module_body_coverage: {msg}", file=sys.stderr)
 
 
 def info(msg: str) -> None:
+    """Promises: writes a prefixed progress or summary line to stdout."""
     print(f"check_module_body_coverage: {msg}")
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - compares matched module headings with the module and kernel-fold surfaces
+    - returns 1 for missing topics, 0 when matched modules have none, or 2
+      when configuration prevents checking
+    - reports unmatched modules as skipped, without treating them as covered
+    """
     parser = argparse.ArgumentParser(
         description=(
             "Probe an adopter's installed modules against Cairn upstream "

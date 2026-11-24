@@ -34,6 +34,9 @@ each submodule's public surface so ``from install.scaffold import X`` and every
 historical internal reference are unchanged.
 """
 
+# Promises: verifies the guard path before loading it, installs the engine
+# boundary before other children, and preserves one canonical re-export surface.
+
 from __future__ import annotations
 
 import argparse

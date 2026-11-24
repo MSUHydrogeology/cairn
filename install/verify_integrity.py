@@ -393,6 +393,12 @@ def _plain(text: str) -> str:
 
 
 def verify(target: Path) -> int:
+    """Promises:
+    - fails closed when the lockfile is missing, malformed, empty, or records
+      an unsafe, missing, or hash-mismatched file
+    - honors living-state and retired-wrapper exclusions only under their
+      fixed policy, and gives slot guidance without changing the verdict
+    """
     lock = read_lockfile(target)
     if lock is None:
         print(f"verify_integrity: no/unparseable {_LOCKFILE_REL} under "
@@ -549,6 +555,7 @@ def verify(target: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises: validates the target directory and runs the lockfile-backed integrity check."""
     parser = argparse.ArgumentParser(
         prog="verify_integrity",
         description="Verify an installed Cairn tree against its lockfile "

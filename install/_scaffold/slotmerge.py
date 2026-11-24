@@ -480,7 +480,11 @@ _DOC_AUTHOR_TOKENS: frozenset[str] = frozenset(
 
 
 def substitute_tokens(text: str, tokens: dict[str, str]) -> str:
-    """Replace ``{{key}}`` tokens found in *tokens*; leave others intact."""
+    """Replace ``{{key}}`` tokens found in *tokens*; leave others intact.
+
+    Promises: each known token is replaced by its mapping value; unknown tokens
+    remain unchanged.
+    """
 
     def _replace(m: re.Match[str]) -> str:
         return tokens.get(m.group(1), m.group(0))
