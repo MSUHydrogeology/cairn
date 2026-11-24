@@ -131,3 +131,47 @@ Reviewed commit: a9c88698c3d50fa09bf4d80b5c37a0fdf11d7669
 - `Choice` Option B (line 46): note `"<verified tools/git_read.py buffer>"` also sits in 9 other repo files besides `tests/gauge.py` and `tests/tier_inventory.py`, and Option B expands `--finalize` from 2 lockfile entries to 4.
 
 **Covered and not covered.** Directly inspected all 10 files (AST + `filecmp`), cited test files, `tests/fixtures/gate_manifest.json`, `dev/.cairn/cairn-lock.yml`, `dev/PLANNING.md:32`, `dev/PLANNING.md:35`, and ran `dev/tools/claim_check.py`, `tests/check_cairn.py`, `dev/tools/sync_doc_snippets.py --check`, `tests/quality_gate.py --sub neutrality`, and `install/verify_integrity.py --target .` (all exit 0). Did not perform Security Review (separate follow-up pass), edit code, or run pytest suites (proposal stage). Reviewer text exceeds 300 words to supply exact closing replacements for two blocking findings and verify all cited tests and paths.
+
+## Security review -- Gemini 4 Argon (Security Review) -- 2026-11-23
+
+```
+Reviewed commit: c954748c2bbb7f4dde82f940366726aaafb4bce9
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: ~6m
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes under Option A — `content_scan.py` keeps `--allowlist` `default=None` (`dev/tools/content_scan.py:878-887`), `_DEFAULT_ALLOWLIST` sibling resolution (`dev/tools/content_scan.py:165`, `dev/tools/content_scan.py:354-368`, also called by `dev/tools/content_scan_runner.py:618` and bound by `templates/modules/default-on/run_security_verification.py:359`), and fail-closed empty-set fallback (`dev/tools/content_scan.py:361-362`) intact, while Option A leaves `content_scan_runner.py` and `run_portable_security_sweeps.py` untouched once the blocking security-verification and governance defects in `c954748` are closed -- direct read of `dev/tools/content_scan.py`, `templates/modules/default-on/run_security_verification.py:302-401`, and `dev/.cairn/cairn-lock.yml`.
+2. **Best alternative.** Keep Option A and omit `run_security_verification.py` or take Option B: keeping the docstring repairs under Option A fixes adopter guidance before Step 2 signing without modifying `_TOOL_PREFIX` (`templates/modules/default-on/run_security_verification.py:338`) or `"tools/git_read.py"` (`templates/modules/default-on/run_security_verification.py:360`), whereas Option B unnecessarily dirties two Layer-4 verified-`git_read` loaders (`dev/tools/content_scan_runner.py:191`, `dev/tools/run_portable_security_sweeps.py:169`) and hardcodes a `dev/tools/` buffer string that mislabels pre-0.8 (`dev/tools/content_scan_runner.py:96`, `dev/tools/run_portable_security_sweeps.py:77`) and template (`dev/tools/content_scan_runner.py:90`, `dev/tools/run_portable_security_sweeps.py:71`) loads -- `dev/rules/protected-surfaces.md:16-17`, `tests/fixtures/gate_manifest.json`.
+3. **What would show it wrong.** Runtime drift in `_DEFAULT_ALLOWLIST` or `--allowlist` parsing, twin divergence between `dev/tools/` and `templates/modules/` (no pytest checks twin parity for `claim_check.py` or `content_scan.py`), an un-finalized `dev/.cairn/cairn-lock.yml` failing `install/verify_integrity.py --target .` or degrading `content-security` (`templates/modules/default-on/run_security_verification.py:531-578`), modifying `templates/modules/default-on/run_security_verification.py:338` or `:360` or `dev/tools/content_scan_runner.py:96`, or mutating a `protected_python_paths` test file -- `tests/test_content_scan.py:48`, `tests/check_cairn.py:86`, `tests/check_cairn.py:93`, `install/_scaffold/lockfile.py:506-513`.
+
+**Steelman.** Repairing the 10 user- and developer-facing docstring and `--allowlist --help` literals under Option A aligns CLI guidance with runtime sibling allowlist loading ahead of Step 2's signing ceremony, preserves pre-0.8 registry and helper bindings, and minimizes frozen-file and lockfile churn.
+
+**Findings (blocking):**
+
+1. **Protected frozen test edit (`Tests required`, line 65) and invalid `Assurance path` (`line 94`).**
+   - `tests/test_content_scan.py` sits in `tests/fixtures/gate_manifest.json` `protected_roster.protected_python_paths` and `frozen_files`, so adding a `--help` wording assertion violates `dev/rules/protected-surfaces.md:8-10` and `:43` plus `dev/rules/working-agreements.md:34` while adding frozen security-test churn before Step 2 signing.
+   - `**Assurance path**: light (...)` at line 94 violates `dev/proposals/_template.md:368-374`, which permits only `standard | high-assurance` and mandates `high-assurance` for executable adopter scripts and security surfaces.
+   *Closing replacements:*
+   - In `### Tests required` (line 65), delete `Add one assertion in tests/test_content_scan.py checking --help reflects the updated --allowlist default text.`, and add a CLI `--help` + `cmp` smoke check under `### Examples / smoke checks` verifying `--allowlist` names `content_scan_allowlist.txt beside this script` without `scripts/` (aligns with Usual Finding 1; existing `tests/test_content_scan.py:330-348` and `tests/test_security_stack.py:832-905` already cover runtime allowlist loading and lockfile binding).
+   - At line 94, set `**Assurance path**: high-assurance (touches security tools, executable adopter scripts, lockfile hashes, and frozen files signed in Step 2; executed via light proposal + Security Review -> Decision -> direct edits -> Step 2 signing)`.
+2. **Incomplete lockfile-finalization, AST-scan, and pre-0.8 `S2` security-control claims (`lines 41, 65, 69, 75`).**
+   - `Proposal` item 4 (line 41) omits the scoped tool command (`dev/.cairn/cairn-lock.yml:1` forbids hand-editing; `install/_scaffold/upgrade.py:3011-3035` `#56` guard refuses bare `--finalize` on dirty recorded files).
+   - `Examples / smoke checks` (line 69) omits bare `tools/` (excluding `dev/tools/`) from the AST scan.
+   - `S2` (line 75) cites `tests/test_security_verification.py` for pre-0.8 lines 338/360. In fact `tests/test_security_verification.py` tests the `dev/tools/` dispatcher layout (`tests/test_security_verification.py:622`); `tests/test_security_finding_confidentiality.py:1258-1311` exercises `scripts/run_security_verification.py` (line 338) for `web-hosting-security` only (`tests/test_security_finding_confidentiality.py:1363-1367`), while line 360 (`"tools/git_read.py"` for pre-0.8 `content-security`) is held by inspection (`dev/tools/content_scan_runner.py:96`), not an existing pytest (`dev/proposals/_template.md:278-282`).
+   *Closing replacements:*
+   - Line 41: specify `python install/scaffold.py upgrade --target . --finalize <updated dev/tools/ paths>` (`dev/tools/claim_check.py dev/tools/content_scan.py` under Option A).
+   - Line 65: include `tests/test_security_finding_confidentiality.py` (aligns with Usual Finding 2; note Option B's extra `tests/test_portable_security_sweeps.py` would make 6 files, exceeding `dev/agent_collaboration.md:364`'s 5-file cap).
+   - Line 69: scan `` `bootstrap/`, `scripts/`, or bare `tools/` (excluding `dev/tools/`) `` (and confirm `("tools", "git_read.py")` tuples in `dev/tools/content_scan_runner.py:96` and `dev/tools/run_portable_security_sweeps.py:77` remain untouched).
+   - Line 75 (`S2`): state that line 338 is exercised by `tests/test_security_finding_confidentiality.py` (`web-hosting-security`) and line 360 is verified by inspection against `dev/tools/content_scan_runner.py:96`.
+
+**Non-blocking:**
+- Confirming Option A avoids dirtying 4 frozen files and 2 lockfile entries for `content_scan_runner.py` and `run_portable_security_sweeps.py`, keeps `dev/tools/run_portable_security_sweeps.py` (`dev/rules/protected-surfaces.md:16-17`) untouched, and leaves `tests/fixtures/gate_manifest.json` re-signing cleanly deferred to Step 2 (`dev/PLANNING.md:32`, `dev/PLANNING.md:35`). Because `tests/` imports `templates/modules/` copies (`tests/test_content_scan.py:48`, `tests/test_claim_check_module.py:44`) and `install/verify_integrity.py` checks `forked_facade_findings` only when `dev/tools/_<stem>/` exists (`install/_scaffold/lockfile.py:506-513`), `cmp` on both twin pairs plus `install/verify_integrity.py --target .` remain load-bearing.
+
+**Covered and not covered.** Inspected `dev/tools/content_scan.py` allowlist loading/parsing and `--help` output, `dev/tools/content_scan_runner.py`, `dev/tools/run_portable_security_sweeps.py`, `templates/modules/default-on/run_security_verification.py:302-401`, `dev/tools/claim_check.py`, `install/check_module_body_coverage.py`, `dev/.cairn/cairn-lock.yml`, `tests/fixtures/gate_manifest.json` (`frozen_files` / `protected_roster`), `install/verify_integrity.py`, `install/_scaffold/upgrade.py:2952-3150`, `install/_scaffold/lockfile.py:506-513` and `:545-810`, `release/security_check.py:1378-1413`, and cited test files; ran `install/verify_integrity.py --target .`, `tests/quality_gate.py --sub neutrality`, and post-edit `dev/tools/claim_check.py` + `tests/check_cairn.py` on the proposal (all exit 0). Did not edit target files, run pytest suites (proposal stage), or run `tests/_gate_manifest.py verify` (Step 2). Exceeds the 300-word review target to supply verified trust-boundary citations and exact closing replacements for two blocking findings.
