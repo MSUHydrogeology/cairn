@@ -1,7 +1,7 @@
 # Issue #104: Repair stale pre-0.8 folder names in protected tool docstrings and help text
 
 **Author**: Gemini 4 Argon (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: light -- no behavior, parser, or trust-boundary code changes; only docstring/help string literals across frozen tools, with Security Review required because `content_scan.py`'s `--allowlist` help string changes
 **Plan review**: not required(no plan: light tier)
@@ -185,3 +185,11 @@ Folded both blocking and non-blocking findings from the usual (`c954748c`) and S
 - **Pre-0.8 security coverage and AST scan (`Context`, `Tests required`, `Examples / smoke checks`, `S2`):** Replaced the inaccurate `tests/test_security_verification.py` citation with `tests/test_security_finding_confidentiality.py` for line 338 (`web-hosting-security`), recorded that line 360 (`"tools/git_read.py"`) is held by code inspection against `dev/tools/content_scan_runner.py:96`, added bare `"tools/"` (excluding `dev/tools/`) to the AST scan, and added explicit checks that `("tools", "git_read.py")` tuples in `dev/tools/content_scan_runner.py:96` and `dev/tools/run_portable_security_sweeps.py:77` remain untouched.
 - **Governance & non-blocking alignments:** Changed `Assurance path` to `high-assurance`, named `python install/scaffold.py upgrade --target . --finalize <updated dev/tools/ paths>`, corrected `7 protected tools` to `6 protected tools`, added `line 129` (`"scripts/"` beside `"docs/"`), and noted Option B's 4 frozen files, `2 -> 4` lockfile entries, 6 test files, pre-0.8/template buffer mislabeling, and 9 remaining copies elsewhere in the repo.
 - Status moved to `awaiting-decision`.
+
+## Decision -- Maintainer -- 2026-11-24
+
+**Decision**: accepted with **Option A** (tier: `light` — no plan required; apply the 10 stale-string repairs directly and defer `tests/fixtures/gate_manifest.json` re-signing to Step 2).
+
+Maintainer direction (2026-11-24): *"Decison 3: Accept with Option A"*
+
+Scribed by Strategy on the Maintainer's explicit authorization (2026-11-24).
