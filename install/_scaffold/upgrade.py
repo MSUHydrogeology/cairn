@@ -82,6 +82,8 @@ from .layout_catalog import (
     ONBOARDING_GUIDES,
     SELF_HOST_UNLISTED,
 )
+# Promise owner: layout_catalog.py is the static reviewed source for historic
+# install rows and code-map provenance; adopter data cannot extend that catalog.
 from . import lockfile as _lockfile
 from .lockfile import (
     _BASE_CACHE_REL,
@@ -130,6 +132,9 @@ def _cairn_root() -> Path:
     ``bootstrap/_scaffold/<m>.py`` sits at the same depth as this ``__init__``,
     but a per-call-site ``Path(__file__).parent.parent`` would mis-anchor if the
     file's depth ever changed). Anchoring to one owner removes that footgun.
+
+    Promises: returns the resolved repository root from this canonical engine
+    location so callers do not derive their own root.
     """
     return Path(__file__).resolve().parents[2]
 
@@ -5026,7 +5031,11 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
 
 
 def cmd_upgrade(argv: list[str] | None = None) -> int:
-    """`scaffold.py upgrade` -- the adopter upgrade path (Chunk 5/6)."""
+    """`scaffold.py upgrade` -- the adopter upgrade path (Chunk 5/6).
+
+    Promises: dispatches only the selected operation; apply and finalize retain
+    their dirty-tree and staged-receipt checks.
+    """
     import argparse
     p = argparse.ArgumentParser(prog="scaffold.py upgrade")
     p.add_argument("--target", required=True)

@@ -142,6 +142,9 @@ def run_module_merge_pass(
 
     The directive sequence comes from :func:`module_merge_directives`,
     shared with the lockfile writer; this function only applies it.
+
+    Promises: applies directives for installed modules and returns each merge
+    result with fidelity warnings; dry-run mode does not write.
     """
     results: list[ModuleMergeResult] = []
     expected = module_merge_directives(templates_root, installed_modules)
@@ -407,7 +410,11 @@ def install_core(
     force: bool = False,
     axes: dict[str, object] | None = None,
 ) -> list[InstallResult]:
-    """Copy core templates into *target*, substituting tokens."""
+    """Copy core templates into *target*, substituting tokens.
+
+    Promises: follows the canonical core mapping and returns one result for
+    each existing source; missing sources are reported and skipped.
+    """
     results: list[InstallResult] = []
     for src_rel, dst_rel in _CORE_MAPPINGS:
         src = templates_root / src_rel
@@ -442,6 +449,9 @@ def install_skills(
     conditional module.  ``verbatim`` is read per spec from
     :data:`_SKILLS_MAPPINGS` (the CLI script is byte-for-byte; the SKILL.md
     sources are substituted so they ride the base-cache + 3-way-merge path).
+
+    Promises: installs the canonical skills and session tool using each
+    mapping's verbatim or substituted handling and returns their results.
     """
     results: list[InstallResult] = []
     for src_rel, dst_rel, verbatim in _SKILLS_MAPPINGS:
@@ -1962,6 +1972,9 @@ def install_modules(
 
     Module source paths in ``_MODULE_MAPPINGS`` are relative to
     ``templates_root / "modules"`` (i.e. ``cairn/templates/modules/``).
+
+    Promises: installs only selected known modules; unknown names are reported
+    and skipped, and mapped destinations are checked before writing.
     """
     modules_root = templates_root / "modules"
     results: list[InstallResult] = []
@@ -2245,6 +2258,9 @@ def install_manifest(
     so the published manifest (Layer 1) cannot drift from what the
     scaffold actually writes.  Sorted by destination for a stable,
     diffable emission.
+
+    Promises: returns the sorted source/destination/verbatim rows derived from
+    installer mappings and refuses duplicate destinations.
     """
     entries: list[tuple[str, str, bool]] = [
         (src_rel, dst_rel, False) for src_rel, dst_rel in _CORE_MAPPINGS
@@ -2493,6 +2509,10 @@ def write_install_lockfile(
     The base cache stores the **raw** (pre-substitution) template for each
     **non-verbatim** install only (verbatim scripts use the hash policy,
     not a cached base).
+
+    Promises: refuses to attest a tree that differs from its clean installed
+    ancestor and writes lockfile plus base cache only when clean-state and
+    secret-token checks pass.
 
     ``onboarding_preset`` (per plan 2026-05-28-claude-cairn-progressive-
     onboarding): when set, the lockfile's "clean install"

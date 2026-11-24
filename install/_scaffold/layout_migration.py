@@ -38,6 +38,10 @@ def _git(root: Path, *args: str, limit: int = 8 * 1024 * 1024) -> bytes:
 
 
 def resolve_revision(root: Path, revision: str) -> str:
+    """Promises: resolves an available revision or refuses it.
+
+    A successful result is its full Git object ID.
+    """
     oid = _resolve_commit_oid(root, revision)
     if oid is None:
         raise ScaffoldSecurityError("the selected Cairn revision is unavailable")
@@ -91,7 +95,11 @@ class SourceRevision:
 
 
 def installer_rows(raw: bytes) -> set[tuple[str, str, str, bool]]:
-    """Recognize the literal mappings used by both installer layouts."""
+    """Recognize the literal mappings used by both installer layouts.
+
+    Promises: extracts only statically literal core, skill, optional, and
+    module destinations; malformed or computed registries are refused.
+    """
     try:
         tree = ast.parse(raw)
         registry = {node.target.id: node.value for node in tree.body
@@ -141,6 +149,10 @@ def _identity(info: os.stat_result) -> tuple[int, int]:
 
 
 def read_state(target: Path, name: str, *, publisher: Path | None = None) -> FileState | None:
+    """Promises: reads one contained regular file and detects substitution.
+
+    Links, unexpected hard links, or changes during the read are refused.
+    """
     path = target / name
     _assert_safe_write(path, target)
     try:
@@ -175,6 +187,10 @@ def read_state(target: Path, name: str, *, publisher: Path | None = None) -> Fil
 
 
 def pending(target: Path) -> bool:
+    """Promises: reports whether a readable staged migration receipt exists.
+
+    Invalid or unsafe receipt state raises the owning containment error.
+    """
     return _read_private(target, RECEIPT) is not None
 
 
@@ -453,6 +469,10 @@ class Transaction:
 
 
 def load_receipt(target: Path, digest: str) -> tuple[bytes, dict]:
+    """Promises: accepts only a live receipt with the supplied SHA-256.
+
+    The payload must use schema 1 and include its source record.
+    """
     live = _read_private(target, RECEIPT)
     if (not _HEX.fullmatch(digest) or live is None
             or _sha256_hex(live.raw) != digest):

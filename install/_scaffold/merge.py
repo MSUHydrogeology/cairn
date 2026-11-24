@@ -215,6 +215,9 @@ def merge_file(
 
     ``ours`` is parsed strictly; a malformed ``ours`` raises
     :class:`SlotError` to the caller (never silently mis-merged).
+
+    Promises: preserves adopter slot bodies, reports unresolved new tokens and
+    removed filled slots, and returns conflicts without erasing them.
     """
     base = substitute_tokens(base_raw, tokens)
     theirs = substitute_tokens(theirs_raw, tokens)
