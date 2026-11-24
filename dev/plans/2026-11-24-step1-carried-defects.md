@@ -63,3 +63,34 @@ Declare active steps with `python dev/tools/intent.py stage --plan dev/plans/202
   (Windows-native UNC and PowerShell execution cases are verified cleanly skipped on macOS and exercised in the Windows run.)
 - Twin parity & integrity: `cmp -s` on `_intent/{record_io.py,cli.py}` and `board.py`; `python install/scaffold.py upgrade --target . --plan` (0 blocked collisions); `python install/verify_integrity.py --target .`; `python tests/quality_gate.py --sub neutrality`; `python dev/tools/claim_check.py` and `python tests/check_cairn.py` on changed Markdown.
 - Step 2 signing note: re-signing `tests/fixtures/gate_manifest.json` stays deferred to Step 2 per `dev/PLANNING.md`.
+
+## Plan review -- Gemini 4 Neon (Reviewer) -- 2026-11-24
+
+```
+Reviewed commit: cb4d0cca92fda90e6c20e495ebd43c88d2688975
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes — the four-chunk plan cleanly delivers all five Step 1 defect repairs (`1.3`, `1.4(h,k)`, `1.5`, `1.8`) and the Maintainer's three Decision choices (Choice 1 Option B, Choice 2 Option A, Choice 3 Option A) with `Scope delta: preserved` and explicit `C1, C3` gating on C4 lockfile finalization -- `dev/proposals/archive/2026-11-23-argon-step1-carried-defects.md:183-192`, `dev/tools/_intent/record_io.py:175-203`, `dev/tools/board.py:578-580`, `dev/tools/board.py:774-781`, `install/scaffold.py` (`upgrade --target . --plan`).
+2. **Best alternative.** Keep the framed four-chunk structure (`<= 5` chunks, twin parity via `cmp`, and existing public entry points) rather than raising `RECORD_SIZE_CAP` or splitting into separate micro-plans; no simpler path delivers all accepted outcomes ahead of Step 2 signing -- `dev/tools/_intent/record_io.py:27-65`, `dev/PLANNING.md:25-31`.
+3. **What would show it wrong.** Over-cap span claims breaking `_strict_record`, `board.py --next`, `meter.py`, or `_unknown_claim_refusal`; `_file` resolving `//` UNC paths or `test_report_refusals` accepting mismatched refusal strings; `Tests/conftest.py` escaping `_scan_range`; `board.py --next` emitting unencoded or self-blaming stops; or `upgrade --plan` still showing blocked collisions -- `dev/tools/_intent/cli.py:95-117`, `dev/tools/_intent/cli.py:455-478`, `release/check_release_test_members.py:57-74`, `tests/_gate_preflight.py:1346-1354`, `tests/_gate_preflight.py:1450-1454`.
+
+**Are permanent tests limited to external promises worth their runtime (Pareto 80/20), with developmental and private-helper tests removed?** Yes — C1–C4 test only external CLI, release-checker, signing-scan, board-next, and quickstart promises (plus tightening `test_report_refusals` and keeping existing `test_verify_counts.py` without wording pins), with no private-helper or developmental tests kept.
+
+**Findings:**
+
+- **Blocking:** none.
+- **Non-blocking:**
+  1. In C1, `_unknown_claim_refusal` (`dev/tools/_intent/cli.py:95-117`) checks exact `claim_id in claim_ids`; ensure `intent release <base>` resolves `<base>::*` spans cleanly.
+  2. In C4/closeout, note `dev/PLANNING.md:30` still reads `"five files"` (now four blocked files) and two new Windows `skipif` tests (`test_release_members_contract.py`, `test_quickstart_sequence.py`) will need `NATIVE_ONLY_NODE_IDS` rows in Step 6 if strict release records (`release/security_check.py`) are kept (`dev/measurement/certification-evidence/README.md:54`, `dev/PLANNING.md:57`).
+
+**Not covered:** Internal Security Review (S1–S5 remains for the pending Security Review pass), executing pytest or `install/verify_integrity.py`, and Windows-native UNC / PowerShell execution (macOS host).
+
+**Verdict**: ACCEPT
+**Elapsed**: ~3 minutes
+**Tokens**: unknown
