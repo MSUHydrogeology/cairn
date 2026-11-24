@@ -56,3 +56,21 @@ A different unknown name stages successfully, the old active modules disappear, 
 ## Assurance path
 
 **Assurance path**: high-assurance. The installer accepts two additional historical values at a guarded entry point.
+
+## Usual proposal review — 2026-11-24
+
+**Reviewer**: GPT-6.1 Terra (Reviewer)
+**Verdict**: REVISE
+**Elapsed time**: unknown; **token use**: unknown.
+
+The proposal lets an old installation stage a review copy while preserving its evidence and refusing other unknown names. Its narrow allowlist addresses the observed incompatibility without letting the lockfile define new valid names.
+
+**Should this happen as framed?** Yes, subject to one blocking verification gap. The public success fixture at `tests/test_upgrade.py:1585` checks current entries and the installed inventory; the proposal also requires unchanged lockfile bytes. But the named unknown-name test at `tests/test_upgrade.py:1732` supplies only an unknown name. It cannot catch a filter that drops all unknown names when a retired name is present, and it does not check duplicates of a dropped name. `install/_scaffold/upgrade.py:1538` also converts a null roster to an empty list before rendering, while `_check_lockfile_paths` permits null. The proposal promises malformed rosters refuse, so the public path and check must settle that case.
+
+**Blocking finding — close with exact words.** Append to the verification plan: “Through `upgrade --stage`, exercise a roster containing a recognized retired name and an invented name, a roster with a duplicate retired name, and a null roster. Each must refuse without a usable stage. Keep the success case mixed with at least one current name and both retired names, and assert the current name remains in the review copy.” The plan must specify where null is rejected before the existing empty-list fallback; if null is intentionally supported, the Maintainer must resolve that conflict with the stated refusal promise.
+
+**Best alternative?** Keep the two-name rule in the existing renderer path: `_render_review_inventory` already validates catalog membership and uniqueness before verified rendering (`install/_scaffold/upgrade.py:495`), avoiding a separate tool or general retirement registry.
+
+**What would show it wrong?** A mixed roster stages with an invented name, a duplicate retired name or malformed roster stages, an active name vanishes, or original inventory or lockfile bytes change. The existing renderer refusal check at `tests/test_upgrade.py:1779` covers changed selected-source renderer bytes, not the new filtering behavior.
+
+**Coverage and limits**: Read the committed proposal, public staging path and named fixtures. No implementation, tests, mutation or security review was performed; renderer and retirement behavior beyond these paths was not independently verified.
