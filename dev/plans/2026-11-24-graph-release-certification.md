@@ -201,3 +201,59 @@ missing from a passing verdict would show the approach is wrong.
 graph fixture, documented-command fixture and strict entry points. No tests,
 Git operations or tracked writes were made during the review; not every
 roster case or security property was assessed. Security Review is separate.
+
+## Plan review -- GPT-6.2 Sol -- 2026-11-24
+
+**Reviewed commit**: `33a13b12c56c866f484e6d6366ac432cb477fc7d`
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 8 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once all three findings are closed. The independent host rosters and per-case outcomes deliver accepted E.
+2. **Best alternative.** Reuse the committed-byte verifier and the independent membership reader. Keep the strict checker as the authority for its evidence (`release/security_check.py`, lines 390–474 and 1219–1270).
+3. **What would show it wrong?** A dirty checkout, an unsupported protected skip, or a missed dependency yielding a passing verdict would break accepted C or E.
+
+**Blocking 1 — Verify the verdict source.** `certify` reads worktree
+configuration and results (`dev/tools/test_graph_run.py`, lines 1952–1992).
+Pin the full candidate SHA and tree, actual native host and Python 3.13
+patch at each certification entry. Verify all committed bytes and refuse
+untracked or ignored leaves before trusting candidate inputs and before
+returning a pass. Use this boundary for collection and execution. Disable
+entry-point autoload, clear inherited Python, pytest and strict-release
+controls, and pass fixed serial whole-file options. Suppress cache and
+bytecode writes from launch onward and keep evidence outside the checkout.
+
+**Blocking 2 — Preserve both skip rules.** Require the exact opposite-host
+policy ID and collector reason for skips in the Mac comparator’s required
+files and for cases independently named in the native policy. For other
+protected cases, keep the prior Security Review requirement and verify the
+exact node, committed reason and applicable condition. The Windows skips
+in `dev/measurement/certification-evidence/README.md`, lines 54–55, show why
+applying the manifest to every protected skip would move a Step 6 condition
+into the routine route (`dev/rules/certifying-runs.md`, lines 36–42).
+
+**Blocking 3 — Prove unchanged inputs before reuse.** Compare the full
+committed diff, including removals. Use selection to identify known affected
+files, then establish unchanged fixture and import closure, named and
+computed inputs, subprocess dependencies and filesystem sweeps for each
+reused file. Trace uncertain relationships even if a change selects another
+test. Unknown inputs or environment dependencies leave a gap. Plant one
+change selected for one file and read indirectly by another, since the
+inventory omits sweeps (`tests/tier_inventory.py`, lines 496–505).
+
+The strict checker can share a launch boundary at its existing trigger. Carry
+its nonce-bound default and global seed-0 sessions over the complete shipped
+selection and let the checker validate its raw collection and phase reports.
+Keep strict activation with Step 6 and the signed prior-anchor verifier’s
+collection in its own procedure. Apply the fresh receipt requirements to
+historical imports and keep gaps unpassed when filling them would require a
+wholesale seed.
+
+**Coverage.** Static read of the plan, accepted C and E, graph launch and
+board, roster, comparator, collector, historical evidence, and strict and
+prior-anchor routes. No tests, platform runs or implementation review.
