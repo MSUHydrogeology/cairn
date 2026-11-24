@@ -124,3 +124,26 @@ This repair lets older rosters stage a review copy while preserving the installa
 **Removed test coverage**: The original unknown-name input remains a parameter of the same public `upgrade --stage` refusal test, so its caller-visible fault remains checked.
 
 **Coverage and limits**: Read the committed diff, accepted proposal, public stage and metadata paths, renderer verification and named tests. Reuse and renderer searches had positive matches; no fence or deviation reached the reviewed range. No tests were rerun, no mutation or Security Review was performed, and the AST authority update remains outside this pass.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: e406e8deeee63d3d4b8c6037fe8d9688e939bd1b
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The guard admits exactly two documented retirements alongside catalog names. It checks type, membership and uniqueness on the original list. The lock reader still accepts an absent or null list, and stage renders either as empty (`install/_scaffold/config.py:638`, `:654`; `install/_scaffold/upgrade.py:386`, `:504`, `:1540`).
+2. **Best alternative.** Keep the exceptions at the review renderer. Its new list feeds only inventory reconciliation after source and marker verification. Stage still records the original roster and lock identity. Apply still checks both (`install/_scaffold/upgrade.py:514`, `:582`, `:1686`, `:1765`, `:3714`, `:3739`).
+3. **What would show it wrong?** A mixed unknown name, a duplicate retirement or a differing source renderer producing a usable stage would falsify the change. The public tests check those refusals and the retired-roster success case. The historical refusal fixture uses a current roster. Both roster types that pass validation reach the same source byte comparisons before any stage directory is created (`tests/test_upgrade.py:1585`, `:1742`, `:1797`; `install/_scaffold/upgrade.py:514`, `:524`, `:1545`).
+
+The old unknown-name test remains a parameter of the public refusal check. The reported single AST fingerprint change, `_render_review_inventory` from `c58cb1f6cb8bd946` to `33da0469d64b89cc`, matches the pinned prior fingerprint and the only changed engine function (`tests/fixtures/scaffold_ast_known_new.json:494`; implementation verification above).
+
+**Coverage and limits**: Read the committed diff, acceptance criteria, stage and apply evidence, renderer branches, destination guards and five-case verification record. No runtime or AST checks were repeated. The authority update and certification are separate work.
