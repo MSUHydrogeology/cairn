@@ -15,7 +15,7 @@ Cairn can preview an upgrade to its own older install, but it cannot prepare the
 
 ## Context
 
-The [carried-defects closeout](../plans/archive/2026-11-24-step1-carried-defects.md) records a real `upgrade --stage` refusal. The current install record contains `fold-back-ledger` and `lifecycle-metrics`, and the current inventory catalog has neither. Cairn already accounts for the modules' retired files in its [retirement decision](archive/2026-10-26-claude-upgrade-removes-untouched-retired-files.md).
+The [carried-defects closeout](../../plans/archive/2026-11-24-step1-carried-defects.md) records a real `upgrade --stage` refusal. The current install record contains `fold-back-ledger` and `lifecycle-metrics`, and the current inventory catalog has neither. Cairn already accounts for the modules' retired files in its [retirement decision](2026-10-26-claude-upgrade-removes-untouched-retired-files.md).
 
 ## Proposal
 

@@ -12,7 +12,6 @@ The work left, in order, and where each item's record lives. One line or one row
 ## Waiting on you
 
 - **Waiting on Maintainer**: confirm the order of remaining v0.9 work (proposed 2026-11-23).
-- **Waiting on Maintainer**: decide the [retired-module upgrade repair](proposals/2026-11-24-codex-stage-retired-modules.md).
 - **Waiting on Maintainer**: decide the [shipped board and upgrade guidance](proposals/2026-11-24-codex-shipped-roadmap-layout.md).
 - **Waiting on Maintainer**: correct the layout trial's draft page, up to an hour, when you choose ([plan](plans/2026-11-20-layout-page-trial.md)).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
@@ -32,7 +31,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | ~~Cairn's own install lists four files as new and blocked~~ | done | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~The pre-commit check reports a conflicting claim when paths are only unclaimed~~ | done | `dev/tools/board.py` and its twin, [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies)~~; 4 labels optional (Option A kept), 2 kept on purpose | partial (**done**: 10 strings applied; remaining: step 2 signing) | [#104](https://github.com/MSUHydrogeology/cairn/issues/104), [proposal](proposals/2026-11-23-argon-step1-stale-tool-strings.md) |
-| 1 | Upgrade staging refuses Cairn's legacy module roster | Maintainer Decision | [proposal](proposals/2026-11-24-codex-stage-retired-modules.md) |
+| 1 | Upgrade staging refuses Cairn's legacy module roster | active: plan review | [plan](plans/2026-11-24-stage-retired-modules.md) |
 | 1 | Ship the step-ordered board and document how to adopt it | Maintainer Decision | [light proposal](proposals/2026-11-24-codex-shipped-roadmap-layout.md) |
 | 1 | ~~Cost per plan: the meter ties each agent run to a plan and step~~ | **done** (merged to 0.9-dev, archived) | [archived plan](plans/archive/2026-11-23-cost-per-plan.md), [proposal](proposals/archive/2026-11-22-claude-cost-per-plan.md) |
 | 2 | Faster testing: the promise board (#103) and test records (#81) with promises in the code, parallel runs, a test ladder in one testing rules file, promises for Markdown, and #92's test-cut helpers | the proposal's two reviews, then your Decision | [#81](https://github.com/MSUHydrogeology/cairn/issues/81), [#92](https://github.com/MSUHydrogeology/cairn/issues/92), [proposal](proposals/2026-11-23-claude-faster-testing.md) |
