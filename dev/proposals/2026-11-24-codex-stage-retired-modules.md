@@ -81,3 +81,28 @@ The proposal lets an old installation stage a review copy while preserving its e
 **What would show it wrong?** A mixed roster stages with an invented name, a duplicate retired name or malformed roster stages, an active name vanishes, or original inventory or lockfile bytes change. The existing renderer refusal check at `tests/test_upgrade.py:1779` covers changed selected-source renderer bytes, not the new filtering behavior.
 
 **Coverage and limits**: Read the committed proposal, public staging path and named fixtures. No implementation, tests, mutation or security review was performed; renderer and retirement behavior beyond these paths was not independently verified.
+
+## Review -- GPT-6.2 Sol -- 2026-11-24
+
+```
+Reviewed commit: 1470ff82eb0bd837bd47436f21ac7fa0a8ed829f
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once the mixed roster refusal is covered. The recorded stage failure involves both retired names, and the renderer checks roster membership before staging writes a review copy (`dev/plans/archive/2026-11-24-step1-carried-defects.md:181`, `install/_scaffold/upgrade.py:504`, `install/_scaffold/upgrade.py:1526`).
+2. **Best alternative.** Keep the current refusal and use `--plan`. That preserves install evidence but leaves older adopters without the side-by-side review that `--stage` provides (`install/UPGRADE.md:293`, `install/UPGRADE.md:317`).
+3. **What would show it wrong.** An invented name passes beside either retired name, an unverified source renders, or the filtered list reaches the stage metadata that `--apply` compares with the original (`install/_scaffold/upgrade.py:504`, `install/_scaffold/upgrade.py:510`, `install/_scaffold/upgrade.py:1768`, `install/_scaffold/upgrade.py:3711`).
+
+**S1 (blocking, overlaps usual review).** The existing refusal passes an invented name alone, leaving the new compatibility branch untested (`tests/test_upgrade.py:1732`). Replace the first sentence of preflight item 2 with “Run `test_unknown_inventory_member_refuses_stage` with an invented name alone and with the same name alongside both retired names. Both inputs must exit 2 and leave no usable stage. Keep `test_changed_historical_renderer_refuses_and_cleans_stage` as the renderer refusal check.”
+
+The existing reader treats an absent or null roster as empty for rendering. Preserve that behavior under the unchanged lockfile contract (`install/_scaffold/upgrade.py:386`, `install/_scaffold/upgrade.py:1538`).
+
+**Coverage**: Read the committed parser, renderer checks, stage metadata, apply comparison and refusal fixtures. Runtime behavior, the installer baseline and Step 2 authority were outside this pass.
