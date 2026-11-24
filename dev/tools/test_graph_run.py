@@ -1,0 +1,1986 @@
+"""The promise board's shared store: one folder per repository, read with suspicion.
+
+The store is ``promise-board-4/`` in the git common directory, so every worktree
+of a repository shares it. It holds ``board-<platform>.json`` and
+``blobs/<40-hex>``, copies of the ``.py`` files of the code roots named by git blob id. Everything
+read from it is data: it is size-capped, parsed as plain JSON, validated in
+full, and a blob is used only after its hash matches its name. A store that
+fails any check reads as an empty board. Nothing read from the store is run,
+imported or used as a path.
+
+This part holds the store (find it, read it, write it with a merge, keep snapshots and
+evict), how a run becomes a pass or a failure, the green rule, ``status``, which prints
+each test file's state and writes nothing, and ``run``, the only code that starts pytest.
+It uses only the standard library.
+
+  python test_graph_run.py status
+  python test_graph_run.py run [--full] [--retry] [--spot N [--seed S]] [-n N]
+  python test_graph_run.py certify
+
+Promises:
+- ``find_store`` uses the repository's verified common Git directory. The store
+  is shared by worktrees, and a lookup without creation leaves no directory.
+- ``read_board`` validates bounded JSON and uses only blobs matching their ids.
+  An unusable board reads empty. Bad source blobs are treated as opaque.
+- ``write_board`` merges concurrent writes and retains existing passes when it
+  upgrades a format 4 or 5 store to format 6. It deduplicates equal snapshots,
+  evicts the least recently used when full and removes blobs no snapshot names.
+  A failed replacement retains the old file. Newer formats are left untouched.
+- A stored root file is matched exactly. A test record or miss must name a test
+  under the configured tests folder. Another worktree's unknown roots do not
+  invalidate the rest of the board. Format 3 imports are package-mode only.
+- ``status`` and ``certify`` are read-only. Green means a passing run with an
+  unchanged guard set and no later failure at that content. The report shows
+  skipped, failed, unguarded and stale results and the active table summary.
+- ``run`` leaves unchanged files alone, except for deliberate retries, full runs,
+  canaries and failure spread. A failure spreads through direct users once.
+  A table or environment change can require a canary without losing passes.
+- ``start_pytest`` uses an argument list, the configured settings, a scrubbed
+  environment and verified paths under the tests folder. A result is recorded
+  only after a usable import report, complete collection and outcomes, and an
+  unchanged snapshot. A deselected, absent or wholly skipped test is not a pass.
+- The plug-in and imported code come from the configured checkout. A package-free
+  run checks the controller and every worker, with each reported module confined
+  to its own code folder. Missing evidence or another folder's path is refused.
+- The first package-mode run can import a valid older store without changing its
+  files. A bad or incomplete older store imports nothing. An invalid repository
+  table exits before Git, store creation or pytest.
+"""
+
+import argparse
+import ast
+import hashlib
+import io
+import json
+import math
+import os
+import random
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from pathlib import Path
+
+if __package__:  # imported as part of a package: the selector is its sibling
+    from . import test_graph
+else:  # run as a script: the tool's own folder is the first sys.path entry
+    import test_graph
+
+# Bump only when a change alters what a recorded pass means, or when code of the current format would misread
+# a board this code writes. Formats 4, 5 and 6 share ``promise-board-4/``. Each runner refuses to replace
+# a board above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
+FORMAT = 6
+_READ_FORMATS = (4, 5, 6)
+_STORE_NAME = 'promise-board-4'
+_OLD_STORE_NAME = 'promise-board'
+_OLD_FORMAT = 3
+_BOARD_NAME = f'board-{sys.platform}.json'
+_BOARD_LIMIT = 16 * 1024 * 1024
+_BLOB_LIMIT = 2 * 1024 * 1024
+_MAX_SNAPSHOTS = 8
+_MAX_PATHS = 20000
+_MAX_FINGERPRINTS = 4
+_REPLACE_RETRIES = 5
+_REPLACE_PAUSE = 0.2
+_BLOB_ID = re.compile(r'[0-9a-f]{40}')
+_SNAPSHOT_NAME = re.compile(r'[0-9a-f]{64}')
+# Nothing read from the store or the tree is ever put into the pytest start: its values come from the
+# validated table of this worktree (``config``) and from constants.
+_PLUGIN_NAME = 'test_graph_plugin'  # the plugin's module name: its file lies beside this one
+_RESULTS_LIMIT = 64 * 1024 * 1024
+_RESULT_KEYS = {
+    'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'options', 'collected', 'collectErrors',
+    'collectSkips', 'outcomes', 'seconds'}
+_CODE_RESULT_KEYS = {'codeFiles', 'workerCodeFiles'}
+_RESULT_OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
+_DROPPED_VARIABLES = ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS')
+# A file's records: a pass, a failure, or "skip" (every collected test skipped: not a pass, not a failure).
+_OUTCOMES = ('pass', 'fail', 'skip')
+_RECORD_KEYS = {'snapshot', 'seq', 'skipped', 'seconds', 'worktree'}
+_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'snapshots', 'fingerprints', 'files'}
+# The miss log: an optional top-level key (a board without it is valid); display data only, never a path or argument.
+_MISS_KEY = 'misses'
+_MISS_KEYS = {'path', 'seq', 'snapshot', 'worktree', 'changed', 'more'}
+_MAX_MISSES = 50
+_MAX_MISS_DEFS = 50
+_SHOWN_MISSES = 5
+_SHOWN_STANDING = 10
+_SHOWN_CHANGED = 5
+# The environment fingerprint. ``pytestIni`` (the hash of the pytest settings file) is the newest part: a fingerprint
+# stored before it existed has only the first three, is still valid, and never matches the current one,
+# so the first run after the change makes one canary (accepted and expected), then stores the new kind.
+# ``config`` (format 5) is the hash of the validated ``[tool.test_graph]`` table: any edit of the table runs the canary.
+_OLD_ENVIRONMENT_KEYS = ('deps', 'python', 'programs')
+_PYTEST_ENVIRONMENT_KEYS = (*_OLD_ENVIRONMENT_KEYS, 'pytestIni')
+_ENVIRONMENT_KEYS = (*_PYTEST_ENVIRONMENT_KEYS, 'config')
+_MAX_SPOT = 50
+_MAX_SEED = 2 ** 32
+# certify: the one fixed, tracked file (in the tests root) that names the skipped or failed files a release accepts.
+_ACCEPTED_NAME = 'board_accepted.txt'
+_ACCEPTED_LIMIT = 64 * 1024
+_ACCEPTED_PLATFORM = re.compile(r'\*|[a-z][a-z0-9_]*')
+_ACCEPTED_REASON = 400
+
+
+def _is_plain(pathItem, pathParent):
+    """Return True unless ``pathItem`` is a symlink or junction, or resolves outside ``pathParent``.
+
+    A path that does not exist is plain.
+    """
+    if pathItem.is_symlink() or pathItem.is_junction():
+        return False
+    return not pathItem.exists() or pathItem.resolve().is_relative_to(pathParent.resolve())
+
+
+def _store_is_plain(pathStore):
+    """Return True if the store folder and its ``blobs/`` are neither links nor outside the common directory.
+
+    The check ``find_store`` makes once; it is repeated immediately before every write and before the
+    blob deletion, because a run can take a long time and a folder can be swapped meanwhile.
+    """
+    pathCommon = Path(pathStore).parent
+    return _is_plain(Path(pathStore), pathCommon) and _is_plain(Path(pathStore) / 'blobs', pathCommon)
+
+
+def find_store(root, create=False):
+    """Return the store folder for the repository at ``root``, or None if it is refused.
+
+    Git runs once, through ``test_graph._run_git``. The store is refused unless
+    the repository's top folder is ``root`` and the common directory holds
+    ``HEAD`` and ``objects``; ``promise-board/`` and ``blobs/`` must be neither
+    symlinks nor junctions and must resolve inside the common directory, before
+    and after they are created. Without ``create`` nothing is created and the
+    returned folder may not exist yet.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The worktree root.
+    create : bool, optional
+        Create ``promise-board/`` and ``blobs/`` when absent.
+
+    Returns
+    -------
+    pathlib.Path or None
+        The store folder.
+    """
+    root = Path(root)
+    try:
+        result = test_graph._run_git(
+            root, ['rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel'])
+        lines = result.stdout.decode('utf-8').splitlines()
+    except (OSError, ValueError):
+        return None
+    if result.returncode != 0 or len(lines) != 2:
+        return None
+    pathCommon, pathTop = Path(lines[0]), Path(lines[1])
+    if pathTop.resolve() != root.resolve():
+        return None
+    if not ((pathCommon / 'HEAD').is_file() and (pathCommon / 'objects').is_dir()):
+        return None
+    pathStore = pathCommon / _STORE_NAME
+    pathBlobs = pathStore / 'blobs'
+    if not (_is_plain(pathStore, pathCommon) and _is_plain(pathBlobs, pathCommon)):
+        return None
+    if create:
+        pathStore.mkdir(exist_ok=True)
+        pathBlobs.mkdir(exist_ok=True)
+        if not (_is_plain(pathStore, pathCommon) and _is_plain(pathBlobs, pathCommon)
+                and pathStore.is_dir() and pathBlobs.is_dir()):
+            return None
+    return pathStore
+
+
+def _valid_path(path, roots=None, *, config):
+    """Return True for a snapshot path the store may hold.
+
+    It must start with one of ``roots`` (default: every prefix of ``config['kinds']``, each ending
+    in ``/``) or, with the default roots, exactly match a configured root file. It must hold
+    no backslash, no ``::``, no empty, ``.`` or ``..`` part, be printable (so it
+    encodes to UTF-8) and be at most 400 characters. Whether it is also a test file is a separate
+    rule (``test_graph._is_test_file``, fixed to the tests root of ``config``) that every ``files`` and ``misses``
+    path must meet too.
+    """
+    return (
+        isinstance(path, str) and len(path) <= 400 and path.isprintable()
+        and (path.startswith(tuple(config['kinds']) if roots is None else roots)
+             or (roots is None and path in config['rootFiles']))
+        and '\\' not in path and '::' not in path
+        and all(part not in ('', '.', '..') for part in path.split('/'))
+    )
+
+
+def _under_no_root(path, config):
+    """Return True for a well-formed path that is under no root of this table (another worktree's root).
+
+    Every shape rule of ``_valid_path`` holds, only the root prefix does not. Such an entry is left out of a
+    board on read (see ``_valid_board``); a malformed path is not "under no root", it refuses the board.
+    """
+    return _valid_path(path, ('',), config=config) and not _valid_path(path, config=config)
+
+
+def _is_count(value):
+    """Return True for a non-negative integer that is not a bool."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _valid_board(board, oldFormat=False, *, config):
+    """Return True only if the whole shape of a parsed board is valid.
+
+    With ``oldFormat`` the rules are those of format 3: ``format`` is 3 and a snapshot path starts
+    with the table's package or tests root (the two roots a format 3 board knew). The import of the old board uses that, and nothing else does.
+
+    A root that is added, dropped or renamed never invalidates the rest of the board: the store is shared by
+    worktrees whose tables may name different roots. A snapshot path that passes every shape rule of ``_valid_path``
+    but is under no root of this table, and a ``files`` key or a ``misses`` path that passes them but is no test file
+    of this table, is deleted, in place, and does not invalidate the board. A dropped path is never opened, names no blob and reaches no pytest
+    argument; a test file's dropped record reads as no record (never green); a dropped miss loses only log
+    history; the next write leaves them out. A path of the wrong shape and everything under ``oldFormat`` stay strict.
+
+    Every string must encode to UTF-8 and be printable, ids must match their
+    expressions in full, counts and times must be finite and non-negative, and
+    the limits on snapshots, paths and fingerprints must hold. ``format`` is 4, 5 or 6 (3 with ``oldFormat``). The top-level ``pytestIni`` is
+    kept for boards already written: it must be 64 lowercase hex characters and is not compared
+    with anything (the hash of the pytest settings file is part of the environment fingerprint now). A
+    fingerprint has one of three shapes: the three old keys, plus ``pytestIni``, plus ``config``
+    (format 5); each hash must be 64 lowercase hex characters.
+    """
+    if oldFormat and not config['packagePrefix']:
+        return False
+    stack = [board]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            try:
+                item.encode('utf-8')
+            except UnicodeError:
+                return False
+            if not item.isprintable():
+                return False
+        elif isinstance(item, dict):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif not (item is None or isinstance(item, (bool, int, float))):
+            return False
+    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= _BOARD_KEYS | {_MISS_KEY}):
+        return False
+    if isinstance(board['format'], bool) or board['format'] not in ((_OLD_FORMAT,) if oldFormat else _READ_FORMATS):
+        return False
+    if not (isinstance(board['pytestIni'], str) and _SNAPSHOT_NAME.fullmatch(board['pytestIni'])
+            and _is_count(board['seq'])):
+        return False
+    snapshots = board['snapshots']
+    if not isinstance(snapshots, dict) or len(snapshots) > _MAX_SNAPSHOTS:
+        return False
+    for name, snapshot in snapshots.items():
+        if not (_SNAPSHOT_NAME.fullmatch(name) and isinstance(snapshot, dict)
+                and set(snapshot) == {'used', 'paths'} and _is_count(snapshot['used'])):
+            return False
+        paths = snapshot['paths']
+        if not isinstance(paths, dict) or len(paths) > _MAX_PATHS:
+            return False
+        if not oldFormat:  # a path of the right shape under no root of this table belongs to another worktree's: left out
+            for path in [path for path in paths if _under_no_root(path, config)]:
+                del paths[path]
+        if not all(_valid_path(path, (config['packagePrefix'], config['testsPrefix']) if oldFormat else None, config=config)
+                   and isinstance(blobId, str) and _BLOB_ID.fullmatch(blobId)
+                   for path, blobId in paths.items()):
+            return False
+    fingerprints = board['fingerprints']
+    if not isinstance(fingerprints, list) or len(fingerprints) > _MAX_FINGERPRINTS:
+        return False
+    for fingerprint in fingerprints:
+        if not (isinstance(fingerprint, dict)
+                and set(fingerprint) in ({*_OLD_ENVIRONMENT_KEYS, 'seq'}, {*_PYTEST_ENVIRONMENT_KEYS, 'seq'},
+                                         {*_ENVIRONMENT_KEYS, 'seq'})
+                and _is_count(fingerprint['seq']) and fingerprint['seq'] <= board['seq']
+                and all(isinstance(fingerprint[key], str) and len(fingerprint[key]) <= 4096
+                        for key in _OLD_ENVIRONMENT_KEYS)
+                and all(isinstance(fingerprint[key], str) and _SNAPSHOT_NAME.fullmatch(fingerprint[key])
+                        for key in ('pytestIni', 'config') if key in fingerprint)):
+            return False
+    files = board['files']
+    if not isinstance(files, dict) or len(files) > _MAX_PATHS:
+        return False
+    if not oldFormat:  # a record of a path that is no test file of this table is another worktree's: left out, so it never reads green here
+        for path in [path for path in files if _valid_path(path, ('',), config=config)
+                     and not test_graph._is_test_file(path, config)]:
+            del files[path]
+    for path, entry in files.items():
+        if not (_valid_path(path, config=config) and test_graph._is_test_file(path, config)
+                and isinstance(entry, dict) and set(entry) <= set(_OUTCOMES)):
+            return False
+        for records in entry.values():
+            if not (isinstance(records, list) and 1 <= len(records) <= _MAX_SNAPSHOTS
+                    and all(isinstance(record, dict) for record in records)):
+                return False
+            for record in records:
+                if not (set(record) == _RECORD_KEYS
+                        and isinstance(record['snapshot'], str) and record['snapshot'] in snapshots
+                        and _is_count(record['seq'])
+                        and record['seq'] <= board['seq'] and _is_count(record['skipped'])
+                        and isinstance(record['seconds'], (int, float))
+                        and not isinstance(record['seconds'], bool)
+                        and math.isfinite(record['seconds']) and record['seconds'] >= 0
+                        and isinstance(record['worktree'], str) and len(record['worktree']) <= 200):
+                    return False
+            if len({record['snapshot'] for record in records}) != len(records):
+                return False
+    misses = board.get(_MISS_KEY, [])
+    if not (isinstance(misses, list) and len(misses) <= _MAX_MISSES):
+        return False
+    if not oldFormat:  # a log line about a path that is no test file of this table: only log history is lost
+        misses[:] = [miss for miss in misses
+                     if not (isinstance(miss, dict) and isinstance(miss.get('path'), str) and _valid_path(miss['path'], ('',), config=config)
+                          and not test_graph._is_test_file(miss['path'], config))]
+    for miss in misses:  # a snapshot named here need not exist any more: it is text, never opened
+        if not (isinstance(miss, dict) and set(miss) == _MISS_KEYS
+                and _valid_path(miss['path'], config=config) and test_graph._is_test_file(miss['path'], config)
+                and _is_count(miss['seq']) and miss['seq'] <= board['seq'] and _is_count(miss['more'])
+                and isinstance(miss['snapshot'], str) and _SNAPSHOT_NAME.fullmatch(miss['snapshot'])
+                and isinstance(miss['worktree'], str) and len(miss['worktree']) <= 200
+                and isinstance(miss['changed'], list) and len(miss['changed']) <= _MAX_MISS_DEFS
+                and all(isinstance(item, list) and len(item) == 3
+                        and isinstance(item[0], str) and len(item[0]) <= 400
+                        and isinstance(item[1], str) and len(item[1]) <= 200
+                        and isinstance(item[2], bool) for item in miss['changed'])):
+            return False
+    return True
+
+
+def _refuse_duplicates(pairs):
+    """Build a dict from JSON pairs, refusing a repeated key."""
+    found = {}
+    for key, value in pairs:
+        if key in found:
+            raise ValueError('repeated key')
+        found[key] = value
+    return found
+
+
+def _refuse_constant(name):
+    """Refuse ``NaN`` and ``Infinity`` when parsing JSON."""
+    raise ValueError(name)
+
+
+def _empty_board(pytestHash):
+    """Return a board with no snapshots and no records."""
+    return {
+        'format': FORMAT, 'pytestIni': pytestHash, 'seq': 0,
+        'snapshots': {}, 'fingerprints': [], 'files': {},
+    }
+
+
+def _read_json(pathFile, limit):
+    """Return the parsed JSON of a plain regular file, or None if it is missing or not acceptable.
+
+    The file must be neither a link nor outside its folder, at most ``limit`` bytes (checked by
+    ``stat`` and again on the one read of ``limit`` plus one byte), strict UTF-8, with repeated keys,
+    ``NaN`` and ``Infinity`` refused. Any exception while reading or parsing gives None.
+    """
+    try:
+        if not (_is_plain(pathFile, pathFile.parent) and pathFile.is_file()):
+            return None
+        if pathFile.stat().st_size > limit:
+            return None
+        with pathFile.open('rb') as handle:
+            raw = handle.read(limit + 1)
+        if len(raw) > limit:
+            return None
+        return json.loads(
+            raw.decode('utf-8'), object_pairs_hook=_refuse_duplicates, parse_constant=_refuse_constant)
+    except (OSError, ValueError, RecursionError, MemoryError, UnicodeError, TypeError):
+        return None
+
+
+class _NewerBoardError(ValueError):
+    """A store written by a newer runner must be left intact."""
+
+
+def _reject_newer_board(board):
+    """Refuse an explicitly newer format before a run or store write."""
+    version = board.get('format') if isinstance(board, dict) else None
+    if type(version) is int and version > FORMAT:
+        raise _NewerBoardError(f'the board was written by newer tool code (format {version}); use that code')
+
+
+def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
+    """Return the stored board, or an empty one when anything about it is wrong.
+
+    The file is read by ``_read_json`` (checked, sized, read from one handle of at most 16 MiB
+    plus one byte, strict UTF-8, repeated keys, ``NaN`` and ``Infinity`` refused). Any exception,
+    a wrong ``format`` or any failed shape rule (a value of the wrong type included) gives an empty
+    board with no part of the stored one kept. A different settings file does not: it is part of the
+    environment fingerprint, so it runs the canary. Callers about to run pytest
+    or write the store can opt into explicit refusal of a newer format.
+
+    Parameters
+    ----------
+    pathStore : pathlib.Path
+        The store folder from ``find_store``.
+    pytestHash : str
+        SHA-256 of the pytest settings file as 64 lowercase hex characters; only an empty board holds it.
+
+    Returns
+    -------
+    dict
+        The board; an empty one has no snapshots.
+    """
+    board = _read_json(Path(pathStore) / _BOARD_NAME, _BOARD_LIMIT)
+    if refuse_newer:
+        _reject_newer_board(board)
+    try:
+        if board is not None and _valid_board(board, config=config):
+            return board
+    except (TypeError, ValueError, RecursionError, MemoryError):
+        pass
+    return _empty_board(pytestHash)
+
+
+def read_blob(pathBlobs, blobId):
+    """Return a stored blob's bytes, or the opaque stand-in for that path.
+
+    The blob is opened only after the id matches ``[0-9a-f]{40}``, only if it
+    is a regular file that is neither a symlink nor a junction, and read once
+    (at most 2 MiB plus one byte). The bytes returned are the bytes hashed.
+    A blob that is missing, too big, unreadable or whose git hash differs from
+    its name becomes ``b'\\0missing <id>'``, which the selector treats as
+    opaque: it selects more, never less.
+    """
+    standIn = b'\0missing ' + str(blobId).encode('ascii', 'replace')
+    if not (isinstance(blobId, str) and _BLOB_ID.fullmatch(blobId)):
+        return standIn
+    pathBlob = Path(pathBlobs) / blobId
+    try:
+        if not (_is_plain(pathBlob, pathBlob.parent) and pathBlob.is_file()):
+            return standIn
+        with pathBlob.open('rb') as handle:
+            data = handle.read(_BLOB_LIMIT + 1)
+    except (OSError, MemoryError):
+        return standIn
+    if len(data) > _BLOB_LIMIT:
+        return standIn
+    digest = test_graph._blob_digest(len(data))
+    digest.update(data)
+    return data if digest.hexdigest() == blobId else standIn
+
+
+def snapshot_tree(pathBlobs, snapshotPaths, *, config):
+    """Return ``{path: bytes}`` for a stored snapshot, the shape ``select_tests`` takes.
+
+    A ``.py`` file's bytes come from ``read_blob``; a data file stands for
+    its blob id, as ``test_graph`` does.
+    """
+    return {
+        path: read_blob(pathBlobs, blobId) if test_graph._is_code_path(path, config)
+        else blobId.encode('ascii')
+        for path, blobId in snapshotPaths.items()
+    }
+
+
+def write_blob(pathBlobs, blobId, data):
+    """Store ``data`` as ``blobs/<blobId>`` when it is absent; return True if it is there after.
+
+    The id must match the git hash of ``data`` and the data must be at most
+    2 MiB; otherwise nothing is written. The store folder is checked again first (it must
+    still be neither a link nor outside the common directory). The write goes to a temporary
+    file in the same folder and is moved into place.
+    """
+    pathBlobs = Path(pathBlobs)
+    if not (isinstance(blobId, str) and _BLOB_ID.fullmatch(blobId)) or len(data) > _BLOB_LIMIT:
+        return False
+    if not _store_is_plain(pathBlobs.parent):
+        return False
+    digest = test_graph._blob_digest(len(data))
+    digest.update(data)
+    if digest.hexdigest() != blobId:
+        return False
+    pathBlob = pathBlobs / blobId
+    if pathBlob.is_symlink() or pathBlob.is_junction():
+        return False
+    if pathBlob.exists():
+        return pathBlob.is_file()
+    pathTemp = None
+    try:
+        handleId, nameTemp = tempfile.mkstemp(dir=pathBlobs, suffix='.tmp')
+        pathTemp = Path(nameTemp)
+        with os.fdopen(handleId, 'wb') as handle:
+            handle.write(data)
+        os.replace(pathTemp, pathBlob)
+        return True
+    except OSError:
+        return pathBlob.is_file()
+    finally:
+        if pathTemp is not None and pathTemp.exists():
+            pathTemp.unlink(missing_ok=True)
+
+
+def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
+    """Apply one run's changes to ``board`` in place.
+
+    Parameters
+    ----------
+    board : dict
+        A board from ``read_board``.
+    snapshotPaths : dict
+        ``{path: blob id}`` of every root as read before the run. An identical
+        snapshot is reused, not stored twice (its paths are set again, in case a read left some out).
+    results : dict
+        ``{test file: {'outcome': 'pass', 'fail' or 'skip', 'skipped': int, 'seconds': float}}``.
+    moves : dict
+        ``{test file: record as it was read}``, a pass, a skip or a failure: that record is MOVED to the
+        new snapshot (same ``seq``; it leaves the old snapshot), only if the board still holds
+        exactly that record and the file has no record of that kind at the new snapshot. It is
+        carried only because the selector did not select the file between the old snapshot and
+        this tree, so the new record stands for the old one. A record that comes from an actual
+        run is never removed by another content's result.
+    worktreeName : str
+        Name recorded with each result.
+    misses : list of dict, optional
+        Records from ``find_misses``; each is stored with this run's ``seq`` and kept with the misses
+        already there (a repeat of the same path, ``seq`` and worktree is stored once), at most 50, the
+        oldest dropped first.
+
+    Notes
+    -----
+    ``seq`` goes up by one. A file keeps at most one pass, one fail and one skip record per snapshot
+    (so at most 8 of each); a new result replaces the record at its own snapshot and touches
+    no other. A ninth snapshot evicts first a snapshot that no record names, then the one unused
+    longest (never the new one), and drops only the records that name it.
+    """
+    board['seq'] += 1
+    seq = board['seq']
+    name = hashlib.sha256(json.dumps(sorted(snapshotPaths.items())).encode('utf-8')).hexdigest()
+    # The name is the hash of the paths, so an existing snapshot of that name had these paths; if a read left some
+    # out (a root this worktree's table lacks), the paths are put back.
+    board['snapshots'][name] = {'used': seq, 'paths': dict(snapshotPaths)}
+    for path, entry in moves.items():
+        for kind in ('pass', 'skip', 'fail'):
+            kept = board['files'].get(path, {}).get(kind, [])
+            if entry in kept:
+                if all(record['snapshot'] != name for record in kept):
+                    kept.remove(entry)
+                    kept.append(dict(entry, snapshot=name))
+                break
+    for path, result in results.items():
+        records = board['files'].setdefault(path, {}).setdefault(result['outcome'], [])
+        records[:] = [record for record in records if record['snapshot'] != name]
+        records.append({
+            'snapshot': name, 'seq': seq, 'skipped': result['skipped'],
+            'seconds': result['seconds'], 'worktree': worktreeName,
+        })
+    if misses:
+        kept = board.get(_MISS_KEY, [])
+        for miss in misses:
+            miss = dict(miss, seq=seq)
+            if not any((old['path'], old['seq'], old['worktree']) == (miss['path'], seq, miss['worktree'])
+                       for old in kept):
+                kept.append(miss)
+        board[_MISS_KEY] = kept[-_MAX_MISSES:]
+    while len(board['snapshots']) > _MAX_SNAPSHOTS:
+        named = {record['snapshot'] for entry in board['files'].values()
+                 for records in entry.values() for record in records}
+        victim = min(
+            (key for key in board['snapshots'] if key != name),
+            key=lambda key: (key in named, board['snapshots'][key]['used'], key))
+        del board['snapshots'][victim]
+        for path in list(board['files']):
+            entry = board['files'][path]
+            for outcome in list(entry):
+                entry[outcome] = [record for record in entry[outcome] if record['snapshot'] != victim]
+                if not entry[outcome]:
+                    del entry[outcome]
+            if not entry:
+                del board['files'][path]
+
+
+def write_board(pathStore, pytestHash, change, err=None, *, config):
+    """Re-read the board, apply ``change`` to what was read, and replace the file.
+
+    The new text goes to a temporary file in the store folder. Immediately
+    before the replace the board is read again and ``change(board)`` is
+    applied to that fresh copy, so a record another process wrote in the
+    meantime survives. On ``PermissionError`` the replace is retried 5 times,
+    0.2 s apart; then the temporary file is deleted and nothing is recorded.
+    The result must pass the same shape rules as a read, or it is not written, and it is written as
+    ``FORMAT`` (a format-4 or format-5 board is upgraded, its records kept). A board file whose
+    ``format`` is an integer above ``FORMAT`` is never replaced (it was written by newer tool code).
+    After the replace, blobs that no snapshot names are deleted (only names
+    that match ``[0-9a-f]{40}``, regular files, not links). The store folder and
+    ``blobs/`` are checked again (``_store_is_plain``) before the temporary file is made,
+    before the replace and before the deletion; a failed check means nothing is
+    written (or, after the replace, nothing is deleted).
+
+    Parameters
+    ----------
+    pathStore : pathlib.Path
+        The store folder from ``find_store(root, create=True)``.
+    pytestHash : str
+        SHA-256 of the pytest settings file; stored at the top level as information only.
+    change : callable
+        Takes the board and changes it in place, for example through ``merge_run``.
+    err : file object, optional
+        Receives the message when nothing was recorded; default ``sys.stderr``.
+
+    Returns
+    -------
+    bool
+        True if the board file was replaced.
+    """
+    err = sys.stderr if err is None else err
+    pathStore = Path(pathStore)
+    pathBoard = pathStore / _BOARD_NAME
+    pathTemp = None
+    if not _store_is_plain(pathStore):
+        print('nothing recorded: the store folder is not plain any more', file=err)
+        return False
+    try:
+        handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
+        pathTemp = Path(nameTemp)
+        with os.fdopen(handleId, 'wb') as handle:
+            board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+            change(board)
+            board['format'] = FORMAT
+            board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
+            if not _valid_board(board, config=config):
+                print('nothing recorded: the new board did not pass its own checks', file=err)
+                return False
+            handle.write(json.dumps(board, sort_keys=True, allow_nan=False).encode('utf-8'))
+        if not _store_is_plain(pathStore):
+            print('nothing recorded: the store folder is not plain any more', file=err)
+            return False
+        if os.path.isdir(pathBoard):
+            print(f'nothing recorded: a folder is at the board file name {test_graph._safe(str(pathBoard))}', file=err)
+            return False
+        for attempt in range(_REPLACE_RETRIES + 1):
+            _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
+            try:
+                os.replace(pathTemp, pathBoard)
+                break
+            except PermissionError:
+                if attempt == _REPLACE_RETRIES:
+                    print('nothing recorded: the board file is in use', file=err)
+                    return False
+                time.sleep(_REPLACE_PAUSE)
+    except _NewerBoardError as error:
+        print(f'nothing recorded: {error}', file=err)
+        return False
+    except OSError as error:
+        print(f'nothing recorded: {type(error).__name__}', file=err)
+        return False
+    finally:
+        if pathTemp is not None and pathTemp.exists():
+            pathTemp.unlink(missing_ok=True)
+    if not _store_is_plain(pathStore):
+        return True
+    named = {blobId for snapshot in board['snapshots'].values() for blobId in snapshot['paths'].values()}
+    pathBlobs = pathStore / 'blobs'
+    try:
+        for pathBlob in pathBlobs.iterdir():
+            if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
+                    and not pathBlob.is_symlink() and not pathBlob.is_junction()
+                    and pathBlob.is_file()):
+                pathBlob.unlink(missing_ok=True)
+    except OSError:
+        pass
+    return True
+
+
+def _older_board_note(pathStore, config):
+    """Return a hint for an empty board when the old store folder holds a board file, else ''. Reads nothing."""
+    if config['packagePrefix'] and os.path.lexists(Path(pathStore).parent / _OLD_STORE_NAME / _BOARD_NAME):
+        return f' (an older board is in {_OLD_STORE_NAME}/: the next `run` tries to import it)'
+    return ''
+
+
+def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
+    """Import the format 3 board of the old store folder once; return the new board, or None.
+
+    Called only by ``run`` when the new store holds no board file. The old folder
+    (``promise-board/``, beside this one in the git common directory) is only read, never
+    written to, deleted from or replaced: the folder and its ``blobs/`` must be plain (no link, inside
+    the common directory); ``board-<platform>.json`` is read by ``_read_json`` and must pass
+    ``_valid_board`` with the format 3 rules; each blob a snapshot names for a code path is read by
+    ``read_blob`` (name check, 2 MiB cap, the hash of the bytes read) and copied by ``write_blob``
+    (which hashes again). Any failure, a single bad or missing blob included, imports nothing, says so
+    on ``err`` and leaves the new store without a board. The records, fingerprints and misses carry
+    over unchanged (every old path is also valid under format 4); the new board is written by
+    ``write_board``, and only if it is still empty when written. A record is live against an imported
+    snapshot as against any stored one: ``select_tests`` compares that snapshot, which lacks the
+    roots added since, with the tree, so a file there reads as added and selects only the tests that name
+    or import it, once.
+    """
+    pathOld = Path(pathStore).parent / _OLD_STORE_NAME
+    if not config['packagePrefix']:
+        if os.path.lexists(pathOld / _BOARD_NAME):
+            print('old board not imported: format 3 requires a package root', file=err)
+        return None
+    pathCommon = Path(pathStore).parent
+    if not (_is_plain(pathOld, pathCommon) and _is_plain(pathOld / 'blobs', pathCommon)):
+        print('old board not imported: the old store folder is not plain', file=err)
+        return None
+    if not os.path.lexists(pathOld / _BOARD_NAME):
+        return None
+    old = _read_json(pathOld / _BOARD_NAME, _BOARD_LIMIT)
+    try:
+        valid = old is not None and _valid_board(old, oldFormat=True, config=config)
+    except (TypeError, ValueError, RecursionError, MemoryError):
+        valid = False
+    if not valid:
+        print('old board not imported: it did not pass the format 3 checks', file=err)
+        return None
+    pathMade = find_store(root, create=True)
+    if pathMade is None:
+        print('old board not imported: no usable store for this repository', file=err)
+        return None
+    blobIds = {
+        blobId for snapshot in old['snapshots'].values() for path, blobId in snapshot['paths'].items()
+        if test_graph._is_code_path(path, config)}
+    applied = []
+
+    def change(board):
+        if not board['snapshots']:  # another run may have written a board meanwhile: never replace it
+            for blobId in sorted(blobIds):
+                if not write_blob(pathMade / 'blobs', blobId, read_blob(pathOld / 'blobs', blobId)):
+                    raise OSError('an old blob is missing or does not match its name')
+            board.update(old, format=FORMAT)
+            applied.append(True)
+    if not write_board(pathMade, pytestHash, change, err, config=config):
+        return None
+    if applied:
+        print(f"imported the format {_OLD_FORMAT} board of {_OLD_STORE_NAME}/: {len(old['snapshots'])} "
+              f"snapshot(s), {len(old['files'])} test file(s); that folder was not changed", file=out)
+    return read_board(pathMade, pytestHash, config=config)
+
+
+def classify_file(collected, outcomes):
+    """Return the result of one test file's run, as ``merge_run`` takes it (without seconds).
+
+    A run is a pass only if every collected node id has a final outcome, none
+    failed or errored, and at least one is a plain pass. ``xfailed`` and
+    ``xpassed`` count as skips, like ``skipped``; a node id with no outcome, or
+    any other outcome, is a failure. A file whose collected tests all skipped is ``skip``
+    (not a pass, not a failure). A file with no collected test is a failure.
+
+    Parameters
+    ----------
+    collected : list of str
+        The node ids collected for the file.
+    outcomes : dict
+        ``{node id: final outcome}``, one of ``passed``, ``failed``, ``error``,
+        ``skipped``, ``xfailed`` or ``xpassed`` (a failure in any phase is
+        ``failed`` or ``error``).
+
+    Returns
+    -------
+    dict
+        ``{'outcome': 'pass', 'fail' or 'skip', 'skipped': count}``.
+    """
+    if not collected:
+        return {'outcome': 'fail', 'skipped': 0}
+    skipped = 0
+    for nodeId in collected:
+        final = outcomes.get(nodeId)
+        if final in ('skipped', 'xfailed', 'xpassed'):
+            skipped += 1
+        elif final != 'passed':
+            return {'outcome': 'fail', 'skipped': skipped}
+    return {'outcome': 'pass' if len(collected) > skipped else 'skip', 'skipped': skipped}
+
+
+def _is_guarded(raw, config):
+    """Return True if a test file's source uses ``pytest.mark.<guard_marker>`` (found by parsing only).
+
+    Always False when the table's ``guard_marker`` is ``""``.
+    """
+    if not config['guard_marker'] or len(raw) > test_graph._SIZE_LIMIT_BYTES:
+        return False
+    try:
+        tree = ast.parse(test_graph._normalize_newlines(raw))
+    except test_graph._OPAQUE_ERRORS:
+        return False
+    return any(
+        isinstance(node, ast.Attribute) and node.attr == config['guard_marker']
+        and isinstance(node.value, ast.Attribute) and node.value.attr == 'mark'
+        for node in ast.walk(tree)
+    )
+
+
+def _is_listed(path, *, config):
+    """Return True for a path of the worktree listing that a board command may name.
+
+    A test file, printable, with no ``::`` and not under the table's skip folder (those tests are
+    outside the board: never listed, run or shown). The one predicate for ``status``, the canary parts and the paths handed to pytest.
+    """
+    skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
+    return (test_graph._is_test_file(path, config) and '::' not in path and path.isprintable()
+            and not (skipped and path.startswith(skipped)))
+
+
+def _newest_snapshot(board):
+    """Return the name of the snapshot a run wrote most recently, or None if there is none.
+
+    The highest ``used`` stamp; a tie (a run stamps the snapshots its passes were copied from too)
+    goes to the snapshot named by the record with the highest ``seq``, then to the highest name.
+    """
+    top = {}
+    for entry in board['files'].values():
+        for records in entry.values():
+            for record in records:
+                top[record['snapshot']] = max(top.get(record['snapshot'], 0), record['seq'])
+    return max(
+        board['snapshots'], key=lambda name: (board['snapshots'][name]['used'], top.get(name, 0), name),
+        default=None)
+
+
+def board_report(board, pathBlobs, tree, ids, *, config):
+    """Return each test file's state in the working tree, and the unguarded list.
+
+    The files are the ones in ``tree`` (never keys of the store). A record is "live" when
+    ``select_tests(record.snapshot, tree)`` does not select the file. A file is green
+    when its best live record, the live pass or skip with the highest ``seq``, is a pass and
+    no live fail record has a higher ``seq``; a pass for other content stays valid when a pass
+    or failure for different content is recorded. It is ``skipped`` when that best record is a
+    skip (every collected test skipped: not green, not failed, and not rerun at this content). It
+    is failed when a live fail record has a higher ``seq`` than every live pass or skip.
+    Otherwise it is stale (no pass yet, or every pass is for content the selector picks). A green
+    file with skips keeps its count. A green or skipped file with the guard marker shows a flag if unguarded
+    package changes lie between its record and the tree (display only).
+
+    The selector runs lazily and once per snapshot: records are tried by ``seq``, highest first,
+    ties in the order stored, and a snapshot is evaluated only when a record naming it is the next
+    one a file needs (a snapshot whose path-to-id map equals the tree's decides its files with no
+    selector call); a fail record is tested only if its ``seq`` is above the file's best live
+    record. The result is the same as evaluating every snapshot first.
+
+    Parameters
+    ----------
+    board : dict
+        A board from ``read_board``.
+    pathBlobs : pathlib.Path
+        The store's ``blobs`` folder.
+    tree, ids : dict
+        From ``test_graph.read_worktree``.
+
+    Returns
+    -------
+    dict
+        ``files``: ``{path: {'state', 'reason', 'skipped', 'seconds', 'worktree', 'flag',
+        'record'}}`` with ``state`` one of ``green``, ``skipped``, ``stale``, ``failed``, and
+        ``record`` the live record that makes the file so (a pass, a skip or a failure; else None);
+        ``unguarded``: the ``(path, name)`` pairs the newest snapshot's changes leave unguarded.
+    """
+    selected = {}
+
+    def result(name):
+        if name not in selected:
+            if board['snapshots'][name]['paths'] == ids:  # the same tree: nothing is selected, no selector call
+                selected[name] = {'selected': [], 'unguarded': []}
+            else:
+                selected[name] = test_graph.select_tests(
+                    snapshot_tree(pathBlobs, board['snapshots'][name]['paths'], config=config), tree, config)
+        return selected[name]
+
+    def first_live(candidates, path, above):
+        """The first ``(record, kind)`` by ``seq`` descending, with ``seq`` above ``above``, that is live."""
+        for record, kind in sorted(candidates, key=lambda item: -item[0]['seq']):
+            if record['seq'] <= above:
+                return None
+            if path not in result(record['snapshot'])['selected']:
+                return record, kind
+        return None
+
+    files = {}
+    for path in sorted(path for path in tree if _is_listed(path, config=config)):
+        entry = board['files'].get(path, {})
+        goods = [(record, kind) for kind in ('pass', 'skip') for record in entry.get(kind, [])]
+        best = first_live(goods, path, -1)
+        failed = first_live(
+            [(record, 'fail') for record in entry.get('fail', [])], path, -1 if best is None else best[0]['seq'])
+        info = {
+            'state': 'green', 'reason': '', 'skipped': 0, 'seconds': 0.0, 'worktree': '', 'flag': False,
+            'record': None}
+        if failed is not None:
+            info.update(
+                state='failed', reason='failed', seconds=failed[0]['seconds'], worktree=failed[0]['worktree'],
+                record=failed[0])
+        elif not goods:
+            info.update(state='stale', reason='no pass yet')
+        elif best is None:
+            same = any(board['snapshots'][record['snapshot']]['paths'].get(path) == ids.get(path)
+                       for record, _kind in goods)
+            info.update(state='stale', reason='guarded definition changed' if same else 'own file edited')
+        else:
+            record, kind = best
+            info.update(
+                state='green' if kind == 'pass' else 'skipped',
+                skipped=record['skipped'], seconds=record['seconds'], worktree=record['worktree'],
+                record=record,
+                flag=_is_guarded(tree[path], config) and any(
+                    (unguarded[0].startswith(config['packagePrefix']) if config['packagePrefix']
+                     else test_graph._kind(unguarded[0], config) == 'code')
+                    for unguarded in result(record['snapshot'])['unguarded']))
+        files[path] = info
+    newest = _newest_snapshot(board)
+    return {'files': files, 'unguarded': result(newest)['unguarded'] if newest is not None else []}
+
+
+def _print_unguarded(unguarded, out):
+    """Print the unguarded list (changed definitions no test guards); every string goes through ``_safe``."""
+    if unguarded:
+        print('unguarded changes (no test guards them):', file=out)
+        for path, name in unguarded:
+            print(f'  {test_graph._safe(path)} {test_graph._safe(name)}'.rstrip(), file=out)
+
+
+def find_misses(report, board, pathBlobs, tree, ids, results, worktreeName, *, config):
+    """Return a record for each file that ``report`` showed green and ``results`` now shows failed.
+
+    ``report`` is the ``board_report`` made before the run started anything, so the files are the ones
+    the board really called green. For each, ``select_tests(the snapshot of its live pass, tree)`` gives
+    the changed definitions since that pass (the file was not selected, so one of them is the missing
+    link); a definition no test guards is flagged. Every string is made printable and capped here, so the
+    record passes ``_valid_board``; a list over 50 keeps the first 50 and counts the rest in ``more``.
+    The result is display data: nothing in it is ever opened or handed to pytest.
+
+    Returns
+    -------
+    list of dict
+        ``path``, ``snapshot`` (a name, as text), ``worktree``, ``changed`` (``[path, name, unguarded]``
+        items) and ``more``; ``merge_run`` adds ``seq``.
+    """
+    found, selected = [], {}
+    for path in sorted(results):
+        info = report['files'].get(path)
+        if results[path]['outcome'] != 'fail' or info is None or info['state'] != 'green':
+            continue
+        name = info['record']['snapshot']
+        if name not in selected:
+            paths = board['snapshots'][name]['paths']
+            selected[name] = {'changed': [], 'unguarded': []} if paths == ids else test_graph.select_tests(
+                snapshot_tree(pathBlobs, paths, config=config), tree, config)
+        rows = {(item[0], item[1]): False for item in selected[name]['changed']}
+        for pair in selected[name]['unguarded']:
+            rows[tuple(pair)] = True
+        shown = [[test_graph._safe(item[0])[:400], test_graph._safe(item[1])[:200], flag]
+                 for item, flag in rows.items()]
+        found.append({
+            'path': path, 'snapshot': name, 'worktree': worktreeName,
+            'changed': shown[:_MAX_MISS_DEFS], 'more': max(0, len(shown) - _MAX_MISS_DEFS)})
+    return found
+
+
+def _print_misses(misses, out):
+    """Print one block per miss; every string goes through ``_safe``. A miss from ``run`` has no ``seq`` yet."""
+    for miss in misses:
+        where = (f"run {miss['seq']}, " if 'seq' in miss else '') + f"worktree {test_graph._safe(miss['worktree'])}"
+        print(f"miss: {test_graph._safe(miss['path'])} was green, failed ({where})", file=out)
+        count = len(miss['changed']) + miss['more']
+        print(f"  changed since its pass ({count}); * marks a change no test guards:", file=out)
+        for path, name, unguarded in miss['changed']:
+            print(f"    {'*' if unguarded else ' '} {test_graph._safe(path)} {test_graph._safe(name)}".rstrip(),
+                  file=out)
+        if miss['more']:
+            print(f"    ... and {miss['more']} more", file=out)
+
+
+def render_board(report, out, codeLabel='package'):
+    """Print the report as plain text by folder; every stored or read string goes through ``_safe``.
+
+    Per folder: the counts of green, stale, failed and skipped files, then each file
+    that is not plainly green (with its reason, the recording worktree and
+    seconds for a failure, the skip count, or the unguarded flag); then the
+    unguarded list.
+    """
+    folders = {}
+    for path in report['files']:
+        folders.setdefault(path.rsplit('/', 1)[0], []).append(path)
+    for folder in sorted(folders):
+        states = [report['files'][path]['state'] for path in folders[folder]]
+        print(
+            f"{test_graph._safe(folder)}/  green {states.count('green')}  "
+            f"stale {states.count('stale')}  failed {states.count('failed')}  "
+            f"skipped {states.count('skipped')}", file=out)
+        for path in folders[folder]:
+            info = report['files'][path]
+            name = test_graph._safe(path.rsplit('/', 1)[-1])
+            if info['state'] == 'failed':
+                print(
+                    f"  {name}: failed (recorded by {test_graph._safe(info['worktree'])}, "
+                    f"{test_graph._safe(format(info['seconds'], '.1f'))} s)", file=out)
+            elif info['state'] == 'stale':
+                print(f"  {name}: stale ({info['reason']})", file=out)
+            elif info['state'] == 'skipped':
+                print(f"  {name}: " + (f"skipped (all {info['skipped']} tests skipped)" if info['skipped']
+                                    else 'skipped (the file skipped itself at import)')
+                      + (f', with unguarded {codeLabel} changes since then' if info['flag'] else ''), file=out)
+            elif info['flag']:
+                print(f'  {name}: green, but unguarded {codeLabel} changes since its pass', file=out)
+            elif info['skipped']:
+                print(f"  {name}: green, {info['skipped']} skipped", file=out)
+    _print_unguarded(report['unguarded'], out)
+
+
+def pytest_hash(root, *, config):
+    """Return the SHA-256 of the table's ``pytest_config`` file in ``root`` (of nothing, if it is absent or unreadable).
+
+    When the file is named exactly ``pyproject.toml`` the hash covers the parsed ``tool.pytest`` table whole
+    (it holds ``ini_options`` when present), as sorted JSON; so ``[project]`` edits change ``deps``,
+    ``[tool.pytest]`` edits change this hash, and other sections change nothing. Otherwise it hashes the file bytes.
+    """
+    try:
+        if config['pytest_config'] == 'pyproject.toml':
+            raw = _read_capped(Path(root) / 'pyproject.toml')
+            if not isinstance(raw, bytes):
+                return hashlib.sha256(b'').hexdigest()
+            tool = tomllib.loads(raw.decode('utf-8')).get('tool')
+            table = tool.get('pytest') if isinstance(tool, dict) else None
+            return hashlib.sha256(json.dumps(table, sort_keys=True, default=str).encode('utf-8')).hexdigest()
+        return hashlib.sha256((Path(root) / config['pytest_config']).read_bytes()).hexdigest()
+    except (OSError, ValueError, RecursionError, MemoryError):
+        return hashlib.sha256(b'').hexdigest()
+
+
+_ENV_LINE = re.compile(r'\s*-\s*([A-Za-z0-9_.\-]+)')
+_CHUNK = 1024 * 1024
+_PARSE_LIMIT = 1024 * 1024
+
+
+def _stat_regular(pathFile):
+    """Return ``'absent'`` if nothing is there, ``'regular'`` for a regular file, else ``'bad'``.
+
+    ``os.stat`` follows links, so the file that would be read is the one judged. A file that is not
+    regular (a FIFO, a folder) is never opened.
+    """
+    try:
+        info = os.stat(pathFile)
+    except (FileNotFoundError, NotADirectoryError):
+        return 'absent'
+    except OSError:
+        return 'bad'
+    return 'regular' if stat.S_ISREG(info.st_mode) else 'bad'
+
+
+def _hash_file(pathFile):
+    """Return the SHA-256 of a regular file, ``'absent'`` if nothing is there, else ``'unreadable'``.
+
+    A file that is not regular (a FIFO, a folder) is never opened and gives ``'unreadable'``.
+    Nothing is executed.
+    """
+    kind = _stat_regular(pathFile)
+    if kind != 'regular':
+        return 'absent' if kind == 'absent' else 'unreadable'
+    digest = hashlib.sha256()
+    try:
+        with open(pathFile, 'rb') as handle:
+            for chunk in iter(lambda: handle.read(_CHUNK), b''):
+                digest.update(chunk)
+    except OSError:
+        return 'unreadable'
+    return digest.hexdigest()
+
+
+def _read_capped(pathFile):
+    """Return a regular file's bytes (at most 1 MiB), ``'absent'``, or None if it is not plain data."""
+    kind = _stat_regular(pathFile)
+    if kind != 'regular':
+        return 'absent' if kind == 'absent' else None
+    try:
+        with open(pathFile, 'rb') as handle:
+            data = handle.read(_PARSE_LIMIT + 1)
+    except OSError:
+        return None
+    return None if len(data) > _PARSE_LIMIT else data
+
+
+def _tooling_line(line, config):
+    """Return True for an environment.yml line that names a package of ``deps_skip_packages``.
+
+    An entry ending in ``*`` is a prefix; names compare in lower case with ``_`` read as ``-``.
+    """
+    match = _ENV_LINE.match(line)
+    if not match:
+        return False
+    name = match.group(1).lower().replace('_', '-')
+    for entry in config['deps_skip_packages']:
+        entry = entry.lower().replace('_', '-')
+        if name.startswith(entry[:-1]) if entry.endswith('*') else name == entry:
+            return True
+    return False
+
+
+def _deps_part(root, config):
+    """Return the dependency part of the fingerprint: pyproject and environment.yml, or a fixed value."""
+    raw = _read_capped(Path(root) / 'pyproject.toml')
+    if raw == 'absent':
+        pyproject = 'absent'
+    elif raw is None:
+        pyproject = 'unparseable'
+    else:
+        try:
+            section = tomllib.loads(raw.decode('utf-8')).get('project')
+            if not isinstance(section, dict):
+                section = {}
+            extras = section.get('optional-dependencies', {})
+            pyproject = {
+                'dependencies': section.get('dependencies', []),
+                'extras': {k: v for k, v in extras.items() if k not in config['deps_skip_extras']}
+                if isinstance(extras, dict) else 'unparseable',
+            }
+        except (UnicodeError, ValueError, RecursionError, AttributeError):
+            pyproject = 'unparseable'
+    raw = _read_capped(Path(root) / 'environment.yml')
+    if raw == 'absent':
+        conda = 'absent'
+    elif raw is None:
+        conda = 'unparseable'
+    else:
+        try:
+            conda = [line for line in raw.decode('utf-8').splitlines() if not _tooling_line(line, config)]
+        except UnicodeError:
+            conda = 'unparseable'
+    text = json.dumps([pyproject, conda], sort_keys=True, default=str)
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def environment_fingerprint(root, *, config):
+    """Return the environment fingerprint of the worktree at ``root``: ``deps``, ``python``, ``programs``.
+
+    ``deps`` hashes the ``[project]`` dependencies and every extra but those of ``deps_skip_extras`` from
+    pyproject.toml (``tomllib``, 1 MiB cap), and the environment.yml lines that do not name a package of
+    ``deps_skip_packages``; a file that cannot be parsed gives a fixed value.
+    ``python`` is major.minor. ``programs`` (JSON text) holds one digest per table program over
+    every existing candidate in the root (Windows only), each absolute PATH entry and each of the table's
+    ``program_folders`` under the home folder, each with its PATHEXT extensions on Windows, plus one per
+    ``home_files`` entry (keyed by its file name).
+    ``config`` is the hash of the validated table, so any edit of it runs the canary.
+    ``pytestIni`` is the hash of the table's ``pytest_config`` file (``pytest_hash``: the hash of nothing when it is
+    absent or unreadable): an edit to it changes the fingerprint and so runs the canary, instead of
+    emptying the board. Nothing is executed, asked for a version or cached.
+    """
+    pathext = os.environ.get('PATHEXT', '') if os.name == 'nt' else ''
+    extensions = [''] + [ext for ext in pathext.split(';') if ext]
+    folders = [('root', Path(root))] if os.name == 'nt' else []
+    folders += [(entry, Path(entry)) for entry in os.environ.get('PATH', '').split(os.pathsep)
+                if entry and os.path.isabs(entry)]
+    folders += [('~/' + folder, Path.home().joinpath(*folder.split('/'))) for folder in config['program_folders']]
+    programs = {}
+    for name in (program['name'] for program in config['programs']):
+        digest = hashlib.sha256()
+        for label, folder in folders:
+            for ext in extensions:
+                value = _hash_file(folder / (name + ext))
+                if value != 'absent':
+                    digest.update(json.dumps([label, name + ext, value]).encode('utf-8'))
+        programs[name] = digest.hexdigest()
+    for entry in config['home_files']:
+        programs[entry.rsplit('/', 1)[-1]] = _hash_file(Path.home().joinpath(*entry.split('/')))
+    return {
+        'deps': _deps_part(root, config),
+        'python': f'{sys.version_info.major}.{sys.version_info.minor}',
+        'programs': json.dumps(programs, sort_keys=True),
+        'pytestIni': pytest_hash(root, config=config),
+        'config': config['hash'],
+    }
+
+
+def _mark_expr(config, marker=None):
+    """Return the ``-m`` text of a board start: the general one, or the one for a program ``marker``.
+
+    The general text is ``not <skip_marker>``, or ``''`` when the skip marker is off; a program part is
+    ``<marker> and not <skip_marker>``, or ``<marker>`` when it is off. Built only from the validated table.
+    """
+    skip = config['skip_marker']
+    if marker is None:
+        return f'not {skip}' if skip else ''
+    return f'{marker} and not {skip}' if skip else marker
+
+
+def canary_parts(accepted, current, tree, *, config):
+    """Return the canary parts for ``current`` against the newest accepted fingerprint.
+
+    Each part is ``(markExpr, wanted)``: the ``-m`` text and the set of test paths in ``tree``.
+    Part G (the general ``-m`` text over the files of ``canary_folders``) when ``deps``, ``python`` or ``pytestIni`` changed,
+    when a changed program has no marker or no test file names its marker, when a home file
+    changed, and when the stored ``programs`` cannot be read. A changed program with a marker gets
+    ``'<marker> and not <skip_marker>'`` over the test files whose source names the marker. A marked
+    part that collects nothing at run time (status 5) is replaced by part G in ``run_command``.
+    """
+    partG = [(_mark_expr(config), _general_files(tree, config=config))]
+    if (accepted['deps'] != current['deps'] or accepted['python'] != current['python']
+            or accepted.get('pytestIni') != current.get('pytestIni')
+            or accepted.get('config') != current.get('config')):  # a missing field never matches
+        return partG
+    try:
+        old, new = json.loads(accepted['programs']), json.loads(current['programs'])
+    except ValueError:
+        return partG
+    if not (isinstance(old, dict) and isinstance(new, dict)):
+        return partG
+    parts = []
+    general = any(old.get(key) != new.get(key) for key in (entry.rsplit('/', 1)[-1] for entry in config['home_files']))
+    testFiles = {path for path in tree if _is_listed(path, config=config)}
+    for name, marker in ((program['name'], program.get('marker')) for program in config['programs']):
+        if old.get(name) == new.get(name):
+            continue
+        named = {
+            path for path in testFiles if marker is not None and marker.encode('ascii') in tree[path]}
+        if named:
+            parts.append((_mark_expr(config, marker), named))
+        else:
+            general = True
+    return parts + partG if general else parts
+
+
+def _general_files(tree, *, config):
+    """Return the part G files: the test files of the listing under the table's ``canary_folders``."""
+    folders = tuple(config['testsPrefix'] + folder + '/' for folder in config['canary_folders'])
+    return {path for path in tree if _is_listed(path, config=config) and path.startswith(folders)}
+
+
+def _canary_plan(board, fingerprint, tree, *, config):
+    """Return the canary parts a plain run passes before its normal selection.
+
+    With no accepted environment on the board, the plan is part G (a changed dependency entry).
+    Otherwise it is ``canary_parts`` against the newest accepted environment (highest stamp).
+    """
+    if not board['fingerprints']:
+        return [(_mark_expr(config), _general_files(tree, config=config))]
+    newest = max(board['fingerprints'], key=lambda entry: entry['seq'])
+    return canary_parts(newest, fingerprint, tree, config=config) or [(_mark_expr(config), _general_files(tree, config=config))]
+
+
+def _stamp_environment(board, fingerprint):
+    """Accept this environment, or refresh its stamp, at the board's current ``seq``.
+
+    An accepted environment that is matched again keeps its place and takes the new stamp. Past
+    ``_MAX_FINGERPRINTS`` the entry with the lowest stamp (the least recently used) is evicted.
+    """
+    entries = board['fingerprints']
+    for entry in entries:
+        if {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint:
+            entry['seq'] = board['seq']
+            break
+    else:
+        entries.append({**fingerprint, 'seq': board['seq']})
+    while len(entries) > _MAX_FINGERPRINTS:
+        victim = min(range(len(entries)), key=lambda index: (entries[index]['seq'], index))
+        del entries[victim]
+
+
+def environment_gate(board, full, err, *, explicit=False):
+    """Return 3 for a plain run on an empty board (refused, nothing started), else None.
+
+    ``--full`` and an explicit file selection can start an empty board. The environment itself is
+    handled in ``run_command``: an unaccepted environment gets its canary before a plain run, and
+    ``--full`` accepts it when its results are recorded.
+    """
+    if not (full or explicit or board['snapshots']):
+        print('refused: the board is empty; start it with `run --files PATH ...`', file=err)
+        return 3
+    return None
+
+
+def _test_paths(root, tree, wanted=None, *, config):
+    """Return the test files that may reach pytest: the listing in ``tree``, filtered.
+
+    The list is built by going through ``tree`` (the current worktree listing)
+    and never through the store. A path is kept only if it is a test file, has no
+    ``::``, is printable, has no empty, ``.`` or ``..`` part, is in ``wanted``
+    (when given), and, checked now, is a regular file under ``root`` whose own
+    path and parent folders are neither a symlink nor a junction.
+    """
+    paths = []
+    for path in sorted(tree):
+        if not _is_listed(path, config=config):
+            continue
+        parts = path.split('/')
+        if any(part in ('', '.', '..') for part in parts) or (wanted is not None and path not in wanted):
+            continue
+        pathCurrent = Path(root)
+        plain = True
+        for part in parts:
+            pathCurrent = pathCurrent / part
+            if pathCurrent.is_symlink() or pathCurrent.is_junction():
+                plain = False
+                break
+        if plain and pathCurrent.is_file():
+            paths.append(path)
+    return paths
+
+
+def _tracked_tests(root, config):
+    """Read regular, unconflicted test paths from the index without opening them."""
+    listed = test_graph._run_git(root, ['ls-files', '--stage', '-z', '--', config['testsPrefix']])
+    if listed.returncode:
+        raise ValueError('the tracked test listing is unavailable')
+    paths = set()
+    for entry in listed.stdout.split(b'\0'):
+        header, separator, path = entry.partition(b'\t')
+        mode = header.partition(b' ')[0]
+        stage = header.rpartition(b' ')[2]
+        if separator and mode in (b'100644', b'100755') and stage == b'0':
+            paths.add(os.fsdecode(path))
+    return paths
+
+
+def _load_results(pathResults):
+    """Return the parsed results file of the plugin, or None if it is missing or not well formed.
+
+    Read by ``_read_json`` (at most 64 MiB), then every string must encode to UTF-8 and the shape is
+    checked. A missing or empty file is never a result.
+    """
+    data = _read_json(pathResults, _RESULTS_LIMIT)
+    try:
+        stack = [data]
+        while stack:
+            item = stack.pop()
+            if isinstance(item, str):
+                item.encode('utf-8')
+            elif isinstance(item, dict):
+                stack.extend(item.keys())
+                stack.extend(item.values())
+            elif isinstance(item, list):
+                stack.extend(item)
+        if not (isinstance(data, dict) and set(data) in (_RESULT_KEYS, _RESULT_KEYS | _CODE_RESULT_KEYS)
+                and isinstance(data['plugin'], str)
+                and (data['packageFile'] is None or isinstance(data['packageFile'], str))
+                and isinstance(data['workerFiles'], list)
+                and all(item is None or isinstance(item, str) for item in data['workerFiles'])
+                and _is_count(data['workersMissing'])
+                and isinstance(data['options'], dict) and set(data['options']) == set(_RESULT_OPTIONS)
+                and all(isinstance(data[key], list) and all(isinstance(i, str) for i in data[key])
+                        for key in ('collected', 'collectErrors', 'collectSkips'))
+                and isinstance(data['outcomes'], dict)
+                and all(isinstance(k, str) and isinstance(v, str) for k, v in data['outcomes'].items())
+                and isinstance(data['seconds'], dict)
+                and all(isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool)
+                        and math.isfinite(v) and v >= 0 for k, v in data['seconds'].items())):
+            return None
+        return data
+    except (ValueError, RecursionError, MemoryError, UnicodeError, TypeError):
+        return None
+
+
+def _plugin_module(config):
+    """Return the dotted module name of the plugin: the tool's folder from the root, then the plugin's own name.
+
+    Every part must be a plain module name (the table's own name pattern); a tool folder with a hyphen, a space
+    or a leading digit is a ``ValueError``, so no odd folder name reaches the ``-p`` argument.
+    """
+    parts = [*(config['toolFolder'].split('/') if config['toolFolder'] else []), _PLUGIN_NAME]
+    if not all(re.fullmatch(test_graph._NAME, part) for part in parts):
+        raise ValueError(f"the tool folder {test_graph._safe(config['toolFolder'])[:60]!r} is not a dotted module path")
+    return '.'.join(parts)
+
+
+def start_pytest(root, paths, workers=None, markExpr=None, *, config):
+    """Start pytest once on ``paths`` and return ``(exit status, parsed results or None)``.
+
+    The only place that starts pytest. The argument list is fixed: ``sys.executable -m pytest``
+    with ``-c <root>/<pytest_config>``, ``--rootdir``, ``--confcutdir <root>/<tests root>``,
+    ``-p no:<skip_plugin>`` (when the table names one), the plugin (the tool's folder as a dotted module
+    name), a results file in a new temporary folder, the package or code roots' import names,
+    the ``-m`` text (always passed, ``''`` included, so it
+    overrides any ``-m`` in the pytest settings), ``-n N`` if asked, then
+    ``--`` and the paths. No shell; ``cwd`` is the root. The child environment is this one
+    minus ``PYTEST_ADDOPTS`` and ``PYTEST_PLUGINS``, with ``PYTHONPATH`` the root followed by
+    any inherited value. Callers must build ``paths`` with ``_test_paths``.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The worktree root.
+    paths : list of str
+        Test files, relative to ``root`` with ``/``.
+    workers : int, optional
+        ``-n`` value, an integer from 1 to 64.
+
+    Returns
+    -------
+    tuple
+        pytest's exit status and the results file (see ``_load_results``).
+    """
+    root = Path(root)
+    if workers is not None and not (isinstance(workers, int) and not isinstance(workers, bool)
+                                    and 1 <= workers <= 64):
+        raise ValueError('-n must be an integer from 1 to 64')
+    allowed = {_mark_expr(config), *(_mark_expr(config, program['marker']) for program in config['programs']
+                                      if 'marker' in program)}
+    markExpr = _mark_expr(config) if markExpr is None else markExpr
+    if markExpr not in allowed:
+        raise ValueError('-m text is not one the table allows')
+    pathTemp = Path(tempfile.mkdtemp(prefix='promise-board-'))
+    pathResults = pathTemp / 'results.json'
+    originArgs = (['--graph-package', config['packageName']] if config['packagePrefix'] else [
+        arg for name in config['codeRootNames'] for arg in ('--graph-code-root', name)])
+    args = [
+        sys.executable, '-m', 'pytest', '-c', str(root / config['pytest_config']), '--rootdir', str(root),
+        '--confcutdir', str(root.joinpath(*config['testsPrefix'].split('/')[:-1])),
+        *(['-p', 'no:' + config['skip_plugin']] if config['skip_plugin'] else []), '-p', _plugin_module(config),
+        '--graph-results', str(pathResults), *originArgs, '-m', markExpr,
+    ]
+    if workers is not None:
+        args += ['-n', str(workers)]
+    args += ['--', *paths]
+    env = {key: value for key, value in os.environ.items() if key not in _DROPPED_VARIABLES}
+    inherited = env.get('PYTHONPATH')
+    env['PYTHONPATH'] = str(root) + (os.pathsep + inherited if inherited else '')
+    try:
+        done = subprocess.run(
+            args, cwd=str(root), env=env, shell=False, check=False, stdin=subprocess.DEVNULL)
+        return done.returncode, _load_results(pathResults)
+    finally:
+        shutil.rmtree(pathTemp, ignore_errors=True)
+
+
+def _check_code_reports(root, results, workers, config):
+    """Return a refusal reason for missing evidence or a module loaded outside its own folder."""
+    workerReports = results.get('workerCodeFiles')
+    if not (isinstance(results.get('codeFiles'), dict) and isinstance(workerReports, list)
+            and len(workerReports) == len(results['workerFiles'])):
+        return 'the plugin did not report code-root origins for the controller and each worker'
+    if results['packageFile'] is not None or any(origin is not None for origin in results['workerFiles']):
+        return 'the plugin reported a package origin without a configured package root'
+    if results['workersMissing'] or (workers is not None and len(workerReports) < workers):
+        return 'an xdist worker did not report code-root origins'
+
+    root = root.resolve()
+    for report, role in [(results['codeFiles'], 'controller'), *((report, 'worker') for report in workerReports)]:
+        if not isinstance(report, dict):
+            return f'the {role} did not report code-root origins'
+        for module, entry in report.items():
+            name = module.partition('.')[0] if isinstance(module, str) else None
+            if name not in config['codeRootNames']:
+                return f'the {role} reported an unconfigured code root'
+            if not (isinstance(entry, dict) and set(entry) == {'file', 'paths'}
+                    and isinstance(entry['paths'], list)):
+                return f'the {role} did not report usable origins for {name}'
+            origins = entry['paths'] if entry['file'] is None else [entry['file'], *entry['paths']]
+            if not origins or not all(isinstance(origin, str) and origin for origin in origins):
+                return f'the {role} did not report usable origins for {name}'
+            pathFolder = root / config['codeRootNames'][name]
+            if any(not Path(origin).is_absolute() or not Path(origin).resolve().is_relative_to(pathFolder)
+                   for origin in origins):
+                return f'{name} was imported from outside its code root in the {role}'
+    return ''
+
+
+def fold_results(root, paths, status, results, workers=None, markExpr=None, *, config):
+    """Return ``({path: {'outcome', 'skipped', 'seconds'}}, '')``, or ``(None, why)`` to record nothing.
+
+    Nothing is recorded unless the exit status is 0 or 1; the results file exists; the plugin
+    file is ``<root>/<tool folder>/test_graph_plugin.py`` (the tool's own place); the package of the table,
+    if imported, came from its folder under the root; and no option hid tests (``keyword`` empty, ``markexpr`` the
+    text it started with, ``deselect``, ``ignore`` and ``ignore_glob`` empty, ``maxfail`` 0 or unset (pytest's
+    default, which also means no limit), ``lf`` and
+    ``stepwise`` off). With ``workers`` (``-n``), every xdist worker must have reported where it
+    imported the package from (at least ``workers`` reports, none missing) and any origin
+    that is not None must be under the package's folder. Without a package root, every process
+    reports the loaded modules under configured top-level code roots and each origin must be
+    within its own folder. A node id counts only if the text before its first ``::`` is a path in
+    ``paths``; a path with no collected id, or that failed to collect, is a failure.
+
+    A file's outcome ids must be exactly its collected ids (none extra, none missing), or the file is
+    a failure. The exit status is checked against the results: status 1 with no file that really
+    failed (a collected test that failed or went unreported, a collection error, mismatched ids), or
+    status 0 with one, records nothing. A file with no collected test and no outcome is a failure
+    that pytest itself does not report, so it does not count here (a file whose module
+    skipped itself at import, found in ``collectSkips``, is ``skip`` instead, and status 5 is allowed
+    only when every asked file did), and a part run with a program
+    marker (``markExpr`` not the general text) leaves such a file out.
+    """
+    root = Path(root)
+    markExpr = _mark_expr(config) if markExpr is None else markExpr
+    if isinstance(status, bool) or status not in (0, 1, 5):
+        return None, f'pytest exited with status {status}'
+    if status == 5 and not (results is not None and not results['collected'] and paths and all(
+            path in results['collectSkips'] for path in paths)):
+        return None, f'pytest exited with status {status}'  # status 5 only when every file skipped itself
+    if results is None:
+        return None, 'the plugin wrote no usable results'
+    options = results['options']
+    name = config['packageName']
+    try:
+        pathPlugin = root.joinpath(*filter(None, config['toolFolder'].split('/')), _PLUGIN_NAME + '.py').resolve()
+        if Path(results['plugin']).resolve() != pathPlugin:
+            return None, "the plugin file is not this root's"
+        if config['packagePrefix']:
+            pathPackage = root.joinpath(*config['packagePrefix'].split('/')[:-1]).resolve()
+            if results['packageFile'] is not None and not (
+                    results['packageFile'] and Path(results['packageFile']).resolve().is_relative_to(pathPackage)):
+                return None, f'{name} was imported from outside this root'
+            for origin in results['workerFiles']:
+                if origin is not None and not (origin and Path(origin).resolve().is_relative_to(pathPackage)):
+                    return None, f'{name} was imported from outside this root in a worker'
+            if workers is not None and (results['workersMissing'] or len(results['workerFiles']) < workers):
+                return None, f'an xdist worker did not report where {name} came from'
+        else:
+            why = _check_code_reports(root, results, workers, config)
+            if why:
+                return None, why
+    except (OSError, ValueError, RuntimeError):
+        return None, 'a file named in the results could not be resolved'
+    maxfail = options['maxfail']
+    if not (options['keyword'] in (None, '') and options['markexpr'] == markExpr
+            and all(options[name] in (None, []) for name in ('deselect', 'ignore', 'ignore_glob'))
+            and (maxfail is None or (isinstance(maxfail, int) and not isinstance(maxfail, bool) and maxfail == 0))
+            and all(options[name] is False or options[name] is None for name in ('lf', 'stepwise'))):
+        return None, 'a pytest option hid tests or changed the selection'
+    folded, anyFailed = {}, False
+    for path in paths:
+        collected = [i for i in results['collected'] if i.split('::', 1)[0] == path]
+        outcomes = {i: o for i, o in results['outcomes'].items() if i.split('::', 1)[0] == path}
+        errored = any(i.split('::', 1)[0] == path for i in results['collectErrors'])
+        result = classify_file(collected, outcomes)
+        if errored or set(outcomes) != set(collected):
+            result['outcome'] = 'fail'
+        elif not (collected or outcomes) and path in results['collectSkips']:
+            result = {'outcome': 'skip', 'skipped': 0}  # the module skipped itself while pytest collected it
+        if result['outcome'] == 'fail' and not (collected or outcomes or errored):
+            if markExpr != _mark_expr(config):
+                continue  # the marker hid every test of this file: nothing to say about it
+        else:
+            anyFailed = anyFailed or result['outcome'] == 'fail'
+        result['seconds'] = float(sum(results['seconds'].get(i, 0.0) for i in collected))
+        folded[path] = result
+    if status == 1 and not anyFailed:
+        return None, 'pytest reported a failure that no file in the results shows'
+    if status == 0 and anyFailed:
+        return None, 'pytest exited with status 0 but a file failed in the results'
+    return folded, ''
+
+
+def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None):
+    """Select, run and record; return the exit status (0 green, 1 a file failed, 4 not accepted or nothing recorded).
+
+    The worktree is read once before pytest starts, every root in one call; that reading is the
+    snapshot recorded, and a read after each start must give the same ids or nothing is recorded (the
+    message names up to five paths that changed). A project with a package root and no new board file
+    can import the format 3 board of ``promise-board/`` first (``_import_old_board``).
+    ``--full`` runs every test file, uses no pass record to skip one, never runs a canary, and
+    accepts the current environment when its results are recorded, failures included. A plain run
+    in an accepted environment starts the files that are stale (a ``skipped`` file is not
+    started: rerunning cannot change it unless the cause was fixed outside the code; neither is a
+    ``failed`` one: nothing changed, so a rerun would say the same, and the run prints the names of
+    the files left standing). ``retry`` starts the failed and the skipped files as well (never a
+    green one); a skip never counts as a pass. A standing failure or skip is moved to the new snapshot like a pass. The exit
+    status is 1 only when a file this command started failed. A plain run in any other
+    environment first runs its canary parts (``_canary_plan``): a part passes only at pytest status 0
+    with no failed file and at least one file that passed. A part run with a program marker runs only
+    the tests carrying it, so only its failures are recorded and its files are not counted as run: the
+    normal selection runs them whole (a skipped file in such a part is added to it). A part that does
+    not pass records its results, spreads once when a
+    file failed, accepts nothing and exits 4 without the normal selection. A marked part that
+    collects nothing (status 5) is replaced by part G. When every part passes, the environment is
+    accepted and the normal selection continues in this invocation. Any start that ``fold_results``
+    refuses records nothing and exits 4. A plain run prints the unguarded list as ``status`` does.
+    The store folder is made only when a run is about to record.
+
+    ``spot`` (a spot check, with ``full`` off) adds that many files chosen at random from the files the
+    board report calls green for this tree, all of them if fewer are green, by ``random.Random(seed)``
+    (a seed made here when none is given; it is printed so the choice can be repeated). The files come
+    from the report over the worktree listing and go through the same path filter as every list; each
+    is run whole and recorded as usual, so a failure of one is a miss, spreads once and gives exit 1.
+
+    ``named`` bounds selection to unique tracked live tests, even on an empty board. Any required
+    canary must also be tracked and live. Failures never start neighboring files in this mode.
+    """
+    pathStore = find_store(root)
+    if pathStore is None:
+        print('nothing recorded: no usable store for this repository', file=err)
+        return 4
+    pytestHash = pytest_hash(root, config=config)
+    try:
+        board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+    except _NewerBoardError as error:
+        print(f'nothing recorded: {error}', file=err)
+        return 4
+    tree, ids = test_graph.read_worktree(root, config, err)  # every root, once: this is the snapshot recorded
+    chosenFiles = None
+    if named is not None:
+        if not named or full or spot is not None:
+            raise ValueError('--files needs at least one path and excludes --full and --spot')
+        try:
+            tracked = _tracked_tests(root, config)
+        except (OSError, ValueError):
+            print('nothing recorded: the tracked test listing is unavailable', file=err)
+            return 4
+        chosenFiles = set(_test_paths(root, tree, tracked & set(named), config=config))
+        if len(chosenFiles) != len(named):
+            print('nothing recorded: --files requires unique tracked, regular test files under the tests root',
+                  file=err)
+            return 4
+    if not os.path.lexists(pathStore / _BOARD_NAME):  # a new store: the old board is imported once
+        board = _import_old_board(root, pathStore, pytestHash, out, err, config=config) or board
+    status = environment_gate(board, full, err, explicit=named is not None)
+    if status is not None:
+        return status
+    fingerprint = environment_fingerprint(root, config=config)
+    accepted = any(
+        {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
+    name = test_graph._safe(Path(root).name)[:200]
+    wanted, rested, files, unguarded = None, set(), {}, []
+    report = board_report(board, pathStore / 'blobs', tree, ids, config=config)  # once: the run's plan and its misses both use it
+    if not full:
+        files, unguarded = report['files'], report['unguarded']
+        considered = files.keys() if chosenFiles is None else chosenFiles
+        started = ('stale', 'failed', 'skipped') if retry else ('stale',)
+        wanted = {path for path in considered if files[path]['state'] in started}
+        rested = considered - wanted
+        if spot is not None:  # green files only, chosen from the report over the listing, never from the store
+            seed = random.SystemRandom().randrange(_MAX_SEED) if seed is None else seed
+            greens = sorted(path for path, info in files.items() if info['state'] == 'green')
+            chosen = random.Random(seed).sample(greens, min(spot, len(greens)))
+            print(f'spot check: {len(chosen)} green file(s), seed {seed}', file=out)
+            wanted |= set(chosen)
+    results, ran = {}, set()
+    general = _mark_expr(config)
+
+    def start(paths, markExpr):
+        """One start and its fold: ``(status, folded results or None, why)``. Nothing is recorded here."""
+        code, found = start_pytest(root, paths, workers, markExpr, config=config)
+        folded, why = fold_results(root, paths, code, found, workers, markExpr, config=config)
+        if folded is not None:
+            after = test_graph.read_worktree(root, config, io.StringIO())[1]  # the same roots as the snapshot
+            changed = sorted(path for path in {*ids, *after} if ids.get(path) != after.get(path))
+            if changed:
+                shown = ', '.join(test_graph._safe(path) for path in changed[:_SHOWN_CHANGED])
+                more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
+                folded, why = None, f'the worktree changed during the run: {shown}{more}'
+        return code, folded, why
+
+    def spread(failedPaths):
+        """The files one level of spread adds to a failure, still to run."""
+        if chosenFiles is not None:
+            return []
+        return _test_paths(root, tree, set(test_graph.failure_spread(tree, failedPaths, config)) - ran, config=config)
+
+    def record(moves, stamp):
+        """Write the code blobs, then the board with this run's results; True if the board was written."""
+        pathMade = find_store(root, create=True)
+        if pathMade is None:
+            print('nothing recorded: no usable store for this repository', file=err)
+            return False
+        stored = {path: blobId for path, blobId in ids.items() if _valid_path(path, config=config)}
+        left = sorted(set(ids) - set(stored))
+        if left:  # a path the store refuses reads as added next time, so the tests that name it are always selected
+            shown = ', '.join(test_graph._safe(path)[:100] for path in left[:_SHOWN_CHANGED])
+            more = f' and {len(left) - _SHOWN_CHANGED} more' if len(left) > _SHOWN_CHANGED else ''
+            print(f'not stored (the store refuses the name): {shown}{more}', file=err)
+        misses = find_misses(report, board, pathStore / 'blobs', tree, ids, results, name, config=config)
+        _print_misses(misses, out)
+
+        def change(fresh):
+            for path, blobId in stored.items():
+                if test_graph._is_code_path(path, config):
+                    write_blob(pathMade / 'blobs', blobId, tree[path])
+            merge_run(fresh, stored, results, moves, name, misses)
+            if stamp:
+                _stamp_environment(fresh, fingerprint)
+        return write_board(pathMade, pytestHash, change, err, config=config)
+
+    canaryPassed = False
+    if not full and not accepted:
+        queue = _canary_plan(board, fingerprint, tree, config=config)
+        index = 0
+        while index < len(queue):
+            markExpr, wantedPart = queue[index]
+            index += 1
+            marked = markExpr != general
+            if chosenFiles is not None:
+                wantedPart = wantedPart & tracked
+            paths = _test_paths(root, tree, wantedPart, config=config)
+            if not paths and chosenFiles is not None:
+                print('environment not accepted: no tracked, regular test file for a required canary', file=err)
+                return 4
+            if paths:
+                code, folded, why = start(paths, markExpr)
+            else:
+                code, folded, why = 5, None, 'no test file for this canary part'
+            if code == 5 and marked:
+                if not any(expr == general for expr, _part in queue):
+                    queue.append((general, _general_files(tree, config=config)))
+                continue
+            if folded is None:
+                print(f'nothing recorded: {why}', file=err)
+                return 4
+            # A marked part ran only the tests carrying its marker: only a failure of it is a result,
+            # and its files stay in the normal selection, which runs them whole.
+            kept = {path: result for path, result in folded.items() if result['outcome'] == 'fail'} if marked else folded
+            results.update(kept)
+            if not marked:
+                ran.update(paths)
+            failedPaths = sorted(path for path, result in kept.items() if result['outcome'] == 'fail')
+            if code == 0 and not failedPaths and any(result['outcome'] == 'pass' for result in folded.values()):
+                if marked:
+                    wanted |= {path for path in paths if path in considered and files[path]['state'] == 'skipped'}
+                continue
+            spreadBatch = spread(failedPaths)
+            if spreadBatch:
+                spreadCode, spreadFolded, spreadWhy = start(spreadBatch, general)
+                if spreadFolded is None:
+                    print(f'nothing recorded: {spreadWhy}', file=err)
+                    return 4
+                results.update(spreadFolded)
+                ran.update(spreadBatch)
+            part = 'G' if markExpr == general else markExpr
+            if not record({}, False):
+                return 4
+            print(f'environment not accepted: canary part {part} did not pass; its results are recorded',
+                  file=err)
+            return 4
+        canaryPassed = True
+    need = None if wanted is None else wanted - ran
+    batch = _test_paths(root, tree, need, config=config)
+    if need is not None and len(batch) < len(need):
+        print(f'not started: {len(need) - len(batch)} file(s) failed the path checks', file=err)
+        if chosenFiles is not None:
+            return 4
+    for step in range(2):
+        if not batch:
+            break
+        code, folded, why = start(batch, general)
+        if folded is None:
+            print(f'nothing recorded: {why}', file=err)
+            return 4
+        results.update(folded)
+        ran.update(batch)
+        failed = [path for path, result in folded.items() if result['outcome'] == 'fail']
+        batch = spread(failed) if step == 0 and failed and not full else []
+    moves = {path: files[path]['record'] for path in rested - set(results)}
+    accept = canaryPassed or (full and bool(results))
+    if (results or moves) and not record(moves, accepted or accept):
+        return 4
+    outcomes = [result['outcome'] for result in results.values()]
+    failedFiles = sorted(path for path, result in results.items() if result['outcome'] == 'fail')
+    print(f"ran {len(results)} test file(s): {outcomes.count('pass')} passed, "
+          f"{outcomes.count('skip')} skipped, {len(failedFiles)} failed", file=out)
+    for path in failedFiles:
+        print(f'  failed: {test_graph._safe(path)}', file=out)
+    standing = sorted(path for path in rested - set(results) if files[path]['state'] == 'failed')
+    if standing:
+        shown = ', '.join(test_graph._safe(path) for path in standing[:_SHOWN_STANDING])
+        more = f' and {len(standing) - _SHOWN_STANDING} more' if len(standing) > _SHOWN_STANDING else ''
+        print(f'{len(standing)} file(s) still failed at this content, not rerun (use --retry): {shown}{more}',
+              file=out)
+    standingSkips = sorted(path for path in rested - set(results) if files[path]['state'] == 'skipped')
+    if standingSkips:
+        shown = ', '.join(test_graph._safe(path) for path in standingSkips[:_SHOWN_STANDING])
+        more = f' and {len(standingSkips) - _SHOWN_STANDING} more' if len(standingSkips) > _SHOWN_STANDING else ''
+        print(f'{len(standingSkips)} skipped file(s) at this content, not rerun (use --retry): {shown}{more}',
+              file=out)
+    if accept:
+        print('environment accepted', file=out)
+    _print_unguarded(unguarded, out)
+    return 1 if failedFiles else 0
+
+
+def _read_accepted(root, *, config):
+    """Return ``{test path: reason}`` for this platform from ``board_accepted.txt`` in the tests root.
+
+    The one fixed file; a missing file is no entries. It must be a plain regular file of at most 64 KiB
+    and strict UTF-8, parsed by hand. A line is blank, a ``#`` comment, or ``<platform> <test path>
+    <reason>`` with the platform ``sys.platform``'s kind of name (lowercase letters, digits, ``_``) or
+    ``*``, a path that is a test file of the listing under the tests root with no empty, ``.`` or
+    ``..`` part, and a reason of at most 400 characters. Every line is checked, whatever its platform;
+    only this platform's (and ``*``) are returned. The text is data: it is never a path to open, an
+    argument or a command. A malformed file raises ``ValueError`` naming the line (no file content).
+    """
+    shown = config['testsPrefix'] + _ACCEPTED_NAME
+    pathFile = Path(root).joinpath(*shown.split('/'))
+    kind = _stat_regular(pathFile)
+    if kind == 'absent':
+        return {}
+    if kind != 'regular' or not _is_plain(pathFile, pathFile.parent):
+        raise ValueError(f'{shown} is not a plain regular file')
+    with open(pathFile, 'rb') as handle:
+        raw = handle.read(_ACCEPTED_LIMIT + 1)
+    if len(raw) > _ACCEPTED_LIMIT:
+        raise ValueError(f'{shown} is over {_ACCEPTED_LIMIT // 1024} KiB')
+    try:
+        text = raw.decode('utf-8')
+    except UnicodeError:
+        raise ValueError(f'{shown} is not valid UTF-8') from None
+    accepted = {}
+    for number, line in enumerate(text.split('\n'), 1):
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        parts = line.split(None, 2)
+        if len(parts) != 3:
+            raise ValueError(f'line {number}: expected "<platform> <test path> <reason>"')
+        platform, path, reason = parts
+        if not _ACCEPTED_PLATFORM.fullmatch(platform):
+            raise ValueError(f'line {number}: the platform must be a name such as win32 or linux, or *')
+        if not (_valid_path(path, config=config) and _is_listed(path, config=config)):
+            raise ValueError(f'line {number}: the path is not a test file the board lists under the tests root')
+        if len(reason) > _ACCEPTED_REASON:
+            raise ValueError(f'line {number}: the reason is over {_ACCEPTED_REASON} characters')
+        if platform in ('*', sys.platform):
+            accepted.setdefault(path, reason)
+    return accepted
+
+
+def certify_command(root, board, pathStore, out, err, *, config):
+    """Print whether the tree is releasable from the records; return 0, 1, 2 or 3. Runs and writes nothing.
+
+    Prints the counts of green, skipped, failed, stale and no-record files, the environment line, then
+    every file that is not green with its state and, if accepted, the reason. Status 0 only if every listed
+    test file is green, or skipped or failed and named for this platform in ``board_accepted.txt``, and
+    this environment is one the board accepted. Status 1: any stale or no-record file, any skipped or
+    failed file not accepted, or an unaccepted environment. Status 2: a malformed accepted file. Status 3:
+    an empty board. An accepted entry for a file that is green or not in the tree is a warning only. The
+    accepted file never makes a file green, and ``run`` and ``status`` never read it. Every string from the
+    tree or the accepted file is printed through ``_safe``.
+    """
+    try:
+        accepted = _read_accepted(root, config=config)
+    except ValueError as error:
+        print(f'certify: {test_graph._safe(str(error))}', file=err)
+        return 2
+    if not board['snapshots']:
+        print(f'the board is empty: nothing has been recorded for this repository{_older_board_note(pathStore, config)}',
+              file=err)
+        return 3
+    tree, ids = test_graph.read_worktree(root, config)
+    files = board_report(board, pathStore / 'blobs', tree, ids, config=config)['files']
+    fingerprint = environment_fingerprint(root, config=config)
+    environment = any(
+        {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
+    rows, counts, blocking = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0), 0
+    for path, info in sorted(files.items()):
+        state = 'no record' if info['state'] == 'stale' and path not in board['files'] else info['state']
+        counts[state] += 1
+        if state == 'green':
+            continue
+        reason = accepted.get(path) if state in ('skipped', 'failed') else None
+        blocking += reason is None
+        detail = f' ({info["reason"]})' if state == 'stale' else ''
+        shown = f'accepted: {test_graph._safe(reason)}' if reason is not None else 'NOT accepted'
+        rows.append(f'  {test_graph._safe(path)}  {state}{detail}  {shown}')
+    print(f'certify: {len(files)} test file(s): ' + ', '.join(f'{name} {count}' for name, count in counts.items()),
+          file=out)
+    skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
+    listed = sum(_is_listed(path, config=config) for path in tree)
+    left = sum(bool(skipped) and test_graph._is_test_file(path, config) and path.startswith(skipped) for path in tree)
+    print(f"board table {config['hash'][:12]}: {len(config['roots'])} roots; {listed} test files listed; "
+          f"{left} left out by skip_folder; {len(_general_files(tree, config=config))} canary files", file=out)
+    print('environment: ' + ('accepted by the board' if environment else
+                             'NOT accepted by the board (run `run` to accept it before certifying)'), file=out)
+    if rows:
+        print('not green:', file=out)
+        print('\n'.join(rows), file=out)
+    for path in sorted(accepted):
+        if path not in files or files[path]['state'] == 'green':
+            print(f'warning: stale acceptance: {test_graph._safe(path)} '
+                  f'({"not in the tree" if path not in files else "it is green"})', file=out)
+    problems = blocking + (not environment)
+    verdict = 'releasable: every test file is green or accepted for this platform'
+    if problems:
+        verdict = f'not releasable: {blocking} file(s) not green or accepted' + (
+            '' if environment else ', environment not accepted')
+    print(verdict, file=out)
+    return 1 if problems else 0
+
+
+def main(argv=None, out=None, err=None, start=None):
+    """Run the command line; return the exit status.
+
+    Every command first reads the ``[tool.test_graph]`` table (``test_graph.load_config``, from ``start``,
+    default this file's folder); a missing or bad table is status 2, before the store is looked at.
+
+    ``status`` prints each test file's state and writes nothing, not even the
+    store folder. Status 0: printed (an empty board says so); 2: usage or an
+    unexpected failure; 3: the store was refused (not a repository, not its top folder, a link).
+
+    ``certify`` says whether the tree is releasable from the records, without running a test (see
+    ``certify_command``). ``run [--full] [--retry] [--spot N [--seed S]] [-n N]`` selects, runs and
+    records (see ``run_command``). ``--files PATH ...`` bounds the run to named files and eligible canaries.
+    Status 0: every
+    file this command started passed or skipped, or it started none; 1: a file it started failed; 2: usage or an unexpected failure; 4: nothing was
+    recorded (store refused, write failed, the run was discarded, an environment not accepted).
+    Status 3: a plain run on an empty board, refused (the store folder is not made for it).
+    """
+    out = sys.stdout if out is None else out
+    err = sys.stderr if err is None else err
+    parser = argparse.ArgumentParser(prog='test_graph_run', description=__doc__.split('\n\n')[0])
+    sub = parser.add_subparsers(dest='verb', required=True)
+    sub.add_parser('status', help='show which test files are green, stale or failed')
+    sub.add_parser('certify', help='say from the records whether this tree is releasable; runs no test')
+    parserRun = sub.add_parser('run', help='run the test files that are not green and record the results')
+    selection = parserRun.add_mutually_exclusive_group()
+    selection.add_argument('--full', action='store_true', help='run every test file')
+    selection.add_argument('--files', nargs='+', metavar='PATH',
+                           help='run only these tracked tests (root-relative paths with /) and required canaries')
+    parserRun.add_argument('--retry', action='store_true', help='also rerun the files that failed or skipped at this content')
+    parserRun.add_argument('-n', dest='workers', type=int, default=None, help='xdist workers, 1 to 64')
+    parserRun.add_argument('--spot', type=int, default=None, help='also rerun N green files chosen at random, 1 to 50')
+    parserRun.add_argument('--seed', type=int, default=None, help='the seed of a spot check, to repeat its choice')
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as stop:
+        return stop.code if isinstance(stop.code, int) else 2
+    try:
+        config = test_graph.load_config(Path(__file__).resolve().parent if start is None else start)
+        if args.verb == 'run':
+            _plugin_module(config)  # a tool folder that is no module path is refused before the store is touched
+    except ValueError as error:
+        print(f'refused: {error}', file=err)
+        return 2
+    root = config['root']
+    if args.verb == 'run':
+        if args.workers is not None and not 1 <= args.workers <= 64:
+            print('usage: -n must be from 1 to 64', file=err)
+            return 2
+        if args.spot is not None and not (1 <= args.spot <= _MAX_SPOT and not args.full):
+            print(f'usage: --spot must be from 1 to {_MAX_SPOT}, and not with --full (a full run runs everything)',
+                  file=err)
+            return 2
+        if args.files is not None and args.spot is not None:
+            print('usage: --files excludes --spot', file=err)
+            return 2
+        if args.seed is not None and not (args.spot is not None and 0 <= args.seed < _MAX_SEED):
+            print(f'usage: --seed goes with --spot and is from 0 to {_MAX_SEED - 1}', file=err)
+            return 2
+        try:
+            return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
+                               config=config, named=args.files)
+        except (OSError, RuntimeError, ValueError, MemoryError) as error:
+            print(f'run failed: {type(error).__name__}', file=err)
+            return 2
+    try:
+        pathStore = find_store(root)
+        if pathStore is None:
+            print('refused: no usable store for this repository', file=err)
+            return 3
+        board = read_board(pathStore, pytest_hash(root, config=config), config=config)
+        if args.verb == 'certify':
+            return certify_command(root, board, pathStore, out, err, config=config)
+        if not board['snapshots']:
+            print('the board is empty: nothing has been recorded for this repository and its pytest settings'
+                  f'{_older_board_note(pathStore, config)}', file=out)
+            return 0
+        tree, ids = test_graph.read_worktree(root, config)
+        render_board(board_report(board, pathStore / 'blobs', tree, ids, config=config), out,
+                     codeLabel='package' if config['packagePrefix'] else 'code-root')
+        misses = board.get(_MISS_KEY, [])
+        if misses:
+            print(f'misses: {len(misses)} stored, newest first (files that were green and failed):', file=out)
+            _print_misses(misses[::-1][:_SHOWN_MISSES], out)
+            if len(misses) > _SHOWN_MISSES:
+                print(f'  ({len(misses) - _SHOWN_MISSES} older not shown)', file=out)
+    except (OSError, RuntimeError, ValueError, MemoryError) as error:
+        print(f'status failed: {type(error).__name__}', file=err)
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

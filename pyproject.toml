@@ -1,0 +1,30 @@
+[tool.test_graph]
+roots = [
+    {path = "tests", kind = "tests"},
+    {path = "dev", kind = "code"},
+    {path = "install", kind = "code"},
+    {path = "release", kind = "code"},
+    {path = "bootstrap", kind = "code"},
+    {path = "examples", kind = "code"},
+    {path = "docs", kind = "listed"},
+    {path = "templates", kind = "listed"},
+]
+root_files = [
+    "AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md",
+    "NOTICE.md", "README.md", "RULES.md", "SECURITY.md",
+]
+pytest_config = "pyproject.toml"
+canary_folders = ["unit"]
+broad_folders = []
+reexport_module = ""
+dispatch_file = ""
+dispatch_prefix = ""
+skip_marker = ""
+skip_folder = ""
+skip_plugin = ""
+guard_marker = ""
+program_folders = []
+home_files = []
+deps_skip_extras = []
+deps_skip_packages = []
+programs = []

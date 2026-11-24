@@ -1,0 +1,154 @@
+"""Public command-line contract for Cairn's package-free test graph.
+
+Guards:
+- dev/tools/test_graph.py
+- dev/tools/test_graph_run.py
+- dev/tools/test_graph_plugin.py
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tests._repo_root import repository_root
+
+
+ROOT = repository_root(Path(__file__))
+CANARY = "tests/unit/test_canary.py"
+TARGET = "tests/test_target.py"
+NEIGHBOR = "tests/test_neighbor.py"
+FAILURE = "tests/test_failure.py"
+
+
+def _git(root, *args):
+    subprocess.run(["git", "-c", "commit.gpgsign=false", *args], cwd=root,
+                   check=True, capture_output=True)
+
+
+def _graph(root, *args, status=0):
+    tool = "test_graph" if args[0] in {"select", "replay"} else "test_graph_run"
+    result = subprocess.run([sys.executable, f"dev/tools/{tool}.py", *args], cwd=root,
+                            capture_output=True, text=True, timeout=45, check=False)
+    assert result.returncode == status, result.stdout + result.stderr
+    return result
+
+
+def _test_body(marker, outcome):
+    return (
+        '"""A fixture test.\n\nGuards:\n- dev/component.py\n"""\n'
+        'from pathlib import Path\nfrom dev.component import result\n\n'
+        'def test_result():\n'
+        f'    Path({marker!r}).touch()\n'
+        f'    assert result() == {outcome}\n'
+    )
+
+
+@pytest.fixture
+def graph_root(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    (tmp_path / "dev/tools").mkdir(parents=True)
+    (tmp_path / "tests/unit").mkdir(parents=True)
+    for name in ("test_graph", "test_graph_run", "test_graph_plugin"):
+        path = f"dev/tools/{name}.py"
+        shutil.copyfile(ROOT / path, tmp_path / path)
+    config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    for directory in ("install", "release", "bootstrap", "examples", "docs", "templates"):
+        (tmp_path / directory).mkdir()
+    for name in ("AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md",
+                 "NOTICE.md", "README.md", "RULES.md", "SECURITY.md"):
+        (tmp_path / name).touch()
+    (tmp_path / "pyproject.toml").write_text(config, encoding="utf-8")
+    (tmp_path / "dev/component.py").write_text("def result():\n    return 1\n", encoding="utf-8")
+    for path, marker, value in ((CANARY, "canary-ran", 1), (TARGET, "target-ran", 1),
+                                (NEIGHBOR, "neighbor-ran", 1), (FAILURE, "failure-ran", 2)):
+        (tmp_path / path).write_text(_test_body(marker, value), encoding="utf-8")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Seed fixture")
+    return tmp_path
+
+
+def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
+    root = graph_root
+    _graph(root, "run", "--files", TARGET)
+    assert (root / "canary-ran").is_file()
+    assert (root / "target-ran").is_file()
+    (root / "target-ran").unlink()
+    _graph(root, "run", "--files", TARGET)
+    assert not (root / "target-ran").exists()
+
+    _graph(root, "run", "--files", FAILURE, status=1)
+    assert (root / "failure-ran").is_file()
+    assert not (root / "neighbor-ran").exists()
+    assert not (root / "target-ran").exists()
+    cert = _graph(root, "certify", status=1).stdout
+    assert any(FAILURE in line and "failed" in line for line in cert.splitlines())
+    assert any(NEIGHBOR in line and "no record" in line for line in cert.splitlines())
+    assert TARGET not in cert
+    status = _graph(root, "status").stdout.splitlines()
+    assert any(Path(FAILURE).name in line and "failed" in line for line in status)
+    assert any(Path(NEIGHBOR).name in line and "stale" in line for line in status)
+
+    (root / "dev/component.py").write_text("def result():\n    return 2\n", encoding="utf-8")
+    assert TARGET in _graph(root, "select").stdout.splitlines()
+    (root / TARGET).write_text(_test_body("target-ran", 2), encoding="utf-8")
+    _git(root, "add", "dev/component.py", TARGET)
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Change guarded input")
+    (root / "commits").write_text("HEAD\n", encoding="utf-8")
+    assert f"selected {TARGET}" in _graph(root, "replay", "--commits", "commits").stdout
+
+
+def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_root):
+    root = graph_root
+    store = root / ".git/promise-board-4"
+    untracked = "tests/test_untracked.py"
+    (root / untracked).write_text(_test_body("untracked-ran", 1), encoding="utf-8")
+    _graph(root, "run", "--files", TARGET, untracked, status=4)
+    _graph(root, "run", "--files", TARGET, TARGET, status=4)
+    assert not store.exists()
+    assert not (root / "untracked-ran").exists()
+    assert not (root / "canary-ran").exists()
+
+    _git(root, "rm", "--cached", "--", CANARY)
+    _graph(root, "run", "--files", TARGET, status=4)
+    assert not store.exists()
+    assert not (root / "canary-ran").exists()
+    (root / CANARY).write_text(_test_body("canary-ran", 2), encoding="utf-8")
+    _git(root, "add", CANARY)
+    _graph(root, "run", "--files", TARGET, status=4)
+    assert (root / "canary-ran").is_file()
+    assert not (root / "neighbor-ran").exists()
+    assert not (root / "target-ran").exists()
+    assert "environment: NOT accepted" in _graph(root, "certify", status=1).stdout
+
+
+def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
+    root = graph_root
+    store = root / ".git/promise-board-4"
+    blobs = store / "blobs"
+    blobs.mkdir(parents=True)
+    (blobs / ("1" * 40)).write_bytes(b"retain")
+    path = store / f"board-{sys.platform}.json"
+    newer = json.dumps({"format": 1000}).encode()
+    path.write_bytes(newer)
+    _graph(root, "run", "--files", TARGET, status=4)
+    assert path.read_bytes() == newer
+    assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
+    assert not (root / "canary-ran").exists()
+    assert not (root / "target-ran").exists()
+
+    path.unlink()
+    (root / TARGET).write_text(
+        _test_body("target-ran", 1) + f"    Path({path.relative_to(root).as_posix()!r}).write_bytes({newer!r})\n",
+        encoding="utf-8",
+    )
+    _graph(root, "run", "--files", TARGET, status=4)
+    assert (root / "target-ran").is_file()
+    assert path.read_bytes() == newer
+    assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]

@@ -1,0 +1,2334 @@
+"""Name the test files that guard the code a change touched.
+
+  python test_graph.py select [BASE [HEAD]]
+  python test_graph.py replay --commits FILE [--junit FILE]
+
+BASE and HEAD are git revisions or ``WORKTREE``; the defaults are ``HEAD`` and
+``WORKTREE``. ``select`` prints one test path per line; what no test guards,
+the broad cases and the paths it did not analyze go to stderr. ``replay``
+runs ``select`` on each commit in FILE (one revision per line) against its
+parent, and prints the test files each commit added or edited: selected when
+the commit's package change selects them (their own edit does not count), else
+missed, marked new or edited. ``--junit`` adds the seconds the selected files took.
+
+This module only parses source with ``ast``. It never imports or runs the
+code it reads, runs git only as an argument list (``rev-parse``, ``ls-tree``,
+``cat-file --batch``), writes no file, and uses only the standard library. Every project name it uses
+(folders, markers, the re-export and dispatch modules) comes from the ``[tool.test_graph]`` table that
+``load_config`` reads once per command: it opens only the ``pyproject.toml`` files from the tool's folder up to
+the folder that holds ``.git``, each only if a regular non-link file of at most 64 KiB, and parses them with
+``tomllib`` as data, never running them.
+
+Promises:
+- ``select`` reports the guarded test paths for a revision or working-tree change,
+  with unguarded, fallback and unanalyzed paths separately. An invalid revision,
+  missing or invalid table, or unexpected error exits 2 with no selected paths.
+- ``replay`` compares each revision with its first parent, counting only changes
+  to source roots. It reports which added or edited tests that change reaches.
+- The selector never runs the source, Git helpers configured by the repository,
+  or a shell. Environment variables cannot redirect it to another repository.
+- A revision supplies its own tracked files. In the working tree, tracked roots
+  and root files use the committed list and compare complete file content. Linked
+  roots or parents are not followed, a missing tracked file reads as deleted, and
+  unsafe or unreadable paths are omitted or represented without opening them.
+- ``select_tests`` follows exact imports, re-exports, explicit guards, callers
+  and fixtures. A changed class header reaches its methods. A deleted definition
+  reaches its remaining guards. A changed test body selects its own file.
+- Guard additions and removals spread to direct users of the guarded definition.
+  A new test selects itself. An unchanged guard list does not spread.
+- Code promise edits reach guards and direct callers. Ordinary docstring prose,
+  comments and source formatting do not change a definition digest. Docstrings
+  read as module data still count as code. Unparseable source uses the opaque route.
+- Data changes select exact file guards and explicit listed-folder guards as well
+  as the existing name and import routes. Root files match complete names and are
+  always data. Broad notebook selection follows package behavior and folder data.
+- ``load_config`` returns the validated repository table, its hash and resolved
+  names. Values use portable paths and consistent spelling. Package-free tables
+  require a code root and empty package settings. The table stays within its
+  checkout and the tool refuses a link for a configured root file.
+"""
+
+import argparse
+import ast
+import copy
+import hashlib
+import json
+import os
+import re
+import statistics
+import stat
+import subprocess
+import sys
+import tomllib
+import warnings
+import xml.etree.ElementTree
+from pathlib import Path
+
+_SIZE_LIMIT_BYTES = 2 * 1024 * 1024
+_DEFINITION_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+_BLOCK_TYPES = (ast.stmt, ast.excepthandler, ast.match_case)
+_OPAQUE_ERRORS = (
+    SyntaxError,
+    ValueError,
+    UnicodeDecodeError,
+    RecursionError,
+    MemoryError,
+)
+
+
+def _normalize_newlines(rawBytes):
+    """Return the source with CRLF and bare CR line endings turned into LF.
+
+    Parameters
+    ----------
+    rawBytes : bytes
+        The file as stored.
+
+    Returns
+    -------
+    bytes
+        The same source with LF line endings.
+    """
+    return rawBytes.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+
+
+def _doc_section(node, name):
+    """Read a literal docstring section, or return None if its heading is absent."""
+    lines = (ast.get_docstring(node) or '').splitlines()
+    for start, line in enumerate(lines):
+        if line.strip() == name + ':':
+            break
+    else:
+        return None
+    indent = len(line) - len(line.lstrip())
+    for end in range(start + 1, len(lines)):
+        text = lines[end].strip()
+        if not text or not text[0].isalpha() or len(lines[end].lstrip()) + indent != len(lines[end]):
+            continue
+        if re.fullmatch(r'[\w][\w /-]*:', text):
+            return lines[start + 1:end]
+        if end + 1 < len(lines) and re.fullmatch(r' ' * indent + r'(?:-{3,}|={3,})\s*', lines[end + 1]):
+            return lines[start + 1:end]
+    return lines[start + 1:]
+
+
+def _strip_docstrings(tree):
+    """Remove the leading docstring of the module, of each class and of each function.
+
+    Parameters
+    ----------
+    tree : ast.Module
+        A parsed module; it is changed in place.
+    """
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            first = node.body[0] if node.body else None
+            if (
+                isinstance(first, ast.Expr)
+                and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)
+            ):
+                node.body = node.body[1:]
+
+
+def _collect_definitions(nodes, prefix, found):
+    """Append ``(qualified name, node)`` for each definition, in source order.
+
+    Parameters
+    ----------
+    nodes : list of ast.AST
+        Statements, or blocks that hold statements.
+    prefix : str
+        Qualified name of the enclosing definition, with a trailing dot.
+    found : list
+        Receives the pairs; it is also returned.
+
+    Returns
+    -------
+    list
+        The same list as ``found``.
+    """
+    for node in nodes:
+        if isinstance(node, _DEFINITION_TYPES):
+            qualName = prefix + node.name
+            found.append((qualName, node))
+            _collect_definitions(node.body, qualName + '.', found)
+        else:
+            children = [
+                child for child in ast.iter_child_nodes(node)
+                if isinstance(child, _BLOCK_TYPES)
+            ]
+            _collect_definitions(children, prefix, found)
+    return found
+
+
+def _definition_text(node):
+    """Return the ``ast.dump`` text that stands for one definition.
+
+    A class stands for its header and attributes only: its methods and
+    nested classes are definitions of their own.
+
+    Parameters
+    ----------
+    node : ast.FunctionDef, ast.AsyncFunctionDef or ast.ClassDef
+        The definition.
+
+    Returns
+    -------
+    str
+        The dump text.
+    """
+    if isinstance(node, ast.ClassDef):
+        header = copy.copy(node)
+        header.body = [
+            stmt for stmt in node.body
+            if not isinstance(stmt, _DEFINITION_TYPES)
+        ]
+        node = header
+    return ast.dump(node)
+
+
+def _shallow_dump(node):
+    """Return the ``ast.dump`` text of a statement without the blocks it holds."""
+    shell = copy.copy(node)
+    for field, value in ast.iter_fields(node):
+        if isinstance(value, list) and value and all(isinstance(item, _BLOCK_TYPES) for item in value):
+            setattr(shell, field, [])
+    return ast.dump(shell)
+
+
+def _label(node):
+    """Return a short readable label for a table key or entry."""
+    if isinstance(node, ast.Constant):
+        return repr(node.value)[:60]
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        return ast.unparse(node)[:60]
+    return _code_key(ast.dump(node))[-8:]
+
+
+def _code_key(text):
+    """Return the unit key of a statement that binds no name."""
+    digest = hashlib.sha1(text.encode('utf-8', 'surrogatepass'), usedforsecurity=False)
+    return '@code:' + digest.hexdigest()[:12]
+
+
+def _assigned(node):
+    """Return the names a module-level assignment statement binds."""
+    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+    return [
+        sub.id for target in targets for sub in ast.walk(target)
+        if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Store)
+    ]
+
+
+def _module_units(tree, docText):
+    """Return ``{key: [text]}`` for the module code outside definitions.
+
+    A unit is one bound name (``@NAME``), one entry of a module-level table
+    (``@NAME[label]``), the module docstring when the file reads ``__doc__``
+    (``@__doc__``), or one other statement (``@code:<digest>``, whose text is
+    its own hash, so a changed statement is one deletion and one addition).
+    """
+    units = {}
+
+    def add(key, text):
+        units.setdefault(key, []).append(text)
+
+    if docText is not None:
+        add('@__doc__', docText)
+    for node in _walk_statements(tree.body):
+        if isinstance(node, _DEFINITION_TYPES):
+            continue
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            where = f'{getattr(node, "level", 0)}:{getattr(node, "module", None)}:'
+            for alias in node.names:
+                bound = alias.asname or (alias.name if isinstance(node, ast.ImportFrom) else alias.name.split('.')[0])
+                add('@' + bound, where + ast.dump(alias))
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            names = _assigned(node)
+            value = getattr(node, 'value', None)
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if names:
+                for name in names:
+                    if len(names) == 1 and isinstance(value, ast.Dict):
+                        add('@' + name, 'Dict')
+                        for key, item in zip(value.keys, value.values):
+                            label = _label(key) if key is not None else '**' + _label(item)
+                            add(f'@{name}[{label}]', ast.dump(item))
+                    elif len(names) == 1 and isinstance(value, (ast.List, ast.Tuple, ast.Set)):
+                        add('@' + name, type(value).__name__)
+                        for item in value.elts:
+                            add(f'@{name}[{_label(item)}]', '')
+                    else:
+                        add('@' + name, ast.dump(node))
+            elif all(isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name) for t in targets):
+                for target in targets:
+                    add(f'@{target.value.id}[{_label(target.slice)}]', ast.dump(value))
+            else:
+                text = _shallow_dump(node)
+                add(_code_key(text), text)
+        elif isinstance(node, ast.Pass) or (
+            isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        ):
+            continue
+        else:
+            text = _shallow_dump(node)
+            add(_code_key(text), text)
+    return units
+
+
+def _module_definitions(rawBytes, *, promises):
+    """Return whether a file is opaque, and a digest for each definition in it.
+
+    A file is opaque if it is over the size limit, or if reading, parsing or
+    dumping it raises one of the errors in ``_OPAQUE_ERRORS``. An opaque file
+    has no digests; the caller reports it, and nothing raises.
+
+    Parameters
+    ----------
+    rawBytes : bytes or None
+        The file as stored, or None if the file is absent on this side.
+
+    Returns
+    -------
+    tuple of (bool, dict)
+        ``(opaque, {qualified name: digest})``. Repeated names (a property
+        setter, an overload, a conditional definition) share one digest that
+        covers all their bodies in order.
+    """
+    if rawBytes is None:
+        return False, {}
+    if len(rawBytes) > _SIZE_LIMIT_BYTES:
+        return True, {}
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            tree = ast.parse(_normalize_newlines(rawBytes))
+            docText = ast.get_docstring(tree, clean=False) if b'__doc__' in rawBytes else None
+            definitions = _collect_definitions(tree.body, '', [])
+            texts = {}
+            if promises:
+                sections = [('@__promises__', tree)]
+                sections.extend((name + _PROMISE_SUFFIX, node) for name, node in definitions)
+                for key, node in sections:
+                    block = _doc_section(node, 'Promises')
+                    if block is not None:
+                        texts.setdefault(key, []).append(' '.join(' '.join(block).split()))
+            _strip_docstrings(tree)
+            ast.dump(tree)
+            for qualName, node in definitions:
+                texts.setdefault(qualName, []).append(_definition_text(node))
+            for key, parts in _module_units(tree, docText).items():
+                texts.setdefault(key, []).extend(parts)
+    except _OPAQUE_ERRORS:
+        return True, {}
+    digests = {
+        qualName: hashlib.sha256('\n'.join(parts).encode('utf-8', 'surrogatepass')).hexdigest()
+        for qualName, parts in texts.items()
+    }
+    return False, digests
+
+
+def _changed_definitions(oldTree, newTree, config):
+    """Report which definitions differ between two trees.
+
+    Parameters
+    ----------
+    oldTree : dict
+        ``{module path: bytes}`` for the older version.
+    newTree : dict
+        ``{module path: bytes}`` for the newer version.
+
+    Returns
+    -------
+    dict
+        ``{'definitions': [(path, qualified name, status)], 'opaque': [path]}``.
+        Status is ``'added'``, ``'deleted'`` or ``'changed'``; a rename shows as
+        a deletion and an addition. ``'opaque'`` lists each changed module that
+        is opaque on either side.
+    """
+    definitions = []
+    opaque = []
+    for path in sorted(set(oldTree) | set(newTree)):
+        oldBytes = oldTree.get(path)
+        newBytes = newTree.get(path)
+        if oldBytes == newBytes:
+            continue
+        promises = not _is_test_file(path, config)
+        oldOpaque, oldDigests = _module_definitions(oldBytes, promises=promises)
+        newOpaque, newDigests = _module_definitions(newBytes, promises=promises)
+        if oldOpaque or newOpaque:
+            opaque.append(path)
+        for qualName in sorted(set(oldDigests) | set(newDigests)):
+            if qualName not in newDigests:
+                definitions.append((path, qualName, 'deleted'))
+            elif qualName not in oldDigests:
+                definitions.append((path, qualName, 'added'))
+            elif oldDigests[qualName] != newDigests[qualName]:
+                definitions.append((path, qualName, 'changed'))
+    return {'definitions': definitions, 'opaque': opaque}
+
+
+# ---------------------------------------------------------------------------
+# Reading the two sides
+# ---------------------------------------------------------------------------
+
+# The folders the selector reads come from the configuration table (``load_config``): ``config['kinds']``
+# maps each root prefix (ending in ``/``, compared with ``startswith``) to a kind that says how a ``.py``
+# file is read and which data rules apply: ``walked`` (code; files come from a walk), ``code`` (code; files
+# come from git's list of tracked files), ``plain`` (an id only, never parsed; rules 1 and 3) and
+# ``listed`` (an id only; rules 1 and 2).
+_HEX40 = r'[0-9a-f]{40}'
+_PROMISE_NAME = r'`{1,2}([A-Za-z_][\w.]*)(?:\([^`]*\))?`{1,2}'
+_GUARD_NAME = r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*'
+_PROMISE_SUFFIX = '#promises'
+_WORKTREE = 'WORKTREE'
+_LISTING_CALLS = ('glob', 'rglob', 'iterdir', 'listdir', 'walk', 'scandir')
+_UNREADABLE_ID = hashlib.sha1(b'unreadable', usedforsecurity=False).hexdigest()
+_RESERVED_NAMES = frozenset(
+    ['CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$']
+    + [f'{name}{digit}' for name in ('COM', 'LPT') for digit in '0123456789¹²³']
+)
+
+
+def _kind(path, config):
+    """Return the kind of the root a path is under (see ``config['kinds']``), or None."""
+    if path in config['rootFiles']:
+        return 'root_file'
+    for prefix, kind in config['kinds'].items():
+        if path.startswith(prefix):
+            return kind
+    return None
+
+
+def _is_code_path(path, config):
+    """Return True for a ``.py`` file under a code root (``walked`` or ``code``)."""
+    return path.endswith('.py') and _kind(path, config) in ('walked', 'code')
+
+
+def _is_test_file(path, config):
+    """Return True for a pytest module under the tests root.
+
+    Only the tests prefix of the dict ``load_config`` returned for this command is read; nothing passes a bare
+    prefix, and nothing read from a store, a blob or a results file is ever put into that dict.
+    """
+    name = path.rsplit('/', 1)[-1]
+    return (
+        path.startswith(config['testsPrefix']) and path.endswith('.py')
+        and (name.startswith('test_') or name.endswith('_test.py'))
+    )
+
+
+def _is_conftest(path, config):
+    """Return True for a ``conftest.py`` under the tests root."""
+    return path.startswith(config['testsPrefix']) and path.rsplit('/', 1)[-1] == 'conftest.py'
+
+
+def _is_data(path, config):
+    """Return True for a file a root holds that is never parsed.
+
+    A non-``.py`` file under a code root, and every file under any other root.
+    """
+    return _kind(path, config) is not None and not _is_code_path(path, config)
+
+
+_GIT_LOCATION_VARIABLES = (
+    'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+    'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_COMMON_DIR',
+)
+
+
+def _run_git(root, args, stdin=None):
+    """Run one git command as an argument list, with no shell.
+
+    The variables that tell git where a repository is are removed, so that
+    ``-C root`` alone decides which repository is read.
+    """
+    env = {k: v for k, v in os.environ.items() if k not in _GIT_LOCATION_VARIABLES}
+    return subprocess.run(
+        ['git', '-C', str(root), *args],
+        input=stdin, capture_output=True, check=False, shell=False, env=env,
+    )
+
+
+def _verify_revision(root, rev):
+    """Return the full commit id of a revision, or None if it is refused.
+
+    A revision that is empty, starts with ``-`` or does not verify is refused.
+    """
+    if not rev or rev.startswith('-'):
+        return None
+    try:
+        result = _run_git(
+            root,
+            ['rev-parse', '--verify', '--quiet', '--end-of-options', rev + '^{commit}'],
+        )
+    except (OSError, ValueError):
+        return None
+    sha = result.stdout.decode('ascii', 'replace').strip()
+    if result.returncode != 0 or not re.fullmatch(_HEX40, sha):
+        return None
+    return sha
+
+
+def _read_blobs(root, listIds):
+    """Return ``{blob id: bytes}`` from one ``git cat-file --batch`` call.
+
+    Only 40-hex ids taken from ``ls-tree`` are fed to git. A blob git cannot
+    return reads as a null-byte stand-in, which is opaque.
+    """
+    ids = sorted(set(listIds))
+    if not ids:
+        return {}
+    result = _run_git(root, ['cat-file', '--batch'], stdin=('\n'.join(ids) + '\n').encode('ascii'))
+    if result.returncode != 0:
+        raise RuntimeError('git cat-file failed')
+    data = result.stdout
+    blobs = {}
+    pos = 0
+    for blobId in ids:
+        eol = data.find(b'\n', pos)
+        if eol < 0:
+            raise RuntimeError('unreadable git cat-file output')
+        header = data[pos:eol].split()
+        if len(header) == 3 and header[0] == blobId.encode('ascii') and header[1] == b'blob':
+            size = int(header[2])
+            blobs[blobId] = data[eol + 1:eol + 1 + size]
+            pos = eol + 1 + size + 1
+        else:
+            blobs[blobId] = b'\0missing ' + blobId.encode('ascii')
+            pos = eol + 1
+    return blobs
+
+
+def _list_revision(root, sha):
+    """Return ``{path: (blob id, content or None)}`` for the blobs of a commit.
+
+    Content is None until it is read. A git symlink, or an entry whose mode is
+    not 100644 or 100755, is never read: its content is a null-byte stand-in,
+    which is opaque.
+    """
+    result = _run_git(root, ['ls-tree', '-r', '-z', '--full-tree', sha])
+    if result.returncode != 0:
+        raise RuntimeError('git ls-tree failed')
+    entries = {}
+    for record in result.stdout.split(b'\0'):
+        if not record:
+            continue
+        meta, _, rawPath = record.partition(b'\t')
+        fields = meta.split()
+        if len(fields) != 3 or fields[1] != b'blob':
+            continue
+        blobId = fields[2].decode('ascii', 'replace')
+        if not re.fullmatch(_HEX40, blobId):
+            continue
+        path = rawPath.decode('utf-8', 'surrogateescape')
+        content = None
+        if fields[0] == b'120000':
+            content = b'\0symlink ' + fields[2]
+        elif fields[0] not in (b'100644', b'100755'):
+            content = b'\0mode ' + fields[0]  # not a mode git gives a file: opaque, never opened
+        entries[path] = (blobId, content)
+    return entries
+
+
+def _blob_digest(size):
+    """Return a SHA-1 started with the header git puts before a blob of ``size`` bytes."""
+    return hashlib.sha1(b'blob %d\0' % size, usedforsecurity=False)
+
+
+def _data_blob_id(pathFile):
+    """Return the id git would give a data file's content, read in chunks.
+
+    A file that cannot be read gets a fixed stand-in id: it then differs from
+    any committed blob and over-selects, never under-selects.
+    """
+    try:
+        size = pathFile.stat().st_size
+        digest = _blob_digest(size)
+        with pathFile.open('rb') as handle:
+            for chunk in iter(lambda: handle.read(1 << 20), b''):
+                digest.update(chunk)
+        return digest.hexdigest()
+    except (OSError, MemoryError):
+        return _UNREADABLE_ID
+
+
+def _read_tracked(root, path, isCode, checked=None):
+    """Return ``(blob id, content or None)`` for a tracked file, or None if it is not a regular file here.
+
+    ``path`` has passed the name checks of ``_list_tracked``. No part of the
+    path from ``root`` is a symlink or junction, and the leaf is a regular file
+    by ``lstat``, else None (a missing file, a folder, a device and a FIFO read
+    as deleted). The file is opened once, and the handle must be the file
+    ``lstat`` saw. Its id is the id git gives its content, hashed in full in
+    1 MiB chunks from that handle, with no size cap. For a ``.py`` file of a
+    code root (``isCode``) the first ``_SIZE_LIMIT_BYTES`` + 1 bytes are also
+    kept: more than that is opaque. A file that cannot be read gets the fixed
+    unreadable id, and for a code ``.py`` a null-byte stand-in (opaque, as in the walk).
+    ``checked`` (``{path: is a link}``) lets one read check each folder once.
+    """
+    unreadable = (_UNREADABLE_ID, b'\0unreadable' if isCode else None)
+    checked = {} if checked is None else checked
+    pathFile = root
+    try:
+        for part in path.split('/'):
+            pathFile = pathFile / part
+            if pathFile not in checked:
+                checked[pathFile] = pathFile.is_symlink() or pathFile.is_junction()
+            if checked[pathFile]:
+                return None
+    except OSError:  # a name over the file system's limit, in a folder that exists
+        return unreadable
+    try:
+        before = os.lstat(pathFile)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError:
+        return unreadable
+    if not stat.S_ISREG(before.st_mode):
+        return None
+    try:
+        with pathFile.open('rb') as handle:
+            after = os.fstat(handle.fileno())
+            if (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino):
+                return unreadable
+            digest = _blob_digest(after.st_size)
+            content = handle.read(_SIZE_LIMIT_BYTES + 1) if isCode else b''
+            digest.update(content)
+            for chunk in iter(lambda: handle.read(1 << 20), b''):
+                digest.update(chunk)
+    except (OSError, MemoryError):
+        return unreadable
+    return digest.hexdigest(), content if isCode else None
+
+
+def _list_tracked(root, config, err):
+    """Return ``{path: (blob id, content or None)}`` for the tracked files of the roots that are not walked.
+
+    ``HEAD`` is resolved once and only that id is listed, so untracked and
+    ignored files are never seen, and a new file is unseen until committed. If
+    ``HEAD`` does not verify nothing is listed and ``err`` says so. A listed
+    path is opened in the working tree only if its mode is 100644 or 100755,
+    it is printable and encodes to UTF-8, and no ``/``-part is empty, ``.`` or
+    ``..``, holds a backslash or one of ``: * ? " < > |``, ends in a dot or a
+    space, or is a reserved device name (the list is fixed, on every
+    platform). A symlink is never opened: its id is its ``HEAD`` blob id. Any
+    other refused path gets an id made from its ``HEAD`` blob id (a committed change to it is seen), is never opened and is named on
+    ``err``. A tracked file that is gone, or not a regular file, is left out
+    and reads as deleted.
+    """
+    sha = _verify_revision(root, 'HEAD')
+    if sha is None:
+        print('tracked roots not listed: HEAD is not a commit here', file=err)
+        return {}
+    entries = {}
+    refused = []
+    checked = {}
+    for path, (blobId, content) in _list_revision(root, sha).items():
+        kind = _kind(path, config)
+        if kind in (None, 'walked') or kind == 'root_file' and content is not None:
+            continue
+        isCode = kind == 'code' and path.endswith('.py')
+        if content is not None and content.startswith(b'\0symlink '):
+            entries[path] = (blobId, content if isCode else None)
+            continue
+        try:
+            path.encode('utf-8')
+            valid = content is None and path.isprintable() and all(
+                part not in ('', '.', '..') and not set(part) & set('\\:*?"<>|')
+                and not part.endswith(('.', ' ')) and part.split('.', 1)[0].rstrip(' ').upper() not in _RESERVED_NAMES
+                for part in path.split('/')
+            )
+        except UnicodeEncodeError:
+            valid = False
+        if not valid:
+            refused.append(path)
+            refusedId = hashlib.sha1(b'refused path ' + blobId.encode('ascii'), usedforsecurity=False).hexdigest()
+            entries[path] = (refusedId, b'\0refused path' if isCode else None)
+            continue
+        found = _read_tracked(root, path, isCode, checked)
+        if found is not None:
+            entries[path] = found
+    for path in sorted(refused):
+        print(f'refused tracked path, not opened: {_safe(path)}', file=err)
+    return entries
+
+
+def _list_worktree(root, config, err=None):
+    """Return ``{path: (blob id, content)}`` for the files of every root.
+
+    Under the walked roots a ``.py`` file is read; any other file (a data file)
+    gets the blob id of its content and no content. The walk does not descend
+    into or read any symlink or junction, the root folders themselves
+    included, skips ``__pycache__`` folders, and lists only regular files. The
+    other roots are listed from ``HEAD``'s tracked files (``_list_tracked``),
+    never mixed with the walk.
+    """
+    entries = {}
+    for rootName in (prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked'):
+        pathTop = root
+        usable = True
+        for part in rootName.split('/'):
+            pathTop = pathTop / part
+            if pathTop.is_symlink() or pathTop.is_junction() or not pathTop.is_dir():
+                usable = False
+                break
+        stack = [pathTop] if usable else []
+        while stack:
+            pathFolder = stack.pop()
+            try:
+                children = sorted(pathFolder.iterdir())
+            except OSError:
+                continue
+            for pathChild in children:
+                if pathChild.is_symlink() or pathChild.is_junction():
+                    continue
+                if pathChild.is_dir():
+                    if pathChild.name != '__pycache__':
+                        stack.append(pathChild)
+                elif pathChild.is_file() and pathChild.suffix != '.py':
+                    entries[pathChild.relative_to(root).as_posix()] = (_data_blob_id(pathChild), None)
+                elif pathChild.is_file():
+                    try:
+                        data = pathChild.read_bytes()
+                    except (OSError, MemoryError):
+                        data = b'\0unreadable'
+                    # The id git would give a blob with this content.
+                    digest = _blob_digest(len(data))
+                    digest.update(data)
+                    entries[pathChild.relative_to(root).as_posix()] = (digest.hexdigest(), data)
+    entries.update(_list_tracked(root, config, sys.stderr if err is None else err))
+    return entries
+
+
+def read_worktree(root, config, err=None):
+    """Return ``(tree, ids)`` for the working tree under every root of ``config``.
+
+    ``tree`` is ``{path: bytes}`` as ``select_tests`` takes it: the content of
+    each ``.py`` file of a code root, and the blob id of any other file. ``ids``
+    is ``{path: blob id}`` for every file, the id git would give its content.
+    It reads only. The walked roots come from ``_list_worktree``'s walk, which
+    never follows a symlink or junction; the others from ``HEAD``'s tracked
+    files, opened only after the checks in ``_list_tracked``. ``err`` (default
+    stderr) gets the names of refused paths.
+    """
+    entries = _list_worktree(root, config, err)
+    tree = {
+        path: content if content is not None else blobId.encode('ascii')
+        for path, (blobId, content) in entries.items()
+    }
+    return tree, {path: blobId for path, (blobId, _content) in entries.items()}
+
+
+def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
+    """Return ``(oldTree, newTree)`` as ``{path: bytes}`` from two listings.
+
+    Every ``.py`` file of a code root (see ``config['kinds']``) is read on the HEAD side;
+    on the BASE side only a file that differs from HEAD is read, and an equal
+    file reuses the HEAD bytes. Any other path (a data file, a ``.py`` file of a
+    plain root, or a path outside every root) is never read from git: its blob
+    id stands in for its content, and a path outside every root is left out
+    when a side is ``WORKTREE``, which is not read there.
+    """
+    needHead = [
+        entry[0] for path, entry in headEntries.items()
+        if _is_code_path(path, config) and entry[1] is None
+    ]
+    blobs = _read_blobs(root, needHead)
+    newTree = {}
+    for path, (blobId, content) in headEntries.items():
+        if path in config['rootFiles'] and content is not None:
+            continue
+        if _is_code_path(path, config):
+            newTree[path] = blobs[blobId] if content is None else content
+        elif not worktreeUsed or _is_data(path, config):
+            newTree[path] = blobId.encode('ascii')
+    needBase = [
+        entry[0] for path, entry in baseEntries.items()
+        if _is_code_path(path, config) and entry[1] is None
+        and (path not in headEntries or headEntries[path][0] != entry[0])
+    ]
+    blobs = _read_blobs(root, needBase)
+    oldTree = {}
+    for path, (blobId, content) in baseEntries.items():
+        if path in config['rootFiles'] and content is not None:
+            continue
+        if _is_code_path(path, config):
+            if path in headEntries and headEntries[path][0] == blobId:
+                oldTree[path] = newTree[path]
+            else:
+                oldTree[path] = blobs[blobId] if content is None else content
+        elif not worktreeUsed or _is_data(path, config):
+            oldTree[path] = blobId.encode('ascii')
+    return oldTree, newTree
+
+
+# ---------------------------------------------------------------------------
+# The guard map
+# ---------------------------------------------------------------------------
+
+
+def _dotted_name(path, config):
+    """Return the dotted module name of a ``.py`` path; the package folder is named by its import name."""
+    parts = path[:-3].split('/')
+    if config['packagePrefix'] and path.startswith(config['packagePrefix']):
+        parts[0] = config['packageName']
+    if parts[-1] == '__init__':
+        parts.pop()
+    return '.'.join(parts)
+
+
+def _is_dunder(name):
+    """Return True for a name such as ``__init__``."""
+    return name.startswith('__') and name.endswith('__')
+
+
+def _is_public(qualName):
+    """Return True if no part of a qualified name is private."""
+    return all(
+        not part.startswith('_') or _is_dunder(part)
+        for part in qualName.split('.')
+    )
+
+
+def _walk_statements(body):
+    """Yield every statement outside the bodies of functions and classes."""
+    stack = list(body)
+    while stack:
+        node = stack.pop()
+        yield node
+        if not isinstance(node, _DEFINITION_TYPES):
+            stack.extend(
+                child for child in ast.iter_child_nodes(node)
+                if isinstance(child, _BLOCK_TYPES)
+            )
+
+
+def _import_bindings(nodes, listPackage):
+    """Return ``[(bound name, dotted module, member or None)]`` for import statements.
+
+    ``member`` is None when the bound name is a module.
+    """
+    found = []
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    found.append((alias.asname, alias.name, None))
+                else:
+                    head = alias.name.split('.')[0]
+                    found.append((head, head, None))
+        elif isinstance(node, ast.ImportFrom):
+            if node.level == 0:
+                base = node.module
+            elif node.level - 1 > len(listPackage):
+                continue  # a relative import that climbs out of the package
+            else:
+                parts = listPackage[:len(listPackage) - (node.level - 1)]
+                base = '.'.join(parts + (node.module.split('.') if node.module else [])) or None
+            if base is None:
+                continue
+            for alias in node.names:
+                if alias.name != '*':
+                    found.append((alias.asname or alias.name, base, alias.name))
+    return found
+
+
+def _refs(node):
+    """Return the names a definition's own text uses (a class: header and attributes only)."""
+    if isinstance(node, ast.ClassDef):
+        parts = [
+            *node.bases, *node.keywords, *node.decorator_list,
+            *[stmt for stmt in node.body if not isinstance(stmt, _DEFINITION_TYPES)],
+        ]
+    else:
+        parts = [node]
+    names = set()
+    for part in parts:
+        for sub in ast.walk(part):
+            if isinstance(sub, ast.Name):
+                names.add(sub.id)
+            elif isinstance(sub, ast.Attribute):
+                names.add(sub.attr)
+            elif isinstance(sub, ast.Constant) and isinstance(sub.value, str) and '__doc__' in sub.value:
+                names.add('__doc__')  # a string that holds code reading the docstring
+    return names
+
+
+def _attribute_chains(nodes):
+    """Return the ``Name.attr.attr`` chains among a tree's nodes as a set of tuples."""
+    chains = set()
+    for node in nodes:
+        if isinstance(node, ast.Attribute):
+            parts = []
+            current = node
+            while isinstance(current, ast.Attribute):
+                parts.append(current.attr)
+                current = current.value
+            if isinstance(current, ast.Name):
+                chains.add(tuple([current.id, *reversed(parts)]))
+    return chains
+
+
+def _promised_names(tree):
+    """Return the names in the module docstring's ``Promises:`` list."""
+    text = ast.get_docstring(tree, clean=False) or ''
+    if 'Promises:' not in text:
+        return set()
+    return set(re.findall(_PROMISE_NAME, text.split('Promises:', 1)[1]))
+
+
+def _test_guards(tree, config):
+    """Return the symbol and data guards a test declares, using legacy names during migration."""
+    section = _doc_section(tree, 'Guards')
+    if section is None:
+        return _promised_names(tree), set()
+    symbols, files = set(), set()
+    for line in section:
+        if not line.strip().startswith('- '):
+            continue
+        entry = line.strip()[2:].strip().strip('`')
+        if '/' in entry or entry in config['rootFiles']:
+            files.add(entry)
+        elif re.fullmatch(_GUARD_NAME, entry):
+            symbols.add(entry)
+    return symbols, files
+
+
+def _needle(path, config):
+    """Return the names a module must hold, each in some string, to name a changed file.
+
+    A file under a walked root is named by its file name alone. A file under
+    any other root needs its file name and its parent folder's name, in one
+    string or in two (an empty name is always found).
+    """
+    parts = path.rsplit('/', 2)
+    if len(parts) == 1:
+        return (path,)
+    return (parts[-1], '' if _kind(path, config) == 'walked' else parts[-2])
+
+
+def _data_names(nodes, needles):
+    """Return the needles whose names all appear in strings of the module, docstrings aside."""
+    skip = set()
+    for node in nodes:
+        if isinstance(node, (ast.Module, *_DEFINITION_TYPES)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                skip.add(id(first.value))
+    strings = [node for node in nodes if isinstance(node, ast.Constant) and isinstance(node.value, str)
+               and id(node) not in skip]
+    text = '\0'.join(node.value for node in strings)
+    exact = set()
+    if any(len(needle) == 1 for needle in needles):
+        # A filename in a list of basenames or appended to another path is not a root path.
+        components = set()
+        for node in nodes:
+            if isinstance(node, (ast.List, ast.Tuple, ast.Set, ast.Dict, ast.JoinedStr, ast.Compare)):
+                components.update(id(child) for child in ast.iter_child_nodes(node))
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+                components.update((id(node.left), id(node.right)))
+            elif isinstance(node, ast.Call):
+                called = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
+                if called == 'joinpath' or len(node.args) > 1 and called in (
+                    'join', 'Path', 'PurePath', 'PosixPath', 'WindowsPath', 'PurePosixPath', 'PureWindowsPath',
+                ):
+                    components.update(id(arg) for arg in node.args)
+        exact = {node.value for node in strings if id(node) not in components}
+    return {needle for needle in needles
+            if (needle[0] in exact if len(needle) == 1 else all(name in text for name in needle))}
+
+
+def _fixture_args(tree):
+    """Return ``({fixture name: argument names}, autouse names)`` for a conftest's top-level fixtures."""
+    found = {}
+    autouse = set()
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for decorator in node.decorator_list:
+            call = decorator if isinstance(decorator, ast.Call) else None
+            target = decorator.func if call else decorator
+            if (isinstance(target, ast.Name) and target.id == 'fixture') or (
+                isinstance(target, ast.Attribute) and target.attr == 'fixture'
+            ):
+                found[node.name] = {
+                    arg.arg for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)
+                }
+                if call and any(
+                    key.arg == 'autouse' and not (isinstance(key.value, ast.Constant) and key.value.value is False)
+                    for key in call.keywords
+                ):
+                    autouse.add(node.name)
+    return found, autouse
+
+
+def _plugin_names(tree):
+    """Return the module names a conftest lists in ``pytest_plugins`` (string literals only)."""
+    found = []
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == 'pytest_plugins' for target in node.targets
+        ):
+            value = node.value
+            items = value.elts if isinstance(value, (ast.List, ast.Tuple, ast.Set)) else [value]
+            found.extend(
+                item.value for item in items
+                if isinstance(item, ast.Constant) and isinstance(item.value, str)
+            )
+    return found
+
+
+def _commands(tree):
+    """Return ``{function name: (app names, command names)}`` for the ``@app.command(...)`` functions."""
+    found = {}
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for decorator in node.decorator_list:
+            if not (
+                isinstance(decorator, ast.Call) and isinstance(decorator.func, ast.Attribute)
+                and decorator.func.attr == 'command' and isinstance(decorator.func.value, ast.Name)
+            ):
+                continue
+            given = [
+                item.value for item in (*decorator.args[:1], *[k.value for k in decorator.keywords if k.arg == 'name'])
+                if isinstance(item, ast.Constant) and isinstance(item.value, str)
+            ]
+            names = set(given) or {node.name, node.name.replace('_', '-')}
+            found[node.name] = ({decorator.func.value.id, 'app'}, names)
+    return found
+
+
+def _summarize(path, rawBytes, config, needles=()):
+    """Return what the guard map needs to know about one module, or None if opaque."""
+    if len(rawBytes) > _SIZE_LIMIT_BYTES:
+        return None
+    isTest = _is_test_file(path, config)
+    listPackage = path.rsplit('/', 1)[0].split('/') if '/' in path else []
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            tree = ast.parse(_normalize_newlines(rawBytes))
+            summary = {'path': path, 'kinds': {}, 'topDefs': set(), 'refs': {}}
+            for qualName, node in _collect_definitions(tree.body, '', []):
+                kind = 'class' if isinstance(node, ast.ClassDef) else 'function'
+                summary['kinds'].setdefault(qualName, kind)
+                if '.' not in qualName:
+                    summary['topDefs'].add(qualName)
+                if not isTest:
+                    summary['refs'].setdefault(qualName, set()).update(_refs(node))
+            statements = list(_walk_statements(tree.body))
+            summary['imports'] = {
+                bound: (target, member)
+                for bound, target, member in _import_bindings(statements, listPackage)
+            }
+            summary['topNames'] = {
+                name for node in statements
+                if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign))
+                for name in _assigned(node)
+            }
+            nodes = list(ast.walk(tree))  # one walk; every pass below reads this list
+            allImports = _import_bindings(nodes, listPackage)
+            summary['allImports'] = allImports
+            summary['dataNames'] = _data_names(nodes, needles) if needles else set()
+            summary['commands'] = _commands(tree)
+            if path.startswith(config['testsPrefix']) and not isTest:
+                summary['fixtureArgs'], summary['autouse'] = _fixture_args(tree)
+            if _is_conftest(path, config):
+                summary['plugins'] = _plugin_names(tree)
+            if isTest:
+                fixtureNames = set()
+                names = set()
+                rawModules = set()
+                dotted = set()  # every absolute module name imported, and every short string
+                listsFolders = False
+                for node in nodes:
+                    if isinstance(node, ast.Name):
+                        names.add(node.id)
+                    elif isinstance(node, ast.Attribute):
+                        names.add(node.attr)
+                    elif isinstance(node, ast.alias):
+                        names.update(node.name.split('.'))
+                    elif isinstance(node, ast.arg):
+                        fixtureNames.add(node.arg)
+                    elif isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 100:
+                        fixtureNames.add(node.value)
+                    if isinstance(node, ast.Import):
+                        dotted.update(alias.name for alias in node.names)
+                    elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                        dotted.add(node.module)
+                        dotted.update(node.module + '.' + alias.name for alias in node.names)
+                    if isinstance(node, ast.Call):
+                        called = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
+                        listsFolders = listsFolders or called in _LISTING_CALLS
+                for _bound, target, member in allImports:
+                    rawModules.add(target)
+                    if member is not None:
+                        rawModules.add(target + '.' + member)
+                promises, fileGuards = _test_guards(tree, config)
+                summary.update(
+                    names=names, rawModules=rawModules, fixtureNames=fixtureNames,
+                    chains=_attribute_chains(nodes), promises=promises, fileGuards=fileGuards,
+                    imported=dotted | fixtureNames,
+                    lists={
+                        prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'listed'
+                    } & fixtureNames if listsFolders else set(),
+                )
+    except _OPAQUE_ERRORS:
+        return None
+    return summary
+
+
+def _resolve_member(index, module, name, seen):
+    """Resolve ``module.name`` through re-exports.
+
+    Returns ``('def', path, top name)``, ``('module', dotted)``,
+    ``('opaque', path)`` (the name comes from a module that cannot be read) or
+    None. ``<package>.<name>`` that the package does not define itself
+    resolves through the package's re-export module (``reexport_module``), if the table names one.
+    """
+    key = (module, name)
+    if key in seen:
+        return None
+    seen.add(key)
+    if module in index['opaque']:
+        return ('opaque', index['opaque'][module])
+    summary = index['modules'].get(module)
+    if summary is not None:
+        if name in summary['topDefs']:
+            return ('def', summary['path'], name)
+        bound = summary['imports'].get(name)
+        if bound is not None:
+            target, member = bound
+            if member is None:
+                if target in index['packages']:
+                    return ('module', target)
+            else:
+                found = _resolve_member(index, target, member, seen)
+                if found is not None:
+                    return found
+        if name in summary['topNames']:
+            return ('def', summary['path'], name)
+    if module == index['config']['packageName'] and index['config']['reexport_module']:
+        found = _resolve_member(index, module + '.' + index['config']['reexport_module'], name, seen)
+        if found is not None:
+            return found
+    child = module + '.' + name
+    if child in index['packages']:
+        return ('module', child)
+    return None
+
+
+def _record_importer(index, entity, pathTest):
+    """Note that a test reaches a definition (or an opaque module)."""
+    if entity[0] == 'def':
+        index['importers'].setdefault((entity[1], entity[2]), set()).add(pathTest)
+    elif entity[0] == 'opaque':
+        index['importers'].setdefault((entity[1], ''), set()).add(pathTest)
+
+
+def _build_index(codeTree, config, needles=()):
+    """Parse every module of the HEAD tree and map what each test reaches.
+
+    ``needles`` are data file names; each module records which of them appear
+    in its strings.
+    """
+    index = {
+        'modules': {}, 'opaque': {}, 'packages': set(),
+        'tests': {}, 'importers': {}, 'promised': {}, 'conftests': {}, 'plugins': {}, 'added': set(),
+        'config': config,
+    }
+    for path in sorted(codeTree):
+        if not _is_code_path(path, config):
+            continue
+        dotted = _dotted_name(path, config)
+        parts = dotted.split('.')
+        for end in range(1, len(parts) + 1):
+            index['packages'].add('.'.join(parts[:end]))
+        summary = _summarize(path, codeTree[path], config, needles)
+        if summary is None:
+            index['opaque'][dotted] = path
+            continue
+        index['modules'][dotted] = summary
+        if _is_conftest(path, config):
+            index['conftests'][path] = summary
+        if _is_test_file(path, config):
+            index['tests'][path] = summary
+    # Plugin modules: files a conftest registers in ``pytest_plugins`` (read by
+    # parsing, never by importing), each with the conftest that registered it.
+    # A conftest that cannot be parsed may register any module beside it.
+    for pathConftest in sorted(path for path in codeTree if _is_conftest(path, config)):
+        folder = pathConftest.rsplit('/', 1)[0]
+        summary = index['conftests'].get(pathConftest)
+        if summary is None:
+            for path in codeTree:
+                if path.startswith(folder + '/') and not _is_test_file(path, config) and not _is_conftest(path, config):
+                    index['plugins'].setdefault(path, pathConftest)
+            continue
+        for name in summary['plugins']:
+            rel = name.replace('.', '/')
+            for candidate in (f'{folder}/{rel}.py', f'{folder}/{rel}/__init__.py', f'{rel}.py', f'{rel}/__init__.py'):
+                if candidate in codeTree and candidate.startswith(config['testsPrefix']):
+                    index['plugins'].setdefault(candidate, pathConftest)
+    index['fixtureModules'] = [
+        *index['conftests'].values(),
+        *(index['modules'][_dotted_name(path, config)] for path in index['plugins'] if _dotted_name(path, config) in index['modules']),
+    ]
+    for pathTest, summary in index['tests'].items():
+        aliases = {}
+        for bound, target, member in summary['allImports']:
+            if member is None:
+                entity = ('module', target) if target in index['packages'] else None
+            elif target in index['packages']:
+                entity = _resolve_member(index, target, member, set())
+            else:
+                entity = None
+            if entity is None:
+                continue
+            _record_importer(index, entity, pathTest)
+            if entity[0] == 'module':
+                aliases[bound] = entity
+        for chain in summary['chains']:
+            entity = aliases.get(chain[0])
+            for part in chain[1:]:
+                if entity is None or entity[0] != 'module':
+                    break
+                entity = _resolve_member(index, entity[1], part, set())
+                if entity is not None:
+                    _record_importer(index, entity, pathTest)
+        for name in summary['promises']:
+            index['promised'].setdefault(name.rsplit('.', 1)[-1], []).append((name, pathTest))
+    return index
+
+
+def _name_matches(path, qualName, promised, config):
+    """Return True if a ``Promises:`` name stands for a qualified definition name.
+
+    A name matches the definition's qualified name, or ends it (``method`` for
+    ``Class.method``). A top-level function also matches a dotted module path
+    plus its name, when that path is the tail of the module's dotted name
+    (compared by whole components): ``temporal.f`` for ``preparation/temporal.py: f``.
+    """
+    if qualName == promised or qualName.endswith('.' + promised):
+        return True
+    prefix, _dot, last = promised.rpartition('.')
+    if not prefix or '.' in qualName or last != qualName:
+        return False
+    parts, tail = _dotted_name(path, config).split('.'), prefix.split('.')
+    return parts[-len(tail):] == tail
+
+
+def _command_guards(index, path, qualName):
+    """Return the tests that reach the app of a command function and name the command."""
+    summary = index['modules'].get(_dotted_name(path, index['config']))
+    found = summary['commands'].get(qualName) if summary else None
+    if not found:
+        return set()
+    apps, names = found
+    reach = set()
+    for app in apps:
+        reach |= index['importers'].get((path, app), set())
+    return {
+        test for test in reach
+        if names & (index['tests'][test]['fixtureNames'] | index['tests'][test]['names'])
+    }
+
+
+def _guards(index, path, qualName, promises=True):
+    """Return the test files that guard one definition.
+
+    A function or class is guarded by the tests that reach it by an exact
+    import; a method by the tests that reach its class and name the method (a
+    special method such as ``__init__`` by every test that reaches the class);
+    and any definition by the tests whose ``Promises:`` list names it (unless
+    ``promises`` is False: a name that is only an import in its file is no
+    definition for a promise to name).
+    """
+    top = qualName.split('.')[0]
+    tests = set(index['importers'].get((path, top), ()))
+    last = qualName.rsplit('.', 1)[-1]
+    if '.' in qualName and not _is_dunder(last):
+        tests = {name for name in tests if last in index['tests'][name]['names']}
+    tests |= _command_guards(index, path, qualName)
+    if promises and path not in index['added']:  # a file new in the newer tree was promised by no test
+        for promised, pathTest in index['promised'].get(last, ()):
+            if _name_matches(path, qualName, promised, index['config']):
+                tests.add(pathTest)
+    return tests
+
+
+def _module_guards(index, path):
+    """Return every test that guards anything in a module."""
+    tests = set()
+    for (pathKey, _top), found in index['importers'].items():
+        if pathKey == path:
+            tests |= found
+    summary = index['modules'].get(_dotted_name(path, index['config']))
+    if summary is not None:
+        for qualName in summary['kinds']:
+            tests |= _guards(index, path, qualName)
+    return tests
+
+
+def _reaching_publics(summary, qualName):
+    """Return the public definitions in a module that reach a private one.
+
+    Reaching follows names used in a definition's own text, through other
+    private definitions of the same file.
+    """
+    reach = {qualName.rsplit('.', 1)[-1]}
+    publics = set()
+    grown = True
+    while grown:
+        grown = False
+        for other, names in summary['refs'].items():
+            if other == qualName or not (names & reach):
+                continue
+            if _is_public(other):
+                publics.add(other)
+            else:
+                simple = other.rsplit('.', 1)[-1]
+                if simple not in reach:
+                    reach.add(simple)
+                    grown = True
+    return publics
+
+
+def _deleted_guards(index, path, qualName):
+    """Return the HEAD tests that still reach or name a definition gone from HEAD."""
+    tests = set()
+    for summary in index['modules'].values():
+        if qualName in summary['kinds']:
+            tests |= _guards(index, summary['path'], qualName)
+    tests |= _guards(index, path, qualName)
+    simple = qualName.rsplit('.', 1)[-1]
+    summary = index['modules'].get(_dotted_name(path, index['config']))
+    if '.' not in qualName or summary is None or qualName.split('.')[0] not in summary['topDefs']:
+        tests |= {
+            name for name, found in index['tests'].items() if simple in found['names']
+        }
+    return tests
+
+
+def _definition_guards_of(index, summary, path, qualName):
+    """Return the guards of a definition; for a class, those of its methods too."""
+    tests = _guards(index, path, qualName)
+    if summary['kinds'].get(qualName) == 'class':
+        for other in summary['kinds']:
+            if other.startswith(qualName + '.'):
+                tests |= _guards(index, path, other)
+    return tests
+
+
+def _definition_guards(index, path, qualName, status, strict=False):
+    """Return ``(tests, fallback)`` for one changed definition of a non-test module.
+
+    ``strict`` is for a definition reached by a spread: a private one nothing
+    public reaches then contributes nothing, instead of every guard of its module.
+    """
+    if qualName in ('__getattr__', '__dir__') and path.endswith('/__init__.py'):
+        # The lazy-name hook of a package: every test that imports a name from it.
+        package = _dotted_name(path, index['config'])
+        return {
+            name for name, found in index['tests'].items()
+            if any(target == package and member is not None for _b, target, member in found['allImports'])
+        }, True
+    summary = index['modules'].get(_dotted_name(path, index['config']))
+    if status == 'deleted' or summary is None or qualName not in summary['kinds']:
+        return _deleted_guards(index, path, qualName), False
+    if _is_public(qualName):
+        return _definition_guards_of(index, summary, path, qualName), False
+    tests = set()
+    for public in _reaching_publics(summary, qualName):
+        tests |= _definition_guards_of(index, summary, path, public)
+    if tests or strict:
+        return tests, False
+    return _module_guards(index, path), True
+
+
+def _opaque_guards(index, path):
+    """Return every test that guards or imports an opaque (unparseable) module."""
+    dotted = _dotted_name(path, index['config'])
+    tests = _module_guards(index, path)
+    tests |= {name for name, found in index['tests'].items() if dotted in found['rawModules']}
+    return tests
+
+
+def _tests_below(index, pathConftest):
+    """Return every test in the folder of a conftest, subfolders included."""
+    folder = pathConftest.rsplit('/', 1)[0] + '/'
+    return {name for name in index['tests'] if name.startswith(folder)}
+
+
+def _fixture_closure(index, names):
+    """Return the fixture names plus every conftest or plugin-module fixture that asks for one of them."""
+    closure = set(names)
+    grown = True
+    while grown:
+        grown = False
+        for summary in index['fixtureModules']:
+            for fixture, args in summary['fixtureArgs'].items():
+                if fixture not in closure and args & closure:
+                    closure.add(fixture)
+                    grown = True
+    return closure
+
+
+def _users(index, path, name):
+    """Return ``{(path, qualified name)}`` of the definitions whose own text uses a top-level name.
+
+    A definition uses a name if it names it in the same file, or names an import
+    that resolves to it (a module alias counts when the definition also names
+    the attribute). A function of the table's ``dispatch_file`` whose name starts with ``dispatch_prefix``
+    uses every top-level name of the family modules that file imports, because
+    it reaches them through a helper that returns the module.
+    """
+    config = index['config']
+    if 'usedBy' not in index:
+        usedBy = {}
+        for summary in index['modules'].values():
+            home = summary['path']
+            if _is_test_file(home, index['config']) or _is_conftest(home, index['config']):
+                continue
+            top = summary['topDefs'] | summary['topNames']
+            direct = {}
+            aliases = {}
+            for bound, target, member in summary['allImports']:
+                if member is None:
+                    entity = ('module', target) if target in index['packages'] else None
+                elif target in index['packages']:
+                    entity = _resolve_member(index, target, member, set())
+                else:
+                    entity = None
+                if entity is not None and entity[0] == 'def':
+                    direct[bound] = (entity[1], entity[2])
+                elif entity is not None and entity[0] == 'module':
+                    aliases[bound] = index['modules'].get(entity[1])
+            for qualName, refs in summary['refs'].items():
+                own = qualName.split('.')[0]
+                dispatch = bool(config['dispatch_file']) and home == config['packagePrefix'] + config['dispatch_file'] and qualName.startswith(
+                    config['dispatch_prefix'])
+                found = {(home, ref) for ref in (refs & top) - {own}}
+                found |= {direct[ref] for ref in refs & direct.keys()}
+                for alias, other in aliases.items():
+                    if other is not None and (alias in refs or dispatch):
+                        found |= {
+                            (other['path'], ref)
+                            for ref in refs & (other['topDefs'] | other['topNames'])
+                        }
+                for key in found:
+                    usedBy.setdefault(key, set()).add((home, qualName))
+        index['usedBy'] = usedBy
+    return index['usedBy'].get((path, name), set())
+
+
+def _spread_guards(index, path, name):
+    """Return ``(tests, fallback, silent)`` for the definitions that directly use a top-level name.
+
+    One level: the tests guarding each user. A user that is a ``dispatch_prefix`` function of the dispatch file is a
+    conduit, so the direct users of that function count as well. A user no
+    test guards contributes nothing and is returned in ``silent``.
+    """
+    config = index['config']
+    tests = set()
+    silent = []
+    fallback = False
+    todo = list(_users(index, path, name))
+    seen = set()
+    while todo:
+        key = todo.pop()
+        if key in seen:
+            continue
+        seen.add(key)
+        found, broad = _definition_guards(index, key[0], key[1], 'changed', strict=True)
+        tests |= found
+        fallback = fallback or broad
+        if (config['dispatch_file'] and key[0] == config['packagePrefix'] + config['dispatch_file']
+                and key[1].startswith(config['dispatch_prefix'])):
+            todo.extend(_users(index, key[0], key[1].split('.')[0]))
+        elif not found:
+            silent.append(key)
+    return tests, fallback, sorted(silent)
+
+
+def _reaches_name(found, packages, exported):
+    """Return True if a test imports ``exported`` from one of ``packages`` or reads it as an attribute of one."""
+    modules = {}
+    for bound, target, member in found['allImports']:
+        if member is not None and member == exported and target in packages:
+            return True
+        modules[bound] = target if member is None else target + '.' + member
+    for chain in found['chains']:
+        dotted = modules.get(chain[0])
+        for part in chain[1:]:
+            if dotted is None:
+                break
+            if part == exported and dotted in packages:
+                return True
+            dotted += '.' + part
+    return False
+
+
+def _unit_guards(index, path, key, status):
+    """Return ``(tests, fallback, silent)`` for one changed module-code unit of a non-test module.
+
+    The tests that import the name, those guarding the public definitions that
+    reach it in the same file, and those guarding the definitions of other
+    files that directly use it (dispatch callers included). A re-exported name
+    or an ``__all__`` entry also selects the tests that import it from the
+    module (or read it as an attribute of it). A module-docstring unit selects
+    the guards of the definitions that read ``__doc__``. Nothing found: every
+    guard of the module, a fallback; except for an *added* name, import or
+    table entry, which nothing could use yet, so it selects nothing.
+    ``silent`` lists the users of the unit that no test guards.
+    """
+    name = key[1:]
+    base = name.split('[', 1)[0]
+    summary = index['modules'].get(_dotted_name(path, index['config']))
+    if summary is None:
+        return _deleted_guards(index, path, base), False, []
+    if key == '@__promises__':
+        return _module_guards(index, path), False, []
+    tests = set()
+    broad = False
+    silent = []
+    if key == '@__doc__':
+        for qualName, refs in summary['refs'].items():
+            if '__doc__' in refs:
+                found, wide = _definition_guards(index, path, qualName, 'changed')
+                tests |= found
+                broad = broad or wide
+    elif not key.startswith('@code:'):
+        importOnly = base in summary['imports'] and base not in summary['kinds'] and base not in summary['topNames']
+        tests |= _guards(index, path, base, promises=not importOnly)
+        for public in _reaching_publics(summary, base):
+            tests |= _definition_guards_of(index, summary, path, public)
+        found, broad, silent = _spread_guards(index, path, base)
+        tests |= found
+        if base == '__all__' or base in summary['imports']:
+            exported = name[len('__all__['):-1].strip('\'"') if base == '__all__' else base
+            home = _dotted_name(path, index['config'])
+            config = index['config']
+            packages = {home, config['packageName']} if (
+                config['reexport_module'] and home == config['packageName'] + '.' + config['reexport_module']) else {home}
+            tests |= {
+                test for test, found in index['tests'].items()
+                if exported in found['names'] and _reaches_name(found, packages, exported)
+            }
+    if tests:
+        return tests, broad, silent
+    if status == 'added' and key != '@__doc__' and not key.startswith('@code:'):
+        return tests, False, silent
+    return _module_guards(index, path), True, silent
+
+
+def _definitions_named(index, promised):
+    """Return ``[(path, qualified name)]`` of the definitions a ``Promises:`` name stands for."""
+    if 'byLast' not in index:
+        byLast = {}
+        for summary in index['modules'].values():
+            if _is_test_file(summary['path'], index['config']) or _is_conftest(summary['path'], index['config']):
+                continue
+            for qualName in summary['kinds']:
+                byLast.setdefault(qualName.rsplit('.', 1)[-1], []).append((summary['path'], qualName))
+        index['byLast'] = byLast
+    last = promised.rsplit('.', 1)[-1]
+    return [
+        (path, qualName) for path, qualName in index['byLast'].get(last, ())
+        if _name_matches(path, qualName, promised, index['config'])
+    ]
+
+
+# ---------------------------------------------------------------------------
+# The public entry points
+# ---------------------------------------------------------------------------
+
+
+def _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks):
+    """Add the tests a changed conftest or plugin module selects.
+
+    ``conftests`` maps a conftest path, or the path of a module it registers
+    in ``pytest_plugins``, to the set of its changed fixtures, or to None when
+    anything else in it changed (hooks, module code, or a file that is added,
+    deleted or unparseable). A changed fixture selects the tests below the
+    conftest that ask for it, or for a fixture that asks for it; None selects
+    every test below, a fallback. ``helpers`` holds the plugin modules whose
+    non-fixture code changed: they also select the tests that ask for any
+    fixture of the module, a fallback.
+    """
+    for path, names in sorted(conftests.items()):
+        below = _tests_below(index, index['plugins'].get(path, path))
+        if names is None:
+            selected |= below
+            fallbacks.append((path, ''))
+            if not below:
+                unguarded.append((path, ''))
+            continue
+        asked = set(names)
+        if path in helpers:
+            asked |= set(index['modules'][_dotted_name(path, index['config'])]['fixtureArgs'])
+            fallbacks.append((path, ''))
+        closure = _fixture_closure(index, asked)
+        used = {test for test in below if index['tests'][test]['fixtureNames'] & closure}
+        selected |= used
+        if not used:
+            unguarded.extend((path, name) for name in sorted(names))
+            if path in helpers:
+                unguarded.append((path, ''))
+
+
+def _select_for_data(index, dataChanged, selected, unguarded, fallbacks):
+    """Add the guards of every module that names a changed data file.
+
+    A module names a file if its strings (a docstring aside) hold the names
+    ``_needle`` gives. A test that names it selects itself, a conftest the
+    tests below it, any other module all its guards (a fallback); an
+    unparseable module is taken to name changed folder data. A root file
+    needs an exact guard or complete root path literal. Two more
+    rules, for the roots that are not walked: a test that holds a string equal
+    to a ``listed`` root's folder name and calls a listing function (``glob``,
+    ``iterdir`` and the like) is selected by any change there; and a changed
+    ``.py`` file under a ``plain`` root selects the tests that import its
+    dotted name in any absolute form, or hold a string equal to it.
+    """
+    for path in dataChanged:
+        needle = _needle(path, index['config'])
+        kind = _kind(path, index['config'])
+        named = [
+            (summary['path'], False) for summary in index['modules'].values()
+            if needle in summary['dataNames']
+        ]
+        if kind != 'root_file':
+            named.extend((opaquePath, True) for opaquePath in index['opaque'].values())
+        listed = {prefix for prefix, rootKind in index['config']['kinds'].items()
+                  if rootKind == 'listed' and path.startswith(prefix)} if kind == 'listed' else set()
+        found = {name for name, test in index['tests'].items()
+                 if path in test['fileGuards'] or listed & test['fileGuards']}
+        for pathModule, opaque in named:
+            if _is_test_file(pathModule, index['config']):
+                found.add(pathModule)
+            elif _is_conftest(pathModule, index['config']):
+                found |= _tests_below(index, pathModule)
+            else:
+                found |= _opaque_guards(index, pathModule) if opaque else _module_guards(index, pathModule)
+        if kind == 'listed':
+            found |= {name for name, test in index['tests'].items() if path.split('/')[0] in test['lists']}
+        elif kind == 'plain' and path.endswith('.py'):
+            found |= {name for name, test in index['tests'].items() if _dotted_name(path, index['config']) in test['imported']}
+        selected |= found
+        if named:
+            fallbacks.append((path, ''))
+        if not found:
+            unguarded.append((path, ''))
+
+
+def _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks):
+    """Spread one level from a ``Promises:`` list that gained or lost a name.
+
+    The tests guarding the definitions that directly use the promised
+    definition go stale (see ``_spread_guards``). A test file new in the
+    newer tree does not spread: its names are new guards, not changed
+    promises. A user no test guards is listed in ``unguarded``.
+    """
+    for path in edited:
+        if path not in oldCode:
+            continue
+        before = set()
+        if len(oldCode[path]) <= _SIZE_LIMIT_BYTES:
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
+                    before, _files = _test_guards(ast.parse(_normalize_newlines(oldCode[path])), index['config'])
+            except _OPAQUE_ERRORS:
+                pass  # unreadable before: every name counts as gained
+        gained = index['tests'][path]['promises'] if path in index['tests'] else set()
+        for promised in gained ^ before:
+            for pathDef, qualName in _definitions_named(index, promised):
+                tests, broad, silent = _spread_guards(index, pathDef, qualName.split('.')[0])
+                selected |= tests
+                unguarded.extend(silent)
+                if broad:
+                    fallbacks.append((pathDef, qualName))
+
+
+def select_tests(oldTree, newTree, config, worktreeLimited=False):
+    """Name the test files to rerun for the difference between two trees.
+
+    Parameters
+    ----------
+    oldTree, newTree : dict
+        ``{path: bytes}`` for the older and the newer version.
+    config : dict
+        What ``load_config`` returned for this command; the same object ends up as ``index['config']``.
+    worktreeLimited : bool, optional
+        True if a side is the working tree, which is read only under the roots
+        of ``config['kinds']``; it is passed through to the result.
+
+    Returns
+    -------
+    dict
+        ``selected``: test paths to rerun (only test files under the tests root, without
+        control characters). ``edited``: test files added or changed.
+        ``changed``: changed definitions as ``(path, qualified name, status)``;
+        a name starting with ``@`` is a unit of module code (a bound name, a
+        table entry, a statement, or the module docstring of a file that reads
+        ``__doc__``). ``unguarded``: changed definitions, units, fixtures and
+        data files no test guards, as ``(path, name)`` (the name is empty for
+        a data file or a whole conftest). ``fallbacks``: broad cases, as
+        ``(path, name)``; the name is empty for a whole opaque module, a
+        conftest or a data file. ``notAnalyzed``: changed paths outside every
+        root, which select nothing here.
+        ``notPrinted``: selected paths that are not safe to print.
+        ``opaque``: every ``.py`` file of the newer tree that cannot
+        be parsed safely, changed or not; listed only when something changed.
+        ``worktreeLimited``: the argument, so a caller can see that changes
+        outside the roots were not checked.
+    """
+    paths = sorted(set(oldTree) | set(newTree))
+    changedPaths = [path for path in paths if oldTree.get(path) != newTree.get(path)]
+    notAnalyzed = [path for path in changedPaths if not _is_code_path(path, config) and not _is_data(path, config)]
+    # A file under a root that is not walked is named by its name and its folder's, ``.py`` files of a code root too.
+    dataChanged = [path for path in changedPaths if _is_data(path, config) or _kind(path, config) == 'code']
+    oldCode = {path: raw for path, raw in oldTree.items() if _is_code_path(path, config)}
+    newCode = {path: raw for path, raw in newTree.items() if _is_code_path(path, config)}
+    report = _changed_definitions(oldCode, newCode, config)
+    edited = sorted(
+        path for path in newCode
+        if _is_test_file(path, config) and oldCode.get(path) != newCode[path]
+    )
+    selected = set()
+    unguarded = []
+    fallbacks = []
+    # Nothing analyzed differs: nothing to select, so the HEAD tree is not parsed.
+    needles = {_needle(path, config) for path in dataChanged}
+    index = _build_index(newCode, config, needles) if oldCode != newCode or dataChanged else None
+    if index is not None:
+        index['added'] = set(newCode) - set(oldCode)
+    conftests = {}
+    helpers = set()
+    for path, qualName, status in report['definitions']:
+        promise = qualName.endswith(_PROMISE_SUFFIX)
+        if promise:
+            qualName = qualName.removesuffix(_PROMISE_SUFFIX)
+            summary = index['modules'].get(_dotted_name(path, config))
+            if summary is None or qualName not in summary['kinds']:
+                continue  # the definition's own deletion handles its guards
+            status = 'changed'
+        if path in index['plugins']:
+            # A module a conftest registers in ``pytest_plugins``: a fixture, or other code.
+            summary = index['modules'].get(_dotted_name(path, config))
+            top = qualName.split('.')[0]
+            fixtures = summary['fixtureArgs'] if summary is not None else {}
+            if summary is None or top in summary['autouse']:
+                conftests[path] = None
+            elif not qualName.startswith('@') and (top in fixtures or (
+                status == 'deleted' and any(top in found['fixtureNames'] for found in index['tests'].values())
+            )):
+                if conftests.setdefault(path, set()) is not None:
+                    conftests[path].add(top)
+            else:
+                helpers.add(path)
+                conftests.setdefault(path, set())
+                tests, fallback, silent = (
+                    _unit_guards(index, path, qualName, status) if qualName.startswith('@')
+                    else _definition_guards(index, path, qualName, status) + ([],)
+                )
+                selected |= tests
+                unguarded.extend(silent)
+                if fallback:
+                    fallbacks.append((path, qualName))
+            continue
+        if _is_conftest(path, config):
+            summary = index['conftests'].get(path)
+            top = qualName.split('.')[0]
+            if summary is not None and not qualName.startswith('@') and (
+                top in summary['fixtureArgs'] and top not in summary['autouse']
+            ):
+                conftests.setdefault(path, set()).add(top)
+            else:
+                conftests[path] = None
+            continue
+        if _is_test_file(path, config):
+            if path in newCode:
+                selected.add(path)
+            continue
+        summary = index['modules'].get(_dotted_name(path, config))
+        parts = qualName.split('.')
+        silent = []
+        if qualName.startswith('@'):
+            tests, fallback, silent = _unit_guards(index, path, qualName, status)
+        elif promise:
+            tests, fallback = _definition_guards(index, path, qualName, status)
+            callers, broad, silent = _spread_guards(index, path, parts[0])
+            tests |= callers
+            fallback = fallback or broad
+        elif summary is not None and any(
+            summary['kinds'].get('.'.join(parts[:end])) == 'function' for end in range(1, len(parts))
+        ):
+            continue  # inside a function, whose own hash already covers it
+        else:
+            tests, fallback = _definition_guards(index, path, qualName, status)
+        selected |= tests
+        unguarded.extend(silent)
+        if fallback:
+            fallbacks.append((path, qualName))
+        if not tests:
+            unguarded.append((path, qualName))
+    for path in report['opaque']:
+        if _is_conftest(path, config) or path in index['plugins']:
+            conftests[path] = None
+        elif _is_test_file(path, config):
+            if path in newCode:
+                selected.add(path)
+        else:
+            fallbacks.append((path, ''))
+            selected |= _opaque_guards(index, path)
+    _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks)
+    _select_for_data(index, dataChanged, selected, unguarded, fallbacks)
+    _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
+    # Broad tests reach package behavior and data the import map cannot see.
+    # A module's appearance or disappearance counts even without any definitions.
+    broad = tuple(config['testsPrefix'] + folder + '/' for folder in config['broad_folders'])
+    semanticPaths = {path for path, _name, _status in report['definitions']} | set(report['opaque'])
+    semanticPaths.update(oldCode.keys() ^ newCode.keys())
+    packagePrefix = config['packagePrefix']
+    triggers = [
+        path for path in changedPaths
+        if _kind(path, config) in ('plain', 'listed')
+        or packagePrefix and path.startswith(packagePrefix) and (path in semanticPaths or not _is_code_path(path, config))
+    ]
+    if index is not None and broad and triggers:
+        found = {path for path in index['tests'] if path.startswith(broad)}
+        selected |= found
+        if found:
+            fallbacks.append((triggers[0], ''))
+    selected.update(path for path in edited if path not in oldCode)  # a new test file runs itself
+    printable = sorted(path for path in selected if _is_test_file(path, config) and path.isprintable())
+    return {
+        'selected': printable,
+        'edited': edited,
+        'changed': report['definitions'],
+        'unguarded': sorted(set(unguarded)),
+        'fallbacks': sorted(set(fallbacks)),
+        'notAnalyzed': notAnalyzed,
+        'notPrinted': sorted(selected - set(printable)),
+        'opaque': sorted(index['opaque'].values()) if index else [],
+        'worktreeLimited': bool(worktreeLimited),
+    }
+
+
+def failure_spread(tree, failedFiles, config):
+    """Return the test files that guard the direct users of what a failed file guards.
+
+    Every definition of the package and the test helpers is asked which test
+    files guard it; those that a failed file guards are kept, and the union of
+    ``_spread_guards`` over their top-level names is returned, one level, minus
+    the failed files themselves.
+
+    Parameters
+    ----------
+    tree : dict
+        ``{path: bytes}`` as ``read_worktree`` returns it.
+    failedFiles : iterable of str
+        Test paths that failed.
+    config : dict
+        What ``load_config`` returned for this command.
+
+    Returns
+    -------
+    list of str
+        Sorted, printable test paths.
+    """
+    failed = set(failedFiles)
+    index = _build_index({path: raw for path, raw in tree.items() if _is_code_path(path, config)}, config)
+    spread = set()
+    for summary in index['modules'].values():
+        path = summary['path']
+        if _is_test_file(path, config) or _is_conftest(path, config):
+            continue
+        tops = {
+            qualName.split('.')[0] for qualName in summary['refs']
+            if _guards(index, path, qualName) & failed
+        }
+        for top in tops:
+            spread |= _spread_guards(index, path, top)[0]
+    return sorted(
+        path for path in spread - failed
+        if _is_test_file(path, config) and path.isprintable()
+    )
+
+
+def _safe(text):
+    """Return a path that is safe to show in a terminal."""
+    return text if text.isprintable() else ascii(text)
+
+
+_CONFIG_LIMIT = 64 * 1024
+_CONFIG_STRING = 100
+_CONFIG_LIST = 32
+_CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain', 'listed': 'listed'}
+_CONFIG_KEYS = {
+    'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
+    'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
+    'pytest_config': str, 'canary_folders': list, 'broad_folders': list, 'program_folders': list, 'home_files': list,
+    'deps_skip_extras': list, 'deps_skip_packages': list, 'programs': list,
+}
+_NAME = r'[A-Za-z_][A-Za-z0-9_]{0,99}'
+_PROGRAM_NAME = r'[A-Za-z0-9][A-Za-z0-9._-]{0,39}'
+_FOLDER_PART = r'[A-Za-z0-9_][A-Za-z0-9._-]*'
+_HOME_PART = r'\.?[A-Za-z0-9_][A-Za-z0-9._-]*'
+_DEPS_NAME = r'[A-Za-z0-9][A-Za-z0-9._-]*'
+_OPERATORS = ('and', 'or', 'not')
+
+
+def _config_text(value, key, pattern, empty=False):
+    """Return ``value`` if it is text of at most 100 characters that fully matches ``pattern``.
+
+    ``empty`` also accepts ``''`` (the feature is off). Anything else raises ``ValueError`` naming ``key``.
+    """
+    if not isinstance(value, str) or len(value) > _CONFIG_STRING:
+        raise ValueError(f'{key}: must be text of at most {_CONFIG_STRING} characters')
+    if not value:
+        if empty:
+            return value
+        raise ValueError(f'{key}: must not be empty')
+    if not re.fullmatch(pattern, value) or value in _OPERATORS and pattern == _NAME:
+        raise ValueError(f'{key}: {_safe(value)[:60]!r} does not follow the rule for its kind')
+    return value
+
+
+def _config_path(value, key, home=False, empty=False):
+    """Return the ``/``-separated parts of a folder or file path the table names.
+
+    Each part is a plain name (a repository part may not start with ``.``; a home part may, but not
+    ``.git``), not ending in ``.``, not a reserved device name; the path has no leading or trailing ``/``.
+    """
+    if empty and value == '':
+        return []
+    if not isinstance(value, str):
+        raise ValueError(f'{key}: must be text')
+    parts = value.split('/')
+    for part in parts:
+        _config_text(part, key, _HOME_PART if home else _FOLDER_PART)
+        if (part.endswith('.') or part.split('.', 1)[0].rstrip(' ').upper() in _RESERVED_NAMES
+                or home and part.casefold() == '.git'):
+            raise ValueError(f'{key}: {_safe(part)[:60]!r} is not allowed in a path')
+    if len(value) > _CONFIG_STRING:
+        raise ValueError(f'{key}: a path may hold at most {_CONFIG_STRING} characters')
+    return parts
+
+
+def _config_entries(value, key, keys, limit=_CONFIG_LIST):
+    """Return the entries of a list of tables, each holding only ``keys`` (a dict of name to required)."""
+    if not isinstance(value, list) or len(value) > limit or not all(isinstance(entry, dict) for entry in value):
+        raise ValueError(f'{key}: must be a list of at most {limit} tables')
+    for entry in value:
+        extra = set(entry) - set(keys)
+        if extra:
+            raise ValueError(f'{key}: unknown key {_safe(str(sorted(extra)[0]))[:60]!r}')
+        missing = [name for name, required in keys.items() if required and name not in entry]
+        if missing:
+            raise ValueError(f'{key}: an entry has no {missing[0]}')
+    return value
+
+
+def _validate_table(table):
+    """Raise ``ValueError`` naming the key unless ``table`` follows every rule of the configuration table.
+
+    The rules are the plan's Validation paragraph; this checks values only (no file is looked at).
+    """
+    if not isinstance(table, dict):
+        raise ValueError('[tool.test_graph] must be a table')
+    for key in table:
+        if key not in _CONFIG_KEYS:
+            raise ValueError(f'unknown key {_safe(str(key))[:60]!r}')
+    for key, kind in _CONFIG_KEYS.items():
+        if key not in table:
+            raise ValueError(f'{key}: the key is absent')
+        if not isinstance(table[key], kind) or isinstance(table[key], bool):
+            raise ValueError(f'{key}: must be {"text" if kind is str else "a list"}')
+    for key in ('root_files', 'canary_folders', 'broad_folders', 'program_folders', 'home_files', 'deps_skip_extras',
+                'deps_skip_packages'):
+        if len(table[key]) > _CONFIG_LIST:
+            raise ValueError(f'{key}: at most {_CONFIG_LIST} entries')
+    roots = _config_entries(table['roots'], 'roots', {'path': True, 'kind': True, 'name': False}, 16)
+    if not roots:
+        raise ValueError('roots: at least one root is needed')
+    seen = []
+    for entry in roots:
+        parts = _config_path(entry['path'], 'roots')
+        if not isinstance(entry['kind'], str) or entry['kind'] not in _CONFIG_KINDS:
+            raise ValueError(f'roots: the kind must be one of {", ".join(_CONFIG_KINDS)}')
+        if (entry['kind'] == 'package') != ('name' in entry):
+            raise ValueError('roots: only the package root has a name, and it must')
+        if 'name' in entry:
+            _config_text(entry['name'], 'roots', _NAME)
+            if len(parts) != 1:
+                raise ValueError('roots: the package path must be one folder name')
+        seen.append('/'.join(parts).casefold() + '/')
+    kinds = [entry['kind'] for entry in roots]
+    if kinds.count('package') > 1 or kinds.count('tests') != 1 or not ({'package', 'code'} & set(kinds)):
+        raise ValueError('roots: one tests root, at most one package root, and at least one package or code root')
+    for index, prefix in enumerate(seen):
+        if any(prefix.startswith(other) or other.startswith(prefix) for other in seen[:index]):
+            raise ValueError('roots: no root may be inside, or equal to, another')
+    _config_text(table['reexport_module'], 'reexport_module', _NAME, empty=True)
+    if 'package' not in kinds:
+        for key in ('reexport_module', 'dispatch_file'):
+            if table[key]:
+                raise ValueError(f'{key}: must be empty without a package root')
+    if table['dispatch_file'] and not _config_path(table['dispatch_file'], 'dispatch_file')[-1].endswith('.py'):
+        raise ValueError('dispatch_file: must end in .py')
+    _config_text(table['dispatch_prefix'], 'dispatch_prefix', _NAME, empty=True)
+    if bool(table['dispatch_file']) != bool(table['dispatch_prefix']):
+        raise ValueError('dispatch_prefix: empty exactly when dispatch_file is empty')
+    for key in ('skip_marker', 'skip_plugin', 'guard_marker'):
+        _config_text(table[key], key, _NAME, empty=True)
+    if len(_config_path(table['pytest_config'], 'pytest_config')) != 1:
+        raise ValueError('pytest_config: must be a file name in the root')
+    taken = {entry['path'].split('/')[0].casefold() for entry in roots} | {table['pytest_config'].casefold()}
+    for name in table['root_files']:
+        if len(_config_path(name, 'root_files')) != 1 or name.casefold() in taken:
+            raise ValueError('root_files: use distinct file names in the root that do not match other roots or pytest_config')
+        taken.add(name.casefold())
+    skip = '/'.join(_config_path(table['skip_folder'], 'skip_folder', empty=True)).casefold()
+    if not table['canary_folders']:
+        raise ValueError('canary_folders: at least one folder')
+    for folder in table['canary_folders']:
+        name = '/'.join(_config_path(folder, 'canary_folders')).casefold()
+        if skip and (name == skip or name.startswith(skip + '/')):
+            raise ValueError('canary_folders: a canary folder may not be inside the skip folder')
+    for folder in table['broad_folders']:
+        _config_path(folder, 'broad_folders')
+    for folder in table['program_folders']:
+        _config_path(folder, 'program_folders', home=True)
+    fileNames = [_config_path(name, 'home_files', home=True)[-1].casefold() for name in table['home_files']]
+    if len(set(fileNames)) != len(fileNames):
+        raise ValueError('home_files: the file names must differ')
+    for name in table['deps_skip_extras']:
+        _config_text(name, 'deps_skip_extras', _DEPS_NAME)
+    for name in table['deps_skip_packages']:
+        _config_text(name, 'deps_skip_packages', _DEPS_NAME + r'\*?')
+    programs = _config_entries(table['programs'], 'programs', {'name': True, 'marker': False})
+    names = [_config_text(entry['name'], 'programs', _PROGRAM_NAME).casefold() for entry in programs]
+    if len(set(names)) != len(names) or any(
+            name.split('.', 1)[0].rstrip(' ').upper() in _RESERVED_NAMES for name in names):
+        raise ValueError('programs: names must differ ignoring case and not be a device name')
+    markers = [_config_text(entry['marker'], 'programs', _NAME) for entry in programs if 'marker' in entry]
+    if len(set(markers)) != len(markers) or set(markers) & {table['skip_marker'], table['guard_marker']}:
+        raise ValueError('programs: markers must differ from each other and from the skip and guard markers')
+    if table['skip_marker'] and table['skip_marker'] == table['guard_marker']:
+        raise ValueError('guard_marker: must differ from skip_marker')
+
+
+def _exact_entry(pathBase, parts, key, isFile=False):
+    """Check that each part is the exact name (case too) of an entry of its parent; return the path.
+
+    Every part must be a real folder (no link or junction); the last must be a regular, non-link
+    file when ``isFile``. Raises ``ValueError`` naming ``key``.
+    """
+    pathCurrent = Path(pathBase)
+    for index, part in enumerate(parts):
+        wantFile = isFile and index == len(parts) - 1
+        try:
+            with os.scandir(pathCurrent) as entries:
+                found = next((entry for entry in entries if entry.name == part), None)
+        except OSError:
+            found = None
+        if found is None:
+            raise ValueError(f'{key}: {_safe(part)!r} is not there (spelling and case count)')
+        if found.is_symlink() or found.is_junction() or not (
+                found.is_file(follow_symlinks=False) if wantFile else found.is_dir(follow_symlinks=False)):
+            raise ValueError(f'{key}: {_safe(part)!r} is a link or not a {"file" if wantFile else "folder"}')
+        pathCurrent = pathCurrent / part
+    return pathCurrent
+
+
+def load_config(start):
+    """Return the validated ``[tool.test_graph]`` table of the repository the tool is in, as a plain dict.
+
+    The walk goes from ``start`` (the tool's folder) upward and stops at the first folder that holds a
+    ``.git`` entry (folder or file); it never looks above it. That folder is the root, and its
+    ``pyproject.toml`` must hold the table. A table found in any folder without a ``.git`` entry, or
+    none in the one with it, is refused. The old ``tool.test_board`` key is refused as well.
+    The result holds the table's own keys with their validated
+    values, plus ``root`` (a ``Path``), ``toolFolder`` (the tool's folder, ``/``-separated, relative to the
+    root: ``start``), ``packagePrefix``, ``packageName``, ``testsPrefix`` and ``kinds``
+    (prefix ending in ``/`` to ``walked``, ``code``, ``plain`` or ``listed``), and ``hash`` (SHA-256 of the
+    table alone, as sorted JSON, so it is the same in every worktree).
+
+    Every failure is a ``ValueError`` naming the key and the rule, or one with fixed text for a file that
+    cannot be read; no file content is quoted. Nothing is imported or run.
+    """
+    folder = Path(start).resolve()
+    problem = 'pyproject.toml is not a plain TOML file of at most 64 KiB'
+    while True:
+        # The folder's pyproject.toml: a regular, non-link file of at most 64 KiB (one read of 64 KiB plus one
+        # byte), strict UTF-8 and TOML, parsed as data with tomllib; else a ValueError with fixed text.
+        table = None
+        try:
+            info = os.lstat(folder / 'pyproject.toml')
+        except (FileNotFoundError, NotADirectoryError):
+            info = None
+        except OSError:
+            raise ValueError(problem) from None
+        if info is not None:
+            if not stat.S_ISREG(info.st_mode) or getattr(info, 'st_file_attributes', 0) & getattr(
+                    stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
+                raise ValueError(problem)
+            try:
+                with open(folder / 'pyproject.toml', 'rb') as handle:
+                    raw = handle.read(_CONFIG_LIMIT + 1)
+                if len(raw) > _CONFIG_LIMIT:
+                    raise ValueError(problem)
+                parsed = tomllib.loads(raw.decode('utf-8'))
+            except (OSError, ValueError, RecursionError, MemoryError):  # ValueError: bad UTF-8 or TOML, or an integer over Python's digit limit
+                raise ValueError(problem) from None
+            tool = parsed.get('tool')
+            if isinstance(tool, dict):
+                if 'test_board' in tool:
+                    if 'test_graph' in tool:
+                        raise ValueError('pyproject.toml contains both tool.test_board and tool.test_graph')
+                    raise ValueError('rename [tool.test_board] to [tool.test_graph] in pyproject.toml')
+                table = tool.get('test_graph')
+        if os.path.lexists(folder / '.git'):
+            break
+        if table is not None:
+            raise ValueError('a [tool.test_graph] table is in a folder that is not the repository top')
+        if folder.parent == folder:
+            raise ValueError('no repository (.git) holds the tool')
+        folder = folder.parent
+    if table is None:
+        raise ValueError('pyproject.toml in the repository top has no [tool.test_graph] table')
+    _validate_table(table)
+    toolParts = list(Path(start).resolve().relative_to(folder).parts)  # the walk began at start, so folder holds it
+    config = dict(table, packagePrefix='', packageName='', rootFiles=frozenset(table['root_files']))
+    config['root'] = folder
+    config['toolFolder'] = '/'.join(toolParts)
+    config['kinds'] = {}
+    toolCase = [part.casefold() for part in toolParts]
+    for entry in table['roots']:
+        prefix = entry['path'] + '/'
+        config['kinds'][prefix] = _CONFIG_KINDS[entry['kind']]
+        if entry['kind'] == 'package':
+            config['packagePrefix'], config['packageName'] = prefix, entry['name']
+        elif entry['kind'] == 'tests':
+            config['testsPrefix'] = prefix
+        else:
+            continue
+        if toolCase[:prefix.count('/')] == [part.casefold() for part in prefix.split('/')[:-1]]:
+            raise ValueError('roots: the tool folder may not be at or under the tests or package root')
+    config['hash'] = hashlib.sha256(json.dumps(table, sort_keys=True).encode('utf-8')).hexdigest()
+    for entry in table['roots']:
+        _exact_entry(folder, entry['path'].split('/'), 'roots')
+    if config['packagePrefix']:
+        _exact_entry(folder, [*config['packagePrefix'].split('/')[:-1], '__init__.py'], 'roots', isFile=True)
+    config['codeRootNames'] = {
+        name: name for entry in table['roots'] if entry['kind'] == 'code'
+        for name in [entry['path']] if re.fullmatch(_NAME, name) and name not in _OPERATORS
+    } if not config['packagePrefix'] else {}
+    _exact_entry(folder, [table['pytest_config']], 'pytest_config', isFile=True)
+    for name in table['root_files']:
+        _exact_entry(folder, [name], 'root_files', isFile=True)
+    pathPackage = folder.joinpath(*config['packagePrefix'].split('/')[:-1])
+    if table['dispatch_file']:
+        _exact_entry(pathPackage, table['dispatch_file'].split('/'), 'dispatch_file', isFile=True)
+    if table['reexport_module']:
+        try:
+            _exact_entry(pathPackage, [table['reexport_module'] + '.py'], 'reexport_module', isFile=True)
+        except ValueError:
+            _exact_entry(pathPackage, [table['reexport_module'], '__init__.py'], 'reexport_module', isFile=True)
+    pathTests = folder.joinpath(*config['testsPrefix'].split('/')[:-1])
+    if table['skip_folder']:
+        _exact_entry(pathTests, table['skip_folder'].split('/'), 'skip_folder')
+    for name in table['canary_folders']:
+        _exact_entry(pathTests, name.split('/'), 'canary_folders')
+    for name in table['broad_folders']:
+        _exact_entry(pathTests, name.split('/'), 'broad_folders')
+    return config
+
+
+def main(argv=None, out=None, err=None, start=None):
+    """Run the command line; return the exit status.
+
+    ``select`` prints the selected test paths to ``out``; the unguarded list,
+    the fallbacks and the not-analyzed paths go to ``err``. A revision that
+    starts with ``-`` or does not verify is refused with status 2. Every
+    command first reads the ``[tool.test_graph]`` table (``load_config``, from
+    ``start``, default this file's folder); a missing or bad table is status 2.
+    The repository it reads is the one that holds the table.
+    """
+    out = sys.stdout if out is None else out
+    err = sys.stderr if err is None else err
+    parser = argparse.ArgumentParser(prog='test_graph', description=__doc__.split('\n\n')[0])
+    sub = parser.add_subparsers(dest='verb', required=True)
+    select = sub.add_parser('select', help='name the test files that guard a change')
+    select.add_argument('base', nargs='?', default='HEAD')
+    select.add_argument('head', nargs='?', default=_WORKTREE)
+    replay = sub.add_parser('replay', help='measure select over a list of commits')
+    replay.add_argument('--commits', required=True, help='file with one revision per line')
+    replay.add_argument('--junit', help='junit XML report, for the seconds of each selection')
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as stop:
+        return stop.code if isinstance(stop.code, int) else 2
+    try:
+        config = load_config(Path(__file__).resolve().parent if start is None else start)
+    except ValueError as error:
+        print(f'refused: {error}', file=err)
+        return 2
+    root = config['root']
+    if args.verb == 'replay':
+        return _replay(root, args.commits, args.junit, out, err, config)
+    sides = [args.base, args.head]
+    if any(side != _WORKTREE and (not side or side.startswith('-')) for side in sides):
+        print('refused: a revision may not start with "-"', file=err)
+        return 2
+    shas = []
+    for side in sides:
+        sha = None if side == _WORKTREE else _verify_revision(root, side)
+        if side != _WORKTREE and sha is None:
+            print(f'refused: {_safe(side)!r} is not a commit here', file=err)
+            return 2
+        shas.append(sha)
+    try:
+        listings = [
+            _list_worktree(root, config, err) if sha is None else _list_revision(root, sha)
+            for sha in shas
+        ]
+        oldTree, newTree = _build_trees(root, listings[0], listings[1], None in shas, config)
+    except (OSError, RuntimeError, ValueError, MemoryError) as error:
+        print(f'git failed: {error}', file=err)
+        return 2
+    try:
+        return _print_selection(select_tests(oldTree, newTree, config, None in shas), out, err, config)
+    except Exception as error:  # a crash must never look like "nothing to run"
+        print(f'internal error: {type(error).__name__}', file=err)
+        return 2
+
+
+def _junit_seconds(pathJunit):
+    """Return ``{test file path: seconds}`` from a junit XML report.
+
+    A test case's file is the dotted class name up to its first ``test_`` part.
+    The report is parsed with ``xml.etree.ElementTree.parse`` only.
+    """
+    seconds = {}
+    for case in xml.etree.ElementTree.parse(pathJunit).iter('testcase'):
+        parts = (case.get('classname') or '').split('.')
+        starts = [index for index, part in enumerate(parts) if part.startswith('test_')]
+        if not starts:
+            continue
+        path = '/'.join(parts[:starts[0] + 1]) + '.py'
+        seconds[path] = seconds.get(path, 0.0) + float(case.get('time') or 0)
+    return seconds
+
+
+def _replay(root, pathCommits, pathJunit, out, err, config):
+    """Measure the selector on each commit; return the exit status.
+
+    Every line of ``pathCommits`` is a revision; one that does not verify, or
+    has no parent, is refused with status 2. For each commit, the selection is
+    computed on two trees that differ only under the package folder: the parent's
+    package with the commit's everything else, against the commit's whole tree.
+    So a test file the commit itself added or edited is selected only when the
+    package change selects it. Each test file the commit added or edited is
+    printed as ``selected``, or as ``missed`` with ``new`` or ``edited``; the
+    last line gives the pairs selected over all pairs (recall).
+    """
+    try:
+        revs = Path(pathCommits).read_text(encoding='utf-8').split()
+        seconds = _junit_seconds(pathJunit) if pathJunit else {}
+    except (OSError, UnicodeDecodeError, ValueError, xml.etree.ElementTree.ParseError) as error:
+        print(f'replay failed: {type(error).__name__}', file=err)
+        return 2
+    commits = []
+    for rev in revs:
+        sha = _verify_revision(root, rev)
+        parent = None if sha is None else _verify_revision(root, sha + '^1')
+        if parent is None:
+            print(f'refused: {_safe(rev)!r} is not a commit with a parent here', file=err)
+            return 2
+        commits.append((sha, parent))
+    total = sum(seconds.values())
+    pairs = hits = 0
+    spent = []
+    sourceRoots = (config['packagePrefix'],) if config['packagePrefix'] else tuple(
+        prefix for prefix, kind in config['kinds'].items() if kind == 'code')
+    for sha, parent in commits:
+        try:
+            parentListing = _list_revision(root, parent)
+            commitListing = _list_revision(root, sha)
+            # Package from the parent; everything else from the commit.
+            oldListing = {
+                path: entry for path, entry in commitListing.items()
+                if not path.startswith(sourceRoots)
+            }
+            oldListing.update(
+                (path, entry) for path, entry in parentListing.items()
+                if path.startswith(sourceRoots)
+            )
+            oldTree, newTree = _build_trees(root, oldListing, commitListing, False, config)
+            selected = set(select_tests(oldTree, newTree, config)['selected'])
+        except (OSError, RuntimeError, ValueError, MemoryError) as error:
+            print(f'git failed: {error}', file=err)
+            return 2
+        except Exception as error:  # a crash must never look like "nothing selected"
+            print(f'internal error: {type(error).__name__}', file=err)
+            return 2
+        edited = []
+        for path, (blobId, _content) in commitListing.items():
+            if _is_test_file(path, config) and (
+                path not in parentListing or parentListing[path][0] != blobId
+            ):
+                if not path.isprintable():  # as in select: named on stderr, never a pair
+                    print(f'not printed: {_safe(path)}', file=err)
+                    continue
+                edited.append((path, 'edited' if path in parentListing else 'new'))
+        edited.sort()
+        count = sum(1 for path, _kind in edited if path in selected)
+        pairs += len(edited)
+        hits += count
+        print(f'{sha} edited {len(edited)} selected {count}', file=out)
+        for path, kind in edited:
+            if path in selected:
+                print(f'  selected {path}', file=out)
+            else:
+                print(f'  missed {kind} {path}', file=out)
+        if seconds:
+            picked = sum(seconds.get(path, 0.0) for path in selected)
+            spent.append(picked)
+            print(f'  seconds {picked:.1f} of {total:.1f}', file=out)
+    recall = f'{100 * hits / pairs:.1f}%' if pairs else 'n/a'
+    print(f'pairs {pairs} selected {hits} recall {recall}', file=out)
+    if spent:
+        print(f'median seconds {statistics.median(spent):.1f} of {total:.1f}', file=out)
+    return 0
+
+
+def _print_selection(result, out, err, config):
+    """Print a selection: test paths to ``out``, everything else to ``err``; return 0."""
+    for path in result['selected']:
+        print(path, file=out)
+    for path, name in result['unguarded']:
+        print(f'unguarded: {_safe(path)} {name}'.rstrip(), file=err)
+    for path, name in result['fallbacks']:
+        print(f'fallback: {_safe(path)} {name}'.rstrip(), file=err)
+    for path in result['notAnalyzed']:
+        print(f'not analyzed: {_safe(path)}', file=err)
+    for path in result['notPrinted']:
+        print(f'not printed: {_safe(path)}', file=err)
+    for path in result['opaque']:
+        print(f'opaque (cannot be parsed, guards unknown): {_safe(path)}', file=err)
+    if result['worktreeLimited']:
+        print(
+            f'working tree: changes outside {", ".join(config["kinds"])} are not checked',
+            file=err,
+        )
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

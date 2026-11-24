@@ -1,0 +1,190 @@
+"""Pytest hooks for the promise board: write what happened to a results file.
+
+``test_graph_run.py`` starts pytest with ``-p <this module> --graph-results <file>``
+and either ``--graph-package <name>`` or one ``--graph-code-root <name>`` per top-level code root.
+This plugin observes pytest without importing code under test. It runs in the controller
+and workers, which send their import reports through ``workeroutput``. At the end of
+the session it writes one JSON file with:
+
+* its own ``__file__`` and any package origin, or the module files and search paths
+  Python used under each named code root;
+* the option values that could hide tests (``keyword``, ``markexpr``, ``deselect``,
+  ``maxfail``, ``lf``, ``stepwise``, ``ignore``, ``ignore_glob``);
+* every collected node id, the nodes that failed to collect, the nodes that skipped themselves
+  while being collected (a module-level skip), and each test's final
+  outcome, folded from its setup, call and teardown reports: ``passed``, ``failed``,
+  ``error``, ``skipped``, ``xfailed`` or ``xpassed``. A failure in any phase wins; a test
+  whose teardown was never reported has no outcome at all.
+
+The runner decides what any of it means; nothing here is trusted by itself.
+
+Promises:
+- The plug-in observes collection and outcomes without selecting tests or
+  importing code under test. A failure in setup, call or teardown wins.
+- The results identify the plug-in source and import origins for the chosen
+  package or named code roots. In parallel, each worker sends its origins and
+  the controller writes the combined report. Search locations for namespace
+  modules are included alongside ordinary module paths.
+"""
+import json
+import sys
+
+import pytest
+
+_ACTIVE = {}  # the one session's state; empty in an xdist worker or when no results file was asked for
+_OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
+
+
+def pytest_addoption(parser):
+    """Add the option that names the results file."""
+    parser.getgroup('graph').addoption(
+        '--graph-results', action='store', default=None, dest='graph_results',
+        help='file the promise board plugin writes its results to')
+    parser.getgroup('graph').addoption(
+        '--graph-package', action='store', default=None, dest='graph_package',
+        help='import name of the package whose origin the promise board plugin reports')
+    parser.getgroup('graph').addoption(
+        '--graph-code-root', action='append', default=[], dest='graph_code_roots',
+        help='top-level import name of a code root whose loaded modules the promise board plugin reports')
+
+
+def pytest_configure(config):
+    """Start collecting, in the controller only."""
+    if hasattr(config, 'workerinput') or not config.getoption('graph_results'):
+        return
+    _ACTIVE['state'] = {
+        'collected': set(), 'errors': set(), 'skips': set(), 'tests': {},
+        'workerFiles': [], 'workerCodeFiles': [], 'workersMissing': 0}
+
+
+def pytest_collection_finish(session):
+    """Note the collected node ids (without xdist)."""
+    state = _ACTIVE.get('state')
+    if state is not None:
+        state['collected'].update(item.nodeid for item in session.items)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_xdist_node_collection_finished(node, ids):
+    """Note the node ids a worker collected (with xdist, the controller does not collect)."""
+    state = _ACTIVE.get('state')
+    if state is not None:
+        state['collected'].update(ids)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node, error):
+    """Note where a finished worker imported the package from; a worker that said nothing is counted."""
+    state = _ACTIVE.get('state')
+    if state is None:
+        return
+    output = getattr(node, 'workeroutput', None) or {}
+    if 'boardPackageFile' in output:
+        state['workerFiles'].append(output['boardPackageFile'])
+        if 'boardCodeFiles' in output:
+            state['workerCodeFiles'].append(output['boardCodeFiles'])
+    else:
+        state['workersMissing'] += 1
+
+
+def pytest_collectreport(report):
+    """Note a node that failed to collect, and a node that skipped itself while being collected."""
+    state = _ACTIVE.get('state')
+    if state is not None and report.failed:
+        state['errors'].add(report.nodeid)
+    elif state is not None and report.skipped:
+        state['skips'].add(report.nodeid)
+
+
+def pytest_runtest_logreport(report):
+    """Fold each phase's report into the test's record."""
+    state = _ACTIVE.get('state')
+    if state is None:
+        return
+    test = state['tests'].setdefault(
+        report.nodeid, {'failed': None, 'seen': set(), 'call': None, 'setupSkip': None, 'seconds': 0.0})
+    test['seen'].add(report.when)
+    test['seconds'] += max(float(getattr(report, 'duration', 0.0) or 0.0), 0.0)
+    wasXfail = hasattr(report, 'wasxfail')
+    if report.failed and test['failed'] is None:
+        test['failed'] = 'failed' if report.when == 'call' else 'error'
+    if report.when == 'call':
+        if report.skipped:
+            test['call'] = 'xfailed' if wasXfail else 'skipped'
+        elif report.passed:
+            test['call'] = 'xpassed' if wasXfail else 'passed'
+    elif report.when == 'setup' and report.skipped:
+        test['setupSkip'] = 'xfailed' if wasXfail else 'skipped'
+
+
+def _final(test):
+    """Return a test's final outcome, or None if it has none (teardown never reported)."""
+    if test['failed'] is not None:
+        return test['failed']
+    if 'teardown' not in test['seen']:
+        return None
+    return test['call'] or test['setupSkip']
+
+
+def _origin(name):
+    """Return where the package ``name`` was imported from: None if it was not (or no name was given), '' if it has no file."""
+    package = sys.modules.get(name) if name else None
+    return None if package is None else str(getattr(package, '__file__', None) or '')
+
+
+def _code_origins(names):
+    """Report file and package search paths for each loaded module of a named code root."""
+    names = set(names)
+    report = {}
+    for name, module in sys.modules.copy().items():
+        if module is not None and name.partition('.')[0] in names:
+            pathFile = getattr(module, '__file__', None)
+            report[name] = {
+                'file': None if pathFile is None else str(pathFile),
+                'paths': [str(location) for location in getattr(module, '__path__', ())],
+            }
+    return report
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session):
+    """Write the results file, or send the import report to the controller from a worker."""
+    config = session.config
+    namePackage = config.getoption('graph_package')
+    if hasattr(config, 'workerinput'):
+        output = getattr(config, 'workeroutput', None)
+        if output is not None:
+            output['boardPackageFile'] = _origin(namePackage)
+            if not namePackage:
+                output['boardCodeFiles'] = _code_origins(config.getoption('graph_code_roots'))
+        return
+    state = _ACTIVE.get('state')
+    if state is None:
+        return
+    outcomes, seconds = {}, {}
+    for nodeId, test in state['tests'].items():
+        final = _final(test)
+        if final is not None:
+            outcomes[nodeId] = final
+        seconds[nodeId] = test['seconds']
+    options = {}
+    for name in _OPTIONS:
+        value = getattr(config.option, name, None)
+        options[name] = list(value) if isinstance(value, (list, tuple)) else value
+    results = {
+        'plugin': str(__file__),
+        'packageFile': _origin(namePackage),
+        'workerFiles': state['workerFiles'],
+        'workersMissing': state['workersMissing'],
+        'options': options,
+        'collected': sorted(state['collected']),
+        'collectErrors': sorted(state['errors']),
+        'collectSkips': sorted(state['skips']),
+        'outcomes': outcomes,
+        'seconds': seconds,
+    }
+    if not namePackage:
+        results['codeFiles'] = _code_origins(config.getoption('graph_code_roots'))
+        results['workerCodeFiles'] = state['workerCodeFiles']
+    with open(config.getoption('graph_results'), 'w', encoding='utf-8') as handle:
+        json.dump(results, handle, allow_nan=False)
