@@ -52,6 +52,16 @@ def _test_body(marker, outcome):
 @pytest.fixture
 def graph_root(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    inherited = os.environ.get("PYTHONPATH", "")
+    isolated = []
+    for entry in inherited.split(os.pathsep):
+        if not entry:
+            continue
+        candidate = Path(entry).resolve()
+        if candidate == ROOT or ROOT in candidate.parents:
+            continue
+        isolated.append(entry)
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(isolated))
     (tmp_path / "dev/tools").mkdir(parents=True)
     (tmp_path / "tests/unit").mkdir(parents=True)
     for name in ("test_graph", "test_graph_run", "test_graph_plugin"):
