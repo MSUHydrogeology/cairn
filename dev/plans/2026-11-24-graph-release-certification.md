@@ -79,7 +79,10 @@ guards. A change to its declared promise also selects guards of its direct
 callers. Test edits, fixtures and named inputs keep the graph's existing
 selection rules. Carry an unselected green result forward with its original
 acquisition. A relevant environment change uses the existing canary and
-keeps applicable green results. A newer matching failure supersedes a pass.
+keeps applicable green results. For each retained receipt, compare later
+failures directly to its acquisition sequence. A failure matches when the
+same graph comparison from the failure's snapshot to the candidate leaves
+the file unselected. A later development pass does not clear that release gap.
 Retain the release roster, acquisition evidence and newer-store refusal.
 Use `run --certification --files PATH ...` for named gaps, within the existing
 broad-run guard. Keep historical reports as reference evidence.
@@ -130,7 +133,8 @@ caller tests. A promise edit selects those direct caller tests. A fixture or
 named input change uses the existing graph selection. An environment change
 uses the graph canary and retains applicable passes. Retained release results
 show original provenance. Foreign origins, incomplete case evidence and
-newer matching failures leave named gaps with reasons. An empty store reports
+newer matching failures leave named gaps with reasons, including at a
+different snapshot after a later ordinary pass. An empty store reports
 the required roster without starting pytest.
 
 **C3.** Each host requires its independently expected members. The Mac
@@ -488,3 +492,13 @@ Strict evidence remains at its separately scheduled trigger.
 branches in both repositories. No tests, platform runs, implementation review,
 or broader security review were performed. Independent Security Review remains
 separate.
+
+## Plan change -- Codex -- 2026-11-24
+
+**Prior reviewed commit**: `33a13b12c56c866f484e6d6366ac432cb477fc7d`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C2, C3
+**Change**: Use the standard green-test selection, compare later failures by
+the same graph rule, and allow the one authorized first roster build per host.
+**Reason**: Apply the Maintainer's testing decision recorded in the scope delta.
+**Required obligations**: Internal + Internal Security Review
