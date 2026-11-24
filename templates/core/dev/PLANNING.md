@@ -10,8 +10,8 @@ Use one bullet for each wait. Keep the marker at the start of that bullet so
 Maintainer responds.
 
 When a wait belongs to work in a release table, put its marker on a separate
-bullet outside the table. For example, a row might read `| Prepare release |
-Run release checks | release plan |`; the sample wait below belongs to that
+bullet outside the table. For example, a row might read `| 1 | Prepare release |
+Run release checks | release plan |`. The sample wait below belongs to that
 work:
 
 > - **Waiting on Maintainer**: approve release
@@ -47,13 +47,14 @@ preset.)
 
 ## Current release
 
-Put accepted work for the release in this table. Each row names the work, its
-next step and the record with its evidence or history. Link a proposal or plan
-by its filename stem so archiving it does not require a board edit.
+Put accepted work for the release in this table. Use `Step` to show work order.
+Items that can proceed together may share a step. Each row names the work, its
+next step and a record with its evidence or history. Use a proposal or plan's
+filename stem or link to its record.
 
-| Work | Next step | Record |
-|---|---|---|
-| *(Empty at adoption.)* |  |  |
+| Step | Item | Next | Record |
+|---|---|---|---|
+|  | *(Empty at adoption.)* |  |  |
 
 ## Later releases
 
@@ -72,8 +73,7 @@ When it starts, move it to the current release and update its next step.
   blocker so someone can act on it.
 - **Deferred** — work deliberately parked, with conditions for bringing it
   back to the current release.
-- **Completed** — a short-lived state between finishing work and the next
-  goodnight scrub. Then remove the item from the board.
+- **Done** — completed work. Keep the marked row until the next release cut.
 
 Mark each item, or its release section, with `(Mon YYYY)` for when it was added
 or last reaffirmed, such as `(May 2026)`. Refresh the date when reaffirming it
@@ -82,12 +82,11 @@ board.
 
 ## Working rules (for agents)
 
-- Treat this board as a current view of queued and active work, not a history.
-  Remove completed items after their lasting truth has moved to durable records
-  such as archived proposals and plans, commits and the changelog.
+- Keep this board focused on the current release and work ahead. Put lasting
+  evidence in archived proposals and plans, commits or the changelog.
 - Edit this shared file only at a defined serialization point: lifecycle
   archive, goodnight routine, or explicit Maintainer instruction. Use filename
-  stems for proposals and plans, not links to paths that move when archived.
+  stems for proposals and plans or update their links when archiving them.
   Follow the required-signal-read discipline for shared communication files
   (Cairn's published coordination method, "Required signal+read").
 - When multi-step standard or heavy work starts, open a plan under `plans/` and
@@ -103,8 +102,9 @@ board.
   outstanding operations remain blocked or unpassed until their evidence and
   authority exist.
 - Give each item one status: `queued`, `active`, `blocked`, `deferred`, or
-  `completed`. A deferred item needs revival conditions. Remove completed work
-  at the next goodnight scrub; the board keeps no completion history.
+  `done`. A deferred item needs revival conditions. In the archive commit,
+  strike through the completed item, set `Next` to `done` and point `Record`
+  to the archived proposal or plan. Keep the row until the next release cut.
 - If the next step belongs to the Maintainer alone, add a separate bullet
   outside any table. Begin it with `**Waiting on Maintainer**: `, followed by
   a description under 48 characters. The reader accepts one optional `* ` or
@@ -178,8 +178,8 @@ opening the artifact at archive-preparation is the enforcer.
 
 ## Removal preconditions
 
-A `completed` item is **removed**, not crossed off — but removal has gates.
-Before deleting a board entry, confirm all three:
+At the next release cut, remove rows marked `done` once all three conditions
+hold:
 
 1. the accepted proposal / plan is archived;
 2. its lasting truth has migrated to durable homes (doctrine, topic

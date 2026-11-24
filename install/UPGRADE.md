@@ -279,6 +279,7 @@ python install/verify_integrity.py --target <repo>            # 4. verify
 
 * If `--stage` stops on a name collision, run `upgrade --adopt-collisions`; see "New core-like files (and skills) added upstream".
 * If `--plan` lists review-only files, merge each by hand from `dev/.cairn-upgrade/review-only/`, then run `--apply --ack-review-only`.
+* When upgrading to v0.9 or later, [update your development board](#updating-your-development-board) as part of reviewing the upgrade.
 * If you edited a tracked file in place, record it with `upgrade --finalize <path>`; see "Recording an edit you made".
 
 After integrity verification succeeds, record the selected release in the
@@ -485,6 +486,24 @@ An explicit `--to <ref>` upgrade also blocks pending module-file additions;
 it will not add them to the target. To install a newly mapped file for a
 module you already selected, run the upgrade from the current target Cairn
 tree without `--to`, then review and apply the staged result there.
+
+## Updating your development board
+
+When you upgrade to v0.9 or later, bring the current-release table and
+completion guidance in your existing `dev/PLANNING.md` up to date. The upgrade
+merges the template with your project board. Review the result against your
+original and keep all work rows, record links, Maintainer waits and onboarding
+tasks. Resolve any board conflict during the normal upgrade review.
+
+If the current-release table has three columns, rename `Work` to `Item` and
+`Next step` to `Next`. Keep `Record` and add `Step` as the first column. Fill
+it in where release work needs an order. Keep later-release tables as they are.
+
+Update the board's completion guidance to say that the archive commit also
+marks the row `done` and points to the archived record. Keep the completed
+row visible until the next release cut, then use the existing removal checks.
+See the [board template](../templates/core/dev/PLANNING.md#current-release)
+for the new layout.
 
 ## Recording an edit you made
 
