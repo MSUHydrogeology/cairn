@@ -86,3 +86,29 @@ The graph misses a required check, a false pass survives an input change, the in
 ## Assurance path
 
 **Assurance path**: high-assurance. It changes how every change and every release is verified.
+
+## Review -- GPT-6.1 Terra -- 2026-11-24
+
+```
+Reviewed commit: 65fe366de7597d2ffd091af86d290adf7d51b9d7
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: ACCEPT
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+The proposal aims to cut repeated testing with a reviewed graph while retaining independent release protections and accounting for the whole tree.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes: the port and full inventory meet the requested Step 2 scope, and the gate leaves current selection in place if savings or detection fall short. Proposal A, D and E; modflow_tools archived rename plan C2–C3.
+2. **Best alternative.** Parallel execution with the current selector costs less to adopt, but leaves broad selections; the proposed source-linked promises and reused passes address that remaining cost. Proposal B, D and Alternatives.
+3. **What would show it wrong.** A missed required check, false reused pass, incomplete inventory or comparable replay showing no saving would defeat the design. Proposal verification and Signals.
+
+**Non-blocking.** Specify the replay set's selection method, denominator and timing basis before scoring, including how known failures were captured; this makes the 85% and 20% thresholds reproducible. Close with those details in the plan. Proposal A's gate currently fixes a representative set but does not define these measures.
+
+**Does any rule weaken or disappear?** The intended consolidation retains release policy, full-run approval and protected refusal coverage; exact wording and installed authoritative homes remain to be checked in the plan and implementation. Proposal C and Documentation / doctrine surface.
+
+**Coverage.** Read the committed proposal, review rules, and the sibling archived plan's scope, acceptance and closeout; sampled existing test-owned promises. The decision options separate certification and adopter timing, and the verification calls for focused checks and one replay, not an extra whole-suite rerun. Did not run tests, inspect all source functions or measure savings; Security Review and implementation are outside this pass.
