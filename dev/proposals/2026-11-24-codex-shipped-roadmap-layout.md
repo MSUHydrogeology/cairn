@@ -1,7 +1,7 @@
 # Ship the step-ordered planning board
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -114,3 +114,13 @@ The added scope review accepted the upgrade entry. The guide will recommend an i
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Decision -- Maintainer (scribed by Codex) -- 2026-11-24
+
+**Tier**: light
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED.** The Maintainer's authorization:
+
+> Accept the shipped-board proposal.
