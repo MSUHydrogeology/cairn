@@ -1,7 +1,7 @@
 # Plan: Put testing promises with their owners
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -156,3 +156,15 @@ execution markers are relative to the inherited working directory, while its
 assertions look under the fixture root. The parse-only conclusion comes from
 the source trace. This pass ran no tests, reproduction, full installed-integrity
 check, certification or signing.
+
+## Implementation closeout -- Codex -- 2026-11-24
+
+The routed guide describes callable, helper and Markdown ownership and test guard links. `cbc91a7c` closed both reviews' parser and test findings. The existing fixtures now verify either declaration form, report an empty guard on the exact file, and run the installed tool from the fixture root so execution markers would be detected. Two wording assertions were removed. Both focused cases passed in 31.46 seconds. The twins match, and scoped finalization in `c6546e7f` left 75 recorded files matching. No whole suite, certification or signing ran.
+
+Remaining: Record the changed fingerprints at Step 2 signing. Home: `dev/PLANNING.md`, Step 2 signing.
+
+The local Meter export has no per-plan measurements for these steps. Elapsed and tokens unknown outside the recorded test durations.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1–C2 | unknown | unknown | unknown | unknown | unknown |
