@@ -582,3 +582,25 @@ format; the two exact approvals above establish this disposition.
 ## Amendment implementation evidence -- Codex -- 2026-11-24
 
 The release view now uses the development selector and canary. It checks newer failures against their own snapshots and carries forward eligible receipts with their acquisition commit. The first build uses the independent host roster, refuses without the existing opt-in, and retains completed files when a case fails. The focused command fixture passed on macOS in 3.57 seconds, covering refusal, partial success, caller selection, a named dependency, the environment canary and a failure on another snapshot. The existing connected strict fixture passed in 39.76 seconds against the committed transport with real default and seed-0 reports. It used the earlier committed launcher; its argument form is preserved. The tier check counted 143 files. Claim, link and diff checks passed. No certification roster ran. Elapsed for implementation and tokens unknown.
+
+## Scoped code review -- GPT-6.1 Terra -- 2026-11-24
+
+**Reviewed commit**: `59a92b4d25def100aed189bdc1d6d1eb72541811`
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+`gap_reason` uses the same cached graph selector for receipt reuse and newer
+failures, and a later ordinary pass does not clear a matching failure.
+`run_command` selects the candidate host roster for the opted-in initial run,
+exempts that run from the batch limit, prevents a second initial run after
+certification starts, and suppresses failure spread for named selection.
+Environment changes use the existing fingerprint and canary while retaining
+eligible receipts. The focused fixture covers the opt-in, roster, body versus
+promise selection, environment canary, and a later matching failure.
+
+**Coverage.** Static review of the scoped implementation against the accepted
+amendment. The author reported the focused CLI fixture passed in 3.57 seconds;
+this review did not rerun it. No host execution, pin work, or broader security
+review was performed.
