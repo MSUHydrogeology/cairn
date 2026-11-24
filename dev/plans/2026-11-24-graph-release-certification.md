@@ -147,3 +147,57 @@ VM before running. Fill reported gaps only with the named graph command.
 Join the three host verdicts in the release note only for the same full SHA.
 Record any missing authority or evidence as unpassed. No signing or
 re-anchoring is part of implementation verification.
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-24
+
+**Reviewed commit**: `33a13b12`
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+The plan gives certification an independently sourced roster and fills named
+gaps with bounded graph runs. Its strict native evidence route is not yet
+wired to the graph runner.
+
+**Blocking.** The accepted proposal requires gaps to be filled through the
+graph runner. The plan retains `security_check.py --record` and `--join`, but
+its current `run_suite()` starts `pytest tests` directly and
+`run_quality_gate()` starts the separate seed-0 gate
+(`release/security_check.py`, lines 1701–1767). Replace the Independent strict
+evidence paragraph with:
+
+> Keep `release/security_check.py --record` and `--join` and the Step 6
+> activation decision at their existing triggers. Implement a graph-runner
+> route for filling strict evidence gaps while preserving the verifier's exact
+> detached-candidate, nonce, whole shipped-selection, global default and
+> seed-0 order, and per-phase requirements; the independent verifier must
+> accept the evidence itself. Genuine whole shipped-order evidence is not
+> equivalent to arbitrary bounded batches. If these requirements cannot be
+> met through bounded graph execution, stop affected work and surface the
+> grouped scope delta to the Maintainer; do not imply strict evidence is wired
+> or invoke a broad run without authorization. Keep Bandit, `check_cairn`,
+> neutrality/redundancy, the signed prior-anchor collection and frozen-history
+> sweep at their existing triggers.
+
+Add a focused fixture showing the independent strict verifier accepting valid
+evidence and refusing invalid evidence.
+
+**Non-blocking.** The documented-command fixture currently reads only
+`release/RELEASE_PROCESS.md` and asserts the existing broad command
+(`tests/contract/test_release_members_contract.py`, lines 40–89). Update it to
+exercise the new command in a package-free fixture and verify the re-anchor
+instructions point to that route.
+
+**Foundations.** The plan's independent host rosters, named bounded gap
+execution, receipt origins and cutover order serve the accepted graph
+certification direction. Retaining the existing strict verifier is the
+alternative that preserves its independent judgment; the missing graph route
+must still meet its exact requirements. A required member or strict phase
+missing from a passing verdict would show the approach is wrong.
+
+**Coverage.** Static read of the plan, accepted proposal E and C, roster,
+graph fixture, documented-command fixture and strict entry points. No tests,
+Git operations or tracked writes were made during the review; not every
+roster case or security property was assessed. Security Review is separate.
