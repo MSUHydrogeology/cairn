@@ -1,7 +1,7 @@
 # Ship the step-ordered planning board
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: revising
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -11,7 +11,7 @@
 
 ## Decision summary
 
-The installed planning board uses three columns and tells teams to remove completed rows at the next session close. Cairn's own board shows an optional work order and keeps completed rows until the release. Update the existing template for new projects to use the step column and mark each completed row in the commit that archives its record. The template gains one column and keeps its existing onboarding and maintainer-wait sections. Teams with an existing board keep it.
+The installed planning board uses three columns and tells teams to remove completed rows at the next session close. Cairn's own board shows an optional work order and keeps completed rows until the release. Update the template to use a step column and mark each completed row in the commit that archives its record. Add an upgrade-guide entry recommending that existing projects update their board in place and keep their work, waits and onboarding tasks.
 
 ## Context
 
@@ -20,6 +20,8 @@ The [shipped template](../../templates/core/dev/PLANNING.md#current-release) has
 ## Proposal
 
 In v0.9, update `templates/core/dev/PLANNING.md` with the step-ordered current-release table and a brief description of the step column. Mark completion and point to the archived record in the same commit as the archive. Clear completed rows when moving to the next release. Keep `Waiting on you`, onboarding slots and markers, later releases, and existing removal checks. Keep filename stems supported and allow links to durable records. Preserve existing boards through the installed project's normal living-state behavior. Add a minor changelog line.
+
+Add a short entry to the procedure in `install/UPGRADE.md`. When moving to v0.9, adopters should update the current-release table and the completion guidance in their existing board. Show how the old columns map to the new ones, keep every current row and record link, and retain local waits and onboarding. Explain that applying the upgrade preserves the existing board. Link the entry where the workflow prompts the adopter to review what changed.
 
 ## Rationale
 
@@ -31,15 +33,15 @@ Keep the three-column template. Teams would keep filling in work order and compl
 
 ## Documentation / doctrine surface
 
-Change the installed board template and the descriptive changelog. Preserve the onboarding and maintainer signals and keep the lifecycle rules in their existing homes.
+Change the installed board template, the human-facing upgrade procedure and the descriptive changelog. Preserve the onboarding and maintainer signals and keep the lifecycle rules in their existing homes.
 
 ## Evidence / verification plan
 
-Run the prose checks and inspect one fresh install. Run `python dev/tools/board.py --roadmap` and confirm that it recognizes the current-release section. Inspect the generated Onboarding section and confirm its entries and markers are preserved. Check the existing-board upgrade behavior through its existing test only if inspection leaves doubt. Add no test.
+Run the prose checks and inspect one fresh install. Run `python dev/tools/board.py --roadmap` and confirm that it recognizes the current-release section. Inspect the generated Onboarding section and confirm its entries and markers are preserved. Check the guide's column mapping against both board layouts and its advice against the existing upgrade behavior. Use the existing upgrade test only if inspection leaves doubt. Add no test.
 
 ## Signals the change is wrong
 
-An installed board loses onboarding, a fresh board fails to parse, or adopting the new template replaces someone's existing board.
+An installed board loses onboarding, a fresh board fails to parse, or the upgrade procedure leaves existing adopters unsure whether and how to update their board.
 
 ## Scope delta
 
@@ -47,7 +49,7 @@ An installed board loses onboarding, a fresh board fails to parse, or adopting t
 
 ## Assurance path
 
-**Assurance path**: standard. Revise only the prose and Markdown table in the installed board. The installer and parser keep their current behavior.
+**Assurance path**: standard. The template and adopter procedure change as prose. The installer and parser keep their current behavior.
 
 ## Review -- GPT-6.1 Terra -- 2026-11-24
 
@@ -80,3 +82,7 @@ Accepted the verification correction. The roadmap command checks the release tab
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Maintainer scope addition -- 2026-11-24
+
+> The shipped-board proposal should also have an entry in the upgrade procedure that indicates to an adopter that they should upgrade
