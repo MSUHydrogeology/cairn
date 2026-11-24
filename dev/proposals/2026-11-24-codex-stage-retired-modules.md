@@ -1,7 +1,7 @@
 # Let upgrades stage past retired module names
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -19,7 +19,7 @@ The [carried-defects closeout](../plans/archive/2026-11-24-step1-carried-defects
 
 ## Proposal
 
-In v0.9, recognize the two retired names only when preparing the selected-source inventory for review. Validate the roster's shape and uniqueness before dropping those names. Leave lockfile data and its schema, source renderer verification, destination checks, removal rules and apply behavior unchanged. Add a minor changelog line. Step 2 remains the separate authority transition for the reviewed installer change.
+In v0.9, recognize the two retired names only when preparing the selected-source inventory for review. Validate the original roster's shape and uniqueness before dropping either name, and keep the existing empty-roster behavior for an absent or null field. Leave the raw roster in the lockfile and stage metadata. Source renderer verification, destination checks, removal rules and apply behavior stay in place. Add a minor changelog line. Step 2 remains the separate authority transition for the reviewed installer change.
 
 ## Rationale
 
@@ -35,12 +35,12 @@ Change the installer and one descriptive changelog entry. Upgrade instructions, 
 
 ## Evidence / verification plan
 
-Through the public `upgrade --stage` command, use an existing review-inventory fixture with a supported old roster. Check that staging creates a current review copy, leaves the original inventory and lockfile untouched, and excludes the retired names. Run the existing unknown-name refusal and the affected renderer correctness node once. Verify the existing installer baseline requirements through their normal scoped checks.
+Through the public `upgrade --stage` command, use an existing review-inventory fixture with a current module and both retired names. Check that staging keeps the current module in the review copy, leaves the original inventory and lockfile untouched, and excludes the retired names. Extend the existing refusal check to include a duplicate retired name and the mixed invented-name case below. Verify the installer baseline through its normal scoped checks.
 
 **Security preflight**
 
 1. The old installation record supplies the names. The running installer supplies the two recognized retirements and the current catalog. The selected source still passes the existing renderer verification.
-2. An old roster containing any invented name still fails `test_unknown_inventory_member_refuses_stage`. The new success case fails when the two retired names still reach the current catalog.
+2. Run `test_unknown_inventory_member_refuses_stage` with an invented name alone and with the same name alongside both retired names. Both inputs must exit 2 and leave no usable stage. Keep `test_changed_historical_renderer_refuses_and_cleans_stage` as the renderer refusal check. The new success case fails when the two retired names still reach the current catalog.
 3. `upgrade --stage` prepares the review copy for this target. The adopted promise is that a supported old roster can prepare that copy and keep its existing files. The public tests exercise the success and refusal.
 4. Duplicate, malformed or unknown names still stop staging before a usable review copy exists. Retired names change only what appears in that copy.
 5. Someone who controls the trusted installer can change the renderer and catalog. This repair relies on the existing verified installer and has no protection against that capability.
@@ -106,3 +106,10 @@ Reviewed commit: 1470ff82eb0bd837bd47436f21ac7fa0a8ed829f
 The existing reader treats an absent or null roster as empty for rendering. Preserve that behavior under the unchanged lockfile contract (`install/_scaffold/upgrade.py:386`, `install/_scaffold/upgrade.py:1538`).
 
 **Coverage**: Read the committed parser, renderer checks, stage metadata, apply comparison and refusal fixtures. Runtime behavior, the installer baseline and Step 2 authority were outside this pass.
+
+## Response -- Codex -- 2026-11-24
+
+Use the two reviews' mixed-roster refusal and the usual review's duplicate-retired refusal and mixed success case. The existing parser already admits an absent or null field as empty. The operative text now distinguishes that supported input from malformed data and preserves it under the existing lockfile contract. The filter affects only the review copy. Scope remains the two named retirements.
+
+**Elapsed**: unknown
+**Tokens**: unknown
