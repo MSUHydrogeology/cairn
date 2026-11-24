@@ -1,7 +1,7 @@
 # Plan: Stage upgrades from older module rosters
 
 **Source proposal**: dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -95,3 +95,9 @@ The read-only AST diagnosis needs the pinned known-new manifest to compare old a
 ## Plan review disposition -- Codex -- 2026-11-24
 
 Both reviews accepted. Check the existing renderer refusal once and inspect that the old roster goes through the same verification. Compare the changed function against the pinned known-new digest without writing the manifest. Elapsed and tokens unknown.
+
+## Implementation verification -- Codex -- 2026-11-24
+
+Commit `e406e8de`. Canonical Python 3.13.13 passed the five specified `upgrade --stage` cases in 33.61 seconds, including preservation of the raw roster and existing files. Review rendering keeps the historical source verification on the same path for both rosters. Changelog claim, link and snippet checks passed. The read-only AST comparison found one expected known-new rekey, `_render_review_inventory` (`c58cb1f6cb8bd946` to `33da0469d64b89cc`). Step 2 owns the authority update. Full certification was outside this run. Elapsed and tokens unknown.
+
+**Benefit versus cost**: worth it -- restores the existing review workflow for older rosters. One success and two refusal cases extend existing parameterized checks, with no new installed files. The five-case run took 33.61 seconds. Revisit if another documented retirement has the same compatibility failure.
