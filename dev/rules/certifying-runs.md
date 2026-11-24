@@ -13,16 +13,26 @@ python -B dev/tools/test_graph_run.py certify --release
 
 The command reports required files, retained outcomes and named gaps without
 running tests. The independent roster includes the complete Mac set and the
-Linux and Windows selections from `tests/tier_inventory.py`. Fill a named
-gap with `python -B dev/tools/test_graph_run.py run --certification --files`
+Linux and Windows selections from `tests/tier_inventory.py`. After writing
+the promises and guards, build Cairn’s first release graph once per platform
+with `python -B dev/tools/test_graph_run.py run --certification --full` and
+the Maintainer-authorized `CAIRN_FULL_SUITE=1`. Use the same committed
+candidate on all three hosts. Usable results carry forward if other cases
+fail. Fill later named gaps with
+`python -B dev/tools/test_graph_run.py run --certification --files`
 followed by the required file paths. Group only the gaps you need to resolve.
 The runner collects exact cases and records eligible outcomes. A plain graph
 pass remains development evidence until its release receipt is established.
 Only the Maintainer may call for an exceptional whole-suite run.
 
-Keep a receipt from an earlier run when the graph can verify its original
-candidate, actual host, interpreter, collection and unchanged relevant
-inputs. The graph reports gaps where it cannot establish that relationship.
+Keep an earlier receipt with its original commit, host, interpreter and
+collection when the same selector used for development leaves the test
+unselected. Function body edits select their own guards. A changed promise
+also selects direct callers’ guards. Test edits and declared input or fixture
+changes use the same selection rules. A relevant environment change calls
+for the graph’s canary and keeps eligible green results. A newer failure
+still leaves a gap if the selector finds that failure applies to the current
+candidate.
 A failure or an unsupported skip on a required file leaves it unpassed.
 Keep written skip reasons and the existing Security Review requirement for
 protected skips. The Mac requires every independent security-family file to

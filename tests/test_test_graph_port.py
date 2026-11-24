@@ -8,6 +8,7 @@ Guards:
 - release/RELEASE_PROCESS.md
 """
 
+import hashlib
 import json
 import os
 import shlex
@@ -183,26 +184,34 @@ def open_candidate(root):
     return Candidate(root, head, tree, 'fixture', platform.python_version(),
                      frozenset(('tests/test_target.py', 'tests/test_failure.py',
                                 'tests/test_neighbor.py', 'tests/test_indirect.py')),
-                     frozenset(), frozenset(), frozenset(), frozenset(), 4,
+                     frozenset(), frozenset(), frozenset(), frozenset(), 3,
                      lambda root, head: None)
 ''', encoding="utf-8")
     (root / "tests/conftest.py").write_text('', encoding="utf-8")
     (root / TARGET).write_text('def test_pass():\n    assert 1 == 1\n', encoding="utf-8")
     doc_input = root / "docs/release-input.md"
     doc_input.write_text("ready", encoding="utf-8")
+    component = root / "dev/component.py"
+    body = 'def result():\n    """Promises:\n    - Return a positive number.\n    """\n    return 1\n'
+    component.write_text(body, encoding="utf-8")
+    (root / "dev/reader.py").write_text(
+        'from dev.component import result\ndef read_result():\n    return result()\n', encoding="utf-8")
     (root / NEIGHBOR).write_text(
-        '"""Guards:\n- docs/release-input.md\n"""\n'
+        '"""Guards:\n- docs/release-input.md\n- dev.component.result\n"""\n'
         'from pathlib import Path\nimport pytest\n'
-        'def test_direct():\n    assert Path("docs/release-input.md").read_text() == "ready"\n'
+        'from dev.component import result\n'
+        'def test_direct():\n    assert result() > 0\n'
+        '    assert Path("docs/release-input.md").read_text() == "ready"\n'
         '@pytest.mark.skipif(True, reason="fixture platform")\n'
         'def test_other_platform():\n    raise AssertionError\n',
         encoding="utf-8")
     indirect = "tests/test_indirect.py"
     (root / indirect).write_text(
-        'from pathlib import Path\n'
+        '"""Guards:\n- docs/release-input.md\n- dev.reader.read_result\n"""\n'
+        'from pathlib import Path\nfrom dev.reader import read_result\n'
         'def test_indirect():\n    note = next(Path("docs").glob("*-input.md"))\n'
-        '    assert note.read_text() == "ready"\n', encoding="utf-8")
-    _git(root, "add", "dev/tools/graph_release.py", "tests", "docs")
+        '    assert note.read_text() == "ready" and read_result() > 0\n', encoding="utf-8")
+    _git(root, "add", "dev", "tests", "docs")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Set up release fixture")
 
@@ -218,8 +227,14 @@ def open_candidate(root):
         return result.stdout
 
     assert "4 gaps" in cli(command[1:], 1)
+    initial = ["-B", "dev/tools/test_graph_run.py", "run", "--certification", "--full"]
+    monkeypatch.delenv("CAIRN_FULL_SUITE", raising=False)
+    cli(initial, 4)
+    with monkeypatch.context() as approved:
+        approved.setenv("CAIRN_FULL_SUITE", "1")
+        assert "ran 4 test file(s)" in cli(initial, 1)
+        cli(initial, 4)
     fill = ["-B", "dev/tools/test_graph_run.py", "run", "--certification", "--files"]
-    cli([*fill, TARGET, NEIGHBOR, indirect], 0)
     outcome = cli(command[1:], 1)
     assert "3 retained" in outcome and FAILURE in outcome and TARGET not in outcome
     assert "fixture platform" in outcome
@@ -233,32 +248,44 @@ def open_candidate(root):
     board = json.loads(original)
     entry = board['files'][TARGET]
     recent = entry['pass'][0]
-    entry['fail'] = [dict(recent, seq=board['seq'] + 1)]
+    earlier_paths = dict(board['snapshots'][recent['snapshot']]['paths'])
+    earlier_paths.pop('docs/release-input.md')
+    failure_snapshot = hashlib.sha256(json.dumps(sorted(earlier_paths.items())).encode('utf-8')).hexdigest()
+    board['snapshots'][failure_snapshot] = {'used': board['seq'] + 1, 'paths': earlier_paths}
+    entry['fail'] = [dict(recent, seq=board['seq'] + 1, snapshot=failure_snapshot)]
     entry['pass'] = [dict(recent, seq=board['seq'] + 2)]
     board['seq'] += 2
     store.write_text(json.dumps(board), encoding="utf-8")
     assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
     store.write_text(original, encoding="utf-8")
-    cli([*fill, FAILURE], 1)
-    assert "3 retained" in cli(command[1:], 1)
+
+    def commit_change(path, message):
+        _git(root, "add", "--", path)
+        _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+             "commit", "-qm", message)
+
+    (root / 'environment.yml').write_text('dependencies:\n  - fixture-dependency\n', encoding='utf-8')
+    commit_change('environment.yml', 'Change the fixture environment')
+    outcome = cli(command[1:], 1)
+    assert '3 retained' in outcome and 'needs the graph canary' in outcome
+    assert 'ran 1 test file(s)' in cli([*fill, TARGET], 0)
+    assert 'needs the graph canary' not in cli(command[1:], 1)
+
+    changed = body.replace('    return 1', '    return 2')
+    component.write_text(changed, encoding='utf-8')
+    commit_change('dev/component.py', 'Change a guarded function body')
+    outcome = cli(command[1:], 1)
+    assert f'reused {indirect}' in outcome and f'  {NEIGHBOR} — ' in outcome
+    component.write_text(changed.replace('positive number', 'positive integer'), encoding='utf-8')
+    commit_change('dev/component.py', 'Change a guarded function promise')
+    assert f'  {indirect} — ' in cli(command[1:], 1)
 
     doc_input.unlink()
-    _git(root, "add", "-u", "docs")
-    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
-         "commit", "-qm", "Remove input used by two fixture files")
+    commit_change('docs/release-input.md', 'Remove input used by two fixture files')
     outcome = cli(command[1:], 1)
     assert "1 retained" in outcome and f"reused {TARGET}" in outcome
     assert all(f"  {path} — " in outcome for path in (NEIGHBOR, indirect, FAILURE))
-    assert 'unchanged inputs could not be proved' in outcome
-
-    program_dir = root.parent / "tools"
-    program_dir.mkdir()
-    shell = program_dir / ("bash.exe" if os.name == "nt" else "bash")
-    shell.write_bytes(b"different tool bytes")
-    shell.chmod(0o755)
-    monkeypatch.setenv("PATH", str(program_dir), prepend=os.pathsep)
-    outcome = cli(command[1:], 1)
-    assert "0 retained" in outcome and 'toolchain evidence changed' in outcome
+    assert 'a guarded input changed since this receipt' in outcome
 
 
 def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):

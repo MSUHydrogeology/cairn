@@ -15,10 +15,9 @@ import json
 import os
 import platform
 import re
-import shutil
 import sys
 from dataclasses import dataclass
-from functools import lru_cache, partial
+from functools import lru_cache
 from pathlib import Path
 
 if __package__:
@@ -101,43 +100,34 @@ def _verify_readers(root: Path, head: str) -> None:
             raise ValueError(f'release reader source changed: {path.relative_to(root).as_posix()}')
 
 
-def _file_digest(path: Path) -> str:
-    with path.open('rb') as handle:
-        return hashlib.file_digest(handle, 'sha256').hexdigest()
-
-
-def _pytest_runtime() -> list:
-    """Hash installed sources of the pytest runtime and its built-in dependencies."""
-    packages = []
+def _pytest_sources() -> dict:
+    """Find each installed pytest runtime source and its distribution version."""
+    packages = {}
     for name in ('pytest', 'pluggy', 'packaging', 'iniconfig', 'pygments', 'colorama'):
         try:
             distribution = importlib.metadata.distribution(name)
         except importlib.metadata.PackageNotFoundError:
             if name == 'pytest':
                 raise ValueError('pytest is unavailable in the certification environment') from None
-            packages.append((name, None))
+            packages[name] = (None, {})
             continue
         paths = sorted(path for path in distribution.files or ()
                        if path.suffix == '.py' and '..' not in path.parts)
         if not paths:
             raise ValueError(f'the installed sources for {name} could not be verified')
-        entries = [(path.as_posix(), _file_digest(distribution.locate_file(path))) for path in paths]
-        packages.append((name, distribution.version, entries))
+        packages[name] = (distribution.version, {path.as_posix(): Path(distribution.locate_file(path)).resolve()
+                                                for path in paths})
     return packages
 
 
-def _environment(fingerprint: dict) -> str:
-    """Identify the approved pytest runtime, interpreter and known toolchain inputs."""
-    packages = sorted((dist.metadata.get('Name', ''), dist.version or '',
-                       hashlib.sha256((dist.read_text('RECORD') or '').encode()).hexdigest())
-                      for dist in importlib.metadata.distributions())
-    tools = {name: _file_digest(Path(path)) if (path := shutil.which(name)) else None
-             for name in ('git', 'bash', 'sh', 'ssh-keygen', 'ssh-agent', 'openssl',
-                          'gitleaks', 'bandit', 'pwsh', 'powershell')}
-    raw = json.dumps([platform.release(), platform.machine(), _file_digest(Path(sys.executable)),
-                      packages, _pytest_runtime(), tools, fingerprint],
-                     sort_keys=True, allow_nan=False).encode()
-    return hashlib.sha256(raw).hexdigest()
+def execution_environment(root: Path) -> dict[str, str]:
+    """Return the effective release child environment shared by launch and evidence."""
+    excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE'}
+    env = {key: value for key, value in os.environ.items() if key.upper() not in excluded
+           and not key.upper().startswith(('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_'))}
+    env.update(PYTEST_DISABLE_PLUGIN_AUTOLOAD='1', PYTHONDONTWRITEBYTECODE='1',
+               PYTHONPATH=str(root), PYTHONNOUSERSITE='1')
+    return env
 
 
 def _platform_value(node: ast.AST) -> object:
@@ -221,7 +211,6 @@ class Candidate:
     protected: frozenset[str]
     batch_limit: int
     verify_bytes: object
-    select_inventory: object = None
 
     def verify(self) -> None:
         """Recheck the candidate's identity and exact checkout bytes."""
@@ -231,8 +220,10 @@ class Candidate:
 
     def origin(self, fingerprint: dict) -> dict:
         """Return the initial identity recorded with a validated receipt."""
+        environment = hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode('utf-8')).hexdigest()
         return {'head': self.head, 'tree': self.tree, 'host': self.host,
-                'python': self.python, 'environment': _environment(fingerprint)}
+                'python': self.python, 'pytest': importlib.metadata.version('pytest'),
+                'environment': environment}
 
     def accepts_skip(self, node: str, reason: str, phase: str, observed: object) -> bool:
         """Recognize the independent native policy and exact source-authored skips."""
@@ -332,8 +323,7 @@ def open_candidate(root: Path) -> Candidate:
         raise ValueError('the configured broad-run guard limit could not be read')
     return Candidate(root, head, tree, host, platform.python_version(), files, mac_required,
                      native.other_platform, native.this_platform, frozenset(protected), limits[0],
-                     security_check._verify_committed_checkout,
-                     partial(tier_inventory.tests_for_paths, files=found, root=root))
+                     security_check._verify_committed_checkout)
 
 
 def _validate_collection(root: Path, requested: set[str], facts: dict) -> dict[str, list[str]]:
@@ -362,7 +352,34 @@ def _validate_collection(root: Path, requested: set[str], facts: dict) -> dict[s
             and Path(path).resolve().is_relative_to(root) for path in conftests)
             or (root / 'tests/conftest.py').resolve() not in {Path(path).resolve() for path in conftests}):
         raise ValueError('the required conftest origin was absent or foreign')
+    _validate_runtime(root, facts.get('runtime'), files, conftests)
     return grouped
+
+
+def _validate_runtime(root: Path, observed: object, files: dict, conftests: list[str]) -> None:
+    """Check the observed pytest, collectors, plug-ins and actual test callables."""
+    if not isinstance(observed, dict) or set(observed) != {'pytest', 'collectors', 'callables', 'plugins'}:
+        raise ValueError('pytest did not report the release runtime origins')
+
+    def origin(value):
+        return Path(value).resolve() if isinstance(value, str) and Path(value).is_absolute() else None
+
+    packages = _pytest_sources()
+    _, pytest_files = packages['pytest']
+    installed = {path for _, sources in packages.values() for path in sources.values()}
+    local = {Path(path).resolve() for path in conftests} | {root / 'dev/tools/test_graph_plugin.py'}
+    if origin(observed['pytest']) != pytest_files.get('pytest/__init__.py'):
+        raise ValueError('pytest was loaded from an unexpected installation')
+    collectors, callables, plugins = observed['collectors'], observed['callables'], observed['plugins']
+    if (not isinstance(collectors, dict) or set(collectors) != set(files)
+            or any(origin(path) not in installed for path in collectors.values())):
+        raise ValueError('a collected case has a missing or unapproved collector')
+    if (not isinstance(callables, dict) or set(callables) != set(files)
+            or any(origin(path) != Path(files[node]).resolve() for node, path in callables.items())):
+        raise ValueError('a collected case has a missing or foreign callable')
+    if (not isinstance(plugins, list) or not plugins
+            or any(origin(path) not in installed | local for path in plugins)):
+        raise ValueError('pytest loaded an unapproved plug-in')
 
 
 def _validate_phases(facts: dict, collected: dict[str, list[str]], accepts_skip) -> dict[str, dict]:
@@ -435,80 +452,10 @@ def receipts(candidate: Candidate, raw: dict, expected: dict[str, list[str]], or
 
 
 @lru_cache(maxsize=8)
-def _changed_paths(root: Path, first: str, last: str) -> tuple[str, ...] | None:
-    """Return the full committed delta, including removed paths."""
-    diff = test_graph._run_git(root, ['--no-replace-objects', 'diff', '--name-only',
-                                     '--no-renames', '-z', first, last, '--'])
-    if diff.returncode:
-        return None
-    return tuple(path.decode('utf-8') for path in diff.stdout.split(b'\0') if path)
-
-
-@lru_cache(maxsize=8)
-def _known_affected(candidate: Candidate, earlier: str, changes: tuple[str, ...]) -> frozenset[str]:
-    """Take the union of the graph's guards and the independent path mapping."""
-    root = candidate.root
-    config = test_graph.load_config(Path(__file__).resolve().parent)
-    old, new = test_graph._build_trees(root, test_graph._list_revision(root, earlier),
-                                       test_graph._list_revision(root, candidate.head), False, config)
-    selected = set(test_graph.select_tests(old, new, config)['selected'])
-    if candidate.select_inventory is not None:
-        # The independent path reader takes existing files. The graph reads
-        # both committed sides, so a deletion still reaches its named guards.
-        present = [path for path in changes if path in new and (root / path).is_file()]
-        selected.update(path.relative_to(root).as_posix() for path in candidate.select_inventory(present))
-    return frozenset(selected)
-
-
-def _literal_test(root: Path, path: str) -> bool:
-    """Prove a test file only compares literals and has no fixtures or file readers."""
-    for directory in (Path(path).parent, *Path(path).parent.parents):
-        hook = root / directory / 'conftest.py'
-        if hook.exists():
-            tree = ast.parse(hook.read_bytes())
-            statements = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
-            if any(not isinstance(node, ast.Pass) for node in statements):
-                return False
-    tree = ast.parse((root / path).read_bytes())
-    body = list(tree.body)
-    if body and ast.get_docstring(tree) is not None:
-        body.pop(0)
-    if not body:
-        return False
-    for function in body:
-        if (not isinstance(function, ast.FunctionDef) or not function.name.startswith('test_')
-                or function.decorator_list or function.returns is not None
-                or any(ast.iter_child_nodes(function.args))):
-            return False
-        for assertion in function.body:
-            if not (isinstance(assertion, ast.Assert) and all(
-                isinstance(node, (ast.Assert, ast.Constant, ast.Compare, ast.cmpop,
-                                  ast.BoolOp, ast.boolop, ast.UnaryOp, ast.unaryop))
-                for node in ast.walk(assertion)
-            )):
-                return False
-    return True
-
-
-def _same_inputs(candidate: Candidate, path: str, previous: dict) -> bool:
-    earlier = previous.get('head')
-    if not isinstance(earlier, str) or not re.fullmatch(test_graph._HEX40, earlier):
-        return False
-    if earlier == candidate.head:
-        return previous.get('tree') == candidate.tree
-    tree = test_graph._run_git(candidate.root, ['--no-replace-objects', 'rev-parse', '--verify',
-                                                f'{earlier}^{{tree}}'])
-    if tree.returncode or tree.stdout.decode('ascii').strip() != previous.get('tree'):
-        return False
-    if previous.get('tree') == candidate.tree:
-        return True
-    changes = _changed_paths(candidate.root, earlier, candidate.head)
-    if not changes or not all(change.startswith('docs/') and change.endswith('.md') for change in changes):
-        return False
-    # A literal-only test has no data or fixture input from docs. Any file
-    # with a wider relationship needs affirmative evidence or remains a gap.
-    return (_literal_test(candidate.root, path)
-            and path not in _known_affected(candidate, earlier, changes))
+def _origin_tree(root: Path, head: str) -> str | None:
+    """Read the immutable tree at the acquisition commit."""
+    result = test_graph._run_git(root, ['--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}'])
+    return result.stdout.decode('ascii').strip() if result.returncode == 0 else None
 
 
 @lru_cache(maxsize=8)
@@ -527,20 +474,23 @@ def _origin_tests(root: Path, head: str) -> dict[str, str]:
     return entries
 
 
-def gap_reason(candidate: Candidate, path: str, record: object, origin: dict, board: dict,
-               current_ids: dict, state: str) -> str:
+def gap_reason(candidate: Candidate, path: str, record: object, board: dict, selected) -> str:
     """Explain why a certification receipt needs work, or return an empty string if it still applies."""
-    if state == 'failed':
-        return 'a matching run failed'
     if not isinstance(record, dict):
         return 'no certification receipt'
     previous = record.get('origin')
     if not isinstance(previous, dict):
         return 'the receipt has no acquisition identity'
-    if any(previous.get(key) != origin[key] for key in ('host', 'python', 'environment')):
-        return 'the host, interpreter or toolchain evidence changed'
-    if not _same_inputs(candidate, path, previous):
-        return 'the source changed or its unchanged inputs could not be proved'
+    head = previous.get('head')
+    tree = previous.get('tree')
+    version = previous.get('python')
+    environment = previous.get('environment')
+    if (previous.get('host') != candidate.host or not isinstance(head, str)
+            or not re.fullmatch(test_graph._HEX40, head) or not isinstance(tree, str)
+            or not re.fullmatch(test_graph._HEX40, tree) or _origin_tree(candidate.root, head) != tree
+            or not isinstance(version, str) or version.split('.')[:2] != candidate.python.split('.')[:2]
+            or not isinstance(environment, str) or not re.fullmatch(r'[0-9a-f]{64}', environment)):
+        return 'the acquisition source or host does not match the recorded evidence'
     nodes = record.get('nodes')
     if (not isinstance(nodes, list) or not nodes or any(not isinstance(node, str)
             or not node.startswith(path + '::') for node in nodes) or len(nodes) != len(set(nodes))):
@@ -553,11 +503,12 @@ def gap_reason(candidate: Candidate, path: str, record: object, origin: dict, bo
     if not isinstance(snapshot, str) or snapshot not in snapshots or type(seq) is not int or not 0 < seq <= board['seq']:
         return 'the acquisition snapshot is missing or expired'
     tested = snapshots[snapshot]['paths'].get(path)
-    if not tested or _origin_tests(candidate.root, previous['head']).get(path) != tested:
+    if not tested or _origin_tests(candidate.root, head).get(path) != tested:
         return 'the acquisition snapshot has a different test file'
+    if path in selected(snapshot):
+        return 'the test or a guarded input changed since this receipt'
     for failure in board['files'].get(path, {}).get('fail', ()):
-        failed_snapshot = snapshots[failure['snapshot']]['paths']
-        if failure['seq'] > seq and (failure['snapshot'] == snapshot or failed_snapshot == current_ids):
+        if failure['seq'] > seq and path not in selected(failure['snapshot']):
             return 'a newer matching run failed after this receipt'
     if any(node.startswith(path + '::') and node not in nodes
            for node in candidate.other_native | candidate.local_native):

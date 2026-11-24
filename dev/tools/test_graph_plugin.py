@@ -25,8 +25,11 @@ Promises:
   package or named code roots. In parallel, each worker sends its origins and
   the controller writes the combined report. Search locations for namespace
   modules are included alongside ordinary module paths.
+- Certification records pytest, collector, callable and loaded plug-in code
+  origins where inspect can identify them; unknown test sources remain null.
 """
 import json
+import inspect
 import os
 import sys
 from pathlib import Path
@@ -259,6 +262,29 @@ def _code_origins(names):
     return report
 
 
+def _source_file(value):
+    """Return an object's absolute Python source file, or None if unknown."""
+    try:
+        if inspect.ismodule(value):
+            source = getattr(value, '__file__', None)
+        else:
+            target = (value if inspect.isclass(value) or inspect.isroutine(value)
+                      else type(value))
+            source = inspect.getsourcefile(target)
+        return str(Path(source).resolve()) if source else None
+    except (OSError, RuntimeError, TypeError):
+        return None
+
+
+def _plugin_origins(manager):
+    """Return distinct source paths for loaded plug-ins, including conftests."""
+    plugins = [plugin for _name, plugin in manager.list_name_plugin()
+               if plugin is not None]
+    plugins.extend(getattr(manager, '_conftest_plugins', ()))
+    return sorted({source for plugin in plugins
+                   if (source := _source_file(plugin)) is not None})
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session):
     """Write the results file, or send the import report to the controller from a worker."""
@@ -308,6 +334,20 @@ def pytest_sessionfinish(session):
             item.nodeid: os.path.realpath(str(item.path)) for item in items
         }
         manager = config.pluginmanager
+        certificate['runtime'] = {
+            'pytest': _source_file(pytest),
+            'collectors': {
+                item.nodeid: _source_file(type(item.parent))
+                if getattr(item, 'parent', None) is not None else None
+                for item in items
+            },
+            'callables': {
+                item.nodeid: _source_file(item.obj)
+                if callable(getattr(item, 'obj', None)) else None
+                for item in items
+            },
+            'plugins': _plugin_origins(manager),
+        }
         conftestPlugins = getattr(manager, '_conftest_plugins', ())
         certificate['conftests'] = sorted({
             os.path.realpath(str(getattr(plugin, '__file__')))

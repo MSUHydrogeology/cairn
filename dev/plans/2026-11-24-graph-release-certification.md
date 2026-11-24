@@ -578,3 +578,7 @@ The bound ordinary and Security Reviews accepted the replacement in
 apply. The initial host runs wait for the promise inventory and the reviewed
 implementation. The advisory reader still encounters the legacy review
 format; the two exact approvals above establish this disposition.
+
+## Amendment implementation evidence -- Codex -- 2026-11-24
+
+The release view now uses the development selector and canary. It checks newer failures against their own snapshots and carries forward eligible receipts with their acquisition commit. The first build uses the independent host roster, refuses without the existing opt-in, and retains completed files when a case fails. The focused command fixture passed on macOS in 3.57 seconds, covering refusal, partial success, caller selection, a named dependency, the environment canary and a failure on another snapshot. The existing connected strict fixture passed in 39.76 seconds against the committed transport with real default and seed-0 reports. It used the earlier committed launcher; its argument form is preserved. The tier check counted 143 files. Claim, link and diff checks passed. No certification roster ran. Elapsed for implementation and tokens unknown.
