@@ -62,6 +62,11 @@ def _counter():
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+
+    - Measure the named instruction files or the detected manifest and report the totals.
+    - Warn when the total exceeds the cap, with a failing status in strict mode.
+    """
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="*", help="always-on manifest files (auto-detect if omitted)")

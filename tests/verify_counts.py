@@ -195,6 +195,11 @@ def _exit_code(results: list[Result]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+
+    - Re-measure registered document counts and report each mismatch.
+    - Refuse a requested input that is not a file.
+    """
     parser = argparse.ArgumentParser(
         prog='verify_counts',
         description=(

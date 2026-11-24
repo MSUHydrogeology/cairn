@@ -590,6 +590,11 @@ def check_tree(root: Path, files: list[Path],
                content_scan_enabled: bool = True,
                allow_hosts: set[str] | None = None,
                scanner_config: link_check.ScannerConfig | None = None) -> Result:
+    """Promises:
+
+    - Return counts and findings for the requested documents, including link, claim and schema checks.
+    - Enable external link probes only when requested and apply the supplied host policy.
+    """
     allow = external_allow if external_allow is not None else _EXTERNAL_ALLOW
     anchors_by_file: dict[Path, set[str]] = {}
     result = Result()

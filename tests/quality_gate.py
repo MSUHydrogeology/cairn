@@ -851,6 +851,10 @@ def run_gates(
     """Run *sub_gates* against *repo_root* and return the report.
 
     Public entry point for tests; the CLI ``main`` wraps this.
+
+    Promises:
+    - Run the selected repository gates and return their structured findings.
+    - Use the requested seeds for order independence, defaulting to seed zero.
     """
     report = GateReport()
     if "order-independence" in sub_gates:

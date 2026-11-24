@@ -721,6 +721,11 @@ def _resolve_reviewed_range(root: Path, value: str) -> str:
 def main(argv: list[str] | None = None, *, config: Path = CONFIG,
          test_dir: Path = TEST_DIR, root: Path = ROOT,
          out=sys.stdout, err=sys.stderr) -> int:
+    """Promises:
+
+    - Report tier membership, named change selections and the native certification file rosters.
+    - Refuse malformed tier declarations and placements that leave a test or pattern unmatched.
+    """
     ap = argparse.ArgumentParser(prog="test_tiers", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="verb", required=True)
     sub.add_parser("check", help="fail on an unplaced file or an unused pattern")

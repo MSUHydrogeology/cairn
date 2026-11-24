@@ -300,6 +300,11 @@ def _snapshot_date(root: Path) -> str:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Promises:
+
+    - Report weekly added lines by class from the selected history, or render the requested Pulse view.
+    - Report unavailable Git history without producing a measurement.
+    """
     parser = argparse.ArgumentParser(
         prog="gauge", description="Weekly lines added by class; product share.")
     parser.add_argument("--since", default="2026-04-27")

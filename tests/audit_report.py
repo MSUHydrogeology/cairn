@@ -324,6 +324,11 @@ def _sample(stems: List[str], k: int, salt: str) -> List[str]:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Promises:
+
+    - Report closed-change audit facts or a reproducible sample without blocking work.
+    - Emit a Pulse artifact snapshot only from the supplied, validated public inputs.
+    """
     parser = argparse.ArgumentParser(
         prog="audit-report",
         description="Warn-only audit facts for closed changes. Blocks nothing.")

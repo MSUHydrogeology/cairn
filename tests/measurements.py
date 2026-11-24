@@ -308,7 +308,12 @@ def measure(invariant: Invariant) -> int:
     Raises ``KeyError`` if ``fn`` is not in :data:`MEASURE_FNS` (a
     registry-author mistake; never reachable from a document), and
     propagates the measurement function's own errors (containment
-    refusal, missing target)."""
+    refusal, missing target).
+
+    Promises:
+    - Dispatch the registered invariant to its allowlisted measurement and return the measured count.
+    - Raise on an unknown measurement function or invalid target.
+    """
     try:
         fn = MEASURE_FNS[invariant.fn]
     except KeyError:
