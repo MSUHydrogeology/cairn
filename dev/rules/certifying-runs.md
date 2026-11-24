@@ -30,7 +30,12 @@ fail. Resume an interrupted build by filling its named gaps with
 followed by the required file paths. Group only the gaps you need to resolve.
 The runner collects exact cases and records eligible outcomes. A plain graph
 pass remains development evidence until its release receipt is established.
-Only the Maintainer may call for an exceptional whole-suite run.
+
+After the first build, run a full host roster again only when evidence for
+the entire roster is unusable and the Maintainer approves the rebuild.
+Losing the store, an incompatible evidence format, or a change that affects
+every required file can justify a rebuild. Use a fresh exact checkout so
+any prior evidence remains available. Otherwise, run the named gaps.
 
 Keep an earlier receipt with its original commit, host, interpreter and
 collection when the same selector used for development leaves the test
