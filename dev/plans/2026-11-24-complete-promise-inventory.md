@@ -1,7 +1,7 @@
 # Plan: Complete the promise inventory and focused test cuts
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -17,7 +17,7 @@ The accepted Step 2 Decision requires all functions, tools and Markdown to be ac
 
 ## Scope
 
-Use `git ls-files` as the tracked-tree boundary, including hidden paths, extensionless tools, templates, tests, and historical Markdown. Enumerate Python functions, methods and nested callables, plus executable tools. State the outcome in a callable's `Promises:` docstring or name its owning contract in a source comment for composing helpers and callbacks. Keep executable docstrings with machine readers unchanged and place the promise at their named owner. Tests exercise promises and fixtures support those checks. Map generated and installed twins to canonical owners and preserve required byte identity. Give live Markdown a `promises:` comment or a specific governing owner. Map archived records to their archive rules and licenses to the project license notice without editing those files. Check machine-read document contracts through their real readers.
+Use `git ls-files` as the tracked-tree boundary, including hidden paths, extensionless tools, templates, tests, and historical Markdown. Enumerate Python functions, methods and nested callables, plus executable tools. State the outcome in a callable's `Promises:` docstring or name its owning contract in a source comment for composing helpers and callbacks. Identify docstrings used as data, preserve their exact text and name the promise at their owner. Tests exercise promises and fixtures support those checks. Map generated and installed twins to canonical owners and preserve required byte identity. Give live Markdown a `promises:` comment or a specific governing owner. Map archived records to their archive rules and licenses to the project license notice without editing those files. Check machine-read document contracts through their real readers.
 
 Migrate test module declarations from test-owned `Promises:` to `Guards:` naming actual public symbols and exact repository-relative data inputs; preserve family guards only where the entire family really is input. Inspect tests that reach private helpers and keep direct invariant checks only where callers depend on that invariant. Trace each changed guard to the owning promise, and record uncovered promises; close gaps that matter through existing public entry points, adding one focused permanent check only where no existing check covers the behavior.
 
@@ -43,9 +43,9 @@ Each group uses bounded path batches and records its boundary and unresolved ite
 
 ## Acceptance criteria
 
-C1–C3: Every tracked function, tool and Markdown file is assigned once to a reviewed batch and classified; every applicable behavior has a meaningful owner or named owning contract, each live page has its promise or specific owner, and archives and copies resolve to the right source. Every migrated guard resolves to its actual symbol or exact data path. No real uncovered material promise is hidden by a declaration alone.
+C1–C3: Every tracked function, tool and Markdown file is assigned once to a reviewed batch and classified. Each applicable behavior and live page has a meaningful promise or named owner. Archives and copies resolve to the right source. The graph's actual parser resolves every migrated guard to its symbol or exact data path. Material uncovered promises remain visible.
 
-C4: For each removed or generalized assertion or case, identify its retained contract check or why the assertion tested wording alone. Compare static case counts and existing baseline timings where available. Preserve refusal classes and all protected obligations. Show each new guard rejecting one bad input. Discard scratch probes.
+C4: For each removed or generalized assertion or case, identify its retained contract check or why the assertion tested wording alone. Record actual selected files, elapsed and counts before and after each bounded comparable cut. Reuse existing pre-cut evidence when the selection matches. If needed, use one bounded baseline within the accepted evidence scope. Preserve refusal classes and all protected obligations. Show each new guard rejecting one bad input. Discard scratch probes.
 
 C5: A fresh tracked-tree and AST enumeration reconciles all paths and definitions to the recorded classifications, with no missing, duplicate or unexplained entries; positive controls demonstrate that an omitted path and omitted definition are detected. Report uncovered promises and their disposition. A function change and a Markdown input change select the expected guards through the graph, and an actual document reader rejects a representative malformed contract. Checks and reviews identify untested boundaries; no suite or certification is implied.
 
@@ -55,7 +55,7 @@ C5: A fresh tracked-tree and AST enumeration reconciles all paths and definition
 
 ## Verification
 
-Use parse-only enumeration and the coupling report, validated against known-positive omissions. Compare executable ASTs with docstrings excluded, check mirrors and scoped install hashes, and reconcile against fresh tracked enumeration. Run the fewest focused graph-runner selections for changed public behavior and affected retained cases once. Review prose locations and exercise real readers of changed machine contracts, with applicable claim, link, snippet and neutrality gates. Verify the graph's function and Markdown selection examples. Read protected-surface rules before any protected edit or cut. Historical baseline is existing evidence only. Record elapsed time and available token use by step and close with the meter-derived cost table. Full-suite, signing and re-anchor authority operations stay separate.
+Use parse-only enumeration and the coupling report, validated against known-positive omissions. Compare executable ASTs, excluding only docstrings shown to have no machine reader, check mirrors and scoped install hashes, and reconcile against fresh tracked enumeration. Use existing read-only AST baseline and frozen-file comparisons for protected paths. Put expected fingerprint and byte changes with the reviewed commit in the Step 2 signing handoff. Investigate unexpected drift before closeout. Run only the affected graph selections for changed public behavior and retained checks, with the comparable C4 measurements. Exercise real document readers, the graph's function and Markdown selection examples, and applicable claim, link, snippet and neutrality gates. Keep authority fixtures and triggers. Record available elapsed and token use and end with the Meter cost table.
 
 ## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
 
