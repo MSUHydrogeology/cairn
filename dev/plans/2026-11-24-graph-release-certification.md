@@ -496,7 +496,7 @@ separate.
 ## Plan change -- Codex -- 2026-11-24
 
 **Prior reviewed commit**: `33a13b12c56c866f484e6d6366ac432cb477fc7d`
-**Replacement commit**: this commit
+**Replacement commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
 **Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C2, C3
 **Change**: Use the standard green-test selection, compare later failures by
 the same graph rule, and allow the one authorized first roster build per host.
