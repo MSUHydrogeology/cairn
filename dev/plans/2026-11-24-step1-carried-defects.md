@@ -1,7 +1,7 @@
 # Plan: Carried Step 1 defects and resolved Maintainer choices for v0.9
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-step1-carried-defects.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -47,10 +47,10 @@ Declare active steps with `python dev/tools/intent.py stage --plan dev/plans/202
 
 ## Acceptance criteria
 
-- **C1:** Over-512-byte multi-file `intent claim` requests split deterministically into `<base>::1`, `<base>::2` records keeping `RECORD_SIZE_CAP = 512` and the existing JSONL schema (`{"event","id","ts","agent","files","action","stem"}`); every span is pre-validated via `_record_bytes` so unsplittable single paths or oversized `--action` fail cleanly with zero partial writes; `release` (base or span id) and `_auto_release` release every span id cleanly for `board.py --next`, `meter.py`, and pruners; self-overlap filters sibling spans; twins match (`cmp`).
-- **C2:** `test_report_refusals` asserts each fault's distinct refusal reason instead of bare `"FAIL"`; `release/check_release_test_members.py` refuses leading `//` UNC and `(path.drive or path.root) and not path.is_absolute()` paths before `Path.resolve(strict=True)` (both `//` and `\\` UNC cases tested, Windows-native UNC case tested on Windows); `tests/_gate_preflight.py` matches `_SCAN_NEW_FILE_ROOTS`, `_SCAN_NEW_FILE_EXCLUDED`, and `_is_test_module` case-insensitively while preserving reported case so an added `Tests/conftest.py` fails to escape scanning.
-- **C3:** `_next_claim_check` filters conflicting claims to `claim["agent"] != identity` and raises `_NextStop("<agent> holds an active claim (<id>) on board artifact <rel>")`; `_render_next` passes the stop line through `encode(...)` with a single `NEXT: stop -- ` prefix; twins match (`cmp`); `verify_counts.py` docstrings/messages match `numbers[-1]` (`tests/test_verify_counts.py` passes).
-- **C4:** `tests/test_quickstart_sequence.py` checks every repository path cited in both Bash and PowerShell columns of `docs/quickstart.md` on all OSes and executes the PowerShell column on Windows (`pwsh`/`powershell`, skipped cleanly off Windows); `python install/scaffold.py upgrade --target . --plan` shows zero blocked collisions on Cairn (`dev/scratch/README.md`, `dev/scratch/.gitignore`, `dev/upstream/foldback.md`, `dev/architecture_review.md` adopted); `install/verify_integrity.py --target .` exits `0`; `CHANGELOG.md` updated cleanly.
+- **C1:** Multi-file `intent claim` payloads of 512 bytes or more split deterministically into `<base>::1`, `<base>::2` records, retaining the cap and JSONL schema. Prevalidation refusals write nothing. An append failure reports the base ID for recovery. `release` resolves only well-formed numeric siblings of one recorded owner, preserves exact legacy releases, and retries only remaining live spans. `_auto_release` releases live spans only for the committing owner when the group's original paths intersect the commit. The claim ignores its own spans when reporting overlap. Twins match (`cmp`).
+- **C2:** `test_report_refusals` asserts each distinct refusal reason. Exercise both UNC spellings through the public checker on every host, expecting refusal before path resolution. Refuse partially rooted Windows names before resolving them. The signing preflight matches scan roots, exceptions and test module names case-insensitively while preserving reported spelling, including `Tests/conftest.py`.
+- **C3:** The `--next` stop identifies the other claim holder, claim ID and path, with one `NEXT: stop -- ` prefix and encoded text. Twins match (`cmp`). `verify_counts.py` explains the existing last-number behavior. Snapshot dates belong after the annotation on the same line unless the date's trailing number is the intended checked value.
+- **C4:** Check every repository path cited in both quickstart columns on all hosts. On Windows, the portable path check also exercises the documented PowerShell commands against the candidate in a disposable local workspace, checks native exits and fails if PowerShell is absent. The upgrade preview shows zero blocked collisions after adopting the four named files. Installed integrity passes and the changelog records the repairs.
 
 ## Scope delta
 
@@ -58,9 +58,7 @@ Declare active steps with `python dev/tools/intent.py stage --plan dev/plans/202
 
 ## Verification
 
-- Targeted pytest suite run once after edits:
-  `python -m pytest tests/test_intents_tool.py tests/contract/test_release_members_contract.py tests/test_ceremony_review_report.py tests/test_board_json_contract.py tests/test_quickstart_sequence.py tests/test_verify_counts.py`
-  (Windows-native UNC and PowerShell execution cases are verified cleanly skipped on macOS and exercised in the Windows run.)
+- Run the affected public checks in the six named test files once after edits. On Windows, run the quickstart path and PowerShell check once. Run the portable UNC cases as part of the focused local checker selection.
 - Twin parity & integrity: `cmp -s` on `_intent/{record_io.py,cli.py}` and `board.py`; `python install/scaffold.py upgrade --target . --plan` (0 blocked collisions); `python install/verify_integrity.py --target .`; `python tests/quality_gate.py --sub neutrality`; `python dev/tools/claim_check.py` and `python tests/check_cairn.py` on changed Markdown.
 - Step 2 signing note: re-signing `tests/fixtures/gate_manifest.json` stays deferred to Step 2 per `dev/PLANNING.md`.
 
@@ -123,3 +121,7 @@ Reviewed commit: df3b5a9a83eca634eb6875c52aca6bc74a191710
 **Verdict**: REVISE
 **Elapsed**: ~3 minutes
 **Tokens**: unknown
+
+## Response -- Codex (Implementation) -- 2026-11-24
+
+Folded the Security Review findings into C1–C4. The portable quickstart check needs no platform skip. The board will say four collisions at closeout. Step 2 retains the signed authority transition. Verification selects changed public promises and the native PowerShell check.
