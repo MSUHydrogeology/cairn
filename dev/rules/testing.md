@@ -31,6 +31,12 @@ meaning from the tests that use it. [Proposal template](../proposals/_template.m
 [plan template](../plans/_template.md) and
 [records and archives](../agent_collaboration.md#plans-and-records)
 
+The [scaffold command](../../install/scaffold.py) owns argument parsing and
+exit status. `install._scaffold.cli.build_arg_parser` implements its options
+and `install._scaffold.cli.main` dispatches to the install and upgrade
+workflows. Historical ceremony scripts are evidence owned by the
+[measurement index](../measurement/README.md).
+
 ## Owner for a live-pinned helper
 
 The callers embed a live digest for `dev/tools/git_read.py`, so this helper and
