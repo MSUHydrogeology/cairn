@@ -1,7 +1,7 @@
 # Plan: Put testing promises with their owners
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -13,7 +13,7 @@ Cairn gets one guide to source promises and test guard declarations. Its own tes
 
 ## Source proposal
 
-The [Step 2 Decision](../proposals/archive/2026-11-23-claude-faster-testing.md) approved the full promise inventory, selective testing and the complete graph for certification. This plan delivers the promise convention and first cohort. Remaining Step 2 groups stay on the board under the same Decision.
+The [Step 2 Decision](../../proposals/archive/2026-11-23-claude-faster-testing.md) approved the full promise inventory, selective testing and the complete graph for certification. This plan delivers the promise convention and first cohort. Remaining Step 2 groups stay on the board under the same Decision.
 
 ## Scope
 
