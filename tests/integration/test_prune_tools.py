@@ -3,14 +3,11 @@
 These two goodnight compaction tools are shipped with the ``reflections``
 and ``coordination-tiers`` modules respectively.
 
-Promises:
-- Each prune tool installs verbatim under its module when that module is selected.
-- prune_reflections dry run deletes nothing and leaves README.md untouched.
-- prune_reflections keeps recent and README files; a real prune deletes only old dated reflections.
-- prune_intents dry run changes no log and reports stale active records.
-- prune_intents refuses to compact while a live claim exists and leaves the log unchanged.
-- prune_intents refuses when the log changes during its read, and does not follow a planted temporary link.
-- Prune and claim tools select the same log inside a real worktree.
+Guards:
+- templates/modules/default-on/prune_reflections.py
+- templates/modules/team-gated/prune_intents.py
+- dev/tools/intent.py
+- install/_scaffold/install.py
 
 This module covers:
 

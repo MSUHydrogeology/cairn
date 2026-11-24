@@ -1,12 +1,13 @@
 """Portable checks for the per-worktree interpreter binding boundary.
 
-Promises:
-- Installing into a git worktree writes the interpreter binding only under that worktree's own git administration.
-- Linked worktrees and separate git directories each get a distinct binding.
-- Non-repository and nested targets install without a binding.
-- A hostile git environment or legacy checkout file does not steer the binding.
-- Session-start runs no program that the repository's own git config names, whatever the git environment says.
-- A symlinked .git, binding path or unreadable binding state refuses rather than being followed.
+Guards:
+- install._scaffold.install
+- install._scaffold.cli.main
+- dev.tools.session
+- templates/skills/_lib/session.py
+- install/_scaffold/install.py
+- install/_scaffold/cli.py
+- dev/tools/session.py
 """
 from __future__ import annotations
 

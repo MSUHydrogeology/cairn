@@ -8,12 +8,22 @@ text converter, a pager and an ssh command. Each program records itself in one
 sentinel file. A control first shows plain Git does run the config programs, so
 a quiet result means something.
 
-Promises:
-- A repository's own `git` program is never run by the content-scan runner, the prose report, the exact replacer's change report, the link and snippet checks, the portable sweep, the intent commands, install or upgrade.
-- When the only `git` found sits inside the repository being read, each of those routes refuses or reports an incomplete read and never reports clean, unchanged, current or an empty result.
-- Given a repository whose config names monitor, filter, converter, pager and ssh programs, those routes return their normal answer (the sweep refuses the config before it runs anything) and run none of those programs.
-- Install and upgrade read the Cairn source and the target as separate repositories, so a program inside one is not run to read the other.
-- The intent hook installers find the hooks folder with the Git the safe reader selects, never a `git` that `PATH` or the current folder offers. They still follow `core.hooksPath` (local or global), and they refuse a hook file that is a symbolic link without writing.
+Guards:
+- templates/skills/_lib/git_read.py
+- dev/tools/git_read.py
+- templates/modules/team-gated/content_scan_runner.py
+- templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/content_scan_allowlist.txt
+- templates/modules/team-gated/prose_diff.py
+- templates/modules/team-gated/prose_roots.txt
+- templates/modules/team-gated/exact_replace.py
+- templates/modules/team-gated/run_portable_security_sweeps.py
+- templates/modules/team-gated/portable_security_policy.json
+- install/scaffold.py
+- install/_scaffold/install.py
+- install/_scaffold/upgrade.py
+- dev/tools/intent.py
+- release/security_check.py
 """
 from __future__ import annotations
 

@@ -11,6 +11,10 @@ The pair of properties below is what keeps that from returning. The first says
 the config is load-bearing (remove it and the flags come back), so a reader can
 trust that the exemptions are really declared there. The second says no
 document has quietly grown its own directive again.
+
+Guards:
+- dev/tools/claim_check.py
+- dev/.cairn/claim-check-allow.json
 """
 from __future__ import annotations
 

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Synthetic-only contracts for dev/tools/meter.py; no host-source access.
 
-Promises:
-- Default and disabled commands stay off and do not read configured sources or ledgers.
-- Closed configuration, privacy, consent, and source refusals fail closed without exposing input.
-- Usage, waits, unknowns, and project exports are normalized and sanitized; raw content and identifiers do not escape.
-- Refresh and rebuild publish stable ledger and sanitized export state, preserving or reporting atomic failures.
+Guards:
+- dev.tools.meter
+- dev/tools/meter.py
+- dev/.cairn/meter-models.json
+- install/_scaffold/install.py
 """
 
 import copy

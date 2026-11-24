@@ -1,14 +1,8 @@
 """File-level release evidence through real pytest XML and the public comparator.
 
-Promises:
-- The release comparator passes a complete report, and fails when a security-required test file is omitted even though pytest passed.
-- A failing pytest run stays a failure even when the member comparison passes.
-- An adopter-owned slow selection is independent of the required members.
-- Refuses an existing report path, malformed or invalid required configuration, and an invalid start time.
-- An empty security manifest is never a pass.
-- Cairn's own run allows a skipped case only when the manifest's native-only list names that exact test for the other platform and the skip is a genuine pytest.skip; every required file still needs a passing case, and each refusal carries a stable identifier.
-- An adopter-owned list stays strict and never reads the manifest.
-Sources: release/check_release_test_members.py module docstring; tests/security_manifest.py (NATIVE_ONLY_NODE_IDS and NATIVE_ONLY_POLICY_ID).
+Guards:
+- release/check_release_test_members.py
+- tests/security_manifest.py
 
 
 Small isolated release-shaped fixtures do not run Cairn's certifying suite.

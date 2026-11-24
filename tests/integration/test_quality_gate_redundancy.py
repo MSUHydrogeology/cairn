@@ -1,14 +1,7 @@
 """Redundancy sub-gate -- R1 (shingle/Jaccard) + R6 (AST unused-def).
 
-Promises:
-
-- The redundancy report surfaces document pairs whose word overlap meets the Jaccard threshold; unrelated passages stay silent.
-- The --jaccard-threshold and --shingle-size options change which pairs the report surfaces.
-- A Python definition that nothing in the scanned tree references is reported as a failure.
-- A definition referenced from another file, or re-exported by a package, is not reported.
-- Argparse callbacks, main, dunder methods and whitelisted names are not reported as unused.
-- A private unreferenced definition is reported as information, not a failure.
-- Importing a name does not hide an unrelated unreferenced definition.
+Guards:
+- tests/quality_gate.py
 
 Pins:
 

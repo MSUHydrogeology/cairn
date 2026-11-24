@@ -9,36 +9,12 @@ workflow tests and protected apparatus remain at their approved paths. The
 recursively applied ``tests/test_tiers.json`` filename patterns assign tiers,
 and these checks keep every test placed exactly once.
 
-Promises:
-- Every test file is in exactly one tier from the configuration; an
-  unmatched or shadowed file fails the check.
-- The for command selects tests from changed paths, imports and cited paths,
-  not folder sweepers, and refuses unbounded or option-shaped ranges.
-- Two- and three-dot review ranges succeed on an empty diff.
-- Editing a living file (`dev/PLANNING.md` or `CHANGELOG.md`) selects no
-  tests, however many tests mention it: the tests build their own copies, and
-  the certifying run covers the rest.
-- The "system_independent" list in the configuration is checked: a pattern
-  that places no file, matches a security-tier file or matches a file already
-  in `RELEASE_EXCLUDED_TESTS` fails the check.
-- `cert-files` lists the files Linux and Windows run at certification: every
-  test file except the Cairn-only release exclusions, the release-only files
-  and the system-independent files, so a new unlisted file is included.
-  `--write` saves the same lines to a new absolute path and never replaces a
-  file.
-  `cert-files --host mac` lists every file in the Mac roster.
-- `cert-files --host windows` keeps the release-only files listed for Windows
-  and nothing else release-only; with no `--host` the selection is the one
-  Linux and Windows share.
-- The "release_only" groups in the configuration are checked: a pattern that
-  places no file, a file two groups place, a file `system_independent` also
-  lists, a malformed group, and a file of `RELEASE_EXCLUDED_TESTS` that no group
-  places or that a group lists for Windows all fail the check.
-- `release-only` prints the release-only files, one path per line, with the
-  counts on standard error; `--host` keeps the files that host runs.
-- `for` leaves a release-only test out unless a changed path is release
-  machinery or is that test file; `--include-release-only` keeps it. The real
-  configuration keeps every excluded file selectable from its own subject.
+Guards:
+- tests/tier_inventory.py
+- dev/tools/test_graph.py
+- dev/tools/test_graph_run.py
+- tests/test_tiers.json
+- tests/quality_gate.py
 """
 from __future__ import annotations
 
