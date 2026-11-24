@@ -94,3 +94,32 @@ Reviewed commit: cb4d0cca92fda90e6c20e495ebd43c88d2688975
 **Verdict**: ACCEPT
 **Elapsed**: ~3 minutes
 **Tokens**: unknown
+
+## Plan review -- GPT-6.2 Sol (Internal Security Reviewer) -- 2026-11-24
+
+```
+Reviewed commit: df3b5a9a83eca634eb6875c52aca6bc74a191710
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, after the corrections below. C2 preserves signing scan exceptions and display paths. C3 keeps other-owner selection and encodes the stop (`tests/_gate_preflight.py:1450`, `dev/tools/board.py:570`, `dev/tools/board.py:774`).
+2. **Best alternative.** Keep the small-write format and guarded adoption with path-scoped finalization (`dev/tools/_intent/record_io.py:206`, `install/_scaffold/upgrade.py:2707`, `install/_scaffold/upgrade.py:2967`).
+3. **What would show it wrong?** A commit releases another owner's claims, an append error strands valid spans, or an unlisted host skip blocks strict release (`dev/tools/_intent/cli.py:455`, `release/security_check.py:47`).
+
+**Blocking** — amend the acceptance criteria:
+
+- C1: “Span multi-file payloads of 512 bytes or more. Resolve only well-formed numeric siblings of one recorded owner and preserve exact legacy releases. Auto-release live spans only from groups of the committing owner whose original paths intersect the commit. Prevalidation refusals write nothing. On claim append failure report the base ID for recovery. Retrying a span release writes only remaining live IDs.” The existing append guard detects short writes (`dev/tools/_intent/record_io.py`, lines 231–238).
+- C2/C4: “Exercise both UNC spellings through the public checker on every host, expecting its pre-resolution refusal. Within the portable path check, execute the PowerShell column on Windows against the candidate in a disposable local workspace, check native exits, and fail if PowerShell is absent.” Evidence: `release/check_release_test_members.py:240`, `docs/quickstart.md:125`.
+- C3: “Explain that Snapshot dates belong after the annotation on the same line unless the date's trailing number is the intended checked value” (accepted Choice 2 A, `tests/verify_counts.py`, lines 108–112 and 149–153).
+
+**Signing:** Step 2 carries the authority change through the reviewed transition (`release/REANCHOR_RUNBOOK.md`, “Phase 0 transition mode”).
+
+**Not covered:** Implementation, test execution, Windows, adoption or signing runs.
+**Verdict**: REVISE
+**Elapsed**: ~3 minutes
+**Tokens**: unknown
