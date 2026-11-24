@@ -65,6 +65,15 @@ drift (``--check``) or a path/region error; ``2`` usage error, or the
 tracked-file list could not be read.
 
 Vendor-neutral and standard-library only.
+
+Promises:
+- The command checks Markdown snippet blocks against named source regions;
+  sync mode rewrites only the documented file and only when the source and
+  region are valid.
+- Source paths must remain inside the repository, and missing, ambiguous, or
+  unterminated regions fail without a partial rewrite.
+- Directive parsing, safe path resolution, extraction, and per-document
+  processing support the command contract; main owns output and exit status.
 """
 from __future__ import annotations
 

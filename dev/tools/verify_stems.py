@@ -45,6 +45,15 @@ The scaffold installs this script as ``scripts/verify_stems.py`` when the
 ``claim-check`` module is selected (default-on).  It is the stem-resolution
 complement to ``claim_check.py`` (repo-path/line-bounds) and ``link_check.py``
 (markdown links): together they form a full lifecycle-hygiene gate.
+
+Promises:
+- The command finds each backticked date-prefixed proposal or plan stem in
+  configured coordination files across live and archived roots, and reports
+  missing or ambiguous matches.
+- Only the documented missing handoff file is skipped; explicit ignore
+  directives exempt named non-artifact stems.
+- Stem extraction and resolution support check_stems; main owns output and
+  exit status.
 """
 
 from __future__ import annotations

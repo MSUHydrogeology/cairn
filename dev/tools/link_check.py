@@ -54,6 +54,17 @@ Exit codes: ``0`` clean; ``1`` at least one broken link / anchor;
 ``2`` usage error, or the tracked-file list could not be read.
 
 Vendor-neutral and standard-library only -- nothing to clone or port.
+
+Promises:
+- The command checks tracked Markdown links and heading anchors, reports
+  malformed scanner configuration and broken internal targets, and returns
+  distinct clean, findings, and usage/read-failure statuses.
+- The scanner preserves the documented exemptions for fenced code, balanced
+  inline code, explicit link allowances, and the configured external-link mode.
+- URL probing refuses blocked or disallowed destinations and does not follow
+  redirects; repository boundary reads remain bounded and fail closed.
+- Parsing, anchor, allow-list, and boundary helpers support these command
+  outcomes; main owns output and exit status.
 """
 from __future__ import annotations
 

@@ -62,6 +62,14 @@ The scaffold install itself succeeds (the tree is not blocked); this is
 a *standalone* adopter fidelity check (run it directly or wire it into
 CI), so "not instantly red" means the install is not blocked — the gate
 stays red until the placeholder is replaced.
+
+Promises:
+- The command refuses a missing or unfilled tier mapping and requires at
+  least one non-comment mapping row.
+- When PyYAML is available, reject invalid structure, merge keys, and sentinels
+  anywhere in parsed values; without it, use the documented line-level check.
+- Structural helpers support check_mapping; main owns command output and
+  exit status.
 """
 
 from __future__ import annotations

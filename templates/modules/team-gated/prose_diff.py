@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Advisory functional-prose comparison for two Git revisions (stdlib only)."""
+"""Advisory functional-prose comparison for two Git revisions (stdlib only).
+
+Promises:
+- Compare tracked functional prose between the selected revisions and label
+  normalized changes separately from raw evidence that cannot be parsed.
+- Bound Git reads, input sizes, runtime, and report output; surface incomplete
+  evidence instead of presenting a partial comparison as complete.
+- Unit extraction and comparison helpers support report_text_change; main
+  owns revision selection, report output, and command status.
+"""
 from __future__ import annotations
 
 import argparse

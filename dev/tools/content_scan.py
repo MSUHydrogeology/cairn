@@ -151,6 +151,14 @@ Usage::
 
 Exit codes: ``0`` clean; ``1`` at least one (unsuppressed) flag; ``2``
 usage error.
+
+Promises:
+- Scan requested text or files for the documented unsafe content classes,
+  report source locations, and return findings separately from usage errors.
+- Apply only valid, reasoned suppressions within their declared scope;
+  malformed markers suppress no findings.
+- Scanner helpers and detector tables support scan_text; scan_file owns the
+  file result and main owns command output and status.
 """
 from __future__ import annotations
 

@@ -35,6 +35,14 @@ Usage:
     python tools/board.py --maintainer  # what waits on the Maintainer
     python tools/board.py --json        # data output (schema cairn-board/1)
     python tools/board.py --next        # advisory owner and move
+
+Promises:
+- List active artifacts and roadmap waits from declared text without editing
+  or deciding the artifacts; archives appear only when requested.
+- The JSON form exposes only header, title, and marked roadmap text. Advisory
+  next-step and maintainer views do not alter that schema or grant authority.
+- Parsers and renderers support the read-only views; main owns selection,
+  output, and command status.
 """
 
 from __future__ import annotations

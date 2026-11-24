@@ -7,6 +7,15 @@ relative no-follow traversal on POSIX and a handle-relative backend for local
 NTFS roots on 64-bit Windows; unsupported systems receive an explicit
 incomplete result. Git revisions and HTML rendering are intentionally outside
 this filesystem-only first stage.
+
+Promises:
+- In isolated mode, emit bounded JSON describing Python symbols and
+  similarity neighbors without importing or executing scanned files.
+- Refuse unsupported or unsafe filesystem traversal with an explicit
+  incomplete result, and report budget exhaustion instead of implying a
+  complete scan.
+- The parser, walkers, and platform adapters support the scan result; main
+  supervises parsing and output.
 """
 from __future__ import annotations
 

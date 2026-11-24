@@ -265,6 +265,16 @@ under ``--fail-on-soft``); ``2`` usage error (file not found).
 
 Reference implementation for Cairn's ``claim-check`` default-on
 module.
+
+Promises:
+- The checker flags unresolved repository paths and out-of-range line
+  citations, applies exact lifecycle archive resolution, and reports
+  malformed or conflicting exemption declarations without guessing.
+- Markdown context, typed declarations, marker blocks, external paths, and
+  lifecycle liveness follow the documented rules; soft flags remain advisory
+  unless requested as failures.
+- Parsing and resolution helpers support these results; check_file owns the
+  file contract and main owns command output and exit status.
 """
 from __future__ import annotations
 

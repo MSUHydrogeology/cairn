@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Bounded exact text replacement for repository files (stdlib only)."""
+"""Bounded exact text replacement for repository files (stdlib only).
+
+Promises:
+- Apply a requested literal replacement only to the exact, safely opened
+  repository target after validating input shape and occurrence counts.
+- Refuse unsafe paths, oversized or changing inputs, stale helper bindings,
+  and incomplete replacement conditions without a partial target write.
+- Matching, bounded reads, and atomic replacement support the command;
+  _apply owns the batch contract and main owns command output and status.
+"""
 from __future__ import annotations
 
 import argparse
