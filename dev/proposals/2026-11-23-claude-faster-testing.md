@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/tools/test_graph.py, dev/tools/test_graph_run.py, dev/tools/test_graph_plugin.py, dev/rules/testing.md -->
 
 **Author**: Claude Opus 5.5 (`claude-opus-5-5`), Strategy. Revised by Codex, 2026-11-24.
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy. The runner credits passes and changes guarded test execution in `tests/conftest.py`.
 **Plan review**: required(Internal + Internal Security Review)
@@ -221,3 +221,13 @@ The usual review accepted. E adopts the Security Review's exact evidence require
 ### Withdrawn / superseded commitments
 
 The Maintainer's graph certification direction supersedes the full-run fallback. The v0.10 board carries adopter packaging.
+
+## Decision -- Maintainer (scribed by Codex) -- 2026-11-24
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED.** The Maintainer's authorization:
+
+> Okay, I accept the proposal as revised. Go ahead to implementation. If we find any issues, let's work them out directly with the `moflow_tools development` session active here
