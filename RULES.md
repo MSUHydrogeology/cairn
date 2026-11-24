@@ -19,6 +19,7 @@ Run rules add limits to `AGENTS.md`. Release exception: shipped `AGENTS.md` may 
 | are asked for a certifying run | `dev/rules/certifying-runs.md` |
 | edit an engine, a protected test, a manifest, the interpreter binding or the portable sweeps | `dev/rules/protected-surfaces.md` |
 | write or change code, add an import, name a new file, or retry a failed step | `dev/rules/conventions.md` |
+| record a testing promise or link a test to its owner | `dev/rules/testing.md` |
 | decide, ask the Maintainer, brief an agent, edit the changelog, or run or cut tests | `dev/rules/working-agreements.md` |
 | set up a machine to run Cairn's checks | `dev/rules/development-environment.md` |
 | run goodnight | `dev/rules/custom_session_routines.md` |

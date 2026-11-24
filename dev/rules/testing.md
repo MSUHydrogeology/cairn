@@ -1,0 +1,41 @@
+# Testing promises in Cairn
+
+<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. -->
+
+Run the fewest checks that show a change is right, once. The
+[verification rules](../agent_collaboration.md#verification) govern run scope.
+The [certifying-run procedure](certifying-runs.md) governs release checks.
+
+## Put the promise with its owner
+
+A promise describes an outcome a caller, an adopter or another tool relies
+on. Name the relevant inputs, outcome or refusal in a `Promises:` list in
+the callable's docstring. A module-level list can own a shared contract.
+Record which public behavior a private helper supports. Give a helper its
+own invariant when callers depend on it directly. Identify the source of a
+generated copy or installed twin so the same contract has one owner.
+
+For a live Markdown page, state its local contract in a `promises:` HTML
+comment or point to its owning rule. For a tool outside Python, use a source
+comment or its command guide. Treat archived records as evidence owned by the
+archive rules. Machine-read headings, markers and commands are contracts.
+Check them through their actual reader. Use review and the prose gates for
+meaning, links and examples.
+
+## Link the check to what it guards
+
+Start the test module's `Guards:` list with one bullet per guarded public
+symbol or exact repository-relative input path. Start the list on the next
+nonblank line. Use an existing family guard when the whole family is an input.
+Put the expected behavior in the assertion and keep the promise in its owner.
+Existing `Promises:` test lists remain readable during migration.
+
+Keep permanent tests for outcomes that matter through their public entry
+points. Check a refusal class once, with parameters when cases share the same
+workflow. Use scratch checks for development probes and discard them at
+closeout. Follow the [protected-surface rules](protected-surfaces.md) before
+cutting an existing guard.
+
+The test-coupling report finds files missing a declaration and points out
+private reach. Verify the link to the real promise before moving or cutting a
+test.

@@ -1,12 +1,8 @@
 """Advisory test-coupling report: which tests reach project internals.
 
-Promises:
-- The coupling report lists each test file that reaches project-internal underscore names, with a count, and never runs project code.
-- The report lists test files that carry no Promises block.
-- Helper modules and conftest files are not reported as coupled tests.
-- Test files that cannot be parsed, decoded, or resolved through an out-of-root link are reported as scan failures with escaped paths.
-- Advisory mode exits 0; strict mode exits 1 when private reach, missing promise lists or scan failures are reported.
-- A failure while scanning one file is reported as a scan failure, not a crash.
+Guards:
+- dev/tools/test_coupling.py
+- templates/modules/team-gated/test_coupling.py
 """
 from __future__ import annotations
 
@@ -56,7 +52,7 @@ def _rows(result: subprocess.CompletedProcess[str]) -> list[dict[str, object]]:
 
 
 def test_resolves_project_aliases_and_private_imports_without_running_project(tmp_path: Path) -> None:
-    source = '''"""Tests.\n\nPromises:\n- does work\n"""\nimport component as comp\nfrom component import _hidden as hidden\nfrom namespace_pkg import worker as worker\ncomp._secret()\ncomp.__dunder__()\nhidden()\nworker._secret()\n'''
+    source = '''"""Tests.\n\nGuards:\n- component.py\n"""\nimport component as comp\nfrom component import _hidden as hidden\nfrom namespace_pkg import worker as worker\ncomp._secret()\ncomp.__dunder__()\nhidden()\nworker._secret()\n'''
     root = _project(tmp_path, source)
     namespace = root / "namespace_pkg"
     namespace.mkdir()
@@ -119,6 +115,7 @@ def test_resolves_project_aliases_and_private_imports_without_running_project(tm
 def test_ignores_test_helpers_and_counts_missing_promise_lists(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
+        '"""Tests.\n\nGuards:\n\nNotes:\n- unrelated bullet\n"""\n'
         "import test_helper as helper\nimport conftest as fixtures\n"
         "helper._secret()\nfixtures._setup()\n",
     )

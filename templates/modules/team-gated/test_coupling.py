@@ -7,6 +7,17 @@
 The report is a prompt for promise-shaped tests, not a deletion list. Refusal
 tests and hostile-state tests that inject state through an internal hook stay.
 Only path-resolved project modules are inspected; this tool never imports code.
+
+Promises:
+- Report each Python test file's private reach and declaration presence.
+  Count a nonempty Guards list or a legacy Promises list.
+- Exclude fixture and test-helper imports from the private-reach count.
+  Report read, parse and unsafe-path failures with escaped names.
+- Advisory mode reports findings and exits zero. Strict mode exits one
+  when the report finds private reach, missing declarations or scan failures.
+
+The path and AST helpers support scan's report contract. main owns the
+command, rendering and exit status.
 """
 from __future__ import annotations
 
@@ -189,6 +200,13 @@ class _Reach(ast.NodeVisitor):
 
 
 def scan(root: Path) -> tuple[list[dict[str, object]], list[str]]:
+    """Read Python tests under root and return ranked report rows and failures.
+
+    Promises:
+    - Return a private-reach count and missing_promises flag for each parsed
+      test module. Report a failed scan separately and continue.
+    - Resolve project imports as paths without importing project code.
+    """
     root = root.absolute()
     rows: list[dict[str, object]] = []
     test_files, failures = _test_files(root)
@@ -206,11 +224,21 @@ def scan(root: Path) -> tuple[list[dict[str, object]], list[str]]:
             continue
         doc = ast.get_docstring(tree) or ""
         lines = doc.splitlines()
-        has_promises = any(
-            lines[index].strip() == "Promises:"
-            and any(line.strip().startswith("- ") for line in lines[index + 1:])
-            for index in range(len(lines))
+        guard_header = next(
+            (index for index, line in enumerate(lines) if line.strip() == "Guards:"),
+            None,
         )
+        if guard_header is None:
+            has_promises = any(
+                lines[index].strip() == "Promises:"
+                and any(line.strip().startswith("- ") for line in lines[index + 1:])
+                for index in range(len(lines))
+            )
+        else:
+            first_entry = next(
+                (line.strip() for line in lines[guard_header + 1:] if line.strip()), "",
+            )
+            has_promises = first_entry.startswith("- ")
         reach = _Reach(path, root, failures)
         try:
             reach.visit(tree)
@@ -225,6 +253,12 @@ def scan(root: Path) -> tuple[list[dict[str, object]], list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Print the advisory report and return the requested mode's exit status.
+
+    Promises:
+    - Print ASCII-safe JSON report rows with stable keys. Strict mode signals
+      findings through its exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=_default_root(),
                         help="project root (defaults to the installed project)")
