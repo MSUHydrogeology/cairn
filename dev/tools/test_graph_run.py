@@ -1648,20 +1648,34 @@ def _release_support():
     return graph_release
 
 
+def _tier_files(root, *args):
+    """Read paths from Cairn's test inventory."""
+    selector = root / 'tests/tier_inventory.py'
+    if not selector.is_file():
+        raise ValueError('this check requires Cairn’s test inventory')
+    run = subprocess.run([sys.executable, '-B', str(selector), *args],
+                         cwd=root, capture_output=True, text=True, encoding='utf-8',
+                         stdin=subprocess.DEVNULL, check=False)
+    if run.returncode:
+        raise ValueError(f'the test inventory could not list {args[0]}')
+    return set(run.stdout.splitlines())
+
+
 def _platform_files(root):
     """Read Cairn's existing test-file roster for this host."""
     host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}.get(sys.platform)
     if host is None:
         raise ValueError('cross-platform graph checks require macOS, Linux or Windows')
-    selector = root / 'tests/tier_inventory.py'
-    if not selector.is_file():
-        raise ValueError('cross-platform checks require Cairn’s test roster')
-    run = subprocess.run([sys.executable, '-B', str(selector), 'cert-files', '--host', host],
-                         cwd=root, capture_output=True, text=True, encoding='utf-8',
-                         stdin=subprocess.DEVNULL, check=False)
-    if run.returncode or not run.stdout.strip():
+    files = _tier_files(root, 'cert-files', '--host', host)
+    if not files:
         raise ValueError('the cross-platform test roster could not be read')
-    return set(run.stdout.splitlines())
+    return files
+
+
+def _release_only_files(root):
+    if not (root / 'tests/test_tiers.json').is_file():
+        return frozenset()
+    return _tier_files(root, 'release-only')
 
 
 def _collect_release(candidate, paths, *, config):
@@ -1682,14 +1696,14 @@ def _collect_release(candidate, paths, *, config):
 
 
 def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None, *, config, named=None,
-                candidate=None, collect_roster=False, platform_files=None):
+                candidate=None, collect_roster=False, platform_files=None, release_only=frozenset()):
     """Select, run and record; return the exit status (0 green, 1 a file failed, 4 not accepted or nothing recorded).
 
     The worktree is read once before pytest starts, every root in one call; that reading is the
     snapshot recorded, and a read after each start must give the same ids or nothing is recorded (the
     message names up to five paths that changed). A project with a package root and no new board file
     can import the format 3 board of ``promise-board/`` first (``_import_old_board``).
-    ``--full`` runs every test file, uses no pass record to skip one, never runs a canary, and
+    ``--full`` runs every file in scope, uses no pass record to skip one, never runs a canary, and
     accepts the current environment when its results are recorded, failures included. A plain run
     in an accepted environment starts the files that are stale (a ``skipped`` file is not
     started: rerunning cannot change it unless the cause was fixed outside the code; neither is a
@@ -1717,6 +1731,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     ``named`` bounds selection to unique tracked live tests, even on an empty board. Any required
     canary must also be tracked and live. Failures never start neighboring files in this mode.
     ``platform_files`` optionally filters named checks and canaries to the current host's roster.
+    ``release_only`` leaves those files out of ordinary selection, canaries and failure spread.
+    An explicit single-host request can still name one of those files.
     """
     pathStore = find_store(root)
     if pathStore is None:
@@ -1753,6 +1769,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                   file=err)
             return 4
         if platform_files is not None:
+            platform_files = platform_files - release_only
             deselected = chosenFiles - platform_files
             chosenFiles &= platform_files
             if deselected:
@@ -1774,17 +1791,18 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     accepted = any(
         {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
     name = test_graph._safe(Path(root).name)[:200]
-    wanted, rested, files, unguarded = None, set(), {}, []
     report = board_report(board, pathStore / 'blobs', tree, ids, config=config)  # once: the run's plan and its misses both use it
+    wanted = report['files'].keys() - release_only if full and release_only else None
+    rested, files, unguarded = set(), {}, []
     if not full:
         files, unguarded = report['files'], report['unguarded']
-        considered = files.keys() if chosenFiles is None else chosenFiles
+        considered = files.keys() - release_only if chosenFiles is None else chosenFiles
         started = ('stale', 'failed', 'skipped') if retry else ('stale',)
         wanted = {path for path in considered if files[path]['state'] in started}
         rested = considered - wanted
         if spot is not None:  # green files only, chosen from the report over the listing, never from the store
             seed = random.SystemRandom().randrange(_MAX_SEED) if seed is None else seed
-            greens = sorted(path for path, info in files.items() if info['state'] == 'green')
+            greens = sorted(path for path in considered if files[path]['state'] == 'green')
             chosen = random.Random(seed).sample(greens, min(spot, len(greens)))
             print(f'spot check: {len(chosen)} green file(s), seed {seed}', file=out)
             wanted |= set(chosen)
@@ -1899,7 +1917,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         """The files one level of spread adds to a failure, still to run."""
         if chosenFiles is not None:
             return []
-        return _test_paths(root, tree, set(test_graph.failure_spread(tree, failedPaths, config)) - ran, config=config)
+        wanted_spread = set(test_graph.failure_spread(tree, failedPaths, config)) - ran - release_only
+        return _test_paths(root, tree, wanted_spread, config=config)
 
     def record(moves, stamp):
         """Write the code blobs, then the board with this run's results; True if the board was written."""
@@ -1958,6 +1977,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 wantedPart = wantedPart & tracked
             if canary_files is not None:
                 wantedPart = wantedPart & canary_files
+            wantedPart = wantedPart - release_only
             paths = _test_paths(root, tree, wantedPart, config=config)
             if not paths and canary_files is not None and not marked:
                 # A Mac-only canary cannot run here. Check one requested file from this host.
@@ -2239,7 +2259,7 @@ def main(argv=None, out=None, err=None, start=None):
     parserCertify.add_argument('--release', action='store_true', help='check exact release certification receipts')
     parserRun = sub.add_parser('run', help='run the test files that are not green and record the results')
     selection = parserRun.add_mutually_exclusive_group()
-    selection.add_argument('--full', action='store_true', help='run every test file or build the first release roster')
+    selection.add_argument('--full', action='store_true', help='run every ordinary test file or build the first release roster')
     selection.add_argument('--files', nargs='+', metavar='PATH',
                            help='run only these tracked tests (root-relative paths with /) and required canaries')
     parserRun.add_argument('--retry', action='store_true', help='also rerun the files that failed or skipped at this content')
@@ -2277,7 +2297,7 @@ def main(argv=None, out=None, err=None, start=None):
             print('usage: -n must be from 1 to 64', file=err)
             return 2
         if args.spot is not None and not (1 <= args.spot <= _MAX_SPOT and not args.full):
-            print(f'usage: --spot must be from 1 to {_MAX_SPOT}, and not with --full (a full run runs everything)',
+            print(f'usage: --spot must be from 1 to {_MAX_SPOT}, and not with --full',
                   file=err)
             return 2
         if args.files is not None and args.spot is not None:
@@ -2301,7 +2321,8 @@ def main(argv=None, out=None, err=None, start=None):
             return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                config=config, named=args.files, candidate=candidate,
                                collect_roster=args.collect_roster,
-                               platform_files=_platform_files(root) if args.cross_platform else None)
+                               platform_files=_platform_files(root) if args.cross_platform else None,
+                               release_only=frozenset() if candidate is not None else _release_only_files(root))
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             reason = test_graph._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
             print(f'run failed: {reason}', file=err)

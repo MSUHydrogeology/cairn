@@ -27,14 +27,13 @@ work around it.
 ``cert-files`` prints the test files Linux and Windows run at certification:
 every test file except the Cairn-only ones in ``RELEASE_EXCLUDED_TESTS``
 (``tests/security_manifest.py``, read as data and never imported), the
-release-only files and the files the ``system_independent`` list in
+release-only files without that host and the files the ``system_independent`` list in
 ``tests/test_tiers.json`` names. A file on none of these lists runs on every
 host. A release-only file is one that exists only to protect Cairn's own
 release cut; the ``hosts.release_only`` groups in ``tests/test_tiers.json``
-name each one with the hosts that run it (the Mac, and for the strict
-native-evidence check also Windows) and a reason. With no ``--host`` the output
-is the selection Linux and Windows share (``--host linux`` says the same);
-``--host windows`` adds back the release-only files listed for Windows.
+name each one with the hosts that run it and a reason. With no ``--host`` the
+output uses the Linux selection. Use ``--host windows`` to include release-only
+files listed for Windows.
 ``--host mac`` selects every committed test file, including the Mac-only
 security and system-independent files.
 ``--write PATH`` also saves the lines to a new file at an absolute path, for
@@ -47,7 +46,7 @@ standard error; ``--host`` keeps the files that host runs. ``check`` refuses a
 ``release_only`` pattern that places no file, a file two groups both place, a
 file that ``system_independent`` also lists, a malformed group, and any file of
 ``RELEASE_EXCLUDED_TESTS`` that no group places or that a group lists for
-Windows, so the two lists cannot drift.
+Linux or Windows, so the two lists cannot drift.
 
 ``for`` leaves a release-only test out of its answer unless a changed path is
 release machinery (``hosts.release_paths``: ``release/``, the gate, oracle and
@@ -348,7 +347,7 @@ def host_problems(patterns: list[str], files: list[Path], owner: dict[str, str],
     return problems
 
 
-RELEASE_HOSTS = ("mac", "windows")
+RELEASE_HOSTS = ("mac", "linux", "windows")
 
 
 def load_release_only(config: Path = CONFIG) -> tuple[list[dict], list[str]] | None:
@@ -356,10 +355,8 @@ def load_release_only(config: Path = CONFIG) -> tuple[list[dict], list[str]] | N
 
     Returns None when the configuration has no ``release_only`` key, so a
     configuration written before the list existed keeps working. Each group
-    names the hosts that run its files at certification (the Mac always, and
-    Windows where Windows records a half of its own), a one-line reason and
-    file-stem patterns. A malformed group is refused rather than skipped, so a
-    typo cannot quietly put a release-only file back on Linux."""
+    names its hosts at certification (including the Mac), a one-line reason
+    and file-stem patterns. A malformed group is refused."""
     hosts = json.loads(config.read_text(encoding="utf-8")).get("hosts")
     if not isinstance(hosts, dict) or "release_only" not in hosts:
         return None
@@ -454,9 +451,10 @@ def release_only_problems(groups: list[dict], files: list[Path],
             problems.append(f"RELEASE_EXCLUDED_TESTS lists {repo_path}, but no "
                             "release_only pattern places it; add it, for the "
                             "Mac only, so the two lists agree")
-        elif "windows" in placed[found]:
+        elif placed[found] != ("mac",):
+            additional = ", ".join(host for host in placed[found] if host != "mac")
             problems.append(f"RELEASE_EXCLUDED_TESTS keeps {repo_path} to the "
-                            "Mac, but release_only lists it for windows")
+                            f"Mac, but release_only lists it for {additional}")
     return problems
 
 
@@ -518,7 +516,7 @@ def certification_files(files: list[Path], *, host: str = "linux",
                   if _repo_path(p, test_dir) not in excluded
                   and p.stem not in independent
                   and (release_hosts.get(p) is None
-                       or (host == "windows" and "windows" in release_hosts[p]))]
+                       or host in release_hosts[p])]
     result = sorted(_repo_path(p, test_dir) for p in chosen)
     if not result:
         raise ValueError("certification roster is empty")
@@ -743,10 +741,8 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
     scoped.add_argument("paths", nargs="+")
     cert = sub.add_parser("cert-files", help="print the test files Linux and "
                           "Windows run at certification")
-    cert.add_argument("--host", choices=("mac", "linux", "windows"),
-                      help="windows adds back the release-only files listed "
-                      "for Windows; mac selects every test file; linux (the "
-                      "default) is the selection Linux and Windows share")
+    cert.add_argument("--host", choices=RELEASE_HOSTS,
+                      help="select a host (default: linux); mac selects every test file")
     cert.add_argument("--write", metavar="PATH",
                       help="also save the lines to a new file at this absolute path")
     rel = sub.add_parser("release-only", help="print the test files that exist "
@@ -860,8 +856,8 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
         kept_release = sum(1 for p in files
                            if args.host == "windows"
                            and "windows" in release_hosts.get(p, ()))
-        print(f"cert-files: {len(lines)} of {len(files)} test files run on "
-              f"{'Mac' if args.host == 'mac' else 'Windows' if args.host == 'windows' else 'Linux and Windows'} "
+        host_name = {"mac": "Mac", "linux": "Linux", "windows": "Windows"}[args.host or "linux"]
+        print(f"cert-files: {len(lines)} of {len(files)} test files run on {host_name} "
               f"({len(files) - len(lines)} left to the Mac: Cairn-only, "
               "release-only or system-independent)"
               + (f"; release-only files listed for Windows and kept: "
@@ -876,10 +872,11 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
         for line in chosen:
             print(line, file=out)
         windows_too = sum(1 for listed in placed.values() if "windows" in listed)
+        linux_too = sum(1 for listed in placed.values() if "linux" in listed)
         print(f"release-only: {len(chosen)} of {len(files)} test files"
               + (f" run on {args.host}" if args.host else
                  f" ({len(placed)} run on the Mac, {windows_too} of them also "
-                 "on Windows)"), file=err)
+                 "on Windows" + (f", {linux_too} on Linux" if linux_too else "") + ")"), file=err)
         return 0
 
     if args.verb == "check":

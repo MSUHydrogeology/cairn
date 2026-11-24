@@ -140,7 +140,7 @@
   ],
   "hosts": {
     "about": "Test files listed under system_independent show no sign that their outcome depends on the operating system, so certification runs them on the Mac only. A file not listed counts as system-dependent, so a new test file runs on every host until someone shows it need not.",
-    "release_only_about": "Test files listed under release_only exist only to protect Cairn's own release cut. They test the release procedure, not code an adopter runs. At certification they run on the hosts their group names (the Mac, and for the strict native-evidence check also Windows) and never on Linux, and an agent doing ordinary development does not run them unless its change touches their subject (release_paths names the release machinery). Patterns are whole file stems, so a new test file runs on every host until someone lists it here. python tests/tier_inventory.py check refuses a pattern that places no file, a file that two groups or system_independent also list, and any file of RELEASE_EXCLUDED_TESTS (tests/security_manifest.py) that is missing here or listed for Windows.",
+    "release_only_about": "Release-only test files run on their named hosts at certification. Routine graph runs omit these files. Focused work on release tooling can name the affected checks. A file of RELEASE_EXCLUDED_TESTS must remain Mac-only.",
     "release_only": [
       {
         "hosts": ["mac"],
@@ -188,6 +188,13 @@
         "patterns": [
           "test_check_release_publication",
           "test_release_members_contract"
+        ]
+      },
+      {
+        "hosts": ["mac", "linux", "windows"],
+        "reason": "Tests of the portable sweep run at release, with native coverage of Git and subprocess behavior on each host.",
+        "patterns": [
+          "test_portable_security_sweeps"
         ]
       },
       {

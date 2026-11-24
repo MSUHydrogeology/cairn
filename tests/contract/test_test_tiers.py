@@ -419,7 +419,7 @@ def test_a_consistent_release_only_list_passes_the_check(tmp_path):
     pytest.param(["test_cut"], "group 1 must be an object", id="not-an-object"),
     pytest.param([_group(["test_cut"], hosts=("windows",))],
                  "group 1 needs a 'hosts' list", id="no-mac"),
-    pytest.param([_group(["test_cut"], hosts=("mac", "linux"))],
+    pytest.param([_group(["test_cut"], hosts=("mac", "freebsd"))],
                  "group 1 needs a 'hosts' list", id="unknown-host"),
     pytest.param([_group(["test_cut"], hosts=("mac", "mac"))],
                  "group 1 needs a 'hosts' list", id="repeated-host"),
@@ -458,7 +458,7 @@ def test_cert_files_leaves_out_release_only_files_and_host_windows_adds_one_back
     code, lines, err = _run(["cert-files"], config, folder, tmp_path)
     assert code == 0, err
     assert lines == shared
-    assert "2 of 6 test files run on Linux and Windows" in err
+    assert "2 of 6 test files run on Linux" in err
 
     assert _run(["cert-files", "--host", "linux"], config, folder, tmp_path)[1] == shared
 
@@ -605,7 +605,7 @@ def test_the_real_configuration_keeps_each_excluded_file_selectable_from_its_sub
     assert kept == [] and held == [by_path["tests/test_repin.py"]]
 
 
-def test_the_real_cert_files_send_only_the_strict_native_check_to_windows():
+def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
     def listed(*verb):
         out, err = io.StringIO(), io.StringIO()
         assert tiers_tool.main(["cert-files", *verb], out=out, err=err) == 0, err.getvalue()
@@ -615,12 +615,14 @@ def test_the_real_cert_files_send_only_the_strict_native_check_to_windows():
                     for p in tiers_tool.release_only_files(
                         tiers_tool.load_release_only()[0],
                         tiers_tool.find_test_files())[0]}
-    shared = listed()
-    assert not shared & release_only
-    assert listed("--host", "windows") - shared == {"tests/test_security_check.py"}
-    assert (listed("--host", "windows") & release_only
-            == {"tests/test_security_check.py"})
-    assert "tests/test_security_check.py" not in shared
+    linux = listed("--host", "linux")
+    windows = listed("--host", "windows")
+    sweeps = {"tests/test_portable_security_sweeps.py"}
+    strict = {"tests/test_security_check.py"}
+    assert listed("--host", "mac") & release_only == release_only
+    assert linux & release_only == sweeps
+    assert windows - linux == strict
+    assert windows & release_only == strict | sweeps
 
 
 def test_for_selects_imports_and_cited_paths_but_not_folder_sweepers(tmp_path):

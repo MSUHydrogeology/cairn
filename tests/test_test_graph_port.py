@@ -406,7 +406,15 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
 
 def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
     selector = graph_root / 'tests/tier_inventory.py'
-    selector.write_text(f'print({TARGET!r})\n', encoding='utf-8')
+    (graph_root / 'tests/test_tiers.json').write_text('{}\n', encoding='utf-8')
+    selector.write_text(
+        'import sys\n'
+        'if sys.argv[1] == "cert-files":\n'
+        f'    print({TARGET!r})\n'
+        f'print({NEIGHBOR!r})\n'
+        'if sys.argv[1] == "release-only":\n'
+        f'    print({FAILURE!r}, {PARALLEL!r}, sep="\\n")\n',
+        encoding='utf-8')
 
     empty = _graph(graph_root, 'run', '--cross-platform', '--files', NEIGHBOR)
     assert '1 test file(s) deselected' in empty.stdout
@@ -418,6 +426,11 @@ def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
     assert (graph_root / 'target-ran').is_file()
     assert not (graph_root / 'neighbor-ran').exists()
     assert not (graph_root / 'canary-ran').exists()
+
+    ordinary = _graph(graph_root, 'run', '--full')
+    assert 'ran 2 test file(s)' in ordinary.stdout
+    assert (graph_root / 'canary-ran').exists()
+    assert not (graph_root / 'neighbor-ran').exists()
 
 
 def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_root):
