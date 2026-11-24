@@ -88,6 +88,14 @@ Source
 Installed by the Cairn ``issue-capture`` module.  Generalizes the
 per-adopter ``scripts/bootstrap_gitlab_labels.py`` scripts; no
 project-specific references.
+
+Promises:
+- ``main`` reads the selected labels manifest, reports planned changes in
+  ``--dry-run`` mode, and creates missing GitLab labels; ``--force-update``
+  applies manifest differences and ``--additive-only`` preserves unrelated labels.
+- ``load_manifest``, ``_run_glab`` and label comparison helpers support those
+  outcomes. The default input is ``.gitlab/labels.yml``; ``--manifest`` selects
+  another path.
 """
 
 from __future__ import annotations

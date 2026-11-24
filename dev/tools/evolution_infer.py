@@ -53,6 +53,14 @@ Exit codes::
     3  -- fail-closed: a tracker the gate could not evaluate (no parseable
           rolling window, a missing Date / Event Class / Impact column, or a
           named tracker with no Incidents table)
+
+Promises:
+- ``main`` evaluates discovered or explicitly named incident trackers and
+  reports recurrence suggestions without changing tracker or doctrine files.
+- Parsing helpers support the tracker contract: ``## Incidents``, a parseable
+  ``**Rolling window**:`` line, and Date, Event Class and Impact columns.
+- ``dev/measurement/`` is the default discovery input; ``--trackers`` names
+  exact alternative inputs. Unreadable or malformed named trackers fail closed.
 """
 from __future__ import annotations
 
