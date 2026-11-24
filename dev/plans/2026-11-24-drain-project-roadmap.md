@@ -1,7 +1,7 @@
 # Plan: Issue #34 — drain mode follows each project's own current-release roadmap
 
 **Source proposal**: dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -89,3 +89,55 @@ Reviewed commit: 14529facd0098bcc85718120f83f83fcc3b51daf
 - In C1, reuse `_roadmap_waits` (`dev/tools/board.py:993-1008`) and `_next_sections` (`98-123`) fence/blockquote guards; scope "duplicate current-release tables" to >1 `## Current release` heading or >1 table inside that section so later release tables are ignored per Decision #1; preserve `--root` symlink checks (`dev/tools/board.py:1158`).
 
 **Not covered**: Internal Security Review (`Status` stays `awaiting-plan-review` per `dev/tools/board.py:691-698`), pytest execution, and `verify_integrity.py`.
+
+## Plan review -- Gemini 4 Argon (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: 0cb3d10d017597674c9e17b0bff50b995b2bea01
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: 4m 30s
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Not until C1–C3 close parser, wait-matching, `Record`, schema, and lockfile boundary gaps — the 3-chunk split is sound, but C1 leaves security-critical parsing and schema design to a `low`-tier implementer and C2 omits lockfile finalization for `.agents/skills/session-start/SKILL.md` (`dev/tools/board.py:98-123, 808-825, 993-1008`, `dev/.cairn/cairn-lock.yml:23-27`, `install/verify_integrity.py:453-487`).
+2. **Best alternative.** Keep this 3-chunk plan and `cairn-board-roadmap/1`, pinning HTML-comment/fence isolation, current-release/duplicate scoping, exact wait-matching, `(target)`-only `Record` resolution, `cairn-board-roadmap/1` keys, `SKILL.md` precedence, and full lockfile finalization directly in Scope, Sequence, and Acceptance criteria (`dev/agent_collaboration.md:289`, `dev/PLANNING.md:14-36`).
+3. **What would show it wrong.** Commented `<!-- ## Current release -->` headers inject or trigger false duplicate tables; empty `## Current release` falls through to later releases; `[real-stem](https://evil.example)` pairs via label fallback; `done`/`partial` rows (`dev/PLANNING.md:32,35`) advance wrongly; or `install/verify_integrity.py --target .` fails on unfinalized `.agents/skills/session-start/SKILL.md` (`templates/core/dev/PLANNING.md:27-66`, `install/verify_integrity.py:484-487`).
+
+**Does any rule weaken or disappear?** Potentially under Finding 2: `templates/skills/session-start/SKILL.md:69-71` reads raw `dev/PLANNING.md` before Step 4 runs `board.py --roadmap`, and placing `roadmap` after bare-name `dev/` lookup lets a `roadmap.md` artifact shadow `--drain roadmap`; `dev/rules/planning-board.md`, `SKILL.md:163-234`, and `cairn-board/1` remain otherwise intact.
+
+**Are permanent tests limited to external promises worth their runtime (Pareto 80/20), with developmental and private-helper tests removed?** Yes — C3 tests public `board.py --roadmap` CLI contracts and refusal classes in `tests/test_board_json_contract.py` and keeps `tests/test_session_start_drain_rules.py:28-32` restricted to `$ARGUMENTS`, with no wording pins or private-helper tests (`dev/rules/working-agreements.md:33-34`).
+
+**Steelman.** Routing `--drain roadmap` through a dedicated `board.py --roadmap` (`cairn-board-roadmap/1`) reader with `encode_display` output keeps `cairn-board/1` and `--drain board` intact while enforcing fail-closed containment on untrusted boards.
+
+**Findings (blocking):**
+
+1. **Underspecified HTML-comment isolation, table/duplicate scoping, wait-matching, `Record` target validation, and `cairn-board-roadmap/1` boundary contract (`Scope`, `Acceptance criteria` C1 & C3).** Reusing `_next_sections` (`dev/tools/board.py:98-123`) and `_roadmap_waits` (`993-1008`) leaves `<!-- ... -->` comments unmasked (`templates/core/dev/PLANNING.md:27-46`), risking comment-injected headings/tables/waits; `C1` omits `done`/`~~strikethrough~~`/`partial` (`dev/PLANNING.md:32,35`, `dev/rules/planning-board.md:12-13`), omits empty-`Current release` non-fallback and exact duplicate-table scoping across multi-release boards, omits exact wait-to-row key matching (`#N` / artifact path/stem), leaves `[label](target)` spoofing and Cairn relative `proposals/`/`plans/` multi-link cells unspecified (`dev/PLANNING.md:24-36`), omits `cairn-board-roadmap/1` keys and `--roadmap` CLI flag conflicts, and risks truncating artifact paths under `_encode()` default `limit=48` (`dev/tools/board.py:808`).
+   *Closing replacement:*
+   - In `Scope` bullet 1 (line 24), replace ``(`cairn-board-roadmap/1`, `ensure_ascii=True`, `ascii()` errors)`` with ``(`cairn-board-roadmap/1` with `schema`, `roadmap_read`, `skipped_symlinks`, `section`, `items`, `unmatched_waits`, `stop`; `ensure_ascii=True`, `ascii()` errors; rejecting `--maintainer`/`--next`/`--archive`)``.
+   - Replace `C1` (line 48) with:
+```markdown
+- **C1:** `python dev/tools/board.py --roadmap` (and `--roadmap --json` with schema `cairn-board-roadmap/1` keys `schema`, `roadmap_read`, `skipped_symlinks`, `section`, `items`, `unmatched_waits`, `stop`; rejecting `--maintainer`/`--next`/`--archive` via `parser.error`) parses `dev/PLANNING.md` ignoring fences, blockquotes, and HTML comments outside fences (with fence markers ignored inside HTML comments and `<!--` ignored inside fences), leaving `cairn-board/1` and `_roadmap_waits` unchanged. Structurally: if normalized `## Current release` exists, require exactly one such heading and at most one roadmap table inside it (`>1` refuses; `0` tables returns empty `items` without falling back); otherwise skip excluded headings (`Waiting on you`, `Where ... stands`, `Later releases`, `Parked*`, `Deferred*`, `Onboarding`, `Terms`, `Working rules*`, `Archive preconditions*`, `Removal preconditions`), select the first remaining `## ` section holding a `| Work | Next step | Record |` or `| Step | Item | Next | Record |` table (refuse if that section holds `>1` table), and ignore all subsequent sections. Parse Markdown link `(target)` separately from `[label]` without falling back to `[label]` on rejected targets; pair `Record` solely to validated single-depth live `proposals/` / `plans/` (or `dev/proposals/` / `dev/plans/`) artifacts (ignoring sibling issue URLs, `archive/`, measurement/code links; marking multiple distinct live matches or cross-kind bare-stem collisions ineligible `ambiguous`). Match `Waiting on Maintainer` bullets only by validated artifact path/stem or exact `#<digits>` token in both bullet and row, parking matched rows (`maintainer-wait`) and emitting unmatched bullets in `unmatched_waits` without blocking unrelated accepted rows. Mark `blocked`, `deferred`, `completed`, `done`, strikethrough, placeholder, Decision/Maintainer-cued, or `partial`-human-gated rows (and paired artifacts gated under `board.py --next` / `Status` / `Waiting on Maintainer` / operative fences) ineligible. Escape all untrusted terminal output via `encode_display` without truncating resolved `artifact` paths at `limit=48`; resolve `--root` via `Path.resolve()`, record symlinks via `_check_source` in `skipped_symlinks`, fail closed (`items: []`, `stop` set, exit nonzero in terminal mode) on `roadmap_read: false` or non-empty `skipped_symlinks`, and exit `1` with empty `--json` stdout on FIFOs, non-regular files, non-UTF-8 reads, or duplicate current-release tables; keep twins byte-identical (`cmp`).
+```
+   - In `C3` (line 50), replace `` `Record` traversal/URL/`archive/` collisions, `` with `` `Record` traversal/URL/`archive/` collisions, `[label](external-or-traversal)` non-fallback, relative `proposals/`/`plans/` multi-link pairing, `` and replace `completed/` with `completed/done/strikethrough/partial-signing/`.
+
+2. **Unfinalized hash-pinned `SKILL.md` in `dev/.cairn/cairn-lock.yml` and `--drain roadmap` target/pre-read gaps (`Scope`, `Sequence`, `Acceptance criteria` C2).** `dev/.cairn/cairn-lock.yml:23-27` hash-pins `.agents/skills/session-start/SKILL.md` (`verbatim: false`), so `install/verify_integrity.py --target .` (`484-487`) exits `1` after `C2` unless `--finalize` covers both `dev/tools/board.py` and `.agents/skills/session-start/SKILL.md`. Also, placing `roadmap` after bare-name `dev/` lookup (`templates/skills/session-start/SKILL.md:156`) lets a file named `roadmap.md` shadow `--drain roadmap`, and Step 3 (`69-71`) reads raw `dev/PLANNING.md` before `board.py --roadmap` checks symlinks/FIFOs.
+   *Closing replacement:*
+   - In `Scope` bullet 1 (line 24), replace `for dev/tools/board.py` with `for dev/tools/board.py and .agents/skills/session-start/SKILL.md`.
+   - In `Sequence` row `C2` (line 43), append `, lockfile finalize` to `Chunk` and `, dev/.cairn/cairn-lock.yml` to `Ships`.
+   - Replace `C2` (line 49) with:
+```markdown
+- **C2:** Both `SKILL.md` twins match `roadmap` as an exact `--drain` target keyword before bare-name `dev/` artifact lookup, invoke only `python dev/tools/board.py --roadmap` in the current repo without reading raw `dev/PLANNING.md` directly (skipping Step 3's raw `dev/PLANNING.md` Onboarding read under `--drain roadmap`), extend untrusted-data rules to cells/links/comments/fences/waits, display candidate status plus encoded unmatched `Waiting on Maintainer` notices before acting (never treating notices as work authorization and never passing raw row/wait text to fresh reviewers), park unproposed substantive/heavy items, advance at most one eligible artifact (re-checking `board.py --next` after commit) or independently proven trivial defect repair, never run `gh` writes/fetches or open URLs, pass `cmp -s`, and pass `install/verify_integrity.py --target .` after `scaffold.py upgrade --target . --finalize dev/tools/board.py .agents/skills/session-start/SKILL.md`.
+```
+
+**Non-blocking:**
+- Sibling plan `dev/plans/2026-11-24-step1-carried-defects.md` (`45,52`) also edits `dev/tools/board.py`, `templates/skills/_lib/board.py`, `tests/test_board_json_contract.py`, `dev/.cairn/cairn-lock.yml`, and `CHANGELOG.md`; serialize claims and re-verify `cmp -s` / `verify_integrity.py` across merges.
+- `docs/tool-usage.md:131-137` documents `board.py` modes (not `--drain`); update there if desired, or keep `Scope` (`26`) limited to `--drain` docs.
+
+**Not covered:** Runtime test execution (`pytest`), `install/verify_integrity.py` execution (no code diff yet), and live Windows junction/reparse behavior (`dev/tools/session.py:36-38`). Review prose exceeds the 300-word target to furnish exact closing replacements for two blocking findings.
