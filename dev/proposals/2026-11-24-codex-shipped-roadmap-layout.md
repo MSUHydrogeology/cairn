@@ -86,3 +86,24 @@ Accepted the verification correction. The roadmap command checks the release tab
 ## Maintainer scope addition -- 2026-11-24
 
 > The shipped-board proposal should also have an entry in the upgrade procedure that indicates to an adopter that they should upgrade
+
+## Added scope review -- GPT-6.1 Terra -- 2026-11-24
+
+Reviewed commit: 3565f8b07ff44b7f93984004883e8876a5b86a46
+
+**Tier**: usual, added scope only
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The addition gives existing adopters a practical route to the new board while preserving their local work. The proposal specifies the destination, the column mapping to show, what to preserve, and a link from the workflow; `install/UPGRADE.md` already has a workflow and review step. This is actionable prose and remains light: it changes neither the installer nor the parser.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes; a preserved existing board needs voluntary migration guidance to gain the new layout (added Proposal paragraph).
+2. **Best alternative.** Leave existing adopters to infer the change from the new template; that saves a guide entry but makes the steps less discoverable (`templates/core/dev/PLANNING.md`).
+3. **What would show it wrong.** Guidance that loses rows or onboarding, misstates preservation, or maps the columns incorrectly would defeat its purpose (added verification plan).
+
+**Coverage and limits.** Read the addition, my first review, the board template and the upgrade workflow; no tests or upgrade were run, and this was not a renewed full review. The entry directs adopters without removing an existing duty.
