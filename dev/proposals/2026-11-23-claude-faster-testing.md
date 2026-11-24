@@ -183,3 +183,30 @@ The added direction makes the complete graph the testing and release-readiness w
 **Does any rule weaken or disappear?** Yes, deliberately: C and E end routine full-suite runs at release and re-anchor, retaining a full run as an exceptional Maintainer choice. The doctrine changes and exact release checks remain plan and implementation work.
 
 **Coverage.** Read the added-scope diff and my first review only. A retains all three graph components and routes targeted selections to the runner; E gives `certify` the readiness decision; the documentation surface places adopter packaging in v0.10. No tests, experiments, implementation review or Security Review in this pass.
+
+## Added scope Security Review -- GPT-6.2 Sol -- 2026-11-24
+
+```
+Reviewed commit: e7b2ae949463a7a57146e16210d0deaf152629ff
+Reviewed range: db1c8652e49db3bc18096f0f04a3516e9c0a128e..e7b2ae949463a7a57146e16210d0deaf152629ff
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Use the complete graph to certify and fill only evidence gaps. E keeps the per-host roster independent and refuses stale, foreign, failed or missing evidence.
+2. **Best alternative.** Keep the independently owned membership check as a consumer of graph evidence. Focused fixtures can show the verdict preserves exact identities and refuses unsupported skips (`release/check_release_test_members.py`, lines 289–331).
+3. **What would show it wrong.** An ordinary graph pass that clears a strict native check without its required collection, both orders or per-case phases would defeat the existing control (`release/security_check.py`, lines 390–474).
+
+**Does any rule weaken or disappear?** E removes routine full-suite certification as directed. Independent verification, including the prior-anchor verifier's collection, stays due at its existing trigger (`release/REANCHOR_RUNBOOK.md`, lines 149–164).
+
+**Blocking.** E's “using eligible graph evidence for test outcomes they require” leaves eligibility ambiguous. Replace that sentence with:
+
+> Keep signing and independent security checks at their existing triggers, including the signed prior-anchor verifier's own collection. Feed graph test evidence to an independent check only when it validates all of its existing evidence requirements. Where strict native evidence is due, this includes exact candidate, host, Python version, collection membership, both orders and per-case phase outcomes. Fill gaps through the graph runner.
+
+**Coverage.** Static read of the added scope, first review and affected release checks. No tests, experiments, implementation or platform runs.
