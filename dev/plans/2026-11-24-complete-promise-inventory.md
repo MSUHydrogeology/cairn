@@ -56,3 +56,30 @@ C5: A fresh tracked-tree and AST enumeration reconciles all paths and definition
 ## Verification
 
 Use parse-only enumeration and the coupling report, validated against known-positive omissions. Compare executable ASTs with docstrings excluded, check mirrors and scoped install hashes, and reconcile against fresh tracked enumeration. Run the fewest focused graph-runner selections for changed public behavior and affected retained cases once. Review prose locations and exercise real readers of changed machine contracts, with applicable claim, link, snippet and neutrality gates. Verify the graph's function and Markdown selection examples. Read protected-surface rules before any protected edit or cut. Historical baseline is existing evidence only. Record elapsed time and available token use by step and close with the meter-derived cost table. Full-suite, signing and re-anchor authority operations stay separate.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: 21462ae75ae3ce58ddc311e6ee97b42011087155
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The plan puts promises with their owners and preserves protected refusal coverage while removing redundant wording pins.
+
+1. **Should this happen as framed?** Yes, with explicit diagnosis of changes to pinned content. Scope retains exact machine-read text and C4 retains protected cases under the project rules.
+2. **Best alternative.** Use the existing read-only fingerprint diagnosis alongside the executable AST comparison. Keep copies byte-identical and finalize only changed installed paths. `release/AST_BASELINE_RUNBOOK.md` and `install/UPGRADE.md` describe the existing procedures.
+3. **What would show it wrong?** A callable docstring change can pass executable AST comparison and still change a pinned function's fingerprint. `tests/_ast_attest.py` lines 94–111 hashes the full function node. `tests/_gate_manifest.py` lines 712–735 compares frozen file bytes, which can change when protected test declarations move.
+
+**Does any rule weaken or disappear?** The plan retains the protected cuts rule and independent security triggers. Explicit pin diagnosis is needed to carry expected changes to the separate signing step.
+
+**Blocking.** After the sentence ending “fresh tracked enumeration” in Verification, add these words.
+
+> Use the existing read-only AST baseline diagnosis and frozen-file comparison for affected protected paths. Record each expected fingerprint or byte delta at its reviewed commit in the Step 2 signing handoff. Investigate unexpected drift before closeout. Keep authority fixtures and release triggers unchanged.
+
+**Coverage and gaps.** Read accepted Step 2 C–E, the protected-surface rules, the named gate readers, installed-hash guidance and the earlier coupling cohort's pin handoff. Did not enumerate all owners or twins, inspect individual cuts, run tests or diagnose actual candidate fingerprints.
