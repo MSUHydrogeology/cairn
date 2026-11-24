@@ -1,7 +1,7 @@
 # Plan: Qualify parallel graph runs and selection
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md, dev/rules/working-agreements.md, dev/rules/development-environment.md
@@ -113,3 +113,11 @@ C2 compared serial with two workers via `run --files` on the three named files, 
 | Windows | 3.13.18 | 18 | 1 | 50.79 s | 40.80 s |
 
 Windows skipped `test_warning_escapes_untrusted_name_and_never_shows_closeout` in both runs because Windows forbids control characters in filenames. These are timings of the paired selection only. No whole suite or certification. Other elapsed and tokens unknown.
+
+## Historical replay -- Codex -- 2026-11-24
+
+The configured historical roots included all five failure files from the independently recorded CSV. One replay of `072d82d2` against its parent found one change, to the promise-unit-testing plan. No test selected. That is 0 of the 6 recorded failures and 0 of 2,937.3 recorded case-seconds. The commit changed a plan rather than the source behind those failures, so the sample cannot establish the 85% detection or 20% timing targets for a functional change.
+
+The five historic paths map to the same relative file names under the current `tests/` root. The graph ran just those files and the required canary at `dd06224f1b931e33e72806d0b48f09c2cac71b30` on macOS with Python 3.13.13. File results were pass for Git reads, board JSON and fork advisory. The portable-sweep fixture could not bind loopback inside the sandbox. Its single focused retry passed 152 cases with 2 skips. The AST file reports six fingerprint changes from the documented installer docstrings in `eec70873`. Executable AST comparisons matched, and this candidate’s expected pin update belongs to Step 2 signing. No whole suite ran.
+
+**Benefit versus cost**: worth it for two-worker capability and clear refusal behavior. The replay has no usable functional-change estimate. Worker timings are limited to the paired selection. Revisit selection savings when an identified functional regression and its original run can be compared. Elapsed and tokens unknown outside the recorded runs.
