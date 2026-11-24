@@ -453,7 +453,8 @@ def read_lockfile(target: Path) -> dict[str, Any] | None:
     Strips ``#`` comment lines, then parses the JSON body (the format
     :func:`_emit_lock_yaml` writes).
 
-    Promises: returns a mapping only for a readable, UTF-8 lockfile with a JSON
+    Promises:
+    - returns a mapping only for a readable, UTF-8 lockfile with a JSON
     object body; absence or malformed content returns ``None``."""
     import json
     p = target / _LOCKFILE_REL

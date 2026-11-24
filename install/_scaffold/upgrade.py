@@ -133,7 +133,8 @@ def _cairn_root() -> Path:
     but a per-call-site ``Path(__file__).parent.parent`` would mis-anchor if the
     file's depth ever changed). Anchoring to one owner removes that footgun.
 
-    Promises: returns the resolved repository root from this canonical engine
+    Promises:
+    - returns the resolved repository root from this canonical engine
     location so callers do not derive their own root.
     """
     return Path(__file__).resolve().parents[2]
@@ -5033,7 +5034,8 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
 def cmd_upgrade(argv: list[str] | None = None) -> int:
     """`scaffold.py upgrade` -- the adopter upgrade path (Chunk 5/6).
 
-    Promises: dispatches only the selected operation; apply and finalize retain
+    Promises:
+    - dispatches only the selected operation; apply and finalize retain
     their dirty-tree and staged-receipt checks.
     """
     import argparse

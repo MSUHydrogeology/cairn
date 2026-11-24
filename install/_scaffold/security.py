@@ -137,7 +137,8 @@ def _assert_safe_write(dst: Path, target: Path) -> None:
     -- or through a **symlinked parent directory** -- and escape
     ``target``.  Three fail-closed checks:
 
-    Promises: refuses symlinked destinations, symlinked in-target parents,
+    Promises:
+    - refuses symlinked destinations, symlinked in-target parents,
     and resolved paths outside the target before an ordinary write.
 
     1. ``dst`` itself must not be a symlink.
@@ -190,7 +191,8 @@ def _assert_fanout_contained(dst: Path, target: Path) -> None:
     (the symlink we are about to (re)create): it still refuses a **symlinked
     parent** and any path resolving **outside** *target*.
 
-    Promises: permits the destination link being created but refuses symlinked
+    Promises:
+    - permits the destination link being created but refuses symlinked
     parents and destinations resolving outside the target."""
     tr = target.resolve()
     for ancestor in dst.parents:

@@ -503,7 +503,8 @@ def load_config(config_path: Path) -> dict[str, Any]:
     No third outcome: the returned mapping is equal to ``yaml.safe_load``'s, or
     a :class:`ProfileGrammarError` says which line and how to rewrite it.
 
-    Promises: accepts only the closed profile grammar, supported schema, and
+    Promises:
+    - accepts only the closed profile grammar, supported schema, and
     recognized keys; refusal occurs before any adopter-tree write.
     """
     text = config_path.read_text(encoding="utf-8")
@@ -986,7 +987,8 @@ def select_optional_templates(axes: dict[str, object]) -> list[tuple[str, str]]:
     """Return ``(src, dst)`` for each optional template whose dimension
     gate the profile satisfies.
 
-    Promises: selects only templates whose gate axis has a listed value;
+    Promises:
+    - selects only templates whose gate axis has a listed value;
     missing or non-selecting axes select none.
 
     *axes* is the **resolved** dimension profile — a preset's canonical

@@ -47,7 +47,9 @@ class ScaffoldLoaderError(RuntimeError):
 
 
 def verify_within_root(path: Path, cairn_root: Path) -> Path:
-    """Promises: resolves a candidate and refuses it unless it is inside the real Cairn root."""
+    """Promises:
+    - resolves a candidate and refuses it unless it is inside the real Cairn root.
+    """
     resolved = Path(path).resolve()
     root = Path(cairn_root).resolve()
     if resolved != root and root not in resolved.parents:
@@ -110,7 +112,8 @@ def install(engine_dir: Path, cairn_root: Path) -> None:
     """Install the engine import boundary. Idempotent. Raises if a polluted child
     is already cached.
 
-    Promises: rejects unverified cached children and installs one finder that
+    Promises:
+    - rejects unverified cached children and installs one finder that
     verifies each future engine child before execution.
     """
     engine_dir = Path(engine_dir)
