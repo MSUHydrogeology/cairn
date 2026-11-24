@@ -6197,3 +6197,69 @@ def test_load_ledger_rejects_tampered_stage_key_and_over_max_retained_stages(
     too_many["stages"].append(s2)
     with pytest.raises(meter.Unavailable, match="ledger_invalid"):
         meter._load_ledger(as_bytes(too_many))
+
+
+def test_migrated_v7_event_and_wait_merge_cleanly_with_v8_reread(
+        tmp_path, monkeypatch):
+    home, claude_root, codex_root, sample, config_path = c1_home(tmp_path, monkeypatch)
+    install_models_config(home, reference_models())
+    at_clock(monkeypatch, datetime(2026, 11, 10, 0, 0, tzinfo=timezone.utc))
+    log = claude_root / "session.jsonl"
+    codex_log = codex_root / "waited.jsonl"
+    log.write_bytes(b"")
+    codex_log.write_bytes(b"")
+    assert meter._refresh_ledger(home)["events"] == 0
+
+    owner = "019a0000-0000-7000-8000-000000000077"
+    codex_rows = c2_bound_records(sample, owner, "turn-v7", 10, [("w-v7", 1500)])
+    # Write initial Claude chunk and Codex wait, refresh -> v8 ledger, then downgrade on disk -> v7.
+    log.write_bytes(priced_lines("v7-msg", "2026-11-05T10:00:00Z", fresh=8, output=2, cache_read=0, cwd=str(sample)))
+    codex_log.write_bytes(b"".join(encoded(codex_rows)))
+    assert meter._refresh_ledger(home)["status"] == "written"
+
+    v7_ledger = copy.deepcopy(ledger_of(home))
+    v7_ledger["schema"] = "cairn-meter-ledger/7"
+    v7_ledger["reader_version"] = "cairn-source-readers/7"
+    v7_ledger.pop("stages", None)
+    v7_ledger.pop("stage_skipped_lines", None)
+    v7_ledger["claims"] = []
+    v7_ledger["mappings"] = []
+    for col in ("events", "waits"):
+        for item in v7_ledger[col]:
+            item.pop("run_key", None)
+            item.pop("run_kind", None)
+    for col in ("aggregates", "daily"):
+        for item in v7_ledger[col]:
+            for k in ("tie_status", "plan", "step", "first_at", "last_at"):
+                item.pop(k, None)
+    (home / ".cairn" / "meter" / "ledger.json").write_bytes(as_bytes(v7_ledger))
+
+    # Matching chunk for the migrated Claude reply arrives (plus Codex log rewrite for wait re-read).
+    grow(log, priced_lines("v7-msg", "2026-11-05T10:00:00Z", fresh=8, output=2, cache_read=0, cwd=str(sample)))
+    codex_log.write_bytes(b"".join(encoded(codex_rows + codex_rows)))
+    res = meter._refresh_ledger(home)
+    assert res["status"] == "written"
+    after = ledger_of(home)
+    claude_ev = next(ev for ev in after["events"] if "claude-source" in ev["source_aliases"])
+    assert claude_ev["ownership"] == "proven"
+    assert claude_ev["project_alias"] == "sample"
+    assert claude_ev["run_kind"] is None and claude_ev["run_key"] is None
+    assert "conflicting_binding" not in claude_ev["reasons"]
+    wait_row, = after["waits"]
+    assert wait_row["ownership"] == "proven"
+    assert wait_row["project_alias"] == "sample"
+    assert wait_row["run_kind"] is None and wait_row["run_key"] is None
+    assert "conflicting_binding" not in wait_row["reasons"]
+    export = json.loads((sample / "dev" / "measurement" / "meter.json").read_text(encoding="utf-8"))
+    assert export["before_run_tracking"] is not None
+    assert export["before_run_tracking"]["kinds"]["fresh_input"] == 18
+
+    # Two non-None v8 runs that disagree still trigger conflicting_binding.
+    a = copy.deepcopy(next(ev for ev in after["events"] if "codex-source" in ev["source_aliases"]))
+    a["run_kind"] = "session"
+    a["run_key"] = meter._digest("run", owner)
+    b = copy.deepcopy(a)
+    b["run_key"] = meter._digest("run", "other-v8-run")
+    conflicted, = meter._merge_events([a], [b])
+    assert "conflicting_binding" in conflicted["reasons"]
+    assert conflicted["run_key"] is None and conflicted["run_kind"] == "unknown"

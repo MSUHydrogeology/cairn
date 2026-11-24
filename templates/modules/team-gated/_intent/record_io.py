@@ -700,6 +700,7 @@ def prune_released_pairs(
     except FileExistsError:
         report["refused"] = f"temporary path {tmp.name} already exists"
         report["pruned_pairs"] = 0
+        report["pruned_stages"] = 0
         report["pruned_lines"] = 0
         report["kept_lines"] = len(raw_lines)
         return report

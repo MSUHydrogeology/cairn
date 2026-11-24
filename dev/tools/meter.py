@@ -2585,8 +2585,10 @@ def _merge_retained_event(prior, incoming):
     fields = ("thread_key", "session_digest", "session_key", "turn_key", "root_turn_key")
     identity_conflict = any(prior[field] is not None and incoming[field] is not None
                             and prior[field] != incoming[field] for field in fields)
-    run_conflict = (prior["run_key"] != incoming["run_key"]
-                    or prior["run_kind"] != incoming["run_kind"])
+    run_conflict = (prior["run_kind"] is not None
+                    and incoming["run_kind"] is not None
+                    and (prior["run_key"] != incoming["run_key"]
+                         or prior["run_kind"] != incoming["run_kind"]))
     lineage_conflict = (prior["lineage_key"] is not None
                         and incoming["lineage_key"] is not None
                         and prior["lineage_key"] != incoming["lineage_key"])
@@ -2694,9 +2696,13 @@ def _merge_wait_rows(retained, incoming):
         reasons = set(prior["reasons"]) | set(incoming_row["reasons"])
         binding = ("thread_key", "session_key", "session_digest", "turn_key",
                    "root_turn_key", "lineage_key", "project_alias",
-                   "project_association", "ownership", "model", "model_provenance",
-                   "run_key", "run_kind")
-        binding_conflict = any(prior[field] != incoming_row[field] for field in binding)
+                   "project_association", "ownership", "model", "model_provenance")
+        run_conflict = (prior["run_kind"] is not None
+                        and incoming_row["run_kind"] is not None
+                        and (prior["run_key"] != incoming_row["run_key"]
+                             or prior["run_kind"] != incoming_row["run_kind"]))
+        binding_conflict = run_conflict or any(
+            prior[field] != incoming_row[field] for field in binding)
         if binding_conflict or "conflicting_binding" in reasons:
             for field in ("thread_key", "session_key", "session_digest", "turn_key",
                           "root_turn_key", "lineage_key", "project_alias", "model"):
@@ -4234,9 +4240,6 @@ def _refresh_ledger(home, *, report_current_directory=None):
         output = {"status": "partial" if partial_reason else result,
                   "reason": partial_reason or "none", "events": len(candidate["events"]),
                   "stages": len(candidate["stages"]), "coverage": "unknown"}
-        if report_current_directory is not None:
-            output["current_project_aggregate"] = current_aggregate
-        return output
         if report_current_directory is not None:
             output["current_project_aggregate"] = current_aggregate
         return output

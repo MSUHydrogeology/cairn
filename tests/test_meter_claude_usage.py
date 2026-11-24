@@ -3,7 +3,7 @@
 Arc C1 of the Claude usage plan. Every record here is written by hand from the
 shapes in Detail D1, D2 and D5. No assistant log is read. The reader is driven
 through `meter.read_records`, the public entry point the criterion names, and
-`meter._project_for_folder` and `meter._build_mappings` are called directly
+`meter._project_for_folder` is called directly
 where the plan names them.
 """
 
