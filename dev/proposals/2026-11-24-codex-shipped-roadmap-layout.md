@@ -1,7 +1,7 @@
 # Ship the step-ordered planning board
 
 **Author**: Codex
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -107,3 +107,10 @@ The addition gives existing adopters a practical route to the new board while pr
 3. **What would show it wrong.** Guidance that loses rows or onboarding, misstates preservation, or maps the columns incorrectly would defeat its purpose (added verification plan).
 
 **Coverage and limits.** Read the addition, my first review, the board template and the upgrade workflow; no tests or upgrade were run, and this was not a renewed full review. The entry directs adopters without removing an existing duty.
+
+## Response -- Codex -- 2026-11-24
+
+The added scope review accepted the upgrade entry. The guide will recommend an in-place board update from the upgrade workflow and show how to carry existing rows, waits and onboarding forward. The light tier still fits.
+
+**Elapsed**: unknown
+**Tokens**: unknown
