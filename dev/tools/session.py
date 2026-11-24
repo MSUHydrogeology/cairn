@@ -975,6 +975,11 @@ def _resolve_interpreter(root: Path) -> Tuple[str, str]:
     own execution and not to whatever sub-tool the resolved interpreter is
     later used to run -- and the caller surfaces install guidance so the
     hidden binding is never silently assumed.
+
+    Promises:
+    - Refuses malformed or linked binding inputs before sub-tool execution and
+      warns on the documented runtime-fallback paths.
+    - Does not claim Python identity or binary provenance.
     """
     cfg = _git_binding_path(root)
     if cfg is None:
@@ -1626,6 +1631,11 @@ def cmd_session_start(args: argparse.Namespace) -> int:
     installer's writer-safety contract (a no-op when already linked; never
     clobbers a divergent target).  The skill body then performs the judgment
     steps (role confirmation, deciding which thread to pick up).
+
+    Promises:
+    - Reports orientation state and performs only the idempotent in-use skills
+      fan-out repair.
+    - Leaves role and thread decisions to the agent and Maintainer.
     """
     root = _repo_root()
     marker = args.handoff_marker
@@ -2342,6 +2352,13 @@ def cmd_session_end(args: argparse.Namespace) -> int:
     maintainer-designation marker, and (3) the fail-closed concurrent-handoff
     lock. The roadmap scrub, next-session note, custom steps and handoff commit
     are the owner's judgment steps before the user runs the prune.
+
+    Promises:
+    - Defaults to reflection and thread survey; handoff preparation does not
+      prune.
+    - Runs destructive handoff work only after explicit ``--handoff``, owner
+      designation, mutation manifest and lock checks; ``--dry-run`` writes
+      nothing.
     """
     root = _repo_root()
 

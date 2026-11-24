@@ -305,6 +305,13 @@ def _check(owner: str, repository: str, tag: str,
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - The normal release-check command prints ``OK`` only when the requested
+      GitHub Release is published and its remote annotated tag peels to the
+      supplied full gate commit.
+    - Uses bounded unauthenticated reads and refuses invalid inputs, absent or
+      mismatched release state, ambiguous remote refs, or malformed reads.
+    """
     arguments = sys.argv[1:] if argv is None else argv
     if arguments and arguments[0] == "--_api-child":
         return _api_child_main(arguments[1:])

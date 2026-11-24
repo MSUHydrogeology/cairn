@@ -2375,6 +2375,12 @@ def _parse_cli_flags(args: list[str]) -> tuple[str, list[Path], Path | None]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - Dispatches the explicit bound, history-freeze, local-record and record-join
+      commands without treating a local record as a release pass.
+    - Prints ``PASS`` only when the explicit join accepts the required native
+      records for the clean current commit.
+    """
     args = [] if argv is None else list(argv)
     mode, paths, history_roots = _parse_cli_flags(args)
     if mode == "bound":

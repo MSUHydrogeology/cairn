@@ -5808,7 +5808,13 @@ def _pulse_has_explicit_inputs(args):
 
 
 def main():
-    """Run one command; any failure prints only a closed answer, never a traceback or path."""
+    """Run one command; any failure prints only a closed answer, never a traceback or path.
+
+    Promises:
+    - Returns a closed status or refresh receipt on failures without exposing
+      paths or tracebacks.
+    - Never presents normalized global coverage as known.
+    """
     try:
         return _main()
     except Exception:
@@ -5828,7 +5834,14 @@ def main():
 
 
 def _main():
-    """Config-only status by default; collection requires explicit refresh/rebuild."""
+    """Config-only status by default; collection requires explicit refresh/rebuild.
+
+    Promises:
+    - Status reads configuration only; collection starts only through an
+      explicit refresh or rebuild command.
+    - Refresh and rebuild honor fixed operating-system consent and return the
+      closed receipt schema.
+    """
     parser = argparse.ArgumentParser(description="Cairn usage meter")
     parser.add_argument("--json", action="store_true", help="emit the status as JSON")
     commands = parser.add_subparsers(dest="command")

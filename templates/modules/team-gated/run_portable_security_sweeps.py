@@ -3945,7 +3945,14 @@ def run_sweep(
     *,
     frozen_history: _WindowsFrozenHistory | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    """Run one sweep and release its private invocation-record binding."""
+    """Run one sweep and release its private invocation-record binding.
+
+    Promises:
+    - Orchestrates the current-tree and history questions through one offline
+      adapter and returns aggregate status without relaying adapter output.
+    - Keeps missing legs incomplete, digest contradictions degraded, and clean
+      results exclusive to full mode with a matching admitted digest.
+    """
     global _ACTIVE_INVOCATION
     try:
         return _run_sweep_inner(args, frozen_history=frozen_history)
@@ -3962,6 +3969,12 @@ def run_sweep(
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - An ordinary invocation prints only the validated report or JSON summary
+      with the sweep's aggregate exit status.
+    - The explicit version-support command emits evidence only and never
+      changes the admitted-artifact set.
+    """
     args = build_parser().parse_args(argv)
     if args.verify_version_support is not None:
         return cmd_verify_version_support(args)

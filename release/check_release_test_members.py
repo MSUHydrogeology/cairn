@@ -255,6 +255,12 @@ def compare(root: Path, report: Path, started_ns: int, required: set[str],
 
     ``native`` is given only for Cairn's own run; without it any skipped or failed
     case in a required file is refused.
+
+    Promises:
+    - Counts only a fresh, valid report with unambiguous test identities and
+      passing outcomes for every required file.
+    - Accepts a skip only when it is a genuine ``pytest.skip`` named for this
+      host's opposite platform by Cairn's literal native-only manifest.
     """
     suite = _report(report, started_ns)
     modules: dict[str, set[str]] = defaultdict(set)
@@ -333,6 +339,12 @@ def _refuse_unless_listed(outcome: str, case: ET.Element, filename: str,
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Promises:
+    - Checks the supplied JUnit report against required test files without
+      running pytest or claiming node completeness, provenance, or adequacy.
+    - Uses Cairn's exact native-only skip policy only for its own required-file
+      set; adopter-owned sets stay strict.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("--started-ns", type=int, required=True,

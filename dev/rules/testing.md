@@ -19,6 +19,15 @@ verify the bytes match the shipped file. Put Cairn's pytest coverage in
 `tests/`. Repository tools and checks under `dev/` have their own development
 purpose. Local plans, decisions and measurements belong to Cairn's own install.
 
+## Owner for a live-pinned helper
+
+The callers embed a live digest for `dev/tools/git_read.py`, so this helper and
+its byte-identical `templates/skills/_lib/git_read.py` twin stay unchanged in
+the inventory. The `select_git`, `run_git` and `load_verified_module` entry
+points provide bounded offline reads and caller-pinned execution. Callers decide
+how absence and failure affect their own outcomes; this helper does not
+authenticate Git or provide a sandbox.
+
 ## Put the promise with its owner
 
 A promise describes an outcome a caller, an adopter or another tool relies
