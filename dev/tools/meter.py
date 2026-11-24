@@ -32,7 +32,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit, urlunsplit
 
 
-READER_VERSION = "cairn-source-readers/7"
+READER_VERSION = "cairn-source-readers/8"
 CODEX_CONTRACT = "49f0c6022596c361fe676a5c4738fb2be34e3a93"  # vendor-ok: pins reviewed input contract
 MAX_COUNTER = 2**63 - 1
 TOOLS = ("codex", "claude", "antigravity")  # vendor-ok: source adapters
@@ -61,9 +61,11 @@ def _load_shared_pulse():
 
 
 _PULSE = _load_shared_pulse()
-LEDGER_SCHEMA = "cairn-meter-ledger/7"
+LEDGER_SCHEMA = "cairn-meter-ledger/8"
 _OLD_LEDGER_SCHEMAS = frozenset({"cairn-meter-ledger/3", "cairn-meter-ledger/4",
                                  "cairn-meter-ledger/5"})
+READER_VERSION_LEGACY_6 = "cairn-source-readers/6"
+READER_VERSION_LEGACY_7 = "cairn-source-readers/7"
 MODELS_CONFIG_SCHEMA = "cairn-meter-models/1"
 DEFAULT_MODELS_TIERS = ("high", "medium", "low")
 MAX_MODELS_ENTRIES = 128
@@ -114,10 +116,16 @@ RETAINED_EVENT_TARGET = 50_000
 FOLD_FORCE_EVENTS = 80_000
 MAX_RETAINED_EVENTS = 100_000
 MAX_RETAINED_WAITS = 100_000
+MAX_RETAINED_STAGES = 100_000
 MAX_WAIT_OCCURRENCES = 100_000
 MAX_WAIT_EXPORT_WORK = 100_000
 MAX_CLAIM_BYTES = 8 * 1024 * 1024
 MAX_CLAIM_LINE = 64 * 1024
+MAX_RUN_ID_CHARS = 4096
+STAGE_NAME_MAX_CHARS = 2048
+STAGE_RESERVED_NAMES = frozenset({
+    "untied", "before run tracking", "before_run_tracking", "other",
+})
 MAX_LEDGER_BYTES = 64 * 1024 * 1024
 MAX_AGENT_SUMMARIES = 1_000
 MAX_AGENT_TRANSCRIPTS = 100_000
@@ -1006,8 +1014,8 @@ def _conversation_project(source_root, conversation, projects, *,
     return ranked[0][0], None, used, entries
 
 
-def _capture_project_claims(project):
-    """Read the project's work claims (`dev/intents.jsonl`), never through a link."""
+def _capture_project_stages(project):
+    """Read the project's work log (`dev/intents.jsonl`) for stage lines, never through a link."""
     dev = Path(project["path"]) / "dev"
     target = dev / "intents.jsonl"
     try:
@@ -1015,34 +1023,33 @@ def _capture_project_claims(project):
             try:
                 info = os.lstat(item)
             except FileNotFoundError:
-                return [], "attribution_unavailable"
+                return [], 0, "attribution_unavailable"
             if _is_link(info):
-                return [], "attribution_unavailable"
+                return [], 0, "attribution_unavailable"
         if not stat.S_ISREG(info.st_mode):
-            return [], "attribution_unavailable"
+            return [], 0, "attribution_unavailable"
         raw = _read_limited(target, MAX_CLAIM_BYTES, "source_budget_exceeded", nofollow=True)
         lines = raw.splitlines(keepends=True)
-        if any(len(line) > MAX_CLAIM_LINE for line in lines):
-            raise Unavailable("source_budget_exceeded")
-        claims = _claim_snapshot(project["alias"], lines)
-        return claims, "capture_gap" if not claims else "captured"
+        stages, skipped = _stage_snapshot(project["alias"], lines)
+        return stages, skipped, "capture_gap" if not stages else "captured"
     except Unavailable:
         raise
     except (OSError, KeyError, TypeError, ValueError):
         raise Unavailable("source_read_unavailable") from None
 
 
-def _capture_all_claims(config):
-    """The project remotes come from the consent file; the claims from each project."""
-    claims, status, remotes = [], set(), []
+def _capture_all_stages(config):
+    """Capture stage declarations and skip counts across configured projects."""
+    stages, status, remotes, skipped_by_alias = [], set(), [], {}
     for project in sorted(config["projects"], key=lambda item: item["alias"]):
         remotes.append({"alias": project["alias"], "remote": project["remote"]})
-        project_claims, claim_status = _capture_project_claims(project)
-        claims.extend(project_claims)
-        status.add(claim_status)
+        project_stages, skipped, stage_status = _capture_project_stages(project)
+        stages.extend(project_stages)
+        skipped_by_alias[project["alias"]] = skipped
+        status.add(stage_status)
     if not status:
         status.add("attribution_unavailable")
-    return claims, remotes, status
+    return stages, remotes, status, skipped_by_alias
 
 
 def _write_beside_and_rename(directory, name, data, reason, prefix):
@@ -1581,128 +1588,171 @@ def _safe_claim_target(value):
     return normalized if normalized == value else None
 
 
-def _claim_snapshot(project_alias, records):
-    """Reduce a validated intent log to claim keys, intervals and safe targets."""
-    claims = {}
-    releases = {}
+def _has_control_chars(value):
+    return any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in value)
+
+
+def _safe_stage_name(value):
+    if not isinstance(value, str) or not value or value != value.strip():
+        return None
+    if len(value) > STAGE_NAME_MAX_CHARS or _has_control_chars(value):
+        return None
+    if value.startswith("/") or "\\" in value or ":" in value:
+        return None
+    parts = value.split("/")
+    if any(part in {"", ".", ".."} for part in parts) or "/".join(parts) != value:
+        return None
+    if value in STAGE_RESERVED_NAMES:
+        return None
+    return value
+
+
+def _run_key_from_raw(raw_id):
+    if not isinstance(raw_id, str):
+        return None
+    cleaned = raw_id.strip()
+    if not cleaned or len(cleaned) > MAX_RUN_ID_CHARS or _has_control_chars(cleaned):
+        return None
+    return _digest("run", cleaned)
+
+
+def _parse_utc_instant(stamp):
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def _stage_snapshot(project_alias, records):
+    """Extract deduplicated validated stage declarations and skip count from intents JSONL lines."""
+    stages = {}
+    skipped = 0
     for line in records:
-        if len(line) > MAX_CLAIM_LINE or not line.endswith(b"\n"):
-            raise Unavailable
+        if not isinstance(line, (bytes, bytearray)) or not line.endswith(b"\n"):
+            skipped += 1
+            continue
+        if not line.strip():
+            continue
+        if len(line) > MAX_CLAIM_LINE:
+            skipped += 1
+            continue
         try:
-            record = json.loads(line.decode("utf-8"), object_pairs_hook=_object,
-                                parse_constant=_constant)
-            if not isinstance(record, dict):
-                raise ValueError
-            event = record.get("event")
-            if event == "claim":
-                required = {"event", "id", "ts", "agent", "files", "action"}
-                if not required <= set(record) or set(record) - required - {"stem"}:
-                    raise ValueError
-                raw_id = _text(record["id"])
-                stamp = _utc_stamp(record["ts"])
-                match = _CLAIM_AGENT.fullmatch(_text(record["agent"]))
-                if not isinstance(record["files"], list):
-                    raise ValueError
-                if match is None:
-                    # A named agent, not a session tag: it cannot be tied to a
-                    # source, so skip it instead of refusing the whole project.
-                    continue
-                if not isinstance(record["action"], str):
-                    raise ValueError
-                if "stem" in record and record["stem"] is not None and not isinstance(record["stem"], str):
-                    raise ValueError
-                safe_targets = [_safe_claim_target(item) for item in record["files"]]
-                targets = sorted({target for target in safe_targets if target is not None})
-                invalid_target = any(target is None for target in safe_targets)
-                confidence = ("reliable" if len(targets) == 1 and not invalid_target
-                              else "ambiguous")
-                key = _digest("claim", project_alias, raw_id)
-                candidate = {
-                    "claim_key": key, "project_alias": project_alias,
-                    "tool": match.group(1), "session_digest": match.group(2),
-                    "claimed_at": stamp, "released_at": None,
-                    "targets": targets, "confidence": confidence,
-                }
-                previous = claims.get(key)
-                if previous is None:
-                    claims[key] = candidate
-                elif {k: v for k, v in previous.items() if k != "released_at"} != {
-                        k: v for k, v in candidate.items() if k != "released_at"}:
-                    previous["confidence"] = "ambiguous"
-                    previous["targets"] = []
-                    previous["released_at"] = None
-            elif event == "release":
-                required = {"event", "id", "ts"}
-                if not required <= set(record) or set(record) - required - {"commit"}:
-                    raise ValueError
-                if "commit" in record and record["commit"] is not None and not isinstance(record["commit"], str):
-                    raise ValueError
-                raw_id = _text(record["id"])
-                stamp = _utc_stamp(record["ts"])
-                key = _digest("claim", project_alias, raw_id)
-                prior = releases.get(key)
-                releases[key] = stamp if prior is None or prior == stamp else False
-            else:
-                raise ValueError
-        except (ValueError, TypeError, KeyError, UnicodeError, RecursionError,
-                OverflowError):
-            raise Unavailable from None
-    for key, claim in claims.items():
-        released = releases.get(key)
-        if released is False:
-            claim["confidence"] = "ambiguous"
-            claim["targets"] = []
-        elif released is not None:
-            if datetime.fromisoformat(released.replace("Z", "+00:00")) <= datetime.fromisoformat(
-                    claim["claimed_at"].replace("Z", "+00:00")):
-                claim["confidence"] = "ambiguous"
-                claim["targets"] = []
-            else:
-                claim["released_at"] = released
-        if claim["released_at"] is None and claim["confidence"] == "reliable":
-            claim["confidence"] = "unattributed"
-    return sorted(claims.values(), key=lambda item: item["claim_key"])
-
-
-def _merge_claim_history(retained, incoming):
-    merged = {claim["claim_key"]: dict(claim) for claim in retained}
-    for claim in incoming:
-        key = claim["claim_key"]
-        prior = merged.get(key)
-        if prior is None:
-            merged[key] = dict(claim)
+            record = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_object,
+                                parse_constant=_reject_constant)
+        except (UnicodeError, ValueError, TypeError, RecursionError):
+            skipped += 1
             continue
-        stable_fields = ("project_alias", "tool", "session_digest", "claimed_at", "targets")
-        if any(prior[field] != claim[field] for field in stable_fields):
-            prior["confidence"] = "ambiguous"
-            prior["targets"] = []
-            prior["released_at"] = None
+        if not isinstance(record, dict):
+            skipped += 1
             continue
-        if prior["confidence"] == "ambiguous" or claim["confidence"] == "ambiguous":
-            prior["confidence"] = "ambiguous"
-            prior["targets"] = []
-            prior["released_at"] = None
-        elif prior["released_at"] is None and claim["released_at"] is not None:
-            prior["released_at"] = claim["released_at"]
-            prior["confidence"] = claim["confidence"]
-        elif (prior["released_at"] is not None and claim["released_at"] is not None
-              and prior["released_at"] != claim["released_at"]):
-            prior["confidence"] = "ambiguous"
-            prior["targets"] = []
-            prior["released_at"] = None
-    return sorted(merged.values(), key=lambda item: item["claim_key"])
+        event = record.get("event")
+        if event in {"claim", "release"}:
+            continue
+        if event != "stage" or set(record) != {"event", "ts", "run", "plan", "step"}:
+            skipped += 1
+            continue
+        run_key = record["run"]
+        if not isinstance(run_key, str) or not re.fullmatch(r"[0-9a-f]{64}", run_key):
+            skipped += 1
+            continue
+        try:
+            declared_at = _utc_stamp(record["ts"])
+        except (ValueError, TypeError, OverflowError):
+            skipped += 1
+            continue
+        plan = _safe_stage_name(record["plan"])
+        step = _safe_stage_name(record["step"])
+        if plan is None or step is None:
+            skipped += 1
+            continue
+        key = _digest("stage", project_alias, run_key, declared_at, plan, step)
+        stages[key] = {
+            "stage_key": key,
+            "project_alias": project_alias,
+            "run_key": run_key,
+            "declared_at": declared_at,
+            "plan": plan,
+            "step": step,
+        }
+    return [stages[k] for k in sorted(stages)], skipped
 
 
-_LEDGER_EVENT_FIELDS = {
+def _merge_stage_history(prior, incoming, valid_aliases, changed_aliases):
+    """Merge stage declarations across refreshes, dropping removed/changed projects."""
+    merged = {}
+    for stage in prior:
+        alias = stage["project_alias"]
+        if alias not in valid_aliases or alias in changed_aliases:
+            continue
+        merged[stage["stage_key"]] = dict(stage)
+    for stage in incoming:
+        alias = stage["project_alias"]
+        if alias not in valid_aliases:
+            continue
+        merged[stage["stage_key"]] = dict(stage)
+    if len(merged) > MAX_RETAINED_STAGES:
+        raise Unavailable("source_budget_exceeded")
+    return sorted(
+        merged.values(),
+        key=lambda item: (item["project_alias"], item["run_key"],
+                          item["declared_at"], item["stage_key"]),
+    )
+
+
+_MISSING_STAGE_RUN = object()
+
+
+def _build_stage_index(stages):
+    """Map (project_alias, run_key) -> sorted [(dt, plan, step)] or None if timestamp collides."""
+    grouped = {}
+    for stage in stages:
+        dt = _parse_utc_instant(stage["declared_at"])
+        grouped.setdefault((stage["project_alias"], stage["run_key"]), []).append(
+            (dt, stage["plan"], stage["step"])
+        )
+    index = {}
+    for key, entries in grouped.items():
+        instants = [entry[0] for entry in entries]
+        if len(instants) != len(set(instants)):
+            index[key] = None
+        else:
+            index[key] = sorted(entries, key=lambda entry: entry[0])
+    return index
+
+
+def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index):
+    """Determine (tie_status, plan, step) at UTC instant_dt under run tie rules."""
+    if run_kind is None:
+        return ("before_run_tracking", None, None)
+    if project_alias is None or run_key is None or run_kind == "unknown" or instant_dt is None:
+        return ("untied", None, None)
+    timeline = stage_index.get((project_alias, run_key), _MISSING_STAGE_RUN)
+    if timeline is _MISSING_STAGE_RUN or timeline is None:
+        return ("untied", None, None)
+    if instant_dt < timeline[0][0]:
+        if run_kind == "subagent":
+            return ("tied", timeline[0][1], timeline[0][2])
+        return ("untied", None, None)
+    chosen = timeline[0]
+    for entry in timeline:
+        if entry[0] <= instant_dt:
+            chosen = entry
+        else:
+            break
+    return ("tied", chosen[1], chosen[2])
+
+
+_LEGACY_V6_V7_EVENT_FIELDS = {
     "event_key", "source_aliases", "thread_key", "session_digest", "session_key",
     "turn_key", "root_turn_key", "observed_at", "time_coverage", "kinds",
     "cache_write_ttl", "project_alias", "project_association", "ownership",
     "model", "model_provenance", "effective_model", "account", "lineage_key",
     "reasons",
 }
+_LEDGER_EVENT_FIELDS = _LEGACY_V6_V7_EVENT_FIELDS | {"run_key", "run_kind"}
 _CLAIM_FIELDS = {
     "claim_key", "project_alias", "tool", "session_digest", "claimed_at",
     "released_at", "targets", "confidence",
+}
+_STAGE_FIELDS = {
+    "stage_key", "project_alias", "run_key", "declared_at", "plan", "step",
 }
 _CURSOR_FIELDS = {
     "source_alias", "file_key", "dev", "ino", "generation", "offset", "line",
@@ -1726,12 +1776,13 @@ _LINEAGE_PROOF_FIELDS = {
     "child_event_keys",
 }
 _LINEAGE_FIELDS = {"lineage_key", "state", "proofs", "reasons"}
-_WAIT_FIELDS = {
+_LEGACY_V6_V7_WAIT_FIELDS = {
     "wait_key", "source_aliases", "occurrences", "thread_key", "session_key",
     "session_digest", "turn_key", "root_turn_key", "lineage_key", "project_alias",
     "project_association", "ownership", "classification", "started_at_ms",
     "completed_at_ms", "model", "model_provenance", "reasons",
 }
+_WAIT_FIELDS = _LEGACY_V6_V7_WAIT_FIELDS | {"run_key", "run_kind"}
 _WAIT_REASONS = {
     "ambiguous_time", "conflicting_binding", "conflicting_timing",
     "test_command_classification_unknown", "project_path_unapproved",
@@ -1740,10 +1791,21 @@ _WAIT_REASONS = {
     "git_untrusted", "git_changed", "git_timeout", "git_output_limit",
     "git_parser_failed", "account_filter_unproven",
 }
-_LEDGER_FIELDS = {
+_LEGACY_V6_V7_AGGREGATE_FIELDS = {
+    "project_alias", "day", "tool", "model", "model_provenance",
+    "effective_model", "events", "unknown_events", "kinds",
+    "reference_index", "reference_tokens",
+}
+_AGGREGATE_FIELDS = _LEGACY_V6_V7_AGGREGATE_FIELDS | {
+    "tie_status", "plan", "step", "first_at", "last_at",
+}
+_LEGACY_V6_V7_LEDGER_FIELDS = {
     "schema", "reader_version", "ratio_version", "ratio_index", "events", "claims", "cursors",
     "mappings", "project_remotes", "aggregates", "lineages", "waits", "coverage",
     "starts", "fold_horizon", "daily", "agent_runs",
+}
+_LEDGER_FIELDS = (_LEGACY_V6_V7_LEDGER_FIELDS - {"claims", "mappings"}) | {
+    "stages", "stage_skipped_lines",
 }
 
 
@@ -1778,8 +1840,46 @@ def _copy_event(event):
             for name, value in event.items()}
 
 
-def _validate_event(event):
-    if not isinstance(event, dict) or set(event) != _LEDGER_EVENT_FIELDS:
+def _validate_run_fields(row):
+    run_kind = row["run_kind"]
+    run_key = row["run_key"]
+    if run_kind not in {"session", "subagent", "unknown", None}:
+        raise ValueError
+    if run_kind in {"session", "subagent"}:
+        if not isinstance(run_key, str) or not re.fullmatch(r"[0-9a-f]{64}", run_key):
+            raise ValueError
+    elif run_key is not None:
+        raise ValueError
+    if "conflicting_binding" in row["reasons"] and (
+            run_key is not None or run_kind not in {"unknown", None}):
+        raise ValueError
+
+
+def _validate_stage(stage):
+    if not isinstance(stage, dict) or set(stage) != _STAGE_FIELDS:
+        raise ValueError
+    if (not isinstance(stage["stage_key"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", stage["stage_key"])):
+        raise ValueError
+    _safe_alias(stage["project_alias"])
+    if (not isinstance(stage["run_key"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", stage["run_key"])):
+        raise ValueError
+    if not isinstance(stage["declared_at"], str) or _utc_stamp(stage["declared_at"]) != stage["declared_at"]:
+        raise ValueError
+    if _safe_stage_name(stage["plan"]) != stage["plan"]:
+        raise ValueError
+    if _safe_stage_name(stage["step"]) != stage["step"]:
+        raise ValueError
+    if stage["stage_key"] != _digest(
+            "stage", stage["project_alias"], stage["run_key"],
+            stage["declared_at"], stage["plan"], stage["step"]):
+        raise ValueError
+
+
+def _validate_event(event, *, legacy=False):
+    expected_fields = _LEGACY_V6_V7_EVENT_FIELDS if legacy else _LEDGER_EVENT_FIELDS
+    if not isinstance(event, dict) or set(event) != expected_fields:
         raise ValueError
     if (not isinstance(event["event_key"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", event["event_key"])):
@@ -1854,6 +1954,8 @@ def _validate_event(event):
                    or not re.fullmatch(r"[a-z][a-z0-9_]*", reason)
                    for reason in event["reasons"])):
         raise ValueError
+    if not legacy:
+        _validate_run_fields(event)
 
 
 def _validate_claim(claim):
@@ -2046,8 +2148,9 @@ def _validate_lineage(lineage):
         raise ValueError
 
 
-def _validate_wait(wait):
-    if not isinstance(wait, dict) or set(wait) != _WAIT_FIELDS:
+def _validate_wait(wait, *, legacy=False):
+    expected_fields = _LEGACY_V6_V7_WAIT_FIELDS if legacy else _WAIT_FIELDS
+    if not isinstance(wait, dict) or set(wait) != expected_fields:
         raise ValueError
     if (not isinstance(wait["wait_key"], str)
             or not re.fullmatch(r"[0-9a-f]{64}", wait["wait_key"])):
@@ -2122,14 +2225,13 @@ def _validate_wait(wait):
             and (wait["ownership"] != "unknown"
                  or wait["project_association"] != "unknown")):
         raise ValueError
+    if not legacy:
+        _validate_run_fields(wait)
 
 
-def _validate_aggregate_row(aggregate):
-    if (not isinstance(aggregate, dict)
-            or set(aggregate) != {
-                "project_alias", "day", "tool", "model", "model_provenance",
-                "effective_model", "events", "unknown_events", "kinds",
-                "reference_index", "reference_tokens"}):
+def _validate_aggregate_row(aggregate, *, legacy=False):
+    expected_fields = _LEGACY_V6_V7_AGGREGATE_FIELDS if legacy else _AGGREGATE_FIELDS
+    if not isinstance(aggregate, dict) or set(aggregate) != expected_fields:
         raise ValueError
     if aggregate["project_alias"] is not None:
         _safe_alias(aggregate["project_alias"])
@@ -2171,6 +2273,27 @@ def _validate_aggregate_row(aggregate):
         if value is not None and (not isinstance(value, str)
                 or not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.[0-9]+)?", value)):
             raise ValueError
+    if not legacy:
+        tie_status = aggregate["tie_status"]
+        if tie_status not in {"tied", "untied", "before_run_tracking"}:
+            raise ValueError
+        plan = aggregate["plan"]
+        step = aggregate["step"]
+        first_at = aggregate["first_at"]
+        last_at = aggregate["last_at"]
+        if tie_status == "tied":
+            if aggregate["project_alias"] is None:
+                raise ValueError
+            if _safe_stage_name(plan) != plan or _safe_stage_name(step) != step:
+                raise ValueError
+            if (not isinstance(first_at, str) or not isinstance(last_at, str)
+                    or _utc_stamp(first_at) != first_at
+                    or _utc_stamp(last_at) != last_at
+                    or _parse_utc_instant(first_at) > _parse_utc_instant(last_at)):
+                raise ValueError
+        elif (plan is not None or step is not None
+              or first_at is not None or last_at is not None):
+            raise ValueError
 
 
 def _validate_agent_runs(value):
@@ -2200,8 +2323,8 @@ def _load_ledger(raw, now=None):
         return {
             "schema": LEDGER_SCHEMA, "reader_version": READER_VERSION,
             "ratio_version": None, "ratio_index": None,
-            "events": [], "claims": [], "cursors": [],
-            "mappings": [], "project_remotes": [], "aggregates": [], "lineages": [],
+            "events": [], "stages": [], "stage_skipped_lines": {}, "cursors": [],
+            "project_remotes": [], "aggregates": [], "lineages": [],
             "waits": [], "starts": [], "fold_horizon": None, "daily": [],
             "agent_runs": _empty_agent_runs(),
             "coverage": {"global": "unknown", "reasons": []},
@@ -2209,17 +2332,21 @@ def _load_ledger(raw, now=None):
     try:
         if not isinstance(raw, bytes) or len(raw) > MAX_LEDGER_BYTES:
             raise ValueError
-        ledger = json.loads(raw.decode("utf-8"), object_pairs_hook=_object,
-                            parse_constant=_constant)
+        ledger = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
+                            parse_constant=_reject_constant)
         if isinstance(ledger, dict) and ledger.get("schema") in _OLD_LEDGER_SCHEMAS:
             raise Unavailable("ledger_old_schema")
-        if not isinstance(ledger, dict) or set(ledger) != _LEDGER_FIELDS:
+        if not isinstance(ledger, dict):
             raise ValueError
-        pair = (ledger["schema"], ledger["reader_version"])
-        if pair == ("cairn-meter-ledger/6", "cairn-source-readers/6"):
-            ledger["schema"] = LEDGER_SCHEMA
-            ledger["reader_version"] = READER_VERSION
-        elif pair != (LEDGER_SCHEMA, READER_VERSION):
+        pair = (ledger.get("schema"), ledger.get("reader_version"))
+        is_legacy = pair in {
+            ("cairn-meter-ledger/6", READER_VERSION_LEGACY_6),
+            ("cairn-meter-ledger/7", READER_VERSION_LEGACY_7),
+        }
+        expected_fields = _LEGACY_V6_V7_LEDGER_FIELDS if is_legacy else _LEDGER_FIELDS
+        if set(ledger) != expected_fields:
+            raise ValueError
+        if not is_legacy and pair != (LEDGER_SCHEMA, READER_VERSION):
             raise ValueError
         ratio_version = ledger["ratio_version"]
         ratio_index = ledger["ratio_index"]
@@ -2230,10 +2357,19 @@ def _load_ledger(raw, now=None):
                 or not _PULSE.RATIO_VERSION_FORM.fullmatch(ratio_version)
                 or not isinstance(ratio_index, dict)):
             raise ValueError
-        if any(not isinstance(ledger[key], list) for key in (
-                "events", "claims", "cursors", "mappings", "project_remotes",
-                "aggregates", "lineages", "waits", "starts", "daily")):
+        list_keys = ("events", "claims", "cursors", "mappings", "project_remotes",
+                     "aggregates", "lineages", "waits", "starts", "daily") if is_legacy else (
+                         "events", "stages", "cursors", "project_remotes",
+                         "aggregates", "lineages", "waits", "starts", "daily")
+        if any(not isinstance(ledger[key], list) for key in list_keys):
             raise ValueError
+        if not is_legacy:
+            skipped_map = ledger["stage_skipped_lines"]
+            if not isinstance(skipped_map, dict):
+                raise ValueError
+            for alias, count in skipped_map.items():
+                _safe_alias(alias)
+                _counter(count)
         _validate_agent_runs(ledger["agent_runs"])
         now = _now_utc() if now is None else now
         if ledger["fold_horizon"] is not None and (
@@ -2258,7 +2394,7 @@ def _load_ledger(raw, now=None):
         wait_keys = set()
         occurrence_count = 0
         for wait in ledger["waits"]:
-            _validate_wait(wait)
+            _validate_wait(wait, legacy=is_legacy)
             occurrence_count += len(wait["occurrences"])
             if wait["wait_key"] in wait_keys:
                 raise ValueError
@@ -2268,7 +2404,7 @@ def _load_ledger(raw, now=None):
         event_keys = set()
         events_by_key = {}
         for event in ledger["events"]:
-            _validate_event(event)
+            _validate_event(event, legacy=is_legacy)
             if event["event_key"] in event_keys:
                 raise ValueError
             event_keys.add(event["event_key"])
@@ -2280,12 +2416,37 @@ def _load_ledger(raw, now=None):
                     .astimezone(timezone.utc).date().isoformat()
                     < ledger["fold_horizon"]):
                 raise ValueError
-        claim_keys = set()
-        for claim in ledger["claims"]:
-            _validate_claim(claim)
-            if claim["claim_key"] in claim_keys:
+        if is_legacy:
+            claim_keys = set()
+            for claim in ledger["claims"]:
+                _validate_claim(claim)
+                if claim["claim_key"] in claim_keys:
+                    raise ValueError
+                claim_keys.add(claim["claim_key"])
+            for mapping in ledger["mappings"]:
+                if not isinstance(mapping, dict) or set(mapping) != _MAPPING_FIELDS:
+                    raise ValueError
+                if (not isinstance(mapping["event_key"], str)
+                        or not isinstance(mapping["claim_key"], str)
+                        or not re.fullmatch(r"[0-9a-f]{64}", mapping["event_key"])
+                        or not re.fullmatch(r"[0-9a-f]{64}", mapping["claim_key"])
+                        or _safe_claim_target(mapping["artifact"]) != mapping["artifact"]
+                        or mapping["confidence"] != "reliable"):
+                    raise ValueError
+                if mapping["event_key"] not in event_keys or mapping["claim_key"] not in claim_keys:
+                    raise ValueError
+            mapping_events = [mapping["event_key"] for mapping in ledger["mappings"]]
+            if len(mapping_events) != len(set(mapping_events)):
                 raise ValueError
-            claim_keys.add(claim["claim_key"])
+        else:
+            if len(ledger["stages"]) > MAX_RETAINED_STAGES:
+                raise ValueError
+            stage_keys = set()
+            for stage in ledger["stages"]:
+                _validate_stage(stage)
+                if stage["stage_key"] in stage_keys:
+                    raise ValueError
+                stage_keys.add(stage["stage_key"])
         for cursor in ledger["cursors"]:
             if not isinstance(cursor, dict) or set(cursor) != _CURSOR_FIELDS:
                 raise ValueError
@@ -2306,21 +2467,6 @@ def _load_ledger(raw, now=None):
                 raise ValueError
         cursor_keys = [cursor["file_key"] for cursor in ledger["cursors"]]
         if len(cursor_keys) != len(set(cursor_keys)):
-            raise ValueError
-        for mapping in ledger["mappings"]:
-            if not isinstance(mapping, dict) or set(mapping) != _MAPPING_FIELDS:
-                raise ValueError
-            if (not isinstance(mapping["event_key"], str)
-                    or not isinstance(mapping["claim_key"], str)
-                    or not re.fullmatch(r"[0-9a-f]{64}", mapping["event_key"])
-                    or not re.fullmatch(r"[0-9a-f]{64}", mapping["claim_key"])
-                    or _safe_claim_target(mapping["artifact"]) != mapping["artifact"]
-                    or mapping["confidence"] != "reliable"):
-                raise ValueError
-            if mapping["event_key"] not in event_keys or mapping["claim_key"] not in claim_keys:
-                raise ValueError
-        mapping_events = [mapping["event_key"] for mapping in ledger["mappings"]]
-        if len(mapping_events) != len(set(mapping_events)):
             raise ValueError
         for remote in ledger["project_remotes"]:
             if (not isinstance(remote, dict) or set(remote) != {"alias", "remote"}
@@ -2358,14 +2504,44 @@ def _load_ledger(raw, now=None):
                                        and wait["ownership"] == "proven"):
                     raise ValueError
         for aggregate in ledger["aggregates"]:
-            _validate_aggregate_row(aggregate)
+            _validate_aggregate_row(aggregate, legacy=is_legacy)
+        for aggregate in ledger["daily"]:
+            _validate_aggregate_row(aggregate, legacy=is_legacy)
+        if is_legacy:
+            ledger["events"] = [
+                {**ev, "run_key": None, "run_kind": None}
+                for ev in ledger["events"]
+            ]
+            ledger["waits"] = [
+                {**w, "run_key": None, "run_kind": None}
+                for w in ledger["waits"]
+            ]
+            ledger["aggregates"] = [
+                {**row, "tie_status": "before_run_tracking", "plan": None,
+                 "step": None, "first_at": None, "last_at": None}
+                for row in ledger["aggregates"]
+            ]
+            ledger["daily"] = [
+                {**row, "tie_status": "before_run_tracking", "plan": None,
+                 "step": None, "first_at": None, "last_at": None}
+                for row in ledger["daily"]
+            ]
+            ledger.pop("claims", None)
+            ledger.pop("mappings", None)
+            ledger["stages"] = []
+            ledger["stage_skipped_lines"] = {}
+            ledger["schema"] = LEDGER_SCHEMA
+            ledger["reader_version"] = READER_VERSION
         daily_keys = set()
         for aggregate in ledger["daily"]:
-            _validate_aggregate_row(aggregate)
             key = _aggregate_key(aggregate)
             if (aggregate["day"] is None or key in daily_keys
                     or ledger["fold_horizon"] is None
                     or aggregate["day"] >= ledger["fold_horizon"]):
+                raise ValueError
+            if aggregate["tie_status"] == "tied" and (
+                    _parse_utc_instant(aggregate["first_at"]).date().isoformat() != aggregate["day"]
+                    or _parse_utc_instant(aggregate["last_at"]).date().isoformat() != aggregate["day"]):
                 raise ValueError
             daily_keys.add(key)
         coverage = ledger["coverage"]
@@ -2409,10 +2585,12 @@ def _merge_retained_event(prior, incoming):
     fields = ("thread_key", "session_digest", "session_key", "turn_key", "root_turn_key")
     identity_conflict = any(prior[field] is not None and incoming[field] is not None
                             and prior[field] != incoming[field] for field in fields)
+    run_conflict = (prior["run_key"] != incoming["run_key"]
+                    or prior["run_kind"] != incoming["run_kind"])
     lineage_conflict = (prior["lineage_key"] is not None
                         and incoming["lineage_key"] is not None
                         and prior["lineage_key"] != incoming["lineage_key"])
-    if lineage_conflict:
+    if lineage_conflict or run_conflict:
         reasons.add("conflicting_binding")
     model_conflict = (prior["model"] != incoming["model"]
                       or prior["effective_model"] != incoming["effective_model"]
@@ -2423,6 +2601,8 @@ def _merge_retained_event(prior, incoming):
         for field in ("thread_key", "session_digest", "session_key", "turn_key",
                       "root_turn_key"):
             prior[field] = None
+        prior["run_key"] = None
+        prior["run_kind"] = "unknown"
         prior["project_alias"] = None
         prior["project_association"] = "unknown"
         prior["ownership"] = "unknown"
@@ -2445,6 +2625,8 @@ def _merge_retained_event(prior, incoming):
         if prior["project_association"] == "current_local_verified":
             if (incoming["project_association"] == "current_local_verified"
                     and prior["project_alias"] != incoming["project_alias"]):
+                prior["run_key"] = None
+                prior["run_kind"] = "unknown"
                 prior["project_alias"] = None
                 prior["project_association"] = "unknown"
                 prior["ownership"] = "unknown"
@@ -2458,6 +2640,8 @@ def _merge_retained_event(prior, incoming):
     if "conflicting_binding" in reasons:
         for field in ("thread_key", "session_digest", "session_key", "turn_key", "root_turn_key"):
             prior[field] = None
+        prior["run_key"] = None
+        prior["run_kind"] = "unknown"
         prior["project_alias"] = None
         prior["project_association"] = "unknown"
         prior["ownership"] = "unknown"
@@ -2510,12 +2694,15 @@ def _merge_wait_rows(retained, incoming):
         reasons = set(prior["reasons"]) | set(incoming_row["reasons"])
         binding = ("thread_key", "session_key", "session_digest", "turn_key",
                    "root_turn_key", "lineage_key", "project_alias",
-                   "project_association", "ownership", "model", "model_provenance")
+                   "project_association", "ownership", "model", "model_provenance",
+                   "run_key", "run_kind")
         binding_conflict = any(prior[field] != incoming_row[field] for field in binding)
         if binding_conflict or "conflicting_binding" in reasons:
             for field in ("thread_key", "session_key", "session_digest", "turn_key",
                           "root_turn_key", "lineage_key", "project_alias", "model"):
                 prior[field] = None
+            prior["run_key"] = None
+            prior["run_kind"] = "unknown"
             prior["project_association"] = "unknown"
             prior["ownership"] = "unknown"
             prior["model_provenance"] = "unknown"
@@ -2539,10 +2726,11 @@ def _merge_wait_rows(retained, incoming):
     return result
 
 
-def _recompute_aggregates(events, config, models_config=None):
+def _recompute_aggregates(events, config, models_config=None, stages=()):
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
     current_ratio_version = (None if models_config is None
                              else models_config["ratio_version"])
+    stage_index = _build_stage_index(stages)
     groups = {}
     for event in events:
         aliases = event["source_aliases"]
@@ -2552,17 +2740,23 @@ def _recompute_aggregates(events, config, models_config=None):
                    if event["project_association"] == "current_local_verified"
                    and event["ownership"] == "proven" else None)
         day = None
+        instant_dt = None
         if event["time_coverage"] == "known" and event["observed_at"] is not None:
-            day = datetime.fromisoformat(
-                event["observed_at"].replace("Z", "+00:00")).astimezone(timezone.utc).date().isoformat()
-        key = (project, day, tool, event["model"],
+            instant_dt = _parse_utc_instant(event["observed_at"])
+            day = instant_dt.date().isoformat()
+        tie_status, plan, step = _tie_instant(
+            project, event["run_key"], event["run_kind"], instant_dt, stage_index,
+        )
+        key = (project, day, tie_status, plan, step, tool, event["model"],
                event["model_provenance"], event["effective_model"])
-        group = groups.setdefault(key, {"events": [], "unknown": 0})
+        group = groups.setdefault(key, {"events": [], "unknown": 0, "instants": []})
         group["events"].append(event)
+        if tie_status == "tied" and instant_dt is not None:
+            group["instants"].append(instant_dt)
         if any(value is None for value in event["kinds"].values()):
             group["unknown"] += 1
     result = []
-    for (project, day, tool, model, model_provenance, effective_model), group in sorted(
+    for (project, day, tie_status, plan, step, tool, model, model_provenance, effective_model), group in sorted(
             groups.items(), key=lambda item: tuple("" if v is None else str(v)
                                                    for v in item[0])):
         kinds = {}
@@ -2578,7 +2772,16 @@ def _recompute_aggregates(events, config, models_config=None):
                                else _fraction_text(sum(
                                    (Fraction(Decimal(value)) for value in values),
                                    Fraction(0))))
-        result.append({"project_alias": project, "day": day, "tool": tool,
+        if tie_status == "tied" and group["instants"]:
+            first_at = min(group["instants"]).isoformat().replace("+00:00", "Z")
+            last_at = max(group["instants"]).isoformat().replace("+00:00", "Z")
+        else:
+            first_at = None
+            last_at = None
+        result.append({"project_alias": project, "day": day,
+                       "tie_status": tie_status, "plan": plan, "step": step,
+                       "first_at": first_at, "last_at": last_at,
+                       "tool": tool,
                        "model": model, "model_provenance": model_provenance,
                        "effective_model": effective_model, "events": len(group["events"]),
                        "unknown_events": group["unknown"], "kinds": kinds,
@@ -2588,7 +2791,8 @@ def _recompute_aggregates(events, config, models_config=None):
 
 
 def _aggregate_key(item):
-    return (item["project_alias"], item["day"], item["tool"], item["model"],
+    return (item["project_alias"], item["day"], item["tie_status"],
+            item["plan"], item["step"], item["tool"], item["model"],
             item["model_provenance"], item["effective_model"])
 
 
@@ -2613,8 +2817,20 @@ def _add_rows(left, right, current_ratio_version=None):
             pair = (left["reference_tokens"][name], right["reference_tokens"][name])
             reference[name] = None if None in pair else _fraction_text(
                 Fraction(Decimal(pair[0])) + Fraction(Decimal(pair[1])))
+    if left["tie_status"] == "tied":
+        instants = [_parse_utc_instant(ts)
+                    for ts in (left["first_at"], left["last_at"],
+                               right["first_at"], right["last_at"])
+                    if ts is not None]
+        first_at = min(instants).isoformat().replace("+00:00", "Z") if instants else None
+        last_at = max(instants).isoformat().replace("+00:00", "Z") if instants else None
+    else:
+        first_at = None
+        last_at = None
     return {
         "project_alias": left["project_alias"], "day": left["day"],
+        "tie_status": left["tie_status"], "plan": left["plan"], "step": left["step"],
+        "first_at": first_at, "last_at": last_at,
         "tool": left["tool"], "model": left["model"],
         "model_provenance": left["model_provenance"],
         "effective_model": left["effective_model"],
@@ -2673,7 +2889,7 @@ def _fold_horizon_day(events, saved, now, catching_up):
     return horizon
 
 
-def _fold_events(events, daily, config, saved, now, catching_up, models_config=None):
+def _fold_events(events, daily, config, saved, now, catching_up, models_config=None, stages=()):
     """Fold events of a known day before the horizon into the daily rows.
 
     Returns the events that stay, the daily rows and the saved horizon text. An event
@@ -2690,7 +2906,7 @@ def _fold_events(events, daily, config, saved, now, catching_up, models_config=N
         gone = {event["event_key"] for event in old}
         events = [event for event in events if event["event_key"] not in gone]
         daily = _merge_rows(
-            [*daily, *_recompute_aggregates(old, config, models_config)],
+            [*daily, *_recompute_aggregates(old, config, models_config, stages=stages)],
             current_ratio_version)
     return events, daily, horizon.isoformat()
 
@@ -2729,90 +2945,49 @@ def _split_wait_days(start_ms, end_ms):
     return pieces
 
 
-def _wait_artifact_map(waits, events, claims, config, project_alias):
-    tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
-    owners = {}
-    for row in [*events, *waits]:
-        aliases = row["source_aliases"]
-        tools = {tool_by_alias[alias] for alias in aliases if alias in tool_by_alias}
-        if len(tools) == 1 and row.get("session_digest") is not None:
-            owners.setdefault((next(iter(tools)), row["session_digest"]), set()).add(
-                row.get("thread_key"))
-    collisions = {identity for identity, threads in owners.items()
-                  if None in threads or len(threads) != 1}
-    grouped = {}
-    for claim in claims:
-        grouped.setdefault((claim["project_alias"], claim["tool"],
-                            claim["session_digest"]), []).append(claim)
-    overlaps = set()
-    comparisons = 0
-    for key, records in grouped.items():
-        closed = [item for item in records if item["released_at"] is not None]
-        comparisons += max(0, len(closed) - 1)
-        if comparisons > MAX_WAIT_EXPORT_WORK:
-            raise Unavailable("source_budget_exceeded")
-        intervals = []
-        for item in closed:
-            start = datetime.fromisoformat(item["claimed_at"].replace("Z", "+00:00"))
-            end = datetime.fromisoformat(item["released_at"].replace("Z", "+00:00"))
-            if start < end:
-                intervals.append((start, end, item["claim_key"]))
-        intervals.sort(key=lambda interval: (interval[0], interval[1], interval[2]))
-        prior_max_end = None
-        prior_max_key = None
-        for start, end, claim_key in intervals:
-            if prior_max_end is not None and start < prior_max_end:
-                overlaps.update((prior_max_key, claim_key))
-            if prior_max_end is None or end > prior_max_end:
-                prior_max_end, prior_max_key = end, claim_key
-    result = {}
-    for wait in waits:
-        if (wait["project_alias"] != project_alias
-                or wait["project_association"] != "current_local_verified"
-                or wait["ownership"] != "proven"
-                or wait["classification"] != "pytest"
-                or wait["started_at_ms"] is None):
-            continue
-        aliases = wait["source_aliases"]
-        tools = {tool_by_alias[alias] for alias in aliases if alias in tool_by_alias}
-        if len(tools) != 1:
-            continue
-        tool = next(iter(tools))
-        if (tool, wait["session_digest"]) in collisions:
-            continue
-        start, end = _wait_datetime(wait["started_at_ms"]), _wait_datetime(
-            wait["completed_at_ms"])
-        eligible = []
-        records = grouped.get((project_alias, tool, wait["session_digest"]), [])
-        if any(item["released_at"] is None
-               and datetime.fromisoformat(item["claimed_at"].replace("Z", "+00:00")) <= end
-               for item in records):
-            continue
-        for claim in records:
-            comparisons += 1
-            if comparisons > MAX_WAIT_EXPORT_WORK:
-                raise Unavailable("source_budget_exceeded")
-            if (claim["claim_key"] in overlaps or claim["confidence"] != "reliable"
-                    or claim["released_at"] is None or len(claim["targets"]) != 1):
-                continue
-            claim_start = datetime.fromisoformat(claim["claimed_at"].replace("Z", "+00:00"))
-            claim_end = datetime.fromisoformat(claim["released_at"].replace("Z", "+00:00"))
-            if claim_start <= start and end <= claim_end:
-                eligible.append(claim)
-        if len(eligible) == 1:
-            result[wait["wait_key"]] = eligible[0]["targets"][0]
-    return result
+def _utc_microseconds(dt):
+    return int((dt - datetime(1970, 1, 1, tzinfo=timezone.utc)) // timedelta(microseconds=1))
 
 
-def _wait_export(waits, events, claims, config, project_alias):
+def _format_utc_z(dt):
+    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _resolved_aggregate_model(row):
+    return (row["effective_model"] if row["effective_model"] is not None
+            else (row["model"] if row["model_provenance"] == "selected_context" else None))
+
+
+def _sum_usage_rows(rows):
+    kinds = {
+        name: (None if any(r["kinds"][name] is None for r in rows)
+               else sum(r["kinds"][name] for r in rows))
+        for name in _EVENT_KIND_NAMES
+    }
+    reference = {
+        name: (None if any(r["reference_tokens"][name] is None for r in rows)
+               else _fraction_text(sum(
+                   (Fraction(Decimal(r["reference_tokens"][name])) for r in rows),
+                   Fraction(0))))
+        for name in (*_EVENT_KIND_NAMES, "total")
+    }
+    return {
+        "events": sum(r["events"] for r in rows),
+        "unknown_events": sum(r["unknown_events"] for r in rows),
+        "kinds": kinds,
+        "reference_tokens": reference,
+    }
+
+
+def _wait_export(waits, stages, project_alias):
     selected = [row for row in waits if (
         row["project_alias"] == project_alias
         and row["project_association"] == "current_local_verified"
         and row["ownership"] == "proven" and row["classification"] == "pytest"
         and row["started_at_ms"] is not None)]
-    artifact_map = _wait_artifact_map(waits, events, claims, config, project_alias)
+    stage_index = _build_stage_index(stages)
     by_day = {}
-    by_artifact = {}
+    by_plan_step = {}
     full_intervals = []
     total_execution = 0
     work = 0
@@ -2825,19 +3000,22 @@ def _wait_export(waits, events, claims, config, project_alias):
         full_intervals.append((start, end))
         total_execution += end - start
         completion_day = _wait_datetime(end).date().isoformat()
-        artifact = artifact_map.get(wait["wait_key"])
+        tie_status, plan, step = _tie_instant(
+            project_alias, wait["run_key"], wait["run_kind"],
+            _wait_datetime(start), stage_index,
+        )
         by_day.setdefault(completion_day, {"intervals": [], "executions": 0,
                                            "execution_ms": 0})["executions"] += 1
-        if artifact is not None:
-            by_artifact.setdefault((completion_day, artifact), {
+        if tie_status == "tied":
+            by_plan_step.setdefault((completion_day, plan, step), {
                 "intervals": [], "executions": 0, "execution_ms": 0})["executions"] += 1
         for day, left, right in pieces:
             group = by_day.setdefault(day, {"intervals": [], "executions": 0,
                                             "execution_ms": 0})
             group["intervals"].append((left, right))
             group["execution_ms"] += right - left
-            if artifact is not None:
-                item = by_artifact.setdefault((day, artifact), {
+            if tie_status == "tied":
+                item = by_plan_step.setdefault((day, plan, step), {
                     "intervals": [], "executions": 0, "execution_ms": 0})
                 item["intervals"].append((left, right))
                 item["execution_ms"] += right - left
@@ -2865,20 +3043,20 @@ def _wait_export(waits, events, claims, config, project_alias):
         day_rows.append({"day": day, "executions": group["executions"],
                          "execution_ms": group["execution_ms"],
                          "wall_wait_ms": wall["wall_wait_ms"]})
-    artifact_rows = []
-    for (day, artifact), group in sorted(by_artifact.items()):
+    plan_step_rows = []
+    for (day, plan, step), group in sorted(by_plan_step.items()):
         wall = union_test_intervals(group["intervals"]) if group["intervals"] else {
             "wall_wait_ms": 0}
         if wall is None:
             raise Unavailable("source_budget_exceeded")
-        artifact_rows.append({"day": day, "artifact": artifact,
-                              "executions": group["executions"],
-                              "execution_ms": group["execution_ms"],
-                              "wall_wait_ms": wall["wall_wait_ms"]})
-    if len(day_rows) + len(artifact_rows) > MAX_WAIT_OCCURRENCES:
+        plan_step_rows.append({"day": day, "plan": plan, "step": step,
+                               "executions": group["executions"],
+                               "execution_ms": group["execution_ms"],
+                               "wall_wait_ms": wall["wall_wait_ms"]})
+    if len(day_rows) + len(plan_step_rows) > MAX_WAIT_OCCURRENCES:
         raise Unavailable("source_budget_exceeded")
     return {"coverage": "unknown", "observed": observed,
-            "by_day": day_rows, "by_artifact": artifact_rows}
+            "by_day": day_rows, "by_plan_step": plan_step_rows}
 
 
 def _project_export(ledger, config, project_alias, models_config=None):
@@ -2913,8 +3091,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
     if len(verified_ledger["events"]) > MAX_RETAINED_EVENTS:
         raise Unavailable("source_budget_exceeded")
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
-    artifacts = {item["event_key"]: item["artifact"]
-                 for item in verified_ledger["mappings"]}
+    stage_index = _build_stage_index(verified_ledger["stages"])
     groups = {}
     for event in verified_ledger["events"]:
         if (event["project_alias"] != project_alias
@@ -2926,22 +3103,29 @@ def _project_export(ledger, config, project_alias, models_config=None):
         tool = next(iter(tools)) if len(tools) == 1 else None
         day = None
         week = None
+        instant_dt = None
         if event["time_coverage"] == "known" and event["observed_at"] is not None:
-            observed = datetime.fromisoformat(
-                event["observed_at"].replace("Z", "+00:00")).astimezone(timezone.utc).date()
-            day = observed.isoformat()
-            iso = observed.isocalendar()
+            instant_dt = _parse_utc_instant(event["observed_at"])
+            observed_date = instant_dt.date()
+            day = observed_date.isoformat()
+            iso = observed_date.isocalendar()
             week = f"{iso.year}-W{iso.week:02d}"
-        key = (week, day, artifacts.get(event["event_key"]), tool, event["model"],
+        tie_status, plan, step = _tie_instant(
+            project_alias, event["run_key"], event["run_kind"], instant_dt, stage_index,
+        )
+        key = (week, day, tie_status, plan, step, tool, event["model"],
                event["model_provenance"], event["effective_model"])
-        group = groups.setdefault(key, {"events": [], "unknown": 0})
+        group = groups.setdefault(key, {"events": [], "unknown": 0, "instants": []})
         group["events"].append(event)
+        if tie_status == "tied" and instant_dt is not None:
+            group["instants"].append(instant_dt)
         if any(value is None for value in event["kinds"].values()):
             group["unknown"] += 1
     aggregates = []
+    tied_records = []
     for key, group in sorted(groups.items(), key=lambda item: tuple(
             "" if value is None else str(value) for value in item[0])):
-        week, day, artifact, tool, model, provenance, effective = key
+        week, day, tie_status, plan, step, tool, model, provenance, effective = key
         kinds, reference = {}, {}
         for name in _EVENT_KIND_NAMES:
             values = [event["kinds"][name] for event in group["events"]]
@@ -2956,36 +3140,43 @@ def _project_export(ledger, config, project_alias, models_config=None):
                                    Fraction(0))))
         resolved_model = (effective if effective is not None
                           else (model if provenance == "selected_context" else None))
-        aggregates.append({
-            "week": week, "day": day, "artifact": artifact, "tool": tool,
+        tier = _resolve_model_tier(resolved_model, models_config)
+        row = {
+            "week": week, "day": day, "plan": plan, "step": step,
+            "tie_status": tie_status, "tool": tool,
             "model": model, "model_provenance": provenance,
-            "effective_model": effective,
-            "tier": _resolve_model_tier(resolved_model, models_config),
+            "effective_model": effective, "tier": tier,
             "events": len(group["events"]),
             "unknown_events": group["unknown"], "kinds": kinds,
             "reference_tokens": reference,
-        })
+        }
+        aggregates.append(row)
+        if tie_status == "tied":
+            tied_records.append((row, min(group["instants"]), max(group["instants"])))
     for item in verified_ledger["daily"]:
         if item["project_alias"] != project_alias:
             continue
         iso = datetime.fromisoformat(item["day"]).date().isocalendar()
-        resolved_model = (item["effective_model"]
-                          if item["effective_model"] is not None
-                          else (item["model"] if item["model_provenance"] == "selected_context"
-                                else None))
-        aggregates.append({
-            "week": f"{iso.year}-W{iso.week:02d}", "day": item["day"], "artifact": None,
+        resolved_model = _resolved_aggregate_model(item)
+        tier = _resolve_model_tier(resolved_model, models_config)
+        row = {
+            "week": f"{iso.year}-W{iso.week:02d}", "day": item["day"],
+            "plan": item["plan"], "step": item["step"], "tie_status": item["tie_status"],
             "tool": item["tool"], "model": item["model"],
             "model_provenance": item["model_provenance"],
             "effective_model": item["effective_model"],
-            "tier": _resolve_model_tier(resolved_model, models_config),
-            "events": item["events"],
+            "tier": tier, "events": item["events"],
             "unknown_events": item["unknown_events"], "kinds": dict(item["kinds"]),
             "reference_tokens": dict(item["reference_tokens"]),
-        })
+        }
+        aggregates.append(row)
+        if item["tie_status"] == "tied":
+            tied_records.append((
+                row, _parse_utc_instant(item["first_at"]), _parse_utc_instant(item["last_at"]),
+            ))
     aggregates.sort(key=lambda item: tuple("" if value is None else str(value) for value in (
-        item["week"], item["day"], item["artifact"], item["tool"], item["model"],
-        item["model_provenance"], item["effective_model"])))
+        item["week"], item["day"], item["tie_status"], item["plan"], item["step"],
+        item["tool"], item["model"], item["model_provenance"], item["effective_model"])))
     tier_buckets = {}
     for row in aggregates:
         tier_buckets.setdefault(row["tier"], []).append(row)
@@ -2996,28 +3187,77 @@ def _project_export(ledger, config, project_alias, models_config=None):
     for tier in (*configured_tiers, *extra_tiers, "unknown"):
         if tier in tier_buckets and tier not in ordered_tiers:
             ordered_tiers.append(tier)
-    by_tier = []
-    for tier in ordered_tiers:
-        rows = tier_buckets[tier]
-        tier_kinds = {
-            name: (None if any(r["kinds"][name] is None for r in rows)
-                   else sum(r["kinds"][name] for r in rows))
-            for name in _EVENT_KIND_NAMES
-        }
-        tier_ref = {
-            name: (None if any(r["reference_tokens"][name] is None for r in rows)
-                   else _fraction_text(sum(
-                       (Fraction(Decimal(r["reference_tokens"][name])) for r in rows),
-                       Fraction(0))))
-            for name in (*_EVENT_KIND_NAMES, "total")
-        }
-        by_tier.append({
-            "tier": tier,
-            "events": sum(r["events"] for r in rows),
-            "unknown_events": sum(r["unknown_events"] for r in rows),
-            "kinds": tier_kinds,
-            "reference_tokens": tier_ref,
+    by_tier = [{"tier": tier, **_sum_usage_rows(tier_buckets[tier])}
+               for tier in ordered_tiers]
+
+    plan_step_groups = {}
+    plan_groups = {}
+    for row, first_dt, last_dt in tied_records:
+        resolved_model = _resolved_aggregate_model(row)
+        ps_key = (row["plan"], row["step"], resolved_model, row["tier"])
+        ps_bucket = plan_step_groups.setdefault(ps_key, {"rows": [], "first": [], "last": []})
+        ps_bucket["rows"].append(row)
+        ps_bucket["first"].append(first_dt)
+        ps_bucket["last"].append(last_dt)
+        p_bucket = plan_groups.setdefault(row["plan"], {"rows": [], "first": [], "last": []})
+        p_bucket["rows"].append(row)
+        p_bucket["first"].append(first_dt)
+        p_bucket["last"].append(last_dt)
+
+    plan_step_entries = []
+    for (plan, step, model, tier), bucket in plan_step_groups.items():
+        first_dt = min(bucket["first"])
+        last_dt = max(bucket["last"])
+        plan_step_entries.append({
+            "plan": plan, "step": step, "model": model, "tier": tier,
+            **_sum_usage_rows(bucket["rows"]),
+            "first_at": _format_utc_z(first_dt), "last_at": _format_utc_z(last_dt),
+            "_first_dt": first_dt, "_last_dt": last_dt, "_rows": bucket["rows"],
         })
+    plan_step_entries.sort(key=lambda item: (
+        -_utc_microseconds(item["_last_dt"]),
+        item["plan"], item["step"], item["model"] or "", item["tier"],
+    ))
+    if len(plan_step_entries) > 200:
+        kept_entries = plan_step_entries[:200]
+        overflow_entries = plan_step_entries[200:]
+        overflow_rows = [row for entry in overflow_entries for row in entry["_rows"]]
+        by_plan_step = [
+            {k: v for k, v in entry.items() if not k.startswith("_")}
+            for entry in kept_entries
+        ]
+        by_plan_step.append({
+            "plan": "other", "step": "other", "model": None, "tier": "unknown",
+            **_sum_usage_rows(overflow_rows),
+            "first_at": _format_utc_z(min(e["_first_dt"] for e in overflow_entries)),
+            "last_at": _format_utc_z(max(e["_last_dt"] for e in overflow_entries)),
+        })
+    else:
+        by_plan_step = [
+            {k: v for k, v in entry.items() if not k.startswith("_")}
+            for entry in plan_step_entries
+        ]
+
+    by_plan_entries = []
+    for plan, bucket in plan_groups.items():
+        first_dt = min(bucket["first"])
+        last_dt = max(bucket["last"])
+        by_plan_entries.append({
+            "plan": plan,
+            **_sum_usage_rows(bucket["rows"]),
+            "first_at": _format_utc_z(first_dt), "last_at": _format_utc_z(last_dt),
+            "_last_dt": last_dt,
+        })
+    by_plan_entries.sort(key=lambda item: (-_utc_microseconds(item["_last_dt"]), item["plan"]))
+    by_plan = [{k: v for k, v in entry.items() if not k.startswith("_")}
+               for entry in by_plan_entries]
+
+    untied_rows = [row for row in aggregates if row["tie_status"] == "untied"]
+    before_rows = [row for row in aggregates if row["tie_status"] == "before_run_tracking"]
+    untied = _sum_usage_rows(untied_rows) if untied_rows else None
+    before_run_tracking = _sum_usage_rows(before_rows) if before_rows else None
+    stage_skipped_lines = verified_ledger["stage_skipped_lines"].get(project_alias, 0)
+
     reasons = set(verified_ledger["coverage"]["reasons"])
     reasons.add("global_completeness_unknown")
     # A row's tool comes from the consent file's sources today, so a row whose source
@@ -3026,13 +3266,17 @@ def _project_export(ledger, config, project_alias, models_config=None):
     if any(row["tool"] in ("antigravity", None) for row in aggregates):  # vendor-ok: text match is an inference
         reasons.add("antigravity_project_inferred")
     result = {
-        "schema": "cairn-meter-project/3",
+        "schema": "cairn-meter-project/4",
         "project_alias": project_alias,
         "ratio_version": (None if models_config is None else models_config["ratio_version"]),
         "aggregates": aggregates,
         "by_tier": by_tier,
-        "wait": _wait_export(verified_ledger["waits"], verified_ledger["events"],
-                             verified_ledger["claims"], config, project_alias),
+        "by_plan_step": by_plan_step,
+        "by_plan": by_plan,
+        "untied": untied,
+        "before_run_tracking": before_run_tracking,
+        "stage_skipped_lines": stage_skipped_lines,
+        "wait": _wait_export(verified_ledger["waits"], verified_ledger["stages"], project_alias),
         "coverage": {"global": "unknown", "reasons": sorted(reasons)},
     }
     if len(json.dumps(result, sort_keys=True, separators=(",", ":"),
@@ -3209,6 +3453,9 @@ def _verify_copied_forks(batches):
                 event["ownership"] = "proven"
                 event["lineage_key"] = lineage_key
                 event["reasons"] = sorted(set(event["reasons"]) - {"conflicting_binding"})
+                if fork.get("child_run_key") is not None:
+                    event["run_key"] = fork["child_run_key"]
+                    event["run_kind"] = "session"
         verified.append({
             "contract": fork["contract"],
             "source_alias": child_batch["source_alias"],
@@ -3690,6 +3937,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 event["project_alias"] = None
                 event["project_association"] = "unknown"
                 event["lineage_key"] = None
+                event["run_key"] = None
+                event["run_kind"] = "unknown"
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
     for batch in batches:
@@ -3732,6 +3981,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 for field in ("thread_key", "session_key", "session_digest", "turn_key",
                               "root_turn_key", "project_alias", "model"):
                     row[field] = None
+                row["run_key"] = None
+                row["run_kind"] = "unknown"
                 row["project_association"] = "unknown"
                 row["ownership"] = "unknown"
                 row["model_provenance"] = "unknown"
@@ -3752,6 +4003,10 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     if candidate_project is not None:
                         row["project_alias"] = candidate_project
                         row["project_association"] = "current_local_verified"
+                    candidate_run_key = candidate.get("_candidate_run_key")
+                    if candidate_run_key is not None:
+                        row["run_key"] = candidate_run_key
+                        row["run_kind"] = "session"
                     row["reasons"] = sorted(set(row["reasons"])
                                              - {"conflicting_binding"})
                 else:
@@ -3759,6 +4014,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                                   "turn_key", "root_turn_key", "lineage_key",
                                   "project_alias", "model"):
                         row[field] = None
+                    row["run_key"] = None
+                    row["run_kind"] = "unknown"
                     row["project_association"] = "unknown"
                     row["ownership"] = "unknown"
                     row["model_provenance"] = "unknown"
@@ -3777,78 +4034,10 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
              for alias in sorted(start_rows)])
 
 
-def _build_mappings(events, claims, config):
-    tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
-    owners = {}
-    for event in events:
-        tools = {tool_by_alias[alias] for alias in event["source_aliases"]
-                 if alias in tool_by_alias}
-        if len(tools) != 1 or event["session_digest"] is None:
-            continue
-        tool = next(iter(tools))
-        owners.setdefault((tool, event["session_digest"]), set()).add(event["thread_key"])
-    collisions = {key for key, threads in owners.items() if len(threads) != 1}
-    grouped = {}
-    for claim in claims:
-        key = (claim["project_alias"], claim["tool"], claim["session_digest"])
-        grouped.setdefault(key, []).append(claim)
-    overlap = set()
-    for key, records in grouped.items():
-        intervals = [record for record in records if record["released_at"] is not None]
-        for index, left in enumerate(intervals):
-            left_start = datetime.fromisoformat(left["claimed_at"].replace("Z", "+00:00"))
-            left_end = datetime.fromisoformat(left["released_at"].replace("Z", "+00:00"))
-            for right in intervals[index + 1:]:
-                right_start = datetime.fromisoformat(right["claimed_at"].replace("Z", "+00:00"))
-                right_end = datetime.fromisoformat(right["released_at"].replace("Z", "+00:00"))
-                if max(left_start, right_start) < min(left_end, right_end):
-                    overlap.add(left["claim_key"])
-                    overlap.add(right["claim_key"])
-    mappings = []
-    for event in events:
-        if (event["project_association"] != "current_local_verified"
-                or event["ownership"] != "proven" or event["time_coverage"] != "known"
-                or event["session_digest"] is None or event["thread_key"] is None):
-            continue
-        tools = {tool_by_alias[alias] for alias in event["source_aliases"]
-                 if alias in tool_by_alias}
-        if len(tools) != 1:
-            continue
-        tool = next(iter(tools))
-        identity = (tool, event["session_digest"])
-        if identity in collisions:
-            continue
-        instant = datetime.fromisoformat(event["observed_at"].replace("Z", "+00:00"))
-        candidates = []
-        same_identity = grouped.get((event["project_alias"], tool,
-                                     event["session_digest"]), [])
-        open_claim = any(
-            claim["released_at"] is None
-            and datetime.fromisoformat(claim["claimed_at"].replace("Z", "+00:00")) <= instant
-            for claim in same_identity)
-        if open_claim:
-            continue
-        for claim in same_identity:
-            if (claim["claim_key"] in overlap or claim["confidence"] != "reliable"
-                    or claim["released_at"] is None or len(claim["targets"]) != 1):
-                continue
-            start = datetime.fromisoformat(claim["claimed_at"].replace("Z", "+00:00"))
-            end = datetime.fromisoformat(claim["released_at"].replace("Z", "+00:00"))
-            if start <= instant < end:
-                candidates.append(claim)
-        if len(candidates) == 1:
-            claim = candidates[0]
-            mappings.append({"event_key": event["event_key"],
-                             "claim_key": claim["claim_key"],
-                             "artifact": claim["targets"][0],
-                             "confidence": "reliable"})
-    return sorted(mappings, key=lambda item: item["event_key"])
-
-
-def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incoming_claims,
+def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incoming_stages,
                 project_remotes, capture_status, scan_reasons, verified_forks,
                 fork_conflicts, starts=None, now=None, agent_runs=None,
-                models_config=None):
+                models_config=None, stage_skipped_lines=None):
     starts = prior["starts"] if starts is None else starts
     now = _now_utc() if now is None else now
     if agent_runs is None:
@@ -3865,6 +4054,11 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
     waits = _merge_wait_rows(prior["waits"], incoming_waits)
     old_remotes = {item["alias"]: item["remote"] for item in prior["project_remotes"]}
     current_remotes = {item["alias"]: item["remote"] for item in project_remotes}
+    valid_aliases = set(current_remotes)
+    changed_aliases = {
+        alias for alias, old_remote in old_remotes.items()
+        if alias in current_remotes and old_remote != current_remotes[alias]
+    }
     for event in events:
         alias = event["project_alias"]
         if alias is None or event["project_association"] != "current_local_verified":
@@ -3874,7 +4068,7 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             event["project_association"] = "unknown"
             event["reasons"] = sorted(set(event["reasons"])
                                       | {"project_path_unapproved"})
-        elif alias in old_remotes and old_remotes[alias] != current_remotes[alias]:
+        elif alias in changed_aliases:
             event["project_alias"] = None
             event["project_association"] = "unknown"
             event["reasons"] = sorted(set(event["reasons"])
@@ -3888,7 +4082,7 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             wait["project_association"] = "unknown"
             wait["reasons"] = sorted(set(wait["reasons"])
                                      | {"project_path_unapproved"})
-        elif alias in old_remotes and old_remotes[alias] != current_remotes[alias]:
+        elif alias in changed_aliases:
             wait["project_alias"] = None
             wait["project_association"] = "unknown"
             wait["reasons"] = sorted(set(wait["reasons"])
@@ -3896,14 +4090,28 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
     daily = []
     for item in prior["daily"]:
         alias = item["project_alias"]
-        if alias is not None and (alias not in current_remotes or (
-                alias in old_remotes and old_remotes[alias] != current_remotes[alias])):
+        if alias is not None and (alias not in current_remotes or alias in changed_aliases):
             item = {**item, "project_alias": None}
+            if item["tie_status"] == "tied":
+                item["tie_status"] = "untied"
+                item["plan"] = None
+                item["step"] = None
+                item["first_at"] = None
+                item["last_at"] = None
         daily.append(item)
     current_ratio_version = (None if models_config is None
                              else models_config["ratio_version"])
     daily = _merge_rows(daily, current_ratio_version)
-    claims = _merge_claim_history(prior["claims"], incoming_claims)
+    stages = _merge_stage_history(
+        prior["stages"], incoming_stages, valid_aliases, changed_aliases,
+    )
+    skipped_lines = {}
+    if stage_skipped_lines is not None:
+        skipped_lines = {
+            alias: _counter(stage_skipped_lines[alias])
+            for alias in sorted(stage_skipped_lines)
+            if alias in valid_aliases
+        }
     lineages = _merge_lineage_history(prior["lineages"], verified_forks, fork_conflicts)
     conflicting_children = {
         proof["child_key"]
@@ -3916,6 +4124,8 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             event["project_alias"] = None
             event["project_association"] = "unknown"
             event["session_digest"] = None
+            event["run_key"] = None
+            event["run_kind"] = "unknown"
             event["reasons"] = sorted(set(event["reasons"]) | {"conflicting_binding"})
     for event in events:
         _merge_retained_event(event, _copy_event(event))
@@ -3927,18 +4137,19 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             for field in ("thread_key", "session_key", "session_digest", "turn_key",
                           "root_turn_key", "project_alias", "model"):
                 wait[field] = None
+            wait["run_key"] = None
+            wait["run_kind"] = "unknown"
             wait["project_association"] = "unknown"
             wait["ownership"] = "unknown"
             wait["model_provenance"] = "unknown"
             wait["reasons"] = sorted(set(wait["reasons"]) | {"conflicting_binding"})
     events, daily, fold_horizon = _fold_events(
         events, daily, config, prior["fold_horizon"], now, "catching_up" in scan_reasons,
-        models_config=models_config)
+        models_config=models_config, stages=stages)
     if len(events) > MAX_RETAINED_EVENTS:
         raise Unavailable("source_budget_exceeded")
     lineages = _drop_folded_lineages(lineages, events, waits)
-    mappings = _build_mappings(events, claims, config)
-    aggregates = sorted([*_recompute_aggregates(events, config, models_config), *daily],
+    aggregates = sorted([*_recompute_aggregates(events, config, models_config, stages=stages), *daily],
                         key=_aggregate_sort_key)
     reasons = set(scan_reasons)
     if models_config is None:
@@ -3958,8 +4169,8 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
     return {
         "schema": LEDGER_SCHEMA, "reader_version": READER_VERSION,
         "ratio_version": current_ratio_version, "ratio_index": ratio_index,
-        "events": events, "waits": waits, "claims": claims,
-        "cursors": cursors, "mappings": mappings,
+        "events": events, "waits": waits, "stages": stages,
+        "stage_skipped_lines": skipped_lines, "cursors": cursors,
         "project_remotes": sorted(project_remotes, key=lambda item: item["alias"]),
         "aggregates": aggregates,
         "lineages": lineages,
@@ -3994,12 +4205,14 @@ def _refresh_ledger(home, *, report_current_directory=None):
             config, prior["cursors"], starts=prior["starts"], now=now,
             fold_horizon=prior["fold_horizon"], agent_runs=runs,
             models_config=models_config)
-        incoming_claims, project_remotes, capture_status = _capture_all_claims(config)
+        (incoming_stages, project_remotes, capture_status,
+         stage_skipped_by_alias) = _capture_all_stages(config)
         candidate = _new_ledger(prior, config, incoming_events, incoming_waits, cursors,
-                                incoming_claims, project_remotes,
+                                incoming_stages, project_remotes,
                                 capture_status, scan_reasons, verified_forks,
                                 fork_conflicts, starts=starts, now=now, agent_runs=runs,
-                                models_config=models_config)
+                                models_config=models_config,
+                                stage_skipped_lines=stage_skipped_by_alias)
         result = _atomic_replace_ledger(area, candidate)
         current_aggregate = None
         for project in sorted(config["projects"], key=lambda item: item["alias"]):
@@ -4020,7 +4233,10 @@ def _refresh_ledger(home, *, report_current_directory=None):
                           candidate["coverage"]["reasons"] else None)
         output = {"status": "partial" if partial_reason else result,
                   "reason": partial_reason or "none", "events": len(candidate["events"]),
-                  "claims": len(candidate["claims"]), "coverage": "unknown"}
+                  "stages": len(candidate["stages"]), "coverage": "unknown"}
+        if report_current_directory is not None:
+            output["current_project_aggregate"] = current_aggregate
+        return output
         if report_current_directory is not None:
             output["current_project_aggregate"] = current_aggregate
         return output
@@ -4519,7 +4735,16 @@ def _event_record(*, tool, event_key, aliases, thread, session=None, turn=None,
                   root=None, timestamp=None, time_known=False, kinds=None,
                   project_alias=None, project_state="unknown", ownership="unknown",
                   model=None, model_provenance="unknown", effective_model=None,
-                  cache_write_ttl=None, session_digest=None, reasons=()):
+                  cache_write_ttl=None, session_digest=None, reasons=(),
+                  run_key=None, run_kind="unknown"):
+    reason_set = set(reasons)
+    if ("conflicting_binding" in reason_set or run_key is None
+            or run_kind not in {"session", "subagent"}):
+        resolved_run_key = None
+        resolved_run_kind = "unknown"
+    else:
+        resolved_run_key = run_key
+        resolved_run_kind = run_kind
     return {
         "event_key": event_key,
         "source_aliases": sorted(set(aliases)),
@@ -4528,6 +4753,8 @@ def _event_record(*, tool, event_key, aliases, thread, session=None, turn=None,
         "session_key": _digest(tool, session) if session else None,
         "turn_key": _digest(tool, thread, turn) if thread and turn else None,
         "root_turn_key": _digest(tool, session, root) if session and root else None,
+        "run_key": resolved_run_key,
+        "run_kind": resolved_run_kind,
         "observed_at": timestamp,
         "time_coverage": "known" if time_known else "unknown",
         "kinds": dict(kinds) if kinds is not None else _unknown_kinds(),
@@ -4541,7 +4768,7 @@ def _event_record(*, tool, event_key, aliases, thread, session=None, turn=None,
         "effective_model": effective_model,
         "account": None,
         "lineage_key": None,
-        "reasons": sorted(set(reasons)),
+        "reasons": sorted(reason_set),
     }
 
 
@@ -4556,14 +4783,16 @@ def _merge_normalized_event(existing, incoming):
         existing["cache_write_ttl"] = {"five_minute": None, "one_hour": None}
         existing["reasons"] = sorted(set(existing["reasons"]) | {"conflicting_usage"})
     binding_fields = ("thread_key", "session_digest", "session_key", "turn_key", "root_turn_key",
-                      "project_alias", "project_association", "ownership", "model",
-                      "model_provenance", "effective_model")
+                      "run_key", "run_kind", "project_alias", "project_association",
+                      "ownership", "model", "model_provenance", "effective_model")
     if any(existing[field] != incoming[field] for field in binding_fields):
         existing["thread_key"] = None
         existing["session_key"] = None
         existing["session_digest"] = None
         existing["turn_key"] = None
         existing["root_turn_key"] = None
+        existing["run_key"] = None
+        existing["run_kind"] = "unknown"
         existing["project_alias"] = None
         existing["project_association"] = "unknown"
         existing["ownership"] = "unknown"
@@ -4575,6 +4804,8 @@ def _merge_normalized_event(existing, incoming):
         existing["lineage_key"] = incoming["lineage_key"]
     elif (incoming["lineage_key"] is not None
           and existing["lineage_key"] != incoming["lineage_key"]):
+        existing["run_key"] = None
+        existing["run_kind"] = "unknown"
         existing["reasons"] = sorted(set(existing["reasons"]) | {"conflicting_binding"})
     if existing["observed_at"] != incoming["observed_at"]:
         existing["observed_at"] = None
@@ -4589,7 +4820,7 @@ def _merge_event_batches(batches):
         for event in batch.get("events", ()):
             if not isinstance(event, dict) or set(event) != {
                     "event_key", "source_aliases", "thread_key", "session_digest", "session_key", "turn_key",
-                    "root_turn_key", "observed_at", "time_coverage", "kinds", "project_alias",
+                    "root_turn_key", "run_key", "run_kind", "observed_at", "time_coverage", "kinds", "project_alias",
                     "cache_write_ttl", "project_association", "ownership", "model",
                     "model_provenance", "effective_model", "account",
                     "lineage_key", "reasons"}:
@@ -4873,6 +5104,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                             bound = folder_project
                         else:
                             reasons.add(remote_reason)
+                ag_run_key = _run_key_from_raw(antigravity_id)
                 candidate = _event_record(
                     tool=tool, event_key=event_key, aliases=aliases,
                     thread=antigravity_id, session=antigravity_id,
@@ -4884,7 +5116,9 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     effective_model=effective_model,
                     project_alias=bound["alias"] if bound else None,
                     project_state="current_local_verified" if bound else "unknown",
-                    ownership="proven" if bound else "unknown")
+                    ownership="proven" if bound else "unknown",
+                    run_key=ag_run_key,
+                    run_kind=("session" if ag_run_key is not None else "unknown"))
                 candidates.append((candidate, tuple(candidate["kinds"].items()),
                                    (antigravity_id, None, None, None), None, line_ordinal))
                 continue
@@ -4908,12 +5142,17 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 message = record["message"]
                 session = _text(record["sessionId"])
                 if record.get("isSidechain") is True:
+                    claude_run_key = _run_key_from_raw(record.get("agentId"))
+                    claude_run_kind = ("subagent" if claude_run_key is not None else "unknown")
                     try:
                         agent_key = _digest("agent-id", _text(record["agentId"]))
                     except (KeyError, ValueError):
                         pass
                     else:
                         agent_transcripts.add((_digest(tool, session), agent_key))
+                else:
+                    claude_run_key = _run_key_from_raw(session)
+                    claude_run_kind = ("session" if claude_run_key is not None else "unknown")
                 message_id = _text(message["id"])
                 request = record.get("requestId")
                 response = _text(request) if request is not None else message_id
@@ -4978,7 +5217,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     cache_write_ttl=cache_write_ttl, reasons=reasons,
                     project_alias=bound["alias"] if bound else None,
                     project_state="current_local_verified" if bound else "unknown",
-                    ownership="proven" if bound else "unknown")
+                    ownership="proven" if bound else "unknown",
+                    run_key=claude_run_key, run_kind=claude_run_kind)
                 candidates.append((candidate, tuple(candidate["kinds"].items()),
                                    (session, None, None, None), None, line_ordinal))
                 continue
@@ -5149,6 +5389,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 ownership = "proven" if binding_proven else "unknown"
                 if not binding_proven:
                     reasons.add("conflicting_binding")
+                codex_run_key = _run_key_from_raw(thread) if binding_proven else None
+                codex_run_kind = ("session" if codex_run_key is not None else "unknown")
                 candidate = _event_record(
                     tool=tool, event_key=event_key, aliases=aliases, thread=thread,
                     session=session, turn=turn, root=root,
@@ -5157,7 +5399,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     model_provenance=("selected_context" if model is not None else "unknown"),
                     effective_model=None, cache_write_ttl=cache_write_ttl,
                     session_digest=(_short_session_digest(thread) if binding_proven else None),
-                    reasons=reasons)
+                    reasons=reasons,
+                    run_key=codex_run_key, run_kind=codex_run_kind)
                 candidates.append((candidate, None, None,
                                    (turn, context, project, binding_proven, fork_child,
                                     copied_parent), line_ordinal))
@@ -5230,6 +5473,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     "turn_key": _digest(tool, thread, turn),
                     "root_turn_key": (_digest(tool, active_pair[1], context["root"])
                                        if context is not None else None),
+                    "run_key": _run_key_from_raw(thread),
+                    "run_kind": ("session" if _run_key_from_raw(thread) is not None else "unknown"),
                     "lineage_key": (_digest("codex-lineage",
                                              _digest(tool, fork_metadata["child"]))
                                     if fork_metadata is not None and fork_marker is not None
@@ -5243,7 +5488,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                                          and context.get("model") is not None else "unknown"),
                     "reasons": sorted(reasons), "_line_ordinal": line_ordinal,
                     "_thread": thread, "_session": active_pair[1] if active_pair else None,
-                    "_turn": turn, "_fork_child": bool(fork_metadata is not None
+                    "_turn": turn, "_candidate_run_key": _run_key_from_raw(thread),
+                    "_fork_child": bool(fork_metadata is not None
                         and fork_marker is not None and thread == fork_metadata["child"]
                         and turn == fork_marker["turn"]),
                     "_fork_parent_copy": bool(fork_metadata is not None
@@ -5295,11 +5541,15 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             wait["session_digest"] = None
             wait["turn_key"] = None
             wait["root_turn_key"] = None
+            wait["run_key"] = None
+            wait["run_kind"] = "unknown"
             wait["model"] = None
             wait["model_provenance"] = "unknown"
         else:
             wait["root_turn_key"] = _digest(tool, session, context["root"])
             if wait["_fork_child"]:
+                wait["run_key"] = None
+                wait["run_kind"] = "unknown"
                 reasons.add("conflicting_binding")  # scanner clears only after verified lineage
             if source_root_approved and context.get("cwd") is not None:
                 matching = [project for project in projects
@@ -5348,6 +5598,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 event["session_digest"] = None
                 event["turn_key"] = None
                 event["root_turn_key"] = None
+                event["run_key"] = None
+                event["run_kind"] = "unknown"
                 event["project_alias"] = None
                 event["project_association"] = "unknown"
                 event["ownership"] = "unknown"
@@ -5374,6 +5626,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                         event["project_association"] = "current_local_verified"
             if fork_child:
                 event["ownership"] = "unknown"
+                event["run_key"] = None
+                event["run_kind"] = "unknown"
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
             if creation_remote_conflict and project is not None:
@@ -5385,6 +5639,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             binding_signature = (event["thread_key"], event["session_key"],
                                  event["session_digest"],
                                  event["turn_key"], event["root_turn_key"],
+                                 event["run_key"], event["run_kind"],
                                  event["project_alias"], event["project_association"],
                                  event["ownership"], event["model"],
                                  event["model_provenance"], event["effective_model"])
@@ -5394,6 +5649,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             binding_signature = (event["thread_key"], event["session_key"],
                                  event["session_digest"],
                                  event["turn_key"], event["root_turn_key"],
+                                 event["run_key"], event["run_kind"],
                                  event["project_alias"], event["project_association"],
                                  event["ownership"], event["model"],
                                  event["model_provenance"], event["effective_model"])
@@ -5425,6 +5681,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             merged[key]["session_digest"] = None
             merged[key]["turn_key"] = None
             merged[key]["root_turn_key"] = None
+            merged[key]["run_key"] = None
+            merged[key]["run_kind"] = "unknown"
             merged[key]["project_alias"] = None
             merged[key]["project_association"] = "unknown"
             merged[key]["ownership"] = "unknown"
@@ -5449,6 +5707,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             "contract": "codex-copied-legacy/1",
             "source_aliases": aliases,
             "child_key": _digest(tool, fork_metadata["child"]),
+            "child_run_key": _run_key_from_raw(fork_metadata["child"]),
             "parent_key": _digest(tool, fork_metadata["parent"]),
             "session_key": _digest(tool, fork_metadata["session"]),
             "parent_header": fork_parent_header,
