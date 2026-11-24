@@ -7,6 +7,7 @@ Guards:
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,7 @@ CANARY = "tests/unit/test_canary.py"
 TARGET = "tests/test_target.py"
 NEIGHBOR = "tests/test_neighbor.py"
 FAILURE = "tests/test_failure.py"
+PARALLEL = "tests/test_parallel_cases.py"
 
 
 def _git(root, *args):
@@ -66,11 +68,45 @@ def graph_root(tmp_path, monkeypatch):
     for path, marker, value in ((CANARY, "canary-ran", 1), (TARGET, "target-ran", 1),
                                 (NEIGHBOR, "neighbor-ran", 1), (FAILURE, "failure-ran", 2)):
         (tmp_path / path).write_text(_test_body(marker, value), encoding="utf-8")
+    (tmp_path / PARALLEL).write_text(
+        '"""Parallel fixture cases.\n\nGuards:\n- dev/component.py\n"""\n'
+        'import pytest\nfrom pathlib import Path\n'
+        '@pytest.fixture\n'
+        'def setup_skip():\n    pytest.skip("fixture setup skip")\n'
+        'def test_setup_skip(setup_skip):\n    assert False\n'
+        'def test_failure():\n    assert False\n'
+        '@pytest.fixture\n'
+        'def teardown_case():\n    yield\n'
+        '    Path("teardown-ran").touch()\n'
+        'def test_teardown(teardown_case):\n    assert True\n', encoding="utf-8")
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Seed fixture")
     return tmp_path
+
+
+def test_two_worker_run_requires_complete_worker_collections_and_records_outcomes(graph_root, monkeypatch):
+    pytest.importorskip("xdist")
+    root = graph_root
+    monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
+    result = _graph(root, "run", "-n", "2", "--files", PARALLEL, status=1)
+    assert PARALLEL in result.stdout + result.stderr
+    assert (root / "teardown-ran").is_file()
+    status = _graph(root, "status").stdout
+    assert "failed" in status and "skipped" in status
+
+
+def test_strict_release_refuses_parallel_start_before_collection(monkeypatch):
+    pytest.importorskip("xdist")
+    env = dict(os.environ)
+    env["CAIRN_RELEASE_GATE_ACTIVE"] = "1"
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-n", "2",
+         "tests/test_test_graph_port.py::test_named_runs_reuse_passes_and_leave_uncertified_gaps"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=30)
+    assert result.returncode == 4
+    assert "strict release/native evidence does not support xdist workers" in result.stderr
 
 
 def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):

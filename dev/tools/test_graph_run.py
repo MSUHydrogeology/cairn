@@ -94,7 +94,7 @@ _SNAPSHOT_NAME = re.compile(r'[0-9a-f]{64}')
 _PLUGIN_NAME = 'test_graph_plugin'  # the plugin's module name: its file lies beside this one
 _RESULTS_LIMIT = 64 * 1024 * 1024
 _RESULT_KEYS = {
-    'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'options', 'collected', 'collectErrors',
+    'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'workerCollections', 'options', 'collected', 'collectErrors',
     'collectSkips', 'outcomes', 'seconds'}
 _CODE_RESULT_KEYS = {'codeFiles', 'workerCodeFiles'}
 _RESULT_OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
@@ -1369,6 +1369,9 @@ def _load_results(pathResults):
                 and isinstance(data['workerFiles'], list)
                 and all(item is None or isinstance(item, str) for item in data['workerFiles'])
                 and _is_count(data['workersMissing'])
+                and isinstance(data['workerCollections'], list)
+                and all(isinstance(items, list) and all(isinstance(i, str) for i in items)
+                        for items in data['workerCollections'])
                 and isinstance(data['options'], dict) and set(data['options']) == set(_RESULT_OPTIONS)
                 and all(isinstance(data[key], list) and all(isinstance(i, str) for i in data[key])
                         for key in ('collected', 'collectErrors', 'collectSkips'))
@@ -1463,7 +1466,7 @@ def _check_code_reports(root, results, workers, config):
         return 'the plugin did not report code-root origins for the controller and each worker'
     if results['packageFile'] is not None or any(origin is not None for origin in results['workerFiles']):
         return 'the plugin reported a package origin without a configured package root'
-    if results['workersMissing'] or (workers is not None and len(workerReports) < workers):
+    if results['workersMissing'] or (workers is not None and len(workerReports) != workers):
         return 'an xdist worker did not report code-root origins'
 
     root = root.resolve()
@@ -1520,6 +1523,13 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
         return None, f'pytest exited with status {status}'  # status 5 only when every file skipped itself
     if results is None:
         return None, 'the plugin wrote no usable results'
+    if workers is not None:
+        workerCollections = results['workerCollections']
+        expected = set(results['collected'])
+        if (results['workersMissing'] or len(workerCollections) != workers
+                or any(len(items) != len(set(items)) or set(items) != expected
+                       for items in workerCollections)):
+            return None, 'an xdist worker did not report the complete, consistent collection'
     options = results['options']
     name = config['packageName']
     try:
@@ -1534,7 +1544,7 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
             for origin in results['workerFiles']:
                 if origin is not None and not (origin and Path(origin).resolve().is_relative_to(pathPackage)):
                     return None, f'{name} was imported from outside this root in a worker'
-            if workers is not None and (results['workersMissing'] or len(results['workerFiles']) < workers):
+            if workers is not None and (results['workersMissing'] or len(results['workerFiles']) != workers):
                 return None, f'an xdist worker did not report where {name} came from'
         else:
             why = _check_code_reports(root, results, workers, config)

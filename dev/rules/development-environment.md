@@ -13,6 +13,14 @@ For Python 3.12 compatibility runs, `$HOME/conda_envs/miniforge3/bin/python3.12`
 (Python 3.12.9, pytest 9.0.3) was used on 2026-11-13. It is not the certifying
 interpreter.
 
+### Optional parallel graph runs
+
+Install `pytest-xdist` only in an isolated development environment. From the
+checkout root, run the graph with `python dev/tools/test_graph_run.py run -n 2`.
+The graph runner records a result only when pytest and each worker report
+complete collection, outcomes and checkout-local origins. Strict release or
+native evidence runs refuse xdist workers; use their serial commands.
+
 ### Graphical signing prompt
 
 The local Homebrew installation includes `ssh-askpass` 1.5.1. For

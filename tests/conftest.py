@@ -95,6 +95,7 @@ _NATIVE_CONTEXT_ENV_NAMES = (
     NATIVE_RUN_DEFAULT_REPORT_ENV, NATIVE_RUN_SEED0_REPORT_ENV,
 )
 _NATIVE_RUN_CONTEXT: dict[str, str] | None = None
+_PARALLEL_CONTROLLER_CONFIG = None
 _RELEASE_EXCLUDED_PATHS: frozenset[str] = frozenset()
 _NATIVE_INPUT_IDS: list[str] = []
 _NATIVE_COLLECTED_IDS: list[str] = []
@@ -475,6 +476,8 @@ def _refuse_broad_run_if_warranted(session) -> None:
     by the guard's exit 4 at forty-one.  All three are consulted, and any of
     them means real evidence already exists and this guard stays silent.
     """
+    if hasattr(session.config, "workerinput"):
+        return
     if session.testsfailed:
         return
     if getattr(session, "shouldstop", False):
@@ -490,8 +493,12 @@ def _refuse_broad_run_if_warranted(session) -> None:
     span = _collected_file_span(session)
     if span <= BROAD_RUN_FILE_THRESHOLD:
         return
-    raise pytest.UsageError(
-        f"Refusing a broad run: this invocation collected {len(session.items)} "
+    raise pytest.UsageError(_broad_run_message(len(session.items), span))
+
+
+def _broad_run_message(items: int, span: int) -> str:
+    return (
+        f"Refusing a broad run: this invocation collected {items} "
         f"test(s) across {span} files (limit {BROAD_RUN_FILE_THRESHOLD}).\n"
         f"Run the tests your change actually maps to.\n"
         f"The full suite is tree certification, not change verification. Run it "
@@ -504,6 +511,19 @@ def _refuse_broad_run_if_warranted(session) -> None:
         f"If you are verifying someone else's work, never run it -- report "
         f"back instead."
     )
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_xdist_node_collection_finished(node, ids):
+    """Refuse broad xdist selections on the controller before scheduling."""
+    config = _PARALLEL_CONTROLLER_CONFIG
+    if (config is None or _release_mode() or _full_suite_override()
+            or config.getoption("--collect-only", default=False)):
+        return
+    files = {nodeid.split("::", 1)[0] for nodeid in ids}
+    span = len(files)
+    if span > BROAD_RUN_FILE_THRESHOLD:
+        raise pytest.exit(_broad_run_message(len(ids), span), returncode=4)
 
 
 def _record_refused_report(report) -> None:
@@ -573,6 +593,22 @@ def _initialize_native_run_context() -> None:
     _NATIVE_SEED = None
     for name in _NATIVE_CONTEXT_ENV_NAMES:
         os.environ.pop(name, None)
+
+
+def _refuse_parallel_strict_run(config) -> None:
+    """Keep strict release/native evidence on pytest's serial route."""
+    worker = hasattr(config, "workerinput")
+    options = config.option
+    count = getattr(options, "numprocesses", None)
+    requested = worker or (count not in (None, 0, "0", False)) or (
+        getattr(options, "dist", "no") != "no" and bool(getattr(options, "tx", None)))
+    if not requested:
+        return
+    strict = _release_mode() or any(
+        name in os.environ for name in _NATIVE_CONTEXT_ENV_NAMES)
+    if strict:
+        raise pytest.UsageError(
+            "strict release/native evidence does not support xdist workers")
 
 
 def _native_report_path() -> Path:
@@ -661,6 +697,9 @@ def pytest_configure(config):
     Membership itself lives in ``bootstrap/tests/security_manifest.py``; this
     only makes the marker known so ``-m`` selections are not warnings.
     """
+    global _PARALLEL_CONTROLLER_CONFIG
+    if not hasattr(config, "workerinput"):
+        _PARALLEL_CONTROLLER_CONFIG = config
     config.addinivalue_line(
         "markers",
         "security: a member of the security test family (see "
@@ -668,6 +707,7 @@ def pytest_configure(config):
         "loop with -m 'not security'; included by the shipped-only release "
         "selection, which records outcomes against the fixed native-ID policy.",
     )
+    _refuse_parallel_strict_run(config)
     _initialize_native_run_context()
 
 

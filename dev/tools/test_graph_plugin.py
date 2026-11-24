@@ -54,7 +54,8 @@ def pytest_configure(config):
         return
     _ACTIVE['state'] = {
         'collected': set(), 'errors': set(), 'skips': set(), 'tests': {},
-        'workerFiles': [], 'workerCodeFiles': [], 'workersMissing': 0}
+        'workerFiles': [], 'workerCodeFiles': [], 'workersMissing': 0,
+        'workerCollections': {}}
 
 
 def pytest_collection_finish(session):
@@ -69,6 +70,8 @@ def pytest_xdist_node_collection_finished(node, ids):
     """Note the node ids a worker collected (with xdist, the controller does not collect)."""
     state = _ACTIVE.get('state')
     if state is not None:
+        worker = str(node.gateway.id)
+        state['workerCollections'][worker] = sorted(ids)
         state['collected'].update(ids)
 
 
@@ -176,6 +179,8 @@ def pytest_sessionfinish(session):
         'packageFile': _origin(namePackage),
         'workerFiles': state['workerFiles'],
         'workersMissing': state['workersMissing'],
+        'workerCollections': [state['workerCollections'][key]
+                              for key in sorted(state['workerCollections'])],
         'options': options,
         'collected': sorted(state['collected']),
         'collectErrors': sorted(state['errors']),

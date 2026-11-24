@@ -40,6 +40,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
@@ -52,7 +54,7 @@ THRESHOLD = 40
 
 def _tree(tmp_path: Path, n_files: int, *, tests_per_file: int = 1,
           broken: bool = False, extra_conftest: str = "",
-          competitor: str = "") -> Path:
+          competitor: str = "", body_marker: bool = False) -> Path:
     """A scratch repo of ``n_files`` trivial test files, carrying the real
     conftest.  ``broken=True`` adds one file that fails to parse.
     """
@@ -73,7 +75,9 @@ def _tree(tmp_path: Path, n_files: int, *, tests_per_file: int = 1,
             "import pytest\n\n" + competitor, encoding="utf-8")
     for i in range(n_files):
         body = "".join(
-            f"def test_n{i}_{j}():\n    assert True\n\n"
+            f"def test_n{i}_{j}():\n"
+            + ("    from pathlib import Path\n    Path('body-ran').touch()\n" if body_marker else "")
+            + "    assert True\n\n"
             for j in range(tests_per_file)
         )
         (tests / f"test_probe_{i:03d}.py").write_text(body, encoding="utf-8")
@@ -130,6 +134,13 @@ def test_a_run_over_the_file_threshold_is_refused_regardless_of_selector(
     assert _refused(_run(root)), "bare run"
     assert _refused(_run(root, "-p", "no:randomly")), "with a plugin option"
 
+
+def test_a_broad_parallel_run_is_refused_before_test_bodies(tmp_path) -> None:
+    pytest.importorskip("xdist")
+    root = _tree(tmp_path, THRESHOLD + 1, body_marker=True)
+    proc = _run(root, "-n", "2")
+    assert _refused(proc), proc.stdout + proc.stderr
+    assert not (root / "body-ran").exists()
 
 def test_the_file_threshold_boundary_is_exact(tmp_path) -> None:
     """One file either side of the limit, so an off-by-one cannot pass."""
