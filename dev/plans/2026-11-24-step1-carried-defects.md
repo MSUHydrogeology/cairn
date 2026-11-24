@@ -147,3 +147,29 @@ The change aims to make coordination and release checks reliable across hosts wh
 **Coverage:** Read the committed implementation, accepted plan and relevant quickstart commands; examined release grouping, public test cases, scan, board and adoption diff. Reuse searches for claim grouping and PowerShell checks found the existing implementations (positive matches); no new duplicate was needed. Reviewed the changelog's audience: it is descriptive, and no agent duty was displaced. Did not rerun implementation tests, execute Windows, independently verify adoption hashes or perform Security Review. Elapsed: unknown; tokens: unknown.
 
 **Verdict:** REVISE
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-24
+
+```
+Reviewed commit: f64f4a791a3b93b6a39ad3df2e1136e51ea77d68
+Range also includes: a489cdd18a1c51194256ff38fc24c2f20a2be65b
+```
+
+**Obligation**: Internal Security Review
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, after the two corrections below. The changes keep claim records under the append cap, reject both UNC spellings before path resolution, include `Tests/conftest.py` in the scan, and encode board stops (`dev/tools/_intent/record_io.py:175`, `release/check_release_test_members.py:57`, `tests/_gate_preflight.py:1451`, `dev/tools/board.py:782`).
+2. **Best alternative.** Keep owner-bound span grouping and digest-bound adoption. All seven changed integrity digests match committed files, the four adopted destinations retain their bytes, and their base caches match their digests (`dev/tools/_intent/record_io.py:509`, `install/_scaffold/upgrade.py:2754`, `f64f4a79`).
+3. **What would show it wrong?** A short write corrupts the next recovery record or inherited Git settings redirect the Windows recipe outside its temporary project. Both paths are reachable through the statements below.
+
+**Blocking**
+
+- **C1:** A short `os.write` can leave an unterminated JSON record. The advertised release appends onto that fragment, while `_auto_release` continues appending. The tolerant reader skips the merged record and strict NEXT refuses it (`dev/tools/_intent/record_io.py:231`, `dev/tools/_intent/record_io.py:303`, `dev/tools/_intent/cli.py:468`). Raise a distinct `OSError` subtype for short writes, report the base ID for span claims and require manual ledger repair before retry. Stop further writes after that error in either release loop. Keep normal recovery for other append errors and preserve strict NEXT behavior.
+- **C4:** The Windows test inherits Git repository, index and config overrides (`tests/test_quickstart_sequence.py:132`). Filter inherited `GIT_*` variables, disable global and system config as in `tests/test_doc_drift_tools.py:95`, and initialize from an empty template. Bind document commands to the ordinary review's local recipe through exact approved statements before executing them, and reject non-relative source operands before resolving paths.
+
+**Coverage**: Read the 37 local results and one native PowerShell result. Verified committed digests and twin bytes. Public tests cover the intended refusal and coordination promises. The pass exceeds the word target to state both closures. No test reruns, short-write injection, native drive-relative test, or signing.
+
+**Verdict**: REVISE
+**Elapsed**: ~3 minutes
+**Tokens**: unknown
