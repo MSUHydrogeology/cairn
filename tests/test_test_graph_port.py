@@ -194,6 +194,8 @@ def open_candidate(root):
 ''', encoding="utf-8")
     (root / "tests/conftest.py").write_text(
         'import pytest\n'
+        'def _native_only_nodes():\n'
+        f'    return dict(nt=(), posix=()) | {{{opposite!r}: ({other_node!r},)}}\n'
         'def pytest_collection_modifyitems(items):\n'
         '    for item in items:\n'
         f'        if item.nodeid == {other_node!r}:\n'
@@ -330,6 +332,16 @@ def open_candidate(root):
     assert "1 retained" in outcome and f"reused {TARGET}" in outcome
     assert all(f"  {path} — " in outcome for path in (NEIGHBOR, indirect, FAILURE))
     assert 'a guarded input changed since this receipt' in outcome
+
+    with (root / TARGET).open('a', encoding='utf-8') as stream:
+        stream.write(
+            '\nimport pytest\n'
+            f'@pytest.mark.skip(reason={native_reason!r})\n'
+            '@pytest.mark.skipif("True", reason="unregistered controlling skip")\n'
+            'def test_unregistered_skip():\n    raise AssertionError\n')
+    commit_change(TARGET, 'An unlisted case uses the native reason')
+    cli([*fill, TARGET], 1)
+    assert f'{TARGET} — no certification receipt' in cli(command[1:], 1)
 
 
 def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, monkeypatch):
