@@ -679,6 +679,7 @@ def check_layout(root: Path) -> list[str]:
     owned.update({
         "dev/tools/graph_release.py",
         "dev/tools/test_graph.py",
+        "dev/tools/test_graph_certify.py",
         "dev/tools/test_graph_plugin.py",
         "dev/tools/test_graph_run.py",
     })

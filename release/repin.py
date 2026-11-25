@@ -2681,6 +2681,7 @@ def boot_layout(args, tmp):
     authority.mkdir()
     (authority / ROSTER_REL).parent.mkdir(parents=True)
     write_new(authority / ROSTER_REL, git(repo, "cat-file", "blob", f"{prior}:{ROSTER_REL}"))
+    ctx.update(authority=authority, expected_fingerprint=args.expected_fingerprint)
     return ctx
 
 
