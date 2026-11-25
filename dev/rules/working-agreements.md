@@ -2,7 +2,7 @@
 
 <!-- promises: Records Cairn's current agent working agreements and their decision provenance. -->
 
-How agents work on Cairn. Routed from `RULES.md`. These were notes kept in one tool's private memory; they are here so every agent, and every reviewer, sees them. The dates are when the Maintainer decided them.
+How agents work on Cairn. Routed from the [developer rule index](README.md). These were notes kept in one tool's private memory; they are here so every agent, and every reviewer, sees them. The dates are when the Maintainer decided them.
 
 ## Deciding and asking
 

@@ -740,6 +740,15 @@ before applying. Keep the saved history. A destination already tracked under a
 different source, a link, a folder or another ineligible path needs manual
 resolution; collision adoption does not cover those cases.
 
+### If your project already has an operator guide
+
+The core install now includes `OPERATOR.md`, the operator route from
+`AGENTS.md`. If you already have a file at that path, stage the upgrade
+and review the existing and incoming copies before applying. Keep your
+file through the normal collision workflow and carry over the runtime
+instructions your project needs. Move an unrelated document or vendor
+wrapper through its normal path-resolution workflow before staging again.
+
 ### If you deleted a vendor wrapper on purpose
 
 A vendor wrapper such as `CLAUDE.md` is the short file that imports

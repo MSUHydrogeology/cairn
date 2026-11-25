@@ -257,7 +257,7 @@ The `--summary` flag only previews: nothing is written.  For the
 
 > Run the same command without `--summary` to install, and show me the
 > report it prints.  Then commit what it installed (`AGENTS.md`,
-> `VENDOR.md`, `RULES.md`, `NOTICE.md`, `.gitattributes`, `.gitignore`, `dev/`,
+> `OPERATOR.md`, `VENDOR.md`, `RULES.md`, `NOTICE.md`, `.gitattributes`, `.gitignore`, `dev/`,
 > `.agents/` and `CHANGELOG.md`) with the message
 > `Install Cairn kernel + default-on modules`.  Leave `profile.yml`
 > uncommitted.
@@ -290,7 +290,7 @@ python "$CAIRN\install\scaffold.py" --config profile.yml --target .
 Then commit the install; the commands are the same in both terminals:
 
 ```text
-git add AGENTS.md VENDOR.md RULES.md NOTICE.md .gitattributes .gitignore dev/ .agents/ CHANGELOG.md
+git add AGENTS.md OPERATOR.md VENDOR.md RULES.md NOTICE.md .gitattributes .gitignore dev/ .agents/ CHANGELOG.md
 git commit -q -m "Install Cairn kernel + default-on modules"
 ```
 
@@ -307,8 +307,10 @@ wrote.  Open the `quickstart` folder in your editor's file view now and
 leave it open: from here on you watch the record grow as files appear.
 For this recipe you only need two things:
 
-* `AGENTS.md` -- the rules your agent reads.  `VENDOR.md` is a template
-  you rename to the file your agent tool loads automatically.
+* `AGENTS.md` gives the rules and points each role to its guide. Operators
+  use `OPERATOR.md`. Developers use the Developer entry in
+  `dev/agent_collaboration.md`. Rename `VENDOR.md` to the file your agent tool
+  loads automatically.
 * the `dev/` folder -- where the record lives: the roadmap boards, the
   `proposals/` and `plans/` templates, and one doc per installed
   module.  `dev/.cairn/` holds the lockfile and install state that

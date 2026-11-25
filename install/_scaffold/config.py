@@ -539,6 +539,7 @@ def load_config(config_path: Path) -> dict[str, Any]:
 _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
     # repo root
     ("core/AGENTS.md",                              "AGENTS.md"),
+    ("core/OPERATOR.md",                            "OPERATOR.md"),
     ("core/CHANGELOG.md",                           "CHANGELOG.md"),
     ("core/RULES.md",                               "RULES.md"),
     # Licensing notice: discharges the MIT

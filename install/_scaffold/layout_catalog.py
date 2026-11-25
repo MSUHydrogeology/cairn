@@ -13,6 +13,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/session-start/SKILL.md', '.agents/skills/session-start/SKILL.md', False, 'templates/skills/session-start/SKILL.md', '.agents/skills/session-start/SKILL.md'),
     ('skills', 'templates/core/gitattributes.txt', '.gitattributes', True, 'templates/core/gitattributes.txt', '.gitattributes'),
     ('core', 'templates/core/AGENTS.md', 'AGENTS.md', False, 'templates/core/AGENTS.md', 'AGENTS.md'),
+    ('core', 'templates/core/OPERATOR.md', 'OPERATOR.md', False, 'templates/core/OPERATOR.md', 'OPERATOR.md'),
     ('core', 'templates/core/CHANGELOG.md', 'CHANGELOG.md', False, 'templates/core/CHANGELOG.md', 'CHANGELOG.md'),
     ('optional:human_team', 'templates/optional/CONTRIBUTING.md', 'CONTRIBUTING.md', False, 'templates/optional/CONTRIBUTING.md', 'CONTRIBUTING.md'),
     ('core', 'templates/core/NOTICE.md', 'NOTICE.md', False, 'templates/core/NOTICE.md', 'NOTICE.md'),

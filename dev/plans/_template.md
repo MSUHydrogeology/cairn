@@ -202,7 +202,7 @@ that first sentence.
 **Status**: awaiting-plan-review
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}}
 **Opened**: {{YYYY-MM-DD}}
-**Rules that apply**: {{rule file paths from the RULES.md routing table | bright lines only}}
+**Rules that apply**: {{rule file paths from the developer rule index | bright lines only}}
 ## Build summary
 
 In a few ordinary-language sentences, state the accepted result and the

@@ -8,6 +8,7 @@ Guards:
 - install._scaffold.install.install_optional
 - install._scaffold.install.create_dev_tree
 - install/_scaffold/install.py
+- templates/core/OPERATOR.md
 - install/_scaffold/slotmerge.py
 
 Run from the cairn repo root:
@@ -304,7 +305,7 @@ class TestCreateDevTree:
 
 class TestInstallCore:
     def test_installs_agents_md(self, tmp_path: Path) -> None:
-        """install_core writes AGENTS.md to the target root."""
+        """install_core delivers both role entry files and the project rule starter."""
         cairn_root = repository_root(Path(__file__))
         templates_root = cairn_root / "templates"
         if not templates_root.exists():
@@ -321,6 +322,8 @@ class TestInstallCore:
         agents_md = tmp_path / "AGENTS.md"
         assert agents_md.exists()
         assert (tmp_path / "RULES.md").is_file()
+        operator = tmp_path / "OPERATOR.md"
+        assert operator.read_bytes() == (templates_root / "core/OPERATOR.md").read_bytes()
         content = agents_md.read_text()
         assert "TestProject" in content
         assert "{{project_name}}" not in content
