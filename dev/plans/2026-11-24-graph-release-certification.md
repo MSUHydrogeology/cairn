@@ -1003,3 +1003,23 @@ implementation, or review of the separate common-tool direction.
 **Change**: Use the same core for merging results and certifying the graph in both projects. Keep Cairn's release-specific evidence checks at the adapter.
 **Reason**: The Maintainer clarified that both projects should use the same certify tool, and the ordinary review found the prior wording allowed separate implementations.
 **Required obligations**: Internal + Internal Security Review
+
+## Plan amendment review -- GPT-6.1 Terra -- 2026-11-25
+
+**Prior reviewed commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
+**Replacement commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Both existing commands call one byte-identical core for merging and certification, while Cairn supplies its release evidence through an adapter. -- Scope, Reuse.
+2. **Best alternative.** Extract the existing merge, report and verdict paths into the common module and preserve each project's configured policies. -- Scope, Reuse.
+3. **What would show it wrong?** Either normal command bypassing the core, or Cairn accepting incomplete evidence, would fail the cross-project fixture. -- Acceptance criteria and Verification.
+
+The shared-core wording and cross-project check close my finding on `383e20a2`.
+
+**Coverage.** Static read of the successor diff and binding in `235deff4`. No tests, implementation, host runs or Security Review.
