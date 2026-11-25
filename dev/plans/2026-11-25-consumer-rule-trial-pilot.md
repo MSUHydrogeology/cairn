@@ -1,7 +1,7 @@
 # Plan: Pilot one optional Consumer rule trial in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-rule-trials.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md
