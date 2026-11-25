@@ -1,7 +1,7 @@
 # Plan: State who can carry out an ordered push or handoff cleanup
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/planning-board.md

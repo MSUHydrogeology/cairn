@@ -39,20 +39,19 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Major changes
 
-- **Changed: Keep one useful summary per proposal and plan.** The board derives its short line from that summary while preserving older `In brief` values, and closeouts record issue closure evidence or an external owner wait. ([plan](dev/plans/2026-11-25-one-plan-summary-and-issue-closeout.md))
-
 - **Added: Cost per plan from the usage meter.** Agents now record the active plan and step with a session fingerprint (`intent.py stage`), and the usage meter groups replies and test waits by plan and step into a version-4 project summary (`cairn-meter-project/4`) for plan closeout tables without times of day. Existing version-6 and version-7 ledgers migrate automatically to version 8 (`cairn-meter-ledger/8`), and legacy claim-window attribution is removed. ([archived plan](dev/plans/archive/2026-11-23-cost-per-plan.md); [accepted proposal](dev/proposals/archive/2026-11-22-claude-cost-per-plan.md))
 
 - **Changed: Drain the local roadmap.** Session start can show and pick up eligible items from your project's current release. It leaves items waiting on you parked and shows unmatched waits as notices. ([proposal](dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md))
 
 ### Minor changes
 
+- **Added** — Cairn developers can run named test files through the test graph and reuse their results while the tested code and its inputs still match. ([plan](dev/plans/archive/2026-11-24-port-test-graph.md))
+- **Changed** — Proposals and plans each have one summary. The board uses it for its short line, and plan closeout records when an issue closed or who still needs to act. ([plan](dev/plans/archive/2026-11-25-one-plan-summary-and-issue-closeout.md))
 - **Changed** — A recorded order can authorize one named agent to carry out a specific push or handoff cleanup after its source and destination are verified. Decisions, signing, re-anchoring, merging and tagging remain reserved. ([accepted guidance](dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
 
-- **Changed** — Cairn keeps release evidence under `dev/release/` and ignores local measurement files. Before updating, preserve modified or untracked files with the no-follow migration steps in the development-environment guide. ([plan](dev/plans/2026-11-25-keep-measurements-local.md))
+- **Changed** — Cairn keeps release evidence under `dev/release/` and ignores local measurement files. Before updating, preserve modified or untracked files with the no-follow migration steps in the development-environment guide. ([plan](dev/plans/archive/2026-11-25-keep-measurements-local.md))
 
 - **Changed** — Plan closeouts now direct short, pickable follow-ups to the roadmap and detailed work to an issue; they also route lessons through the session handoff. ([accepted proposal](dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md))
-- **Added** — Cairn developers can run named test files through the test graph and reuse their results while the tested code and its inputs still match. ([plan](dev/plans/archive/2026-11-24-port-test-graph.md))
 - **Changed** — The shipped planning board shows release work in step order and keeps completed rows visible until the next release cut. The upgrade guide shows how to update an existing board in place. ([proposal](dev/proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md))
 - **Changed** — The test-coupling report recognizes `Guards:` lists during the move to source-owned testing promises. ([plan](dev/plans/archive/2026-11-24-promise-declarations.md))
 - **Changed** — Cairn's tests declare the source and inputs they guard. The promise inventory traces installed copies, examples, and historical records to their owners. ([plan](dev/plans/archive/2026-11-24-complete-promise-inventory.md))
