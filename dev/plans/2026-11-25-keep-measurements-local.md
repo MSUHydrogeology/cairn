@@ -1,7 +1,7 @@
 # Plan: Keep routine measurements local in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-24-codex-local-measurements.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -118,3 +118,30 @@ Reviewed commit: d5bee5c49d9b8e087406ec080e291dd69af97ad8
 **Rules weakened or lost?** The ceremony record and reader remain unchanged and release checks retain their existing triggers. -- Scope; Verification.
 
 **Coverage.** Static read of the plan, accepted proposal and named ceremony and measurement readers. No tests, migration, release operation or Security Review.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: d5bee5c49d9b8e087406ec080e291dd69af97ad8
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes, with an explicit backup-path boundary. Scope keeps counted active evidence byte-identical and leaves the current ceremony path intact.
+2. **Best alternative.** Preserve the exact historical Git locator and use a verified local copy before moving classified tracked sources. See Scope and the accepted proposal's first two items.
+3. **What would show it wrong?** Copying through a link, changing active evidence bytes, or changing the current ceremony reader would violate Scope.
+
+**Blocking.** In Scope, replace the text from “For the developer migration”
+through “Keep local originals until the copy is verified” with:
+
+> Before a pull, preserve tracked modifications and untracked contents in a private regular directory outside the managed paths. Check source and destination components without following links or junctions. Copy only regular files and directories, preserve local originals, and stop on an unreadable entry, collision, ambiguous source, or unsupported file type before moving any tracked source. Verify the copy before moving or untracking only classified paths.
+
+Add to Verification: “Show that a linked source or destination stops the
+migration and leaves its target untouched.”
+
+**Coverage.** Static read of the exact plan, accepted decision and clarification. No tests, writes to data, or ceremony operations.
