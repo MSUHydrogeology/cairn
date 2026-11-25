@@ -1,7 +1,7 @@
 # Plan: Prepare pins during an authority transition
 
 **Source proposal**: dev/proposals/2026-11-24-terra-transition-pin-preparation.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/working-agreements.md
@@ -9,7 +9,7 @@
 
 ## Build summary
 
-Extend the existing `repin` transaction, reader and reviewed-pin commands to work with authenticated prior authority. Preparation produces reviewable data only; the Maintainer retains the separate application, commit and signing approvals.
+Extend the existing `repin` transaction, reader and reviewed-pin commands to work with authenticated prior authority. Preparation produces reviewable data. The Maintainer retains separate application, commit and signing approvals.
 
 ## Source proposal
 
@@ -17,13 +17,15 @@ The accepted proposal requires a correction bound to the exact candidate and aut
 
 ## Scope
 
-Add an explicit transition option and independently trusted signer fingerprint to the existing `package`, `apply-reviewed-pin` and `commit-reviewed-pin` routes. Reuse the authenticated prior-authority bootstrap used by `transition-packet` and `prepare-reader`; require the running preparer to match committed candidate bytes. Permit the existing transaction builder to handle changed authority only in that authenticated transition context. Preserve its AST and lockfile outputs, exact deletion and duplicate refusals, and existing transaction format where its bindings suffice.
+Add an explicit transition option and independently trusted signer fingerprint to the existing `package`, `apply-reviewed-pin` and `commit-reviewed-pin` routes. Reuse the bootstrap used by `transition-packet` and `prepare-reader`. Resolve the prior anchor and candidate as full commit IDs once and pass those IDs into the bootstrap. Verify that exact prior signature and closure before loading any prior tools. Require the running preparer to match committed candidate bytes. An independent reader verifies its digest against the reviewed candidate before invocation.
 
-Bind the prior anchor, candidate, prior signer and changed candidate authority to the existing packet, reader record and transaction digest. Before preparing reader inputs or applying, recompute the transaction from the exact reviewed candidate and check the packet, launcher, authority members, pinned files, net-change digest, transaction digest and sole-child reader record. Recheck preimages and outputs at write and exact-path commit boundaries. A wrong signer, changed anchor, candidate, member, transaction or preimage refuses. Do not let a transition option weaken ordinary commands or let candidate code serve as prior authority.
+Permit changed authority only in that authenticated context. Reuse the prior anchor's byte-verified `tests/_ast_attest.py` in the isolated AST child for both passes. Reuse the byte-verified prior `release/repin.py` lock-correction function with the same committed candidate data. All candidate engine, fixture and lock inputs are data. Derive every proposed output from prior results and independently recompute it from the same inputs during reader preparation and before application. Refuse if prior tools cannot evaluate the candidate or exact outputs disagree. Candidate checker code cannot supply or suppress either AST pass. Preserve exact deletion and duplicate refusals.
 
-Preparation writes only to an external ceremony folder and does not sign or move refs. Maintain separate Maintainer approvals for writing and committing the reviewed pin, and the existing transition signing ceremony. Prepare fresh ceremony evidence after the pin commit. Do not execute the actual correction or signing as implementation verification.
+Bind the prior anchor, candidate, signer and authority bytes to the existing packet, reader record and transaction digest. Before publishing evidence and after each Maintainer approval, recheck the prior anchor, candidate or record-child HEAD, and approved evidence. Before writing or committing, also recheck the relevant preimages and proposed outputs. Compare the packet, launcher, authority members, pinned files, net-change digest, transaction digest and sole-child reader record at their existing entry points. A wrong signer or changed anchor, candidate, member, transaction, record or preimage refuses. Preserve ordinary command behavior.
 
-**Reuse.** Reuse `boot`'s authenticated prior-authority path, the existing transaction encoding, packet and reader record, reviewed-pin preconditions and transition signature check. If those formats cannot bind all named facts without ambiguity, stop and amend the plan rather than introducing a parallel packet.
+Preparation writes only to an external ceremony folder and leaves signing and refs alone. Keep separate Maintainer approvals for writing and committing the pin. Prepare fresh evidence after the pin commit. Keep the existing signing gate, including refusal when the normal-layout signing procedure cannot use the changed release driver. If it refuses, signing compatibility needs a separate Maintainer decision. Rehearse only in a disposable repository.
+
+**Reuse.** Searching `release/repin.py` for `boot`, `build_transaction`, `prepare_reader_inputs` and `apply_reviewed_pin` found a prior-authority bootstrap and an existing transaction and reader record. Searching `tests/` for `repin` and `reanchor` found the preparation and ceremony fixtures. Reuse these routes, records and fixtures. If their formats cannot bind all named facts without ambiguity, stop and amend the plan.
 
 ### Documentation / doctrine surface
 
@@ -48,7 +50,7 @@ Update `release/REANCHOR_RUNBOOK.md` and command help to describe the transition
 
 ## Verification
 
-Extend the existing `repin` fixtures for one valid transition and the named refusal families, with a passing control before refusals. Verify exact transaction outputs, receipt bindings and unchanged ordinary-route behavior. Exercise the documented commands in a disposable repository without a real signer or trusted ref movement. Run applicable claim, link and scoped diff checks. Record elapsed time, tokens and coverage limits. Security Review remains independent; actual correction, signing and release certification are separate Maintainer-controlled work.
+Extend the existing `repin` fixtures for one valid transition and the named refusal families, with a passing control before refusals. Verify exact outputs and all bindings. Show that a changed candidate checker cannot influence either AST pass and that a prior evaluator unable to handle candidate data refuses before writing. Check unchanged ordinary-route behavior. Exercise the documented commands in a disposable repository without a real signer or trusted ref movement. Run applicable claim, link and scoped diff checks. Record elapsed time, tokens and coverage limits. Security Review remains independent. The real correction, signing and release certification are separate work.
 
 ## Plan review -- Codex -- 2026-11-24
 
@@ -95,3 +97,7 @@ Reviewed commit: adb78403d73fc623b0472053529b485d4540a7e1
 **Functional prose.** Preserve the signing gate. Add: “Fresh evidence is preparation only. If the existing signing procedure refuses the changed `release/repin.py`, stop for a separate Maintainer Decision.” `run_ceremony` requires anchored driver bytes outside the reviewed layout path.
 
 **Coverage.** Static plan and entry-point review. No implementation, rehearsal, signature verification or tests. Elapsed: unknown. Tokens: unknown.
+
+## Plan review response -- Codex -- 2026-11-24
+
+Both findings are reflected in Scope and Verification. They name the prior implementations for both AST passes and the lock correction, the fixed candidate and prior IDs, independent verification of the preparer, approval-boundary rechecks, and the two controls. The reuse search is recorded. The signing gate stays as it is. Elapsed and tokens unknown.
