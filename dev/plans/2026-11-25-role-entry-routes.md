@@ -1,0 +1,91 @@
+# Plan: Route operators and developers from a shorter entry
+
+**Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-25
+**Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/planning-board.md
+
+## Build summary
+
+Give operators and developers their own route through a shorter entry file.
+
+Operators get a short operating page, and developers reach existing guidance. Cairn
+retains a working home for each rule moved from its root router. Adopters
+retain their project-owned rules and local changes.
+
+## Source proposal
+
+Implement the role routes and retirement of Cairn's root `RULES.md` in
+item 1 of the accepted working guidance. The tracked vendor wrapper is a
+later slice because it still routes CLAUDE skill links until copies land.
+
+## Scope
+
+Map each current bright line, exact stop and destination in Cairn's
+`RULES.md`, and each instruction moved out of the two entry files.
+Keep universal rules and reserved decisions in both `AGENTS.md` files.
+Give operations a short `OPERATOR.md` and its source at
+`templates/core/OPERATOR.md`.
+Extend the opening of the existing development collaboration guide
+to provide the developer route. Route Cairn-specific detail from
+its existing development rules index. Replace current live pointers
+to Cairn's root router, then retire that tracked file.
+
+Adopter `RULES.md` remains the established project-owned rules file.
+Operators read applicable local run rules, use the existing stop for
+development changes, and can follow the runtime route without `dev/`.
+Developers reach install, verification, lifecycle, and role instructions
+with each existing guard in its operative home. Use existing install
+and upgrade handling for the new operator page. Preserve an existing
+adopter file through the normal collision or merge behavior.
+
+**Reuse.** Use the existing entry, collaboration guide, development-rule
+index and core template installer. Searches identified the current root
+rule router, session-start orientation, shipped rule stub, core map,
+layout catalog and existing upgrade guide.
+
+### Documentation / doctrine surface
+
+Universal controls stay in the entry. Existing development guidance
+owns development procedure. The short operator page carries only live
+operation instructions. Reconcile the local and shipped routes, live
+methodology and quickstart links, and installer records that describe
+how the new route is delivered.
+
+Proposed paths:
+- `OPERATOR.md` — the operator route.
+- `templates/core/OPERATOR.md` — the installed operator route.
+
+## Sequence
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Map current instructions and implement the two role routes | Completed plan reviews | Short entry and working local and shipped routes |
+| C2 | Carry the routes through installation and upgrade, then retire Cairn's old router | C1 | Existing manifest and reader updates, one obsolete Cairn file removed |
+
+## Acceptance criteria
+
+**C1.** Each role reaches every applicable rule and stop. The entry still
+names the universal bright lines and the authority needed to change code,
+credentials or protected state. A release-tree operator can follow the
+runtime route with no development files.
+
+**C2.** Fresh installation and a supported upgrade deliver the same
+routes. Locally owned adopter rules and an existing operator-file
+collision retain their data and normal resolution. Cairn's live references
+have working destinations after the old Cairn router retires.
+
+## Scope delta
+
+The tracked vendor wrapper retires with the existing skill-copy work
+after its current harness-specific instructions have safe homes.
+The other accepted outcomes retain their board rows.
+
+## Verification
+
+Review the rule map and trace one operator and one developer task.
+Use an existing focused installer and upgrade check, or a disposable
+example through the public entry points, for the new delivery and local
+file preservation. Check affected prose, links and claims. No certification
+or release operation.
