@@ -1398,3 +1398,19 @@ in the lost-input control.
 **Coverage.** Static read of the exact selector and snapshot changes,
 including typed Markdown and the separation from release admission and
 writer locking. No tests, host runs or additional rolling graph review.
+
+## Scoped code review -- GPT-6.1 Terra -- 2026-11-25
+
+**Reviewed commit**: `5f778ace84be0b9b197328485109b1fc04675aeb`
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The layout context now supplies the prior-anchor roster and expected fingerprint to the existing repeated authority check after `_verifier_run` has verified them. -- `release/repin.py`, `boot_layout` and `check_transition_anchor`.
+2. **Best alternative.** Reuse those existing verified inputs and the exact owned-tool set. -- `release/repin.py`, `_verifier_run`; `tests/check_cairn.py`, `check_layout`.
+3. **What would show it wrong?** A substituted roster or fingerprint passing, or another unowned tool being accepted, would falsify the correction. -- `_verifier_run`, `check_transition_anchor` and `check_layout`.
+
+**Coverage.** Static read of the two-line repair and its surrounding readers. No tests, ceremony, selector review or Security Review.
