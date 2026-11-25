@@ -157,3 +157,34 @@ Reviewed commit: 2c83eb72e4ee2bb1259566206edd940b6c136363
 **Rules weakened or lost?** The local issue route preserves drain's prohibition; the installed route is missing as noted.
 
 **Coverage.** Static committed diff, shipped reader and cited guidance. No tests, remote operations or Security Review.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: 2c83eb72e4ee2bb1259566206edd940b6c136363
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes. The local JSON reader takes summary text as display data. Status and waits still come from the header.
+2. **Best alternative.** Deliver the same board reader and closeout authority to Cairn and adopters, using the existing paired paths.
+3. **What would show it wrong?** A shipped JSON command that cannot display summaries, or shipped closeout guidance that omits the authority restriction, fails the accepted plan.
+
+**Blocking.** The shipped board computes `brief` in `_rows` but reads it in
+`_json_document`, where it is undefined. Copy the exact corrected
+`dev/tools/board.py` bytes to `templates/skills/_lib/board.py` and exercise
+both JSON entry points with the legacy and wait-like summary controls.
+
+**Blocking.** The shipped plan template omits the paragraph added to the
+local plan template's closeout. Copy the exact text from “For an issue
+completed by this plan” through “outside drain when available” to the
+corresponding place in `templates/core/dev/plans/_template.md`.
+
+**Coverage.** Static committed diff and callers. The drain guidance retains
+the prohibition on remote writes and invokes the existing authorized
+closure route. No tests, remote operations, or implementation changes.
