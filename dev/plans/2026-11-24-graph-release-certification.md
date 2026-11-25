@@ -767,3 +767,28 @@ reported that the separate fixture-parent repair passed its focused Mac case.
 **Coverage.** Static review of the two exact declarations, the existing
 predicate and roster readers, and their applicability. No tests, native
 certification, review of the fixture repair, or broader review.
+
+## Scoped Meter applicability Security Review -- GPT-6.2 Sol -- 2026-11-24
+
+**Implementation**: `6142ee78a2c18b797a618df919f9b1b5867fdfc5`
+**Obligation**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+Approve the three exact POSIX roster entries in
+`tests/integration/test_meter.py`:
+
+- `test_an_antigravity_conversation_with_an_unreadable_file_is_left_unattributed`
+- `test_a_folder_swapped_for_a_link_during_the_antigravity_search_is_not_followed`
+- `test_an_antigravity_conversation_with_an_unreadable_folder_is_left_unattributed`
+
+The committed predicates exclude Windows from the two permission checks
+(lines 5205–5207 and 5530–5532) and the POSIX traversal check
+(lines 5375–5376). Windows may record the canonical opposite-host skip for
+these exact identities. POSIX hosts still require a pass. Running the
+permission checks as root remains ineligible for a receipt.
+
+**Coverage.** Static read of the existing predicates and roster. No tests,
+native certification, or broader review.
