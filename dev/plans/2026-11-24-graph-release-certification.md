@@ -731,3 +731,9 @@ change. The portable sweep skip approval remains intact.
 **Coverage.** Static review of the committed manifest and fixture diff, the
 two skip predicates, and the collection and receipt readers. No tests, host
 runs, or broader review.
+
+## Focused evidence update -- Codex -- 2026-11-24
+
+The Mac doc-drift file recorded 80 passes and its expected Windows-only skip on `dfa37b70`. The connected fixture passed under Python 3.13.13. The graph retained 123 of 143 files on that candidate. On the earlier `b9d547a6` candidate, Linux saved three further files (318 passes on Python 3.13.13) and retained 72 of 87. Windows saved three further files (99 passes on Python 3.13.18) and retained 9 of 88. These are progress checks on different candidates. The release still requires host verdicts on the same commit. Elapsed and tokens unknown.
+
+The Maintainer accepted the pin preparation work, and its disposable handoff passed. The [archived pin plan](archive/2026-11-24-terra-transition-pin-preparation.md) records the implementation. Preparing and signing the real correction are separate Step 2 actions. The existing signing procedure still stops if its driver differs from the signed anchor.

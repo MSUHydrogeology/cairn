@@ -38,7 +38,8 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 2 | ~~Port the complete test graph with focused starts and pass reuse~~ | done | [archived port plan](plans/archive/2026-11-24-port-test-graph.md) |
 | 2 | ~~Qualify parallel runs on each platform and check historical selection (#103, #81)~~ | done | [archived qualification](plans/archive/2026-11-24-qualify-test-graph.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
 | 2 | Wire release certification to the graph on Mac, Linux and Windows | Native skip reporting is fixed. Fill the remaining named gaps, starting with Windows. | [certification plan](plans/2026-11-24-graph-release-certification.md) |
-| 2 | Certify the candidate from the graph and complete Step 2 signing | waits for native graph evidence and reviewable pin correction | [certification plan](plans/2026-11-24-graph-release-certification.md), `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
+| 2 | ~~Prepare installer lock and AST corrections using the prior signed tools~~ | done | [archived plan](plans/archive/2026-11-24-terra-transition-pin-preparation.md) |
+| 2 | Certify the candidate from the graph and complete Step 2 signing | Prepare and review the real corrections, fill named host gaps, and resolve the changed signing driver. | [certification plan](plans/2026-11-24-graph-release-certification.md), `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 3 | Copy skills and block symlinks and junctions across Cairn's checkout | same proposal | — |
 | 3 | Who may carry out a push you ordered; who runs the handoff clean-up when you are remote | same proposal | — |
