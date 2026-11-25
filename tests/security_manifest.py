@@ -260,6 +260,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('nt', 'tests/security/test_prose_tools.py::test_replacer_reads_rewritten_windows_fragment_after_creation'),
     ('nt', 'tests/test_portable_security_sweeps.py::test_native_windows_reduced_entry_runs_version_and_current_tree'),
     ('nt', 'tests/test_portable_security_sweeps.py::test_native_windows_worker_translates_a_bounded_version_timeout'),
+    ('nt', 'tests/test_doc_drift_tools.py::test_release_boundary_native_windows_containment'),
     ('posix', 'tests/integration/test_meter.py::test_config_rejects_directory_and_fifo_leaves'),
     ('posix', 'tests/integration/test_meter.py::test_disabled_cli_does_not_open_configured_sources_or_ledger'),
     ('posix', 'tests/integration/test_meter.py::test_enabled_cli_stops_before_source_or_ledger_io'),
@@ -574,9 +575,10 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/security/test_git_read.py::test_executable_change_still_refuses_with_directory_churn[mode]'),
     ('posix', 'tests/test_upgrade.py::TestDirtyTreeGuard::test_literal_pathspec_name_is_a_single_tracked_path'),
     ('posix', 'tests/test_security_leaf.py::test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_owned_temp[fchmod]'),
+    ('posix', 'tests/test_doc_drift_tools.py::test_release_boundary_resists_ancestor_replacement'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:1b5c29df629291eebf7665e59039acc9e69b352f66a6355b6870c69ba9d86b3f"
+NATIVE_ONLY_POLICY_ID = "sha256:2a7af5620d0ad79cb891182f4680276433520d64ca38b0753d2573dfdf7fa998"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -609,6 +611,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 314:
+    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 315:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}
