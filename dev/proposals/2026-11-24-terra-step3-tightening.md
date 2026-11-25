@@ -19,7 +19,12 @@ The Step 3 rows in `dev/PLANNING.md` name these outcomes. `RULES.md` routes Cair
 
 ## Proposal
 
-Deliver these outcomes for Cairn and adopters in v0.9, after Step 2 signing. Plan the work as independently finishable outcomes with existing review and signing fences; do not make a plan's closeout depend on another unfinished plan.
+Develop these v0.9 outcomes on the Step 3 branch while the reviewed Step 2
+candidate awaits terminal approval. Plan each independently finishable
+outcome with its existing review obligations. Signing remains release work.
+
+The Maintainer directed this order in chat on 2026-11-25: "So we can just
+continue with Step 3".
 
 1. Make the entry file smaller and route by role: retain universal bright lines and exact stop conditions there, put operation in an operator page and development in a page under `dev/`, and retire root `RULES.md`. Inventory each current rule and its destination before moving it; preserve its force and a working route for each role. Retire Cairn's tracked vendor wrapper in favor of the same wrapper convention offered adopters.
 2. Replace Cairn-created skill links with copies across supported harnesses. Keep one source of truth and refresh copies safely during upgrades and session start. Preserve local changes. The Cairn checkout currently has a local `.claude/skills` link. Before replacing an existing link, check its parent paths without following links, verify its supported harness location and canonical target, and establish Cairn ownership from the installation record. If legacy records cannot establish ownership, preserve the link and let the owner authorize a migration or resolve it. Remove the session-start ignore-file edit when no longer needed. Make symlinks and Windows junctions a blocking error across Cairn's own tracked tree and working checkout, outside Git metadata. Check Git entry types even when checkout settings render a symlink as a regular file, and inspect local entries without following links. Use existing local and release checks as the enforcement points. Adopter upgrades use the copy mechanism and preserve adopter-owned files; this proposal sets the repository-wide rule for Cairn itself. Define and verify behavior on macOS, Linux and Windows.
