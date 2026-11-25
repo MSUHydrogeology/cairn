@@ -1,7 +1,7 @@
 # Keep routine measurements local and give release records a home
 
 **Author**: Codex
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -11,17 +11,17 @@
 
 ## Decision summary
 
-Ignore Cairn’s `dev/measurement/` directory. Keep certification evidence that a release still needs and the ceremony record in `dev/release/`. Historical files remain retrievable from the commits that recorded them. The migration has to identify every live reader before it moves a file, and it has to preserve each release check and any existing local outputs.
+Ignore Cairn’s `dev/measurement/` directory. Keep certification evidence that a release still needs and the ceremony record in `dev/release/`. Historical files remain retrievable from the commits that recorded them. The migration has to find every live reader and preserve existing local outputs and release checks. The ceremony record moves only after a separately approved transition from the current signed release rules.
 
 ## Context
 
-Cairn tracks 106 files under `dev/measurement/`, including 46 files of certification evidence and 30 in one ceremony-scripts folder. It already ignores local meter data and several ledgers there. The test graph stores its own working records in Git’s local administration directory. The v0.9 board also proposes moving `dev/ceremony-record.md` into the measurement folder, although the signing tool reads that record from a commit.
+Cairn tracks 106 files under `dev/measurement/`, including 46 files of certification evidence and 30 in one ceremony-scripts folder. It already ignores local meter data and several ledgers there. The test graph stores its own working records in Git’s local administration directory. The v0.9 board coordinates this work with the Step 5 move of `dev/ceremony-record.md`. The signing tool reads that record from a commit.
 
 ## Proposal
 
 1. Make `dev/measurement/` local in Cairn’s checkout. Inventory its current readers and classify tracked files before changing the ignore rule. Preserve local data through the transition. Leave historical material accessible at the original Git commit and sequence the migration so a pull or upgrade cannot silently discard local work.
 2. Put the minimum durable release record in `dev/release/`. Record the full candidate, host, interpreter, result and a stable evidence reference where a release requires them. Move reproducible scripts still used by maintainers to their existing tool or test home. Keep a raw report when an active gate or published release depends on its bytes.
-3. Address the board’s ceremony move in the same implementation. Move the committed ceremony record to `dev/release/` and update its signing reader and instructions together. Keep the existing signed checks, required inputs, and authority. Prove that the normal release archive remains usable without the `dev/` tree. Cairn’s own checkout is the migration target.
+3. Address the board’s ceremony move in the same implementation. Finish the current Step 2 ceremony on its reviewed record path. Relocate the record only through a separately approved authority transition. The authenticated predecessor selects the one valid record path for that transition. Refuse missing, duplicate, alternate-path or mismatched records. Keep the one record-only commit, prior signature and exact candidate, packet and launcher bindings. Preserve every existing release check. Prove that the normal release archive remains usable without the `dev/` tree. Cairn’s own checkout is the migration target.
 
 ## Rationale
 
@@ -33,7 +33,7 @@ Keep individual ignore rules. That avoids a migration, but each new output can s
 
 ## Documentation / doctrine surface
 
-Update `.gitignore`, the local development guidance, the release procedure and the existing ceremony record’s reader and runbook. The new directory’s README explains what belongs there and who uses it.
+Update `.gitignore`, the local development guidance, the release procedure and the existing ceremony record’s reader and runbook. The approved transition moves the record, reader and instructions together. The new directory’s README explains what belongs there and who uses it.
 
 Proposed paths:
 - `dev/release/`
@@ -42,11 +42,31 @@ Proposed paths:
 
 ### Tests required
 
-Reuse the existing release, ceremony and install checks that read the moved paths. Run their affected public checks once. Inventory the tracked tree and each active reference before and after the move. Show that a fresh checkout can run the required procedure and that the planned release archive carries everything its readers need.
+Reuse the existing release, ceremony and install checks that read the moved paths. Run their affected public checks once. Inventory the tracked tree and each active reference before and after the move. Show that a fresh checkout can run the required procedure and that the planned release archive carries everything its readers need. Exercise old-to-new record verification through the existing transition command. Give the transition reader records at both paths and require refusal.
 
 ### Examples / smoke checks
 
 Generate a throwaway measurement and verify Git ignores it. Locate an earlier report from its recorded commit. Point the existing ceremony checker at a fixture with the relocated committed record and confirm it still rejects a missing or mismatched record.
+
+#### Security preflight
+
+1. The previously signed release rules supply the record-path authority.
+   The committed candidate and record supply evidence, with the packet
+   and launcher bound to the candidate. Candidate content cannot select
+   the record path.
+2. Keep the missing-record, wrong-candidate and wrong-digest controls in
+   `tests/test_repin_ceremony.py`. The transition check must also reject
+   a record at the wrong path or at both paths. The plan will exercise
+   those cases on a disposable ceremony fixture.
+3. At the existing ceremony trigger, `release/repin.py transition-packet`
+   and `release/repin.py ceremony --transition` use the signed predecessor
+   and the exact committed candidate and record. The archive remains usable
+   without Cairn's `dev/` tree, including the development record.
+4. A path or binding disagreement stops the ceremony before signing.
+   Missing or unreadable data cannot select a fallback path.
+5. Control of candidate content alone cannot choose the record path.
+   Compromise of the trusted predecessor or its signing authority remains
+   outside the protection this move adds.
 
 ### Independent scientific check
 
@@ -105,3 +125,17 @@ Reviewed commit: `31e7046db8c578af2a356b7c764f97c8a06e8452`
 Add under Tests required: “Give the transition reader records at both paths and require refusal.” Add under Security preflight: “At the existing ceremony trigger, the signed predecessor supplies the record-path authority. Candidate content is evidence and cannot supply that authority. A path or binding disagreement stops the ceremony before signing.”
 
 **Coverage.** Static read of the exact proposal, template and record readers. The proposed text preserves the existing signing boundary. No tests, ceremony, or implementation review.
+
+
+## Response -- Codex -- 2026-11-25
+
+Usual and Security blocking findings accepted. The signed predecessor selects
+the one valid path, and the plan must exercise the compatible transition and
+its refusals. The five preflight answers name the authority, commands,
+evidence and limits. The context now gives the board's actual record move.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+### Withdrawn / superseded commitments
+
+A direct path move is replaced by a separately approved authority transition.
