@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -68,9 +68,13 @@ reports. Record the interpreter, pytest version and verified source origins
 at acquisition. Use the existing environment checks for later starts. Use
 serial evidence starts. Add a versioned
 certification receipt field to the existing board under its writer lock and
-bump the write format. Keep older boards readable for development. A receipt
-binds each file's original tested snapshot and candidate even when a
-development pass moves to a newer snapshot. If its proof is evicted, show a gap.
+bump the write format. Keep older boards readable. Keep one current
+certification graph per host in the existing board, with one input record for
+its last merged candidate. The writer updates that record and the file
+results together. A file keeps the commit, collection and verified outcomes
+from its original run. Its continuing eligibility comes from comparison
+against the current graph, whose input record stays available while the
+graph uses it. Store at most one such input record per host.
 
 **Reuse.** Adopt the current modflow_tools graph's selection and green-result
 rules. Use the same graph comparison for development and release records,
@@ -78,12 +82,26 @@ including deletions. A function implementation change selects its existing
 guards. A change to its declared promise also selects guards of its direct
 callers. Test edits, fixtures and named inputs keep the graph's existing
 selection rules. Carry an unselected green result forward with its original
-acquisition. A relevant environment change uses the existing canary and
-keeps applicable green results. For each retained receipt, compare later
-failures directly to its acquisition sequence. A failure matches when the
-same graph comparison from the failure's snapshot to the candidate leaves
-the file unselected. A later development pass does not clear that release gap.
-Retain the release roster, acquisition evidence and newer-store refusal.
+acquisition. Under the existing writer lock, compare the previous current
+input record with the clean candidate and merge the eligible rows and the
+new results. A selected, failed, or unprovable row stays a named gap until a
+qualifying certification run supplies evidence. A relevant environment
+change uses the existing canary and keeps applicable green results. Before
+carrying a pass, compare newer failures with the original run sequence and
+the same selector. Keep missing failure proof as a gap. An ordinary pass
+cannot clear a newer matching failure. Keep the independent host and native
+case checks, exact candidate and runtime verification, and refusal of a
+newer unreadable store. The read-only `certify` command reports the projected
+merge for the exact candidate without writing the board.
+
+Migrate old receipts with evicted input records only when the original
+commit resolves to the recorded Git tree and reconstructs their complete
+record to its exact digest. Use the existing Git listing and blob reader with
+the configured roots and recorded Markdown identity, including the legacy
+plain form. Read committed code as data. Refuse recovery on a missing object,
+unknown representation, unsupported configuration, or digest mismatch.
+Recover each distinct acquisition at most once per evaluation and bound
+recovery by the existing store limits. Use the current board and writer lock.
 Use `run --certification --files PATH ...` for named gaps, within the existing
 broad-run guard. Keep historical reports as reference evidence.
 
@@ -137,6 +155,12 @@ newer matching failures leave named gaps with reasons, including at a
 different snapshot after a later ordinary pass. An empty store reports
 the required roster without starting pytest.
 
+A file whose inputs remain eligible carries its original pass through more
+than eight clean updates. A guarded change or newer matching failure opens
+that row even after an unrelated update. A qualifying rerun closes it. The
+current graph uses one merged input record, and an older acquired result
+enters it only after its required evidence is verified.
+
 **C3.** Each host requires its independently expected members. The Mac
 comparator rejects a missing protected ID, incorrect reason or required file
 with no passing case. An invalid acquisition identity, unexpected host or
@@ -178,6 +202,13 @@ the inventory is complete. Fill later gaps only with the named graph command.
 Join the three host verdicts in the release note only for the same full SHA.
 Record any missing authority or evidence as unpassed. No signing or
 re-anchoring is part of implementation verification.
+
+Add one small committed graph fixture for the merged updates. Advance through
+more than eight tiny commits and check the untouched pass, a changed guard,
+a newer matching failure after an ordinary pass, and a qualifying rerun.
+Exercise migration of an evicted legacy Markdown record in the same fixture.
+An exact digest carries eligible rows. A mismatching digest or lost later
+failure proof leaves a gap. The verdict path must leave the store unchanged.
 
 ## Plan review -- GPT-6.1 Terra -- 2026-11-24
 
@@ -821,3 +852,15 @@ Linux retained 84 of 87 files on `a8f99107` with Python 3.13.13. The temporary c
 The latest completed Windows batch ran 20 files on `a8f99107` with Python 3.13.18. It saved 19 file results and identified one unsupported skip in the hook tests. The committed roster repair covers that one parameter. The next named Windows batch also includes the repaired Meter roster.
 
 Mac retained 22 of 143 files on `a8f99107` after the eight-snapshot limit evicted the input record behind 114 earlier receipts. Reading the original commit `c01e9e7b` reproduced the exact recorded snapshot digest for all 114. The current expiry rule still leaves those receipts unpassed. Recovering an exact snapshot within the graph awaits Maintainer approval. No graph data was edited to recover those results. Elapsed and tokens unknown.
+
+## Plan change -- Codex -- 2026-11-25
+
+**Prior reviewed commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Change**: Merge eligible results into one current graph per platform. Recover older acquisition records only when Git reproduces their exact digest.
+**Reason**: Ordinary snapshot eviction removed the input record behind 114 Mac receipts. The Maintainer set the current-graph behavior in chat:
+
+> It shouldn’t take several snapshots. It should have a single graph. It merges the results from each update to maintain a green graph.
+
+**Required obligations**: Internal + Internal Security Review
