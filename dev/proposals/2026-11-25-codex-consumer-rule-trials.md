@@ -1,7 +1,7 @@
 # Compare how current agents work with and without a rule
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -156,3 +156,17 @@ same control.
 ### Withdrawn / superseded commitments
 
 None.
+
+
+## Decision -- Maintainer (scribed by Codex) -- 2026-11-25
+
+**Tier**: standard
+
+**ACCEPTED.** Chat, 2026-11-25.
+
+> Yes let’s keep it optional but I want to test it here. It’s going to take us time to perfect the Consumer.
+
+Keep trials optional and run the first bounded trial in Cairn.
+The pilot informs future changes to the Consumer.
+
+**Elapsed**: unknown. **Tokens**: unknown.
