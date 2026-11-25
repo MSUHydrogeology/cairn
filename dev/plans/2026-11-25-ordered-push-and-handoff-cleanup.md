@@ -161,3 +161,24 @@ Reviewed commit: 868841c40026d26a901dfaf539a70b71d0ebf994
 **Rules weakened or lost?** Drain and goodnight restrictions and the Maintainer's reserved actions remain explicit; the accepted narrow execution delegation is the intended change.
 
 **Coverage.** Static read of the exact prose diff and plan. No tests, remote operation, signing or Security Review.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: 868841c40026d26a901dfaf539a70b71d0ebf994
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes. Both collaboration guides require a recorded Maintainer order for its named actor and bind the full selected source object, remote, destination and limits. Cleanup binds the exact location and artifact.
+2. **Best alternative.** Have both entry files point to that common rule. Keep existing approval and release checks and the drain and goodnight restrictions.
+3. **What would show it wrong?** Proceeding after a target or source mismatch, or treating an order as authority to make a Decision, sign, re-anchor, merge or tag, would violate both guides.
+
+**Coverage.** Static comparison of the committed documentation range
+`80c27536..868841c4`, including `9218901d`, against the reviewed plan.
+No tests or remote activity.
