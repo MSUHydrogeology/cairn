@@ -1355,3 +1355,21 @@ fixture updates only its expected count literal.
 
 **Coverage.** Static review of the committed applicability conditions and
 read-only comparison with the saved Windows run. No new tests or probes.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-25
+
+**Reviewed commit**: `c7ce2454aaca72518079b2222081b56a5a02d795`
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: about 4 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The port applies the approved promise-based rules through the existing graph entry points, subject to the bounded-read finding. -- `dev/tools/test_graph.py`, `select_tests` and `_read_local_blob`.
+2. **Best alternative.** Reuse the reviewed selector and snapshot recovery rather than build a separate engine; the local Git read is the material addition. -- `dev/tools/test_graph_run.py`, `snapshot_tree`.
+3. **What would show it wrong?** An oversized object hanging selection, a body-only edit selecting guards, or a lost promise or helper input keeping credit would falsify delivery. -- `_read_local_blob`; selector acceptance criteria.
+
+**Blocking.** `_read_local_blob` returns from inside a `Popen` context when the reported object exceeds the size limit. The context waits for `git cat-file --batch`, which can block writing the oversized blob into its full stdout pipe. Terminate and reap the child on early refusal, bound execution, and exercise an oversized-blob refusal through a public selector or runner entry point.
+
+**Coverage.** Static read of the committed two-tool delta and Cairn snapshot adaptation. No tests, upstream re-review, shared-core re-review or Security Review.
