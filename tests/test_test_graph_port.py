@@ -419,9 +419,9 @@ def open_candidate(root):
     monkeypatch.setenv('PATH', str(programs), prepend=os.pathsep)
     outcome = cli(command[1:], 1)
     assert '3 retained' in outcome and 'needs the graph canary' in outcome, outcome
-    # The Windows roster excludes the generic canary in this fixture, so it
-    # accepts the changed environment using the one applicable named file.
-    expected_runs = 1 if os.name == 'nt' else 0
+    # Linux and Windows use the applicable named file when their roster
+    # excludes the generic canary in this fixture.
+    expected_runs = 0 if host == 'mac' else 1
     assert f'ran {expected_runs} test file(s)' in cli([*fill, TARGET], 0)
     assert 'needs the graph canary' not in cli(command[1:], 1)
 
