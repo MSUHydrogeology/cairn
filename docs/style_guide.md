@@ -1,6 +1,6 @@
 # Cairn code style guide
 
-<!-- promises: Explains the project’s code style and which requirements are binding. -->
+<!-- promises: Explains Cairn's code style, where public promises and test guards belong, and which requirements are binding. -->
 
 Keep this guide and `dev/rules/conventions.md` aligned when either changes.
 Optional style preferences may drift; report a discrepancy and propose a
@@ -19,6 +19,7 @@ working instructions close at hand. For prose, use [Cairn Plain Language](plain-
 | Names | Use clear lowercase names for functions and variables; content files use lowercase-kebab names. |
 | Python | Use annotations where they clarify interfaces; many modules postpone annotation evaluation. |
 | Commands | Keep entry points small and make failures visible with useful diagnostics and exit status. |
+| Promises | Record public behavior with the source that owns it. |
 | Tests | Exercise public promises and meaningful refusal cases, not implementation wording. |
 
 ## Imports and dependencies
@@ -39,8 +40,15 @@ when extending one rather than forcing a new pattern on unrelated code.
 ## Types, tests and licensing
 
 Many Python modules use `from __future__ import annotations`; match the file
-and add types where they help the reader. Prefer a small test of an external
-promise to a test of a private helper. Code is MIT, prose and templates are
+and add types where they help the reader. A promise is an outcome a caller
+can rely on, such as a result or a refusal. Keep it in a `Promises:` list
+in the docstring of the function or module that owns it. Update that list
+when the outcome changes. A test's `Guards:` list points to the exact
+owner or file it checks. Prefer a small test of an external promise to a
+test of a private helper. See [Testing promises](../dev/rules/testing.md)
+for the declaration format and Markdown guidance.
+
+Code is MIT, prose and templates are
 CC BY 4.0, and the brand mark is CC BY-ND; preserve existing notices and add
 appropriate notices to new work. These descriptions do not replace routed
 rules or the project's review and verification requirements.
