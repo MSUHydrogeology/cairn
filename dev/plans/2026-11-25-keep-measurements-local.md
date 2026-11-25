@@ -1,7 +1,7 @@
 # Plan: Keep routine measurements local in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-24-codex-local-measurements.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -163,3 +163,12 @@ path and confirms its target stays intact.
 
 **Disposition**: ready-to-implement
 **Elapsed**: unknown. **Tokens**: unknown.
+
+
+## Implementation evidence -- GPT-6 Luna (Implementation) -- 2026-11-25
+
+C1 is in `ab17df39` and `390ea1d8`. The first commit added the retained records under `dev/release/` and updated their live readers. The second removed the prior tracked paths and untracked 48 history-only records while keeping the local files in a verified private copy until C2. The 46 files in `certification-evidence/` matched their original Git bytes. The Gitleaks test and source ledger now use the new release path. The ceremony record and its reader were not changed.
+
+C2 is in `833df72f`. Cairn's ignore rule and local migration instructions are in place. I restored all 48 history-only files under their ignored paths, verified each file against both the private copy and the pre-move Git snapshot, and removed the temporary backup. The retained `dev/measurement/README.md` remains tracked.
+
+The changed Markdown claim checks passed; `git diff --check` passed; the two portable-sweep runner copies remain byte-identical. I did not run tests or the disposable migration collision and link controls. The coordinator will run the agreed focused checks after review.
