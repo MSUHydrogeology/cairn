@@ -1124,3 +1124,21 @@ passes whose original input records had expired. The focused fixture failed
 before the first save. The second project's command still needs wiring.
 Both code reviews are due; these results do not close Step 2. Elapsed and
 tokens unknown.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-25
+
+**Reviewed commit**: `16114fd2e7ed7ef408215c219db8344b4181281c`
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: about 4 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Cairn's adapter admits evidence before the shared projection and merge, and the writer advances the base while retaining acquisition origins; the second project's required entry point is not integrated. -- `dev/tools/test_graph_run.py`, `record` and `_release_verdict`; finding below.
+2. **Best alternative.** One shared core with existing project adapters avoids separate verdict implementations; Cairn's current wiring follows this approach. -- `dev/tools/test_graph_certify.py`.
+3. **What would show it wrong?** A no-op update losing acquisition identity, a later matching failure remaining green, or either real project's command bypassing the core would violate the amended contract. The fixture covers nine no-op updates and failure/receipt cases in a synthetic Cairn copy. -- `tests/test_test_graph_port.py`, `test_documented_release_verdict_keeps_only_complete_named_receipts`.
+
+**Blocking.** The candidate changes only Cairn. The existing modflow_tools `tools/test_graph_run.py` does not reference `test_graph_certify`, and its `tools/test_graph_certify.py` is absent. The fixture copies Cairn's tools and does not exercise the actual modflow_tools command or saved format. Integrate the shared core at the other project's authorized boundary and exercise both actual commands and configurations as required by Scope and Verification.
+
+**Coverage.** Static candidate diff, shared core, Cairn runner and fixture, and read-only inspection of modflow_tools paths. No tests, cross-project run, host certification or Security Review.
