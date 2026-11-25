@@ -1,7 +1,7 @@
 # Plan: Pilot one optional Consumer rule trial in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-rule-trials.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md
@@ -23,7 +23,7 @@ to update.
 
 ## Scope
 
-Run one pair through the existing agent coordinator. Use GPT-6.2 Luna at
+Run one pair through the existing agent coordinator. Use GPT-6 Luna (`gpt-6-luna`) at
 low effort for both, with identical public synthetic input and tool
 availability. Work from text in the briefs. Keep all applicable project
 and harness instructions in both sessions. The only trial instruction
@@ -108,3 +108,11 @@ Reviewed commit: 8de850fd628fa351b2e1c56bb8796b2f2c21a483
 **Blocking.** The specified “GPT-6.2 Luna” is not an available spawn model. In Scope replace “GPT-6.2 Luna at low effort” with “`gpt-6-luna` at low effort” for both sessions. This preserves the matched-model condition and makes the plan executable.
 
 **Coverage.** Static read of the committed plan, accepted source and available model list. No tests, agent trial, implementation or Security Review.
+
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+Applied the model correction. Both trial arms use `gpt-6-luna` at low effort.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown. **Tokens**: unknown.
