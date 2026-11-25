@@ -24,7 +24,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | ~~#34: drain mode follows the project's own roadmap~~ | done | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [archived plan](plans/archive/2026-11-24-drain-project-roadmap.md), [proposal](proposals/archive/2026-11-23-argon-drain-project-roadmap.md) |
 | 1 | ~~#97, fixes 2 and 3: check both quickstart columns; run the PowerShell column on Windows~~ | done | [#97](https://github.com/MSUHydrogeology/cairn/issues/97), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~A work claim that names many files is refused (record over 512 bytes)~~ | done | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
-| 1 | ~~Two Windows release-check defects carried from v0.8.1~~ | done | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation](measurement/windows-d2-measurements-2026-11-22.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~Two Windows release-check defects carried from v0.8.1~~ | done | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation in the historical snapshot](release/README.md#historical-snapshot), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~A `Tests/` folder spelled with capitals is not line-scanned at signing~~ | done | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~Shipped `verify_counts.py` checks a different number than its comment says~~ | done | [read of six files](strategy/archive/2026-11-21-claude-read-of-six-unsigned-files.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~Cairn's own install lists four files as new and blocked~~ | done | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
@@ -72,7 +72,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - The tightening must remove more than the defect arc added; nobody counts that yet.
 - The meter's place: keep it and make it earn it. Does he read its totals?
 - How heavy the supporting scripts are: about 62,000 lines outside the tests (2026-11-21).
-- Cost data and how the work is run: [`measurement/agent-step-costs.md`](measurement/agent-step-costs.md).
+- Cost data and how the work is run: [historical cost snapshot](release/README.md#historical-snapshot) (`agent-step-costs.md`).
 
 ## v0.10
 
@@ -82,6 +82,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
 - A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
 - Ship the test graph and its guidance to adopters via the testing module: [Step 2 proposal](proposals/archive/2026-11-23-claude-faster-testing.md).
+- Test the Consumer end to end on representative Cairn rules and test-removal cases across current models. Check agent adherence, retained promises, outcome quality, and effort. [Pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
 - One local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
