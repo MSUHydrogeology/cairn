@@ -101,8 +101,10 @@ module `test_graph_certify.py`. Keep the canonical source in Cairn's
 `dev/tools/` and use those exact bytes in modflow_tools' `tools/`. Both
 existing `test_graph_run.py certify` commands call it. Cairn's release
 adapter supplies its host roster and verified candidate, collection, runtime
-and skip evidence. The shared core decides eligibility, carry-forward and
-the verdict. Preserve each project's configured selection and skip rules.
+and skip evidence. Cairn's release admission is required before the common
+carry or merge. Its independent roster and evidence refusals take precedence
+over configured skips, deselection and development-only passes. The shared
+core decides carry-forward and the verdict for that admitted evidence.
 Use the existing board, with versioned reading of each project's saved
 results. Managed distribution to other adopters remains v0.10 work.
 
@@ -233,8 +235,10 @@ leaves a gap. The verdict path must leave the store unchanged.
 Exercise the byte-identical core with the two projects' configurations in
 disposable checkouts, using small saved results in each supported format.
 Check that the normal command reaches it in both and that Cairn's adapter
-refuses incomplete evidence. Record the exact shared source revision and
-whether the modflow_tools pilot has adopted it.
+refuses incomplete evidence. Give the core a required Cairn file whose
+ordinary policy would skip it or report green from a development result.
+Without an eligible release receipt it must remain a named gap. Record the
+exact shared source revision and whether the modflow_tools pilot has adopted it.
 
 ## Plan review -- GPT-6.1 Terra -- 2026-11-24
 
@@ -1050,3 +1054,12 @@ gap and withhold success.
 **Coverage.** Static read of the common-core scope and the binding in
 `235deff43252ce98ac79f150238177ef666942cc`. No tests, implementation,
 host runs, or re-review of the closed raw Git finding.
+
+## Plan change -- Codex -- 2026-11-25
+
+**Prior reviewed commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Change**: Require Cairn release admission before carrying a result and give its independent roster precedence. Extend the incomplete-evidence control.
+**Reason**: Close the Security Review's exact precedence finding at the shared core boundary.
+**Required obligations**: Internal + Internal Security Review
