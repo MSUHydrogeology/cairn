@@ -1,7 +1,7 @@
 # Plan: Give each proposal and plan one summary
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md, dev/rules/protected-surfaces.md
@@ -127,3 +127,33 @@ Reviewed commit: 335864135a8b6ea24580309c80aeb855629bafe7
 3. **What would show it wrong?** A summary line that sets a wait, or a closeout that claims closure without authorized evidence. Verification exercises the wait-like line and walks the closure and service-wait cases.
 
 **Coverage.** Static read of the exact plan, accepted item 3 and board reader. No tests, remote operations, or implementation review.
+
+
+## Code review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 2c83eb72e4ee2bb1259566206edd940b6c136363
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The rich summary and legacy JSON approach fit the plan, but the shipped reader and guidance do not yet deliver it. -- Findings below; Scope.
+2. **Best alternative.** Reuse the existing board reader and closeout text in both local and installed surfaces. -- Scope, Reuse.
+3. **What would show it wrong?** A shipped JSON invocation failing, a legacy value changing, or an adopter lacking the issue-closeout route falsifies delivery. -- C1–C2; Verification.
+
+**Blocking 1.** `templates/skills/_lib/board.py::_json_document` uses `brief` without defining it; its new computation was placed in `_rows`. Move the same legacy-header and summary fallback computation into the JSON artifact loop, as in `dev/tools/board.py`; exercise the shipped `--json` entry with legacy, blank and fallback cases.
+
+**Blocking 2.** The local plan template adds issue-closure evidence and the named wait, but the shipped template does not. Apply the same authorized outside-drain closure and wait wording to `templates/core/dev/plans/_template.md`, and check installation and upgrade preservation.
+
+**Blocking 3.** `templates/core/dev/agent_collaboration.md` still asks for both summaries. Apply the local exact replacement to the shipped twin. Update the live `in_brief` definition and absent-versus-blank explanation in `docs/build-a-board-view.md` to describe legacy precedence and summary fallback; update the header-only explanation in `templates/core/dev/method-background.md` to the same rule. Keep the JSON field and version.
+
+**Rules weakened or lost?** The local issue route preserves drain's prohibition; the installed route is missing as noted.
+
+**Coverage.** Static committed diff, shipped reader and cited guidance. No tests, remote operations or Security Review.
