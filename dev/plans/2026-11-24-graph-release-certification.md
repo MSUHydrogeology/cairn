@@ -737,3 +737,33 @@ runs, or broader review.
 The Mac doc-drift file recorded 80 passes and its expected Windows-only skip on `dfa37b70`. The connected fixture passed under Python 3.13.13. The graph retained 123 of 143 files on that candidate. On the earlier `b9d547a6` candidate, Linux saved three further files (318 passes on Python 3.13.13) and retained 72 of 87. Windows saved three further files (99 passes on Python 3.13.18) and retained 9 of 88. These are progress checks on different candidates. The release still requires host verdicts on the same commit. Elapsed and tokens unknown.
 
 The Maintainer accepted the pin preparation work, and its disposable handoff passed. The [archived pin plan](archive/2026-11-24-terra-transition-pin-preparation.md) records the implementation. Preparing and signing the real correction are separate Step 2 actions. The existing signing procedure still stops if its driver differs from the signed anchor.
+
+## Scoped applicability Security Review -- GPT-6.2 Sol -- 2026-11-24
+
+**Implementation**: `b12a9b36b134841d4f44ee825ab337d563ce200f`
+**Obligation**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+- Approve the exact Linux routine setup skip for
+  `tests/test_security_marker.py::test_real_tree_strict_collection_removes_only_the_reviewed_files`.
+  The committed predicate is `sys.platform not in {'darwin', 'win32'}`
+  and the reason is `strict native collection is supported on Mac and Windows`
+  (`tests/test_security_marker.py`, lines 213–215). The existing verifier
+  evaluates that predicate, and the approval applies only to routine Linux evidence.
+- Approve the exact POSIX native roster row for
+  `tests/test_manifest.py::TestProvenanceWarning::test_clean_tagged_source_with_trailing_space_is_silent`.
+  Its committed predicate is `os.name == 'nt'` with reason
+  `Windows disallows a trailing space in a directory name`
+  (`tests/test_manifest.py`, lines 242–248). Windows needs the canonical
+  opposite-host skip and POSIX hosts still require a pass.
+
+The three case-folding checks depend on actual filesystem behavior and will
+run on a temporary Linux volume under their existing rules. The author
+reported that the separate fixture-parent repair passed its focused Mac case.
+
+**Coverage.** Static review of the two exact declarations, the existing
+predicate and roster readers, and their applicability. No tests, native
+certification, review of the fixture repair, or broader review.
