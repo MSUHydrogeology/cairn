@@ -7,30 +7,82 @@ versions again before a new validation run.
 
 ## Preserve local measurement files before updating Cairn
 
-Before pulling the change that ignores `dev/measurement/`, preserve anything
-you changed or added there. Make a new private, regular backup directory outside
-the checkout and the managed paths. Do not reuse an existing destination.
+If you have local measurement files to keep, save the script below as
+`copy-regular.py` in a private directory outside the checkout. Pause tools
+that write measurement files while you copy or restore. Use Python 3.12 or
+newer. Each invocation checks every path component without following links
+or junctions and copies to a new destination.
 
-1. Inspect every component of the source and destination paths without following
-   links or junctions. Stop if a component is a link or junction.
-2. Copy only regular files and directories with a local copy operation that
-   refuses links, unreadable entries, unsupported types, and destination
-   collisions. Keep the originals in place. If the platform cannot check a path
-   without following it, stop and use another local method.
-3. Compare the copied relative paths and file hashes with the source. Do not
-   pull or remove a tracked source until the copy matches.
-4. Pull the change only after the copy matches. Keep the backup until you have
-   restored the files you still need and checked them.
-5. Restore each needed file only to an absent path below `dev/measurement/`. If
-   a path already exists, keep both copies and stop; do not overwrite either.
-   Check the restored files against the backup before removing the backup.
+1. From the old checkout, run
+   `python copy-regular.py <checkout>/dev/measurement <private-backup>/measurement`,
+   using the actual path to the saved script. Keep the source until the script
+   reports a verified copy. A refused or partial copy leaves the source in place.
+2. Pull the change. If Git refuses because a tracked local file changed, keep
+   the verified backup and update a clean checkout.
+3. Restore needed files using the same script, giving the backed-up file as
+   the source and its absent path below `dev/measurement/` as the destination.
+   Create any needed parent directories under a verified regular directory.
+   The script rechecks both paths during restore. Keep the backup if anything
+   is unreadable, linked, unsupported or already present at the destination.
 
-A collision or any failed check stops the whole copy. Keep both inputs and fix
-the destination choice before trying again. Historical Cairn records removed
-from tracking can be retrieved from the exact Git snapshot listed in
+```python
+import hashlib
+from pathlib import Path
+import shutil
+import stat
+import sys
+
+
+def mode(path):
+    info = path.lstat()
+    if stat.S_ISLNK(info.st_mode) or (
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        raise ValueError(f"Link or reparse point: {path}")
+    return info.st_mode
+
+
+def check_parents(path):
+    if ".." in path.parts:
+        raise ValueError(f"Use a path without '..': {path}")
+    for parent in reversed(path.parents):
+        if not stat.S_ISDIR(mode(parent)):
+            raise ValueError(f"Parent is not a regular directory: {parent}")
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").digest()
+
+
+def copy(source, target):
+    check_parents(source)
+    check_parents(target)
+    source_mode = mode(source)
+    if stat.S_ISDIR(source_mode):
+        target.mkdir()
+        for child in source.iterdir():
+            copy(child, target / child.name)
+    elif stat.S_ISREG(source_mode):
+        with source.open("rb") as original, target.open("xb") as backup:
+            shutil.copyfileobj(original, backup)
+        if digest(source) != digest(target):
+            raise ValueError(f"Copy did not verify: {target}")
+    else:
+        raise ValueError(f"Only regular files and directories can be copied: {source}")
+
+
+original, backup = (Path(value).absolute() for value in sys.argv[1:])
+if original == backup or original in backup.parents:
+    raise ValueError("Destination must be outside the source")
+copy(original, backup)
+print(f"Verified copy: {backup}")
+```
+
+Historical tracked records are available from the Git snapshot in
 `dev/release/README.md`.
 
-# macOS
+## macOS
 
 The canonical project interpreter is
 `$HOME/conda_envs/lhm/bin/python3.13` (Python 3.13.13). Invoke that interpreter

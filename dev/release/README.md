@@ -12,8 +12,8 @@ reader still needs. Keep their bytes unchanged when moving them.
 - `certification-run-2026-11-12-per-file.csv` and its note, plus
   `certification-run-2026-11-19.md`, preserve earlier certification results
   cited by current deliberation.
-- `gitleaks-version-support.md` is the live evidence ledger. Its test reads the
-  ledger; Cairn's runner cites it in a comment.
+- `gitleaks-version-support.md` is the verbatim evidence ledger that Cairn's
+  version-support test reads. Its historical review cites the original path.
 - `secrets-scan-trial-2026-11-22.md` and
   `secrets-scan-review-2026-11-23.md` preserve the scan evidence and review
   used by the release procedure.
