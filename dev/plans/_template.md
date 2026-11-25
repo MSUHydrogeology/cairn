@@ -188,10 +188,9 @@ A path that does not exist yet trips `claim_check`. Declare it instead — the
 literal `Proposed paths:` line, no blank line before the first bullet, one
 physical line per bullet. Drop a line once its path resolves.
 
-**The summary line.** In the `In brief` header line below the rule, write one plain
-sentence a scientist outside the project could follow, and keep it on one physical
-line because the board reads that line only. Leave no placeholder in a finished
-artifact, because the board prints whatever the line holds.
+**The summary.** Begin `Build summary` with one plain sentence on its own
+line. Use the rest of the section for material details; the board displays
+that first sentence.
 
 ---
 
@@ -202,8 +201,6 @@ artifact, because the board prints whatever the line holds.
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}}
 **Opened**: {{YYYY-MM-DD}}
 **Rules that apply**: {{rule file paths from the RULES.md routing table | bright lines only}}
-**In brief**: {{one plain sentence: what changes and why it matters}}
-
 ## Build summary
 
 In a few ordinary-language sentences, state the accepted result and the
@@ -397,7 +394,11 @@ verbatim authorization and reason: needs a decision, belongs to in-motion
 work, or exceeds the cost bar). Present `defer` requests as one batch and set
 `**Waiting on Maintainer**: <what>` in the header until answered; an archiving
 plan carries no Waiting line and leaves no item homed only in an archived
-file.
+file. For an issue completed by this plan, record the fixing commit and the
+evidence that it was closed. If an issue remains open because an external
+service or authority must act, name that owner and the wait. Drain never
+performs remote writes; use the already authorized issue-closure route outside
+drain when available.
 
 Include a meter-derived cost table across the plan's steps (omitting times of
 day and raw run IDs; record `unknown` where Meter was not run or unavailable):

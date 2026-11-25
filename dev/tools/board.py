@@ -1281,13 +1281,21 @@ def _json_document(root: Path, include_archive: bool) -> Dict[str, object]:
     artifacts: List[Dict[str, object]] = []
     for kind, path, text in _artifacts(root, include_archive, skipped):
         fields = _header_fields(text)
+        brief = fields.get("In brief")
+        if brief is None:
+            summary_heading = "Decision summary" if kind == "proposal" else "Build summary"
+            summaries = [body for heading, body in _next_sections(text)
+                         if heading == summary_heading]
+            if summaries:
+                lines = [line.strip() for line in summaries[0].splitlines() if line.strip()]
+                brief = lines[0] if lines else None
         artifacts.append({
             "kind": kind,
             "id": path.stem,
             "path": path.relative_to(root).as_posix(),
             "archived": path.parent.name == "archive",
             "title": _title(text),
-            "in_brief": fields.get("In brief"),
+            "in_brief": brief,
             "status": fields.get("Status"),
             "review": fields.get("Review"),
             "plan_review": fields.get("Plan review"),

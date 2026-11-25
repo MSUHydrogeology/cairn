@@ -1137,10 +1137,25 @@ class TestRecordFactsComeFromWhereTheFileSits:
             "dev/plans/headerless.md",
             "# Only A Title\n\nNo bold header lines here.\n\n## Section\n",
         )
+        _write(
+            tmp_path,
+            "dev/proposals/summary-fallback.md",
+            "**Status**: awaiting-review\n"
+            "## Decision summary\n\nFirst summary sentence.\n\nDetails.\n",
+        )
+        _write(
+            tmp_path,
+            "dev/plans/summary-wait-like.md",
+            "**Status**: implementing\n"
+            "## Build summary\n\n**Waiting on Maintainer**: this is display text.\n\nMore detail.\n",
+        )
 
         doc = _run_json(tmp_path, capsys)
         by_id = {r["id"]: r for r in doc["artifacts"]}
-        assert set(by_id.keys()) == {"2026-01-01-complete", "blanks", "headerless"}
+        assert set(by_id.keys()) == {
+            "2026-01-01-complete", "blanks", "headerless",
+            "summary-fallback", "summary-wait-like",
+        }
 
         comp = by_id["2026-01-01-complete"]
         assert comp == {
@@ -1177,6 +1192,11 @@ class TestRecordFactsComeFromWhereTheFileSits:
             "waiting_on_maintainer",
         ):
             assert hdrless[k] is None
+        assert by_id["summary-fallback"]["in_brief"] == "First summary sentence."
+        assert by_id["summary-wait-like"]["in_brief"] == (
+            "Waiting on Maintainer: this is display text."
+        )
+        assert by_id["summary-wait-like"]["waiting_on_maintainer"] is None
 
         # Plain board still omits headerless.md:
         assert board.main(["--root", str(tmp_path)]) == 0
@@ -2278,24 +2298,20 @@ class TestIntentJoinRecipe:
             )
 
 class TestTemplatesAskForTheLineTheBoardReads:
-    """Proposal and plan templates prompt for **In brief**: below the rule and round-trip through --json."""
+    """Proposal and plan templates supply a summary through --json."""
 
-    def test_proposal_templates_carry_in_brief_below_the_rule(
+    def test_proposal_templates_use_decision_summary(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """Both proposal templates carry **In brief**: below --- and round-trip through board.py --json."""
+        """Both proposal templates use Decision summary and round-trip through --json."""
         for rel in ("dev/proposals/_template.md", "templates/core/dev/proposals/_template.md"):
             txt = (CAIRN_ROOT / rel).read_text(encoding="utf-8")
-            assert txt.count("**In brief**:") == 1, rel
+            assert txt.count("**In brief**:") == 0, rel
             above, sep, below = txt.partition("\n---\n")
             assert sep == "\n---\n", rel
             header_block = below.partition("\n## ")[0]
-            assert "**In brief**:" not in above, rel
-            assert (
-                "**In brief**: {{one plain sentence: what changes and why it matters}}"
-                in header_block
-            ), rel
-            assert "**The summary line.**" in above, rel
+            assert "**The summary.**" in above, rel
+            assert "## Decision summary" in below, rel
 
             filled = (
                 below.replace("{{proposal title}}", "Test proposal title")
@@ -2306,10 +2322,9 @@ class TestTemplatesAskForTheLineTheBoardReads:
                     "required(Internal)",
                 )
                 .replace("{{YYYY-MM-DD}}", "2026-10-19")
-                .replace(
-                    "{{one plain sentence: what changes and why it matters}}",
-                    "Adds a deterministic summary line so custom views can display it.",
-                )
+            )
+            filled = filled.replace(
+                "## Decision summary\n", "## Decision summary\n\nAdds a deterministic summary line so custom views can display it.\n", 1
             )
             tree = tmp_path / rel.replace("/", "_")
             (tree / "dev" / "proposals").mkdir(parents=True)
@@ -2335,24 +2350,21 @@ class TestTemplatesAskForTheLineTheBoardReads:
             assert "board: 0 waiting on the Maintainer" in cap_m.out, rel
 
 
-    def test_plan_templates_carry_in_brief_below_the_rule_and_keep_waiting_above_it(
+    def test_plan_templates_use_build_summary_and_keep_waiting_above_it(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """Both plan templates carry **In brief**: below ---, keep **Waiting on Maintainer**: out of header block, and round-trip."""
+        """Both plan templates use Build summary, keep waits out of the header, and round-trip."""
         for rel in ("dev/plans/_template.md", "templates/core/dev/plans/_template.md"):
             txt = (CAIRN_ROOT / rel).read_text(encoding="utf-8")
-            assert txt.count("**In brief**:") == 1, rel
+            assert txt.count("**In brief**:") == 0, rel
             above, sep, below = txt.partition("\n---\n")
             assert sep == "\n---\n", rel
             header_block = below.partition("\n## ")[0]
             assert "**In brief**:" not in above, rel
             assert "**Waiting on Maintainer**:" in above, rel
             assert "**Waiting on Maintainer**:" not in header_block, rel
-            assert (
-                "**In brief**: {{one plain sentence: what changes and why it matters}}"
-                in header_block
-            ), rel
-            assert "**The summary line.**" in above, rel
+            assert "**The summary.**" in above, rel
+            assert "## Build summary" in below, rel
 
             filled = (
                 below.replace("{{short title}}", "Sample plan")
@@ -2365,10 +2377,9 @@ class TestTemplatesAskForTheLineTheBoardReads:
                     "required(Internal)",
                 )
                 .replace("{{YYYY-MM-DD}}", "2026-10-19")
-                .replace(
-                    "{{one plain sentence: what changes and why it matters}}",
-                    "Ships the board JSON mode and verifies it against the golden baseline.",
-                )
+            )
+            filled = filled.replace(
+                "## Build summary\n", "## Build summary\n\nShips the board JSON mode and verifies it against the golden baseline.\n", 1
             )
             tree = tmp_path / rel.replace("/", "_")
             (tree / "dev" / "proposals").mkdir(parents=True)
