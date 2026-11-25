@@ -4,13 +4,16 @@ Guards:
 - dev/tools/test_graph.py
 - dev/tools/test_graph_run.py
 - dev/tools/test_graph_plugin.py
+- dev/tools/test_graph_certify.py
 - dev/tools/graph_release.py
 - release/RELEASE_PROCESS.md
 """
 
 import hashlib
+import io
 import json
 import os
+import platform
 import shlex
 import shutil
 import subprocess
@@ -68,7 +71,7 @@ def graph_root(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(isolated))
     (tmp_path / "dev/tools").mkdir(parents=True)
     (tmp_path / "tests/unit").mkdir(parents=True)
-    for name in ("test_graph", "test_graph_run", "test_graph_plugin"):
+    for name in ("test_graph", "test_graph_run", "test_graph_plugin", "test_graph_certify"):
         path = f"dev/tools/{name}.py"
         shutil.copyfile(ROOT / path, tmp_path / path)
     config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -173,7 +176,8 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
 
 
 def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
-    from dev.tools import test_graph_run
+    from dev.tools import graph_release, test_graph_run
+    from release import security_check
 
     root = graph_root
     # The independent roster and byte verifier are exercised separately.
@@ -274,10 +278,58 @@ def open_candidate(root):
     receipt['runtime'].pop('collectors')
     store.write_text(json.dumps(board), encoding="utf-8")
     assert f'{TARGET} — the receipt has no verified runtime origins' in cli(command[1:], 1)
+
+    def current_candidate(path):
+        head, tree = graph_release._identity(path)
+        host = 'windows' if os.name == 'nt' else 'fixture'
+        return graph_release.Candidate(path, head, tree, host, platform.python_version(),
+                                       frozenset((TARGET, FAILURE, NEIGHBOR, indirect)),
+                                       frozenset(), frozenset((other_node,)), frozenset(),
+                                       frozenset(), 3, lambda root, head: None)
+
+    def legacy_verdict():
+        before = store.read_bytes()
+        out, err = io.StringIO(), io.StringIO()
+        result = test_graph_run.main(command[-2:], out=out, err=err, start=root / 'dev/tools')
+        assert result == 1, err.getvalue()
+        assert store.read_bytes() == before
+        return out.getvalue()
+
+    # The same CLI entry point can reconstitute the actual legacy input list
+    # from Git, even after the ordinary store has discarded that snapshot.
     board = json.loads(original)
-    board['certification'][TARGET]['snapshot'] = 'a' * 64
-    store.write_text(json.dumps(board), encoding="utf-8")
-    assert f"{TARGET} — the acquisition snapshot is missing or expired" in cli(command[1:], 1)
+    board.pop('certification_base')
+    board['format'] = 8
+    evicted = board['certification'][TARGET]['snapshot']
+    old_paths = board['snapshots'].pop(evicted)['paths']
+    legacy_paths = {path: oid.removeprefix('md-file:') for path, oid in old_paths.items()}
+    legacy_digest = hashlib.sha256(json.dumps(sorted(legacy_paths.items())).encode('utf-8')).hexdigest()
+    for row in board['certification'].values():
+        row.pop('test', None)
+        row['snapshot'] = legacy_digest
+    for path, entry in list(board['files'].items()):
+        remaining = {kind: [row for row in rows if row['snapshot'] != evicted]
+                     for kind, rows in entry.items()}
+        board['files'][path] = {kind: rows for kind, rows in remaining.items() if rows}
+        if not board['files'][path]:
+            del board['files'][path]
+    with monkeypatch.context() as legacy:
+        legacy.setattr(test_graph_run, '_release_support', lambda: graph_release)
+        legacy.setattr(graph_release, 'open_candidate', current_candidate)
+        store.write_text(json.dumps(board), encoding='utf-8')
+        assert '3 retained' in legacy_verdict()
+        read_payloads = security_check._read_committed_payloads
+
+        def incorrect_payload(repo, entries):
+            return {**read_payloads(repo, entries), 'dev/component.py': b'inconsistent fixture bytes'}
+
+        with monkeypatch.context() as damaged:
+            damaged.setattr(security_check, '_read_committed_payloads', incorrect_payload)
+            assert f'  {TARGET} — ' in legacy_verdict()
+        board['certification'][TARGET]['snapshot'] = 'a' * 64
+        store.write_text(json.dumps(board), encoding='utf-8')
+        assert f'  {TARGET} — ' in legacy_verdict()
+
     board = json.loads(original)
     entry = board['files'][TARGET]
     recent = entry['pass'][0]
@@ -307,6 +359,46 @@ def open_candidate(root):
         _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
              "commit", "-qm", message)
 
+    # Advance the current graph through more than the eight retained snapshots.
+    # The release receipt must keep its original acquisition and provenance.
+    initial_receipt = json.loads(original)["certification"][TARGET]
+    for index in range(9):
+        unrelated = f"docs/unrelated-{index}.md"
+        (root / unrelated).write_text(f"update {index}\n", encoding="utf-8")
+        commit_change(unrelated, f"Unrelated clean update {index}")
+        assert "ran 0 test file(s)" in cli([*fill, TARGET], 0)
+        board_now = json.loads(store.read_text(encoding="utf-8"))
+        carried = board_now['certification'][TARGET]
+        assert carried['origin'] == initial_receipt['origin'] and carried['seq'] == initial_receipt['seq']
+        assert board_now['certification_base']['head'] == graph_release._identity(root)[0]
+
+    # Model a matching later failure and ordinary pass with the same input
+    # record that the runner uses. Another successful merge must retain the gap.
+    snapshot = board_now['certification_base']['snapshot']
+    attempt = {'snapshot': snapshot, 'seq': board_now['seq'] + 1, 'skipped': 0,
+               'seconds': 0.0, 'worktree': 'fixture'}
+    board_now['files'][TARGET] = {'fail': [attempt], 'pass': [dict(attempt, seq=attempt['seq'] + 1)]}
+    board_now['seq'] = attempt['seq'] + 1
+    store.write_text(json.dumps(board_now), encoding='utf-8')
+    assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
+    assert "ran 0 test file(s)" in cli([*fill, NEIGHBOR], 0)
+    assert f"  {TARGET} — " in cli(command[1:], 1)
+    assert "ran 1 test file(s)" in cli([*fill, TARGET], 0)
+    before_read_only = store.read_bytes()
+    final_cert = cli(command[1:], 1)
+    assert f"  {TARGET} — " not in final_cert
+    assert store.read_bytes() == before_read_only
+    retried = json.loads(store.read_text(encoding="utf-8"))["certification"][TARGET]
+    assert retried["seq"] > initial_receipt["seq"]
+    assert retried["origin"] != initial_receipt["origin"]
+
+    # Ordinary green state does not admit a release row without its receipt.
+    no_receipt = json.loads(store.read_text(encoding="utf-8"))
+    no_receipt["certification"].pop(TARGET)
+    store.write_text(json.dumps(no_receipt), encoding="utf-8")
+    assert f"{TARGET} — no certification receipt" in cli(command[1:], 1)
+    store.write_text(json.dumps(json.loads(before_read_only)), encoding="utf-8")
+
     programs = root.parent / 'fixture-programs'
     programs.mkdir()
     probe = programs / ('cairn-fixture-probe.exe' if os.name == 'nt' else 'cairn-fixture-probe')
@@ -314,7 +406,10 @@ def open_candidate(root):
     monkeypatch.setenv('PATH', str(programs), prepend=os.pathsep)
     outcome = cli(command[1:], 1)
     assert '3 retained' in outcome and 'needs the graph canary' in outcome
-    assert 'ran 0 test file(s)' in cli([*fill, TARGET], 0)
+    # The Windows roster excludes the generic canary in this fixture, so it
+    # accepts the changed environment using the one applicable named file.
+    expected_runs = 1 if os.name == 'nt' else 0
+    assert f'ran {expected_runs} test file(s)' in cli([*fill, TARGET], 0)
     assert 'needs the graph canary' not in cli(command[1:], 1)
 
     changed = body.replace('    return 1', '    return 2')
