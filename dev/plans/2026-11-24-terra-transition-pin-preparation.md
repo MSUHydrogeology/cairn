@@ -128,3 +128,28 @@ Reviewed commit: 8252ec75e605800585ab895a23373777e3fe54b9
 **Functional prose.** The runbook retains the signing boundary and states the transition commands.
 
 **Coverage.** Static review of the committed diff, plan, dispatch, write paths and reviewed-layout route. No tests, execution or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Security Review -- 2026-11-24
+
+Reviewed commit: 8252ec75e605800585ab895a23373777e3fe54b9
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Revise. `authenticate_transition` verifies the exact prior signer, and `build_transaction` uses the prior checker and lock helper, but approval does not verify all the bound evidence.
+2. **Best alternative.** Share validation across reader preparation, apply, and commit. Keep the existing transaction format: exact recomputation binds the immutable anchor, whose verified signature binds the signer.
+3. **What would show it wrong.** An incorrect net-change digest passing apply or a successful ceremony reporting failure. Apply discards the digest, and dispatch checks the old anchor after signing.
+
+**Required corrections.** Compare the packet and launcher with the exact candidate and authenticated prior template. Require the reader's prior-anchor row to match the verified commit, and compare its net-change digest with the recomputed one. Repeat those checks after approval and compare the commit stop record again. Remove the unused signer context field.
+
+Resolve transition evidence folders without symlink components and require them outside the checkout. Recheck HEAD and the anchor before publishing. Keep candidate directories off the prior checker's import path. Refuse the transition pin option with layout evidence, where the prior pin tools are unavailable.
+
+Limit the new prior preparer load and anchor rechecks to the authenticated preparation and pin routes. A successful signing ceremony intentionally moves the anchor.
+
+**Functional prose.** The runbook retains separate approvals and the signing gate.
+
+**Coverage.** Static review of the committed diff, plan, fixture, runbook, and trust entry points. No tests, rehearsal, or signing. Elapsed and tokens unknown.
