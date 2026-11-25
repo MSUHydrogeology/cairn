@@ -2,6 +2,16 @@ External-repo paths: `docs/methodology/dual-review.md`, `docs/methodology/ration
 # Agent collaboration — {{project_name}}
 Written in [Cairn Plain Language 1.1](agent_collaboration.md).
 
+## Developer entry
+
+Developers read `AGENTS.md`, any project `RULES.md`, this guide, and the
+applicable files listed by `dev/rules/README.md`. Use
+`dev/tools/session.py session-start` after starting or returning to a session.
+If required guidance or evidence is missing, do not fetch it elsewhere or
+change anything; stop and ask the Maintainer. Capture defects during operation;
+after switching to Implementation, follow the defect-fix rule under
+"Working tree and commits".
+
 > The marked slots below are yours to fill. An unfilled one is a review
 > finding, not a default.
 

@@ -1,5 +1,15 @@
 # Agent collaboration — Cairn
 
+## Developer entry
+
+Developers read `AGENTS.md`, any project `RULES.md`, this guide, and the
+applicable files listed by `dev/rules/README.md`. Use
+`dev/tools/session.py session-start` after starting or returning to a session.
+If required guidance or evidence is missing, do not fetch it elsewhere or
+change anything; stop and ask the Maintainer. Capture defects during operation;
+after switching to Implementation, follow the defect-fix rule under
+"Working tree and commits".
+
 
 
 ## Team roles
