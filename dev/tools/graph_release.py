@@ -492,7 +492,7 @@ def _origin_tests(root: Path, head: str) -> dict[str, str]:
     return entries
 
 
-def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, limit: int = 8) -> dict:
+def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, paths=None) -> dict:
     """Rebuild a bounded set of evicted legacy inputs from their exact Git objects.
 
     The returned rows are ephemeral selector inputs; this function never
@@ -505,6 +505,10 @@ def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, li
     except ImportError:
         return {}
     recovered, seen = {}, set()
+    receipts = board.get('certification', {})
+    needed = set(paths) if paths is not None else set(candidate.files)
+    if len(needed) > 20000:
+        return {}
     tasks = []
     base = board.get('certification_base')
     if isinstance(base, dict):
@@ -512,8 +516,9 @@ def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, li
                       'origin': {'head': base.get('head'), 'tree': base.get('tree')},
                       '_base': True})
     legacy = base is None
-    tasks.extend(receipt for receipt in board.get('certification', {}).values()
-                 if isinstance(receipt, dict) and receipt.get('test') is None and legacy)
+    tasks.extend(receipt for path, receipt in receipts.items()
+                 if path in needed and isinstance(receipt, dict)
+                 and receipt.get('test') is None and legacy)
     for receipt in tasks:
         if not isinstance(receipt, dict):
             continue
@@ -526,7 +531,7 @@ def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, li
         if not isinstance(head, str) or not re.fullmatch(test_graph._HEX40, head):
             continue
         key = (head, snapshot)
-        if key in seen or len(seen) >= limit:
+        if key in seen or len(seen) >= len(needed) + (1 if isinstance(base, dict) else 0):
             continue
         seen.add(key)
         try:
@@ -618,7 +623,7 @@ def verify_snapshot_code(candidate: Candidate, board: dict, snapshot: str, confi
     return ''
 
 
-def verified_acquisition_tests(candidate: Candidate, receipts: dict, paths, limit: int = 8) -> dict:
+def verified_acquisition_tests(candidate: Candidate, receipts: dict, paths) -> dict:
     """Return test blob IDs only for exact, raw-Git verified acquisition commits."""
     try:
         from release import security_check
@@ -634,9 +639,9 @@ def verified_acquisition_tests(candidate: Candidate, receipts: dict, paths, limi
                 and isinstance(tree, str) and re.fullmatch(test_graph._HEX40, tree)):
             grouped.setdefault(head, {'tree': tree, 'paths': set()})['paths'].add(path)
     verified = {}
-    for index, (head, entry) in enumerate(sorted(grouped.items())):
-        if index >= limit:
-            break
+    if len(grouped) > min(20000, len(paths)):
+        return {}
+    for head, entry in sorted(grouped.items()):
         try:
             result = security_check._git_bytes_at(
                 candidate.root, '--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}')

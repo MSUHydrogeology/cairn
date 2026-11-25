@@ -1864,7 +1864,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     if candidate is not None:
         candidate.verify()
         release = _release_support()
-        recovered = release.recover_legacy_snapshots(candidate, board, config)
+        recovered = release.recover_legacy_snapshots(candidate, board, config, chosenFiles)
         base_reason = release.validate_current_base(candidate, board, config, recovered)
     report = board_report(board, pathStore / 'blobs', tree, ids, config=config,
                           recovered=recovered)  # one report drives the run and its misses
@@ -1918,7 +1918,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                     raise ValueError('the release environment changed during collection')
                 snap = merge_run(fresh, ids, {}, {}, name)
                 seq = fresh['seq']
-                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config)
+                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config, chosenFiles)
                 fresh_report = board_report(fresh, store / 'blobs', tree, ids, config=config,
                                             recovered=fresh_recovered)
                 base_reason = release.validate_current_base(candidate, fresh, config, fresh_recovered)
@@ -2044,7 +2044,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             snap = merge_run(fresh, stored, results, moves, name, misses)
             if candidate is not None:
                 release = _release_support()
-                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config)
+                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config, chosenFiles)
                 fresh_report = board_report(fresh, pathMade / 'blobs', tree, ids, config=config,
                                             recovered=fresh_recovered)
                 previous_base = fresh.get(_CERTIFICATION_BASE_KEY)
@@ -2321,7 +2321,7 @@ def _release_verdict(candidate, board, pathStore, out, err, config):
 
     try:
         candidate.verify()
-        recovered = graph_release.recover_legacy_snapshots(candidate, board, config)
+        recovered = graph_release.recover_legacy_snapshots(candidate, board, config, candidate.files)
         base_reason = graph_release.validate_current_base(candidate, board, config, recovered)
         tree, ids = test_graph.read_worktree(candidate.root, config, err)
         report = board_report(board, pathStore / 'blobs', tree, ids, config=config, recovered=recovered)
