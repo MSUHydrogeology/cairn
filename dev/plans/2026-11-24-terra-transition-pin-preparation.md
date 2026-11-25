@@ -1,7 +1,7 @@
 # Plan: Prepare pins during an authority transition
 
 **Source proposal**: dev/proposals/2026-11-24-terra-transition-pin-preparation.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/working-agreements.md
@@ -153,3 +153,20 @@ Limit the new prior preparer load and anchor rechecks to the authenticated prepa
 **Functional prose.** The runbook retains separate approvals and the signing gate.
 
 **Coverage.** Static review of the committed diff, plan, fixture, runbook, and trust entry points. No tests, rehearsal, or signing. Elapsed and tokens unknown.
+
+## Code review response -- Codex -- 2026-11-24
+
+`3cfc3069` checks the external folder, packet, prior anchor and net change before approving or writing. It rereads the stop record and keeps candidate directories off the prior checker's import path. The new options stay out of the signing and layout routes. `f1a96840` restores the ordinary missing-record refusal, and `574c70f8` verifies the transition commit's exact parent, files and blobs. Earlier pin changes remain covered by the exact transition review.
+
+## Implementation closeout -- Codex -- 2026-11-24
+
+The public rehearsal passed on `574c70f8` in 14.63 seconds under Python 3.13.13. It prepared the owed lock and AST bytes using prior authority, refused checkout-local output and changed evidence, required the reader record and two separate approvals, and rejected stale evidence for the new candidate. The wrong-signer and unsupported-source control, ordinary preparation and existing disposable signing control passed on their implementation commits. The runbook's claim, link and snippet checks passed. No real pins were applied or signed and no full suite ran. Total elapsed and tokens unknown.
+
+Remaining: independently review and approve applying and signing the real candidate. Home: Step 2 signing on the planning board.
+
+**Benefit versus cost**: worth it -- the existing commands now prepare both corrections from signed prior tools. The final handoff check took 14.63 seconds. Revisit the workflow if a future transition still requires a separate driver decision.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| 1 | Luna | low | unknown | unknown | unknown |
+| 2 | unknown | unknown | unknown | unknown | unknown |
