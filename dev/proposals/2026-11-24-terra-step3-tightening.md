@@ -1,7 +1,7 @@
 # Tighten Cairn's working guidance
 
 **Author**: Terra (ordinary proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy — the work changes the installed layout and guidance governing authority.
 **Plan review**: required(Internal + Internal Security Review)
@@ -148,3 +148,20 @@ ref or signing authority. The Consumer comparison remains on its own row.
 ### Withdrawn / superseded commitments
 
 The open-ended authority phrase is replaced by the named limits above.
+
+
+## Decision -- Maintainer (scribed by Codex) -- 2026-11-25
+
+**Tier**: heavy
+
+**ACCEPTED.** Chat, 2026-11-25.
+
+> Yes I accept it with your recommendations.
+
+The accepted delegation applies to a named agent executing a specific push
+already chosen by the Maintainer or cleaning up a specific remote handoff
+the Maintainer has authorized. Record the actor, action, exact refs or
+artifacts, and limits before execution. The Maintainer retains Decisions,
+signing, re-anchoring, and merging.
+
+**Elapsed**: unknown. **Tokens**: unknown.
