@@ -178,18 +178,27 @@ def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_roo
     root = graph_root
     # The independent roster and byte verifier are exercised separately.
     # Keep their boundary small here while running the real CLI, collector, and receipt store.
+    other_node = NEIGHBOR + '::test_other_platform'
+    opposite = 'posix' if os.name == 'nt' else 'nt'
+    native_reason = f'requires native {opposite} test host'
     source = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
     support = root / "dev/tools/graph_release.py"
-    support.write_text(source + '''
+    support.write_text(source + f'''
 def open_candidate(root):
     head, tree = _identity(root)
-    return Candidate(root, head, tree, 'fixture', platform.python_version(),
+    return Candidate(root, head, tree, {'windows' if os.name == 'nt' else 'fixture'!r}, platform.python_version(),
                      frozenset(('tests/test_target.py', 'tests/test_failure.py',
                                 'tests/test_neighbor.py', 'tests/test_indirect.py')),
-                     frozenset(), frozenset(), frozenset(), frozenset(), 3,
+                     frozenset(), frozenset(({other_node!r},)), frozenset(), frozenset(), 3,
                      lambda root, head: None)
 ''', encoding="utf-8")
-    (root / "tests/conftest.py").write_text('', encoding="utf-8")
+    (root / "tests/conftest.py").write_text(
+        'import pytest\n'
+        'def pytest_collection_modifyitems(items):\n'
+        '    for item in items:\n'
+        f'        if item.nodeid == {other_node!r}:\n'
+        f'            item.add_marker(pytest.mark.skip(reason={native_reason!r}))\n',
+        encoding="utf-8")
     (root / TARGET).write_text(
         'import os\n'
         'def test_pass():\n'
@@ -253,7 +262,7 @@ def open_candidate(root):
     fill = ["-B", "dev/tools/test_graph_run.py", "run", "--certification", "--files"]
     outcome = cli(command[1:], 1)
     assert "3 retained" in outcome and FAILURE in outcome and TARGET not in outcome
-    assert "fixture platform" in outcome
+    assert native_reason in outcome and "fixture platform" not in outcome
 
     store = next((root / '.git').glob('promise-board-*/board*.json'))
     original = store.read_text(encoding="utf-8")
@@ -349,6 +358,12 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
     assert not candidate.accepts_skip(TARGET + '::test_inactive', reason, 'setup', marker)
     assert not candidate.accepts_skip(TARGET + '::test_dynamic', reason, 'call',
                                       {'kind': 'call', 'path': TARGET, 'line': 11})
+
+    other = replace(candidate, other_native=frozenset({node}))
+    assert other.accepts_skip(node, 'requires native nt test host', 'setup', marker)
+    assert not other.accepts_skip(node, reason, 'setup', marker)
+    here = replace(candidate, local_native=frozenset({node}))
+    assert not here.accepts_skip(node, 'requires native nt test host', 'setup', marker)
 
     protected = replace(candidate, protected=frozenset({TARGET}))
     assert not protected.accepts_skip(node, reason, 'setup', marker)

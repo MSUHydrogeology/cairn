@@ -106,6 +106,14 @@ def pytest_collection_modifyitems(session, config, items):
     if certificate is not None and not certificate['initial']:
         certificate['initial'] = [item.nodeid for item in items]
     yield
+    if certificate is not None:
+        # The native policy already skips these items. Pytest checks skipif before skip,
+        # which can let a test's own decorator hide the policy reason in the receipt.
+        opposite = 'posix' if os.name == 'nt' else 'nt'
+        reason = f'requires native {opposite} test host'
+        for item in items:
+            if any(mark.kwargs.get('reason') == reason for mark in item.iter_markers('skip')):
+                item.add_marker(pytest.mark.skipif(True, reason=reason), append=False)
 
 
 def pytest_deselected(items):
