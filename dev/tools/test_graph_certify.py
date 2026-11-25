@@ -19,16 +19,15 @@ def green(board: dict, path: str, unchanged) -> dict:
     record's inputs still apply to the current candidate. The newest live
     pass/skip and failure sequence determine the state, matching graph rules.
     """
-    live = {kind: [record for record in board.get('files', {}).get(path, {}).get(kind, ())
-                   if unchanged(record, kind)] for kind in ('pass', 'skip', 'fail')}
-    latest_result = max(((record, kind) for kind in ('pass', 'skip') for record in live[kind]),
-                        key=lambda item: item[0]['seq'], default=None)
-    latest_failure = max(live['fail'], key=lambda item: item['seq'], default=None)
-    if latest_failure is not None and (latest_result is None or latest_failure['seq'] > latest_result[0]['seq']):
-        return {'state': 'failed', 'record': latest_failure}
-    if latest_result is None:
-        return {'state': 'stale', 'record': None}
-    return {'state': 'green' if latest_result[1] == 'pass' else 'skipped', 'record': latest_result[0]}
+    entry = board.get('files', {}).get(path, {})
+    states = {'pass': 'green', 'skip': 'skipped', 'fail': 'failed'}
+    records = ((record, kind) for kind in states for record in entry.get(kind, ()))
+    # Stable ordering keeps a pass or skip ahead of a failure at the same sequence.
+    # Older input records need no comparison once a newer applicable result wins.
+    for record, kind in sorted(records, key=lambda item: -item[0]['seq']):
+        if unchanged(record, kind):
+            return {'state': states[kind], 'record': record}
+    return {'state': 'stale', 'record': None}
 
 
 def project(board: dict, required, explain, *, admitted: bool, base=None) -> dict:
