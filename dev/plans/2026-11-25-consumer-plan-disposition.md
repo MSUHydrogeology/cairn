@@ -190,3 +190,26 @@ Reviewed commit: ca73324c767a321b3d6df2ffdaa5bce24c572e12
 **Rules weakened or lost?** The intended fences remain in the text; the conflicting blanket condition blocks an accepted ordinary route.
 
 **Coverage.** Static read of the committed diff, accepted Consumer A and plan. No tests, implementation changes or Security Review.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: ca73324c767a321b3d6df2ffdaa5bce24c572e12
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes. Both templates still block an empty Home and reserve accepted scope and required checks to the Maintainer. See the closeout passages.
+2. **Best alternative.** Record an independently filed optional follow-up in the existing Remaining and Home fields. Preserve all existing approval and waiting requirements for formal deferral and any change to accepted implementation. See the ordinary review's correction.
+3. **What would show it wrong?** An issue or roadmap row that made an unauthorized deferral archive-ready would violate both templates and the published lifecycle rule.
+
+The reflection routing implements accepted Consumer A and leaves rule-change
+authority and release triggers in force.
+
+**Coverage.** Static read of the exact diff and accepted Consumer A decision.
+No tests or implementation checks.
