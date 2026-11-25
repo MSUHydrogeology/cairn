@@ -1,7 +1,7 @@
 # Compare how current agents work with and without a rule
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -113,3 +113,28 @@ procedure, protections and decisions remain in force.
 
 Ordinary. The work adds an optional procedure with a focused trial and
 uses the existing review.
+
+
+## Review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 609e17b2d889b60da32be484fb5d8ea2fc94fba4
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** An optional paired trial can improve a removal recommendation without adding recurring work, provided the actual instructions in each condition are known. -- Proposal; finding below.
+2. **Best alternative.** Read existing evidence without a trial when it answers the question; this is cheaper and remains available. -- Alternatives considered.
+3. **What would show it wrong?** A supposedly omitted rule still loaded by the harness, or an unmeasured difference presented as a general model result, would invalidate the comparison. -- Proposal; Signals the change is wrong.
+
+**Blocking.** Omitting a rule from the second brief does not establish that the second session lacks it: a harness can load project or other instructions independently. Add: “Record the effective instructions and sources for each condition, and show that the tested discretionary rule is present in one and absent from the other. If that difference cannot be established without changing an applicable authority, safety, privacy or review instruction, do not run the pair; report it inconclusive and retain the rule.” Apply the same control to the synthetic smoke example. This preserves applicable instructions and avoids attributing a difference to an unverified treatment.
+
+**Rules weakened or lost?** None is removed by this proposal; actual authority and safety instructions must remain in both conditions.
+
+**Coverage.** Static read of the proposal, template and accepted Consumer reference. No tests, trial, external research or implementation.
