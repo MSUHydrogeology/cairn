@@ -1,7 +1,7 @@
 # Keep routine measurements local and give release records a home
 
 **Author**: Codex
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -63,3 +63,24 @@ Preserved at opening.
 ## Assurance path
 
 **Assurance path**: high-assurance. The move changes the committed path read by the signing ceremony.
+
+
+## Review -- GPT-6.1 Terra -- 2026-11-25
+
+Reviewed commit: `31e7046db8c578af2a356b7c764f97c8a06e8452`
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Keeping release evidence while localizing transient measurements is useful, but the path-bound signing transition needs an executable continuity story. -- Proposal 2–3; `release/repin.py`, `RECORD_REL`; `tests/_gate_preflight.py`.
+2. **Best alternative.** Keep the existing paths until the signed-authority transition is specified; this avoids breaking verification but leaves the mixed directory. -- Alternatives considered.
+3. **What would show it wrong?** An archive or old-anchor transition failing, or accepting a mismatched ceremony record, would falsify the outcome. -- Evidence / verification plan.
+
+**Blocking.** The signing-reader change has no required five-question Security preflight. Add S1–S5 naming the old signed authority and committed record inputs, missing/mismatched and wrong-path refusals, the actual signing and verification triggers and archive boundary, failure direction, and remaining compromised-authority threat. Specify preservation of old-anchor verification and a compatible reviewed transition instead of assuming prior signed code accepts the renamed record. Exercise that transition and missing or mismatched records through the existing public ceremony or checker.
+
+**Coverage.** Static read of the proposal, template, board, current path readers and citations. No tests, signing, archive run or Security Review.
