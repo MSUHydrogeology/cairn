@@ -1,7 +1,7 @@
 # Plan: Give each plan follow-up a permanent home
 
 **Source proposal**: dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md, dev/rules/protected-surfaces.md
@@ -27,8 +27,7 @@ Update the disposition passage in the local and shipped plan templates.
 Map fixed and rejected outcomes to the existing record fields. Document
 when a brief roadmap line suffices and when an issue carries the detail.
 Keep the current rule for accepted scope, required checks and protected
-work. Record lessons in session reflections and fold useful lessons into
-the existing handoff. Update active documentation that gives a different
+work. Record lessons in session reflections; a sub-agent hands its lessons to the coordinating session, whose handoff summary turns each into a rule or a board line or prunes it. Update active documentation that gives a different
 instruction; preserve history in the artifacts that recorded it.
 
 **Reuse.** Use the existing `Remaining:` and `Dispositions:` fields,
@@ -56,12 +55,14 @@ follow-up rows. Keep the proposal as the decision record.
 **C1.** A reader of either template can fix a follow-up, reject it with a
 reason, put a one- or two-line item on the roadmap, or file an issue for
 detail. Accepted commitments and required checks retain their approval
-and archive rules. A lesson reaches the session handoff. A live reference
+and archive rules. A sub-agent's lessons reach the coordinating session, and the handoff summary turns each lesson into a rule or board line or prunes it. A live reference
 that needs the decision can reach the accepted proposal after the move.
 
 **C2.** Exercise the four outcomes through a small temporary plan record.
-Show that an unresolved follow-up or a missing destination still blocks
-closeout. The installed template follows the same rule and permits safe
+Show with an existing handoff example how the coordinator handles
+a sub-agent's lesson. The template's archive rule tells the closeout
+reader to stop for an unresolved follow-up or a missing destination.
+Check the board's advisory warning separately. The installed template follows the same rule and permits safe
 upgrade through the existing template handling.
 
 ## Scope delta
@@ -76,7 +77,8 @@ on its existing row for scope review.
 Run the prose checks on the edited files and the existing board
 closeout-warning check and template-delivery check wherever their public
 outputs change. Use the four-outcome temporary record as the targeted
-example. Add permanent coverage only if an existing public check cannot
+example and read an existing session handoff example for the lesson route.
+Add permanent coverage only if an existing public check cannot
 observe a changed promise. Release certification and archive retirement
 follow their own triggers.
 
@@ -139,3 +141,14 @@ Reviewed commit: `9e7162106cbc2ee106e02a58ee86e0ad550e96b0`
 **Rules weakened or lost?** The plan retains approval and archive rules for accepted scope and required checks; the final wording and delivery remain to be checked.
 
 **Coverage.** Static read of the committed plan, source A and amendment, current template and board closeout reader. No tests, implementation or Security Review.
+
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+Applied the ordinary review's exact lesson transfer and disposition wording.
+C2 uses the template's archive rule for the stop and treats the board's
+warning as advisory. The existing handoff example stays a read.
+The Security Review accepted the existing boundaries.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown. **Tokens**: unknown.
