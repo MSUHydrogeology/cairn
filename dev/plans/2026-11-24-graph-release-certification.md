@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -83,10 +83,14 @@ the owner's guards and its callers when the declared promises and test
 inputs stay the same. A changed or lost promise, including loss of its
 public binding, selects the owner's guards and tests of known direct
 callers. Test-owned Python helpers, fixtures, tests and named non-source
-inputs keep their existing input-change rules. Withhold credit wherever the
-declaration comparison cannot establish reuse. The implementation owner
-runs the applicable named development check for changed behavior before
-code review, even when the graph remains green. Explain this distinction in
+inputs keep their existing input-change rules. When a declaration cannot be
+compared, use known guards from both revisions and withhold reuse from the
+affected set. If its boundary is unknown, withhold reuse from that applicable
+group. Before review the implementation owner runs the applicable named check
+for any edit that can affect a guarded outcome, including existing refusal and
+hostile-state checks when applicable, even when the declared outcome is
+unchanged. Use direct `python -B -m pytest` with the named file or node where a
+graph run would keep the old pass. Explain this distinction in
 `dev/rules/testing.md`. Keep the independent security and release checks.
 Carry an unselected green result forward with its original acquisition.
 Under the existing writer lock, compare the previous current
@@ -255,8 +259,11 @@ exact shared source revision and whether the modflow_tools pilot has adopted it.
 
 Record the reviewed upstream selector revision before porting. Test the
 body-only, promise and lost public binding, test-helper and lost-input
-controls at the existing selection and verdict entry points. Use one
-applicable named development check for the body edit. Reuse verified platform
+controls at the existing selection and verdict entry points. In the same
+fixture, temporarily change a fixture-only refusal outcome for a harmless
+synthetic input. Demonstrate that the existing named check detects the
+regression while graph status remains green. Restore the original code in
+the fixture. Reuse verified platform
 receipts and fill the remaining named gaps after the selector is in place.
 
 ## Plan review -- GPT-6.1 Terra -- 2026-11-24
@@ -1280,3 +1287,12 @@ body edit” with these words.
 **Coverage.** Static read of the exact Cairn amendment and the upstream
 modflow_tools plan at `b09b30f3`, limited to the assurance change. No
 implementation, rolling graph review, host runs, or tests.
+
+## Promise selector amendment response -- Codex -- 2026-11-25
+
+Applied the Security Review's exact corrections. The named development
+verification covers possible effects on guarded outcomes, including
+refusals, even with unchanged declarations. Missing comparison evidence
+holds the affected set, or the applicable group if the set cannot be
+bounded. The independent release rules still apply. Await the reviewed
+port source from modflow_tools. Elapsed and tokens unknown.
