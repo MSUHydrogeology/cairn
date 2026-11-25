@@ -1,7 +1,7 @@
 # Plan: Give each plan follow-up a permanent home
 
 **Source proposal**: dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md, dev/rules/protected-surfaces.md
@@ -113,3 +113,29 @@ Reviewed commit: 9e7162106cbc2ee106e02a58ee86e0ad550e96b0
 This entry files the immediately preceding “Plan Security Review” section
 under the heading the board reads. That section is the single substantive
 review and records the findings, evidence and coverage.
+
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-25
+
+Reviewed commit: `9e7162106cbc2ee106e02a58ee86e0ad550e96b0`
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The four homes and retained accepted-scope authority deliver most of outcome A, but its lesson disposition is incomplete. -- Source proposal A; Scope and C1.
+2. **Best alternative.** Reuse the current record fields and session handoff instead of adding machinery. -- Scope, Reuse.
+3. **What would show it wrong?** An untransferred sub-agent lesson or a missing Home treated as archive-ready would falsify delivery. -- Source proposal A; C2.
+
+**Blocking.** Source A requires a sub-agent to hand lessons to the coordinating session and the handoff summary to turn each lesson into a rule or a board line or prune it. Scope and C1 promise only that lessons reach the handoff. Replace the Scope lesson sentence with: “Record lessons in session reflections; a sub-agent hands its lessons to the coordinating session, whose handoff summary turns each into a rule or a board line or prunes it.” Replace the C1 lesson sentence with: “A sub-agent's lessons reach the coordinating session, and the handoff summary turns each lesson into a rule or board line or prunes it.” Add a handoff example to C2 and Verification.
+
+**Clarification.** `dev/tools/board.py::_closeout_warnings` is advisory. In C2, attribute the missing-Home block to the template's archive rule and the responsible closeout reader; verify the board warning separately. Do not describe the warning itself as an enforcing gate.
+
+**Rules weakened or lost?** The plan retains approval and archive rules for accepted scope and required checks; the final wording and delivery remain to be checked.
+
+**Coverage.** Static read of the committed plan, source A and amendment, current template and board closeout reader. No tests, implementation or Security Review.
