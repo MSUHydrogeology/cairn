@@ -1447,3 +1447,19 @@ passed after the context fix, and the exact committed-copy record and join
 check passed after the tool ownership fix. Both reviews accepted the two
 lines. Native verdicts and pin-dependent checks remain open. Elapsed and
 tokens otherwise unknown.
+
+## Scoped code review -- GPT-6.1 Terra -- 2026-11-25
+
+**Reviewed commits**: `2719871c4e800fdcbe86e6f3a0468b78651bcd86`, `a682770c87176728c6035e5f8f60e5307a45bfad`
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The carried receipt has already passed admission and acquisition checks; a passing unqualified canary leaves it intact. -- `dev/tools/test_graph_run.py`, `record`.
+2. **Best alternative.** Retain the admitted receipt rather than create new release evidence from the canary; expected files still use `release.receipts`. -- `run_command`, `start` and `record`.
+3. **What would show it wrong?** A failed or skipped fallback retaining a pass, or an unqualified pass creating new evidence, would falsify the repair. The fixture checks release reuse after the fallback. -- `tests/test_test_graph_port.py`, `test_documented_release_verdict_keeps_only_complete_named_receipts`.
+
+**Coverage.** Static diff and data-path read. No tests, host run or Security Review.
