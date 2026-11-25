@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1185,3 +1185,11 @@ make an ineligible result green.
 acquisition and failure handling, and focused fixture diff. Legacy recovery
 uses the sterile Git reader and hashes recovered code. No tests, host
 certification, or cross-project execution.
+
+## Rolling graph code review response -- Codex -- 2026-11-25
+
+Both reviews call for revision. Correct the locked carry, legacy receipt
+identity, pre-import verification and source proof. The modflow_tools
+session owns its command wiring and focused compatibility check. Use that
+result and the Cairn fixture to evaluate the shared module. Keep the
+native checks limited to named gaps. Elapsed and tokens unknown.
