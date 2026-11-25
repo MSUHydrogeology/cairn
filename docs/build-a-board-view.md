@@ -1,6 +1,6 @@
 # Build a board view
 
-<!-- promises: Explains which board fields and advisory states a reader can use to regenerate a view. -->
+<!-- promises: Explains the board's fields and advisory states, including how proposal and plan summaries populate the display field, so a reader can regenerate a view. -->
 
 ## Why a view is built, never hand-kept
 

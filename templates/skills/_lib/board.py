@@ -6,9 +6,11 @@ It reads the header block (`**Field**: value` lines above the first `##`
 heading) and the title line (`# ` above the first `##` heading) of each
 proposal and plan, the rows of `dev/PLANNING.md` that carry one fixed wait
 marker, and, under `--maintainer`, the active plan bodies for two fixed fence
-words. `--json` prints what authors wrote in those header lines, the title
-line and the marked roadmap rows (`schema` `"cairn-board/1"`), and derives no
-value. Separate `--next` output conservatively names an advisory owner and move
+words. `--json` emits `cairn-board/1` from those headers, titles and marked
+roadmap rows. The display summary uses an explicit `In brief` header when
+present and otherwise the first line of the Decision or Build summary.
+Body summary text has no authority to set status or declare a wait.
+Separate `--next` output conservatively names an advisory owner and move
 from written evidence; it grants no authority and never changes `cairn-board/1`.
 The
 one lookup it does make is whether an active artifact's status opens with a

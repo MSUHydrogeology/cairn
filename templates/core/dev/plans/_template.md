@@ -341,7 +341,10 @@ not the accepted proposal.
 ## Verification
 
 For each plan, name changed caller-visible promises, public entry points and
-outputs. The rule on tests is in `dev/agent_collaboration.md` > "Verification".
+outputs. Update each changed promise in the source that owns it, including
+Markdown. When an owner moves, carry its declarations with it and update
+affected `Guards:` references. The rule on tests is in
+`dev/agent_collaboration.md` > "Verification".
 Permanent tests guard external promises; temporary development probes leave
 before archive. Forward behavior needs a direct check before completion: something that would
 fail if it were wrong was read, run or checked; a run is one kind and is not required.
