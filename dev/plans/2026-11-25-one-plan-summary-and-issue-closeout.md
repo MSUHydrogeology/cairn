@@ -1,7 +1,7 @@
 # Plan: Give each proposal and plan one summary
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md, dev/rules/protected-surfaces.md
@@ -188,3 +188,41 @@ corresponding place in `templates/core/dev/plans/_template.md`.
 **Coverage.** Static committed diff and callers. The drain guidance retains
 the prohibition on remote writes and invokes the existing authorized
 closure route. No tests, remote operations, or implementation changes.
+
+
+## Response -- Codex (coordinator) -- 2026-11-25
+
+Applied both reviews' exact corrections in `170a158a`. Local and shipped
+board readers now match. The shipped plan template has the same
+issue-closeout paragraph, the shipped review guidance reads one
+summary, and the two live board explanations describe the fallback.
+The fixture's raw-text expectation was corrected in `4a80c9c6`.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+C1 held. Three focused summary/board cases passed after correcting the
+one fixture expectation and rerunning only its failed case. A disposable
+example gave identical local and shipped JSON for legacy, blank and
+fallback summaries. The wait-like summary stayed display text.
+
+C2 held. The focused installer case delivered the shipped template to
+both profiles. A dry issue walkthrough showed a fixing commit and
+closure evidence for an authorized closure, and a named owner and wait
+when a service was unavailable. Drain kept its remote-write stop.
+The existing installer mapping still routes the template to the
+same adopter path. No live issue operation or upgrade trial ran.
+
+Both reviews assessed `2c83eb72` against Scope, Sequence, Acceptance
+criteria and Verification. Changed-file claim, link and diff checks
+passed.
+
+Dispositions: none.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+| C2 | GPT-6 Luna | low | unknown | unknown | unknown |
+
+**Elapsed**: unknown. **Tokens**: unknown.
