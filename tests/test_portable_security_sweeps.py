@@ -2387,7 +2387,7 @@ def test_a_digest_match_is_the_only_route_to_full_mode(
 
 # --- the version-admission apparatus ---------------------------------------
 
-LEDGER = CAIRN_ROOT / "dev/measurement/gitleaks-version-support.md"
+LEDGER = CAIRN_ROOT / "dev/release/gitleaks-version-support.md"
 
 
 def _admit_cmd(runner: Path, candidate: Path, target: Path, *,
@@ -3664,7 +3664,7 @@ def test_frozen_history_shim_detects_non_candidate_ref_secret_end_to_end(
 def test_shipped_admitted_artifacts_match_evidence_ledger() -> None:
     """Bijection between ``_ADMITTED_ARTIFACTS`` in both shipped runners and
     the ``### <evidence-id>`` sections under ``## Admitted artifacts`` in
-    ``dev/measurement/gitleaks-version-support.md``."""
+    ``dev/release/gitleaks-version-support.md``."""
     src_runner = load_runner(RUNNER_SRC)
     twin_runner = load_runner(RUNNER_TWIN)
     admitted = dict(src_runner._ADMITTED_ARTIFACTS)

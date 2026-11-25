@@ -308,7 +308,7 @@ stay with the Maintainer.
    clone's `git rev-parse HEAD` and the summary in the release notes. The
    reviewed false positives in `dev/tools/portable_security_policy.json` name
    that clone path and the history's commit ids and line numbers
-   (`dev/measurement/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
+   (`dev/release/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
    rewritten commit or an edit to an archived file or to the roster fixture
    gives exit 10, so repeat the scan on the final commit and, for a new hit,
    review it the same way and commit the entry before the tag. For

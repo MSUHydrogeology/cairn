@@ -21,10 +21,16 @@ approval of the recordkeeping arrangement. The board carries that transition.
 
 ## Scope
 
-Classify the 106 tracked measurement files at the start of implementation
-as routine outputs, historical records, active records or raw evidence
-whose bytes an existing gate or release uses. Search exact files and
-relative links, default directories and dynamically built filenames.
+Classify the 106 tracked measurement files before changing the ignore rule.
+Move the 46-file certification evidence directory, the three dated
+certification reports, the Gitleaks support ledger, and the two secrets-scan
+records to `dev/release/` (52 files total). Keep the measurement README, the
+three live incident ledgers, the Windows native rerun cited by the current
+architecture review, and `queued-issue-drafts.md` tracked at their current
+paths. Untrack the other 48 historical files without deleting their local
+copies. `dev/release/README.md` lists those files by root name or complete
+directory group and records their exact source snapshot. Search exact files and relative links, default directories
+and dynamically built filenames.
 Check the release procedure, certifying evidence index, local development
 guide, board, issue-closeout observation ledger, and the existing
 Gitleaks version-support ledger reader. Keep current checked evidence byte
@@ -59,9 +65,6 @@ inputs need reader changes.
 Use the existing local-development and release procedure guidance.
 The approved `dev/release/` README covers retained records. Carry the
 new ignore rule in Cairn's own checkout, with the usual changelog entry.
-
-Proposed paths:
-- `dev/release/` — retained release evidence in Cairn's checkout.
 
 ## Sequence
 

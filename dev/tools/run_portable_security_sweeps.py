@@ -222,7 +222,7 @@ _ADAPTER = "gitleaks"
 #:
 #: **Nothing this program does can mutate this set; it ships empty for
 #: unmeasured triples and currently admits the verified ``8.30.1`` builds
-#: recorded in ``dev/measurement/gitleaks-version-support.md``.**
+#: recorded in the project's version-support evidence ledger.**
 #: ``--verify-version-support`` emits an *evidence record*; **emitting one
 #: admits nothing**.  A version enters this set only at the fourth step of a
 #: four-step, deliberately un-automated ceremony: the project supplies a
