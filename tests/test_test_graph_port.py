@@ -423,7 +423,9 @@ def open_candidate(root):
     # excludes the generic canary in this fixture.
     expected_runs = 0 if host == 'mac' else 1
     assert f'ran {expected_runs} test file(s)' in cli([*fill, TARGET], 0)
-    assert 'needs the graph canary' not in cli(command[1:], 1)
+    after_canary = cli(command[1:], 1)
+    assert 'needs the graph canary' not in after_canary
+    assert f'reused {TARGET}' in after_canary, after_canary
 
     changed = body.replace(
         'raise ValueError("negative values are refused")', 'return value')
