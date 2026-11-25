@@ -949,3 +949,25 @@ snapshot matches. This review did not repeat that measurement or run tests.
 **Blocking.** Scope adopts modflow_tools' selection rules and one comparison for Cairn development and release, but does not require both projects to use the same certification tool. Identify the common engine and entry point in Scope, and show both products exercise it in acceptance and verification while preserving Cairn-specific host and provenance policy.
 
 **Coverage.** Static read of the successor diff, affected operative cells and binding in `430265e0`. No tests, implementation, host runs or Security Review.
+
+## Bound successor amendment Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Prior reviewed commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
+**Replacement commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The revised Scope requires the release checker's sterile Git reader with
+replacement objects disabled. Each recovered code blob must match the Git
+hash of its header and bytes before the selector uses it. Verify both
+the snapshot digest and the actual code bytes because they establish
+different parts of the proof. A matching snapshot digest with incorrect
+code bytes leaves a named gap. Verification now requires that control.
+This closes the legacy recovery finding.
+
+**Coverage.** Static recheck of the successor diff and its binding in
+`430265e0`, limited to the raw Git and blob proof. No tests, host runs,
+implementation, or review of the separate common-tool direction.
