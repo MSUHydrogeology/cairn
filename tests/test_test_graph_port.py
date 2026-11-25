@@ -343,6 +343,27 @@ def open_candidate(root):
         store.write_text(json.dumps(board), encoding='utf-8')
         assert f'  {TARGET} — ' in legacy_verdict()
 
+        # A named first merge still carries files from other verified acquisitions.
+        (root / 'CHANGELOG.md').write_text('Separate acquisition inputs.\n', encoding='utf-8')
+        _git(root, 'add', 'CHANGELOG.md')
+        _git(root, '-c', 'user.name=Graph Fixture', '-c', 'user.email=graph@example.test',
+             'commit', '-qm', 'Add a second legacy input record')
+        candidate = current_candidate(root)
+        graph = test_graph_run.test_graph
+        _, current_paths = graph.read_worktree(root, graph.load_config(root / 'dev/tools'))
+        current_paths = {path: oid.removeprefix('md-file:') for path, oid in current_paths.items()}
+        second_digest = hashlib.sha256(json.dumps(sorted(current_paths.items())).encode('utf-8')).hexdigest()
+        target = board['certification'][TARGET]
+        target['snapshot'] = second_digest
+        target['origin'].update(head=candidate.head, tree=candidate.tree)
+        store.write_text(json.dumps(board), encoding='utf-8')
+        out, err = io.StringIO(), io.StringIO()
+        result = test_graph_run.main(fill[2:] + [TARGET], out=out, err=err, start=root / 'dev/tools')
+        assert result == 0, out.getvalue() + err.getvalue()
+        migrated = json.loads(store.read_text(encoding='utf-8'))['certification']
+        assert set(migrated) == {TARGET, NEIGHBOR, indirect}
+        assert migrated[NEIGHBOR]['origin']['head'] != migrated[TARGET]['origin']['head']
+
     board = json.loads(original)
     entry = board['files'][TARGET]
     recent = entry['pass'][0]
