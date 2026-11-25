@@ -1,7 +1,7 @@
 # Plan: Route operators and developers from a shorter entry
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -35,6 +35,11 @@ to Cairn's root router, then retire that tracked file.
 Adopter `RULES.md` remains the established project-owned rules file.
 Operators read applicable local run rules, use the existing stop for
 development changes, and can follow the runtime route without `dev/`.
+The release-tree operator route may use existing runtime procedures without
+`dev/`. If an action requires development guidance, an authorization record,
+or a protected check this tree cannot verify, stop and route to the
+Maintainer. Missing guidance or a preserved adopter-file collision grants
+no authority.
 Developers reach install, verification, lifecycle, and role instructions
 with each existing guard in its operative home. Use existing install
 and upgrade handling for the new operator page. Preserve an existing
@@ -85,7 +90,8 @@ The other accepted outcomes retain their board rows.
 ## Verification
 
 Review the rule map and trace one operator and one developer task.
-Use an existing focused installer and upgrade check, or a disposable
+Trace a release-tree operator task with `dev/` absent, including an action
+that must stop because it cannot verify a requirement. Use an existing focused installer and upgrade check, or a disposable
 example through the public entry points, for the new delivery and local
 file preservation. Check affected prose, links and claims. No certification
 or release operation.
@@ -139,3 +145,13 @@ including one action that must stop.
 
 **Coverage.** Static read of the exact plan, accepted proposal and root
 authority router. No tests, release operation, or implementation review.
+
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+Applied the Security Review's explicit stop when a release tree cannot
+verify required guidance, an authorization record, or a protected check.
+The focused walkthrough exercises that refusal.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown. **Tokens**: unknown.
