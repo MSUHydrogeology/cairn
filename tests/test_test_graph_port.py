@@ -249,8 +249,10 @@ def open_candidate(root):
                    and "--release" in line)
 
     def cli(args, expected):
+        # Use the real Git proof reader with the fixture's tiny candidate.
         result = subprocess.run([sys.executable, *args], cwd=root, capture_output=True,
-                                text=True, timeout=45, check=False)
+                                text=True, timeout=45, check=False,
+                                env={**os.environ, 'PYTHONPATH': str(ROOT)})
         assert result.returncode == expected, result.stdout + result.stderr
         return result.stdout
 
@@ -261,7 +263,8 @@ def open_candidate(root):
     with monkeypatch.context() as approved:
         approved.setenv("CAIRN_FULL_SUITE", "1")
         attempts = [subprocess.Popen([sys.executable, *initial], cwd=root, text=True,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(2)]
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     env={**os.environ, 'PYTHONPATH': str(ROOT)}) for _ in range(2)]
         replies = [attempt.communicate(timeout=45) for attempt in attempts]
         assert sorted(attempt.returncode for attempt in attempts) == [1, 4], replies
         assert sum('ran 4 test file(s)' in stdout for stdout, _stderr in replies) == 1, replies
@@ -362,8 +365,8 @@ def open_candidate(root):
     # Advance the current graph through more than the eight retained snapshots.
     # The release receipt must keep its original acquisition and provenance.
     initial_receipt = json.loads(original)["certification"][TARGET]
+    unrelated = "CHANGELOG.md"
     for index in range(9):
-        unrelated = f"docs/unrelated-{index}.md"
         (root / unrelated).write_text(f"update {index}\n", encoding="utf-8")
         commit_change(unrelated, f"Unrelated clean update {index}")
         assert "ran 0 test file(s)" in cli([*fill, TARGET], 0)
@@ -405,7 +408,7 @@ def open_candidate(root):
     probe.write_bytes(b'program fingerprint fixture')
     monkeypatch.setenv('PATH', str(programs), prepend=os.pathsep)
     outcome = cli(command[1:], 1)
-    assert '3 retained' in outcome and 'needs the graph canary' in outcome
+    assert '3 retained' in outcome and 'needs the graph canary' in outcome, outcome
     # The Windows roster excludes the generic canary in this fixture, so it
     # accepts the changed environment using the one applicable named file.
     expected_runs = 1 if os.name == 'nt' else 0
