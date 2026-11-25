@@ -1414,3 +1414,22 @@ writer locking. No tests, host runs or additional rolling graph review.
 3. **What would show it wrong?** A substituted roster or fingerprint passing, or another unowned tool being accepted, would falsify the correction. -- `_verifier_run`, `check_transition_anchor` and `check_layout`.
 
 **Coverage.** Static read of the two-line repair and its surrounding readers. No tests, ceremony, selector review or Security Review.
+
+## Scoped release context Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `5f778ace84be0b9b197328485109b1fc04675aeb`
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+`boot_layout` authenticates the prior anchor using the operator's expected
+fingerprint and reads the roster from that anchor. Its new context values
+let `check_transition_anchor` recheck the live ref and prior signature
+using those existing sources (`release/repin.py`, lines 916–928,
+2585–2614, and 2678–2685). No additional source can supply authority.
+`check_layout` adds the exact certifier path and still refuses unowned tools
+(`tests/check_cairn.py`, lines 677–691).
+
+**Coverage.** Static read of the exact two-line patch and existing callers.
+No tests, ceremony, or selector re-review.
