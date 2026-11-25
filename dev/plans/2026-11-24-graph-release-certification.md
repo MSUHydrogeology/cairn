@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1115,3 +1115,12 @@ supplies its independent required roster and evidence checks before the
 merge. Raw Git must reproduce the digest and code bytes of older evidence
 before it can enter the current graph. Keep the named platform work moving
 on exact candidates and run the focused merge fixture before cutover.
+
+## Shared certifier implementation evidence -- Codex -- 2026-11-25
+
+`16114fd2` uses the common module for Cairn's verdict and rolling merge.
+The read-only Mac verdict retained 129 of 143 required files, including
+passes whose original input records had expired. The focused fixture failed
+before the first save. The second project's command still needs wiring.
+Both code reviews are due; these results do not close Step 2. Elapsed and
+tokens unknown.
