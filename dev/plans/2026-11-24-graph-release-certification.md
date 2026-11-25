@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1102,3 +1102,16 @@ it or report it green. This closes the admission-precedence finding.
 **Coverage.** Static read of the exact correction and its binding in
 `ef43a1d8e081e86a52d86e44d26e50d2a27096a4`. No tests, implementation,
 host runs, or review of earlier scope.
+
+## Plan response -- Codex -- 2026-11-25
+
+**Prior reviewed commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
+**Replacement commit**: `39bf82d08864f13b38c9a980c4273561766a9312`
+**Disposition**: ready-to-implement
+
+Both reviews accepted the exact precedence correction. The shared certifier
+merges admitted evidence, carries eligible passes and identifies gaps. Cairn
+supplies its independent required roster and evidence checks before the
+merge. Raw Git must reproduce the digest and code bytes of older evidence
+before it can enter the current graph. Keep the named platform work moving
+on exact candidates and run the focused merge fixture before cutover.
