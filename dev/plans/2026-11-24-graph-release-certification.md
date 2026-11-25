@@ -1296,3 +1296,19 @@ refusals, even with unchanged declarations. Missing comparison evidence
 holds the affected set, or the applicable group if the set cannot be
 bounded. The independent release rules still apply. Await the reviewed
 port source from modflow_tools. Elapsed and tokens unknown.
+
+## Shared certifier verification -- Codex -- 2026-11-25
+
+Cairn `cc0e28b8` and modflow_tools `8f36b73a` contain byte-identical common
+certifier code. One end-to-end check passed in a disposable modflow_tools
+copy. The modflow_tools session reports 11 focused checks passed against
+its committed integration. The Mac rolling-receipt fixture passed in 23.08
+seconds, with nine merged updates and a later failure kept visible.
+
+The read-only Mac verdict at `c2a92e42` retained 129 of 143 required files
+after removing the recovery cutoff that had excluded 11 valid receipts.
+The graph file was unchanged. A harmless difference in the committed
+certifier's on-disk bytes made release startup refuse it. The named Windows
+batch at `bfc276ea` retained 68 of 88 required files before the next batch.
+These are interim results. The selector port, final native verdicts and
+trust operations remain open. Elapsed and tokens otherwise unknown.
