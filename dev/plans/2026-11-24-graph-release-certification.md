@@ -94,6 +94,18 @@ case checks, exact candidate and runtime verification, and refusal of a
 newer unreadable store. The read-only `certify` command reports the projected
 merge for the exact candidate without writing the board.
 
+Use one implementation for result merging, green status and the certification
+verdict in Cairn and modflow_tools. Extract it from the existing `merge_run`,
+`board_report` and `certify_command` paths into the common standard-library
+module `test_graph_certify.py`. Keep the canonical source in Cairn's
+`dev/tools/` and use those exact bytes in modflow_tools' `tools/`. Both
+existing `test_graph_run.py certify` commands call it. Cairn's release
+adapter supplies its host roster and verified candidate, collection, runtime
+and skip evidence. The shared core decides eligibility, carry-forward and
+the verdict. Preserve each project's configured selection and skip rules.
+Use the existing board, with versioned reading of each project's saved
+results. Managed distribution to other adopters remains v0.10 work.
+
 Migrate old receipts with evicted input records only when the original
 commit resolves to the recorded Git tree and reconstructs their complete
 record to its exact digest. Use the release checker's sterile Git reader with
@@ -163,6 +175,11 @@ that row even after an unrelated update. A qualifying rerun closes it. The
 current graph uses one merged input record, and an older acquired result
 enters it only after its required evidence is verified.
 
+The same core bytes compute green status through both projects' existing
+command. Cairn's policy still refuses missing release evidence. A Cairn-only
+release decision about whether earlier results still apply would fail this
+criterion.
+
 **C3.** Each host requires its independently expected members. The Mac
 comparator rejects a missing protected ID, incorrect reason or required file
 with no passing case. An invalid acquisition identity, unexpected host or
@@ -212,6 +229,12 @@ Exercise migration of an evicted legacy Markdown record in the same fixture.
 An exact digest and matching code bytes carry eligible rows. A mismatching
 digest, incorrect code bytes behind a listed ID, or lost later failure proof
 leaves a gap. The verdict path must leave the store unchanged.
+
+Exercise the byte-identical core with the two projects' configurations in
+disposable checkouts, using small saved results in each supported format.
+Check that the normal command reaches it in both and that Cairn's adapter
+refuses incomplete evidence. Record the exact shared source revision and
+whether the modflow_tools pilot has adopted it.
 
 ## Plan review -- GPT-6.1 Terra -- 2026-11-24
 
@@ -971,3 +994,12 @@ This closes the legacy recovery finding.
 **Coverage.** Static recheck of the successor diff and its binding in
 `430265e0`, limited to the raw Git and blob proof. No tests, host runs,
 implementation, or review of the separate common-tool direction.
+
+## Plan change -- Codex -- 2026-11-25
+
+**Prior reviewed commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Change**: Use the same core for merging results and certifying the graph in both projects. Keep Cairn's release-specific evidence checks at the adapter.
+**Reason**: The Maintainer clarified that both projects should use the same certify tool, and the ordinary review found the prior wording allowed separate implementations.
+**Required obligations**: Internal + Internal Security Review
