@@ -1236,3 +1236,21 @@ and the connected fixture only updates the corresponding count literal.
 **Coverage.** Static read of the platform predicates, manifest and fixture
 diff, and read-only pairing of saved Windows collection and outcomes. No
 new tests, host runs, or broader review.
+
+## Plan amendment review -- GPT-6.1 Terra -- 2026-11-25
+
+**Prior reviewed commit**: `39bf82d08864f13b38c9a980c4273561766a9312`
+**Replacement commit**: `2c6b9d8e4c96f76d8cda30657c7fe1b6a9884801`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The Maintainer's direction is reflected as adoption of the reviewed upstream selector while retaining Cairn's release adapter and named development checks. -- Scope, Reuse and Acceptance criteria.
+2. **Best alternative.** Reuse the reviewed upstream revision and existing selector and verdict entry points rather than design a separate selector. -- Scope, Reuse and Verification.
+3. **What would show it wrong?** A changed or lost promise or public binding remaining green, a body-only edit selecting guards, or a test helper or lost named input being ignored would falsify the required behavior. -- Acceptance criteria and Verification.
+
+**Coverage.** Static read of the operative amendment and recorded direction only. No upstream implementation review, tests, host runs or Security Review.
