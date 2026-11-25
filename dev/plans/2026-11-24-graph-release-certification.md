@@ -1063,3 +1063,21 @@ host runs, or re-review of the closed raw Git finding.
 **Change**: Require Cairn release admission before carrying a result and give its independent roster precedence. Extend the incomplete-evidence control.
 **Reason**: Close the Security Review's exact precedence finding at the shared core boundary.
 **Required obligations**: Internal + Internal Security Review
+
+## Plan amendment review -- GPT-6.1 Terra -- 2026-11-25
+
+**Prior reviewed commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
+**Replacement commit**: `39bf82d08864f13b38c9a980c4273561766a9312`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Mandatory Cairn release admission precedes common merging and gives independent evidence refusals precedence. -- Scope, Reuse.
+2. **Best alternative.** Preserve the shared core and enforce release-specific admissibility at its adapter boundary. -- Scope, Reuse.
+3. **What would show it wrong?** A required Cairn row reported green or skipped without an eligible release receipt would fail the new control. -- Verification.
+
+**Coverage.** Static read of this precedence correction and binding in `ef43a1d8`. No tests, implementation, host runs or Security Review.
