@@ -1,7 +1,7 @@
 # Plan: Prepare pins during an authority transition
 
 **Source proposal**: dev/proposals/2026-11-24-terra-transition-pin-preparation.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/working-agreements.md
@@ -105,3 +105,26 @@ Both findings are reflected in Scope and Verification. They name the prior imple
 ## Implementation evidence -- Codex -- 2026-11-24
 
 `8252ec75` is the first review candidate. Two of three focused cases passed on Python 3.13.13, including the existing ordinary-route control. The third generated both outputs from prior authority and refused application without a reader record. Its assertion expected different refusal wording and stopped before the disposable apply and commit steps. The full suite, real correction and signing did not run. Total elapsed and tokens unknown.
+
+## Code review -- Codex -- 2026-11-24
+
+Reviewed commit: 8252ec75e605800585ab895a23373777e3fe54b9
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** The transition route needs the accepted external-folder boundary enforced before it can deliver the plan -- Scope and `release/repin.py` `plain_folder`.
+2. **Best alternative.** Reuse the existing external-path check used by reader preparation -- `prepare_reader_inputs`.
+3. **What would show it wrong.** A checkout-local ceremony directory permits transition preparation to write in the repository -- `build_packet` and `store_txn`.
+
+**Blocking finding.** `transition-packet` and `package --transition` accept a ceremony directory inside the checkout and write evidence there, contrary to Scope and criterion 2. Before either transition write, resolve the directory and refuse one equal to or inside the repository, including through symlinked ancestors; preserve the ordinary route. Check the public refusal with an outside-folder passing control.
+
+**Rehearsal gap.** Extend the disposable rehearsal to show stale evidence refusing after the pin commit and fresh evidence prepared for the resulting candidate, or provide equivalent direct evidence.
+
+**Functional prose.** The runbook retains the signing boundary and states the transition commands.
+
+**Coverage.** Static review of the committed diff, plan, dispatch, write paths and reviewed-layout route. No tests, execution or Security Review. Elapsed: unknown. Tokens: unknown.
