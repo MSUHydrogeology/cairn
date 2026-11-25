@@ -96,3 +96,20 @@ follow their own triggers.
 Authority rules stay in force. Release certification and archive retirement retain separate triggers.
 
 **Coverage.** Static read of the exact plan, accepted Consumer A decision, and plan template closeout rules. No tests, implementation, or release activity.
+
+## Plan review -- GPT-6.2 Sol (Security Review filing) -- 2026-11-25
+
+```
+Reviewed commit: 9e7162106cbc2ee106e02a58ee86e0ad550e96b0
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+This entry files the immediately preceding “Plan Security Review” section
+under the heading the board reads. That section is the single substantive
+review and records the findings, evidence and coverage.
