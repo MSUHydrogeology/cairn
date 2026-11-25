@@ -1517,3 +1517,19 @@ invalidate the repair.
 
 **Coverage.** Static read of the exact diff and recovery, admission and
 writer paths. No tests, host runs, or signing activity.
+
+## Native receipt recovery -- Codex -- 2026-11-25
+
+The first rolling write recovered inputs only for the named files, then
+replaced the full receipt map. The Linux verdict fell from 82 of 87
+required files to 16. A Windows write replaced 77 eligible prior receipts
+with six new ones. A search of the VM checkouts found no earlier receipt
+files. The test logs lack the original per-case evidence required for
+recovery.
+
+`a13f6cc0` aligns locked recovery with the full required roster. Both
+reviewers accepted it. The one focused regression in `dc454452` passed in
+22.89 seconds and carried eligible results from two distinct acquisitions
+through a named first merge. The existing Mac graph was preserved before
+its next named check. Larger VM replacement runs await authorization.
+No pins, signatures, or trusted refs changed. Tokens unknown.
