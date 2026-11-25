@@ -1193,3 +1193,27 @@ identity, pre-import verification and source proof. The modflow_tools
 session owns its command wiring and focused compatibility check. Use that
 result and the Cairn fixture to evaluate the shared module. Keep the
 native checks limited to named gaps. Elapsed and tokens unknown.
+
+## Scoped session roster Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `43b3057e0f5bcc6693ddece9d896168465ff81bc`
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+Approve the 16 exact POSIX roster rows in this commit. In the saved Windows
+run on `bfc276ea`, the collection and result positions matched for all
+55, 77 and 12 cases in the three affected files. The proposed 12, 3 and 1
+cases respectively were skipped. The 12 child-output variants use the
+existing Windows exclusion for the shell stand-in. Three other cases
+require newline-bearing paths and one requires removing an open file.
+Each is already excluded on Windows by its source predicate. Windows may
+record the canonical opposite-host skip, and POSIX still requires a pass.
+
+The count is 30 Windows and 336 POSIX cases. The recomputed identity matches,
+and the connected fixture only updates the corresponding count literal.
+
+**Coverage.** Static read of the platform predicates, manifest and fixture
+diff, and read-only pairing of saved Windows collection and outcomes. No
+new tests, host runs, or broader review.
