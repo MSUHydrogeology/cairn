@@ -1023,3 +1023,30 @@ implementation, or review of the separate common-tool direction.
 The shared-core wording and cross-project check close my finding on `383e20a2`.
 
 **Coverage.** Static read of the successor diff and binding in `235deff4`. No tests, implementation, host runs or Security Review.
+
+## Bound shared-certifier amendment Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Prior reviewed commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
+**Replacement commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+Use the common core for merging, green status and verdicts. Cairn's
+adapter supplies the independent roster and decides which evidence can
+enter a release merge. A required row that is filtered out before the
+adapter checks it can make incomplete certification appear successful.
+
+**Blocking.** Require mandatory Cairn release admission before the shared
+core carries or merges evidence. The independent roster and its refusals
+take precedence over project skip and deselection settings and ordinary
+green records. Extend the existing incomplete-evidence control to give
+the core a required Cairn row that ordinary policy would skip or call
+green without a release receipt. Release certification must report a
+gap and withhold success.
+
+**Coverage.** Static read of the common-core scope and the binding in
+`235deff43252ce98ac79f150238177ef666942cc`. No tests, implementation,
+host runs, or re-review of the closed raw Git finding.
