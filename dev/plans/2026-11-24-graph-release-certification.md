@@ -1254,3 +1254,29 @@ new tests, host runs, or broader review.
 3. **What would show it wrong?** A changed or lost promise or public binding remaining green, a body-only edit selecting guards, or a test helper or lost named input being ignored would falsify the required behavior. -- Acceptance criteria and Verification.
 
 **Coverage.** Static read of the operative amendment and recorded direction only. No upstream implementation review, tests, host runs or Security Review.
+
+## Promise selector amendment Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `2c6b9d8e4c96f76d8cda30657c7fe1b6a9884801`
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The upstream approach preserves test-owned inputs, lost promises and public
+bindings, and Cairn's release admission. It relies on the named development
+check to detect a regression from an edit whose declared outcome is unchanged.
+
+**Blocking.** In Scope, replace the two sentences from “Withhold credit” to
+“graph remains green” with these words.
+
+> When a declaration cannot be compared, use known guards from both revisions and withhold reuse from the affected set. If its boundary is unknown, withhold reuse from that applicable group. Before review the implementation owner runs the applicable named check for any edit that can affect a guarded outcome, including existing refusal and hostile-state checks when applicable, even when the declared outcome is unchanged. Use direct `python -B -m pytest` with the named file or node where a graph run would keep the old pass.
+
+In Verification, replace “Use one applicable named development check for the
+body edit” with these words.
+
+> In the same fixture, temporarily change a fixture-only refusal outcome for a harmless synthetic input. Demonstrate that the existing named check detects the regression while graph status remains green. Restore the original code in the fixture.
+
+**Coverage.** Static read of the exact Cairn amendment and the upstream
+modflow_tools plan at `b09b30f3`, limited to the assurance change. No
+implementation, rolling graph review, host runs, or tests.
