@@ -1142,3 +1142,46 @@ tokens unknown.
 **Blocking.** The candidate changes only Cairn. The existing modflow_tools `tools/test_graph_run.py` does not reference `test_graph_certify`, and its `tools/test_graph_certify.py` is absent. The fixture copies Cairn's tools and does not exercise the actual modflow_tools command or saved format. Integrate the shared core at the other project's authorized boundary and exercise both actual commands and configurations as required by Scope and Verification.
 
 **Coverage.** Static candidate diff, shared core, Cairn runner and fixture, and read-only inspection of modflow_tools paths. No tests, cross-project run, host certification or Security Review.
+
+## Rolling graph code Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `16114fd2e7ed7ef408215c219db8344b4181281c`
+**Implementation**: `76e9219ce259399f22c91a1154e1b7692f4a8d8c`
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+Cairn supplies the independent release roster before projection. Retain the
+shared core and verify the admitted inputs under the existing writer lock.
+A changed base, a lost newer failure, or an expired acquisition must never
+make an ineligible result green.
+
+1. The carry projection uses a selector closed over the board read before
+   the writer lock, while it checks rows from the fresh board. Rebuild the
+   selector and any ephemeral recovered inputs from the locked board so it
+   can compare a newer base or failure snapshot
+   (`dev/tools/test_graph_run.py`, lines 2014–2045).
+2. Carrying a legacy row sets its original test blob ID only for recovered
+   snapshots. Set that ID for live legacy receipts as well, using the
+   verified acquisition evidence before advancing the base. A live legacy
+   receipt must survive ordinary eviction once it has been admitted
+   (`dev/tools/test_graph_run.py`, lines 2032–2036,
+   `dev/tools/graph_release.py`, lines 634–653).
+3. The release path imports the new shared core before the checkout check.
+   Its path is required, but the pre-import byte check excludes
+   `dev/tools/`. Defer the new core import on the release path until
+   trusted startup verifies its committed mode and bytes
+   (`dev/tools/test_graph_run.py`, lines 70–76,
+   `dev/tools/graph_release.py`, lines 23–27 and 86–103).
+4. The rolling base check proves the path-to-ID map, while the cache reader
+   supplies opaque values for missing or mismatched bytes. Require verified
+   code bytes for release carry. When a later failure cannot be compared
+   because its code proof is incomplete, leave the row as a gap
+   (`dev/tools/test_graph_run.py`, lines 476–514,
+   `dev/tools/graph_release.py`, lines 575–609).
+
+**Coverage.** Static read of the shared core, Cairn admission and merge,
+acquisition and failure handling, and focused fixture diff. Legacy recovery
+uses the sterile Git reader and hashes recovered code. No tests, host
+certification, or cross-project execution.
