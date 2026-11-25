@@ -1,7 +1,7 @@
 # Plan: Give each plan follow-up a permanent home
 
 **Source proposal**: dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md, dev/rules/protected-surfaces.md
@@ -164,3 +164,29 @@ handoff examples were run by the implementation agent. Those focused checks
 remain with the coordinator.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+
+## Code review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: ca73324c767a321b3d6df2ffdaa5bce24c572e12
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The four homes and lesson handoff implement Consumer A, but ordinary queued follow-ups encounter contradictory authorization instructions. -- Both plan templates, `Dispositions`.
+2. **Best alternative.** Use the existing `Remaining:` and `Home:` fields for ordinary follow-ups and reserve formal deferral for work requiring authorization. -- Plan Scope, Reuse.
+3. **What would show it wrong?** An ordinary issue waiting on unnecessary authorization, or accepted scope deferred without it, would falsify the contract. -- Source proposal A; finding below.
+
+**Blocking.** The templates allow an agent-created board row or issue for a follow-up that defers neither accepted scope nor a required check, then require a `Dispositions: defer` with the Maintainer's quoted authorization and Waiting line for every follow-up. In both templates replace “Then record one `Dispositions: ...` line per follow-up” with “Use `Remaining: ... Home: <short board row or issue>` for an ordinary queued follow-up. Record a `Dispositions: ...` line for each formal disposition or deferral.” Retain formal `defer` and its quoted authorization and Waiting line for deferring accepted scope or required checks, changing an accepted plan, or another actual Maintainer decision; recording an ordinary follow-up does not authorize its implementation. In `docs/methodology/plans.md`, replace “An item with no landing place outside the plan is a `defer`” with “An ordinary follow-up needs a `Remaining:` entry with a Home outside the plan; a formal deferral remains subject to the Maintainer's authorization.” Align the adjacent home list and `docs/methodology/lifecycle.md` so they distinguish ordinary queued work from formal deferral without weakening protected gates.
+
+**Rules weakened or lost?** The intended fences remain in the text; the conflicting blanket condition blocks an accepted ordinary route.
+
+**Coverage.** Static read of the committed diff, accepted Consumer A and plan. No tests, implementation changes or Security Review.
