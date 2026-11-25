@@ -47,6 +47,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed** — A recorded order can authorize one named agent to carry out a specific push or handoff cleanup after its source and destination are verified. Decisions, signing, re-anchoring, merging and tagging remain reserved. ([accepted guidance](dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
+
 - **Changed** — Cairn keeps release evidence under `dev/release/` and ignores local measurement files. Before updating, preserve modified or untracked files with the no-follow migration steps in the development-environment guide. ([plan](dev/plans/2026-11-25-keep-measurements-local.md))
 
 - **Changed** — Plan closeouts now direct short, pickable follow-ups to the roadmap and detailed work to an issue; they also route lessons through the session handoff. ([accepted proposal](dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md))
