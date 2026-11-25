@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1319,6 +1319,18 @@ Adopt the reviewed selector through modflow_tools `949f54ae`, including
 its follow-up fixes for public aliases, missing comparison inputs and
 caller-only guards. Match Cairn's existing release evidence adapter and
 test the combined path with the focused fixture. Elapsed and tokens unknown.
+
+## Selector integration evidence -- Codex -- 2026-11-25
+
+`c7ce2454` ports the reviewed modflow_tools source at `1663bf2b`.
+`b947e1fe` restores deleted-helper mapping, rejects an oversized local Git
+blob without hanging and withholds credit when missing declarations hide
+the affected boundary. With `0b039fb7`, six focused checks passed across
+the initial run and affected retries. They cover saved passes after a body
+edit, a named check that detects a changed refusal, changed promises and
+public bindings, test helpers, missing history, Markdown and platform
+filtering. No full suite or final host verdict in this check. Elapsed and
+tokens unknown.
 
 ## Scoped retirement and integrity roster Security Review -- GPT-6.2 Sol -- 2026-11-25
 
