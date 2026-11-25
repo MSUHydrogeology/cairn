@@ -378,12 +378,19 @@ authorized triggers and required checks.
 
 *Appended at archive-preparation (`docs/methodology/lifecycle.md` > "Archive
 precondition" and `docs/methodology/plans.md` > "Lasting-truth migration
-doctrine").* Say in a few lines whether each acceptance criterion held. Say in one line what was not checked; tests that were not run need no list and no home, and wait for certification. Write each item of work remaining as its own `Remaining: <what>`, ending `Home: <roadmap row, issue, proposal or the Maintainer's quoted word>`. An empty Home means the plan is not ready to archive. A deferral of accepted scope or of a required check has the Maintainer's quoted word as its Home; a Home an agent creates alone (an issue or a roadmap row) covers only a follow-up that defers neither. Then record one `Dispositions: ...` line per deferred follow-up:
-`accept` (fixed in scope), `guard (<path>::<node>)` (homed in an executing
-test/check, never a comment), `wontfix` (with rationale; ineligible if it
+doctrine").* Say in a few lines whether each acceptance criterion held. Say in one line what was not checked; tests that were not run need no list and no home, and wait for certification.
+Give every leftover one of four outcomes: fix it; reject it with a one-line reason;
+put a short, pickable follow-up on `dev/PLANNING.md` in one or two lines; or
+file an issue when it needs more detail.
+Write each item of work remaining as its own `Remaining: <what>`, ending `Home: <roadmap row, issue, proposal or the Maintainer's quoted word>`. An empty Home means the plan is not ready to archive. A deferral of accepted scope or of a required check has the Maintainer's quoted word as its Home; a Home an agent creates alone (an issue or a roadmap row) covers only a follow-up that defers neither. Record lessons in `dev/reflections/`; a sub-agent hands each to the
+coordinating session, whose handoff summary turns it into a rule or board line
+or prunes it. Then record one `Dispositions: ...` line per follow-up:
+`accept` (fixed in scope), `guard (<path>::<node>)` (the executing check that
+keeps a fixed follow-up durable; never a comment),
+`wontfix` (rejected with a one-line reason; ineligible if it
 reaches an adopter, blocks a release, needs a Decision, or was named by a
 closed artifact's disposition block without Maintainer approval), or `defer`
-(deposited in `dev/PLANNING.md` or an open plan, with the Maintainer's
+(deposited on `dev/PLANNING.md`, in an issue, or in an open plan, with the Maintainer's
 verbatim authorization and reason: needs a decision, belongs to in-motion
 work, or exceeds the cost bar). Present `defer` requests as one batch and set
 `**Waiting on Maintainer**: <what>` in the header until answered; an archiving

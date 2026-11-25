@@ -409,8 +409,10 @@ delegation.
 
 At goodnight commit a handoff and reflection, and leave an uncommitted next-session note; refuse it if its path, `dev/reflections` or `dev` is a link. Goodnight never authorizes a push. Reflection-only participants owe no test. Slow tests remain due at release and when an accepted plan, safety/security requirement or Maintainer requires them. Change checks and Boundary B remain due on their schedules.
 
-Reflections are **per-agent and ephemeral** — they are pruned. Anything durable
-migrates out to doctrine or the roadmap before then.
+Reflections are **per-agent and ephemeral** — they are pruned. A sub-agent
+hands its plan lessons to the coordinating session; the handoff summary turns
+each into a rule or board line, or prunes it. Other durable observations
+migrate out to doctrine or the roadmap at handoff.
 
 The goodnight handoff is a status summary, a reflection, and — for the
 designated owner — a roadmap scrub and a local next-session note.

@@ -603,8 +603,10 @@ vocabulary is therefore:
   people read.
 * `wontfix` — explicit non-action, **with a rationale**. Subject to
   the eligibility rule below.
-* `defer` — deposited on the roadmap board, or appended to the open plan
-  that takes it. **Requires the
+* `defer` — deposited on the roadmap board, filed as an issue and cited by
+  number, or appended to the open plan that takes it. Use a one- or two-line
+  board row for a short, pickable follow-up; file an issue when it needs more
+  detail. **Requires the
   Maintainer's authorization, quoted verbatim** (the attestation form
   is the one used for scribing a Decision). A deposit on a shared
   board is a scope decision, and scope is Maintainer-held.

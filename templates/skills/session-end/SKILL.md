@@ -40,9 +40,10 @@ python dev/tools/session.py session-end $ARGUMENTS
 ## 2. Judgment steps (yours, not the tool's)
 
 **Fill in the reflection** -- what shipped, what went well, what went wrong and
-the lesson, what threads stay open -- and migrate any durable observation out to
-doctrine or the roadmap before it is pruned. For a full handoff the **roadmap
-scrub, the local next-session note, and the handoff commit** are also yours;
+the lesson, what threads stay open -- and follow
+`dev/agent_collaboration.md` > "Session reflections and handoff" for how
+lessons reach durable homes. For a full handoff the **roadmap scrub, the local
+next-session note, and the handoff commit** are also yours;
 the note is never committed.
 
 The handoff commit message starts with the marker `Handoff`, in any letter
