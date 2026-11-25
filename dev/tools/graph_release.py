@@ -28,6 +28,8 @@ else:
 # Each row is (host, exact node, reason, active source predicates). The
 # plan's Security Review must approve the row before it is added here.
 _REVIEWED_ROUTINE_SKIPS = frozenset({
+    ('linux', 'tests/test_security_marker.py::test_real_tree_strict_collection_removes_only_the_reviewed_files',
+     'strict native collection is supported on Mac and Windows', ("sys.platform not in {'darwin', 'win32'}",)),
     ('windows', 'tests/security/test_git_read.py::test_hook_index_uses_private_snapshot_and_closed_child_environment',
      'the test replaces the POSIX capture function; Windows runs the hook-index read in its worker',
      ("os.name == 'nt'",)),

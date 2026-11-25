@@ -576,9 +576,10 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_upgrade.py::TestDirtyTreeGuard::test_literal_pathspec_name_is_a_single_tracked_path'),
     ('posix', 'tests/test_security_leaf.py::test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_owned_temp[fchmod]'),
     ('posix', 'tests/test_doc_drift_tools.py::test_release_boundary_resists_ancestor_replacement'),
+    ("posix", "tests/test_manifest.py::TestProvenanceWarning::test_clean_tagged_source_with_trailing_space_is_silent"),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:2a7af5620d0ad79cb891182f4680276433520d64ca38b0753d2573dfdf7fa998"
+NATIVE_ONLY_POLICY_ID = "sha256:72d562ed5ca6886a36b8e0f85ff061480cd0a73fe45676adfe70afb7f5e6d9ee"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -611,6 +612,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 315:
+    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 316:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}

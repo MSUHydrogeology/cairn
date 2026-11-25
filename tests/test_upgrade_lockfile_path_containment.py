@@ -300,6 +300,7 @@ def test_a_dst_through_a_folder_link_that_leaves_the_project_is_refused(world):
     """The name is plain; a folder in it is a link out.  The refusal must not say
     where the link points."""
     (world.outside / "target.md").write_text("outside file\n", encoding="utf-8")
+    (world.project / "docs").mkdir(exist_ok=True)
     try:
         os.symlink(world.outside, world.project / "docs" / "link")
     except OSError:
