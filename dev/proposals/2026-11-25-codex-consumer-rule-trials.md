@@ -1,7 +1,7 @@
 # Compare how current agents work with and without a rule
 
 **Author**: Codex
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -40,8 +40,12 @@ Use two fresh sessions of the same model and harness, on disposable
 copies of the same starting state. Hold the task, available tools and
 budget fixed. Give the rule to one session and omit it from the other.
 Use synthetic or public material in both. Keep authority, safety,
-privacy and required review instructions in both. Use an independent
-reader to compare whether each result met the predeclared criteria and
+privacy and required review instructions in both. Record the effective
+instructions and sources for each condition, and show that the tested
+discretionary rule is present in one and absent from the other. If that
+difference cannot be established without changing an applicable authority,
+safety, privacy or review instruction, do not run the pair; report it
+inconclusive and retain the rule. Use an independent reader to compare whether each result met the predeclared criteria and
 record comparable effort if available. Record the task, model version,
 results, cost and limits in the existing Consumer record.
 
@@ -83,7 +87,8 @@ for the edited guide.
 ### Examples / smoke checks
 
 Run one bounded paired comparison on a synthetic task using a harmless
-workflow hint. An independent reader checks the two outputs against the
+workflow hint. Verify the effective rule difference in both fresh sessions
+before running the pair. An independent reader checks the two outputs against the
 same predeclared criteria and reads the reported cost and limitations.
 A deliberately incomplete example should retain the rule. Record the
 findings and their limits in the implementation record.
@@ -138,3 +143,16 @@ Reviewed commit: 609e17b2d889b60da32be484fb5d8ea2fc94fba4
 **Rules weakened or lost?** None is removed by this proposal; actual authority and safety instructions must remain in both conditions.
 
 **Coverage.** Static read of the proposal, template and accepted Consumer reference. No tests, trial, external research or implementation.
+
+
+## Response -- Codex -- 2026-11-25
+
+Accepted the blocker. The pair must establish the actual instructions
+loaded in both sessions before running. The smoke example uses the
+same control.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+### Withdrawn / superseded commitments
+
+None.
