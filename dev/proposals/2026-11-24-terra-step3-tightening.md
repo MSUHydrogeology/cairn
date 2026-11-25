@@ -1,7 +1,7 @@
 # Tighten Cairn's working guidance
 
 **Author**: Terra (ordinary proposal author)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy — the work changes the installed layout and guidance governing authority.
 **Plan review**: required(Internal + Internal Security Review)
@@ -87,3 +87,26 @@ A role cannot find a required rule, an upgrade loses an adopter edit, summaries 
 **Assurance path**: high-assurance. The proposal changes the install contract, skill copies and authority guidance.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+
+## Review -- GPT-6.1 Terra -- 2026-11-25
+
+Reviewed commit: `31e7046db8c578af2a356b7c764f97c8a06e8452`
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Role routes and preserving safeguards address the stated problem, but the link migration and repository rule conflict. -- Proposal 1–3.
+2. **Best alternative.** Keep current links until a safe migration is established; this avoids removing an unowned link but leaves the requested no-link outcome incomplete. -- Proposal 2.
+3. **What would show it wrong?** A lost local edit, unowned link removed, or required link check wrongly passing would falsify it. -- Tests required.
+
+**Blocking.** Proposal 2 requires every local symlink or junction to fail the repository check, yet preserves a supported legacy skill link when ownership is unprovable. That preserved link makes the required check fail. Specify its fail-closed disposition and separately owned migration wait, without silently exempting it or authorizing removal. Distinguish a preserved unresolved link from a completed no-link outcome.
+
+**Rules weakened or lost?** The proposed inventory requires each existing rule and its force to remain; the actual comparison is still implementation evidence. Consumer rule comparison remains separate from summary and closeout work.
+
+**Coverage.** Static read of both proposals, template, board and session skill handling. No tests, implementation or Security Review.
