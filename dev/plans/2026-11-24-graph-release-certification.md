@@ -96,9 +96,11 @@ merge for the exact candidate without writing the board.
 
 Migrate old receipts with evicted input records only when the original
 commit resolves to the recorded Git tree and reconstructs their complete
-record to its exact digest. Use the existing Git listing and blob reader with
-the configured roots and recorded Markdown identity, including the legacy
-plain form. Read committed code as data. Refuse recovery on a missing object,
+record to its exact digest. Use the release checker's sterile Git reader with
+replacement objects disabled for the tree and blob reads. Use the configured
+roots and recorded Markdown identity, including the legacy plain form. Read
+committed code as data and verify each code blob's Git hash over its header
+and bytes before selection. Refuse recovery on missing or mismatched objects,
 unknown representation, unsupported configuration, or digest mismatch.
 Recover each distinct acquisition at most once per evaluation and bound
 recovery by the existing store limits. Use the current board and writer lock.
@@ -207,8 +209,9 @@ Add one small committed graph fixture for the merged updates. Advance through
 more than eight tiny commits and check the untouched pass, a changed guard,
 a newer matching failure after an ordinary pass, and a qualifying rerun.
 Exercise migration of an evicted legacy Markdown record in the same fixture.
-An exact digest carries eligible rows. A mismatching digest or lost later
-failure proof leaves a gap. The verdict path must leave the store unchanged.
+An exact digest and matching code bytes carry eligible rows. A mismatching
+digest, incorrect code bytes behind a listed ID, or lost later failure proof
+leaves a gap. The verdict path must leave the store unchanged.
 
 ## Plan review -- GPT-6.1 Terra -- 2026-11-24
 
@@ -917,3 +920,12 @@ code bytes that fail the hash check while the snapshot digest still matches.
 **Coverage.** Static read of the amended cells, the binding in `5525a52e`,
 the blob reader and failure-eviction logic. The author observed 114 exact
 snapshot matches. This review did not repeat that measurement or run tests.
+
+## Plan change -- Codex -- 2026-11-25
+
+**Prior reviewed commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Change**: Verify the raw Git code bytes as well as the reconstructed input record. Add one bytes-mismatch refusal control.
+**Reason**: Close the Security Review finding on Git replacement objects and matching the read bytes to the recorded object IDs.
+**Required obligations**: Internal + Internal Security Review
