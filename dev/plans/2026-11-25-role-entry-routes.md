@@ -89,3 +89,26 @@ Use an existing focused installer and upgrade check, or a disposable
 example through the public entry points, for the new delivery and local
 file preservation. Check affected prose, links and claims. No certification
 or release operation.
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 2a518ebff5b1fe639e0c10032d332648edfc7b47
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Mapping each current rule and retaining universal stops supports shorter role routes without discarding adopter rules. -- Scope; accepted working-guidance item 1.
+2. **Best alternative.** Reuse the existing core installer, upgrade handling and collaboration guides; keep the adopter-owned `RULES.md`. -- Scope, Reuse; `install/_scaffold/config.py`.
+3. **What would show it wrong?** A release-tree operator needing `dev/`, an overwritten existing operator page or adopter rule, or a live reference to the retired router would falsify delivery. -- C1–C2; Verification.
+
+**Rules weakened or lost?** The plan requires a rule-by-rule map, universal authority stops and adopter rule precedence; actual moves and installed content remain for implementation review.
+
+**Coverage.** Static read of the plan, accepted source and existing installer routes. No tests, installation, upgrade or Security Review.
