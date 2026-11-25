@@ -72,3 +72,26 @@ Reviewed commit: adb78403d73fc623b0472053529b485d4540a7e1
 **Functional prose.** No existing rule expressly weakens; preserve the runbook limits stated in Scope.
 
 **Coverage.** Read the plan, accepted proposal, template, relevant runbook and command dispatch; no tests, independent security review or full source audit. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Security Review -- 2026-11-24
+
+Reviewed commit: adb78403d73fc623b0472053529b485d4540a7e1
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Proceed after specifying trusted derivation and rechecks. `boot` loads prior tools, but `ast_view` imports the candidate checker.
+2. **Best alternative.** Reuse prior AST and lock logic with raw candidate data. The local anchor contains both helpers.
+3. **What would show it wrong.** Prior-tool failure allowing a correction, or an anchor change passing authorization. `main` verifies an ID that `boot` resolves again, and the write and commit rechecks cover HEAD.
+
+**Scope correction.** Add: “Resolve the prior anchor and candidate as full IDs. Authenticate that exact prior commit before loading its tools. Verify the authorized preparer digest independently before running it. Derive or independently reproduce every proposed byte with the prior commit’s AST checker and lock-correction logic using committed candidate data. Use the prior checker for both AST passes. Refuse if the prior tools cannot evaluate the candidate or their exact outputs disagree. Before publishing evidence and after each Maintainer approval, recheck the anchor, candidate or record-child HEAD, and approved evidence.”
+
+**Verification correction.** Add: “Show that a changed candidate checker cannot influence either AST pass and that prior-tool inability to evaluate the candidate refuses.”
+
+**Functional prose.** Preserve the signing gate. Add: “Fresh evidence is preparation only. If the existing signing procedure refuses the changed `release/repin.py`, stop for a separate Maintainer Decision.” `run_ceremony` requires anchored driver bytes outside the reviewed layout path.
+
+**Coverage.** Static plan and entry-point review. No implementation, rehearsal, signature verification or tests. Elapsed: unknown. Tokens: unknown.
