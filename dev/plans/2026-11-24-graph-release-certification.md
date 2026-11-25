@@ -1081,3 +1081,24 @@ host runs, or re-review of the closed raw Git finding.
 3. **What would show it wrong?** A required Cairn row reported green or skipped without an eligible release receipt would fail the new control. -- Verification.
 
 **Coverage.** Static read of this precedence correction and binding in `ef43a1d8`. No tests, implementation, host runs or Security Review.
+
+## Bound release admission Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Prior reviewed commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
+**Replacement commit**: `39bf82d08864f13b38c9a980c4273561766a9312`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The revised Scope requires Cairn release admission before the shared core
+carries or merges evidence. The independent roster and evidence refusals
+take precedence over configured skips, deselection and development-only
+passes. Verification now requires a named release gap when an independently
+required file lacks an eligible receipt even if ordinary policy would skip
+it or report it green. This closes the admission-precedence finding.
+
+**Coverage.** Static read of the exact correction and its binding in
+`ef43a1d8e081e86a52d86e44d26e50d2a27096a4`. No tests, implementation,
+host runs, or review of earlier scope.
