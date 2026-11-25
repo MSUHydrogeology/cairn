@@ -706,3 +706,28 @@ Pytest now reports the canonical skip for an exact opposite-platform case in the
 On `b9d547a6`, Mac retained 124 of 143 files (Python 3.13.13) after three passing file checks. Linux retained 69 of 87 (Python 3.13.13) after the named Git check. Windows retained 6 of 88 (Python 3.13.18), including the reused Git evidence. Earlier Windows runs stopped before saving most of their results. Further runs should target gaps and keep eligible passes. Elapsed and tokens unknown.
 
 The unsigned transition packet and independent reader inputs were prepared on `d765fed3`. Preparing the owed installer-lock and AST corrections is still blocked because the current transaction path refuses changed release checkers. The reviewed proposal to prepare those corrections under the prior signed authority awaits the Maintainer's decision. Neither pin application nor signing has happened.
+
+## Scoped native roster code Security Review -- GPT-6.2 Sol -- 2026-11-24
+
+**Reviewed commit**: `dfa37b704e6b45b6c0bca4d5f5d4a43d2cdb706c`
+**Obligation**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The two exact roster entries match the existing source predicates in
+`tests/test_doc_drift_tools.py`. The Windows junction-containment case skips
+outside Windows (lines 1097–1098) and the POSIX ancestor-replacement case
+skips on Windows (lines 1128–1129).
+
+Adding the two identities to the existing manifest preserves the independent
+readers' checks. The count changes to 30 Windows and 315 POSIX entries, and
+the connected-runner fixture updates only the literal it replaces. Treating
+either case as a permitted skip on its native host, or accepting a different
+case or setup reason under the opposite-host policy, would invalidate the
+change. The portable sweep skip approval remains intact.
+
+**Coverage.** Static review of the committed manifest and fixture diff, the
+two skip predicates, and the collection and receipt readers. No tests, host
+runs, or broader review.
