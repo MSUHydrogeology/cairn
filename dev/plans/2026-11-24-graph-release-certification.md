@@ -929,3 +929,23 @@ snapshot matches. This review did not repeat that measurement or run tests.
 **Change**: Verify the raw Git code bytes as well as the reconstructed input record. Add one bytes-mismatch refusal control.
 **Reason**: Close the Security Review finding on Git replacement objects and matching the read bytes to the recorded object IDs.
 **Required obligations**: Internal + Internal Security Review
+
+## Plan amendment review -- GPT-6.1 Terra -- 2026-11-25
+
+**Prior reviewed commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
+**Replacement commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The raw Git reader and blob hash close the identified recovery gap, but the shared tool requested by the Maintainer is not specified. -- Scope, Reuse; Security Review on `10874da9`.
+2. **Best alternative.** Identify a common certification and merge engine used by both projects, retaining Cairn's host and provenance policy. -- Scope, Record and fill and Reuse.
+3. **What would show it wrong?** Separate implementations satisfying the same selection rules could pass this plan without delivering the requested shared tool. -- Scope, Reuse; finding below.
+
+**Blocking.** Scope adopts modflow_tools' selection rules and one comparison for Cairn development and release, but does not require both projects to use the same certification tool. Identify the common engine and entry point in Scope, and show both products exercise it in acceptance and verification while preserving Cairn-specific host and provenance policy.
+
+**Coverage.** Static read of the successor diff, affected operative cells and binding in `430265e0`. No tests, implementation, host runs or Security Review.
