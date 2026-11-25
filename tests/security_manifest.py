@@ -580,9 +580,10 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/integration/test_meter.py::test_an_antigravity_conversation_with_an_unreadable_file_is_left_unattributed'),
     ('posix', 'tests/integration/test_meter.py::test_a_folder_swapped_for_a_link_during_the_antigravity_search_is_not_followed'),
     ('posix', 'tests/integration/test_meter.py::test_an_antigravity_conversation_with_an_unreadable_folder_is_left_unattributed'),
+    ('posix', 'tests/test_intents_tool.py::TestHookDiversity::test_refuse_without_mutation[non-executable]'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:4dcec79d075ee4fd2b3636a7f127d7171e02d07108692de70aaf18c5d7e8cbb5"
+NATIVE_ONLY_POLICY_ID = "sha256:a46f3023af7899452fcc64b40d5bbbc0b1d7ac146df87c71f05e9ea6a13df9f3"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -615,6 +616,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 319:
+    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 320:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}
