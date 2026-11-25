@@ -1483,3 +1483,19 @@ passing fallback.
 
 **Coverage.** Static read of the two diffs and existing folding,
 admission and carry paths. No tests, host runs or additional review.
+
+## Scoped code review -- GPT-6.1 Terra -- 2026-11-25
+
+**Reviewed commit**: `a13f6cc0af6cf5eea37af410caccc0d51d1d31d0`
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The locked writer recovers legacy inputs for the full candidate roster that it projects and merges, including receipts outside a named run. -- `dev/tools/test_graph_run.py`, `record`.
+2. **Best alternative.** Pass that existing roster to the existing bounded recovery and admission checks; leave pre-run selection unchanged. -- `dev/tools/graph_release.py`, `recover_legacy_snapshots`.
+3. **What would show it wrong?** A named first v9 write dropping an eligible receipt from a different acquisition, or admitting unverified evidence, would falsify the repair. -- `record` and `recover_legacy_snapshots`.
+
+**Coverage.** Static exact diff and writer/recovery data path. No tests, host rerun or Security Review.
