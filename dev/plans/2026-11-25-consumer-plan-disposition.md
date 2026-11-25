@@ -79,3 +79,20 @@ outputs change. Use the four-outcome temporary record as the targeted
 example. Add permanent coverage only if an existing public check cannot
 observe a changed promise. Release certification and archive retirement
 follow their own triggers.
+
+## Plan Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `9e7162106cbc2ee106e02a58ee86e0ad550e96b0`
+**Obligation**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes. Accepted Consumer outcome A reserves dropping accepted scope to the Maintainer, and the plan preserves those rules and required checks.
+2. **Best alternative.** Reuse the existing `Remaining:` and `Dispositions:` fields and session handoff. The current template reserves approval for deferring accepted work or required checks.
+3. **What would show it wrong?** An issue or roadmap row that silently deferred accepted work, or either template permitting a missing destination, would fail the existing closeout boundary.
+
+Authority rules stay in force. Release certification and archive retirement retain separate triggers.
+
+**Coverage.** Static read of the exact plan, accepted Consumer A decision, and plan template closeout rules. No tests, implementation, or release activity.
