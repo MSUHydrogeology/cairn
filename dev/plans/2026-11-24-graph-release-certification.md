@@ -882,3 +882,38 @@ Mac retained 22 of 143 files on `a8f99107` after the eight-snapshot limit evicte
 3. **What would show it wrong?** An eligible pass disappearing after more than eight updates, a changed guard or newer matching failure staying green, a mismatched legacy digest being imported, or a verdict mutating the board would falsify the plan. -- Acceptance criteria and Verification.
 
 **Coverage.** Static read of the affected operative cells and prior-to-replacement diff, with the bound IDs in `5525a52e`. No tests, implementation, host runs or Security Review.
+
+## Bound plan amendment Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Prior reviewed commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
+**Replacement commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes. Merge the per-host input record and
+eligible receipts under the existing lock. Keep each receipt's original
+acquisition and leave a named gap for selected files or unresolved newer
+failure evidence.
+
+**Best alternative.** Recover legacy evidence from raw Git and compare it
+with the recorded snapshot digest before selection. The existing blob reader
+uses `cat-file --batch` without disabling replacement objects or hashing
+the bytes returned (`dev/tools/test_graph.py`, lines 478–503).
+
+**What would show it wrong?** The recovered path-to-blob map can match the
+recorded digest while the selector sees code bytes that do not match a
+recorded blob ID.
+
+**Blocking.** Require replacement-free Git reads under the existing closed
+release Git posture for recovery, and hash each recovered code blob with
+the Git blob header before the selector uses it. Refuse recovery when the
+content does not match its recorded object ID, when a blob is missing, or
+when a raw read is inconsistent. Add a focused refusal control with returned
+code bytes that fail the hash check while the snapshot digest still matches.
+
+**Coverage.** Static read of the amended cells, the binding in `5525a52e`,
+the blob reader and failure-eviction logic. The author observed 114 exact
+snapshot matches. This review did not repeat that measurement or run tests.
