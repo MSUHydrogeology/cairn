@@ -75,7 +75,7 @@ does.
 **Lead with the steelman.** State the strongest version of what the artifact is
 trying to do before saying what is wrong with it.
 
-Before body or code read the proposal's title, one-line summary and Decision summary; state the gist in one or two sentences. If the top needs the body for understanding, make a finding. After every revision the author rereads and revises the top as a whole when needed.
+Before body or code read the proposal's title and Decision summary; state the gist in one or two sentences. If the top needs the body for understanding, make a finding. After every revision the author rereads and revises the top as a whole when needed.
 
 A finding is **blocking** or **non-blocking**, and says what evidence would
 close it. Blocking means hard-to-undo damage or an unmet accepted criterion or

@@ -396,7 +396,11 @@ verbatim authorization and reason: needs a decision, belongs to in-motion
 work, or exceeds the cost bar). Present `defer` requests as one batch and set
 `**Waiting on Maintainer**: <what>` in the header until answered; an archiving
 plan carries no Waiting line and leaves no item homed only in an archived
-file.
+file. For an issue completed by this plan, record the fixing commit and the
+evidence that it was closed. If an issue remains open because an external
+service or authority must act, name that owner and the wait. Drain never
+performs remote writes; use the already authorized issue-closure route outside
+drain when available.
 
 Include a meter-derived cost table across the plan's steps (omitting times of
 day and raw run IDs; record `unknown` where Meter was not run or unavailable):
