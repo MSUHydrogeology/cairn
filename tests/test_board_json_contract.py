@@ -4,6 +4,10 @@
 Guards:
 - dev/tools/board.py
 - templates/skills/_lib/board.py
+- dev/plans/_template.md
+- dev/proposals/_template.md
+- templates/core/dev/plans/_template.md
+- templates/core/dev/proposals/_template.md
 - dev/rules/planning-board.md
 - templates/core/dev/PLANNING.md
 - install/_scaffold/install.py

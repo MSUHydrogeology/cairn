@@ -6,6 +6,8 @@
 
 # Plan template
 
+<!-- Promise owner: `templates/core/dev/plans/_template.md` owns the installed template's summary and record contract. -->
+
 A non-trivial accepted standard/heavy proposal opens a plan. Light has no plan,
 even for multi-area or wide work. The accepted proposal holds its own checks;
 the arc owner joins related work at the selected integration point. The plan

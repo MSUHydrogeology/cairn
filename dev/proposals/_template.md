@@ -6,6 +6,8 @@
 
 # Proposal template
 
+<!-- Promise owner: `templates/core/dev/proposals/_template.md` owns the installed template's summary and record contract. -->
+
 A substantive change — a new abstraction, a cross-cutting refactor, a contract
 change, anything worth a second opinion — goes through a proposal. Everything
 else is a trivial change: make it, and say so in the commit.

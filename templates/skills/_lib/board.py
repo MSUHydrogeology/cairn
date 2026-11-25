@@ -41,8 +41,10 @@ Usage:
 Promises:
 - List active artifacts and roadmap waits from declared text without editing
   or deciding the artifacts; archives appear only when requested.
-- The JSON form exposes only header, title, and marked roadmap text. Advisory
-  next-step and maintainer views do not alter that schema or grant authority.
+- JSON exposes declared headers, titles and marked roadmap rows. Its display
+  summary uses the explicit legacy header or the first line of the relevant
+  summary section. Only declared markers and headers determine waits and
+  status. Advisory views do not alter the schema or grant authority.
 - Parsers and renderers support the read-only views; main owns selection,
   output, and command status.
 """

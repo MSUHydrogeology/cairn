@@ -6,6 +6,8 @@ External-repo paths: `docs/methodology/plans.md`, `docs/methodology/lifecycle.md
      budgets and copy rules change. -->
 
 # Plan template
+
+<!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, and issue closeout. -->
 Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
 
 A non-trivial accepted standard/heavy proposal opens a plan. Light has no plan,
