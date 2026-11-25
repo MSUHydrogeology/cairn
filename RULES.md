@@ -7,7 +7,7 @@ Run rules add limits to `AGENTS.md`. Release exception: shipped `AGENTS.md` may 
 ## Bright lines
 
 - Run the fewest tests that show a change is right, once. Use the prose gates for prose and the test graph for Cairn certification. Only the Maintainer may authorize an exceptional `CAIRN_FULL_SUITE=1` run. Follow the independent release checks at their existing triggers.
-- Follow `dev/agent_collaboration.md` > "Ordered remote actions" for the narrow recorded-order path; only the Maintainer chooses targets, signs, re-anchors, merges, or tags.
+- A push or remote handoff cleanup requires a matching recorded Maintainer order; follow `dev/agent_collaboration.md` > "Ordered remote actions". Only the Maintainer chooses targets, signs, re-anchors, merges, or tags.
 - Code Cairn ships to adopters is standard-library-only.
 - Never commit a credential, key, token or private data; if one is committed, stop and tell the Maintainer to revoke it; history keeps it.
 - `AGENTS.md`, `CLAUDE.md` and `RULES.md` together stay at or under 2,000 words.

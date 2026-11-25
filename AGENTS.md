@@ -62,7 +62,7 @@ Goodnight: the session-end routine, and `dev/agent_collaboration.md` > "Session 
 
 Commit only explicit paths; never use a bare `git commit`. Shared-tree and commit rules: `dev/agent_collaboration.md` > "Working tree and commits".
 
-Implement an accepted plan and commit your work; no per-commit approval is needed. Follow `dev/agent_collaboration.md` > "Ordered remote actions" for remote action authority. Ask the Maintainer before making a Decision, deviating from an accepted plan (removing accepted scope included), or crossing an explicit plan fence. Accepted scope is a floor: a lighter mechanism is fine only if every outcome is still delivered; otherwise record one grouped Scope delta and get the Maintainer's explicit allowance. A reviewer cannot grant it.
+Implement an accepted plan and commit your work; no per-commit approval is needed. A push or remote handoff cleanup requires a matching recorded Maintainer order; follow `dev/agent_collaboration.md` > "Ordered remote actions". Ask the Maintainer before making a Decision, deviating from an accepted plan (removing accepted scope included), or crossing an explicit plan fence. Accepted scope is a floor: a lighter mechanism is fine only if every outcome is still delivered; otherwise record one grouped Scope delta and get the Maintainer's explicit allowance. A reviewer cannot grant it.
 
 ## Verification
 

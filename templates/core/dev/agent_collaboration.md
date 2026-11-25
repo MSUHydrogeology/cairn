@@ -254,9 +254,12 @@ leaves it unselected. Neither an offer nor an upgrade grants credential access
 or resets prior consent. The separate rules-folder offer retains its existing
 threshold, answer record and approval for changes to project rules.
 
+A push or remote handoff cleanup requires a matching recorded Maintainer
+order. See **Ordered remote actions** below.
+
 ## Ordered remote actions
 
-A recorded order may authorize only its named actor to perform its named push
+A recorded order from the Maintainer may authorize only its named actor to perform its named push
 or handoff cleanup. It names the full source commit or object selected by the
 Maintainer, exact remote and destination ref, and limits; cleanup names the
 exact remote service or location and artifact. Before acting, verify the
@@ -266,8 +269,7 @@ difference. Preserve applicable checks. An order never delegates choosing a
 target, a Decision, signing, re-anchoring, merging or tagging. Drain's
 no-remote-write rule and goodnight's lack of push authority remain in force.
 
-Promises:
-- A remote action proceeds only under a matching recorded order, with all stated limits and existing checks preserved.
+<!-- promises: A push or remote handoff cleanup proceeds only for a named actor under a matching recorded Maintainer order, with its source, destination, limits and existing checks preserved. -->
 
 ## Outward reports
 

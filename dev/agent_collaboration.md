@@ -253,7 +253,7 @@ issue. Separate channels require separate drafts and approvals.
 rejection, and supersession are the Maintainer's call, as are:
 opening a new scope, overruling a reviewer or a drafting author,
 any ceremony where an agent must not bless its own verifier,
-unrecorded pushing, and direction-setting about what the project is for.
+choosing what to push, and direction-setting about what the project is for.
 **Everything else is the agent's own call and escalating it is a
 defect, not caution** — dispositioning a review round, sequencing
 work, folding a correction, archiving an artifact whose
@@ -265,10 +265,13 @@ judgment inside accepted scope and standing direction; it does not
 waive an approval, credential, Decision, or ceremony that another
 governing rule expressly reserves to the Maintainer.
 
+A push or remote handoff cleanup requires a matching recorded Maintainer
+order. See **Ordered remote actions** below.
+
 ### Ordered remote actions
 
-A recorded order may authorize only its named
-actor to perform its named push or handoff cleanup. It names the full source
+A recorded order from the Maintainer may authorize only its named actor to
+perform its named push or handoff cleanup. It names the full source
 commit or object selected by the Maintainer, exact remote and destination ref,
 and limits; cleanup names the exact remote service or location and artifact.
 Before acting, verify the proposed push update matches the recorded source,
@@ -278,8 +281,7 @@ delegates choosing a target, a Decision, signing, re-anchoring, merging or
 tagging. Drain's no-remote-write rule and goodnight's lack of push authority
 remain in force.
 
-Promises:
-- A remote action proceeds only under a matching recorded order, with all stated limits and existing checks preserved.
+<!-- promises: A push or remote handoff cleanup proceeds only for a named actor under a matching recorded Maintainer order, with its source, destination, limits and existing checks preserved. -->
 
 When a call is on that list, bring a **recommendation, not a survey**. State
 the question in plain language, give the option you would take and why, and
