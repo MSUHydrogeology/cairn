@@ -1,7 +1,7 @@
 # Plan: Prepare pins during an authority transition
 
 **Source proposal**: dev/proposals/2026-11-24-terra-transition-pin-preparation.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/working-agreements.md
@@ -49,3 +49,26 @@ Update `release/REANCHOR_RUNBOOK.md` and command help to describe the transition
 ## Verification
 
 Extend the existing `repin` fixtures for one valid transition and the named refusal families, with a passing control before refusals. Verify exact transaction outputs, receipt bindings and unchanged ordinary-route behavior. Exercise the documented commands in a disposable repository without a real signer or trusted ref movement. Run applicable claim, link and scoped diff checks. Record elapsed time, tokens and coverage limits. Security Review remains independent; actual correction, signing and release certification are separate Maintainer-controlled work.
+
+## Plan review -- Codex -- 2026-11-24
+
+Reviewed commit: adb78403d73fc623b0472053529b485d4540a7e1
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** The existing route serves the accepted correction, but the plan omits trusted output derivation and its required controls -- proposal Proposal and Evidence.
+2. **Best alternative.** Reuse the existing packet and transaction while preserving that obligation -- plan Reuse; `release/REANCHOR_RUNBOOK.md` reviewed-pin route.
+3. **What would show it wrong.** A candidate checker suppressing an owed correction or prior authority unable to evaluate the candidate without refusal would disprove delivery -- proposal Evidence.
+
+**Blocking finding.** The plan does not require prior authority to derive or independently verify the exact outputs, or the accepted controls for a changed checker and a prior checker unable to evaluate the candidate. Add to Scope after the sentence ending “authenticated transition context”: “Use authenticated prior authority to derive or independently verify the exact lock and AST outputs from committed candidate data; refuse if it cannot evaluate the candidate. A changed candidate checker must not supply or suppress evidence used for application.” Add to Verification after its first sentence: “Show that a changed candidate checker cannot supply or suppress owed evidence, and that prior authority unable to evaluate the candidate refuses.”
+
+**Reuse record.** The template requires the actual near-duplicate search and findings; add the query or path and what it found.
+
+**Functional prose.** No existing rule expressly weakens; preserve the runbook limits stated in Scope.
+
+**Coverage.** Read the plan, accepted proposal, template, relevant runbook and command dispatch; no tests, independent security review or full source audit. Elapsed: unknown. Tokens: unknown.
