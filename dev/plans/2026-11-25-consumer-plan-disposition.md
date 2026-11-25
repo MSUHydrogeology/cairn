@@ -1,7 +1,7 @@
 # Plan: Give each plan follow-up a permanent home
 
 **Source proposal**: dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md, dev/rules/protected-surfaces.md
@@ -151,4 +151,16 @@ warning as advisory. The existing handoff example stays a read.
 The Security Review accepted the existing boundaries.
 
 **Disposition**: ready-to-implement
+**Elapsed**: unknown. **Tokens**: unknown.
+
+
+## Implementation handoff -- Codex -- 2026-11-25
+
+Implemented in `ca73324c767a321b3d6df2ffdaa5bce24c572e12`. All ten changed
+paths passed `claim_check`; the local and shipped closeout wording matches.
+`git diff --check` passed. `tests/check_cairn.py` and `dev/tools/link_check.py`
+reported three issues each in unchanged files; no tests or temporary board and
+handoff examples were run by the implementation agent. Those focused checks
+remain with the coordinator.
+
 **Elapsed**: unknown. **Tokens**: unknown.
