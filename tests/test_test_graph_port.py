@@ -425,7 +425,8 @@ def open_candidate(root):
     assert f'ran {expected_runs} test file(s)' in cli([*fill, TARGET], 0)
     after_canary = cli(command[1:], 1)
     assert 'needs the graph canary' not in after_canary
-    assert f'reused {TARGET}' in after_canary, after_canary
+    assert '3 retained' in after_canary and f'  {TARGET} — ' not in after_canary, after_canary
+    assert json.loads(store.read_text(encoding='utf-8'))['certification'][TARGET] == retried
 
     changed = body.replace(
         'raise ValueError("negative values are refused")', 'return value')
