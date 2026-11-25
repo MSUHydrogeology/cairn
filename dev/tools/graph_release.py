@@ -21,9 +21,10 @@ from functools import lru_cache
 from pathlib import Path
 
 if __package__:
-    from . import test_graph
+    from . import test_graph, test_graph_certify
 else:
     import test_graph
+    import test_graph_certify
 
 # Each row is (host, exact node, reason, active source predicates). The
 # plan's Security Review must approve the row before it is added here.
@@ -85,7 +86,8 @@ def _verify_readers(root: Path, head: str) -> None:
     if actual != set(entries):
         raise ValueError('the checkout has missing or extra paths before release imports')
     required = {'release/security_check.py', 'release/check_release_test_members.py',
-                'install/_scaffold/install.py', 'tests/tier_inventory.py', 'tests/security_manifest.py'}
+                'install/_scaffold/install.py', 'tests/tier_inventory.py', 'tests/security_manifest.py',
+                'dev/tools/test_graph_certify.py'}
     if not required <= entries.keys():
         raise ValueError('the committed release readers are incomplete')
     for name, (mode, kind, oid) in entries.items():
@@ -293,6 +295,7 @@ def open_candidate(root: Path) -> Candidate:
         (security_check, 'release/security_check.py'),
         (check_release_test_members, 'release/check_release_test_members.py'),
         (tier_inventory, 'tests/tier_inventory.py'),
+        (test_graph_certify, 'dev/tools/test_graph_certify.py'),
     ):
         _module_at(root, module, relative)
     security_check._verify_committed_checkout(root, head)
@@ -454,7 +457,8 @@ def receipts(candidate: Candidate, raw: dict, paths: set[str],
             continue
         if path in candidate.mac_required and len(result['skips']) == len(nodes):
             continue
-        accepted[path] = {**result, 'origin': origin, 'runtime': origins[path]}
+        accepted[path] = {**result, 'origin': origin, 'runtime': origins[path],
+                          'test': _origin_tests(candidate.root, candidate.head).get(path)}
     return accepted
 
 
@@ -481,7 +485,128 @@ def _origin_tests(root: Path, head: str) -> dict[str, str]:
     return entries
 
 
-def gap_reason(candidate: Candidate, path: str, record: object, board: dict, selected) -> str:
+def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, limit: int = 8) -> dict:
+    """Rebuild a bounded set of evicted legacy inputs from their exact Git objects.
+
+    The returned rows are ephemeral selector inputs; this function never
+    changes the board or writes recovered objects. Each distinct acquisition
+    is read at most once. Invalid, oversized, or nonmatching history is simply
+    left unrecovered so its receipt remains a named gap.
+    """
+    try:
+        from release import security_check
+    except ImportError:
+        return {}
+    recovered, seen = {}, set()
+    for receipt in board.get('certification', {}).values():
+        if not isinstance(receipt, dict):
+            continue
+        snapshot = receipt.get('snapshot')
+        origin = receipt.get('origin')
+        head = origin.get('head') if isinstance(origin, dict) else None
+        if (not isinstance(snapshot, str) or snapshot in board.get('snapshots', {})
+                or not re.fullmatch(r'[0-9a-f]{64}', snapshot)
+                or receipt.get('test') is not None or not isinstance(head, str)
+                or not re.fullmatch(test_graph._HEX40, head)):
+            continue
+        key = (head, snapshot)
+        if key in seen or len(seen) >= limit:
+            continue
+        seen.add(key)
+        try:
+            tree_result = security_check._git_bytes_at(
+                candidate.root, '--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}')
+            tree_id = tree_result.stdout.decode('ascii').strip() if tree_result.returncode == 0 else ''
+            if tree_id != origin.get('tree') or not re.fullmatch(test_graph._HEX40, tree_id):
+                continue
+            entries = security_check._committed_blobs(candidate.root, head)
+            paths_typed, paths_plain, tree, code_entries = {}, {}, {}, {}
+            for path, (mode, oid) in entries.items():
+                kind = test_graph._kind(path, config)
+                if kind is None:
+                    continue
+                if mode not in ('100644', '100755', '120000'):
+                    raise ValueError('unsupported committed input mode')
+                symlink = mode == '120000'
+                content = b'\0symlink ' + oid.encode('ascii') if symlink else None
+                code = test_graph._is_code_path(path, config)
+                if code and not symlink:
+                    code_entries[path] = (mode, oid)
+                    paths_typed[path] = paths_plain[path] = oid
+                elif code:
+                    paths_typed[path] = paths_plain[path] = oid
+                    tree[path] = content
+                else:
+                    value = test_graph._data_value(path, oid, content)
+                    paths_typed[path] = value.decode('ascii')
+                    paths_plain[path] = oid
+                    tree[path] = value
+            if len(code_entries) > 20000:
+                continue
+            payloads = security_check._read_committed_payloads(candidate.root, code_entries)
+            size = 0
+            for path, (_mode, oid) in code_entries.items():
+                payload = payloads[path]
+                size += len(payload)
+                if size > 16 * 1024 * 1024 or len(payload) > 2 * 1024 * 1024:
+                    raise ValueError('recovered code exceeds the bounded input size')
+                digest = test_graph._blob_digest(len(payload))
+                digest.update(payload)
+                if digest.hexdigest() != oid:
+                    raise ValueError('a recovered code blob does not match its Git identity')
+                tree[path] = payload
+            typed_digest = hashlib.sha256(json.dumps(sorted(paths_typed.items())).encode('utf-8')).hexdigest()
+            plain_digest = hashlib.sha256(json.dumps(sorted(paths_plain.items())).encode('utf-8')).hexdigest()
+            if typed_digest == snapshot:
+                paths = paths_typed
+            elif plain_digest == snapshot:
+                paths = paths_plain
+            else:
+                continue
+            recovered[snapshot] = {'paths': paths, 'tree': tree, 'head': head}
+        except (OSError, RuntimeError, ValueError, UnicodeError, KeyError, TypeError):
+            continue
+    return recovered
+
+
+def validate_current_base(candidate: Candidate, board: dict, config: dict) -> str:
+    """Prove the saved rolling input map names its committed candidate exactly."""
+    base = board.get('certification_base')
+    if base is None:
+        return ''  # format 7/8 receipts use their original acquisition input
+    if (not isinstance(base, dict) or base.get('version') != 1
+            or base.get('host') != candidate.host or not isinstance(base.get('head'), str)
+            or not re.fullmatch(test_graph._HEX40, base['head'])
+            or not isinstance(base.get('tree'), str) or not re.fullmatch(test_graph._HEX40, base['tree'])):
+        return 'the current release input record is malformed or belongs to another host'
+    if _origin_tree(candidate.root, base['head']) != base['tree']:
+        return 'the current release input record does not match its committed tree'
+    snapshot = base.get('snapshot')
+    stored = board.get('snapshots', {}).get(snapshot)
+    if not isinstance(stored, dict) or not isinstance(stored.get('paths'), dict):
+        return 'the current release input record is missing or expired'
+    try:
+        from release import security_check
+
+        entries = security_check._committed_blobs(candidate.root, base['head'])
+        expected = {}
+        for path, (mode, oid) in entries.items():
+            if test_graph._kind(path, config) is None:
+                continue
+            if mode not in ('100644', '100755', '120000'):
+                return 'the current release input record contains an unsupported Git mode'
+            content = b'\0symlink ' + oid.encode('ascii') if mode == '120000' else None
+            expected[path] = (oid if test_graph._is_code_path(path, config)
+                              else test_graph._data_value(path, oid, content).decode('ascii'))
+        digest = hashlib.sha256(json.dumps(sorted(expected.items())).encode('utf-8')).hexdigest()
+        if (digest != snapshot or expected != stored['paths']):
+            return 'the current release input record differs from its committed candidate'
+    except (OSError, RuntimeError, ValueError, UnicodeError, KeyError, TypeError):
+        return 'the current release input record could not be verified'
+    return ''
+
+
+def gap_reason(candidate: Candidate, path: str, record: object, board: dict, selected, base=None) -> str:
     """Explain why a certification receipt needs work, or return an empty string if it still applies."""
     if not isinstance(record, dict):
         return 'no certification receipt'
@@ -509,12 +634,26 @@ def gap_reason(candidate: Candidate, path: str, record: object, board: dict, sel
         return 'the receipt does not match the independent collection'
     snapshots = board['snapshots']
     snapshot, seq = record.get('snapshot'), record.get('seq')
-    if not isinstance(snapshot, str) or snapshot not in snapshots or type(seq) is not int or not 0 < seq <= board['seq']:
-        return 'the acquisition snapshot is missing or expired'
-    tested = snapshots[snapshot]['paths'].get(path)
-    if not tested or _origin_tests(candidate.root, head).get(path) != tested:
+    if type(seq) is not int or not 0 < seq <= board['seq']:
+        return 'the acquisition sequence is missing or invalid'
+    origin_tests = _origin_tests(candidate.root, head)
+    tested = record.get('test')
+    if tested is None:
+        if not isinstance(snapshot, str) or snapshot not in snapshots:
+            return 'the acquisition snapshot is missing or expired'
+        tested = snapshots[snapshot]['paths'].get(path)
+    if not isinstance(tested, str) or origin_tests.get(path) != tested:
         return 'the acquisition snapshot has a different test file'
-    if path in selected(snapshot, head):
+    baseline = base if isinstance(base, dict) else board.get('certification_base')
+    baseline_snapshot = baseline.get('snapshot') if isinstance(baseline, dict) else snapshot
+    if not isinstance(baseline_snapshot, str) or baseline_snapshot not in snapshots:
+        if baseline is None:
+            return 'the acquisition snapshot is missing or expired'
+        return 'the current release input record is missing or expired'
+    baseline_head = baseline.get('head') if isinstance(baseline, dict) else head
+    if not isinstance(baseline_head, str):
+        return 'the current release input record has no candidate identity'
+    if path in selected(baseline_snapshot, baseline_head):
         return 'the test or a guarded input changed since this receipt'
     if record.get('failure_evicted'):
         return 'a newer failure could no longer be checked against this receipt'

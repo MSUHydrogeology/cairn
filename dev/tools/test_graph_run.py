@@ -67,15 +67,16 @@ import tomllib
 from pathlib import Path
 
 if __package__:  # imported as part of a package: the selector is its sibling
-    from . import test_graph
+    from . import test_graph, test_graph_certify
 else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph
+    import test_graph_certify
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
-# a board this code writes. Formats 4 through 8 share ``promise-board-4/``. Each runner refuses to replace
+# a board this code writes. Formats 4 through 9 share ``promise-board-4/``. Each runner refuses to replace
 # a board above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
-FORMAT = 8
-_READ_FORMATS = (4, 5, 6, 7, 8)
+FORMAT = 9
+_READ_FORMATS = (4, 5, 6, 7, 8, 9)
 _STORE_NAME = 'promise-board-4'
 _OLD_STORE_NAME = 'promise-board'
 _OLD_FORMAT = 3
@@ -106,6 +107,8 @@ _DROPPED_VARIABLES = ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS')
 _OUTCOMES = ('pass', 'fail', 'skip')
 _RECORD_KEYS = {'snapshot', 'seq', 'skipped', 'seconds', 'worktree'}
 _BOARD_KEYS = {'format', 'pytestIni', 'seq', 'snapshots', 'fingerprints', 'files'}
+_CERTIFICATION_BASE_KEY = 'certification_base'
+_CERTIFICATION_BASE_KEYS = {'version', 'head', 'tree', 'host', 'python', 'environment', 'snapshot', 'seq'}
 # The miss log: an optional top-level key (a board without it is valid); display data only, never a path or argument.
 _MISS_KEY = 'misses'
 _MISS_KEYS = {'path', 'seq', 'snapshot', 'worktree', 'changed', 'more'}
@@ -252,7 +255,8 @@ def _valid_board(board, oldFormat=False, *, config):
     with anything (the hash of the pytest settings file is part of the environment fingerprint now). A
     fingerprint has one of three shapes: the three old keys, plus ``pytestIni``, plus ``config``
     (format 5); each hash must be 64 lowercase hex characters. Format 7 can hold independently
-    validated certification receipts. Format 8 also records Markdown file type.
+    validated certification receipts. Format 8 records Markdown file type.
+    Format 9 can retain one current release input record.
     """
     if oldFormat and not config['packagePrefix']:
         return False
@@ -273,7 +277,8 @@ def _valid_board(board, oldFormat=False, *, config):
             stack.extend(item)
         elif not (item is None or isinstance(item, (bool, int, float))):
             return False
-    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY}):
+    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <=
+            _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY, _CERTIFICATION_BASE_KEY}):
         return False
     if isinstance(board['format'], bool) or board['format'] not in ((_OLD_FORMAT,) if oldFormat else _READ_FORMATS):
         return False
@@ -285,6 +290,18 @@ def _valid_board(board, oldFormat=False, *, config):
         if (board['format'] < 7 or not isinstance(receipts, dict) or len(receipts) > _MAX_PATHS
                 or not all(_valid_path(path, config=config) and isinstance(record, dict)
                            for path, record in receipts.items())):
+            return False
+    if _CERTIFICATION_BASE_KEY in board:
+        base = board[_CERTIFICATION_BASE_KEY]
+        if (board['format'] < 9 or not isinstance(base, dict) or set(base) != _CERTIFICATION_BASE_KEYS
+                or type(base.get('version')) is not int or base['version'] != 1
+                or not all(isinstance(base.get(key), str) and _BLOB_ID.fullmatch(base[key])
+                           for key in ('head', 'tree'))
+                or base.get('host') not in ('mac', 'linux', 'windows')
+                or not isinstance(base.get('python'), str) or len(base['python']) > 64
+                or not isinstance(base.get('environment'), str) or not _SNAPSHOT_NAME.fullmatch(base['environment'])
+                or not isinstance(base.get('snapshot'), str) or base['snapshot'] not in board['snapshots']
+                or type(base.get('seq')) is not int or not 0 < base['seq'] <= board['seq']):
             return False
     snapshots = board['snapshots']
     if not isinstance(snapshots, dict) or len(snapshots) > _MAX_SNAPSHOTS:
@@ -603,8 +620,12 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
     while len(board['snapshots']) > _MAX_SNAPSHOTS:
         named = {record['snapshot'] for entry in board['files'].values()
                  for records in entry.values() for record in records}
+        base = board.get(_CERTIFICATION_BASE_KEY)
+        if isinstance(base, dict) and isinstance(base.get('snapshot'), str):
+            named.add(base['snapshot'])
         victim = min(
-            (key for key in board['snapshots'] if key != name),
+            (key for key in board['snapshots'] if key != name and key not in
+             ({base['snapshot']} if isinstance(base, dict) and isinstance(base.get('snapshot'), str) else set())),
             key=lambda key: (key in named, board['snapshots'][key]['used'], key))
         del board['snapshots'][victim]
         for path in list(board['files']):
@@ -876,7 +897,7 @@ def _newest_snapshot(board):
         default=None)
 
 
-def board_report(board, pathBlobs, tree, ids, *, config):
+def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
     """Return each test file's state in the working tree, and the unguarded list.
 
     The files are the ones in ``tree`` (never keys of the store). A record is "live" when
@@ -916,15 +937,19 @@ def board_report(board, pathBlobs, tree, ids, *, config):
     """
     selected = {}
     originDocuments = {}
+    recovered = {} if recovered is None else recovered
 
     def result(name, origin=None, *, failure=False):
         key = (name, origin, failure)
         if key not in selected:
-            paths = board['snapshots'][name]['paths']
+            stored = board['snapshots'].get(name)
+            recovered_entry = recovered.get(name)
+            paths = stored['paths'] if stored is not None else recovered_entry['paths']
             if paths == ids and origin is None:  # ordinary result with the same snapshot
                 selected[key] = {'selected': [], 'unguarded': []}
             else:
-                old = snapshot_tree(pathBlobs, paths, config=config)
+                old = (dict(recovered_entry['tree']) if recovered_entry is not None
+                       else snapshot_tree(pathBlobs, paths, config=config))
                 # Establish release file type from the independently checked acquisition commit.
                 # An unbound file type must not make selection narrower.
                 if origin is not None:
@@ -959,29 +984,23 @@ def board_report(board, pathBlobs, tree, ids, *, config):
                 selected[key] = test_graph.select_tests(old, tree, config)
         return selected[key]
 
-    def first_live(candidates, path, above):
-        """The first ``(record, kind)`` by ``seq`` descending, with ``seq`` above ``above``, that is live."""
-        for record, kind in sorted(candidates, key=lambda item: -item[0]['seq']):
-            if record['seq'] <= above:
-                return None
-            if path not in result(record['snapshot'], failure=kind == 'fail')['selected']:
-                return record, kind
-        return None
-
     files = {}
     for path in sorted(path for path in tree if _is_listed(path, config=config)):
         entry = board['files'].get(path, {})
         goods = [(record, kind) for kind in ('pass', 'skip') for record in entry.get(kind, [])]
-        best = first_live(goods, path, -1)
-        failed = first_live(
-            [(record, 'fail') for record in entry.get('fail', [])], path, -1 if best is None else best[0]['seq'])
+        state = test_graph_certify.green(
+            board, path,
+            lambda record, kind: path not in result(record['snapshot'], failure=kind == 'fail')['selected'])
+        best = ((state['record'], state['state'] == 'green' and 'pass' or 'skip')
+                if state['record'] is not None and state['state'] in ('green', 'skipped') else None)
+        failed = state['record'] if state['state'] == 'failed' else None
         info = {
             'state': 'green', 'reason': '', 'skipped': 0, 'seconds': 0.0, 'worktree': '', 'flag': False,
             'record': None}
         if failed is not None:
             info.update(
-                state='failed', reason='failed', seconds=failed[0]['seconds'], worktree=failed[0]['worktree'],
-                record=failed[0])
+                state='failed', reason='failed', seconds=failed['seconds'], worktree=failed['worktree'],
+                record=failed)
         elif not goods:
             info.update(state='stale', reason='no pass yet')
         elif best is None:
@@ -1830,7 +1849,15 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     accepted = any(
         {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
     name = test_graph._safe(Path(root).name)[:200]
-    report = board_report(board, pathStore / 'blobs', tree, ids, config=config)  # once: the run's plan and its misses both use it
+    recovered = {}
+    if candidate is not None:
+        candidate.verify()
+        recovered = _release_support().recover_legacy_snapshots(candidate, board, config)
+        base_reason = _release_support().validate_current_base(candidate, board, config)
+        for snapshot, item in recovered.items():
+            board['snapshots'][snapshot] = {'used': 0, 'paths': item['paths']}
+    report = board_report(board, pathStore / 'blobs', tree, ids, config=config,
+                          recovered=recovered)  # one report drives the run and its misses
     wanted = report['files'].keys() - release_only if full and release_only else None
     rested, files, unguarded = set(), {}, []
     if not full:
@@ -1850,8 +1877,12 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     if candidate is not None:
         release = _release_support()
         saved = board.get(_CERTIFICATION_KEY, {})
-        wanted = {path for path in chosenFiles if release.gap_reason(
-            candidate, path, saved.get(path), board, report['selected'])}
+        projection = test_graph_certify.project(
+            board, chosenFiles,
+            lambda path, receipt, source, base: base_reason or release.gap_reason(
+                candidate, path, receipt, source, report['selected'], base),
+            admitted=True, base=board.get(_CERTIFICATION_BASE_KEY))
+        wanted = set(projection['gaps'])
         rested = set()
         collect = set(chosenFiles) if collect_roster else {
             path for path in wanted if not (isinstance(saved.get(path), dict)
@@ -1877,7 +1908,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 seq = fresh['seq']
                 current = fresh.setdefault(_CERTIFICATION_KEY, {})
                 for path, nodes in expected.items():
-                    if release.gap_reason(candidate, path, current.get(path), fresh, selected):
+                    if release.gap_reason(candidate, path, current.get(path), fresh, selected,
+                                          fresh.get(_CERTIFICATION_BASE_KEY)):
                         collection = hashlib.sha256(
                             json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
                         current[path] = {'origin': origin, 'nodes': nodes, 'phases': {}, 'skips': {},
@@ -1989,14 +2021,41 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                     write_blob(pathMade / 'blobs', blobId, tree[path])
             snap = merge_run(fresh, stored, results, moves, name, misses)
             if candidate is not None:
-                current = fresh.setdefault(_CERTIFICATION_KEY, {})
-                for path in set(results) & expected.keys():
-                    current.pop(path, None)
+                release = _release_support()
+                for snapshot, item in recovered.items():
+                    fresh['snapshots'].setdefault(snapshot, {'used': 0, 'paths': item['paths']})
+                previous_base = fresh.get(_CERTIFICATION_BASE_KEY)
+                base_reason = release.validate_current_base(candidate, fresh, config)
+                carried = test_graph_certify.project(
+                    fresh, candidate.files,
+                    lambda path, receipt, source, base: base_reason or release.gap_reason(
+                        candidate, path, receipt, source, report['selected'], base),
+                    admitted=True, base=previous_base)['rows']
+                for path, receipt in carried.items():
+                    if receipt.get('test') is None:
+                        recovered_input = recovered.get(receipt.get('snapshot'))
+                        if recovered_input is not None:
+                            receipt['test'] = recovered_input['paths'].get(path)
+                for path in results:
+                    carried.pop(path, None)
+                for path, receipt in list(carried.items()):
+                    if receipt.get('failure_evicted'):
+                        carried.pop(path, None)
+                for snapshot in recovered:
+                    if snapshot != snap:
+                        fresh['snapshots'].pop(snapshot, None)
                 for path, receipt in evidence.items():
                     receipt = dict(receipt)
                     receipt.update(snapshot=snap, seq=fresh['seq'], collection=hashlib.sha256(
                         json.dumps(sorted(expected[path])).encode('utf-8')).hexdigest())
-                    current[path] = receipt
+                    receipt['test'] = stored.get(path)
+                    carried.pop(path, None)
+                    evidence[path] = receipt
+                base = {'version': 1, 'head': candidate.head, 'tree': candidate.tree,
+                        'host': candidate.host, 'python': candidate.python,
+                        'environment': origin['environment'], 'snapshot': snap, 'seq': fresh['seq']}
+                test_graph_certify.merge(fresh, base=base, carried=carried, new=evidence,
+                                         required=candidate.files)
             if stamp:
                 _stamp_environment(fresh, fingerprint)
         return write_board(pathMade, pytestHash, change, err, config=config)
@@ -2080,7 +2139,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         batch = spread(failed) if step == 0 and failed and not full else []
     moves = {path: files[path]['record'] for path in rested - set(results)}
     accept = canaryPassed or ((full or initial) and bool(results))
-    if (results or moves or canaryPassed) and not record(moves, accepted or accept):
+    if (results or moves or canaryPassed or candidate is not None) and not record(moves, accepted or accept):
         return 4
     if candidate is not None:
         candidate.verify()
@@ -2187,14 +2246,20 @@ def certify_command(root, board, pathStore, out, err, *, config):
     fingerprint = environment_fingerprint(root, config=config)
     environment = any(
         {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
-    rows, counts, blocking = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0), 0
+    rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)
+    projection = test_graph_certify.project(
+        board, files,
+        lambda path, _receipt, _source, _base: '' if (
+            files[path]['state'] == 'green' or
+            files[path]['state'] in ('skipped', 'failed') and accepted.get(path) is not None)
+        else files[path]['reason'] or files[path]['state'],
+        admitted=True)
     for path, info in sorted(files.items()):
         state = 'no record' if info['state'] == 'stale' and path not in board['files'] else info['state']
         counts[state] += 1
         if state == 'green':
             continue
         reason = accepted.get(path) if state in ('skipped', 'failed') else None
-        blocking += reason is None
         detail = f' ({info["reason"]})' if state == 'stale' else ''
         shown = f'accepted: {test_graph._safe(reason)}' if reason is not None else 'NOT accepted'
         rows.append(f'  {test_graph._safe(path)}  {state}{detail}  {shown}')
@@ -2214,6 +2279,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
         if path not in files or files[path]['state'] == 'green':
             print(f'warning: stale acceptance: {test_graph._safe(path)} '
                   f'({"not in the tree" if path not in files else "it is green"})', file=out)
+    blocking = len(projection['gaps'])
     problems = blocking + (not environment)
     verdict = 'releasable: every test file is green or accepted for this platform'
     if problems:
@@ -2228,21 +2294,25 @@ def _release_verdict(candidate, board, pathStore, out, err, config):
     graph_release = _release_support()
 
     try:
+        candidate.verify()
+        recovered = graph_release.recover_legacy_snapshots(candidate, board, config)
+        base_reason = graph_release.validate_current_base(candidate, board, config)
+        for snapshot, item in recovered.items():
+            board['snapshots'][snapshot] = {'used': 0, 'paths': item['paths']}
         tree, ids = test_graph.read_worktree(candidate.root, config, err)
-        report = board_report(board, pathStore / 'blobs', tree, ids, config=config)
+        report = board_report(board, pathStore / 'blobs', tree, ids, config=config, recovered=recovered)
         fingerprint = environment_fingerprint(candidate.root, config=config)
         accepted = any({key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint
                        for entry in board['fingerprints'])
+        projection = test_graph_certify.project(
+            board, candidate.files,
+            lambda path, receipt, source, base: base_reason or graph_release.gap_reason(
+                candidate, path, receipt, source, report['selected'], base),
+            admitted=True, base=board.get(_CERTIFICATION_BASE_KEY))
         receipts = board.get(_CERTIFICATION_KEY, {})
-        retained, gaps, gapReasons = [], [], {}
-        for path in sorted(candidate.files):
-            record = receipts.get(path)
-            reason = graph_release.gap_reason(candidate, path, record, board, report['selected'])
-            if not reason:
-                retained.append(path)
-            else:
-                gaps.append(path)
-                gapReasons[path] = reason
+        retained = sorted(projection['rows'])
+        gapReasons = projection['gaps']
+        gaps = sorted(gapReasons)
         if not gaps:
             candidate.verify()
     except (OSError, RuntimeError, ValueError, MemoryError, ImportError) as error:
