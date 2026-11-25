@@ -544,6 +544,13 @@ you what changed.
 
 ## How the merge protects your customizations
 
+If you previously shortened `AGENTS.md` or moved development instructions to
+another file, review the staged entry and development guide together. Cairn
+uses the existing three-way merge and keeps your project slots. Resolve any
+conflict by keeping the universal instructions and your local rules in the
+entry and one operative copy of development procedure in the developer guide.
+Use the existing conflict steps below before applying.
+
 * **Slots are adopter-owned.** Content between `cairn:slot NAME` and
   `cairn:end NAME` is yours. Before merging, the tool copies your slot
   bodies into the base and upstream versions so all three agree inside the

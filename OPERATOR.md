@@ -3,7 +3,7 @@
 <!-- promises: Routes operators to run rules and defines authority stops when guidance or checks are unavailable. -->
 
 Operators run existing software under project run rules. Before acting, read
-this page and any applicable project `RULES.md`. Operators do not edit tracked
+this page, `AGENTS.md`, and any applicable project `RULES.md`. Operators do not edit tracked
 files, change code, data handling or credentials, or run lifecycle steps.
 
 ## Stops
