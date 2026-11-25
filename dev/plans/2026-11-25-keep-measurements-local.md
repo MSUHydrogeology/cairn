@@ -95,3 +95,26 @@ data and one collision before copying. Verify ignore behavior, existing
 installed scaffolding and a representative historical lookup. Use the
 prose and claim checks on edited guidance. Leave release checks on their
 existing schedule.
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: d5bee5c49d9b8e087406ec080e291dd69af97ad8
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The inventory distinguishes active records and byte-dependent evidence from routine outputs; the separately approved ceremony transition stays queued. -- Scope; Scope delta.
+2. **Best alternative.** Reuse existing readers, release evidence index and Git history, with a verified local copy before moving tracked sources. -- Scope, Reuse.
+3. **What would show it wrong?** A lost modified or untracked sentinel, overwritten collision, broken live reader or changed required report hash would falsify the outcome. -- C1–C2; Verification.
+
+**Rules weakened or lost?** The ceremony record and reader remain unchanged and release checks retain their existing triggers. -- Scope; Verification.
+
+**Coverage.** Static read of the plan, accepted proposal and named ceremony and measurement readers. No tests, migration, release operation or Security Review.
