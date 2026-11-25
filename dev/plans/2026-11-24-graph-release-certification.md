@@ -1463,3 +1463,23 @@ tokens otherwise unknown.
 3. **What would show it wrong?** A failed or skipped fallback retaining a pass, or an unqualified pass creating new evidence, would falsify the repair. The fixture checks release reuse after the fallback. -- `tests/test_test_graph_port.py`, `test_documented_release_verdict_keeps_only_complete_named_receipts`.
 
 **Coverage.** Static diff and data-path read. No tests, host run or Security Review.
+
+## Scoped canary carry Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed code**: `2719871c4e800fdcbe86e6f3a0468b78651bcd86`
+**Reviewed fixture**: `a682770c87176728c6035e5f8f60e5307a45bfad`
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+A passing unqualified canary retains only an already admitted receipt with
+its original acquisition proof. Qualifying attempts and recorded non-passes
+still drop the older receipt. Exact fresh evidence alone can replace it.
+Incomplete results cannot establish a pass, and later matching failures
+or lost failure proof still prevent carry in `dev/tools/graph_release.py`.
+The focused fixture now requires reuse of the original receipt after the
+passing fallback.
+
+**Coverage.** Static read of the two diffs and existing folding,
+admission and carry paths. No tests, host runs or additional review.
