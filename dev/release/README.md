@@ -1,5 +1,7 @@
 # Cairn release evidence
 
+<!-- promises: Indexes Cairn's retained release evidence and the exact Git snapshot for historical measurement records. -->
+
 This directory holds the release evidence and active records that a release
 reader still needs. Keep their bytes unchanged when moving them.
 

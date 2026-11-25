@@ -1,9 +1,36 @@
 # Cairn development environments
 
+<!-- promises: Gives maintainers local platform guidance, including how to preserve measurement files before this repository changes its tracked paths. -->
+
 Project-local reference, not shipped methodology. Verified 2026-11-03; check
 versions again before a new validation run.
 
-## macOS
+## Preserve local measurement files before updating Cairn
+
+Before pulling the change that ignores `dev/measurement/`, preserve anything
+you changed or added there. Make a new private, regular backup directory outside
+the checkout and the managed paths. Do not reuse an existing destination.
+
+1. Inspect every component of the source and destination paths without following
+   links or junctions. Stop if a component is a link or junction.
+2. Copy only regular files and directories with a local copy operation that
+   refuses links, unreadable entries, unsupported types, and destination
+   collisions. Keep the originals in place. If the platform cannot check a path
+   without following it, stop and use another local method.
+3. Compare the copied relative paths and file hashes with the source. Do not
+   pull or remove a tracked source until the copy matches.
+4. Pull the change only after the copy matches. Keep the backup until you have
+   restored the files you still need and checked them.
+5. Restore each needed file only to an absent path below `dev/measurement/`. If
+   a path already exists, keep both copies and stop; do not overwrite either.
+   Check the restored files against the backup before removing the backup.
+
+A collision or any failed check stops the whole copy. Keep both inputs and fix
+the destination choice before trying again. Historical Cairn records removed
+from tracking can be retrieved from the exact Git snapshot listed in
+`dev/release/README.md`.
+
+# macOS
 
 The canonical project interpreter is
 `$HOME/conda_envs/lhm/bin/python3.13` (Python 3.13.13). Invoke that interpreter
@@ -82,7 +109,7 @@ the account, so that metadata explains its refusal on this VM. Native Meter
 validation uses disposable account-owned synthetic profiles; it does not
 establish that Meter runs against this account's real profile. No ownership
 or permission policy was changed. See the diagnostic follow-up in
-`dev/measurement/archive/windows-existing-failures-2026-11-16.md`.
+the Windows existing-failures record in the historical snapshot described by `dev/release/README.md`.
 
 ### Tools and packages the VM does not put on `PATH`
 

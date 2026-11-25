@@ -9,6 +9,7 @@ Chunk A's matrices: the install / manifest / group / collision matrix, the
 strict-policy matrix, and the version-mode classification matrix.
 
 Guards:
+- dev/release/gitleaks-version-support.md
 - templates/modules/team-gated/portable-security-sweeps.md
 - templates/modules/team-gated/run_portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json

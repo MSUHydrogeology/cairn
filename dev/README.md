@@ -17,6 +17,7 @@ project is doing, and why* from this tree alone.
 | `PLANNING.md` | The roadmap board — queued and active work (a current-state index; completed work migrates out to archived plans, not a "completed" section). |
 | `.cairn/` | Installer state and generated base cache. |
 | `tools/` | Installed development tools and support. |
+| `release/` | Retained release evidence and its historical snapshot index. |
 | `scratch/` | Ignored temporary notes; see its README. |
 | `measurement/` | Measurement records. |
 | `reflections/` | Session reflections when installed. |

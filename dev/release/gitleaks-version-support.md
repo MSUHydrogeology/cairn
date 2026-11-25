@@ -1,5 +1,7 @@
 # Adapter version-support evidence ledger — `portable-security-sweeps`
 
+<!-- promises: Records the measured platform and architecture evidence that the shipped sweep runner requires before it admits a Gitleaks artifact. -->
+
 **What this file is.** The durable record behind the `portable-security-sweeps`
 module's *admitted-artifact set*. One section per admitted
 `(version, platform, architecture)`, each embedding **verbatim** the record

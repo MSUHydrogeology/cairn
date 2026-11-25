@@ -47,6 +47,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed** — Cairn keeps release evidence under `dev/release/` and ignores local measurement files. Before updating, preserve modified or untracked files with the no-follow migration steps in the development-environment guide. ([plan](dev/plans/2026-11-25-keep-measurements-local.md))
+
 - **Changed** — Plan closeouts now direct short, pickable follow-ups to the roadmap and detailed work to an issue; they also route lessons through the session handoff. ([accepted proposal](dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md))
 - **Added** — Cairn developers can run named test files through the test graph and reuse their results while the tested code and its inputs still match. ([plan](dev/plans/archive/2026-11-24-port-test-graph.md))
 - **Changed** — The shipped planning board shows release work in step order and keeps completed rows visible until the next release cut. The upgrade guide shows how to update an existing board in place. ([proposal](dev/proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md))
