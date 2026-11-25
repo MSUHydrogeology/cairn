@@ -813,3 +813,11 @@ certification still requires the non-executable case to pass.
 **Coverage.** Static read of the committed parameter mapping, platform
 predicate, and surviving assertions. No tests, native certification, or
 broader review.
+
+## Native graph progress -- Codex -- 2026-11-25
+
+Linux retained 84 of 87 files on `a8f99107` with Python 3.13.13. The temporary case-insensitive volume let its filesystem cases pass and was removed. The remaining files cover AST attestation, portable security sweeps, and Git reference verification. The reference verification file passed its production-facing checks but failed a protected mutation fixture. Keep that file unpassed pending disposition.
+
+The latest completed Windows batch ran 20 files on `a8f99107` with Python 3.13.18. It saved 19 file results and identified one unsupported skip in the hook tests. The committed roster repair covers that one parameter. The next named Windows batch also includes the repaired Meter roster.
+
+Mac retained 22 of 143 files on `a8f99107` after the eight-snapshot limit evicted the input record behind 114 earlier receipts. Reading the original commit `c01e9e7b` reproduced the exact recorded snapshot digest for all 114. The current expiry rule still leaves those receipts unpassed. Recovering an exact snapshot within the graph awaits Maintainer approval. No graph data was edited to recover those results. Elapsed and tokens unknown.
