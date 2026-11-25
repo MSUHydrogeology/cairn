@@ -75,3 +75,26 @@ push, cleanup or signing. Read the installed and local routes for parity,
 and use the narrow existing install guidance check only if its output
 changes. Check the changed prose, links and claims. No release operation
 or broad suite.
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 45e8768e8133d48147ef7691766bec9957c9c0c2
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The named actor, action, exact target and limits preserve the accepted narrow delegation and reserve Decisions, signing, re-anchoring and merging. -- Scope; source item 4 and Decision.
+2. **Best alternative.** Reuse local and shipped collaboration guides and existing records rather than add an authorization tool. -- Scope, Reuse.
+3. **What would show it wrong?** An order used for a different ref or artifact, or treated as signing or Decision authority, would falsify the dry scenarios. -- C1; Verification.
+
+**Rules weakened or lost?** Drain and goodnight restrictions remain explicitly in force; final prose and install/upgrade routes remain for implementation review.
+
+**Coverage.** Static read of the plan and accepted source. No tests, remote action or Security Review.
