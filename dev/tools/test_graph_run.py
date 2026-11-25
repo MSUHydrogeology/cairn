@@ -67,10 +67,9 @@ import tomllib
 from pathlib import Path
 
 if __package__:  # imported as part of a package: the selector is its sibling
-    from . import test_graph, test_graph_certify
+    from . import test_graph
 else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph
-    import test_graph_certify
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
 # a board this code writes. Formats 4 through 9 share ``promise-board-4/``. Each runner refuses to replace
@@ -591,24 +590,11 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
     # out (a root this worktree's table lacks), the paths are put back.
     board['snapshots'][name] = {'used': seq, 'paths': dict(snapshotPaths)}
     receipts = board.get(_CERTIFICATION_KEY, {})
-    for path, entry in moves.items():
-        for kind in ('pass', 'skip', 'fail'):
-            kept = board['files'].get(path, {}).get(kind, [])
-            if entry in kept:
-                acquired = receipts.get(path, {}).get('seq')
-                if kind == 'fail' and type(acquired) is int and entry['seq'] > acquired:
-                    break
-                if all(record['snapshot'] != name for record in kept):
-                    kept.remove(entry)
-                    kept.append(dict(entry, snapshot=name))
-                break
-    for path, result in results.items():
-        records = board['files'].setdefault(path, {}).setdefault(result['outcome'], [])
-        records[:] = [record for record in records if record['snapshot'] != name]
-        records.append({
-            'snapshot': name, 'seq': seq, 'skipped': result['skipped'],
-            'seconds': result['seconds'], 'worktree': worktreeName,
-        })
+    _certify_core().merge_outcomes(
+        board, name, seq, results, moves, worktreeName,
+        keep_failure=lambda path, entry: (
+            type(receipts.get(path, {}).get('seq')) is int
+            and entry['seq'] > receipts[path]['seq']))
     if misses:
         kept = board.get(_MISS_KEY, [])
         for miss in misses:
@@ -988,7 +974,7 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
     for path in sorted(path for path in tree if _is_listed(path, config=config)):
         entry = board['files'].get(path, {})
         goods = [(record, kind) for kind in ('pass', 'skip') for record in entry.get(kind, [])]
-        state = test_graph_certify.green(
+        state = _certify_core().green(
             board, path,
             lambda record, kind: path not in result(record['snapshot'], failure=kind == 'fail')['selected'])
         best = ((state['record'], state['state'] == 'green' and 'pass' or 'skip')
@@ -1706,6 +1692,31 @@ def _release_support():
     return graph_release
 
 
+def _certify_core():
+    """Load the shared verdict core lazily, after release admission when applicable."""
+    if __package__:
+        from . import test_graph_certify
+    else:
+        import test_graph_certify
+    return test_graph_certify
+
+
+def _release_gap(release, candidate, path, receipt, board, selected, base, config,
+                 verified_tests, verified_inputs, snapshot_checks):
+    """Apply release admission only after its source inputs have independent Git proof."""
+    def verify_snapshot(snapshot):
+        if snapshot in verified_inputs:
+            return ''
+        if snapshot not in snapshot_checks:
+            snapshot_checks[snapshot] = release.verify_snapshot_code(candidate, board, snapshot, config)
+        return snapshot_checks[snapshot]
+
+    return release.gap_reason(
+        candidate, path, receipt, board, selected, base, config=config,
+        verified_tests=verified_tests, verified_inputs=verified_inputs,
+        verify_snapshot=verify_snapshot)
+
+
 def _tier_files(root, *args):
     """Read paths from Cairn's test inventory."""
     selector = root / 'tests/tier_inventory.py'
@@ -1852,10 +1863,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     recovered = {}
     if candidate is not None:
         candidate.verify()
-        recovered = _release_support().recover_legacy_snapshots(candidate, board, config)
-        base_reason = _release_support().validate_current_base(candidate, board, config)
-        for snapshot, item in recovered.items():
-            board['snapshots'][snapshot] = {'used': 0, 'paths': item['paths']}
+        release = _release_support()
+        recovered = release.recover_legacy_snapshots(candidate, board, config)
+        base_reason = release.validate_current_base(candidate, board, config, recovered)
     report = board_report(board, pathStore / 'blobs', tree, ids, config=config,
                           recovered=recovered)  # one report drives the run and its misses
     wanted = report['files'].keys() - release_only if full and release_only else None
@@ -1877,10 +1887,13 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     if candidate is not None:
         release = _release_support()
         saved = board.get(_CERTIFICATION_KEY, {})
-        projection = test_graph_certify.project(
+        verified_tests = release.verified_acquisition_tests(candidate, saved, chosenFiles)
+        snapshot_checks = {}
+        projection = _certify_core().project(
             board, chosenFiles,
-            lambda path, receipt, source, base: base_reason or release.gap_reason(
-                candidate, path, receipt, source, report['selected'], base),
+            lambda path, receipt, source, base: base_reason or _release_gap(
+                release, candidate, path, receipt, source, report['selected'], base, config,
+                verified_tests, recovered, snapshot_checks),
             admitted=True, base=board.get(_CERTIFICATION_BASE_KEY))
         wanted = set(projection['gaps'])
         rested = set()
@@ -1903,17 +1916,26 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 candidate.verify()
                 if candidate.origin(environment_fingerprint(root, config=config)) != origin:
                     raise ValueError('the release environment changed during collection')
-                selected = board_report(fresh, store / 'blobs', tree, ids, config=config)['selected']
                 snap = merge_run(fresh, ids, {}, {}, name)
                 seq = fresh['seq']
+                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config)
+                fresh_report = board_report(fresh, store / 'blobs', tree, ids, config=config,
+                                            recovered=fresh_recovered)
+                base_reason = release.validate_current_base(candidate, fresh, config, fresh_recovered)
+                fresh_tests = release.verified_acquisition_tests(
+                    candidate, fresh.get(_CERTIFICATION_KEY, {}), chosenFiles)
+                snapshot_checks = {}
                 current = fresh.setdefault(_CERTIFICATION_KEY, {})
                 for path, nodes in expected.items():
-                    if release.gap_reason(candidate, path, current.get(path), fresh, selected,
-                                          fresh.get(_CERTIFICATION_BASE_KEY)):
+                    if base_reason or _release_gap(
+                            release, candidate, path, current.get(path), fresh, fresh_report['selected'],
+                            fresh.get(_CERTIFICATION_BASE_KEY), config, fresh_tests, fresh_recovered,
+                            snapshot_checks):
                         collection = hashlib.sha256(
                             json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
                         current[path] = {'origin': origin, 'nodes': nodes, 'phases': {}, 'skips': {},
-                                         'snapshot': snap, 'seq': seq, 'collection': collection}
+                                         'snapshot': snap, 'seq': seq, 'collection': collection,
+                                         'test': ids.get(path)}
 
             try:
                 candidate.verify()
@@ -2022,28 +2044,32 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             snap = merge_run(fresh, stored, results, moves, name, misses)
             if candidate is not None:
                 release = _release_support()
-                for snapshot, item in recovered.items():
-                    fresh['snapshots'].setdefault(snapshot, {'used': 0, 'paths': item['paths']})
+                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config)
+                fresh_report = board_report(fresh, pathMade / 'blobs', tree, ids, config=config,
+                                            recovered=fresh_recovered)
                 previous_base = fresh.get(_CERTIFICATION_BASE_KEY)
-                base_reason = release.validate_current_base(candidate, fresh, config)
-                carried = test_graph_certify.project(
+                base_reason = release.validate_current_base(candidate, fresh, config, fresh_recovered)
+                fresh_tests = release.verified_acquisition_tests(candidate, fresh.get(_CERTIFICATION_KEY, {}),
+                                                                 candidate.files)
+                snapshot_checks = {}
+                carried = _certify_core().project(
                     fresh, candidate.files,
-                    lambda path, receipt, source, base: base_reason or release.gap_reason(
-                        candidate, path, receipt, source, report['selected'], base),
+                    lambda path, receipt, source, base: base_reason or _release_gap(
+                        release, candidate, path, receipt, source, fresh_report['selected'], base, config,
+                        fresh_tests, fresh_recovered, snapshot_checks),
                     admitted=True, base=previous_base)['rows']
-                for path, receipt in carried.items():
-                    if receipt.get('test') is None:
-                        recovered_input = recovered.get(receipt.get('snapshot'))
-                        if recovered_input is not None:
-                            receipt['test'] = recovered_input['paths'].get(path)
+                for path, receipt in list(carried.items()):
+                    head = receipt.get('origin', {}).get('head')
+                    tested = fresh_tests.get((head, path))
+                    if tested is None:
+                        carried.pop(path, None)
+                    elif receipt.get('test') is None:
+                        receipt['test'] = tested
                 for path in results:
                     carried.pop(path, None)
                 for path, receipt in list(carried.items()):
                     if receipt.get('failure_evicted'):
                         carried.pop(path, None)
-                for snapshot in recovered:
-                    if snapshot != snap:
-                        fresh['snapshots'].pop(snapshot, None)
                 for path, receipt in evidence.items():
                     receipt = dict(receipt)
                     receipt.update(snapshot=snap, seq=fresh['seq'], collection=hashlib.sha256(
@@ -2054,8 +2080,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 base = {'version': 1, 'head': candidate.head, 'tree': candidate.tree,
                         'host': candidate.host, 'python': candidate.python,
                         'environment': origin['environment'], 'snapshot': snap, 'seq': fresh['seq']}
-                test_graph_certify.merge(fresh, base=base, carried=carried, new=evidence,
-                                         required=candidate.files)
+                _certify_core().merge(fresh, base=base, carried=carried, new=evidence,
+                                      required=candidate.files)
             if stamp:
                 _stamp_environment(fresh, fingerprint)
         return write_board(pathMade, pytestHash, change, err, config=config)
@@ -2247,7 +2273,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
     environment = any(
         {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
     rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)
-    projection = test_graph_certify.project(
+    projection = _certify_core().project(
         board, files,
         lambda path, _receipt, _source, _base: '' if (
             files[path]['state'] == 'green' or
@@ -2296,18 +2322,20 @@ def _release_verdict(candidate, board, pathStore, out, err, config):
     try:
         candidate.verify()
         recovered = graph_release.recover_legacy_snapshots(candidate, board, config)
-        base_reason = graph_release.validate_current_base(candidate, board, config)
-        for snapshot, item in recovered.items():
-            board['snapshots'][snapshot] = {'used': 0, 'paths': item['paths']}
+        base_reason = graph_release.validate_current_base(candidate, board, config, recovered)
         tree, ids = test_graph.read_worktree(candidate.root, config, err)
         report = board_report(board, pathStore / 'blobs', tree, ids, config=config, recovered=recovered)
         fingerprint = environment_fingerprint(candidate.root, config=config)
         accepted = any({key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint
                        for entry in board['fingerprints'])
-        projection = test_graph_certify.project(
+        verified_tests = graph_release.verified_acquisition_tests(
+            candidate, board.get(_CERTIFICATION_KEY, {}), candidate.files)
+        snapshot_checks = {}
+        projection = _certify_core().project(
             board, candidate.files,
-            lambda path, receipt, source, base: base_reason or graph_release.gap_reason(
-                candidate, path, receipt, source, report['selected'], base),
+            lambda path, receipt, source, base: base_reason or _release_gap(
+                graph_release, candidate, path, receipt, source, report['selected'], base, config,
+                verified_tests, recovered, snapshot_checks),
             admitted=True, base=board.get(_CERTIFICATION_BASE_KEY))
         receipts = board.get(_CERTIFICATION_KEY, {})
         retained = sorted(projection['rows'])
