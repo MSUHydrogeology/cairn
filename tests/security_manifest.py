@@ -577,9 +577,12 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_security_leaf.py::test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_owned_temp[fchmod]'),
     ('posix', 'tests/test_doc_drift_tools.py::test_release_boundary_resists_ancestor_replacement'),
     ("posix", "tests/test_manifest.py::TestProvenanceWarning::test_clean_tagged_source_with_trailing_space_is_silent"),
+    ('posix', 'tests/integration/test_meter.py::test_an_antigravity_conversation_with_an_unreadable_file_is_left_unattributed'),
+    ('posix', 'tests/integration/test_meter.py::test_a_folder_swapped_for_a_link_during_the_antigravity_search_is_not_followed'),
+    ('posix', 'tests/integration/test_meter.py::test_an_antigravity_conversation_with_an_unreadable_folder_is_left_unattributed'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:72d562ed5ca6886a36b8e0f85ff061480cd0a73fe45676adfe70afb7f5e6d9ee"
+NATIVE_ONLY_POLICY_ID = "sha256:4dcec79d075ee4fd2b3636a7f127d7171e02d07108692de70aaf18c5d7e8cbb5"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -612,6 +615,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 316:
+    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 319:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}
