@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1433,3 +1433,17 @@ using those existing sources (`release/repin.py`, lines 916–928,
 
 **Coverage.** Static read of the exact two-line patch and existing callers.
 No tests, ceremony, or selector re-review.
+
+## Code review response -- Codex -- 2026-11-25
+
+`b947e1fe` terminates and reaps the oversized-blob reader and withholds
+reuse from the applicable tests when old declarations and dependencies
+cannot bound the affected set. The focused public-status and path-only
+caller controls passed. The shared certifier is live in both projects.
+
+The named Mac batch passed 1,122 cases, skipped one and failed two on
+`0061d42f`. `5f778ace` corrects the two failures. The layout rehearsal
+passed after the context fix, and the exact committed-copy record and join
+check passed after the tool ownership fix. Both reviews accepted the two
+lines. Native verdicts and pin-dependent checks remain open. Elapsed and
+tokens otherwise unknown.
