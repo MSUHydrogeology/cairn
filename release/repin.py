@@ -1749,7 +1749,16 @@ def commit_reviewed_pin(ctx, cdir):
     parents = git_text(ctx["repo"], "rev-list", "--parents", "-n", "1", new).split()[1:]
     if parents != [record["head"]]:
         raise Refuse("the resulting commit has an unexpected parent; inspect it before proceeding.")
-    check_stop_records(dict(ctx, head=new), cdir, False)
+    if ctx.get("transition_pin"):
+        parts = git(ctx["repo"], "diff-tree", "-r", "-z", "--no-renames", "--no-commit-id",
+                    "--raw", new).split(b"\0")
+        committed = {parts[i + 1].decode("utf-8", "surrogateescape"): parts[i].split()[3].decode()
+                     for i in range(0, len(parts) - 1, 2)}
+        if committed != paths:
+            raise Refuse("the resulting transition commit does not contain exactly the approved paths and blobs; "
+                         "inspect it before proceeding.")
+    else:
+        check_stop_records(dict(ctx, head=new), cdir, False)
     say(f"Committed reviewed pin at {new}; prepare fresh ceremony evidence.")
 
 
