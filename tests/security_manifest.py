@@ -581,9 +581,25 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/integration/test_meter.py::test_a_folder_swapped_for_a_link_during_the_antigravity_search_is_not_followed'),
     ('posix', 'tests/integration/test_meter.py::test_an_antigravity_conversation_with_an_unreadable_folder_is_left_unattributed'),
     ('posix', 'tests/test_intents_tool.py::TestHookDiversity::test_refuse_without_mutation[non-executable]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[prune-lone-cr-stays-escaped]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[prune-cr-lf-pair-is-one-line-break]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[prune-cr-before-cr-lf-pair-stays-escaped]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[prune-nel-and-line-separator-stay-escaped]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[surface-lone-cr-stays-escaped]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[surface-cr-lf-pair-is-one-line-break]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[surface-cr-before-cr-lf-pair-stays-escaped]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[surface-nel-and-line-separator-stay-escaped]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-lone-cr-stays-escaped]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-cr-lf-pair-is-one-line-break]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-cr-before-cr-lf-pair-stays-escaped]'),
+    ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-nel-and-line-separator-stay-escaped]'),
+    ('posix', 'tests/test_session_writes_contained.py::test_session_start_in_a_hostile_clone_writes_through_no_link[a file outside the clone]'),
+    ('posix', 'tests/test_session_writes_contained.py::test_session_start_in_a_hostile_clone_writes_through_no_link[.git/config]'),
+    ('posix', 'tests/test_session_writes_contained.py::test_the_handoff_heartbeat_writes_the_file_it_holds_open'),
+    ('posix', 'tests/test_skills_security.py::test_hostile_artifact_name_cannot_forge_orientation_lines'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:a46f3023af7899452fcc64b40d5bbbc0b1d7ac146df87c71f05e9ea6a13df9f3"
+NATIVE_ONLY_POLICY_ID = "sha256:65e0ca2fe692fbba4d4b0916e782d39d050590279629310960ab626657ba5b00"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -616,6 +632,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 320:
+    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 336:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}
