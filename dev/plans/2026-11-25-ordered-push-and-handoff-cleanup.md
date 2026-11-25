@@ -1,7 +1,7 @@
 # Plan: State who can carry out an ordered push or handoff cleanup
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/planning-board.md
@@ -98,3 +98,31 @@ Reviewed commit: 45e8768e8133d48147ef7691766bec9957c9c0c2
 **Rules weakened or lost?** Drain and goodnight restrictions remain explicitly in force; final prose and install/upgrade routes remain for implementation review.
 
 **Coverage.** Static read of the plan and accepted source. No tests, remote action or Security Review.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: 45e8768e8133d48147ef7691766bec9957c9c0c2
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes, if the order identifies what the Maintainer chose to push. The accepted Decision retains that choice with the Maintainer.
+2. **Best alternative.** Record the exact object and use the existing approved route. Scope already preserves signing, tagging, merging, re-anchoring, Decisions, drain and release checks.
+3. **What would show it wrong?** A local ref could advance while the named remote and destination ref remain the same. An order for the previous object would then appear to authorize a different push.
+
+**Blocking.** Replace the Scope sentences beginning “The order names” and
+ending “before acting” with this text.
+
+> Preserve applicable checks. Record the actor, action, limits, exact remote and destination ref, and the full source commit or object selected by the Maintainer. Before execution, verify the proposed update matches that record and stop if the source object, remote or destination differs. For cleanup, record the exact remote service or location and artifact.
+
+In Verification, use a dry refusal example with the same remote and
+destination ref but a changed source tip.
+
+**Coverage.** Static read of the exact plan and accepted Decision. No tests,
+implementation, or remote activity.
