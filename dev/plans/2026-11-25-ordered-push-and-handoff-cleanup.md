@@ -137,3 +137,27 @@ location and artifact. The plan uses the current one-summary format.
 
 **Disposition**: ready-to-implement
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 868841c40026d26a901dfaf539a70b71d0ebf994
+```
+
+**Reviewed range**: `80c27536..868841c4`
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Both local and installed guidance require a recorded named actor, exact selected source and destination or cleanup artifact, with checks before action. -- Both `dev/agent_collaboration.md` ordered-action passages.
+2. **Best alternative.** Point the existing entry and board rules to the same guidance rather than introduce a new authorization mechanism. -- `AGENTS.md`, `RULES.md`, `dev/rules/planning-board.md`.
+3. **What would show it wrong?** An order used for a changed source, another ref or artifact, or a reserved signing or Decision action would falsify the rule. -- Ordered remote actions; plan C1.
+
+**Rules weakened or lost?** Drain and goodnight restrictions and the Maintainer's reserved actions remain explicit; the accepted narrow execution delegation is the intended change.
+
+**Coverage.** Static read of the exact prose diff and plan. No tests, remote operation, signing or Security Review.
