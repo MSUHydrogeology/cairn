@@ -687,10 +687,11 @@ Two things it is *not*:
 
 ### Recording it
 
-The record must be **auditable**. Record each follow-up's disposition
-in a durable location the team's workflow already preserves — the
-archive commit body, the pull-request description, or the artifact's
-closing metadata — as an explicit **`Dispositions: …`** block. The
+The record must be **auditable**. An ordinary follow-up's `Remaining:`
+entry points to its durable Home. Record formal dispositions and
+deferrals in a location the team's workflow already preserves, such
+as the archive commit body, pull-request description, or the
+artifact's closing metadata, as an explicit **`Dispositions: …`** block. The
 older `Follow-ups migrated to: …` spelling remains valid and is still
 recognized; artifacts already archived under it are correct as they
 stand and are never rewritten. The *where* is adopter-local (a
