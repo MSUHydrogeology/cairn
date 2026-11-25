@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: awaiting-plan-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -76,13 +76,20 @@ from its original run. Its continuing eligibility comes from comparison
 against the current graph, whose input record stays available while the
 graph uses it. Store at most one such input record per host.
 
-**Reuse.** Adopt the current modflow_tools graph's selection and green-result
-rules. Use the same graph comparison for development and release records,
-including deletions. A function implementation change selects its existing
-guards. A change to its declared promise also selects guards of its direct
-callers. Test edits, fixtures and named inputs keep the graph's existing
-selection rules. Carry an unselected green result forward with its original
-acquisition. Under the existing writer lock, compare the previous current
+**Reuse.** Adopt the reviewed upstream modflow_tools promise-based selector
+in Cairn's existing graph, preserving Cairn's release evidence adapter.
+Implementation-only edits to product or tool source keep saved passes for
+the owner's guards and its callers when the declared promises and test
+inputs stay the same. A changed or lost promise, including loss of its
+public binding, selects the owner's guards and tests of known direct
+callers. Test-owned Python helpers, fixtures, tests and named non-source
+inputs keep their existing input-change rules. Withhold credit wherever the
+declaration comparison cannot establish reuse. The implementation owner
+runs the applicable named development check for changed behavior before
+code review, even when the graph remains green. Explain this distinction in
+`dev/rules/testing.md`. Keep the independent security and release checks.
+Carry an unselected green result forward with its original acquisition.
+Under the existing writer lock, compare the previous current
 input record with the clean candidate and merge the eligible rows and the
 new results. A selected, failed, or unprovable row stays a named gap until a
 qualifying certification run supplies evidence. A relevant environment
@@ -162,9 +169,11 @@ after the reviewed fixture proves it. Leave the adopter templates alone.
 ## Acceptance criteria
 
 **C1–C2.** A tiny committed fixture proves the initial command's opt-in and
-host roster. A body edit selects the function's own guards and keeps green
-caller tests. A promise edit selects those direct caller tests. A fixture or
-named input change uses the existing graph selection. An environment change
+host roster. An implementation-only edit keeps the owner's and caller's
+saved passes. A named development check still checks the changed behavior.
+A promise edit or a lost promised public binding selects the owner's guards
+and the known direct caller tests. A test, test helper, fixture or named
+non-source input edit uses the existing graph selection. An environment change
 uses the graph canary and retains applicable passes. Retained release results
 show original provenance. Foreign origins, incomplete case evidence and
 newer matching failures leave named gaps with reasons, including at a
@@ -205,6 +214,10 @@ Maintainer, chat, 2026-11-24:
 
 > Go ahead and finish Cairn’s Promises and Guards first. Then do one initial graph run per platform, keeping the modflow_tools rules for when green tests rerun--those become our rules here.
 
+Maintainer, chat, 2026-11-25:
+
+> Modflow tools is working on an updated selector that we will adopt here as well
+
 ## Verification
 
 Extend `tests/test_test_graph_port.py` and the documented-command fixture in
@@ -239,6 +252,12 @@ refuses incomplete evidence. Give the core a required Cairn file whose
 ordinary policy would skip it or report green from a development result.
 Without an eligible release receipt it must remain a named gap. Record the
 exact shared source revision and whether the modflow_tools pilot has adopted it.
+
+Record the reviewed upstream selector revision before porting. Test the
+body-only, promise and lost public binding, test-helper and lost-input
+controls at the existing selection and verdict entry points. Use one
+applicable named development check for the body edit. Reuse verified platform
+receipts and fill the remaining named gaps after the selector is in place.
 
 ## Plan review -- GPT-6.1 Terra -- 2026-11-24
 
