@@ -1499,3 +1499,21 @@ admission and carry paths. No tests, host runs or additional review.
 3. **What would show it wrong?** A named first v9 write dropping an eligible receipt from a different acquisition, or admitting unverified evidence, would falsify the repair. -- `record` and `recover_legacy_snapshots`.
 
 **Coverage.** Static exact diff and writer/recovery data path. No tests, host rerun or Security Review.
+
+## Scoped roster recovery Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `a13f6cc0af6cf5eea37af410caccc0d51d1d31d0`
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The locked writer recovers legacy inputs for the same independently
+required roster it projects and merges (`dev/tools/test_graph_run.py`,
+lines 2055–2071). This keeps receipts outside the named run eligible for
+the existing proof and admission checks without scheduling extra tests.
+Recovery outside the roster or carrying an unverified receipt would
+invalidate the repair.
+
+**Coverage.** Static read of the exact diff and recovery, admission and
+writer paths. No tests, host runs, or signing activity.
