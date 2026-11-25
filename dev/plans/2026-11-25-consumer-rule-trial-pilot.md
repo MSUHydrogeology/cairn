@@ -129,3 +129,28 @@ reader received the two final excerpts for scoring before seeing which
 brief each agent received.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 1474cfc0acc06757e6cb9b03a9513dcc96ac98e6
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Both blinded excerpts met all four stated criteria; X and Y each scored 4/4. -- Scope rubric; scored excerpts.
+2. **Best alternative.** Keep this one comparison and its limits in the existing plan; no second pair is needed. -- Acceptance criteria.
+3. **What would show it wrong?** A missing output cannot support a comparison: that case is inconclusive and retains the instruction. -- Acceptance criteria.
+
+Both put brief follow-ups on the roadmap and detailed ones in an issue, block archiving for unresolved work without a destination, and preserve the heading and review sentence. X is broader: it blocks any follow-up without a destination, including one that is resolved; the rubric does not judge that extra restriction. Y expresses the unresolved condition explicitly.
+
+After blinded scoring, the coordinator identified Y as the checklist arm. Y acknowledged the checklist instruction but sent no checklist during revision; X likewise sent only its final excerpt. Each had one observed task reply. Comparable token and elapsed-time data were unavailable. The workflow exposed an adherence gap, not an effect of the instruction; retain it and make no rule-change inference from this pair.
+
+**Coverage.** Scored the supplied excerpts before unblinding, read the committed pilot record and adjudicated the missing-output case. No rerun, independent timing measurement or broader model comparison.
