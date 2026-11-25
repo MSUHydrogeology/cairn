@@ -154,3 +154,15 @@ accepted proposal. Moving the signing ceremony record and changing its
 authoritative path require a separate Maintainer approval.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+
+## Maintainer clarification -- scribed by Codex -- 2026-11-25
+
+> To be clear there I meant that we will need to approve a recordkeeping, but I am fine with moving it
+
+This clarifies the preceding Decision. Moving the ceremony record to
+`dev/release/` is approved. The recordkeeping arrangement requires
+separate Maintainer approval before the new path becomes authoritative.
+The proposal's reviewed transition and release checks apply.
+
+**Elapsed**: unknown. **Tokens**: unknown.
