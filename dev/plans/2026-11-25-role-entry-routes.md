@@ -1,7 +1,7 @@
 # Plan: Route operators and developers from a shorter entry
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -112,3 +112,30 @@ Reviewed commit: 2a518ebff5b1fe639e0c10032d332648edfc7b47
 **Rules weakened or lost?** The plan requires a rule-by-rule map, universal authority stops and adopter rule precedence; actual moves and installed content remain for implementation review.
 
 **Coverage.** Static read of the plan, accepted source and existing installer routes. No tests, installation, upgrade or Security Review.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: 2a518ebff5b1fe639e0c10032d332648edfc7b47
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes, with a clear stop in a release tree that lacks development guidance. The plan already preserves the existing authority map and installer collision handling.
+2. **Best alternative.** Keep ordinary runtime operation available and route authority it cannot establish to the Maintainer. The root rules currently send ordered remote actions to `dev/agent_collaboration.md`.
+3. **What would show it wrong?** A release-tree operator acting because the mandatory guidance or its authority check is missing would weaken a bright line.
+
+**Blocking.** Add to Scope:
+
+> The release-tree operator route may use existing runtime procedures without `dev/`. If an action requires development guidance, an authorization record, or a protected check this tree cannot verify, stop and route to the Maintainer. Missing guidance or a preserved adopter-file collision grants no authority.
+
+In Verification, trace one release-tree operator task with `dev/` absent,
+including one action that must stop.
+
+**Coverage.** Static read of the exact plan, accepted proposal and root
+authority router. No tests, release operation, or implementation review.
