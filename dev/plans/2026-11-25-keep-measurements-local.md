@@ -199,3 +199,36 @@ Reviewed commit: 833df72f304a546962ae22df9dd32485a3f1d9fd
 **Blocking 2.** The moved Gitleaks ledger is checked by `test_shipped_admitted_artifacts_match_evidence_ledger`, but its bytes gained a blank line and promise comment. Scope requires current checked evidence byte-identical. Restore `dev/release/gitleaks-version-support.md` byte-for-byte from its original source; retain a live index promise and the existing test Guard without modifying the ledger. Compare its hash to the source.
 
 **Coverage.** Static read of the three commits, development guide, ledger reader and history index. No migration, tests, external scan or Security Review.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: 833df72f304a546962ae22df9dd32485a3f1d9fd
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes, with no-follow checks at restore. The current ceremony record and readers are unchanged.
+2. **Best alternative.** Preserve the evidence and historical reviews as written. Use the current index for locator changes and the existing test for the ledger input.
+3. **What would show it wrong?** A post-pull restore through a linked parent, or a rewritten historical attestation, would breach the accepted boundaries.
+
+**Blocking.** Add to the restore step in
+`dev/rules/development-environment.md`: “Before each restore, check every
+component of the backup and destination without following links or junctions.
+Restore exclusively to an absent destination. Stop on unreadable paths,
+nonregular source entries, links, or collisions and keep the backup.”
+Include a linked restore parent in the disposable example.
+
+**Blocking.** Restore the two rewritten lines within the historical Gitleaks
+Security Review to their old bytes. Put current routing outside the review.
+Revert the comment-only change to both lock-tracked sweep runners. The test
+owns the live ledger path.
+
+**Coverage.** Static read of `ab17df39`, `390ea1d8` and `833df72f`, with
+committed object-ID comparisons confirming the raw reports' byte identity.
+No tests, scans, migration or ceremony operations.
