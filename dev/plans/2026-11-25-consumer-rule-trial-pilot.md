@@ -1,7 +1,7 @@
 # Plan: Pilot one optional Consumer rule trial in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-rule-trials.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md
@@ -84,3 +84,27 @@ the Consumer evidence step exists. It remains part of the accepted outcome.
 Use independent review of the two excerpts and the missing-output case.
 Use the existing claim and link checks on the plan and board, and the board
 view for the changed row.
+
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 8de850fd628fa351b2e1c56bb8796b2f2c21a483
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 2 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** A synthetic pair, instruction-source check and independent scoring deliver the requested bounded pilot while preserving actual rules. -- Scope; C1.
+2. **Best alternative.** Reuse the existing coordinator and plan record; missing separation or output remains inconclusive. -- Scope, Reuse and Acceptance criteria.
+3. **What would show it wrong?** An unverified instruction difference or a missing output treated as evidence for removal would falsify the pilot. -- Scope and Verification.
+
+**Blocking.** The specified “GPT-6.2 Luna” is not an available spawn model. In Scope replace “GPT-6.2 Luna at low effort” with “`gpt-6-luna` at low effort” for both sessions. This preserves the matched-model condition and makes the plan executable.
+
+**Coverage.** Static read of the committed plan, accepted source and available model list. No tests, agent trial, implementation or Security Review.
