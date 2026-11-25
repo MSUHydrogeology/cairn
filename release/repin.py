@@ -793,7 +793,7 @@ def check_loaded(before, made, ext, frozen):
                      f"checked list. Nothing further was run.")
 
 
-def boot(repo, tmp, *, prior_authority=False, anchor_id=None, head_id=None,
+def boot(repo, tmp, *, prior_authority=False, prior_pin=False, anchor_id=None, head_id=None,
          expected_fingerprint=None):
     """The reading order.  Returns the context every verb works from."""
     global D
@@ -827,11 +827,12 @@ def boot(repo, tmp, *, prior_authority=False, anchor_id=None, head_id=None,
     authority = tmp / "authority" if prior_authority else ext
     if prior_authority:
         extract(repo, anchor, authority)
-        checker = authority / "tests" / "_ast_attest.py"
-        prior_driver = authority / REPIN_REL
-        if (not checker.is_file() or sha(checker.read_bytes()) != frozen.get("tests/_ast_attest.py")
-                or not prior_driver.is_file() or sha(prior_driver.read_bytes()) != frozen.get(REPIN_REL)):
-            raise Refuse("the prior AST checker or pin preparer is not byte-pinned by its signed manifest.")
+        if prior_pin:
+            checker = authority / "tests" / "_ast_attest.py"
+            prior_driver = authority / REPIN_REL
+            if (not checker.is_file() or sha(checker.read_bytes()) != frozen.get("tests/_ast_attest.py")
+                    or not prior_driver.is_file() or sha(prior_driver.read_bytes()) != frozen.get(REPIN_REL)):
+                raise Refuse("the prior AST checker or pin preparer is not byte-pinned by its signed manifest.")
     for rel in LISTED:
         got = sha((authority / rel).read_bytes()) if (authority / rel).is_file() else None
         if got != frozen.get(rel):
@@ -853,13 +854,14 @@ def boot(repo, tmp, *, prior_authority=False, anchor_id=None, head_id=None,
     ctx.update(repo=repo, tmp=tmp, ext=ext, head=head, anchor=anchor, man=man,
                frozen=frozen, ents=ents, session_oid=session_oid, repin_state=state,
                prior_authority=prior_authority,
+               prior_pin=prior_pin,
                authority=authority,
                expected_fingerprint=expected_fingerprint,
                engine=sorted(p for _, _, p in ents if re.fullmatch(
                    r"install/_scaffold/[^/]+\.py", p)))
     if not ctx["engine"]:
         raise Refuse("HEAD tracks no install/_scaffold/*.py, so the engine set is empty.")
-    if prior_authority:
+    if prior_pin:
         ctx["prior_ast_checker"] = authority / "tests" / "_ast_attest.py"
         try:
             spec = importlib.util.spec_from_file_location("_repin_prior_authority", authority / REPIN_REL)
@@ -908,12 +910,12 @@ def authenticate_transition(repo, tmp, expected_fingerprint):
     if (git_text(repo, "rev-parse", "--verify", ANCHOR_REF + "^{commit}") != anchor
             or git_text(repo, "rev-parse", "--verify", "HEAD^{commit}") != candidate):
         raise Refuse("the prior anchor or candidate moved during authentication.")
-    return anchor, candidate, signer
+    return anchor, candidate
 
 
 def check_transition_anchor(ctx):
     """Recheck P and its exact signer at each transition approval boundary."""
-    if not ctx.get("prior_authority") or not ctx.get("expected_fingerprint"):
+    if not (ctx.get("transition_pin") or ctx.get("transition_packet")):
         return
     anchor = git_text(ctx["repo"], "rev-parse", "--verify", ANCHOR_REF + "^{commit}")
     if anchor != ctx["anchor"]:
@@ -933,8 +935,8 @@ def check_transition_anchor(ctx):
 _AST_CHILD = r'''
 import json, os, re, sys
 root, fx, checker, mods = sys.argv[1], sys.argv[2] + "/", sys.argv[3], sys.argv[4:]
-sys.path.append(root + "/tests")
 if checker == "-":
+    sys.path.append(root + "/tests")
     import _ast_attest as A
 else:
     spec = __import__("importlib.util", fromlist=["spec_from_file_location"]).spec_from_file_location("prior_ast_attest", checker)
@@ -1677,12 +1679,16 @@ def commit_reviewed_pin(ctx, cdir):
     cdir = plain_folder(cdir)
     raw = read_safe(cdir / TXN_NAME, own=True)
     digest = sha(raw)
-    record = json.loads(read_safe(cdir / f"{STOP_PREFIX}{digest[:16]}.json", own=True))
+    stop_path = cdir / f"{STOP_PREFIX}{digest[:16]}.json"
+    stop_raw = read_safe(stop_path, own=True)
+    record = json.loads(stop_raw)
     txn = json.loads(raw)
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise Refuse("a terminal is required to authorize the commit.")
-    check_record(ctx, sha(read_safe(cdir / PACKET_NAME)), sha(read_safe(cdir / LAUNCHER_NAME)),
-                 net_change=bool(ctx.get("transition_pin") and ctx["closure_changed"]))
+    if ctx.get("transition_pin"):
+        validate_transition_pin(ctx, cdir, raw, txn)
+    else:
+        check_record(ctx, sha(read_safe(cdir / PACKET_NAME)), sha(read_safe(cdir / LAUNCHER_NAME)))
     reader = (ctx["ext"] / RECORD_REL).read_text("utf-8")
     if re.findall(r"^ast-transaction-sha256 ([0-9a-f]{64})$", reader, re.M) != [digest]:
         raise Refuse("the reader record does not bind this transaction.")
@@ -1697,17 +1703,14 @@ def commit_reviewed_pin(ctx, cdir):
 
     def validate():
         check_head(ctx)
-        check_transition_anchor(ctx)
         if read_safe(cdir / TXN_NAME, own=True) != raw:
             raise Refuse("the reviewed transaction changed; no commit was made.")
-        check_record(ctx, sha(read_safe(cdir / PACKET_NAME)), sha(read_safe(cdir / LAUNCHER_NAME)),
-                     net_change=bool(ctx.get("transition_pin") and ctx["closure_changed"]))
         if ctx.get("transition_pin"):
-            source_ctx = dict(ctx, head=txn["head"])
-            expected_txn = build_transaction(source_ctx,
-                                             reviewed_deletions=txn.get("reviewed_deletions", ()))
-            if expected_txn is None or encode_txn(expected_txn) != raw:
-                raise Refuse("the signed prior tools no longer derive this exact commit transaction.")
+            validate_transition_pin(ctx, cdir, raw, txn)
+        else:
+            check_record(ctx, sha(read_safe(cdir / PACKET_NAME)), sha(read_safe(cdir / LAUNCHER_NAME)))
+        if read_safe(stop_path, own=True) != stop_raw:
+            raise Refuse("the stop record changed after approval; no commit was made.")
         if set(worktree_diff(ctx)) != set(paths):
             raise Refuse("the changed files differ from the stop record; no commit was made.")
         for rel, blob in paths.items():
@@ -1767,6 +1770,10 @@ def package(ctx, cdir=None, *, reviewed_deletions=()):
         say("  The known-new file is a frozen gate file: changing it owes a re-anchor ceremony.")
     say(f"transaction digest {sha(raw)}")
     if cdir:
+        if ctx.get("transition_pin"):
+            cdir = _plain_absolute_path(cdir)
+            if cdir == ctx["repo"] or ctx["repo"] in cdir.parents:
+                raise Refuse("transition ceremony data must be outside the checkout.")
         check_head(ctx)
         check_transition_anchor(ctx)
         say(f"transaction file   {d(str(store_txn(cdir, raw)))}")
@@ -2781,6 +2788,43 @@ def write_new(path, raw):
         fh.write(raw)
 
 
+def transition_packet_bytes(ctx, candidate):
+    """Canonical transition packet over one fixed candidate and the authenticated anchor template."""
+    template, members = anchored_template(ctx)
+    rows = []
+    for member in members:
+        raw = git(ctx["repo"], "cat-file", "blob", f"{candidate}:{member}", check=False)
+        if raw is None:
+            raise Refuse(f"candidate {candidate} does not track {d(member)}.")
+        rows.append(f"member {sha(raw)} {member}")
+    artifact = git(ctx["repo"], "cat-file", "blob", f"{candidate}:{ARTIFACT_REL}", check=False)
+    if artifact is None:
+        raise Refuse(f"candidate {candidate} does not track {d(ARTIFACT_REL)}.")
+    packet = "\n".join([f"schema {PACKET_SCHEMA}", "provenance repin packet",
+                        f"artifact {ARTIFACT_REL}", f"artifact_sha256 {sha(artifact)}", *rows]).encode() + b"\n"
+    launcher = template.replace(SLOT.encode(), sha(packet).encode())
+    return template, members, packet, launcher
+
+
+def validate_transition_packet(ctx, cdir, candidate):
+    """Verify exact prior-template and candidate packet bytes, plus the existing structural reader."""
+    cdir = _plain_absolute_path(cdir)
+    if cdir == ctx["repo"] or ctx["repo"] in cdir.parents:
+        raise Refuse("transition ceremony data must be outside the checkout.")
+    packet_path, launcher_path = cdir / PACKET_NAME, cdir / LAUNCHER_NAME
+    packet, launcher = read_safe(packet_path), read_safe(launcher_path)
+    _template, _members, expected_packet, expected_launcher = transition_packet_bytes(ctx, candidate)
+    if packet != expected_packet or launcher != expected_launcher:
+        raise Refuse("transition packet or launcher differs from the exact prior template and candidate.")
+    try:
+        state = ctx["rc"].compare(ctx["repo"], candidate, packet_path)
+    except SystemExit:
+        raise Refuse("candidate and transition packet could not be compared.")
+    if not ctx["rc"].check_packet_pair(state, packet_path, launcher_path):
+        raise Refuse("candidate, transition packet and launcher do not agree.")
+    return packet, launcher
+
+
 def build_packet(ctx, cdir, *, transition=False, baseline=False):
     """`packet`: write the packet over HEAD's authority files and the launcher (the anchor's
     template with the packet's digest in its one slot).  Ordinary ceremonies only: a changed
@@ -2810,19 +2854,30 @@ def build_packet(ctx, cdir, *, transition=False, baseline=False):
     if transition and not ctx["closure_changed"]:
         raise Refuse("the authority closure is unchanged; use the ordinary packet command.")
     check_preconditions(ctx, need_terminal=False)
+    if transition:
+        cdir = _plain_absolute_path(cdir)
+        if cdir == ctx["repo"] or ctx["repo"] in cdir.parents:
+            raise Refuse("transition ceremony data must be outside the checkout.")
     cdir = plain_folder(cdir)
-    template, members = anchored_template(ctx)
+    if transition:
+        template, members, packet, launcher = transition_packet_bytes(ctx, ctx["head"])
+    else:
+        template, members = anchored_template(ctx)
     gone = [m for m in members if not (ctx["ext"] / m).is_file()]
     if gone:
         raise Refuse("HEAD does not track " + ", ".join(d(m) for m in gone) + ". Nothing was written.")
-    rows = [f"member {sha((ctx['ext'] / m).read_bytes())} {m}" for m in members]
-    packet = "\n".join([f"schema {PACKET_SCHEMA}", "provenance repin packet", f"artifact {ARTIFACT_REL}",
-                        f"artifact_sha256 {sha((ctx['ext'] / ARTIFACT_REL).read_bytes())}", *rows]).encode() + b"\n"
-    launcher = template.replace(SLOT.encode(), sha(packet).encode())
+    if not transition:
+        rows = [f"member {sha((ctx['ext'] / m).read_bytes())} {m}" for m in members]
+        packet = "\n".join([f"schema {PACKET_SCHEMA}", "provenance repin packet", f"artifact {ARTIFACT_REL}",
+                            f"artifact_sha256 {sha((ctx['ext'] / ARTIFACT_REL).read_bytes())}", *rows]).encode() + b"\n"
+        launcher = template.replace(SLOT.encode(), sha(packet).encode())
     paths = cdir / PACKET_NAME, cdir / LAUNCHER_NAME
     if any(os.path.lexists(p) for p in paths):
         raise Refuse(f"{d(str(cdir))} already holds a packet or a launcher. Move them aside, then run "
                      f"again. Nothing was written.")
+    if transition:
+        check_head(ctx)
+        check_transition_anchor(ctx)
     write_new(paths[0], packet)
     try:
         write_new(paths[1], launcher)
@@ -2918,16 +2973,20 @@ def prepare_reader_inputs(ctx, cdir, output):
         raise Refuse("reader inputs must be written outside the checkout.")
     packet = cdir / PACKET_NAME
     launcher = cdir / LAUNCHER_NAME
-    packet_raw, launcher_raw = read_safe(packet), read_safe(launcher)
-    template, members = anchored_template(ctx)
-    if launcher_raw != template.replace(SLOT.encode(), sha(packet_raw).encode()):
-        raise Refuse("launcher differs from the prior template and packet.")
-    try:
-        state = ctx["rc"].compare(repo, ctx["head"], packet)
-    except SystemExit:
-        raise Refuse("candidate and packet could not be compared.")
-    if not ctx["rc"].check_packet_pair(state, packet, launcher):
-        raise Refuse("candidate, packet and launcher do not agree.")
+    if ctx.get("transition_pin"):
+        packet_raw, launcher_raw = validate_transition_packet(ctx, cdir, ctx["head"])
+        _template, members = anchored_template(ctx)
+    else:
+        packet_raw, launcher_raw = read_safe(packet), read_safe(launcher)
+        template, members = anchored_template(ctx)
+        if launcher_raw != template.replace(SLOT.encode(), sha(packet_raw).encode()):
+            raise Refuse("launcher differs from the prior template and packet.")
+        try:
+            state = ctx["rc"].compare(repo, ctx["head"], packet)
+        except SystemExit:
+            raise Refuse("candidate and packet could not be compared.")
+        if not ctx["rc"].check_packet_pair(state, packet, launcher):
+            raise Refuse("candidate, packet and launcher do not agree.")
     lines = ["# Reader inputs -- verify independently before writing a record",
              f"read-commit {ctx['head']}", f"prior-anchor {ctx['anchor']}",
              f"packet-sha256 {sha(packet_raw)}", f"launcher-sha256 {sha(launcher_raw)}"]
@@ -2968,7 +3027,7 @@ def record_values(text):
     member.  A line repeated is a record that disagrees with itself."""
     one, members = {}, {}
     for line in text.splitlines():
-        m = re.fullmatch(r"(read-commit) ([0-9a-f]{40,64})|(packet-sha256|launcher-sha256|layout-evidence-sha256) ([0-9a-f]{64})", line)
+        m = re.fullmatch(r"(read-commit|prior-anchor) ([0-9a-f]{40,64})|(packet-sha256|launcher-sha256|layout-evidence-sha256) ([0-9a-f]{64})", line)
         if m:
             key, val = (m[1], m[2]) if m[1] else (m[3], m[4])
             if key in one:
@@ -3041,6 +3100,8 @@ def check_record(ctx, packet_digest, launcher_digest, *, baseline_record=None, n
     for key in ("read-commit", "packet-sha256", "launcher-sha256"):
         if key not in one:
             raise Refuse(f"{RECORD_REL} has no {key} line.")
+    if net_change and one.get("prior-anchor") != ctx["anchor"]:
+        raise Refuse(f"{RECORD_REL} prior-anchor does not match the authenticated prior commit.")
     parents = git_text(repo, "rev-list", "--parents", "-n", "1", head).split()[1:]
     if parents != [one["read-commit"]]:
         raise Refuse(f"HEAD's parent is {', '.join(parents) or 'nothing'}, but {RECORD_REL} says the reader "
@@ -3074,20 +3135,47 @@ def check_record(ctx, packet_digest, launcher_digest, *, baseline_record=None, n
     return nets[0]
 
 
+def validate_transition_pin(ctx, cdir, txn_raw, txn):
+    """Recheck the exact P/C packet, reader record, net change and prior-derived transaction."""
+    cdir = _plain_absolute_path(cdir)
+    if cdir == ctx["repo"] or ctx["repo"] in cdir.parents:
+        raise Refuse("transition ceremony data must be outside the checkout.")
+    if (not re.fullmatch(r"[0-9a-f]{40,64}", ctx["anchor"])
+            or not re.fullmatch(r"[0-9a-f]{40,64}", txn.get("head", ""))
+            or txn.get("anchor") != ctx["anchor"]):
+        raise Refuse("the transition transaction does not bind the exact authenticated prior and candidate IDs.")
+    check_transition_anchor(ctx)
+    check_head(ctx)
+    packet_raw, launcher_raw = validate_transition_packet(ctx, cdir, txn["head"])
+    text = (ctx["ext"] / RECORD_REL).read_text("utf-8", "replace")
+    one, _members = record_values(text)
+    if one.get("prior-anchor") != ctx["anchor"] or one.get("read-commit") != txn["head"]:
+        raise Refuse("the reader record does not name this authenticated prior and exact candidate.")
+    digest = check_record(ctx, sha(packet_raw), sha(launcher_raw), net_change=True)
+    source_ctx = dict(ctx, head=txn["head"])
+    if digest != net_change_digest(net_change_lines(source_ctx)):
+        raise Refuse("the reader's net-change digest differs from the exact candidate and prior-anchor contents.")
+    expected = build_transaction(source_ctx, reviewed_deletions=txn.get("reviewed_deletions", ()))
+    if expected is None or encode_txn(expected) != txn_raw:
+        raise Refuse("the signed prior tools no longer derive this exact reader-bound transaction.")
+
+
 def apply_reviewed_pin(ctx, cdir):
     """Apply only the transaction the independent record bound before writing."""
     check_preconditions(ctx)
     cdir = plain_folder(cdir)
-    packet = read_safe(cdir / PACKET_NAME)
-    launcher = read_safe(cdir / LAUNCHER_NAME)
-    check_record(ctx, sha(packet), sha(launcher),
-                 net_change=bool(ctx.get("transition_pin") and ctx["closure_changed"]))
     raw = read_safe(cdir / TXN_NAME, own=True)
+    txn = json.loads(raw)
+    if ctx.get("transition_pin"):
+        validate_transition_pin(ctx, cdir, raw, txn)
+    else:
+        packet = read_safe(cdir / PACKET_NAME)
+        launcher = read_safe(cdir / LAUNCHER_NAME)
+        check_record(ctx, sha(packet), sha(launcher))
     record = (ctx["ext"] / RECORD_REL).read_text("utf-8")
     matches = re.findall(r"^ast-transaction-sha256 ([0-9a-f]{64})$", record, re.M)
     if matches != [sha(raw)]:
         raise Refuse("the reader record does not bind this exact AST transaction.")
-    txn = json.loads(raw)
     parents = git_text(ctx["repo"], "rev-list", "--parents", "-n", "1", ctx["head"]).split()[1:]
     if parents != [txn.get("head")]:
         raise Refuse("the reader record must be the sole child of the transaction's read commit.")
@@ -3096,16 +3184,9 @@ def apply_reviewed_pin(ctx, cdir):
     if expected is None or encode_txn(expected) != raw:
         raise Refuse("the transaction no longer matches the independently reviewed commit.")
     def recheck_after_approval():
-        check_transition_anchor(ctx)
-        check_head(ctx)
         if read_safe(Path(cdir) / TXN_NAME, own=True) != raw:
             raise Refuse("the reviewed transaction changed after approval; nothing was written.")
-        check_record(ctx, sha(read_safe(Path(cdir) / PACKET_NAME)),
-                     sha(read_safe(Path(cdir) / LAUNCHER_NAME)),
-                     net_change=bool(ctx.get("transition_pin") and ctx["closure_changed"]))
-        again = build_transaction(prior_ctx, reviewed_deletions=txn.get("reviewed_deletions", ()))
-        if again is None or encode_txn(again) != raw:
-            raise Refuse("the signed prior tools no longer derive the approved transaction.")
+        validate_transition_pin(ctx, cdir, raw, txn)
     return apply_pin(ctx, cdir, raw, reviewed_head=txn["head"],
                      approval_recheck=(recheck_after_approval if ctx.get("transition_pin") else None))
 
@@ -3668,9 +3749,11 @@ def main(argv=None, *, launchctl=launchctl_socket):
                 and getattr(args, "expected_fingerprint", None):
             raise Refuse("--expected-fingerprint is only used with --transition.")
         prior_route = (args.verb in ("transition-packet", "prepare-reader") or transition_pin)
-        prior_anchor = candidate = signer = None
+        if transition_pin and layout:
+            raise Refuse("same-layout --transition cannot use layout evidence; prepare a same-layout prior-authority transaction.")
+        prior_anchor = candidate = None
         if not layout and prior_route:
-            prior_anchor, candidate, signer = authenticate_transition(
+            prior_anchor, candidate = authenticate_transition(
                 repo, tmp, args.expected_fingerprint)
         if args.verb == "ceremony" and args.transition and args.first_run:
             raise Refuse("--transition cannot be combined with --first-run.")
@@ -3682,10 +3765,11 @@ def main(argv=None, *, launchctl=launchctl_socket):
             ctx = boot_layout(args, tmp)
         else:
             ctx = boot(repo, tmp, prior_authority=prior_route or transition_ceremony,
+                       prior_pin=transition_pin,
                        anchor_id=prior_anchor, head_id=candidate,
                        expected_fingerprint=getattr(args, "expected_fingerprint", None))
         ctx["transition_pin"] = transition_pin
-        ctx["transition_signer"] = signer
+        ctx["transition_packet"] = args.verb == "transition-packet"
         check_transition_anchor(ctx)
         if transition_pin and args.verb == "package" and not args.ceremony_dir:
             raise Refuse("transition package preparation requires --ceremony-dir for external evidence.")
