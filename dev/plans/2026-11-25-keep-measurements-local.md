@@ -1,7 +1,7 @@
 # Plan: Keep routine measurements local in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-24-codex-local-measurements.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -172,3 +172,30 @@ C1 is in `ab17df39` and `390ea1d8`. The first commit added the retained records 
 C2 is in `833df72f`. Cairn's ignore rule and local migration instructions are in place. I restored all 48 history-only files under their ignored paths, verified each file against both the private copy and the pre-move Git snapshot, and removed the temporary backup. The retained `dev/measurement/README.md` remains tracked.
 
 The changed Markdown claim checks passed; `git diff --check` passed; the two portable-sweep runner copies remain byte-identical. I did not run tests or the disposable migration collision and link controls. The coordinator will run the agreed focused checks after review.
+
+
+## Code review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 833df72f304a546962ae22df9dd32485a3f1d9fd
+```
+
+**Other reviewed commits**: `ab17df39067f7f32367b10f29402c5b31e5980ef`, `390ea1d89edc4056b11e18fede4c1ebe3462d675`
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 4 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Classifying active evidence and retaining history supports local measurements, but the migration procedure and checked ledger need correction. -- Scope; findings below.
+2. **Best alternative.** Reuse Git history and existing readers with one concrete safe copy procedure. -- Scope, Reuse.
+3. **What would show it wrong?** A lost modified sentinel, changed checked evidence, or inaccessible active ledger would falsify delivery. -- C1–C2.
+
+**Blocking 1.** `dev/rules/development-environment.md` requires a local copy operation that refuses links, unreadable entries, unsupported types and collisions, but names no operation or executable procedure. Add one concrete, tested backup and restore procedure to that existing guide; a self-contained standard-library Python 3.12 code block is permitted. Demonstrate the documented route with the plan's modified, untracked, collision and linked-path controls.
+
+**Blocking 2.** The moved Gitleaks ledger is checked by `test_shipped_admitted_artifacts_match_evidence_ledger`, but its bytes gained a blank line and promise comment. Scope requires current checked evidence byte-identical. Restore `dev/release/gitleaks-version-support.md` byte-for-byte from its original source; retain a live index promise and the existing test Guard without modifying the ledger. Compare its hash to the source.
+
+**Coverage.** Static read of the three commits, development guide, ledger reader and history index. No migration, tests, external scan or Security Review.
