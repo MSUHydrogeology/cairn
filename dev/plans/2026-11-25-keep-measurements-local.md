@@ -1,7 +1,7 @@
 # Plan: Keep routine measurements local in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-24-codex-local-measurements.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -40,10 +40,13 @@ tracked directory scaffolding that Cairn installs for itself.
 
 Add the Cairn repository ignore rule for routine measurement outputs.
 For the developer migration, preserve tracked modifications and untracked
-contents by copying outside the managed paths before a pull. Require a
-regular destination, refuse collisions or ambiguous local sources, and
-verify the copy before moving any tracked source. Move or untrack only
-classified paths. Keep local originals until the copy is verified.
+contents by copying outside the managed paths before a pull. Copy into a
+private regular directory outside the managed paths. Check source and
+destination components without following links or junctions. Copy only
+regular files and directories, preserve local originals, and stop on an
+unreadable entry, collision, ambiguous source, or unsupported file type
+before moving any tracked source. Verify the copy before moving or
+untracking only classified paths.
 Do not alter Git history or change the current ceremony record or reader.
 
 **Reuse.** Use Git history and the existing release evidence index, its
@@ -91,7 +94,8 @@ as recorded on the Step 5 row.
 Compare moved raw evidence hashes without reopening any external scan.
 Resolve the live links and exercise only named public readers whose input
 route changes. Walk one disposable migration with modified and untracked
-data and one collision before copying. Verify ignore behavior, existing
+data, one collision, and one linked source or destination whose target
+remains untouched. Verify ignore behavior, existing
 installed scaffolding and a representative historical lookup. Use the
 prose and claim checks on edited guidance. Leave release checks on their
 existing schedule.
@@ -145,3 +149,14 @@ Add to Verification: “Show that a linked source or destination stops the
 migration and leaves its target untouched.”
 
 **Coverage.** Static read of the exact plan, accepted decision and clarification. No tests, writes to data, or ceremony operations.
+
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+Accepted the Security Review finding. The copy checks each component
+without following a link, refuses non-regular entries and collisions,
+and preserves the originals. The disposable check includes one linked
+path and confirms its target stays intact.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown. **Tokens**: unknown.
