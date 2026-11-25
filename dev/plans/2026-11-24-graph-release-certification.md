@@ -924,7 +924,7 @@ snapshot matches. This review did not repeat that measurement or run tests.
 ## Plan change -- Codex -- 2026-11-25
 
 **Prior reviewed commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
-**Replacement commit**: this commit
+**Replacement commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Change**: Verify the raw Git code bytes as well as the reconstructed input record. Add one bytes-mismatch refusal control.
 **Reason**: Close the Security Review finding on Git replacement objects and matching the read bytes to the recorded object IDs.
