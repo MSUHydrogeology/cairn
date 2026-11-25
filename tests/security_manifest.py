@@ -247,6 +247,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('nt', 'tests/security/test_git_read.py::test_native_worker_job_close_kills_quiet_live_descendant'),
     ('nt', 'tests/security/test_git_read.py::test_native_worker_job_setup_failure_precedes_git_launch'),
     ('nt', 'tests/security/test_git_read.py::test_native_worker_cancellation_cleans_worker_and_owned_threads'),
+    ('nt', 'tests/security/test_git_read.py::test_hook_index_reads_staged_paths_through_the_real_windows_worker'),
     ('nt', 'tests/security/test_git_interpreter_binding_portable.py::test_windows_reparse_points_refuse_binding_access[shipped-admin]'),
     ('nt', 'tests/security/test_git_interpreter_binding_portable.py::test_windows_reparse_points_refuse_binding_access[shipped-binding-directory]'),
     ('nt', 'tests/security/test_git_interpreter_binding_portable.py::test_windows_reparse_points_refuse_binding_access[shipped-binding-leaf]'),
@@ -575,7 +576,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_security_leaf.py::test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_owned_temp[fchmod]'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:cf66e9177ba53236b8b394e334666facbbe8b90b0ad23a894cf59e9743f9f8f1"
+NATIVE_ONLY_POLICY_ID = "sha256:1b5c29df629291eebf7665e59039acc9e69b352f66a6355b6870c69ba9d86b3f"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -608,6 +609,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 28 or len(grouped["posix"]) != 314:
+    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 314:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}
