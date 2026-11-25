@@ -793,19 +793,25 @@ def check_loaded(before, made, ext, frozen):
                      f"checked list. Nothing further was run.")
 
 
-def boot(repo, tmp, *, prior_authority=False):
+def boot(repo, tmp, *, prior_authority=False, anchor_id=None, head_id=None,
+         expected_fingerprint=None):
     """The reading order.  Returns the context every verb works from."""
     global D
     before = set(sys.modules)
     repo = Path(repo).resolve()
     if Path(git_text(repo, "rev-parse", "--show-toplevel")).resolve() != repo:
         raise Refuse("this script is not inside the top level of its repository.")
-    head = git_text(repo, "rev-parse", "--verify", "HEAD^{commit}")
-    anchor = git(repo, "rev-parse", "--verify", ANCHOR_REF + "^{commit}", check=False)
-    if anchor is None:
+    live_head = git_text(repo, "rev-parse", "--verify", "HEAD^{commit}")
+    head = head_id or live_head
+    if live_head != head:
+        raise Refuse(f"HEAD moved from the reviewed candidate {head} to {live_head}.")
+    live_anchor = git(repo, "rev-parse", "--verify", ANCHOR_REF + "^{commit}", check=False)
+    if anchor_id is None and live_anchor is None:
         raise Refuse(f"{ANCHOR_REF} does not resolve in this repository. Fetch it: "
                      f"git fetch origin '+{ANCHOR_REF}:{ANCHOR_REF}'")
-    anchor = anchor.decode().strip()
+    anchor = anchor_id or live_anchor.decode().strip()
+    if live_anchor is None or live_anchor.decode().strip() != anchor:
+        raise Refuse("the trusted anchor moved while this command was starting.")
     manifest_raw = git(repo, "cat-file", "blob", f"{anchor}:{MANIFEST_REL}", check=False)
     if manifest_raw is None:
         raise Refuse("the anchor has no current-layout manifest. A legacy anchor requires "
@@ -821,6 +827,11 @@ def boot(repo, tmp, *, prior_authority=False):
     authority = tmp / "authority" if prior_authority else ext
     if prior_authority:
         extract(repo, anchor, authority)
+        checker = authority / "tests" / "_ast_attest.py"
+        prior_driver = authority / REPIN_REL
+        if (not checker.is_file() or sha(checker.read_bytes()) != frozen.get("tests/_ast_attest.py")
+                or not prior_driver.is_file() or sha(prior_driver.read_bytes()) != frozen.get(REPIN_REL)):
+            raise Refuse("the prior AST checker or pin preparer is not byte-pinned by its signed manifest.")
     for rel in LISTED:
         got = sha((authority / rel).read_bytes()) if (authority / rel).is_file() else None
         if got != frozen.get(rel):
@@ -842,10 +853,21 @@ def boot(repo, tmp, *, prior_authority=False):
     ctx.update(repo=repo, tmp=tmp, ext=ext, head=head, anchor=anchor, man=man,
                frozen=frozen, ents=ents, session_oid=session_oid, repin_state=state,
                prior_authority=prior_authority,
+               authority=authority,
+               expected_fingerprint=expected_fingerprint,
                engine=sorted(p for _, _, p in ents if re.fullmatch(
                    r"install/_scaffold/[^/]+\.py", p)))
     if not ctx["engine"]:
         raise Refuse("HEAD tracks no install/_scaffold/*.py, so the engine set is empty.")
+    if prior_authority:
+        ctx["prior_ast_checker"] = authority / "tests" / "_ast_attest.py"
+        try:
+            spec = importlib.util.spec_from_file_location("_repin_prior_authority", authority / REPIN_REL)
+            prior_driver = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(prior_driver)
+        except Exception as exc:
+            raise Refuse(f"the signed prior pin preparer cannot be loaded: {d(str(exc))}")
+        ctx["prior_driver"] = prior_driver
     # The authority files, from the byte-compared checker; a blob-id difference
     # from the anchor is a transition, which an AST pin never carries.
     members = ctx["gp"].declared_authority_closure()
@@ -863,15 +885,61 @@ def check_head(ctx):
                      f"was written. Run again.")
 
 
+def authenticate_transition(repo, tmp, expected_fingerprint):
+    """Resolve P and C once, authenticate P before loading any prior authority, and freeze both IDs."""
+    if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", expected_fingerprint or ""):
+        raise Refuse("supply the independently trusted prior signer fingerprint.")
+    anchor = git_text(repo, "rev-parse", "--verify", ANCHOR_REF + "^{commit}")
+    candidate = git_text(repo, "rev-parse", "--verify", "HEAD^{commit}")
+    if not re.fullmatch(r"[0-9a-f]{40,64}", anchor) or not re.fullmatch(r"[0-9a-f]{40,64}", candidate):
+        raise Refuse("the prior anchor and candidate must resolve to full commit IDs.")
+    roster = tmp / "transition-prior-roster"
+    roster_raw = git(repo, "cat-file", "blob", f"{anchor}:{ROSTER_REL}", check=False)
+    if roster_raw is None:
+        raise Refuse("the authenticated prior anchor has no signer roster.")
+    write_new(roster, roster_raw)
+    good, state, signer = verify_checkpoint(repo, anchor, roster, expected_fingerprint)
+    if not good:
+        raise Refuse(f"prior anchor {anchor} did not verify by the independently trusted fingerprint "
+                     f"({state}, signer {signer!r}).")
+    candidate_driver = git(repo, "cat-file", "blob", f"{candidate}:{REPIN_REL}", check=False)
+    if candidate_driver is None or candidate_driver != Path(__file__).read_bytes():
+        raise Refuse("the running preparation script differs from release/repin.py at exact candidate C.")
+    if (git_text(repo, "rev-parse", "--verify", ANCHOR_REF + "^{commit}") != anchor
+            or git_text(repo, "rev-parse", "--verify", "HEAD^{commit}") != candidate):
+        raise Refuse("the prior anchor or candidate moved during authentication.")
+    return anchor, candidate, signer
+
+
+def check_transition_anchor(ctx):
+    """Recheck P and its exact signer at each transition approval boundary."""
+    if not ctx.get("prior_authority") or not ctx.get("expected_fingerprint"):
+        return
+    anchor = git_text(ctx["repo"], "rev-parse", "--verify", ANCHOR_REF + "^{commit}")
+    if anchor != ctx["anchor"]:
+        raise Refuse("the authenticated prior anchor moved; no transition action is authorized.")
+    good, state, signer = verify_checkpoint(ctx["repo"], ctx["anchor"],
+                                            ctx["authority"] / ROSTER_REL,
+                                            ctx["expected_fingerprint"])
+    if not good:
+        raise Refuse(f"the prior anchor no longer verifies by the independently trusted fingerprint "
+                     f"({state}, signer {signer!r}).")
+
+
 # ---------------------------------------------------------------------------
 # the engine's AST pin: what is owed, and which commits touched it
 # ---------------------------------------------------------------------------
 
 _AST_CHILD = r'''
 import json, os, re, sys
-root, fx, mods = sys.argv[1], sys.argv[2] + "/", sys.argv[3:]
+root, fx, checker, mods = sys.argv[1], sys.argv[2] + "/", sys.argv[3], sys.argv[4:]
 sys.path.append(root + "/tests")
-import _ast_attest as A
+if checker == "-":
+    import _ast_attest as A
+else:
+    spec = __import__("importlib.util", fromlist=["spec_from_file_location"]).spec_from_file_location("prior_ast_attest", checker)
+    A = __import__("importlib.util", fromlist=["module_from_spec"]).module_from_spec(spec)
+    spec.loader.exec_module(A)
 base = json.load(open(fx + "scaffold_ast_baseline.json"))
 known = json.load(open(fx + "scaffold_ast_known_new.json"))
 merged, _ = A._merge_current([root + "/" + m for m in mods])
@@ -893,8 +961,9 @@ def ast_view(ctx, fixtures=None):
     """Run the AST comparison in a child: isolated, fresh bytecode folder."""
     fixtures = fixtures or ctx["ext"] / Path(BASELINE_REL).parent
     prefix = tempfile.mkdtemp(dir=ctx["tmp"], prefix="pyc-")
+    checker = str(ctx["prior_ast_checker"]) if ctx.get("prior_ast_checker") else "-"
     r = subprocess.run([sys.executable, "-I", "-X", f"pycache_prefix={prefix}", "-c",
-                        _AST_CHILD, str(ctx["ext"]), str(fixtures), *ctx["engine"]], cwd=ctx["tmp"],
+                        _AST_CHILD, str(ctx["ext"]), str(fixtures), checker, *ctx["engine"]], cwd=ctx["tmp"],
                        env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}, capture_output=True)
     if r.returncode:
         raise Refuse(f"the AST comparison failed: {d(r.stderr.strip())}")
@@ -1109,7 +1178,7 @@ def build_transaction(ctx, *, reviewed_deletions=(), baseline=False):
     None when no pin is owed."""
     if baseline and ctx.get("baseline_mode") is not True:
         raise Refuse("baseline transaction checks require the explicit baseline preparation context.")
-    if ctx["closure_changed"] and not baseline:
+    if ctx["closure_changed"] and not baseline and not ctx.get("transition_pin"):
         raise Refuse("these authority files differ from the anchor: "
                      + ", ".join(d(m) for m in ctx["closure_changed"])
                      + ". That is a transition ceremony, not an AST pin.")
@@ -1139,7 +1208,14 @@ def build_transaction(ctx, *, reviewed_deletions=(), baseline=False):
         files = set(ctx["engine"]) if deletions else set()
         files |= {v[2] for v in view["changed"].values()}
         files |= {view["new_files"][k] for k in view["rekeyed"] + view["added"]}
-    lock = lockfile_correction(ctx)
+    if ctx.get("transition_pin"):
+        try:
+            trusted_lock = ctx["prior_driver"].lockfile_correction(ctx)
+        except Exception as exc:
+            raise Refuse(f"the signed prior lock evaluator cannot evaluate this candidate: {d(str(exc))}")
+        lock = trusted_lock
+    else:
+        lock = lockfile_correction(ctx)
     if lock is not None:
         new[LOCKFILE_REL] = lock
     if not new:
@@ -1516,7 +1592,7 @@ def ask_yes(question):
         return False
 
 
-def apply_pin(ctx, cdir, raw, *, reviewed_head=None):
+def apply_pin(ctx, cdir, raw, *, reviewed_head=None, approval_recheck=None):
     """`ceremony` step 5: write the AST pin this process just packaged, after one yes.
     Never commits.  *raw* is the transaction packaged in this very process."""
     check_preconditions(ctx)
@@ -1550,6 +1626,9 @@ def apply_pin(ctx, cdir, raw, *, reviewed_head=None):
         "The separate exact-path commit follows.")
     if not ask_yes("Write these files?"):
         raise Refuse("no `yes` was typed. Nothing was written.")
+    if approval_recheck is not None:
+        approval_recheck()
+    check_transition_anchor(ctx)
     temps, done = [], []
     try:
         for rel, target, _disk, new in plan:
@@ -1602,7 +1681,8 @@ def commit_reviewed_pin(ctx, cdir):
     txn = json.loads(raw)
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise Refuse("a terminal is required to authorize the commit.")
-    check_record(ctx, sha(read_safe(cdir / PACKET_NAME)), sha(read_safe(cdir / LAUNCHER_NAME)))
+    check_record(ctx, sha(read_safe(cdir / PACKET_NAME)), sha(read_safe(cdir / LAUNCHER_NAME)),
+                 net_change=bool(ctx.get("transition_pin") and ctx["closure_changed"]))
     reader = (ctx["ext"] / RECORD_REL).read_text("utf-8")
     if re.findall(r"^ast-transaction-sha256 ([0-9a-f]{64})$", reader, re.M) != [digest]:
         raise Refuse("the reader record does not bind this transaction.")
@@ -1617,6 +1697,17 @@ def commit_reviewed_pin(ctx, cdir):
 
     def validate():
         check_head(ctx)
+        check_transition_anchor(ctx)
+        if read_safe(cdir / TXN_NAME, own=True) != raw:
+            raise Refuse("the reviewed transaction changed; no commit was made.")
+        check_record(ctx, sha(read_safe(cdir / PACKET_NAME)), sha(read_safe(cdir / LAUNCHER_NAME)),
+                     net_change=bool(ctx.get("transition_pin") and ctx["closure_changed"]))
+        if ctx.get("transition_pin"):
+            source_ctx = dict(ctx, head=txn["head"])
+            expected_txn = build_transaction(source_ctx,
+                                             reviewed_deletions=txn.get("reviewed_deletions", ()))
+            if expected_txn is None or encode_txn(expected_txn) != raw:
+                raise Refuse("the signed prior tools no longer derive this exact commit transaction.")
         if set(worktree_diff(ctx)) != set(paths):
             raise Refuse("the changed files differ from the stop record; no commit was made.")
         for rel, blob in paths.items():
@@ -1676,6 +1767,8 @@ def package(ctx, cdir=None, *, reviewed_deletions=()):
         say("  The known-new file is a frozen gate file: changing it owes a re-anchor ceremony.")
     say(f"transaction digest {sha(raw)}")
     if cdir:
+        check_head(ctx)
+        check_transition_anchor(ctx)
         say(f"transaction file   {d(str(store_txn(cdir, raw)))}")
     return raw
 
@@ -2856,6 +2949,8 @@ def prepare_reader_inputs(ctx, cdir, output):
             raise Refuse("prepared transaction does not match this read commit.")
         lines.append(f"ast-transaction-sha256 {sha(txn_raw)}")
     raw = ("\n".join(lines) + "\n").encode()
+    check_head(ctx)
+    check_transition_anchor(ctx)
     write_new(output, raw)
     say(f"wrote reader inputs {d(str(output))} sha256 {sha(raw)}")
     if net is not None:
@@ -2985,7 +3080,8 @@ def apply_reviewed_pin(ctx, cdir):
     cdir = plain_folder(cdir)
     packet = read_safe(cdir / PACKET_NAME)
     launcher = read_safe(cdir / LAUNCHER_NAME)
-    check_record(ctx, sha(packet), sha(launcher))
+    check_record(ctx, sha(packet), sha(launcher),
+                 net_change=bool(ctx.get("transition_pin") and ctx["closure_changed"]))
     raw = read_safe(cdir / TXN_NAME, own=True)
     record = (ctx["ext"] / RECORD_REL).read_text("utf-8")
     matches = re.findall(r"^ast-transaction-sha256 ([0-9a-f]{64})$", record, re.M)
@@ -2999,7 +3095,19 @@ def apply_reviewed_pin(ctx, cdir):
     expected = build_transaction(prior_ctx, reviewed_deletions=txn.get("reviewed_deletions", ()))
     if expected is None or encode_txn(expected) != raw:
         raise Refuse("the transaction no longer matches the independently reviewed commit.")
-    return apply_pin(ctx, cdir, raw, reviewed_head=txn["head"])
+    def recheck_after_approval():
+        check_transition_anchor(ctx)
+        check_head(ctx)
+        if read_safe(Path(cdir) / TXN_NAME, own=True) != raw:
+            raise Refuse("the reviewed transaction changed after approval; nothing was written.")
+        check_record(ctx, sha(read_safe(Path(cdir) / PACKET_NAME)),
+                     sha(read_safe(Path(cdir) / LAUNCHER_NAME)),
+                     net_change=bool(ctx.get("transition_pin") and ctx["closure_changed"]))
+        again = build_transaction(prior_ctx, reviewed_deletions=txn.get("reviewed_deletions", ()))
+        if again is None or encode_txn(again) != raw:
+            raise Refuse("the signed prior tools no longer derive the approved transaction.")
+    return apply_pin(ctx, cdir, raw, reviewed_head=txn["head"],
+                     approval_recheck=(recheck_after_approval if ctx.get("transition_pin") else None))
 
 
 def write_record(cdir, lines):
@@ -3351,6 +3459,10 @@ def main(argv=None, *, launchctl=launchctl_socket):
     pk.add_argument("--ceremony-dir", metavar="DIR", help="a folder to keep the transaction in")
     pk.add_argument("--delete-symbol", action="append", default=[], metavar="KEY",
                     help="exact missing baseline symbol for independent review; repeat for each")
+    pk.add_argument("--transition", action="store_true",
+                    help="prepare from authenticated prior authority during a reviewed transition")
+    pk.add_argument("--expected-fingerprint", metavar="SHA256:...",
+                    help="independently trusted prior signer; required with --transition")
     pt = sub.add_parser("packet", help="write the packet and the launcher for an ordinary ceremony "
                         "into --ceremony-dir; refuses a ceremony that changes an authority file")
     pt.add_argument("--ceremony-dir", required=True, metavar="DIR", help="a folder that holds neither yet")
@@ -3366,10 +3478,20 @@ def main(argv=None, *, launchctl=launchctl_socket):
     ri.add_argument("--ceremony-dir", required=True, metavar="DIR")
     ri.add_argument("--output", required=True, metavar="FILE")
     ri.add_argument("--expected-fingerprint", required=True, metavar="SHA256:...")
+    ri.add_argument("--transition", action="store_true",
+                    help="bind the reader inputs to an authenticated prior-authority pin transaction")
     apin = sub.add_parser("apply-reviewed-pin", help="apply a transaction bound by the reader record")
     apin.add_argument("--ceremony-dir", required=True, metavar="DIR")
+    apin.add_argument("--transition", action="store_true",
+                      help="authenticate the prior authority for a reviewed transition transaction")
+    apin.add_argument("--expected-fingerprint", metavar="SHA256:...",
+                      help="independently trusted prior signer; required with --transition")
     cp = sub.add_parser("commit-reviewed-pin", help="commit the approved AST write after a separate yes")
     cp.add_argument("--ceremony-dir", required=True, metavar="DIR")
+    cp.add_argument("--transition", action="store_true",
+                    help="authenticate the prior authority for a reviewed transition transaction")
+    cp.add_argument("--expected-fingerprint", metavar="SHA256:...",
+                    help="independently trusted prior signer; required with --transition")
     ce = sub.add_parser("ceremony", help="the whole re-anchor: checks, an owed AST pin (then stop), "
                         "the launcher's two stages, verification")
     ce.add_argument("--values", required=True, metavar="FILE", help="your values file")
@@ -3537,19 +3659,19 @@ def main(argv=None, *, launchctl=launchctl_socket):
         layout = getattr(args, "layout_evidence_dir", None)
         if bool(layout) != bool(getattr(args, "reviewed_layout_sha256", None)):
             raise Refuse("layout transition requires both evidence directory and reviewed digest.")
-        if not layout and args.verb in ("transition-packet", "prepare-reader"):
-            prior = git_text(repo, "rev-parse", "--verify", ANCHOR_REF + "^{commit}")
-            roster = tmp / "prior-roster"
-            roster.write_bytes(git(repo, "cat-file", "blob", f"{prior}:{ROSTER_REL}"))
-            if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", args.expected_fingerprint):
-                raise Refuse("supply the independently trusted SHA256 signing fingerprint.")
-            good, _, _ = verify_checkpoint(repo, prior, roster, args.expected_fingerprint)
-            if not good:
-                raise Refuse("the prior anchor does not verify by the independently trusted fingerprint.")
-            head = git_text(repo, "rev-parse", "--verify", "HEAD^{commit}")
-            if git(repo, "cat-file", "blob", f"{head}:{REPIN_REL}") != Path(__file__).read_bytes():
-                raise Refuse("the running preparation script differs from committed candidate C.")
         transition_ceremony = args.verb == "ceremony" and args.transition
+        transition_pin = bool(getattr(args, "transition", False) and args.verb in
+                              ("package", "prepare-reader", "apply-reviewed-pin", "commit-reviewed-pin"))
+        if transition_pin and not getattr(args, "expected_fingerprint", None):
+            raise Refuse("--transition requires --expected-fingerprint.")
+        if not transition_pin and args.verb in ("package", "apply-reviewed-pin", "commit-reviewed-pin") \
+                and getattr(args, "expected_fingerprint", None):
+            raise Refuse("--expected-fingerprint is only used with --transition.")
+        prior_route = (args.verb in ("transition-packet", "prepare-reader") or transition_pin)
+        prior_anchor = candidate = signer = None
+        if not layout and prior_route:
+            prior_anchor, candidate, signer = authenticate_transition(
+                repo, tmp, args.expected_fingerprint)
         if args.verb == "ceremony" and args.transition and args.first_run:
             raise Refuse("--transition cannot be combined with --first-run.")
         if args.verb == "ceremony" and args.expected_fingerprint and not args.transition:
@@ -3559,8 +3681,14 @@ def main(argv=None, *, launchctl=launchctl_socket):
         if layout:
             ctx = boot_layout(args, tmp)
         else:
-            ctx = boot(repo, tmp, prior_authority=args.verb in ("transition-packet", "prepare-reader")
-                       or transition_ceremony)
+            ctx = boot(repo, tmp, prior_authority=prior_route or transition_ceremony,
+                       anchor_id=prior_anchor, head_id=candidate,
+                       expected_fingerprint=getattr(args, "expected_fingerprint", None))
+        ctx["transition_pin"] = transition_pin
+        ctx["transition_signer"] = signer
+        check_transition_anchor(ctx)
+        if transition_pin and args.verb == "package" and not args.ceremony_dir:
+            raise Refuse("transition package preparation requires --ceremony-dir for external evidence.")
         first_screen(ctx)
         if args.verb == "status":
             show_ast(ctx, ast_view(ctx))
@@ -3588,6 +3716,7 @@ def main(argv=None, *, launchctl=launchctl_socket):
                     finish(ctx, *write_record(args.ceremony_dir, rec), done, rec)
         if args.verb not in ("ceremony", "apply-reviewed-pin", "commit-reviewed-pin"):
             check_head(ctx)
+        check_transition_anchor(ctx)
         return 0
     except Refuse as exc:
         print(f"\nrepin stopped; nothing was written.\n  {exc}", file=sys.stderr)
