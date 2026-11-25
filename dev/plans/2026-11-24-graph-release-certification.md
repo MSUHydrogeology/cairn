@@ -856,7 +856,7 @@ Mac retained 22 of 143 files on `a8f99107` after the eight-snapshot limit evicte
 ## Plan change -- Codex -- 2026-11-25
 
 **Prior reviewed commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
-**Replacement commit**: this commit
+**Replacement commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Change**: Merge eligible results into one current graph per platform. Recover older acquisition records only when Git reproduces their exact digest.
 **Reason**: Ordinary snapshot eviction removed the input record behind 114 Mac receipts. The Maintainer set the current-graph behavior in chat:
