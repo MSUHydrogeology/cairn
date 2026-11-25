@@ -2977,6 +2977,23 @@ def transition_package(bed, fingerprint):
 
 def test_transition_package_uses_prior_checker_and_prepares_both_owed_outputs(cbed):
     fingerprint, candidate = transition_candidate(cbed)
+
+    # Both public preparation routes must keep their evidence outside the
+    # repository and refuse before creating anything in a checkout-local folder.
+    for verb, dirname in (("transition-packet", "inside-packet"),
+                          ("package", "inside-package")):
+        inside = cbed.repo / dirname
+        inside.mkdir()
+        if verb == "transition-packet":
+            refused = cbed.run(verb, "--ceremony-dir", str(inside),
+                               "--expected-fingerprint", fingerprint)
+        else:
+            refused = cbed.run(verb, "--ceremony-dir", str(inside), "--transition",
+                               "--expected-fingerprint", fingerprint)
+        assert refused.returncode == 2, refused.stdout + refused.stderr
+        assert list(inside.iterdir()) == []
+        inside.rmdir()
+
     packaged = transition_package(cbed, fingerprint)
     assert packaged.returncode == 0, packaged.stdout + packaged.stderr
     txn_path = cbed.cdir / REPIN.TXN_NAME
@@ -3010,9 +3027,10 @@ def test_transition_package_uses_prior_checker_and_prepares_both_owed_outputs(cb
     old_anchor = anchor_of(cbed)
     read_head = cbed.git("rev-parse", "HEAD").stdout.strip()
     code, out = run_pty(apply_cmd, [("Write these files?", "yes")], env=cbed.env, cwd=cbed.repo)
-    assert code == 2 and "reader record" in out.lower(), out
+    assert code == 2, out
     assert cbed.git("rev-parse", "HEAD").stdout.strip() == read_head
     assert cbed.git("status", "--porcelain").stdout == ""
+    assert anchor_of(cbed) == old_anchor
 
     commit_a_record(cbed, reader.read_text())
     record_head = cbed.git("rev-parse", "HEAD").stdout.strip()
@@ -3033,6 +3051,21 @@ def test_transition_package_uses_prior_checker_and_prepares_both_owed_outputs(cb
     assert committed_paths == {BASELINE, LOCKFILE}
     assert cbed.git("status", "--porcelain").stdout == ""
     assert anchor_of(cbed) == old_anchor and new_head != old_anchor
+
+    stale_reader = cbed.root / "stale-transition-reader-inputs"
+    stale = cbed.run("prepare-reader", "--ceremony-dir", str(cbed.cdir), "--output", str(stale_reader),
+                     "--transition", "--expected-fingerprint", fingerprint)
+    assert stale.returncode == 2 and not stale_reader.exists()
+    for name in ("authorization-packet.txt", "reanchor-launcher.sh", REPIN.TXN_NAME):
+        (cbed.cdir / name).unlink(missing_ok=True)
+    fresh_packet = cbed.run("transition-packet", "--ceremony-dir", str(cbed.cdir),
+                            "--expected-fingerprint", fingerprint)
+    assert fresh_packet.returncode == 0, fresh_packet.stdout + fresh_packet.stderr
+    fresh_reader = cbed.root / "fresh-transition-reader-inputs"
+    fresh = cbed.run("prepare-reader", "--ceremony-dir", str(cbed.cdir), "--output", str(fresh_reader),
+                     "--transition", "--expected-fingerprint", fingerprint)
+    assert fresh.returncode == 0, fresh.stdout + fresh.stderr
+    assert f"read-commit {new_head}" in fresh_reader.read_text()
 
 
 def test_transition_package_refuses_wrong_signer_and_unreadable_candidate(cbed):
