@@ -108,3 +108,22 @@ Reviewed commit: 335864135a8b6ea24580309c80aeb855629bafe7
 **Rules weakened or lost?** The plan retains the drain remote-write prohibition and requires an authorized closure or named wait; actual wording remains for implementation review.
 
 **Coverage.** Static read of the plan, accepted item 3 and board projection. No tests, remote issue operation, implementation or Security Review.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: 335864135a8b6ea24580309c80aeb855629bafe7
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes. Scope limits the summary to display and retains legacy precedence, including an explicitly blank header.
+2. **Best alternative.** Use the existing board section reader and the already authorized issue closure route outside drain. Scope preserves status and wait parsing and forbids remote writes during drain.
+3. **What would show it wrong?** A summary line that sets a wait, or a closeout that claims closure without authorized evidence. Verification exercises the wait-like line and walks the closure and service-wait cases.
+
+**Coverage.** Static read of the exact plan, accepted item 3 and board reader. No tests, remote operations, or implementation review.
