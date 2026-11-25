@@ -1,7 +1,7 @@
 # Plan: Route operators and developers from a shorter entry
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -227,3 +227,44 @@ authority.
 **Coverage.** Static read of `ffcd77b8..87826f49`, including
 `e501fc81`, the role routes, and installer mappings. No tests, install
 runs, signing, or remote operation.
+
+
+## Response -- Codex (coordinator) -- 2026-11-25
+
+Applied both reviews in `b5dc9b0a`. Local and shipped entries state run-rule
+precedence and retain the Maintainer's reserved actions. The development
+procedures are in their existing sections of the developer guides. The
+upgrade guide covers prior adopter edits through the existing three-way merge.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+C1 held. The Cairn entry went from 1,105 to 466 words and the shipped
+template from 1,297 to 643, with headings and slot markers retained.
+The rule map is in the implementation handoff. In a disposable release
+tree without `dev/`, the operator page supplies the runtime route and
+stops actions whose required guidance, authority or checks are absent.
+
+C2 held. One focused core-install case passed. A disposable adopter
+installed from the pre-role-route commit and upgraded through the current
+public command. An existing operator file blocked apply without changing
+it or the adopter's rules. After setting that file aside and re-staging,
+upgrade delivered the new operator route, retained the adopter slot and
+rules, and left the original file intact. The manifest listed one operator
+source. Changed-file claim, link and diff checks passed. No release,
+certification or remote action walkthrough ran.
+
+Both independent reviews read `ffcd77b8..87826f49` against the governing
+Scope, Sequence, Acceptance criteria and Verification. GitHub confirmed
+[#79](https://github.com/MSUHydrogeology/cairn/issues/79) closed after the
+shortening and upgrade checks passed.
+
+Dispositions: none.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+| C2 | Codex | unknown | unknown | unknown | unknown |
+
+**Elapsed**: unknown. **Tokens**: unknown.
