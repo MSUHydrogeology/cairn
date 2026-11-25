@@ -1,7 +1,7 @@
 # Plan: Route operators and developers from a shorter entry
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -57,10 +57,6 @@ owns development procedure. The short operator page carries only live
 operation instructions. Reconcile the local and shipped routes, live
 methodology and quickstart links, and installer records that describe
 how the new route is delivered.
-
-Proposed paths:
-- `OPERATOR.md` — the operator route.
-- `templates/core/OPERATOR.md` — the installed operator route.
 
 ## Sequence
 
@@ -154,4 +150,22 @@ verify required guidance, an authorization record, or a protected check.
 The focused walkthrough exercises that refusal.
 
 **Disposition**: ready-to-implement
+**Elapsed**: unknown. **Tokens**: unknown.
+
+
+## Implementation handoff -- Codex -- 2026-11-25
+
+C1 is `e501fc81`. The entry dispatches operators and developers. The new
+operator page preserves run-rule limits and the stop without required
+evidence. The developer index carries the eight local rule routes.
+Verification, ordered actions and reserves remain in the entry and
+collaboration guide. Dependency and word-budget rules live in conventions;
+the credential stop stays in governing and operator guidance.
+
+C2 is `87826f49`. The ordinary core mapping and layout catalog deliver
+the operator guide. Cairn's root router retired after the active local
+routes moved. Adopters keep their own rules file and existing collision
+workflow. Changed-file claim, link and diff checks passed. The focused
+delivery and upgrade checks wait for code review.
+
 **Elapsed**: unknown. **Tokens**: unknown.
