@@ -1,7 +1,7 @@
 # Tighten Cairn's working guidance
 
 **Author**: Terra (ordinary proposal author)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy — the work changes the installed layout and guidance governing authority.
 **Plan review**: required(Internal + Internal Security Review)
@@ -27,9 +27,9 @@ The Maintainer directed this order in chat on 2026-11-25: "So we can just
 continue with Step 3".
 
 1. Make the entry file smaller and route by role: retain universal bright lines and exact stop conditions there, put operation in an operator page and development in a page under `dev/`, and retire root `RULES.md`. Inventory each current rule and its destination before moving it; preserve its force and a working route for each role. Retire Cairn's tracked vendor wrapper in favor of the same wrapper convention offered adopters.
-2. Replace Cairn-created skill links with copies across supported harnesses. Keep one source of truth and refresh copies safely during upgrades and session start. Preserve local changes. The Cairn checkout currently has a local `.claude/skills` link. Before replacing an existing link, check its parent paths without following links, verify its supported harness location and canonical target, and establish Cairn ownership from the installation record. If legacy records cannot establish ownership, preserve the link and let the owner authorize a migration or resolve it. Remove the session-start ignore-file edit when no longer needed. Make symlinks and Windows junctions a blocking error across Cairn's own tracked tree and working checkout, outside Git metadata. Check Git entry types even when checkout settings render a symlink as a regular file, and inspect local entries without following links. Use existing local and release checks as the enforcement points. Adopter upgrades use the copy mechanism and preserve adopter-owned files; this proposal sets the repository-wide rule for Cairn itself. Define and verify behavior on macOS, Linux and Windows.
+2. Replace Cairn-created skill links with copies across supported harnesses. Keep one source of truth and refresh copies safely during upgrades and session start. Preserve local changes. The Cairn checkout currently has a local `.claude/skills` link. Before replacing an existing link, check its parent paths without following links, verify its supported harness location and canonical target, and establish Cairn ownership from the installation record. If legacy records cannot establish ownership, preserve the link. The repository check still fails on it. Record the checkout owner's separate wait for proof of ownership, authorization to migrate or removal by that owner. No automatic exemption or deletion is allowed. Remove the session-start ignore-file edit when no longer needed. Make symlinks and Windows junctions a blocking error across Cairn's own tracked tree and working checkout, outside Git metadata. Check Git entry types even when checkout settings render a symlink as a regular file, and inspect local entries without following links. Use existing local and release checks as the enforcement points. Adopter upgrades use the copy mechanism and preserve adopter-owned files; this proposal sets the repository-wide rule for Cairn itself. Define and verify behavior on macOS, Linux and Windows.
 3. Give each proposal and plan one human-facing summary, while retaining whatever compact board field its reader requires without repeating the substance. Update templates, board readers and documentation together. In plan disposition, close an issue when the plan completes its work, with evidence of closure; an unavailable issue service is a separately owned wait, not a reason to claim closure.
-4. State the Maintainer's delegation explicitly: a named scope, actor, action and limits, with a record that can be checked. Recommend that an agent may execute an expressly ordered push and remote handoff cleanup within that instruction, but may not decide what to push, re-anchor, merge or make a Decision without the corresponding authority. Preserve all existing safety checks. The Maintainer must settle this recommendation and the extent of decision delegation.
+4. The Maintainer may expressly delegate execution of a push or remote handoff cleanup for a named actor, exact refs or artifacts, and stated limits. The Maintainer chooses what to push. Re-anchoring, signing and merging remain Maintainer actions. A Decision remains the Maintainer’s unless the accepted Decision explicitly names a delegable class and narrow limits. Preserve every existing gate and record the delegation before acting. This proposal leaves the selection of any delegable class to the Maintainer.
 5. Carry the applicable planning-board rules and four model tiers, including frontier task mappings, to the installed guidance and stub. Keep adopter-specific model choices configurable and maintain vendor neutrality in shipped doctrine. Reconcile existing installations through the supported upgrade path.
 6. Compare real v0.9 meter closeouts with the existing authorized sources only after the required private-source opt-in. If the comparison establishes adequate coverage and accuracy, replace manual token fields with the meter-derived record; otherwise retain them and surface the evidence gap. Preserve elapsed-time reporting and unknown values where evidence is missing.
 
@@ -56,7 +56,7 @@ Inventory current rules and show where each goes, including Maintainer-only acti
 
 ### Tests required
 
-Reuse affected install, upgrade, session, board and model-selection checks; add only a public-behavior check where existing coverage cannot expose a changed promise. Exercise copy refresh with a locally modified destination and a supported upgrade. Use disposable fixtures for the repository rule: a plain tree passes, a tracked symlink fails even when checked out as a file, and an untracked symlink or native Windows junction fails without opening its target. A link at the supported location and target without verified ownership remains in place.
+Reuse affected install, upgrade, session, board and model-selection checks; add only a public-behavior check where existing coverage cannot expose a changed promise. Exercise copy refresh with a locally modified destination and a supported upgrade. Use disposable fixtures for the repository rule: a plain tree passes, a tracked symlink fails even when checked out as a file, and an untracked symlink or native Windows junction fails without opening its target. A link at the supported location and target without verified ownership remains in place, and the repository rule still fails. Show that an order covering one ref grants no authority over another ref or over signing.
 
 ### Examples / smoke checks
 
@@ -131,3 +131,20 @@ Reviewed commit: `31e7046db8c578af2a356b7c764f97c8a06e8452`
 Add under Tests required: “Show that an order covering one ref grants no authority over another ref or over signing.”
 
 **Coverage.** Static read of scope, proposal template, and the existing authority rule. The wording above preserves the remaining authority restrictions. No tests or implementation review.
+
+
+## Response -- Codex (coordinator) -- 2026-11-25
+
+Usual blocking finding accepted. A legacy skill link of uncertain ownership stays
+in place, fails the repository check and is a separately owned migration wait.
+The checks distinguish an unresolved link from a completed migration.
+
+Security blocking finding accepted. Item 4 now names the exact delegation
+ceiling. The focused example checks that a single-ref order grants no other
+ref or signing authority. The Consumer comparison remains on its own row.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+### Withdrawn / superseded commitments
+
+The open-ended authority phrase is replaced by the named limits above.
