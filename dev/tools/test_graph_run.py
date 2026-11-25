@@ -2057,7 +2057,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             snap = merge_run(fresh, stored, results, moves, name, misses)
             if candidate is not None:
                 release = _release_support()
-                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config, chosenFiles)
+                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config, candidate.files)
                 fresh_report = board_report(fresh, pathMade / 'blobs', tree, ids, config=config,
                                             recovered=fresh_recovered)
                 previous_base = fresh.get(_CERTIFICATION_BASE_KEY)
