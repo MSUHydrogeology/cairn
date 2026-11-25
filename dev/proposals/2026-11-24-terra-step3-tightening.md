@@ -110,3 +110,24 @@ Reviewed commit: `31e7046db8c578af2a356b7c764f97c8a06e8452`
 **Rules weakened or lost?** The proposed inventory requires each existing rule and its force to remain; the actual comparison is still implementation evidence. Consumer rule comparison remains separate from summary and closeout work.
 
 **Coverage.** Static read of both proposals, template, board and session skill handling. No tests, implementation or Security Review.
+
+## Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `31e7046db8c578af2a356b7c764f97c8a06e8452`
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes, with an explicit delegation ceiling. Verified ownership and no-follow parent checks protect the skill migration in Proposal item 2.
+2. **Best alternative.** Keep the existing Maintainer-only signing and merge authority and describe precisely what execution can be delegated. See `RULES.md`, line 10.
+3. **What would show it wrong?** A canonical target alone authorizes replacement, or a push instruction authorizes another ref or signing. See Proposal items 2 and 4.
+
+**Blocking.** The phrase “without the corresponding authority” leaves the ceiling open. Replace item 4's recommendation with:
+
+> The Maintainer may expressly delegate execution of a push or remote handoff cleanup for a named actor, exact refs or artifacts, and stated limits. The Maintainer chooses what to push. Re-anchoring, signing and merging remain Maintainer actions. A Decision remains the Maintainer’s unless the accepted Decision explicitly names a delegable class and narrow limits. Preserve every existing gate and record the delegation before acting.
+
+Add under Tests required: “Show that an order covering one ref grants no authority over another ref or over signing.”
+
+**Coverage.** Static read of scope, proposal template, and the existing authority rule. The wording above preserves the remaining authority restrictions. No tests or implementation review.
