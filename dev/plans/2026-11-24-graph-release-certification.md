@@ -1058,7 +1058,7 @@ host runs, or re-review of the closed raw Git finding.
 ## Plan change -- Codex -- 2026-11-25
 
 **Prior reviewed commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
-**Replacement commit**: this commit
+**Replacement commit**: `39bf82d08864f13b38c9a980c4273561766a9312`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Change**: Require Cairn release admission before carrying a result and give its independent roster precedence. Extend the incomplete-evidence control.
 **Reason**: Close the Security Review's exact precedence finding at the shared core boundary.
