@@ -951,10 +951,11 @@ landed somewhere a reader will meet** — a commit, a comment, a test,
 a doc. That is the ordinary case for a fixed defect. It is *not* the
 case for an observation, a lesson, or a design gap: recording one in
 the plan and marking it `accept` leaves it in a file that is about to
-stop being read, which is the opposite of migration. **An item with
-no landing place outside the plan is a `defer`, and needs a one- or two-line
-board row if it is short and pickable, an issue cited by number if it needs
-more detail, or an entry appended to the receiving open plan.**
+stop being read, which is the opposite of migration. **An ordinary
+follow-up needs a `Remaining:` entry with a Home outside the plan. A formal
+deferral remains subject to the Maintainer's authorization.** Use a one- or
+two-line board row for a short follow-up or an issue for a detailed one.
+Recording the Home gives the follow-up a place to be considered for future work.
 
 **An append re-opens the attestation.** This section is filled at
 archive time and is append-only afterwards, so it accretes — and an

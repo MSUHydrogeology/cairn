@@ -604,12 +604,13 @@ vocabulary is therefore:
 * `wontfix` — explicit non-action, **with a rationale**. Subject to
   the eligibility rule below.
 * `defer` — deposited on the roadmap board, filed as an issue and cited by
-  number, or appended to the open plan that takes it. Use a one- or two-line
-  board row for a short, pickable follow-up; file an issue when it needs more
-  detail. **Requires the
-  Maintainer's authorization, quoted verbatim** (the attestation form
-  is the one used for scribing a Decision). A deposit on a shared
-  board is a scope decision, and scope is Maintainer-held.
+  number, or appended to the open plan that takes it. **Formal deferral
+  requires the Maintainer's authorization, quoted verbatim** using the
+  Decision form. This covers deferring accepted scope or a required check,
+  or changing an accepted plan.
+  Queue an ordinary follow-up using `Remaining:` with a Home. Use a one-
+  or two-line board row for a short follow-up or an issue for more detail.
+  Work queued this way goes through its own approval before implementation.
 * `defer` (successor) — opened as its own proposal, for a genuine
   discovered blocker whose in-scope fix would be the bundling this
   lifecycle already forbids. Also the Maintainer's call.

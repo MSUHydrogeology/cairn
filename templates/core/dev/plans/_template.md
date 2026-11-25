@@ -385,7 +385,9 @@ put a short, pickable follow-up on `dev/PLANNING.md` in one or two lines; or
 file an issue when it needs more detail.
 Write each item of work remaining as its own `Remaining: <what>`, ending `Home: <roadmap row, issue, proposal or the Maintainer's quoted word>`. An empty Home means the plan is not ready to archive. A deferral of accepted scope or of a required check has the Maintainer's quoted word as its Home; a Home an agent creates alone (an issue or a roadmap row) covers only a follow-up that defers neither. Record lessons in `dev/reflections/`; a sub-agent hands each to the
 coordinating session, whose handoff summary turns it into a rule or board line
-or prunes it. Then record one `Dispositions: ...` line per follow-up:
+or prunes it. Use `Remaining: ... Home: <short board row or issue>` for an
+ordinary queued follow-up. Record a `Dispositions: ...` line for each formal
+disposition or deferral:
 `accept` (fixed in scope), `guard (<path>::<node>)` (the executing check that
 keeps a fixed follow-up durable; never a comment),
 `wontfix` (rejected with a one-line reason; ineligible if it
