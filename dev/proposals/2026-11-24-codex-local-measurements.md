@@ -84,3 +84,24 @@ Reviewed commit: `31e7046db8c578af2a356b7c764f97c8a06e8452`
 **Blocking.** The signing-reader change has no required five-question Security preflight. Add S1–S5 naming the old signed authority and committed record inputs, missing/mismatched and wrong-path refusals, the actual signing and verification triggers and archive boundary, failure direction, and remaining compromised-authority threat. Specify preservation of old-anchor verification and a compatible reviewed transition instead of assuming prior signed code accepts the renamed record. Exercise that transition and missing or mismatched records through the existing public ceremony or checker.
 
 **Coverage.** Static read of the proposal, template, board, current path readers and citations. No tests, signing, archive run or Security Review.
+
+## Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `31e7046db8c578af2a356b7c764f97c8a06e8452`
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** The records can move after the current ceremony and through an authority transition. The current path is fixed in `release/repin.py` and `tests/_gate_preflight.py`.
+2. **Best alternative.** Keep local results outside Git, preserve exact historical Git references, and make the authenticated predecessor govern the record move. See Proposal items 1–3.
+3. **What would show it wrong?** An alternate-path record is accepted or a required historical artifact becomes unreachable. See the existing record-only check and Proposal item 2.
+
+**Blocking.** Replace the signing-reader sentences in Proposal item 3 with:
+
+> Finish the current Step 2 ceremony on its reviewed record path. Relocate the record only through a separately approved authority transition. The authenticated predecessor selects the one valid record path for that transition. Refuse missing, duplicate, alternate-path or mismatched records. Keep the one record-only commit, prior signature and exact candidate, packet and launcher bindings. Preserve every existing release check.
+
+Add under Tests required: “Give the transition reader records at both paths and require refusal.” Add under Security preflight: “At the existing ceremony trigger, the signed predecessor supplies the record-path authority. Candidate content is evidence and cannot supply that authority. A path or binding disagreement stops the ceremony before signing.”
+
+**Coverage.** Static read of the exact proposal, template and record readers. The proposed text preserves the existing signing boundary. No tests, ceremony, or implementation review.
