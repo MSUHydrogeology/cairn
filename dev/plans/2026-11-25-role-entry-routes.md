@@ -1,7 +1,7 @@
 # Plan: Route operators and developers from a shorter entry
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -169,3 +169,32 @@ workflow. Changed-file claim, link and diff checks passed. The focused
 delivery and upgrade checks wait for code review.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+
+## Code review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 87826f4921c4c479633282f74629c92ec3fce372
+```
+
+**Reviewed range**: `ffcd77b8..87826f49`
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: about 4 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The new routes and installer mappings support the role split, but rule precedence and the accepted entry shortening are incomplete. -- Findings below; Scope.
+2. **Best alternative.** Preserve universal stops in the entry and reuse existing development sections and normal install/upgrade handling. -- Scope, Reuse.
+3. **What would show it wrong?** An operator following a relaxed run rule, a lost development instruction or an overwritten collision would falsify delivery. -- C1–C2.
+
+**Blocking 1.** The old local and shipped `AGENTS.md` said project run rules may add limits but never relax universal instructions. The new operator page omits that precedence; Cairn's development index does not reach a release-tree operator. Restore that exact constraint in both `OPERATOR.md` copies or both universal entries, and check the no-`dev/` route.
+
+**Blocking 2.** The accepted shorter entry is not delivered: local `AGENTS.md` fell from 1,105 to 1,098 words and still carries the detailed lifecycle, review, model/session, working-tree and verification passages. Preserve stable headings, adopter slots and universal stops; move existing development-only passages verbatim into matching local and shipped `dev/agent_collaboration.md` sections, reusing identical text, and replace them with one to three short pointers per heading. Add exact upgrade guidance for the normal three-way merge and conflict path so adopters can preserve local content. Trace the moved rules and verify fresh install and upgrade routes.
+
+**Rules weakened or lost?** Run-rule precedence is missing from the operator route as noted; the rule map must confirm all other moves retain their force.
+
+**Coverage.** Static read of the committed diff, plan, entry files and installer routes. No tests, installation, upgrade, remote action or Security Review.
