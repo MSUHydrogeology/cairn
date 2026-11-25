@@ -116,3 +116,16 @@ Applied the model correction. Both trial arms use `gpt-6-luna` at low effort.
 
 **Disposition**: ready-to-implement
 **Elapsed**: unknown. **Tokens**: unknown.
+
+
+## Implementation -- Codex -- 2026-11-25
+
+Both fresh Codex sessions used GPT-6 Luna at low effort. Each identified
+Cairn's `AGENTS.md` and the coordinator brief as effective sources, with
+the same synthetic excerpt and task. Both reported the same scope of
+activity. Only one brief asked for a checklist before the revision;
+the agent acknowledged that instruction during setup. The independent
+reader received the two final excerpts for scoring before seeing which
+brief each agent received.
+
+**Elapsed**: unknown. **Tokens**: unknown.
