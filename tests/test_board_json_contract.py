@@ -1194,7 +1194,7 @@ class TestRecordFactsComeFromWhereTheFileSits:
             assert hdrless[k] is None
         assert by_id["summary-fallback"]["in_brief"] == "First summary sentence."
         assert by_id["summary-wait-like"]["in_brief"] == (
-            "Waiting on Maintainer: this is display text."
+            "**Waiting on Maintainer**: this is display text."
         )
         assert by_id["summary-wait-like"]["waiting_on_maintainer"] is None
 
