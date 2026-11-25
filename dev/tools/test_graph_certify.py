@@ -55,6 +55,33 @@ def project(board: dict, required, explain, *, admitted: bool, base=None) -> dic
     return {'rows': rows, 'gaps': gaps, 'verdict': not gaps}
 
 
+def merge_outcomes(board: dict, snapshot: str, seq: int, results: dict, moves: dict,
+                   worktree: str, *, keep_failure=None) -> None:
+    """Carry proven rows and replace actual outcomes under the board writer lock.
+
+    A concurrent writer may already have changed a record, so a move only
+    applies to the identical row that was read. The release adapter can keep a
+    failure at its original inputs for later independent comparisons.
+    """
+    for path, entry in moves.items():
+        for kind in ('pass', 'skip', 'fail'):
+            kept = board['files'].get(path, {}).get(kind, [])
+            if entry in kept:
+                if kind == 'fail' and keep_failure is not None and keep_failure(path, entry):
+                    break
+                if all(record['snapshot'] != snapshot for record in kept):
+                    kept.remove(entry)
+                    kept.append(dict(entry, snapshot=snapshot))
+                break
+    for path, result in results.items():
+        records = board['files'].setdefault(path, {}).setdefault(result['outcome'], [])
+        records[:] = [record for record in records if record['snapshot'] != snapshot]
+        records.append({
+            'snapshot': snapshot, 'seq': seq, 'skipped': result['skipped'],
+            'seconds': result['seconds'], 'worktree': worktree,
+        })
+
+
 def merge(board: dict, *, base: dict, carried: dict, new: dict, required) -> None:
     """Replace the current release base and its rows in one board mutation.
 
