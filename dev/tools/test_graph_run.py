@@ -2078,8 +2078,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                         carried.pop(path, None)
                     elif receipt.get('test') is None:
                         receipt['test'] = tested
-                for path in results:
-                    carried.pop(path, None)
+                for path, result in results.items():
+                    if path in expected or result.get('outcome') != 'pass':
+                        carried.pop(path, None)
                 for path, receipt in list(carried.items()):
                     if receipt.get('failure_evicted'):
                         carried.pop(path, None)
