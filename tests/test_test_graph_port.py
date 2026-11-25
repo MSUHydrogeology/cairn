@@ -449,6 +449,10 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(graph_
     state["paths"][document] = "md-file:" + "0" * 40
     report = test_graph_run.board_report(board, store / "blobs", live, ids, config=config)
     assert FAILURE in report["selected"](snapshot, original)
+    state["paths"] = {path: value.removeprefix("md-file:") for path, value in ids.items()}
+    report = test_graph_run.board_report(board, store / "blobs", live, ids, config=config)
+    assert FAILURE in report["selected"](snapshot)
+    assert report["selected"](snapshot, failure=True) == []
 
     (root / config_file).write_text("changed data\n", encoding="utf-8")
     assert FAILURE in _graph(root, "select").stdout.splitlines()

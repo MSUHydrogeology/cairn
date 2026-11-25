@@ -1720,16 +1720,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         outside the roots were not checked.
     """
     paths = sorted(set(oldTree) | set(newTree))
-    changedPaths = []
-    for path in paths:
-        old, new = oldTree.get(path), newTree.get(path)
-        if old == new:
-            continue
-        if (path.lower().endswith('.md') and old is not None and new is not None
-                and (old == _MARKDOWN_FILE + new or new == _MARKDOWN_FILE + old)):
-            # The same content in an older store may lack the regular-file marker.
-            continue
-        changedPaths.append(path)
+    changedPaths = [path for path in paths if oldTree.get(path) != newTree.get(path)]
     notAnalyzed = [path for path in changedPaths if not _is_code_path(path, config) and not _is_data(path, config)]
     # A file under a root that is not walked is named by its name and its folder's, ``.py`` files of a code root too.
     dataChanged = [path for path in changedPaths if _is_data(path, config) or _kind(path, config) == 'code']

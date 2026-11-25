@@ -917,8 +917,8 @@ def board_report(board, pathBlobs, tree, ids, *, config):
     selected = {}
     originDocuments = {}
 
-    def result(name, origin=None):
-        key = (name, origin)
+    def result(name, origin=None, *, failure=False):
+        key = (name, origin, failure)
         if key not in selected:
             paths = board['snapshots'][name]['paths']
             if paths == ids and origin is None:  # ordinary result with the same snapshot
@@ -946,6 +946,16 @@ def board_report(board, pathBlobs, tree, ids, *, config):
                             old[path] = test_graph._data_value(path, *committed)
                         elif value.startswith(test_graph._MARKDOWN_FILE):
                             old[path] = test_graph._MARKDOWN_OTHER + raw
+                elif failure:
+                    # An older failure remains applicable when the only difference is missing type
+                    # information.
+                    for path, value in tree.items():
+                        if not path.lower().endswith('.md'):
+                            continue
+                        for prefix in (test_graph._MARKDOWN_FILE, test_graph._MARKDOWN_OTHER):
+                            if value.startswith(prefix) and old.get(path) == value[len(prefix):]:
+                                old[path] = value
+                                break
                 selected[key] = test_graph.select_tests(old, tree, config)
         return selected[key]
 
@@ -954,7 +964,7 @@ def board_report(board, pathBlobs, tree, ids, *, config):
         for record, kind in sorted(candidates, key=lambda item: -item[0]['seq']):
             if record['seq'] <= above:
                 return None
-            if path not in result(record['snapshot'])['selected']:
+            if path not in result(record['snapshot'], failure=kind == 'fail')['selected']:
                 return record, kind
         return None
 
@@ -991,7 +1001,8 @@ def board_report(board, pathBlobs, tree, ids, *, config):
         files[path] = info
     newest = _newest_snapshot(board)
     return {'files': files, 'unguarded': result(newest)['unguarded'] if newest is not None else [],
-            'selected': lambda snapshot, origin=None: result(snapshot, origin)['selected']}
+            'selected': lambda snapshot, origin=None, failure=False:
+                result(snapshot, origin, failure=failure)['selected']}
 
 
 def _print_unguarded(unguarded, out):

@@ -517,7 +517,7 @@ def gap_reason(candidate: Candidate, path: str, record: object, board: dict, sel
     if record.get('failure_evicted'):
         return 'a newer failure could no longer be checked against this receipt'
     for failure in board['files'].get(path, {}).get('fail', ()):
-        if failure['seq'] > seq and path not in selected(failure['snapshot']):
+        if failure['seq'] > seq and path not in selected(failure['snapshot'], failure=True):
             return 'a newer matching run failed after this receipt'
     runtime = record.get('runtime')
     if (not isinstance(runtime, dict) or runtime.get('callable') != path
