@@ -220,7 +220,14 @@ def open_candidate(root):
     doc_input = root / "docs/release-input.md"
     doc_input.write_text("ready", encoding="utf-8")
     component = root / "dev/component.py"
-    body = 'def result():\n    """Promises:\n    - Return a positive number.\n    """\n    return 1\n'
+    body = ('def result(value=1):\n'
+            '    """Promises:\n'
+            '    - Return a positive number.\n'
+            '    - Refuse negative numbers.\n'
+            '    """\n'
+            '    if value < 0:\n'
+            '        raise ValueError("negative values are refused")\n'
+            '    return value\n')
     component.write_text(body, encoding="utf-8")
     (root / "dev/reader.py").write_text(
         'from dev.component import result\ndef read_result():\n    return result()\n', encoding="utf-8")
@@ -230,6 +237,9 @@ def open_candidate(root):
         'from dev.component import result\n'
         'def test_direct():\n    assert result() > 0\n'
         '    assert Path("docs/release-input.md").read_text() == "ready"\n'
+        'def test_refuses_negative_input():\n'
+        '    with pytest.raises(ValueError, match="negative values are refused"):\n'
+        '        result(-1)\n'
         '@pytest.mark.skipif(True, reason="fixture platform")\n'
         'def test_other_platform():\n    raise AssertionError\n',
         encoding="utf-8")
@@ -415,14 +425,27 @@ def open_candidate(root):
     assert f'ran {expected_runs} test file(s)' in cli([*fill, TARGET], 0)
     assert 'needs the graph canary' not in cli(command[1:], 1)
 
-    changed = body.replace('    return 1', '    return 2')
+    changed = body.replace(
+        'raise ValueError("negative values are refused")', 'return value')
     component.write_text(changed, encoding='utf-8')
     commit_change('dev/component.py', 'Change a guarded function body')
     outcome = cli(command[1:], 1)
-    assert f'reused {indirect}' in outcome and f'  {NEIGHBOR} — ' in outcome
-    component.write_text(changed.replace('positive number', 'positive integer'), encoding='utf-8')
+    assert f'reused {NEIGHBOR}' in outcome and f'reused {indirect}' in outcome
+    assert f'  {NEIGHBOR} — ' not in outcome and f'  {indirect} — ' not in outcome
+
+    # This direct named check must catch the body regression even though the
+    # promise selector keeps both prior graph receipts eligible.
+    direct = subprocess.run(
+        [sys.executable, '-B', '-m', 'pytest', '-q', '-p', 'no:cacheprovider',
+         f'{NEIGHBOR}::test_refuses_negative_input'], cwd=root, capture_output=True,
+        text=True, timeout=45, check=False,
+        env={**os.environ, 'PYTHONPATH': str(ROOT)})
+    assert direct.returncode == 1, direct.stdout + direct.stderr
+    assert 'FAILED tests/test_neighbor.py::test_refuses_negative_input' in direct.stdout + direct.stderr
+    component.write_text(body.replace('positive number', 'positive integer'), encoding='utf-8')
     commit_change('dev/component.py', 'Change a guarded function promise')
-    assert f'  {indirect} — ' in cli(command[1:], 1)
+    outcome = cli(command[1:], 1)
+    assert f'  {NEIGHBOR} — ' in outcome and f'  {indirect} — ' in outcome
 
     doc_input.unlink()
     commit_change('docs/release-input.md', 'Remove input used by two fixture files')
@@ -523,14 +546,71 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
     assert any(Path(FAILURE).name in line and "failed" in line for line in status)
     assert any(Path(NEIGHBOR).name in line and "stale" in line for line in status)
 
-    (root / "dev/component.py").write_text("def result():\n    return 2\n", encoding="utf-8")
-    assert TARGET in _graph(root, "select").stdout.splitlines()
+    component = root / "dev/component.py"
+    component.write_text("def result():\n    return 2\n", encoding="utf-8")
+    assert TARGET not in _graph(root, "select").stdout.splitlines()
+    component.write_text(
+        'def result():\n    """Promises:\n    - Return the next fixture value.\n    """\n    return 2\n',
+        encoding="utf-8",
+    )
     (root / TARGET).write_text(_test_body("target-ran", 2), encoding="utf-8")
     _git(root, "add", "dev/component.py", TARGET)
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Change guarded input")
     (root / "commits").write_text("HEAD\n", encoding="utf-8")
     assert f"selected {TARGET}" in _graph(root, "replay", "--commits", "commits").stdout
+
+
+def test_lost_public_promise_and_changed_test_helper_select_their_readers(graph_root):
+    from dev.tools import test_graph
+
+    config = test_graph.load_config(graph_root)
+    facade = "dev/fixture_api.py"
+    helper = "tests/fixture_inputs.py"
+    before = {
+        "dev/fixture_owner.py": (
+            b'def answer():\n'
+            b'    """Promises:\n    - Return the fixture value.\n    """\n    return 1\n'
+        ),
+        facade: b'from dev.fixture_owner import answer as public\n__all__ = ["public"]\n',
+        helper: b'def expected():\n    return 1\n',
+        TARGET: b'from dev.fixture_api import public\ndef test_public():\n    assert public() == 1\n',
+        NEIGHBOR: b'from tests.fixture_inputs import expected\ndef test_input():\n    assert expected() == 1\n',
+    }
+    lost = {**before, facade: b'__all__ = []\n'}
+    assert set(test_graph.select_tests(before, lost, config)["selected"]) == {TARGET}
+    edited = {**before, helper: b'def expected():\n    return 2\n'}
+    assert set(test_graph.select_tests(before, edited, config)["selected"]) == {NEIGHBOR}
+
+    guarded = {**before, TARGET: b'"""Guards:\n- dev/fixture_owner.py\n"""\n'
+               b'def test_owner():\n    pass\n',
+               NEIGHBOR: b'"""Guards:\n- dev/fixture_api.py\n"""\n'
+               b'def test_caller_path():\n    pass\n'}
+    unreadable = {**guarded, "dev/fixture_owner.py": b'\0unreadable'}
+    assert set(test_graph.select_tests(unreadable, guarded, config)["selected"]) == {TARGET, NEIGHBOR}
+
+
+def test_status_refuses_to_reuse_results_when_old_plain_source_is_oversized(graph_root):
+    root = graph_root
+    config_path = root / "pyproject.toml"
+    config_path.write_text(config_path.read_text(encoding="utf-8").replace(
+        'path = "examples", kind = "code"', 'path = "examples", kind = "plain"'),
+        encoding="utf-8")
+    history = root / "examples/history.py"
+    history.write_bytes(b'#' * (2 * 1024 * 1024 + 1))
+    (root / TARGET).write_text(
+        '"""Guards:\n- examples/history.py\n"""\ndef test_history():\n    pass\n',
+        encoding="utf-8")
+    _git(root, "add", "pyproject.toml", "examples/history.py", TARGET)
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Record large historical source")
+    _graph(root, "run", "--files", TARGET)
+    name = Path(TARGET).name
+    before = _graph(root, "status").stdout
+    assert 'tests/  green 1' in before and name not in before, before
+    history.write_text('def result():\n    return 1\n', encoding="utf-8")
+    after = _graph(root, "status").stdout
+    assert f'{name}: stale' in after, after
 
 
 def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(graph_root):

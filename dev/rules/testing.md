@@ -11,6 +11,12 @@ followed by the test paths uses optional pytest-xdist workers in load mode.
 Serial graph runs refuse worker settings inherited from pytest. Release receipts
 and strict native reports require serial evidence.
 
+Saved passes stay current across implementation edits when the declared
+promises and test inputs stay the same. Before code review, run the named
+check for any edit that could affect a guarded outcome, including a refusal.
+If the graph would keep an old pass, use `python -B -m pytest` with the
+affected test file or case. Keep the existing security and release checks.
+
 For a set of files checked on macOS, Linux and Windows, pass the same list to
 `python -B dev/tools/test_graph_run.py run --cross-platform --files` on each
 host. The graph applies that host's roster to the requested tests and its
