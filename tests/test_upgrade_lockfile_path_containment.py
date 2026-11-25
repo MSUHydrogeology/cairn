@@ -37,6 +37,8 @@ Guards:
 - install/_scaffold/upgrade.py
 - install/_scaffold/lockfile.py
 - install/_scaffold/security.py
+- install/_scaffold/SECURITY_MUTATIONS.md
+- templates/core/NOTICE.md
 
 Checks:
 - Every upgrade action that reads the lockfile refuses a record whose src,

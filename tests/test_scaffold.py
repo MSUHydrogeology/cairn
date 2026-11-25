@@ -9,6 +9,9 @@ Guards:
 - install._scaffold.install.create_dev_tree
 - install/_scaffold/install.py
 - install/_scaffold/slotmerge.py
+- templates/core/AGENTS.md
+- templates/core/RULES.md
+- templates/core/VENDOR.md
 
 Run from the cairn repo root:
     python -m pytest tests/test_scaffold.py

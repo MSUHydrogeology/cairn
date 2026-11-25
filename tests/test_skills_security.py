@@ -22,8 +22,7 @@ Guards:
 - install/_scaffold/install.py
 - install/_scaffold/security.py
 - templates/skills/_data/vendor_targets.yml
-- templates/skills/session-start/SKILL.md
-- templates/skills/session-end/SKILL.md
+- templates/skills/
 - templates/skills/_lib/session.py
 
 Checks:

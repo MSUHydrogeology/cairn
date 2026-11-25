@@ -13,6 +13,8 @@ Guards:
 - templates/modules/team-gated/run_portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json
 - templates/skills/_lib/git_read.py
+- dev/measurement/gitleaks-version-support.md
+- dev/modules/portable-security-sweeps.md
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_portable_security_sweeps.py

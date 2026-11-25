@@ -12,6 +12,8 @@ Guards:
 - install/_scaffold/install.py
 - install/_scaffold/upgrade.py
 - install/BOOTSTRAP.md
+- install/UPGRADE.md
+- templates/core/dev/PLANNING.md
 - templates/skills/session-start/SKILL.md
 """
 

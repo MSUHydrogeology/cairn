@@ -131,6 +131,11 @@ nonblank line. Use an existing family guard when the whole family is an input.
 Put the expected behavior in the assertion and keep the promise in its owner.
 Existing `Promises:` test lists remain readable during migration.
 
+For an edit to an existing Markdown file, the graph uses declared paths.
+Name the repository-relative file when the test depends on its contents.
+Use a directory path ending in `/` only when the test checks that collection
+of documents.
+
 Keep permanent tests for outcomes that matter through their public entry
 points. Check a refusal class once, with parameters when cases share the same
 workflow. Use scratch checks for development probes and discard them at

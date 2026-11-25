@@ -408,6 +408,59 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
     assert f"selected {TARGET}" in _graph(root, "replay", "--commits", "commits").stdout
 
 
+def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(graph_root):
+    from dev.tools import test_graph, test_graph_run
+
+    root = graph_root
+    document = "docs/notes/guide.md"
+    config_file = "docs/notes/policy.json"
+    (root / document).parent.mkdir()
+    for path in (document, config_file, "tests/README.md"):
+        (root / path).write_text("before\n", encoding="utf-8")
+    for path, guard in ((TARGET, document), (NEIGHBOR, "docs/notes/")):
+        (root / path).write_text(
+            f'"""Guards:\n- {guard}\n"""\ndef test_example():\n    pass\n', encoding="utf-8")
+    (root / FAILURE).write_text(
+        'from pathlib import Path\n'
+        'def test_mentions_filenames():\n'
+        '    return "docs/notes/guide.md", "docs/notes/policy.json", "README.md", list(Path("docs").iterdir())\n',
+        encoding="utf-8")
+    _git(root, "add", "docs", "tests")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Seed guarded documents")
+    original = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    _graph(root, "run", "--files", TARGET)
+
+    (root / document).write_text("after\n", encoding="utf-8")
+    (root / "tests/README.md").write_text("after\n", encoding="utf-8")
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR}
+
+    config = test_graph.load_config(root / "dev/tools")
+    store = test_graph_run.find_store(root)
+    board = test_graph_run.read_board(store, test_graph_run.pytest_hash(root, config=config), config=config)
+    snapshot, state = next(iter(board["snapshots"].items()))
+    assert state["paths"][document].startswith("md-file:")
+    for path in (document, config_file, "tests/README.md"):
+        state["paths"][path] = state["paths"][path].removeprefix("md-file:")
+    live, ids = test_graph.read_worktree(root, config)
+    select = test_graph_run.board_report(board, store / "blobs", live, ids, config=config)["selected"]
+    assert FAILURE in select(snapshot)
+    assert set(select(snapshot, original)) == {TARGET, NEIGHBOR}
+    state["paths"][document] = "md-file:" + "0" * 40
+    report = test_graph_run.board_report(board, store / "blobs", live, ids, config=config)
+    assert FAILURE in report["selected"](snapshot, original)
+
+    (root / config_file).write_text("changed data\n", encoding="utf-8")
+    assert FAILURE in _graph(root, "select").stdout.splitlines()
+    (root / document).unlink()
+    assert FAILURE in _graph(root, "select").stdout.splitlines()
+    oid = subprocess.check_output(["git", "rev-parse", f"HEAD:{document}"], cwd=root, text=True).strip()
+    _git(root, "update-index", "--cacheinfo", f"120000,{oid},{document}")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Change only the document's Git file type")
+    assert FAILURE in _graph(root, "select", original, "HEAD").stdout.splitlines()
+
+
 def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
     selector = graph_root / 'tests/tier_inventory.py'
     (graph_root / 'tests/test_tiers.json').write_text('{}\n', encoding='utf-8')

@@ -15,6 +15,7 @@ Guards:
 - tests/_gate_manifest.py
 - tests/security_manifest.py
 - tests/fixtures/protected_test_roster.json
+- release/REANCHOR_RUNBOOK.md
 """
 from __future__ import annotations
 

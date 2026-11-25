@@ -12,6 +12,7 @@ Guards:
 - install._scaffold.install.install_manifest
 - install._scaffold.install.write_install_lockfile
 - install/_scaffold/install.py
+- templates/core/NOTICE.md
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_notice_install.py

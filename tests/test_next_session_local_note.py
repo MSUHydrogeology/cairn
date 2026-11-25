@@ -6,6 +6,7 @@ Guards:
 - dev/tools/session.py
 - dev/tools/prune_reflections.py
 - install/_scaffold/upgrade.py
+- install/UPGRADE.md
 - templates/modules/default-on/reflections-README.md
 
 Cairn no longer installs ``dev/NEXT_SESSION.md``; the owner writes a local,

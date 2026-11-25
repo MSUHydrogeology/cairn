@@ -8,6 +8,7 @@ Guards:
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
+- docs/solo-legacy-recipe.md
 
 Covers, per the executing plan (cairn-v0.2-p4-governance-presets):
 

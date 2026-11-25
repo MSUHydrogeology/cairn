@@ -72,10 +72,10 @@ else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
-# a board this code writes. Formats 4 through 7 share ``promise-board-4/``. Each runner refuses to replace
+# a board this code writes. Formats 4 through 8 share ``promise-board-4/``. Each runner refuses to replace
 # a board above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
-FORMAT = 7
-_READ_FORMATS = (4, 5, 6, 7)
+FORMAT = 8
+_READ_FORMATS = (4, 5, 6, 7, 8)
 _STORE_NAME = 'promise-board-4'
 _OLD_STORE_NAME = 'promise-board'
 _OLD_FORMAT = 3
@@ -89,6 +89,7 @@ _MAX_FINGERPRINTS = 4
 _REPLACE_RETRIES = 5
 _REPLACE_PAUSE = 0.2
 _BLOB_ID = re.compile(r'[0-9a-f]{40}')
+_MARKDOWN_ID = re.compile(r'md-(?:file|other):[0-9a-f]{40}')
 _SNAPSHOT_NAME = re.compile(r'[0-9a-f]{64}')
 # Nothing read from the store or the tree is ever put into the pytest start: its values come from the
 # validated table of this worktree (``config``) and from constants.
@@ -251,7 +252,7 @@ def _valid_board(board, oldFormat=False, *, config):
     with anything (the hash of the pytest settings file is part of the environment fingerprint now). A
     fingerprint has one of three shapes: the three old keys, plus ``pytestIni``, plus ``config``
     (format 5); each hash must be 64 lowercase hex characters. Format 7 can hold independently
-    validated certification receipts.
+    validated certification receipts. Format 8 also records Markdown file type.
     """
     if oldFormat and not config['packagePrefix']:
         return False
@@ -299,7 +300,9 @@ def _valid_board(board, oldFormat=False, *, config):
             for path in [path for path in paths if _under_no_root(path, config)]:
                 del paths[path]
         if not all(_valid_path(path, (config['packagePrefix'], config['testsPrefix']) if oldFormat else None, config=config)
-                   and isinstance(blobId, str) and _BLOB_ID.fullmatch(blobId)
+                   and isinstance(blobId, str) and (
+                       _BLOB_ID.fullmatch(blobId) or board['format'] >= 8 and path.lower().endswith('.md')
+                       and test_graph._is_data(path, config) and _MARKDOWN_ID.fullmatch(blobId))
                    for path, blobId in paths.items()):
             return False
     fingerprints = board['fingerprints']
@@ -912,15 +915,39 @@ def board_report(board, pathBlobs, tree, ids, *, config):
         ``selected``: the same cached selector, callable with a snapshot name.
     """
     selected = {}
+    originDocuments = {}
 
-    def result(name):
-        if name not in selected:
-            if board['snapshots'][name]['paths'] == ids:  # the same tree: nothing is selected, no selector call
-                selected[name] = {'selected': [], 'unguarded': []}
+    def result(name, origin=None):
+        key = (name, origin)
+        if key not in selected:
+            paths = board['snapshots'][name]['paths']
+            if paths == ids and origin is None:  # ordinary result with the same snapshot
+                selected[key] = {'selected': [], 'unguarded': []}
             else:
-                selected[name] = test_graph.select_tests(
-                    snapshot_tree(pathBlobs, board['snapshots'][name]['paths'], config=config), tree, config)
-        return selected[name]
+                old = snapshot_tree(pathBlobs, paths, config=config)
+                # Establish release file type from the independently checked acquisition commit.
+                # An unbound file type must not make selection narrower.
+                if origin is not None:
+                    if origin not in originDocuments:
+                        try:
+                            originDocuments[origin] = {
+                                path: (oid, content) for path, (oid, content) in
+                                test_graph._list_revision(config['root'], origin, exact=True).items()
+                                if path.lower().endswith('.md')
+                            }
+                        except (OSError, RuntimeError):
+                            originDocuments[origin] = {}
+                    for path, value in old.items():
+                        if not path.lower().endswith('.md'):
+                            continue
+                        raw = value.removeprefix(test_graph._MARKDOWN_FILE).removeprefix(test_graph._MARKDOWN_OTHER)
+                        committed = originDocuments[origin].get(path)
+                        if committed is not None and raw == committed[0].encode('ascii'):
+                            old[path] = test_graph._data_value(path, *committed)
+                        elif value.startswith(test_graph._MARKDOWN_FILE):
+                            old[path] = test_graph._MARKDOWN_OTHER + raw
+                selected[key] = test_graph.select_tests(old, tree, config)
+        return selected[key]
 
     def first_live(candidates, path, above):
         """The first ``(record, kind)`` by ``seq`` descending, with ``seq`` above ``above``, that is live."""
@@ -964,7 +991,7 @@ def board_report(board, pathBlobs, tree, ids, *, config):
         files[path] = info
     newest = _newest_snapshot(board)
     return {'files': files, 'unguarded': result(newest)['unguarded'] if newest is not None else [],
-            'selected': lambda snapshot: result(snapshot)['selected']}
+            'selected': lambda snapshot, origin=None: result(snapshot, origin)['selected']}
 
 
 def _print_unguarded(unguarded, out):

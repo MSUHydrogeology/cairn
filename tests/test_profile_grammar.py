@@ -8,6 +8,7 @@ as ``SKIP-XFAIL-NEW`` (plan *Gate accounting* item (ii)).
 Guards:
 - install/_scaffold/config.py
 - install/_scaffold/upgrade.py
+- install/BOOTSTRAP.md
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml

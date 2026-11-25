@@ -11,6 +11,7 @@ Guards:
 - release/reanchor_ceremony.py
 - release/repin.py
 - release/reanchor-values.example
+- release/REANCHOR_RUNBOOK.md
 Sources: release/reanchor.sh `usage()` (lines 891-915) and the header comments (lines 1-30).
 
 So every node here drives the artifact **through its public command surface**,

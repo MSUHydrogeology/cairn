@@ -512,7 +512,7 @@ def gap_reason(candidate: Candidate, path: str, record: object, board: dict, sel
     tested = snapshots[snapshot]['paths'].get(path)
     if not tested or _origin_tests(candidate.root, head).get(path) != tested:
         return 'the acquisition snapshot has a different test file'
-    if path in selected(snapshot):
+    if path in selected(snapshot, head):
         return 'the test or a guarded input changed since this receipt'
     if record.get('failure_evicted'):
         return 'a newer failure could no longer be checked against this receipt'

@@ -42,6 +42,8 @@ Promises:
 - Data changes select exact file guards and explicit listed-folder guards as well
   as the existing name and import routes. Root files match complete names and are
   always data. Broad notebook selection follows package behavior and folder data.
+- Edits to existing regular Markdown select only declared file or ancestor-directory
+  guards. Added, deleted, unreadable and nonregular paths retain the data rules.
 - ``load_config`` returns the validated repository table, its hash and resolved
   names. Values use portable paths and consistent spelling. Package-free tables
   require a code root and empty package settings. The table stays within its
@@ -385,6 +387,8 @@ _PROMISE_SUFFIX = '#promises'
 _WORKTREE = 'WORKTREE'
 _LISTING_CALLS = ('glob', 'rglob', 'iterdir', 'listdir', 'walk', 'scandir')
 _UNREADABLE_ID = hashlib.sha1(b'unreadable', usedforsecurity=False).hexdigest()
+_MARKDOWN_FILE = b'md-file:'
+_MARKDOWN_OTHER = b'md-other:'
 _RESERVED_NAMES = frozenset(
     ['CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$']
     + [f'{name}{digit}' for name in ('COM', 'LPT') for digit in '0123456789¹²³']
@@ -501,14 +505,15 @@ def _read_blobs(root, listIds):
     return blobs
 
 
-def _list_revision(root, sha):
+def _list_revision(root, sha, *, exact=False):
     """Return ``{path: (blob id, content or None)}`` for the blobs of a commit.
 
     Content is None until it is read. A git symlink, or an entry whose mode is
     not 100644 or 100755, is never read: its content is a null-byte stand-in,
     which is opaque.
     """
-    result = _run_git(root, ['ls-tree', '-r', '-z', '--full-tree', sha])
+    args = ['--no-replace-objects'] if exact else []
+    result = _run_git(root, [*args, 'ls-tree', '-r', '-z', '--full-tree', sha])
     if result.returncode != 0:
         raise RuntimeError('git ls-tree failed')
     entries = {}
@@ -631,7 +636,7 @@ def _list_tracked(root, config, err):
             continue
         isCode = kind == 'code' and path.endswith('.py')
         if content is not None and content.startswith(b'\0symlink '):
-            entries[path] = (blobId, content if isCode else None)
+            entries[path] = (blobId, content if isCode or path.lower().endswith('.md') else None)
             continue
         try:
             path.encode('utf-8')
@@ -645,7 +650,7 @@ def _list_tracked(root, config, err):
         if not valid:
             refused.append(path)
             refusedId = hashlib.sha1(b'refused path ' + blobId.encode('ascii'), usedforsecurity=False).hexdigest()
-            entries[path] = (refusedId, b'\0refused path' if isCode else None)
+            entries[path] = (refusedId, b'\0refused path' if isCode or path.lower().endswith('.md') else None)
             continue
         found = _read_tracked(root, path, isCode, checked)
         if found is not None:
@@ -666,6 +671,7 @@ def _list_worktree(root, config, err=None):
     never mixed with the walk.
     """
     entries = {}
+    checked = {}
     for rootName in (prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked'):
         pathTop = root
         usable = True
@@ -688,7 +694,13 @@ def _list_worktree(root, config, err=None):
                     if pathChild.name != '__pycache__':
                         stack.append(pathChild)
                 elif pathChild.is_file() and pathChild.suffix != '.py':
-                    entries[pathChild.relative_to(root).as_posix()] = (_data_blob_id(pathChild), None)
+                    relative = pathChild.relative_to(root).as_posix()
+                    if pathChild.suffix.lower() == '.md':
+                        found = _read_tracked(root, relative, False, checked)
+                        if found is not None:
+                            entries[relative] = found
+                    else:
+                        entries[relative] = (_data_blob_id(pathChild), None)
                 elif pathChild.is_file():
                     try:
                         data = pathChild.read_bytes()
@@ -702,12 +714,21 @@ def _list_worktree(root, config, err=None):
     return entries
 
 
+def _data_value(path, blobId, content):
+    """Keep Markdown file type beside its blob id for later comparisons."""
+    raw = blobId.encode('ascii')
+    if not path.lower().endswith('.md'):
+        return raw
+    prefix = _MARKDOWN_FILE if content is None and blobId != _UNREADABLE_ID else _MARKDOWN_OTHER
+    return prefix + raw
+
+
 def read_worktree(root, config, err=None):
     """Return ``(tree, ids)`` for the working tree under every root of ``config``.
 
     ``tree`` is ``{path: bytes}`` as ``select_tests`` takes it: the content of
-    each ``.py`` file of a code root, and the blob id of any other file. ``ids``
-    is ``{path: blob id}`` for every file, the id git would give its content.
+    each ``.py`` file of a code root, and the blob id of any other file. Both
+    mappings include Markdown file type alongside its blob id.
     It reads only. The walked roots come from ``_list_worktree``'s walk, which
     never follows a symlink or junction; the others from ``HEAD``'s tracked
     files, opened only after the checks in ``_list_tracked``. ``err`` (default
@@ -715,10 +736,13 @@ def read_worktree(root, config, err=None):
     """
     entries = _list_worktree(root, config, err)
     tree = {
-        path: content if content is not None else blobId.encode('ascii')
+        path: content if _is_code_path(path, config) else _data_value(path, blobId, content)
         for path, (blobId, content) in entries.items()
     }
-    return tree, {path: blobId for path, (blobId, _content) in entries.items()}
+    return tree, {
+        path: blobId if _is_code_path(path, config) else tree[path].decode('ascii')
+        for path, (blobId, _content) in entries.items()
+    }
 
 
 def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
@@ -743,7 +767,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
         if _is_code_path(path, config):
             newTree[path] = blobs[blobId] if content is None else content
         elif not worktreeUsed or _is_data(path, config):
-            newTree[path] = blobId.encode('ascii')
+            newTree[path] = _data_value(path, blobId, content)
     needBase = [
         entry[0] for path, entry in baseEntries.items()
         if _is_code_path(path, config) and entry[1] is None
@@ -760,7 +784,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
             else:
                 oldTree[path] = blobs[blobId] if content is None else content
         elif not worktreeUsed or _is_data(path, config):
-            oldTree[path] = blobId.encode('ascii')
+            oldTree[path] = _data_value(path, blobId, content)
     return oldTree, newTree
 
 
@@ -1579,7 +1603,7 @@ def _select_for_conftests(index, conftests, helpers, selected, unguarded, fallba
                 unguarded.append((path, ''))
 
 
-def _select_for_data(index, dataChanged, selected, unguarded, fallbacks):
+def _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallbacks):
     """Add the guards of every module that names a changed data file.
 
     A module names a file if its strings (a docstring aside) hold the names
@@ -1594,18 +1618,27 @@ def _select_for_data(index, dataChanged, selected, unguarded, fallbacks):
     dotted name in any absolute form, or hold a string equal to it.
     """
     for path in dataChanged:
-        needle = _needle(path, index['config'])
         kind = _kind(path, index['config'])
+        guards = {path}
+        if path.lower().endswith('.md'):
+            parts = path.split('/')
+            guards.update('/'.join(parts[:depth]) + '/' for depth in range(1, len(parts)))
+        elif kind == 'listed':
+            guards.update(prefix for prefix, rootKind in index['config']['kinds'].items()
+                          if rootKind == 'listed' and path.startswith(prefix))
+        found = {name for name, test in index['tests'].items() if guards & test['fileGuards']}
+        if path in proseEdits:
+            selected |= found
+            if not found:
+                unguarded.append((path, ''))
+            continue
+        needle = _needle(path, index['config'])
         named = [
             (summary['path'], False) for summary in index['modules'].values()
             if needle in summary['dataNames']
         ]
         if kind != 'root_file':
             named.extend((opaquePath, True) for opaquePath in index['opaque'].values())
-        listed = {prefix for prefix, rootKind in index['config']['kinds'].items()
-                  if rootKind == 'listed' and path.startswith(prefix)} if kind == 'listed' else set()
-        found = {name for name, test in index['tests'].items()
-                 if path in test['fileGuards'] or listed & test['fileGuards']}
         for pathModule, opaque in named:
             if _is_test_file(pathModule, index['config']):
                 found.add(pathModule)
@@ -1687,10 +1720,21 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         outside the roots were not checked.
     """
     paths = sorted(set(oldTree) | set(newTree))
-    changedPaths = [path for path in paths if oldTree.get(path) != newTree.get(path)]
+    changedPaths = []
+    for path in paths:
+        old, new = oldTree.get(path), newTree.get(path)
+        if old == new:
+            continue
+        if (path.lower().endswith('.md') and old is not None and new is not None
+                and (old == _MARKDOWN_FILE + new or new == _MARKDOWN_FILE + old)):
+            # The same content in an older store may lack the regular-file marker.
+            continue
+        changedPaths.append(path)
     notAnalyzed = [path for path in changedPaths if not _is_code_path(path, config) and not _is_data(path, config)]
     # A file under a root that is not walked is named by its name and its folder's, ``.py`` files of a code root too.
     dataChanged = [path for path in changedPaths if _is_data(path, config) or _kind(path, config) == 'code']
+    proseEdits = {path for path in dataChanged if oldTree.get(path, b'').startswith(_MARKDOWN_FILE)
+                  and newTree.get(path, b'').startswith(_MARKDOWN_FILE)}
     oldCode = {path: raw for path, raw in oldTree.items() if _is_code_path(path, config)}
     newCode = {path: raw for path, raw in newTree.items() if _is_code_path(path, config)}
     report = _changed_definitions(oldCode, newCode, config)
@@ -1702,7 +1746,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     unguarded = []
     fallbacks = []
     # Nothing analyzed differs: nothing to select, so the HEAD tree is not parsed.
-    needles = {_needle(path, config) for path in dataChanged}
+    needles = {_needle(path, config) for path in dataChanged if path not in proseEdits}
     index = _build_index(newCode, config, needles) if oldCode != newCode or dataChanged else None
     if index is not None:
         index['added'] = set(newCode) - set(oldCode)
@@ -1786,7 +1830,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             fallbacks.append((path, ''))
             selected |= _opaque_guards(index, path)
     _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks)
-    _select_for_data(index, dataChanged, selected, unguarded, fallbacks)
+    _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallbacks)
     _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
     # Broad tests reach package behavior and data the import map cannot see.
     # A module's appearance or disappearance counts even without any definitions.
@@ -1796,8 +1840,10 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     packagePrefix = config['packagePrefix']
     triggers = [
         path for path in changedPaths
-        if _kind(path, config) in ('plain', 'listed')
-        or packagePrefix and path.startswith(packagePrefix) and (path in semanticPaths or not _is_code_path(path, config))
+        if path not in proseEdits and (
+            _kind(path, config) in ('plain', 'listed') or packagePrefix and path.startswith(packagePrefix)
+            and (path in semanticPaths or not _is_code_path(path, config))
+        )
     ]
     if index is not None and broad and triggers:
         found = {path for path in index['tests'] if path.startswith(broad)}
