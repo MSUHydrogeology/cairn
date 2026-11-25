@@ -998,7 +998,7 @@ implementation, or review of the separate common-tool direction.
 ## Plan change -- Codex -- 2026-11-25
 
 **Prior reviewed commit**: `383e20a20055c8f8d2d870ec3a32ac2c5f98d377`
-**Replacement commit**: this commit
+**Replacement commit**: `b79773717077ed70d32b21470d3d1dd404658da1`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Change**: Use the same core for merging results and certifying the graph in both projects. Keep Cairn's release-specific evidence checks at the adapter.
 **Reason**: The Maintainer clarified that both projects should use the same certify tool, and the ordinary review found the prior wording allowed separate implementations.
