@@ -13,7 +13,7 @@
    signed commit, exact candidate, or independently derived transaction.
 
 **Reader:** OpenAI Codex, independent of the evidence preparation.
-**Date:** 2026-11-24. **Elapsed and tokens:** unknown.
+**Date:** 2026-11-25. **Elapsed and tokens:** unknown.
 
 **Verdict: ACCEPT for reviewed pin preparation. Blocking findings: none.**
 
@@ -24,12 +24,13 @@
   `SHA256:8R549gtP0SJPaCWlQlausCtAbRBquXCIhbM6395ESsM`.
 - Compared `release/repin.py` on disk with the committed candidate blob.
   Its SHA-256 is
-  `ab25faa793ca5f9bc2f21d99d8ad68a9932978e871711c261afaa273ad62fbaf`.
+  `8b9145fd54262a40ffc00b0bbe2fa77aa181e84fe4fc2e5e4a2b70e82410c22c`.
   Reconstructed the twelve-member packet and the launcher from the
   authenticated prior template. Their exact bytes match the evidence.
 - Recomputed all three candidate pinned-file digests and the
-  prior-to-candidate net-change digest from raw Git blobs. The candidate
-  carries earlier lockfile changes. The proposed transaction updates only
+  prior-to-candidate net-change digest from raw Git blobs. All 22 net-change
+  lines match the independently reviewed contents. The candidate carries
+  19 earlier lockfile changes. The proposed transaction updates only
   the two AST fixture files, changing 15 baseline entries and eight
   known-new digest lists with no added or removed keys.
 - Reproduced the exact transaction under Python 3.13.13 with the
@@ -42,7 +43,7 @@ push. I ran no tests or ceremony and used only public signing material.
 
 ## Protocol Data
 
-read-commit dcdd0061cd3086d786e93b3a887fcd98a1e46d45
+read-commit 74c2a17a88dc4b793fbbd186881d0d800cd0c8ef
 prior-anchor fd6a43887279d7c7a5916e30d0e48576ead0497c
 packet-sha256 cda1404795f2e1c5b25c3ba3186c596857d93bf02a8ed23a7db31a11f3b2b7b5
 launcher-sha256 d1752897503d7e5bf266170105f28226eec4de7f28a730aab8fbbfdb003cd5cd
@@ -62,4 +63,4 @@ pinned-sha256 5f5a8aaab67b749dd9348c9bda6c1cab4f08dc079b063874c9ec8a0095444fb0 t
 pinned-sha256 8b311ac46f0553b17199cd82ccc373d6efec31a9ca4a251176cc1d6e14befa3e tests/fixtures/scaffold_ast_known_new.json
 pinned-sha256 2d5c832d33488076f0592d30f4de3127200813d7e957d3013a4f36345eaea9a4 dev/.cairn/cairn-lock.yml
 net-change-sha256 0f9f9a60cbb998dda913244ba7409deb19c158d174a06c09dd35eb266aba3ab8
-ast-transaction-sha256 5851d7bf8a0700380bec6f0034355885df981221c4de216d5246b2a25bd596f8
+ast-transaction-sha256 036322ea55384295dc5c585660124ae93ddecfbc710e742f6558f9fe6b71ec41
