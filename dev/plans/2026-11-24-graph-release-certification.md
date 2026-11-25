@@ -792,3 +792,24 @@ permission checks as root remains ineligible for a receipt.
 
 **Coverage.** Static read of the existing predicates and roster. No tests,
 native certification, or broader review.
+
+## Scoped hook applicability Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Implementation**: `23f61ab4714883af6708cce506d290db49a4991b`
+**Obligation**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+Approve one exact POSIX roster entry,
+`tests/test_intents_tool.py::TestHookDiversity::test_refuse_without_mutation[non-executable]`.
+Only that case uses mode `0o644` and meets the existing Windows skip
+condition (`tests/test_intents_tool.py`, lines 1212–1221). The
+`framework` and `non-shell` cases still check refusal and preservation
+of the hook's bytes and mode on Windows (lines 1222–1234). POSIX
+certification still requires the non-executable case to pass.
+
+**Coverage.** Static read of the committed parameter mapping, platform
+predicate, and surviving assertions. No tests, native certification, or
+broader review.
