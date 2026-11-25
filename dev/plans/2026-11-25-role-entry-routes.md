@@ -198,3 +198,32 @@ Reviewed commit: 87826f4921c4c479633282f74629c92ec3fce372
 **Rules weakened or lost?** Run-rule precedence is missing from the operator route as noted; the rule map must confirm all other moves retain their force.
 
 **Coverage.** Static read of the committed diff, plan, entry files and installer routes. No tests, installation, upgrade, remote action or Security Review.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-25
+
+```
+Reviewed commit: 87826f4921c4c479633282f74629c92ec3fce372
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes, when universal limits remain visible in a release tree with no development guide. Both operator pages stop on missing required evidence.
+2. **Best alternative.** Retain core limits in the entry and move procedural detail to the developer guide, preserving exact stops and the existing adopter rules and collision handling.
+3. **What would show it wrong?** An operator could infer a wider authority from an adopter file or missing developer route. The current diff moves core precedence and reserved actions out of the no-development route.
+
+**Blocking.** Add to both entry role paragraphs: “Project run rules may add
+limits and cannot relax these instructions.” Beside each recorded-order
+rule, add: “Only the Maintainer chooses push targets, signs, re-anchors,
+merges, or tags.” The role split keeps the exact applicable stops and
+gates when moving development procedures. Preserve the adopter-owned
+`RULES.md` route and the stop when this tree cannot establish required
+authority.
+
+**Coverage.** Static read of `ffcd77b8..87826f49`, including
+`e501fc81`, the role routes, and installer mappings. No tests, install
+runs, signing, or remote operation.
