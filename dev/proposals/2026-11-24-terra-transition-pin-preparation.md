@@ -1,7 +1,7 @@
 # Prepare reviewed pins during an authority transition
 
 **Author**: GPT-6.1 Terra
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -78,3 +78,13 @@ I compared the scope with the maintained packet and reader commands and their ob
 The Security Review found that the current transaction calls the candidate's AST checker. The proposal now requires independently derived or verified outputs under authenticated prior authority. It adds refusal controls for a changed checker that supplies or suppresses evidence and for a candidate the prior authority cannot evaluate.
 
 Sol accepted that correction after a static recheck of the revised proposal and the two refusal controls. No tests or implementation were reviewed. Elapsed and tokens unknown.
+
+## Decision -- Maintainer (scribed by Codex) -- 2026-11-24
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED.** The Maintainer's authorization:
+
+> Accept and implement (Recommended)
