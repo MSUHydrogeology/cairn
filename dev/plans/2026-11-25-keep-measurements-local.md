@@ -1,7 +1,7 @@
 # Plan: Keep routine measurements local in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-24-codex-local-measurements.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -232,3 +232,44 @@ owns the live ledger path.
 **Coverage.** Static read of `ab17df39`, `390ea1d8` and `833df72f`, with
 committed object-ID comparisons confirming the raw reports' byte identity.
 No tests, scans, migration or ceremony operations.
+
+
+## Response -- Codex (coordinator) -- 2026-11-25
+
+Closed both reviews in `5a87ee07`. Backup and restore use the same
+tested no-follow procedure. The checked ledger, historical review and
+runner twins match their prior bytes. The current evidence index owns
+the routing promise, and the test guards the exact ledger. The
+existing claim checker config recognizes the ledger's single historical
+self-citation while its current reader uses the new path.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+C1 held. All 45 raw certification reports and the checked Gitleaks
+ledger match the old committed bytes. Git still resolves a representative
+historical record. The active index, links and ledger reader resolve.
+The current ceremony record and readers match the prior bytes. The
+existing ledger-reader contract test passed once; it runs no scan.
+
+C2 held. The documented operation preserved modified tracked and untracked
+sentinels through backup and restore in disposable checkouts, including
+a refused pull on the modified checkout. A destination collision, linked
+input and linked restore parent all stopped without changing their targets.
+The restored files were ignored. The implementer separately verified all
+48 local historical copies against their original Git bytes and removed
+the temporary backup. The live ledgers, issue draft and installed guidance
+remain available. No release checks or portable sweep ran.
+
+Both code reviews assessed the C1 and C2 commits against the governing
+Scope, Sequence, Acceptance criteria and Verification.
+
+Dispositions: none.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+| C2 | GPT-6 Luna | low | unknown | unknown | unknown |
+
+**Elapsed**: unknown. **Tokens**: unknown.
