@@ -864,3 +864,21 @@ Mac retained 22 of 143 files on `a8f99107` after the eight-snapshot limit evicte
 > It shouldn’t take several snapshots. It should have a single graph. It merges the results from each update to maintain a green graph.
 
 **Required obligations**: Internal + Internal Security Review
+
+## Plan amendment review -- GPT-6.1 Terra -- 2026-11-25
+
+**Prior reviewed commit**: `d4ed4320a3a94a0bbe72583055c047014e05d972`
+**Replacement commit**: `10874da9e901412ba8fd5d608aaa80a0a6ff2ac4`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal
+**Verdict**: ACCEPT
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** One current graph per host updates its input and eligible rows together, preserves acquisition provenance and named gaps, and meets the Maintainer's direction. -- Scope, Record and fill and Reuse.
+2. **Best alternative.** Reuse the existing selector, board and writer lock, with exact Git-tree and digest reconstruction for evicted acquisitions and conservative refusal. -- Scope, Reuse.
+3. **What would show it wrong?** An eligible pass disappearing after more than eight updates, a changed guard or newer matching failure staying green, a mismatched legacy digest being imported, or a verdict mutating the board would falsify the plan. -- Acceptance criteria and Verification.
+
+**Coverage.** Static read of the affected operative cells and prior-to-replacement diff, with the bound IDs in `5525a52e`. No tests, implementation, host runs or Security Review.
