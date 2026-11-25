@@ -1312,3 +1312,27 @@ certifier's on-disk bytes made release startup refuse it. The named Windows
 batch at `bfc276ea` retained 68 of 88 required files before the next batch.
 These are interim results. The selector port, final native verdicts and
 trust operations remain open. Elapsed and tokens otherwise unknown.
+
+## Scoped retirement and integrity roster Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `d8e4436a7aba5f586ac3a01ccded925016934b4a`
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+Approve the three exact POSIX rows in the commit. The retired-file
+`[by path]` case requires replacing an open file
+(`tests/test_upgrade_removes_retired_files.py`, lines 504–508). The two
+integrity cases require names containing control characters or a backslash
+(`tests/test_verify_integrity.py`, lines 439–442, 1771 and 1835).
+The saved Windows run reported 595 passes and 133 skips. The collection and
+outcome counts match at 97 and 109 for the respective files, including a
+skip at each of the three exact positions. POSIX still requires passes.
+
+The change adds three rows and preserves existing entries. The recomputed
+identity and counts match 30 Windows and 339 POSIX cases. The connected
+fixture updates only its expected count literal.
+
+**Coverage.** Static review of the committed applicability conditions and
+read-only comparison with the saved Windows run. No new tests or probes.
