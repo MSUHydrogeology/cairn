@@ -3147,11 +3147,11 @@ def validate_transition_pin(ctx, cdir, txn_raw, txn):
     check_transition_anchor(ctx)
     check_head(ctx)
     packet_raw, launcher_raw = validate_transition_packet(ctx, cdir, txn["head"])
+    digest = check_record(ctx, sha(packet_raw), sha(launcher_raw), net_change=True)
     text = (ctx["ext"] / RECORD_REL).read_text("utf-8", "replace")
     one, _members = record_values(text)
     if one.get("prior-anchor") != ctx["anchor"] or one.get("read-commit") != txn["head"]:
         raise Refuse("the reader record does not name this authenticated prior and exact candidate.")
-    digest = check_record(ctx, sha(packet_raw), sha(launcher_raw), net_change=True)
     source_ctx = dict(ctx, head=txn["head"])
     if digest != net_change_digest(net_change_lines(source_ctx)):
         raise Refuse("the reader's net-change digest differs from the exact candidate and prior-anchor contents.")
