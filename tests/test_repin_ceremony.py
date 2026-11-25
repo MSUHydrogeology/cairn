@@ -2940,3 +2940,112 @@ def test_reviewed_symbol_deletion_is_exactly_named_recorded_and_written(cbed):
     assert code == 0, out
     assert missing not in json.loads(cbed.read(BASELINE))
     assert "Written, not committed" in out
+
+
+# ---------------------------------------------------------------------------
+# authenticated prior authority prepares a reviewable transition pin
+# ---------------------------------------------------------------------------
+
+def transition_candidate(bed, *, unparseable_engine=False):
+    """Commit a changed authority member, an owed AST pin and a stale lock record."""
+    fingerprint = fingerprint_of(bed)
+    preflight = "tests/_gate_preflight.py"
+    bed.write(preflight, bed.read(preflight) + "\n# transition fixture authority change\n")
+    checker = "tests/_ast_attest.py"
+    # If candidate checker bytes are used for either AST pass, this harmless
+    # sentinel makes the public command fail. The signed prior checker works.
+    bed.write(checker, bed.read(checker) +
+              "\nraise RuntimeError('candidate AST checker sentinel was used')\n")
+    bed.write(ENGINE, "this is not valid Python\n" if unparseable_engine else
+              "def f():\n    return 2\n")
+    stale = [{"base_hash": "sha256:0", "dst": "gone/old.md", "hash": "sha256:0",
+              "src": "old.md", "verbatim": True}]
+    bed.write(LOCKFILE, "# cairn-lock.yml -- header\n" + _dump({"cairn_version": "0", "files": stale}))
+    candidate = bed.commit("changed authority with owed corrections")
+    for name in ("authorization-packet.txt", "reanchor-launcher.sh"):
+        (bed.cdir / name).unlink(missing_ok=True)
+    packet = bed.run("transition-packet", "--ceremony-dir", str(bed.cdir),
+                     "--expected-fingerprint", fingerprint)
+    assert packet.returncode == 0, packet.stdout + packet.stderr
+    return fingerprint, candidate
+
+
+def transition_package(bed, fingerprint):
+    return bed.run("package", "--ceremony-dir", str(bed.cdir), "--transition",
+                   "--expected-fingerprint", fingerprint)
+
+
+def test_transition_package_uses_prior_checker_and_prepares_both_owed_outputs(cbed):
+    fingerprint, candidate = transition_candidate(cbed)
+    packaged = transition_package(cbed, fingerprint)
+    assert packaged.returncode == 0, packaged.stdout + packaged.stderr
+    txn_path = cbed.cdir / REPIN.TXN_NAME
+    txn = json.loads(txn_path.read_bytes())
+    assert txn["head"] == candidate
+    assert {BASELINE, LOCKFILE} <= set(txn["outputs"])
+    assert "candidate AST checker sentinel was used" in cbed.git(
+        "show", f"{candidate}:tests/_ast_attest.py").stdout
+    assert "gone/old.md" not in txn["outputs"][LOCKFILE]["new_text"]
+    assert "FunctionDef:f" in txn["outputs"][BASELINE]["new_text"]
+
+    reader = cbed.root / "transition-reader-inputs"
+    prepared = cbed.run("prepare-reader", "--ceremony-dir", str(cbed.cdir), "--output", str(reader),
+                        "--transition", "--expected-fingerprint", fingerprint)
+    assert prepared.returncode == 0, prepared.stdout + prepared.stderr
+    assert hashlib.sha256(txn_path.read_bytes()).hexdigest() in reader.read_text()
+
+    # The reader must refuse changed transaction evidence before publishing a
+    # second record.
+    raw_txn = txn_path.read_bytes()
+    txn_path.write_bytes(raw_txn + b" ")
+    changed_reader = cbed.root / "changed-transition-reader-inputs"
+    changed = cbed.run("prepare-reader", "--ceremony-dir", str(cbed.cdir), "--output", str(changed_reader),
+                       "--transition", "--expected-fingerprint", fingerprint)
+    assert changed.returncode == 2 and "transaction" in (changed.stdout + changed.stderr).lower()
+    assert not changed_reader.exists()
+    txn_path.write_bytes(raw_txn)
+
+    apply_cmd = [PY, str(cbed.repo / "release/repin.py"), "apply-reviewed-pin", "--ceremony-dir",
+                 str(cbed.cdir), "--transition", "--expected-fingerprint", fingerprint]
+    old_anchor = anchor_of(cbed)
+    read_head = cbed.git("rev-parse", "HEAD").stdout.strip()
+    code, out = run_pty(apply_cmd, [("Write these files?", "yes")], env=cbed.env, cwd=cbed.repo)
+    assert code == 2 and "reader record" in out.lower(), out
+    assert cbed.git("rev-parse", "HEAD").stdout.strip() == read_head
+    assert cbed.git("status", "--porcelain").stdout == ""
+
+    commit_a_record(cbed, reader.read_text())
+    record_head = cbed.git("rev-parse", "HEAD").stdout.strip()
+    code, out = run_pty(apply_cmd, [("Write these files?", "yes")], env=cbed.env, cwd=cbed.repo)
+    assert code == 0 and "Written, not committed" in out, out
+    assert cbed.git("rev-parse", "HEAD").stdout.strip() == record_head
+    changed_paths = {line[3:] for line in cbed.git("status", "--porcelain").stdout.splitlines()}
+    assert changed_paths == {BASELINE, LOCKFILE}
+    assert anchor_of(cbed) == old_anchor
+
+    commit_cmd = [PY, str(cbed.repo / "release/repin.py"), "commit-reviewed-pin", "--ceremony-dir",
+                  str(cbed.cdir), "--transition", "--expected-fingerprint", fingerprint]
+    code, out = run_pty(commit_cmd, [("Commit these files?", "yes")], env=cbed.env, cwd=cbed.repo)
+    assert code == 0 and "Committed reviewed pin" in out, out
+    new_head = cbed.git("rev-parse", "HEAD").stdout.strip()
+    assert cbed.git("rev-parse", "HEAD^").stdout.strip() == record_head
+    committed_paths = set(cbed.git("show", "--pretty=format:", "--name-only", "HEAD").stdout.split())
+    assert committed_paths == {BASELINE, LOCKFILE}
+    assert cbed.git("status", "--porcelain").stdout == ""
+    assert anchor_of(cbed) == old_anchor and new_head != old_anchor
+
+
+def test_transition_package_refuses_wrong_signer_and_unreadable_candidate(cbed):
+    fingerprint, _candidate = transition_candidate(cbed)
+    wrong = "SHA256:" + "0" * 43
+    refused = transition_package(cbed, wrong)
+    assert refused.returncode == 2 and "fingerprint" in (refused.stdout + refused.stderr).lower()
+    assert not (cbed.cdir / REPIN.TXN_NAME).exists()
+
+    # The prior checker cannot derive an AST correction from invalid candidate
+    # source. It must refuse before publishing a transaction.
+    cbed.git("reset", "-q", "--hard", "HEAD~1")
+    fingerprint, _candidate = transition_candidate(cbed, unparseable_engine=True)
+    refused = transition_package(cbed, fingerprint)
+    assert refused.returncode == 2 and "AST comparison failed" in (refused.stdout + refused.stderr)
+    assert not (cbed.cdir / REPIN.TXN_NAME).exists()
