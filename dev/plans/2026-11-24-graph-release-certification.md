@@ -1373,3 +1373,28 @@ read-only comparison with the saved Windows run. No new tests or probes.
 **Blocking.** `_read_local_blob` returns from inside a `Popen` context when the reported object exceeds the size limit. The context waits for `git cat-file --batch`, which can block writing the oversized blob into its full stdout pipe. Terminate and reap the child on early refusal, bound execution, and exercise an oversized-blob refusal through a public selector or runner entry point.
 
 **Coverage.** Static read of the committed two-tool delta and Cairn snapshot adaptation. No tests, upstream re-review, shared-core re-review or Security Review.
+
+## Promise selector port Security Review -- GPT-6.2 Sol -- 2026-11-25
+
+**Reviewed commit**: `c7ce2454aaca72518079b2222081b56a5a02d795`
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+Keep the upstream selector and Cairn's separate typed Markdown and release
+admission paths. Lost declaration history must leave all applicable
+results without credit when the selector cannot establish their boundary.
+
+**Blocking.** The opaque-history fallback in `dev/tools/test_graph.py`
+(lines 2032–2040) uses symbol guards and opaque tests to supplement direct
+guards. Finding any direct guard suppresses the group fallback even though
+a test with only a path guard on a caller can depend on the lost declaration.
+When old declaration bytes and dependency reach are unavailable, withhold
+reuse from the applicable group unless a complete affected set can be
+established. Add the path-only caller guard alongside a visible direct guard
+in the lost-input control.
+
+**Coverage.** Static read of the exact selector and snapshot changes,
+including typed Markdown and the separation from release admission and
+writer locking. No tests, host runs or additional rolling graph review.
