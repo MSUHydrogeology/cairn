@@ -1,7 +1,7 @@
 # Plan: Prepare pins during an authority transition
 
 **Source proposal**: dev/proposals/2026-11-24-terra-transition-pin-preparation.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/working-agreements.md
@@ -101,3 +101,7 @@ Reviewed commit: adb78403d73fc623b0472053529b485d4540a7e1
 ## Plan review response -- Codex -- 2026-11-24
 
 Both findings are reflected in Scope and Verification. They name the prior implementations for both AST passes and the lock correction, the fixed candidate and prior IDs, independent verification of the preparer, approval-boundary rechecks, and the two controls. The reuse search is recorded. The signing gate stays as it is. Elapsed and tokens unknown.
+
+## Implementation evidence -- Codex -- 2026-11-24
+
+`8252ec75` is the first review candidate. Two of three focused cases passed on Python 3.13.13, including the existing ordinary-route control. The third generated both outputs from prior authority and refused application without a reader record. Its assertion expected different refusal wording and stopped before the disposable apply and commit steps. The full suite, real correction and signing did not run. Total elapsed and tokens unknown.
