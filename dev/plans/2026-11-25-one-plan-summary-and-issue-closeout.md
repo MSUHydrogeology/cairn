@@ -85,3 +85,26 @@ plan for summary completeness. Walk one authorized issue completion and
 one service-wait example without remote writes. Check changed guidance
 with the prose, link and claim gates and compare the relevant shipped
 copies. No release run is part of the plan.
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-25
+
+```
+Reviewed commit: 335864135a8b6ea24580309c80aeb855629bafe7
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: about 3 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** A substantive summary remains in each artifact, while its first sentence supplies the board and issue closure retains evidence and authority. -- Scope; C1–C2.
+2. **Best alternative.** Reuse the existing JSON field and section reader, preserving even a blank legacy header, rather than introduce another projection. -- Scope, Reuse.
+3. **What would show it wrong?** A summary changing a wait or status, a legacy value changing, or an issue marked closed without evidence would falsify delivery. -- Acceptance criteria and Verification.
+
+**Rules weakened or lost?** The plan retains the drain remote-write prohibition and requires an authorized closure or named wait; actual wording remains for implementation review.
+
+**Coverage.** Static read of the plan, accepted item 3 and board projection. No tests, remote issue operation, implementation or Security Review.
