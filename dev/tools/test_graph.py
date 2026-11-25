@@ -518,17 +518,25 @@ def _read_local_blob(root, blobId):
             ['git', '-C', str(root), 'cat-file', '--batch'], env=env, shell=False,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         ) as process:
+            def refuse():
+                try:
+                    process.kill()
+                except OSError:
+                    pass
+                process.wait()
+                return None
+
             process.stdin.write(requested + b'\n')
             process.stdin.close()
             header = process.stdout.readline(128).split()
             if len(header) != 3 or header[:2] != [requested, b'blob'] or not header[2].isdigit():
-                return None
+                return refuse()
             size = int(header[2])
             if size > _SIZE_LIMIT_BYTES:
-                return None
+                return refuse()
             framed = process.stdout.read(size + 1)
             if len(framed) != size + 1 or framed[-1:] != b'\n':
-                return None
+                return refuse()
             data = framed[:-1]
             digest = _blob_digest(size)
             digest.update(data)
@@ -1168,6 +1176,10 @@ def _resolve_member(index, module, name, seen):
     if module in index['opaque']:
         return ('opaque', index['opaque'][module])
     summary = index['modules'].get(module)
+    if summary is None and module in index['removedImports']:
+        removedPath, names = index['removedImports'][module]
+        if name in names:
+            return ('opaque', removedPath)
     if summary is not None:
         if name in summary['topDefs']:
             return ('def', summary['path'], name)
@@ -1201,17 +1213,21 @@ def _record_importer(index, entity, pathTest):
         index['importers'].setdefault((entity[1], ''), set()).add(pathTest)
 
 
-def _build_index(codeTree, config, needles=()):
+def _build_index(codeTree, config, needles=(), *, removedImports=None):
     """Parse every module of the HEAD tree and map what each test reaches.
 
     ``needles`` are data file names; each module records which of them appear
-    in its strings.
+    in its strings. ``removedImports`` supplies original module identities
+    for import-only names that disappeared with their module.
     """
     index = {
         'modules': {}, 'opaque': {}, 'packages': set(),
         'tests': {}, 'importers': {}, 'promised': {}, 'conftests': {}, 'plugins': {}, 'added': set(),
-        'config': config,
+        'config': config, 'removedImports': removedImports or {},
     }
+    for dotted in index['removedImports']:
+        parts = dotted.split('.')
+        index['packages'].update('.'.join(parts[:end]) for end in range(1, len(parts) + 1))
     for path in sorted(codeTree):
         if not _is_code_path(path, config):
             continue
@@ -1559,8 +1575,15 @@ def _unit_guards(index, path, key, status):
     """
     name = key[1:]
     base = name.split('[', 1)[0]
-    summary = index['modules'].get(_dotted_name(path, index['config']))
+    home = _dotted_name(path, index['config'])
+    summary = index['modules'].get(home)
     if summary is None:
+        removed = index['removedImports'].get(home)
+        if removed is not None and removed[0] == path and base in removed[1]:
+            tests = _opaque_guards(index, path)
+            tests |= {test for test, found in index['tests'].items()
+                      if path in found['fileGuards'] or home in found['imported']}
+            return tests, False, []
         return _deleted_guards(index, path, base), False, []
     if key == '@__promises__':
         return _module_guards(index, path), False, []
@@ -2033,6 +2056,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                     for side in (previous_index(), index):
                         affected |= {test for test, summary in side['tests'].items() if summary['promises']}
                         affected |= {test for test in side['opaque'].values() if _is_test_file(test, config)}
+                    affected |= {test for test in newCode if _is_test_file(test, config)}
                 if not affected:
                     affected |= {test for test in newCode if _is_test_file(test, config)}
             selected |= affected
