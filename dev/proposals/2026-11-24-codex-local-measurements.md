@@ -1,7 +1,7 @@
 # Keep routine measurements local and give release records a home
 
 **Author**: Codex
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -139,3 +139,18 @@ evidence and limits. The context now gives the board's actual record move.
 ### Withdrawn / superseded commitments
 
 A direct path move is replaced by a separately approved authority transition.
+
+
+## Decision -- Maintainer (scribed by Codex) -- 2026-11-25
+
+**Tier**: heavy
+
+**ACCEPTED.** Chat, 2026-11-25.
+
+> Yes, accept it with the ceremony record move approved later.
+
+The local-measurement and release-evidence work can proceed under the
+accepted proposal. Moving the signing ceremony record and changing its
+authoritative path require a separate Maintainer approval.
+
+**Elapsed**: unknown. **Tokens**: unknown.
