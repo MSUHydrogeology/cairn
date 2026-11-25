@@ -183,6 +183,7 @@ def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_roo
     # The independent roster and byte verifier are exercised separately.
     # Keep their boundary small here while running the real CLI, collector, and receipt store.
     other_node = NEIGHBOR + '::test_other_platform'
+    host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}[sys.platform]
     opposite = 'posix' if os.name == 'nt' else 'nt'
     native_reason = f'requires native {opposite} test host'
     source = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
@@ -190,7 +191,7 @@ def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_roo
     support.write_text(source + f'''
 def open_candidate(root):
     head, tree = _identity(root)
-    return Candidate(root, head, tree, {'windows' if os.name == 'nt' else 'fixture'!r}, platform.python_version(),
+    return Candidate(root, head, tree, {host!r}, platform.python_version(),
                      frozenset(('tests/test_target.py', 'tests/test_failure.py',
                                 'tests/test_neighbor.py', 'tests/test_indirect.py')),
                      frozenset(), frozenset(({other_node!r},)), frozenset(), frozenset(), 3,
@@ -281,7 +282,6 @@ def open_candidate(root):
 
     def current_candidate(path):
         head, tree = graph_release._identity(path)
-        host = 'windows' if os.name == 'nt' else 'fixture'
         return graph_release.Candidate(path, head, tree, host, platform.python_version(),
                                        frozenset((TARGET, FAILURE, NEIGHBOR, indirect)),
                                        frozenset(), frozenset((other_node,)), frozenset(),
