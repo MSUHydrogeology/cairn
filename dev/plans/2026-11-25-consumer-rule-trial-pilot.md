@@ -1,7 +1,7 @@
 # Plan: Pilot one optional Consumer rule trial in Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-rule-trials.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md
@@ -154,3 +154,25 @@ Both put brief follow-ups on the roadmap and detailed ones in an issue, block ar
 After blinded scoring, the coordinator identified Y as the checklist arm. Y acknowledged the checklist instruction but sent no checklist during revision; X likewise sent only its final excerpt. Each had one observed task reply. Comparable token and elapsed-time data were unavailable. The workflow exposed an adherence gap, not an effect of the instruction; retain it and make no rule-change inference from this pair.
 
 **Coverage.** Scored the supplied excerpts before unblinding, read the committed pilot record and adjudicated the missing-output case. No rerun, independent timing measurement or broader model comparison.
+
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+C1 completed. Both outputs scored 4/4 with the independent reader.
+Each session returned one work reply. The checklist session acknowledged
+the instruction during setup and omitted the checklist during the edit.
+The pilot therefore gives no estimate of the checklist's effect.
+An incomplete example also left the rule in place. Comparable token and
+elapsed data were unavailable. No software or real project rule changed.
+
+The next optional trial should use an observable indication that the
+tested step actually happened. The approved optional procedure remains
+on the board for the existing Consumer evidence step.
+
+Dispositions: none.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+
+**Elapsed**: unknown. **Tokens**: unknown.
