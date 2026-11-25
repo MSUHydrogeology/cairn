@@ -1,7 +1,7 @@
 # Plan: State who can carry out an ordered push or handoff cleanup
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/protected-surfaces.md, dev/rules/planning-board.md
@@ -182,3 +182,28 @@ Reviewed commit: 868841c40026d26a901dfaf539a70b71d0ebf994
 **Coverage.** Static comparison of the committed documentation range
 `80c27536..868841c4`, including `9218901d`, against the reviewed plan.
 No tests or remote activity.
+
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+C1 held. In the walkthrough, a named agent with an order matching the
+chosen source object, remote and destination reaches the existing
+checks. The same order with an advanced source tip stops. Cleanup
+requires the recorded service or location and artifact. The shared
+guides keep Decisions, signing, re-anchoring, merging and tagging
+with the Maintainer and retain narrower drain and goodnight rules.
+
+The focused installer test delivered the entry file. Existing core
+mappings carry the collaboration guide to the same installed location.
+No live remote action, signing or upgrade test ran. Both code reviews
+read the implementation at `868841c4` against Scope, Sequence,
+Acceptance criteria and Verification. Claims and changed-guidance
+links passed, and the root guidance stays below its word budget.
+
+Dispositions: none.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+
+**Elapsed**: unknown. **Tokens**: unknown.
