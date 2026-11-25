@@ -1,7 +1,7 @@
 # Plan: Give each plan follow-up a permanent home
 
 **Source proposal**: dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md, dev/rules/protected-surfaces.md
@@ -213,3 +213,40 @@ authority and release triggers in force.
 
 **Coverage.** Static read of the exact diff and accepted Consumer A decision.
 No tests or implementation checks.
+
+
+## Response -- Codex (coordinator) -- 2026-11-25
+
+Applied the ordinary review's distinction in `42e2a906` and `ce2044b7`.
+An optional follow-up uses `Remaining:` and its board or issue Home.
+Formal deferrals retain the quoted Maintainer authorization and Waiting
+rule. The Security Review accepted that boundary.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+C1 held in `ca73324c`, with the review corrections above. Both templates
+give the four outcomes. The shared handoff guidance routes each sub-agent
+lesson to a rule, board line or pruning. The handoff at `3158b37c` shows
+a lesson becoming a board item through the existing roadmap scrub.
+
+C2 held. The temporary board example accepted the four-outcome record and
+warned when the issue Home became a placeholder. The template states the
+archive stop. The two-profile template-delivery test passed once on macOS
+(Python 3.12, one test). Claim, changed-file link and diff checks passed.
+Both code reviews read the implementation at `ca73324c` against the
+governing Scope, Sequence, Acceptance criteria and Verification.
+This was scoped verification; release and archive-retirement checks
+keep their own triggers.
+
+Dispositions: none.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6.2 Luna | low | unknown | unknown | unknown |
+| C2 | Codex | unknown | unknown | unknown | unknown |
+
+Meter had no plan-matched results available at closeout.
+
+**Elapsed**: unknown. **Tokens**: unknown.
