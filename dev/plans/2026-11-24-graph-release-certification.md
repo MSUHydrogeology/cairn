@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1312,6 +1312,13 @@ certifier's on-disk bytes made release startup refuse it. The named Windows
 batch at `bfc276ea` retained 68 of 88 required files before the next batch.
 These are interim results. The selector port, final native verdicts and
 trust operations remain open. Elapsed and tokens otherwise unknown.
+
+## Upstream selector implementation start -- Codex -- 2026-11-25
+
+Adopt the reviewed selector through modflow_tools `949f54ae`, including
+its follow-up fixes for public aliases, missing comparison inputs and
+caller-only guards. Match Cairn's existing release evidence adapter and
+test the combined path with the focused fixture. Elapsed and tokens unknown.
 
 ## Scoped retirement and integrity roster Security Review -- GPT-6.2 Sol -- 2026-11-25
 
