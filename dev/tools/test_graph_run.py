@@ -500,17 +500,28 @@ def read_blob(pathBlobs, blobId):
     return data if digest.hexdigest() == blobId else standIn
 
 
-def snapshot_tree(pathBlobs, snapshotPaths, *, config):
+def snapshot_tree(pathBlobs, snapshotPaths, *, config, current=None, currentIds=None):
     """Return ``{path: bytes}`` for a stored snapshot, the shape ``select_tests`` takes.
 
-    A ``.py`` file's bytes come from ``read_blob``; a data file stands for
-    its blob id, as ``test_graph`` does.
+    Use current bytes for identical inputs. Older plain-root Python snapshots
+    may carry only a Git blob ID. Recover the exact bytes locally when possible.
     """
-    return {
-        path: read_blob(pathBlobs, blobId) if test_graph._is_code_path(path, config)
-        else blobId.encode('ascii')
-        for path, blobId in snapshotPaths.items()
-    }
+    tree = {}
+    current = {} if current is None else current
+    currentIds = {} if currentIds is None else currentIds
+    for path, blobId in snapshotPaths.items():
+        if not test_graph._is_code_path(path, config):
+            tree[path] = blobId.encode('ascii')
+        elif currentIds.get(path) == blobId and path in current:
+            tree[path] = current[path]
+        else:
+            data = read_blob(pathBlobs, blobId)
+            if data.startswith(b'\0missing ') and test_graph._kind(path, config) == 'plain':
+                local = test_graph._read_local_blob(config['root'], blobId)
+                if local is not None:
+                    data = local
+            tree[path] = data
+    return tree
 
 
 def write_blob(pathBlobs, blobId, data):
@@ -935,7 +946,7 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
                 selected[key] = {'selected': [], 'unguarded': []}
             else:
                 old = (dict(recovered_entry['tree']) if recovered_entry is not None
-                       else snapshot_tree(pathBlobs, paths, config=config))
+                       else snapshot_tree(pathBlobs, paths, config=config, current=tree, currentIds=ids))
                 # Establish release file type from the independently checked acquisition commit.
                 # An unbound file type must not make selection narrower.
                 if origin is not None:
@@ -1042,9 +1053,11 @@ def find_misses(report, board, pathBlobs, tree, ids, results, worktreeName, *, c
         name = info['record']['snapshot']
         if name not in selected:
             paths = board['snapshots'][name]['paths']
+            earlier = snapshot_tree(pathBlobs, paths, config=config, current=tree, currentIds=ids)
             selected[name] = {'changed': [], 'unguarded': []} if paths == ids else test_graph.select_tests(
-                snapshot_tree(pathBlobs, paths, config=config), tree, config)
-        rows = {(item[0], item[1]): False for item in selected[name]['changed']}
+                earlier, tree, config)
+        rows = {(path, qualName.removesuffix(test_graph._PROMISE_SUFFIX)): False
+                for path, qualName, _status in selected[name]['changed']}
         for pair in selected[name]['unguarded']:
             rows[tuple(pair)] = True
         shown = [[test_graph._safe(item[0])[:400], test_graph._safe(item[1])[:200], flag]

@@ -1,4 +1,4 @@
-"""Name the test files that guard the code a change touched.
+"""Name tests whose declared promises or test inputs changed.
 
   python test_graph.py select [BASE [HEAD]]
   python test_graph.py replay --commits FILE [--junit FILE]
@@ -32,16 +32,15 @@ Promises:
   roots or parents are not followed, a missing tracked file reads as deleted, and
   unsafe or unreadable paths are omitted or represented without opening them.
 - ``select_tests`` follows exact imports, re-exports, explicit guards, callers
-  and fixtures. A changed class header reaches its methods. A deleted definition
-  reaches its remaining guards. A changed test body selects its own file.
+  and fixtures. A changed test body selects its own file.
 - Guard additions and removals spread to direct users of the guarded definition.
   A new test selects itself. An unchanged guard list does not spread.
-- Code promise edits reach guards and direct callers. Ordinary docstring prose,
-  comments and source formatting do not change a definition digest. Docstrings
-  read as module data still count as code. Unparseable source uses the opaque route.
+- A changed or lost source promise reaches its guards and direct callers.
+  Implementation-only edits keep saved passes current. An unreadable
+  declaration withholds credit from tests whose promises cannot be compared.
 - Data changes select exact file guards and explicit listed-folder guards as well
   as the existing name and import routes. Root files match complete names and are
-  always data. Broad notebook selection follows package behavior and folder data.
+  always data. Broad notebook selection follows declared promises and folder data.
 - Edits to existing regular Markdown select only declared file or ancestor-directory
   guards. Added, deleted, unreadable and nonregular paths retain the data rules.
 - ``load_config`` returns the validated repository table, its hash and resolved
@@ -378,7 +377,7 @@ def _changed_definitions(oldTree, newTree, config):
 # The folders the selector reads come from the configuration table (``load_config``): ``config['kinds']``
 # maps each root prefix (ending in ``/``, compared with ``startswith``) to a kind that says how a ``.py``
 # file is read and which data rules apply: ``walked`` (code; files come from a walk), ``code`` (code; files
-# come from git's list of tracked files), ``plain`` (an id only, never parsed; rules 1 and 3) and
+# come from git's list of tracked files), ``plain`` (tracked Python source and file data) and
 # ``listed`` (an id only; rules 1 and 2).
 _HEX40 = r'[0-9a-f]{40}'
 _PROMISE_NAME = r'`{1,2}([A-Za-z_][\w.]*)(?:\([^`]*\))?`{1,2}'
@@ -406,8 +405,8 @@ def _kind(path, config):
 
 
 def _is_code_path(path, config):
-    """Return True for a ``.py`` file under a code root (``walked`` or ``code``)."""
-    return path.endswith('.py') and _kind(path, config) in ('walked', 'code')
+    """Return True for Python source in a walked or tracked code tree."""
+    return path.endswith('.py') and _kind(path, config) in ('walked', 'code', 'plain')
 
 
 def _is_test_file(path, config):
@@ -503,6 +502,39 @@ def _read_blobs(root, listIds):
             blobs[blobId] = b'\0missing ' + blobId.encode('ascii')
             pos = eol + 1
     return blobs
+
+
+
+def _read_local_blob(root, blobId):
+    """Read at most one bounded, exact local Git blob without lazy fetch."""
+    if root is None or not re.fullmatch(_HEX40, blobId):
+        return None
+    env = {key: value for key, value in os.environ.items() if key not in _GIT_LOCATION_VARIABLES}
+    env.update(GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='', GIT_NO_REPLACE_OBJECTS='1',
+               GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0')
+    requested = blobId.encode('ascii')
+    try:
+        with subprocess.Popen(
+            ['git', '-C', str(root), 'cat-file', '--batch'], env=env, shell=False,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        ) as process:
+            process.stdin.write(requested + b'\n')
+            process.stdin.close()
+            header = process.stdout.readline(128).split()
+            if len(header) != 3 or header[:2] != [requested, b'blob'] or not header[2].isdigit():
+                return None
+            size = int(header[2])
+            if size > _SIZE_LIMIT_BYTES:
+                return None
+            framed = process.stdout.read(size + 1)
+            if len(framed) != size + 1 or framed[-1:] != b'\n':
+                return None
+            data = framed[:-1]
+            digest = _blob_digest(size)
+            digest.update(data)
+            return data if digest.hexdigest() == blobId and process.wait() == 0 else None
+    except (OSError, ValueError):
+        return None
 
 
 def _list_revision(root, sha, *, exact=False):
@@ -634,7 +666,7 @@ def _list_tracked(root, config, err):
         kind = _kind(path, config)
         if kind in (None, 'walked') or kind == 'root_file' and content is not None:
             continue
-        isCode = kind == 'code' and path.endswith('.py')
+        isCode = _is_code_path(path, config)
         if content is not None and content.startswith(b'\0symlink '):
             entries[path] = (blobId, content if isCode or path.lower().endswith('.md') else None)
             continue
@@ -750,14 +782,22 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
 
     Every ``.py`` file of a code root (see ``config['kinds']``) is read on the HEAD side;
     on the BASE side only a file that differs from HEAD is read, and an equal
-    file reuses the HEAD bytes. Any other path (a data file, a ``.py`` file of a
-    plain root, or a path outside every root) is never read from git: its blob
+    file reuses the HEAD bytes. Any other path (a data file or a path outside
+    every root) is never read from git: its blob
     id stands in for its content, and a path outside every root is left out
     when a side is ``WORKTREE``, which is not read there.
     """
+    def load_source(path, blobId, content, blobs):
+        if content is not None:
+            return content
+        if _kind(path, config) == 'plain':
+            data = _read_local_blob(root, blobId)
+            return data if data is not None else b'\0missing ' + blobId.encode('ascii')
+        return blobs[blobId]
+
     needHead = [
         entry[0] for path, entry in headEntries.items()
-        if _is_code_path(path, config) and entry[1] is None
+        if _is_code_path(path, config) and _kind(path, config) != 'plain' and entry[1] is None
     ]
     blobs = _read_blobs(root, needHead)
     newTree = {}
@@ -765,12 +805,12 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
         if path in config['rootFiles'] and content is not None:
             continue
         if _is_code_path(path, config):
-            newTree[path] = blobs[blobId] if content is None else content
+            newTree[path] = load_source(path, blobId, content, blobs)
         elif not worktreeUsed or _is_data(path, config):
             newTree[path] = _data_value(path, blobId, content)
     needBase = [
         entry[0] for path, entry in baseEntries.items()
-        if _is_code_path(path, config) and entry[1] is None
+        if _is_code_path(path, config) and _kind(path, config) != 'plain' and entry[1] is None
         and (path not in headEntries or headEntries[path][0] != entry[0])
     ]
     blobs = _read_blobs(root, needBase)
@@ -782,7 +822,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
             if path in headEntries and headEntries[path][0] == blobId:
                 oldTree[path] = newTree[path]
             else:
-                oldTree[path] = blobs[blobId] if content is None else content
+                oldTree[path] = load_source(path, blobId, content, blobs)
         elif not worktreeUsed or _is_data(path, config):
             oldTree[path] = _data_value(path, blobId, content)
     return oldTree, newTree
@@ -1048,6 +1088,13 @@ def _summarize(path, rawBytes, config, needles=()):
                 bound: (target, member)
                 for bound, target, member in _import_bindings(statements, listPackage)
             }
+            summary['exports'] = {
+                entry.value for node in statements
+                if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign))
+                and '__all__' in _assigned(node) and isinstance(node.value, (ast.List, ast.Tuple, ast.Set))
+                for entry in node.value.elts
+                if isinstance(entry, ast.Constant) and isinstance(entry.value, str)
+            }
             summary['topNames'] = {
                 name for node in statements
                 if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign))
@@ -1056,6 +1103,7 @@ def _summarize(path, rawBytes, config, needles=()):
             nodes = list(ast.walk(tree))  # one walk; every pass below reads this list
             allImports = _import_bindings(nodes, listPackage)
             summary['allImports'] = allImports
+            summary['chains'] = _attribute_chains(nodes)
             summary['dataNames'] = _data_names(nodes, needles) if needles else set()
             summary['commands'] = _commands(tree)
             if path.startswith(config['testsPrefix']) and not isTest:
@@ -1094,7 +1142,7 @@ def _summarize(path, rawBytes, config, needles=()):
                 promises, fileGuards = _test_guards(tree, config)
                 summary.update(
                     names=names, rawModules=rawModules, fixtureNames=fixtureNames,
-                    chains=_attribute_chains(nodes), promises=promises, fileGuards=fileGuards,
+                    promises=promises, fileGuards=fileGuards,
                     imported=dotted | fixtureNames,
                     lists={
                         prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'listed'
@@ -1429,19 +1477,20 @@ def _users(index, path, name):
                 if entity is not None and entity[0] == 'def':
                     direct[bound] = (entity[1], entity[2])
                 elif entity is not None and entity[0] == 'module':
-                    aliases[bound] = index['modules'].get(entity[1])
+                    aliases[bound] = entity[1]
             for qualName, refs in summary['refs'].items():
                 own = qualName.split('.')[0]
                 dispatch = bool(config['dispatch_file']) and home == config['packagePrefix'] + config['dispatch_file'] and qualName.startswith(
                     config['dispatch_prefix'])
                 found = {(home, ref) for ref in (refs & top) - {own}}
                 found |= {direct[ref] for ref in refs & direct.keys()}
-                for alias, other in aliases.items():
+                for alias, module in aliases.items():
+                    other = index['modules'].get(module)
                     if other is not None and (alias in refs or dispatch):
-                        found |= {
-                            (other['path'], ref)
-                            for ref in refs & (other['topDefs'] | other['topNames'])
-                        }
+                        for ref in refs & (other['topDefs'] | other['topNames'] | other['imports'].keys()):
+                            entity = _resolve_member(index, module, ref, set())
+                            if entity is not None and entity[0] == 'def':
+                                found.add((entity[1], entity[2]))
                 for key in found:
                     usedBy.setdefault(key, set()).add((home, qualName))
         index['usedBy'] = usedBy
@@ -1648,8 +1697,6 @@ def _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallba
                 found |= _opaque_guards(index, pathModule) if opaque else _module_guards(index, pathModule)
         if kind == 'listed':
             found |= {name for name, test in index['tests'].items() if path.split('/')[0] in test['lists']}
-        elif kind == 'plain' and path.endswith('.py'):
-            found |= {name for name, test in index['tests'].items() if _dotted_name(path, index['config']) in test['imported']}
         selected |= found
         if named:
             fallbacks.append((path, ''))
@@ -1684,6 +1731,101 @@ def _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
                 unguarded.extend(silent)
                 if broad:
                     fallbacks.append((pathDef, qualName))
+
+
+def _declared_guards(index, path, name):
+    """Return the tests connected to one declared source promise."""
+    tests = {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
+    summary = index['modules'].get(_dotted_name(path, index['config']))
+    if name == '@__promises__':
+        tests |= _opaque_guards(index, path)
+        fallback, unguarded = False, []
+        if summary is not None:
+            for top in sorted(summary['topDefs'] | summary['topNames']):
+                callers, broad, silent = _spread_guards(index, path, top)
+                tests |= callers
+                fallback |= broad
+                unguarded.extend(silent)
+        return tests, fallback, unguarded
+    name = name.removesuffix(_PROMISE_SUFFIX)
+    if summary is None or name not in summary['kinds']:
+        return tests, False, []
+    guards, fallback = _definition_guards(index, path, name, 'changed')
+    callers, broad, silent = _spread_guards(index, path, name.split('.')[0])
+    return tests | guards | callers, fallback or broad, silent
+
+
+def _is_promise_unit(name):
+    return name == '@__promises__' or name.endswith(_PROMISE_SUFFIX)
+
+
+def _changed_exports(oldIndex, index, paths, declarations):
+    """Yield public bindings whose previous promise changed or disappeared."""
+    config = index['config']
+    facade = config['packageName'] + '.' + config['reexport_module'] if config['reexport_module'] else None
+    aliases = {}
+    for module, summary in oldIndex['modules'].items():
+        for alias, (target, member) in summary['imports'].items():
+            if member is not None:
+                aliases.setdefault((target, member), set()).add((module, alias))
+    for path in sorted(paths):
+        module = _dotted_name(path, config)
+        old = oldIndex['modules'].get(module)
+        if old is None:
+            continue
+        new = index['modules'].get(module, {})
+        lost = old['exports'] - new.get('exports', set())
+        rebound = {
+            name for name, binding in old['imports'].items()
+            if _is_public(name) and new.get('imports', {}).get(name) != binding
+        }
+        for name in sorted(lost | rebound):
+            owner = _resolve_member(oldIndex, module, name, set())
+            if owner is None or owner[0] != 'def':
+                continue
+            before = declarations(owner, old=True)
+            if not before:
+                continue
+            current = _resolve_member(index, module, name, set())
+            if name not in lost and before == declarations(current, old=False):
+                continue
+            # Follow old exposed names, including unchanged facades that import the lost name.
+            addresses = {}
+            seen = set()
+            pending = [(module, name)]
+            while pending:
+                address = pending.pop()
+                if address in seen:
+                    continue
+                seen.add(address)
+                home, member = address
+                addresses.setdefault(member, set()).add(home)
+                pending.extend(aliases.get(address, ()))
+                if home == facade:
+                    pending.append((config['packageName'], member))
+
+            def uses_export(summary):
+                return any(_reaches_name(summary, modules, member) for member, modules in addresses.items())
+
+            owners = [
+                (oldIndex['modules'][home]['path'], alias)
+                for alias, modules in addresses.items()
+                for home in modules if home in oldIndex['modules']
+            ]
+            direct = {
+                test for test, summary in oldIndex['tests'].items()
+                if uses_export(summary)
+                or any(_name_matches(home, alias, guard, config)
+                       for home, alias in owners for guard in summary['promises'])
+            }
+            callers = set()
+            for callerPath, callerName in _users(oldIndex, owner[1], owner[2]):
+                caller = oldIndex['modules'].get(_dotted_name(callerPath, config))
+                if caller is not None and uses_export(caller):
+                    callers |= _definition_guards(oldIndex, callerPath, callerName, 'changed', strict=True)[0]
+            if name in lost or module == facade or direct or callers:
+                direct |= {test for test, summary in oldIndex['tests'].items() if path in summary['fileGuards']}
+                yield path, direct | callers
 
 
 def select_tests(oldTree, newTree, config, worktreeLimited=False):
@@ -1722,8 +1864,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     paths = sorted(set(oldTree) | set(newTree))
     changedPaths = [path for path in paths if oldTree.get(path) != newTree.get(path)]
     notAnalyzed = [path for path in changedPaths if not _is_code_path(path, config) and not _is_data(path, config)]
-    # A file under a root that is not walked is named by its name and its folder's, ``.py`` files of a code root too.
-    dataChanged = [path for path in changedPaths if _is_data(path, config) or _kind(path, config) == 'code']
+    dataChanged = [path for path in changedPaths if _is_data(path, config)]
     proseEdits = {path for path in dataChanged if oldTree.get(path, b'').startswith(_MARKDOWN_FILE)
                   and newTree.get(path, b'').startswith(_MARKDOWN_FILE)}
     oldCode = {path: raw for path, raw in oldTree.items() if _is_code_path(path, config)}
@@ -1738,19 +1879,75 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     fallbacks = []
     # Nothing analyzed differs: nothing to select, so the HEAD tree is not parsed.
     needles = {_needle(path, config) for path in dataChanged if path not in proseEdits}
-    index = _build_index(newCode, config, needles) if oldCode != newCode or dataChanged else None
+    testsPrefix = config['testsPrefix']
+    definitions = report['definitions']
+    changedBindings = {
+        path for path, name, status in definitions
+        if not path.startswith(testsPrefix) and status != 'added'
+        and name.startswith('@') and not name.startswith('@code:')
+        and name != '@__promises__'
+    }
+    needsIndex = bool(dataChanged or edited or report['opaque'] or changedBindings) or any(
+        path.startswith(testsPrefix) or _is_promise_unit(name) for path, name, _status in definitions
+    )
+    productPaths = set()
+    removedImports = {}
+    for path in sorted(oldCode.keys() - newCode.keys()):
+        if not path.startswith(testsPrefix):
+            continue
+        summary = _summarize(path, oldCode[path], config)
+        if summary is not None:
+            imported = summary['imports'].keys() - summary['topDefs'] - summary['topNames']
+            if imported:
+                removedImports[_dotted_name(path, config)] = (path, imported)
+    index = (_build_index(newCode, config, needles, removedImports=removedImports)
+             if needsIndex else None)
     if index is not None:
         index['added'] = set(newCode) - set(oldCode)
+        index['retainedModules'] = (oldCode.keys() & newCode.keys()) - set(report['opaque'])
+    priorIndex = None
+
+    def previous_index():
+        nonlocal priorIndex
+        if priorIndex is None:
+            priorIndex = _build_index(oldCode, config, removedImports=removedImports)
+        return priorIndex
+
+    promiseDigests = {}
+
+    def declarations(owner, *, old):
+        if owner is None or owner[0] != 'def':
+            return {}
+        _tag, path, qualName = owner
+        key = (path, old)
+        if key not in promiseDigests:
+            code = oldCode if old else newCode
+            promiseDigests[key] = _module_definitions(code.get(path), promises=True)[1]
+        return {
+            name[len(qualName):]: digest for name, digest in promiseDigests[key].items()
+            if name.endswith(_PROMISE_SUFFIX) and (name == qualName + _PROMISE_SUFFIX or name.startswith(qualName + '.'))
+        }
+
     conftests = {}
     helpers = set()
-    for path, qualName, status in report['definitions']:
-        promise = qualName.endswith(_PROMISE_SUFFIX)
-        if promise:
-            qualName = qualName.removesuffix(_PROMISE_SUFFIX)
-            summary = index['modules'].get(_dotted_name(path, config))
-            if summary is None or qualName not in summary['kinds']:
-                continue  # the definition's own deletion handles its guards
-            status = 'changed'
+    for path, qualName, status in definitions:
+        if not path.startswith(testsPrefix):
+            if not _is_promise_unit(qualName):
+                continue
+            productPaths.add(path)
+            tests, fallback, silent = set(), False, []
+            for side in ([index] if status == 'added' else [previous_index(), index]):
+                found, broad, missed = _declared_guards(side, path, qualName)
+                tests |= found
+                fallback |= broad
+                silent.extend(missed)
+            selected |= tests
+            unguarded.extend(silent)
+            if fallback:
+                fallbacks.append((path, qualName.removesuffix(_PROMISE_SUFFIX)))
+            if not tests:
+                unguarded.append((path, qualName.removesuffix(_PROMISE_SUFFIX)))
+            continue
         if path in index['plugins']:
             # A module a conftest registers in ``pytest_plugins``: a fixture, or other code.
             summary = index['modules'].get(_dotted_name(path, config))
@@ -1781,7 +1978,9 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             if summary is not None and not qualName.startswith('@') and (
                 top in summary['fixtureArgs'] and top not in summary['autouse']
             ):
-                conftests.setdefault(path, set()).add(top)
+                fixtures = conftests.setdefault(path, set())
+                if fixtures is not None:
+                    fixtures.add(top)
             else:
                 conftests[path] = None
             continue
@@ -1794,11 +1993,6 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         silent = []
         if qualName.startswith('@'):
             tests, fallback, silent = _unit_guards(index, path, qualName, status)
-        elif promise:
-            tests, fallback = _definition_guards(index, path, qualName, status)
-            callers, broad, silent = _spread_guards(index, path, parts[0])
-            tests |= callers
-            fallback = fallback or broad
         elif summary is not None and any(
             summary['kinds'].get('.'.join(parts[:end])) == 'function' for end in range(1, len(parts))
         ):
@@ -1811,6 +2005,10 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             fallbacks.append((path, qualName))
         if not tests:
             unguarded.append((path, qualName))
+    if changedBindings:
+        for path, affected in _changed_exports(previous_index(), index, changedBindings, declarations):
+            productPaths.add(path)
+            selected |= affected
     for path in report['opaque']:
         if _is_conftest(path, config) or path in index['plugins']:
             conftests[path] = None
@@ -1819,22 +2017,36 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                 selected.add(path)
         else:
             fallbacks.append((path, ''))
-            selected |= _opaque_guards(index, path)
+            affected = _opaque_guards(index, path) | _opaque_guards(previous_index(), path)
+            affected |= {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
+            if not path.startswith(testsPrefix):
+                productPaths.add(path)
+                for side in (previous_index(), index):
+                    summary = side['modules'].get(_dotted_name(path, config))
+                    if summary is not None:
+                        for name in summary['kinds']:
+                            affected |= _declared_guards(side, path, name + _PROMISE_SUFFIX)[0]
+                oldUnreadable = path in oldCode and _module_definitions(oldCode[path], promises=True)[0]
+                if oldUnreadable:
+                    # A prior declaration may have disappeared. Known imports and guards
+                    # cannot resolve name-only guards against that lost source.
+                    for side in (previous_index(), index):
+                        affected |= {test for test, summary in side['tests'].items() if summary['promises']}
+                        affected |= {test for test in side['opaque'].values() if _is_test_file(test, config)}
+                if not affected:
+                    affected |= {test for test in newCode if _is_test_file(test, config)}
+            selected |= affected
     _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks)
     _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallbacks)
     _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
-    # Broad tests reach package behavior and data the import map cannot see.
-    # A module's appearance or disappearance counts even without any definitions.
+    # Broad tests reach declared package behavior and watched data the import map cannot see.
     broad = tuple(config['testsPrefix'] + folder + '/' for folder in config['broad_folders'])
-    semanticPaths = {path for path, _name, _status in report['definitions']} | set(report['opaque'])
-    semanticPaths.update(oldCode.keys() ^ newCode.keys())
     packagePrefix = config['packagePrefix']
     triggers = [
         path for path in changedPaths
         if path not in proseEdits and (
-            _kind(path, config) in ('plain', 'listed') or packagePrefix and path.startswith(packagePrefix)
-            and (path in semanticPaths or not _is_code_path(path, config))
-        )
+            _kind(path, config) in ('plain', 'listed') and (path in dataChanged or path in productPaths)
+            or packagePrefix and path.startswith(packagePrefix) and (path in productPaths or path in dataChanged))
     ]
     if index is not None and broad and triggers:
         found = {path for path in index['tests'] if path.startswith(broad)}
@@ -1842,6 +2054,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         if found:
             fallbacks.append((triggers[0], ''))
     selected.update(path for path in edited if path not in oldCode)  # a new test file runs itself
+    selected.intersection_update(newCode)
     printable = sorted(path for path in selected if _is_test_file(path, config) and path.isprintable())
     return {
         'selected': printable,
