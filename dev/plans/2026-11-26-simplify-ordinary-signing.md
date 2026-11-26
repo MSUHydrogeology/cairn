@@ -154,3 +154,19 @@ Elapsed: unknown. Tokens: unknown.
 **Benefit versus cost**: worth it. Operators get one folder and prompt
 sequence; the ordinary driver reuses the three existing digest fields and
 keeps the existing proof for each pin commit.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 7059e12e21bf7b2c840eae78b0332ae28e39deed
+**Verification record**: ef66703651f1e87610f22f360057843d0f613969
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Ordinary anchored runs with changed final pins require the reader's exact candidate evidence before launcher validation and show the comparison before Summary 2; the card tells the Maintainer when to check it and enter the passphrase.
+2. **Best alternative.** The implementation reuses the existing raw-blob comparison, record checker, final-change display and stop-record history rather than adding another evidence format. Unchanged ordinary pins retain the previous record shape; transition and first-run controls remain distinct.
+3. **What would show it wrong?** A stale final comparison or missing history proof reaching signing, an outstanding transaction being bypassed, or check-only touching the key would defeat the plan. The implementation retains these gates and the recorded focused cases cover the named paths, with the positive case declining Summary 2.
+
+**Rules weakened or lost?** None identified. The card retains the independent reader, terminal signing and separate graphical routes, and explains recovery without discarding stop records.
+
+**Coverage and limits.** Static review of 7059e12e, the plan and verification at ef667036, including the ordinary and transition branch, pre-validation record check, history and outstanding-transaction checks, card and changed fixture. No test reruns, live signing, other platform checks or Security Review. Elapsed: unknown. Tokens: unknown.
