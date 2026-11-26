@@ -86,3 +86,27 @@ Heavy. The proposal changes installed security defaults, release policy selectio
 **Rules weakened or lost?** None proposed: the release sweep and protected refusals retain their triggers, and each separately finishable outcome receives Security Review. The installed commands and their adopter-facing guidance remain on the existing delivery route.
 
 **Coverage.** Static read of the proposal and board, policy distribution mapping, release policy selection and existing network package. Did not inspect every helper caller, validate upgrade behavior by execution, conduct exploit development, run tests or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+
+## Review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: 0d2127158a6fa8a98a8933b57a4900fd36d4cf89
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once the split explicitly preserves both release enforcement routes and adopter policy ownership. Today the direct cut command and the frozen-history dispatcher both use the shipped policy.
+2. **Best alternative.** Move existing exceptions without widening them and keep caller-local fingerprint checks wherever no independently trusted entry can replace them. Item 3 already preserves that trust boundary.
+3. **What would show it wrong?** A release passing with an adopter fallback, or a populated policy being displaced on upgrade. The former would change what the cut checks, and the current policy mapping is verbatim.
+
+**Blocking.** In item 1 and S3, name both the documented direct Mac cut scan and the frozen-history native dispatch and join. Bind each release leg to the explicit policy from its verified candidate, with no fallback to adopter policy or scan target; preserve the full-mode CLEAN requirement and cross-record policy/runner digest agreement. Verify both release entry points statically or with their existing adapters, with missing/malformed policy refusal. Make the supported stage/apply route preserve a previously populated adopter policy byte for byte without force or wholesale acceptance of unrelated review-only changes. Keep executable helper trust scoped to the authenticated entry; a local policy grants none.
+
+**Functional rules.** These corrections preserve the current cut and adoption safeguards and leave the existing release authority intact.
+
+**Coverage and limits.** Read the pinned proposal, verbatim installation mapping, release cut instructions, frozen-history dispatcher and join. No tests, scans, upgrades, or implementation review.
