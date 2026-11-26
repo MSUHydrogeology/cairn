@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-code-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -83,7 +83,13 @@ the owner's guards and its callers when the declared promises and test
 inputs stay the same. A changed or lost promise, including loss of its
 public binding, selects the owner's guards and tests of known direct
 callers. Test-owned Python helpers, fixtures, tests and named non-source
-inputs keep their existing input-change rules. When a declaration cannot be
+inputs keep their existing input-change rules. Classify `templates/` as a
+tracked, declared root. Its Python source uses the same promise selector as
+other product code. Its other files use exact path guards. Explicit directory
+guards still cover actual inputs across that directory, and exact guards see
+Python file additions and removals. Template paths cannot select tests merely
+through guessed names or generic listing calls. An unreadable declaration
+still invokes the existing conservative source rule. When a declaration cannot be
 compared, use known guards from both revisions and withhold reuse from the
 affected set. If its boundary is unknown, withhold reuse from that applicable
 group. Before review the implementation owner runs the applicable named check
@@ -131,8 +137,12 @@ Read earlier root file names from the exact committed graph configuration
 of the saved base or legacy acquisition. Verify the regular Git blob and
 bound and validate its TOML with the existing graph table checks. Reuse the
 current configuration to classify its other paths only if root directories
-and kinds agree. This leaves genuine root-layout changes and unverified
-inputs as gaps. Current selection and admissions still use the candidate.
+and kinds agree, allowing the listed-to-declared classification for the same
+tracked root because its path and blob IDs do not change. Recover newly parsed
+historical Python bytes from exact verified Git blobs. Read old ordinary
+snapshots through the bounded local-blob fallback for declared Python.
+Genuine root-layout changes and unverified inputs remain gaps. Current
+selection and admissions still use the candidate.
 Recover each distinct acquisition at most once per evaluation and bound
 recovery by the existing store limits. Use the current board and writer lock.
 Use `run --certification --files PATH ...` for named gaps, within the existing
@@ -190,6 +200,12 @@ newer matching failures leave named gaps with reasons, including at a
 different snapshot after a later ordinary pass. An empty store reports
 the required roster without starting pytest.
 
+A body-only Python template edit leaves the promise guards current. A change
+to a declared outcome, an edit to an explicitly guarded non-Python template,
+or a change covered by an explicit directory guard selects the corresponding
+tests. Incidental references and general listings select none. An older
+release input map with the same tracked template root still verifies exactly.
+
 A file whose inputs remain eligible carries its original pass through more
 than eight clean updates. A guarded change or newer matching failure opens
 that row even after an unrelated update. A qualifying rerun closes it. The
@@ -235,6 +251,10 @@ Extend `tests/test_test_graph_port.py` and the documented-command fixture in
 from the procedure in a package-free fixture and check the re-anchor pointer.
 Run changed fixture nodes together once. Include the strict acceptance and
 refusal control. Trace the existing prior-anchor invocation and trigger.
+Extend the existing CLI and historical-root fixtures to separate real template
+guards from incidental references and to check the listed-to-declared
+transition with a genuine old map and a changed-map refusal. Compare the saved
+candidate to the revised candidate read-only before filling any host gaps.
 Drive a good fixture before each refusal family. Run
 `python tests/tier_inventory.py check`, the plan's claim and link checks,
 and `git diff --check`. When the implementation is reviewed, run `certify` through
@@ -1710,3 +1730,16 @@ would replace the current release rows with those it can carry. The
 three saved boards stayed untouched. No tests or signatures ran in this
 native check. Removed the temporary checkouts and bundles. Elapsed and
 tokens unknown.
+
+## Plan change -- Codex -- 2026-11-26
+
+**Prior reviewed commit**: `8ed9249366667e9b2684bb8457784d05c3e84008`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Change**: Apply promise selection and explicit guards to shipped templates.
+**Reason**: Template changes selected tests that only mentioned or listed the directory.
+**Required obligations**: Internal + Internal Security Review
+
+Maintainer, chat, 2026-11-26:
+
+> Okay, work on this. Template changes should not select a bunch of files. The template makes promises just like anything else.
