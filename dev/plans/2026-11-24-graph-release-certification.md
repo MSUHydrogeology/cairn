@@ -1912,3 +1912,20 @@ Maintainer, chat, 2026-11-26:
 > You shouldn’t have to apply it to each template. The selector rules should do this automatically
 
 > Also I am not sure what you mean by focused development tests. Development tests are temporary and get deleted. Permanent tests guard promises.
+
+## Plan amendment review -- Codex Terra (ordinary Reviewer) -- 2026-11-26
+
+**Prior reviewed commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
+**Replacement commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, subject to the missing ownership rule below. Automatic selection on changed promises follows the Maintainer's direction, while named development checks and independent security checks remain.
+2. **Best alternative.** Reuse the existing declaration and guard mechanisms and verified historical bytes, as proposed. Specify how guards associate with promises in an owning guide rather than leave the association to implementation.
+3. **What would show it wrong?** An unchanged declaration selecting a test, a changed declaration failing to select its guard, or an altered historical map verifying would defeat the stated rule. The verification names these controls, except for the guide association below.
+
+**Blocking.** Scope permits a non-Python, non-Markdown template to place promises in an owning Markdown guide, but does not say how a test guarding the template path associates with that guide. For example, a test guarding `policy.txt` may not be selected when its promise in `guide.md` changes. Specify the association and add a public selector check showing the intended guard selected on a guide promise change; alternatively require guards to name the guide explicitly and verify that rule.
+
+**Coverage and limits.** I read only the bound amendment, its adjacent selection and verification text, and the prior ordinary review. I ran no tests and did not inspect a VM, host graph or Security Review. Elapsed and tokens: unknown.
