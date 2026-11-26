@@ -90,3 +90,22 @@ Security Code Reviews. No release sweep or broader integration run.
 **Rules weakened or lost?** None identified; no doctrine relocation is proposed.
 
 **Coverage and limits.** Static read of the committed plan, accepted proposal item 2, both facade emitters and loopback helpers, package install mappings and named test files. Did not run tests, inspect every test case or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: dc694031e86c9066cf1cb72e661d8c02a4fab0bd
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The emitters differ only in their fixed label and capability arguments. Both already use the verified report module (`templates/modules/team-gated/api_access_security.py:317`, `templates/modules/team-gated/web_hosting_security.py:284`).
+2. **Best alternative.** Put the same local rule beside address classification and reuse the existing refusal type. Keep incomplete-engine output in each facade so it still works when the report module is absent (`templates/modules/team-gated/_security_net/net.py:49`, `templates/modules/team-gated/_security_net/__init__.py:46`).
+3. **What would show it wrong?** A broader local guard, an API credential lookup before refusal, or human text or private report paths entering child JSON. The plan pairs existing installed-command checks with a read of call ordering and privacy (`tests/test_api_access_security.py:288`, `tests/test_api_access_security.py:505`, `tests/test_web_hosting_security.py:442`, `tests/test_web_hosting_security.py:481`).
+
+**Rules weakened or lost?** None identified. The plan preserves connected-peer checks, deployed authorization, member presence checks and private report placement.
+
+**Coverage.** Static read of both facade loaders and call sites, engine member precheck, shared report and network modules, delivery map and named public controls. No tests or probes ran. Elapsed and tokens: unknown.
