@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -127,6 +127,12 @@ roots and recorded Markdown identity, including the legacy plain form. Read
 committed code as data and verify each code blob's Git hash over its header
 and bytes before selection. Refuse recovery on missing or mismatched objects,
 unknown representation, unsupported configuration, or digest mismatch.
+Read earlier root file names from the exact committed graph configuration
+of the saved base or legacy acquisition. Verify the regular Git blob and
+bound and validate its TOML with the existing graph table checks. Reuse the
+current configuration to classify its other paths only if root directories
+and kinds agree. This leaves genuine root-layout changes and unverified
+inputs as gaps. Current selection and admissions still use the candidate.
 Recover each distinct acquisition at most once per evaluation and bound
 recovery by the existing store limits. Use the current board and writer lock.
 Use `run --certification --files PATH ...` for named gaps, within the existing
@@ -1533,3 +1539,20 @@ reviewers accepted it. The one focused regression in `dc454452` passed in
 through a named first merge. The existing Mac graph was preserved before
 its next named check. Larger VM replacement runs await authorization.
 No pins, signatures, or trusted refs changed. Tokens unknown.
+
+## Amendment -- Verify the original root file list -- 2026-11-26
+
+The merged candidate correctly retired two root guidance files. Reading
+the saved Linux base against the current list refused all 87 files.
+The historical list produced all 1,223 exact paths and the stored digest;
+the current list lacked the two retired files. The old candidate still
+retained 84 receipts. The narrow correction in Scope reads the original
+committed root file list through the existing raw Git path before judging
+its saved input. It does not grant a receipt, change skips or rerun the
+host roster.
+
+Verification addition. Use the existing disposable graph fixture with
+an original root file later removed from both the tree and configuration.
+Check that the exact old base still verifies and that changing its saved
+paths still fails. Then read the host verdicts before any named run.
+Elapsed and tokens: unknown.
