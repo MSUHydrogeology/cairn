@@ -1,7 +1,7 @@
 # Plan: Share the prose tools' Git reader fingerprint
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -124,5 +124,20 @@ Reviewed commit: afff32ce579e149c8fb085b3ee703065d38c990c
 
 The ordinary review accepted. Scope and Verification take the Security
 Review's two corrections. Both bindings must succeed before editing.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation verification -- Codex -- 2026-11-26
+
+The shipped and self-hosted tools match at `192bf9a4`. Nine focused
+cases passed in 7.00 seconds on macOS Python 3.13.5 in a disposable copy
+with the Step 2 roster from `36afe457`. They covered source, legacy
+and fresh installation, pre-write binding refusals and post-write report
+failure. No other host, full suite or release operation ran.
+
+**Benefit versus cost**: worth it -- one duplicate fingerprint removed;
+verification cost nine cases; remaining burden the same two tool files,
+with no new executable or installation dependency. Revisit if the
+report ceases to be a required binding for replacement.
 
 **Elapsed**: unknown. **Tokens**: unknown.
