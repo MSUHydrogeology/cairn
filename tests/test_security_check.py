@@ -2377,7 +2377,7 @@ def test_frozen_history_end_to_end_cross_host_and_projection_tamper(
         if root.resolve() != repo.resolve() and root.resolve() != clone.resolve():
             def _fake_run_sweep(args, frozen_history=None):
                 assert frozen_history is not None
-                assert Path(args.policy) == root / "dev/release/portable_security_policy.json"
+                assert Path(args.policy).resolve() == root / "dev/release/portable_security_policy.json"
                 objs = set(subprocess.run(
                     ["git", "-C", str(frozen_history.repository), "rev-list",
                      "--objects", "--no-object-names", "--all", "HEAD"],

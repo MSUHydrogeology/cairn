@@ -1942,7 +1942,8 @@ def _verified_release_sweep_inputs(root: Path, head: str):
     runner_bytes = _read_committed_payloads(
         root, {_SWEEP_RUNNER_PATH: committed[_SWEEP_RUNNER_PATH]},
     )[_SWEEP_RUNNER_PATH]
-    if (root / _SWEEP_RUNNER_PATH).read_bytes() != runner_bytes:
+    if (_blob_oid_at(root, runner_bytes) != committed[_SWEEP_RUNNER_PATH][1]
+            or (root / _SWEEP_RUNNER_PATH).read_bytes() != runner_bytes):
         raise ValueError("sweep runner differs from the candidate")
     runner = _load_portable_sweeps_runner(root, verified_source=runner_bytes)
 
@@ -1956,6 +1957,8 @@ def _verified_release_sweep_inputs(root: Path, head: str):
     policy_bytes = _read_committed_payloads(
         root, {_RELEASE_SWEEP_POLICY_PATH: policy_entry},
     )[_RELEASE_SWEEP_POLICY_PATH]
+    if _blob_oid_at(root, policy_bytes) != policy_entry[1]:
+        raise ValueError("release sweep policy differs from the candidate")
     with policy_path.open("rb") as stream:
         if stream.read(limit + 1) != policy_bytes:
             raise ValueError("release sweep policy differs from the candidate")
