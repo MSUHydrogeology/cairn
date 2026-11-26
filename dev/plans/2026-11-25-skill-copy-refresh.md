@@ -95,3 +95,21 @@ Verification now names the actual install, staged upgrade, apply and session-sta
 **Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: 4602d9f0396c5744f257d5e2a91cc7fef4709513
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Receipt-owned regular copies give install, upgrade and session start the same preservation contract, but one incomplete upgrade result is silently dropped and its upgrade test misses the new dependency; see findings. Scope requires an outstanding warning and exact Guards.
+2. **Best alternative.** Keep one reconciler and the existing public entry points rather than separate copy implementations; `fan_out_skills` and session start both call the shared receipt implementation, and the implementation supplies installed and self-hosted copies.
+3. **What would show it wrong?** A successful upgrade leaving an unverifiable refresh without a warning, or a changed copy reconciler retaining an obsolete upgrade result, would violate the plan. The helper emits “refreshed copy could not be verified” and “receipt unchanged”, while the upgrade filters for only “preserved”, “unrecorded” and “unresolved”.
+
+**Blocking.** In `install/_scaffold/upgrade.py`, extend the warning selection to include “could not be verified”, “receipt unchanged” and “retired copy left in place”, retaining the path and session-start retry instruction. Otherwise an unverified refresh can print no warning despite the plan's incomplete-refresh requirement. Also classify “could not be verified” as a warning in `cmd_session_start` so the same unresolved state is visible as such there.
+
+**Blocking.** Add exact Guards `install/_scaffold/skill_copy_receipts.py` and `templates/skills/_lib/skill_copy_receipts.py` to `tests/test_skills_upgrade.py`: its public upgrade behavior now depends on those helpers, but neither is listed in its Guard block. This preserves graph selection when a declared helper promise changes.
+
+**Coverage.** Static trace of normal install, upgrade and session paths, reconciler outcomes, targeted public-test Guards and installed/self-hosted routes; reviewed the changed test inventory, not every removed hostile-input case. No tests, byte comparison, platform runs or Security Review. Separate Security Review is required for the protected test changes. Elapsed: unknown. Tokens: unknown.
