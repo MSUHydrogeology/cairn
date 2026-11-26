@@ -71,3 +71,18 @@ Preserved. Existing release and protected checks retain their triggers and autho
 ## Assurance path
 
 Heavy. The proposal changes installed security defaults, release policy selection and shared executable trust.
+
+## Review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: 0d2127158a6fa8a98a8933b57a4900fd36d4cf89
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes: the three outcomes separate Cairn-only scan policy, reusable security code and Git-helper trust while preserving adopter commands and release checks. The Step 4 board calls for security-tool consolidation, and the summary names the visible policy and maintenance results before the reader reaches the proposal.
+2. **Best alternative.** Extract only demonstrably shared behavior and retain independent checks where no authenticated common entry exists, as proposed; `templates/modules/team-gated/_security_net/` already supplies a shared network package, while the installer and release runner have distinct delivery routes.
+3. **What would show it wrong?** An adopter receiving Cairn's exceptions, a populated adopter policy overwritten, a missing release policy passing, or a helper executing before its new independent verification would defeat the stated outcomes. `install/_scaffold/config.py` installs the policy and `release/security_check.py` currently selects the self-hosted copy, establishing the routes that need separate treatment.
+
+**Rules weakened or lost?** None proposed: the release sweep and protected refusals retain their triggers, and each separately finishable outcome receives Security Review. The installed commands and their adopter-facing guidance remain on the existing delivery route.
+
+**Coverage.** Static read of the proposal and board, policy distribution mapping, release policy selection and existing network package. Did not inspect every helper caller, validate upgrade behavior by execution, conduct exploit development, run tests or perform Security Review. Elapsed: unknown. Tokens: unknown.
