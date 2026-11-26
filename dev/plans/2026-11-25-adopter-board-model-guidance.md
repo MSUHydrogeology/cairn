@@ -88,3 +88,23 @@ The ordinary pass accepted. The Security finding is resolved in Verification by 
 **Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: ea5fb6ffa948902b1fdca06c51f562e03a9b26bb
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** The installed collaboration guide now carries board and model guidance, and the capture tuple adds frontier, but the changed board promise and the plan's local-release boundary need correction; see findings. Scope requires source-owned promises and keeps Cairn's local release rules local.
+2. **Best alternative.** Extend the existing tier tuple and installed guide, as implemented, rather than add another capture or guidance path; the installed entry point routes developers to `dev/agent_collaboration.md` and the existing writer uses the tuple.
+3. **What would show it wrong?** An installed rule forcing every adopter to keep completed rows until a release, despite the plan reserving Cairn's local release rules, or a board-rule change leaving its owner's declared promise unchanged would violate Scope. The added guide contains the release instruction and its existing promise names no board duties.
+
+**Blocking.** In `templates/core/dev/agent_collaboration.md`, remove the added sentences “Keep completed rows through the release: strike them through, set `Next` to `done`, and link the archive record. Remove them at the next release cut.” The plan keeps local release rules local; the starter's existing completion text is unchanged by this fix.
+
+**Blocking.** Update the installed guide's existing promise from “Gives developers the lifecycle, review, model-tier, commit and verification rules.” to “Gives developers the planning-board, lifecycle, review, model-tier, commit and verification rules.” Preserve the rest of the comment. The plan requires changed owner Promises and the guide is the new ongoing home for board rules.
+
+**Rules weakened or lost?** The high floor for Security Review and trust-boundary judgment remains in the installed guide; board duties are placed on the developer route without requiring a person-level decision for each step.
+
+**Coverage.** Read the exact diff, reviewed plan, board rule and starter, capture path, and installed developer route. No tests or upgrade rerun, exhaustive platform review, or Security Review. Elapsed: unknown. Tokens: unknown.
