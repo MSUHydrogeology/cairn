@@ -124,3 +124,19 @@ uses the same shipped package and two independent commands. Revisit if
 the two report formats diverge.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: aa07257d8702be6d5ace9b6113c8fc94ce48a6fc
+**Verification record**: 76facebca6f7f43349d0141de2528a1895113075
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The two facades now call the shared report writer with their original fixed labels and the shared local gate at their prior control points. The API gate remains before credential reads; the web gate remains before network checks.
+2. **Best alternative.** Reusing the already shipped network package removes duplicate bodies without adding a dependency. Incomplete-engine output remains available in each facade before the package loads.
+3. **What would show it wrong?** A changed child or human result, leaked report path in child output, or non-loopback contact would defeat the plan. The implementation preserves the prior emitter operations and decision order; the recorded focused checks passed on macOS.
+
+**Rules weakened or lost?** None identified. Deployed authorization and connected-peer checks remain outside the changed local gate.
+
+**Coverage and limits.** Static read of the implementation diff, plan and verification record, including both call sites and shared output and address code. Did not rerun tests, run scans, check other platforms or perform Security Review. Elapsed: unknown. Tokens: unknown.
