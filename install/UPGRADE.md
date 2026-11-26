@@ -1,5 +1,7 @@
 # UPGRADE.md — folding new Cairn doctrine into a customized tree
 
+<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards and model assignments. -->
+
 Cairn keeps evolving. An adopting team that bootstrapped months ago is
 frozen at the version they installed — unless they can pull new doctrine
 forward **without losing their local customizations**. This is that path:
