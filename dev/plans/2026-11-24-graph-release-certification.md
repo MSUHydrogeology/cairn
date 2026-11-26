@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1984,3 +1984,13 @@ The clarification closes my prior finding: tests name the owning guide in `Guard
 **Rules weakened or lost?** None beyond the accepted scope in `4625eed4`.
 
 **Coverage.** Static read of the direct amendment only. No tests, host verdicts, or VM work. Elapsed and tokens unknown.
+
+## Plan amendment response -- Codex -- 2026-11-26
+
+**Prior reviewed commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
+**Replacement commit**: `0133dba365223b0688714c13ca8e1c23d81fe9c6`
+**Disposition**: ready-to-implement
+
+The explicit owner path and its selection check close the ordinary finding.
+The Maintainer's revised rule disposes of the prior byte-only selection
+findings. Keep their underlying tests and independent release triggers.
