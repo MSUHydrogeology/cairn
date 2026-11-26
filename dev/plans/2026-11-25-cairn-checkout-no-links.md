@@ -43,3 +43,21 @@ Cairn development rule and release explanation only, with the local link-remedia
 ## Verification
 
 Use `tests/test_check_cairn_content.py` for one changed public-check case with normal and redirect controls, using disposable fixtures. Check synthetic Git index mode 120000 with an ordinary materialized file. On macOS and Linux use a benign local symlink, and on native Windows a local junction with a benign target. Confirm the actual release dispatcher invokes this same entry. Run prose gates on the edited guidance. No test suite, live legacy link modification, or release ceremony.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: 4b5a1b8030f379173be86db09575a00361f72c2c
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, subject to resolving the missing cited rule: the plan uses the existing local and release layout entry points and preserves the unverified legacy link, matching item 2 of the accepted proposal.
+2. **Best alternative.** Extend the existing guarded Git reader and layout check rather than introduce another gate; `dev/tools/link_check.py` already validates NUL-delimited staged index records and `tests/check_cairn.py` calls it in `check_layout`.
+3. **What would show it wrong?** A tracked link materialized as a file passing, an ignored local link being followed, or an incomplete scan succeeding would violate the proposal; C1 and Verification name those controls.
+
+**Blocking.** The Rules that apply line cites `dev/rules/verification.md`, which does not exist in the reviewed tree; required guidance cannot be assumed. Resolve the missing rule with the Maintainer before implementation. If the intended rule is the existing testing rule, replace `dev/rules/verification.md` with `dev/rules/testing.md` after that resolution. Evidence: `dev/rules/README.md` indexes testing and has no verification rule.
+
+**Rules weakened or lost?** None identified: the plan keeps the checkout owner responsible for the known link, preserves file-specific checks, and places local instructions in Cairn's development rules for acting agents.
+
+**Coverage.** Static read of the plan, accepted proposal, relevant layout and index-reader paths, rule index and release reference. No tests, native platform checks, or independent security assessment; the separate Security Review remains required. Elapsed: unknown. Tokens: unknown.
