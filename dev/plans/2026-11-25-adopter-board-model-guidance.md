@@ -1,7 +1,7 @@
 # Plan: Installed board and model guidance
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: revising-code (Implementation)
+**Status**: ready-to-archive (coordinator)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md
@@ -128,5 +128,26 @@ Reviewed commit: ea5fb6ffa948902b1fdca06c51f562e03a9b26bb
 **Functional rules.** The high floor for Security Review and trust-boundary judgment and the adopter's ownership of the mapping remain in force. The AST scope visible in the diff is the baselined tier assignment and capture function (docstring), plus the known-new notice. Record actual attestation disposition separately from signing.
 
 **Coverage and limits.** Read the pinned diff, reviewed Scope, CLI dispatch, AST inventory and plan history through review handoff. Filled and hard-linked assertions remain. No Maintainer fence was reached. No tests, install, upgrade or attestation runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (Implementation) -- 2026-11-25
+
+Applied both review findings in 2df663f2. The installed guide owns the portable board instructions without adding a release schedule. The notice agrees that adopters choose which tiers to populate. The existing guided assignment, guarded writer and scope are unchanged. The upgrade guide records the ordinary staged resolution for retaining project-owned files.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+Four focused interactive install scenarios passed, including the blank frontier, filled mapping and hard-link cases. A disposable interactive-capable install without the module did not read input or seed a mapping. An ordinary upgrade from the earlier tree staged a conflict for the customized mapping. Keeping the original files in the stage preserved both the adopter board and model mapping byte for byte, while delivering both updated guides. The installed fidelity check passed. Claims, local links and whitespace checks passed.
+
+The current installer AST baseline remains unpassed. A comparison with the pre-slice installer found exactly three symbol changes from this plan: the tier tuple, capture promise documentation and model-selection notice. These reviewed changes remain due at the existing separate baseline operation. No graph, full suite, signing or release ran.
+
+Dispositions: no additional plan-owned work. Existing release signing and AST baseline work stay separately queued.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+| C2 | Codex | unknown | unknown | unknown | unknown |
 
 **Elapsed**: unknown. **Tokens**: unknown.
