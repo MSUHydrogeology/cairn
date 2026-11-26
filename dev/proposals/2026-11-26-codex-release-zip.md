@@ -1,0 +1,75 @@
+# Publish a Cairn release ZIP without the development workspace
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-26
+**Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/conventions.md`
+
+## Decision summary
+
+Publish one installable Cairn ZIP for v0.9 that leaves out Cairn's own `dev/` workspace.
+
+Add a small builder and a committed list of what the ZIP includes. Extend the existing publication check to confirm the uploaded ZIP matches the one verified against the signed tag. Readers get the installer, templates, user guidance and examples in a smaller download. We maintain one extra release asset and update its file list when the shipped layout changes.
+
+## Context
+
+The GitHub source downloads carry the full tagged tree. The existing Cairn publication check verifies the Release and the remote tag, but it does not check an attached ZIP. Issue [#94](https://github.com/MSUHydrogeology/cairn/issues/94) requests the ZIP for v0.9. Issue [#75](https://github.com/MSUHydrogeology/cairn/issues/75) identifies the underlying need for a committed list and working entry points when the development folder is absent.
+
+## Proposal
+
+1. Commit `release/keep.json` with exact repository-relative paths and directory prefixes. Include the installer and its dependencies, templates, user and methodology docs, runnable examples, root agent entry, licenses, citation and changelog. Keep only what recipients need to use those materials. Exclude Cairn's root `dev/`, its development-only checks and release machinery. Review the initial list against the installer manifest and public entry points. A template that installs an adopter's `dev/` tree and an example's own project files are valid ZIP contents.
+2. Add `release/build_release_zip.py` to build the ZIP with Git and the Python standard library from the full release commit named by the annotated tag. Read the list from that commit. Verify the ZIP's member names and uncompressed bytes against the selected commit before reporting success. Leave the checkout untouched and write only the requested output. Check retained references against the release tree. Fix source-checkout references to omitted material in committed docs before tagging. Retain `AGENTS.md`'s explicitly development-only pointers, and distinguish adopter-side instructions from references to Cairn's omitted workspace. Reuse the existing release-boundary reference rules.
+3. Name the ZIP as the recommended download in the release notes and list what it contains. The Maintainer attaches it to the GitHub Release. Extend `release/check_release_publication.py` to verify the local ZIP against the tag and compare its SHA-256 digest with the named uploaded asset's digest from GitHub. The v0.9 cut uses this check. Keep the existing tag check and availability of GitHub's repository source downloads. The v0.10 adopter release module remains separate.
+
+## Rationale
+
+A file list reviewed in Git makes the delivery boundary visible before publication. Comparing the hosted asset's digest with the verified local ZIP uses the existing GitHub API request and avoids a second download. [GitHub release asset API](https://docs.github.com/en/rest/releases/assets)
+
+## Alternatives considered
+
+Use only GitHub's source downloads. That avoids an asset upload but leaves the full workspace in the download. Use only `export-ignore` attributes. Those can shape a Git archive, but on their own they supply no check that the published asset matches the intended selection.
+
+## Documentation / doctrine surface
+
+Update `release/RELEASE_PROCESS.md` for preparation, attachment and verification. Patch affected public links or entry points in `README.md`, `install/PROVENANCE.md` and other kept docs as the boundary check identifies them. Keep existing install and signing authority.
+
+Proposed paths:
+- `release/build_release_zip.py`
+- `release/keep.json`
+
+## Evidence / verification plan
+
+### Tests required
+
+Extend the existing publication cases for a matching, missing or mismatched asset digest. Use one offline builder contract with an independently expected member list and bytes, including a wrong-tag or unexpected-member refusal.
+
+### Examples / smoke checks
+
+Build from a disposable checkout of the candidate. Open the extracted ZIP, follow its public entry points, and run the existing installer manifest and a small installation. Check a kept reference to Cairn's omitted `dev/` as a positive control. Run only affected checks.
+
+#### Security preflight
+
+- **S1** The accepted tag and independently recorded release commit supply the source and keep list. GitHub supplies the observed asset metadata only.
+- **S2** The offline fixture supplies independent expected files. A changed ZIP member and a wrong hosted digest must both fail their checks.
+- **S3** The cut procedure calls the builder and the publication checker. Release notes say “Download the Cairn ZIP for the installer, templates and user guides.”
+- **S4** Refuse missing or unsafe paths, unexpected ZIP entries, wrong commits and missing asset proof. Keep the check read-only and on its existing fixed GitHub endpoints.
+- **S5** An approved commit can still deliberately keep the wrong material. The reviewed list and existing release sweep remain the controls for that decision.
+
+### Independent scientific check
+
+N/A. This changes distribution of the framework.
+
+## Signals the change is wrong
+
+The ZIP contains Cairn's development workspace, omits a required installer input, contains a broken release entry point, or reports a mismatched upload as verified.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Assurance path
+
+**Assurance path**: high-assurance. One plan covers ZIP creation, the publication check and the release guides. The existing Maintainer-owned cut steps remain release work.
