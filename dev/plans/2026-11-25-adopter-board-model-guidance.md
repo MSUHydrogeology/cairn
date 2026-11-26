@@ -58,3 +58,25 @@ Run the relevant existing interactive entry-point case in `tests/test_model_sele
 **Rules weakened or lost?** None identified: Scope retains the existing high security floor and upgrade ownership, and places portable board duties in the installed collaboration guide. The instruction audience is an agent working without a person making each decision.
 
 **Coverage.** Read the plan, source proposal, plan template and review rules; searched installed templates and model-selection tests for existing routes, with the existing stub test as a positive result. Did not run tests, inspect every installer branch or independently assess security; the separate Security Review remains required. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: d810db2e30052d64d3e04d72da33d00505ac38ea
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with the installer change accounted for under the existing attestation rules. Item 5 authorizes adopter guidance and a configurable frontier tier, and the plan preserves the high security floor, opt-in behavior and upgrade ownership.
+2. **Best alternative.** Extend the existing tier tuple and fixed notice while retaining its read, quote and replacement path. Scope and `install/_scaffold/install.py` already support this approach.
+3. **What would show it wrong.** Changed bytes in a filled mapping after upgrade, a prompt without the module, or a write through an alias would falsify plan claims. The planned disposable upgrade and existing interactive test's filled and hard-linked cases cover distinct parts of this boundary.
+
+C2 describes an installer fingerprint change as reported for release signing but gives no disposition for the separate AST attestation boundary. Add to Verification: “Account for any installer AST mismatch under the AST baseline runbook. Resolve unexpected drift before archive and record any verified expected mismatch as unpassed for the separate Maintainer baseline operation.” Keep the current guarded-reader and replacement path, and retain the existing filled and hard-linked assertions when extending the interactive case.
+
+**Functional rules.** Scope preserves the read/write boundary and high security floor. The missing attestation disposition is the one plan correction.
+
+**Coverage and limits.** Read the accepted item, plan, protected-surface rule, AST runbook, current capture and notice, and relevant interactive case. No implementation review, tests, upgrade or attestation run.
+
+**Elapsed**: unknown. **Tokens**: unknown.
