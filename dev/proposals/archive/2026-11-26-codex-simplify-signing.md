@@ -26,10 +26,10 @@ takes effect. The switch requires a separately approved transition.
 Ordinary signing requires a terminal. Baseline installation and tag
 signing already support the local pop-up. Preparation takes several paths.
 
-The [earlier simplification plan](../plans/archive/2026-11-20-simpler-reanchor-ceremony.md)
+The [earlier simplification plan](../../plans/archive/2026-11-20-simpler-reanchor-ceremony.md)
 made named, reviewed pin updates work for the transition route. It
 explicitly left the ordinary route's refusals in place. The
-[record move decision](archive/2026-11-24-codex-local-measurements.md)
+[record move decision](2026-11-24-codex-local-measurements.md)
 approves the destination and reserves recordkeeping for a separate decision.
 The current driver and the maintained layout check still expect the old path.
 
