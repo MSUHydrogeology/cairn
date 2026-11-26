@@ -87,9 +87,12 @@ inputs keep their existing input-change rules. Classify `templates/` as a
 tracked, declared root. Its Python source uses the same promise selector as
 other product code. Its other files use exact path guards. Explicit directory
 guards still cover actual inputs across that directory, and exact guards see
-Python file additions and removals. Template paths cannot select tests merely
-through guessed names or generic listing calls. An unreadable declaration
-still invokes the existing conservative source rule. When a declaration cannot be
+Python file additions and removals. Audit the current template consumers before
+cutover, including the protected dynamic loaders. Give tests that read or run
+real inputs the narrowest explicit guard they lack. A guarded Python file with
+no recognized promise on either side still selects its exact guards. Template
+paths cannot select tests merely through guessed names or generic listing
+calls. An unreadable declaration still invokes the existing conservative source rule. When a declaration cannot be
 compared, use known guards from both revisions and withhold reuse from the
 affected set. If its boundary is unknown, withhold reuse from that applicable
 group. Before review the implementation owner runs the applicable named check
@@ -205,6 +208,8 @@ to a declared outcome, an edit to an explicitly guarded non-Python template,
 or a change covered by an explicit directory guard selects the corresponding
 tests. Incidental references and general listings select none. An older
 release input map with the same tracked template root still verifies exactly.
+An existing protected test that loads a template dynamically still qualifies
+as an explicit guard of that template.
 
 A file whose inputs remain eligible carries its original pass through more
 than eight clean updates. A guarded change or newer matching failure opens
@@ -255,6 +260,8 @@ Extend the existing CLI and historical-root fixtures to separate real template
 guards from incidental references and to check the listed-to-declared
 transition with a genuine old map and a changed-map refusal. Compare the saved
 candidate to the revised candidate read-only before filling any host gaps.
+Trace the real dynamic loader in `tests/test_security_stack.py` and check that
+a changed promise selects that test file while an unrelated file stays out.
 Drive a good fixture before each refusal family. Run
 `python tests/tier_inventory.py check`, the plan's claim and link checks,
 and `git diff --check`. When the implementation is reviewed, run `certify` through
@@ -1743,6 +1750,15 @@ tokens unknown.
 Maintainer, chat, 2026-11-26:
 
 > Okay, work on this. Template changes should not select a bunch of files. The template makes promises just like anything else.
+
+## Plan change -- Codex -- 2026-11-26
+
+**Prior reviewed commit**: `834c59aa1613d286999d645a17e947b49551207a`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Change**: Carry over actual template dependencies, including dynamic loaders, and retain exact guards where no promise is declared.
+**Reason**: Close the Security Review finding about removing inference before declaring real inputs.
+**Required obligations**: Internal + Internal Security Review
 
 ## Amendment review -- Codex Terra (ordinary Reviewer, template selection) -- 2026-11-26
 
