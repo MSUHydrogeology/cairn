@@ -1,7 +1,7 @@
 # Archive completed Cairn work in one command
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -44,16 +44,24 @@ The caller confirms the existing decisions and closeout obligations.
 Keep the dated filename, move the document to that directory's
 `archive/`, and set a plan's status to `archived`. Preserve the status
 and review record of a proposal or strategy note. Keep a listed companion
-in the same relative position beside its moved document. Refuse links,
-uncommitted inputs, unexpected companions and destination collisions.
-Warn if the document still has an unlisted owned companion. Print the
-old and new paths. The agent fixes affected links and updates the board
-in the existing scoped archive commit. The tool does not stage or commit.
+in the same relative position beside its moved document. Check that each
+normalized literal source is a regular committed file and matches HEAD
+in the index and working tree. Refuse linked path components, duplicate
+or overlapping names, unexpected companions and any destination collision.
+Recheck source identity and publish without overwriting. If a batch stops
+partway, keep each file at its source or destination and report completed
+and pending paths. Print the old and new paths. The agent fixes affected
+links and updates the board in the existing scoped archive commit. The
+tool does not stage or commit.
 
 For plans only, fill the closeout table from Meter's saved sanitized
 project report. Verify enabled consent and the current project before
-one bounded, link-free read of that project's fixed export. Reuse its
-step rows, model, tier, replies, weighted tokens and measured test wait.
+one bounded, link-free read of that project's fixed export. Require the
+existing closed report validation and exact project and plan identity.
+Use only its aggregate fields as literal table text. Replace only the
+recognized plan cost section and status field. Refuse ambiguous fields
+before moves. Reuse its step rows, model, tier, replies, weighted tokens
+and measured test wait.
 Note its age and coverage. The command records this pre-archive snapshot
 once, so later activity cannot change its table. Agents can still use
 the existing approved refresh once for the batch when the snapshot is
@@ -88,7 +96,8 @@ Use one disposable Git checkout and a small synthetic export. Archive a
 plan with costs, a terminal proposal with its named appendix and a
 retired strategy note with a named file inside its owned folder. Check
 that unnamed files stay put, a blocked move preserves both paths, and a
-missing Meter report records unknown usage.
+missing or malformed Meter report records unknown usage. An invalid
+document or input report must never write to an unrelated plan.
 
 ### Examples / smoke checks
 
@@ -209,3 +218,10 @@ After the saved-export read, add: “Require the existing closed project-export 
 **Rules weakened or lost?** The corrections keep existing readiness, review, consent and commit rules in force.
 
 **Coverage.** Static read of the added writer scope, previous review and lifecycle reference. No filesystem probes, moves, or ledger or export reads. Elapsed and tokens: unknown.
+
+## Response to added-scope reviews -- Codex -- 2026-11-26
+
+Removed the unlisted-companion warning. Retained explicit file names and
+added the exact committed-source, no-overwrite, partial-completion and
+saved-report checks from Security Review. No new discovery or lifecycle
+step. Elapsed and tokens: unknown.
