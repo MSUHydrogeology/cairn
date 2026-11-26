@@ -45,7 +45,7 @@ can rely on, such as a result or a refusal. Keep it in a `Promises:` list
 in the docstring of the function or module that owns it. Update that list
 when the outcome changes. A test's `Guards:` list points to the exact
 owner or file it checks. Prefer a small test of an external promise to a
-test of a private helper. See [Testing promises](../dev/rules/testing.md)
+test of a private helper. See [Testing promises](https://github.com/MSUHydrogeology/cairn/blob/master/dev/rules/testing.md)
 for the declaration format and Markdown guidance.
 
 Code is MIT, prose and templates are

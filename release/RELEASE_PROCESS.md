@@ -325,7 +325,8 @@ stay with the Maintainer.
    release-security evidence" are not part of the v0.8.1 cut, and the release
    notes say so, quoting the Decision.
 4. Push `master`. Then create the signed tag on the gate commit and push the tag.
-5. Publish the GitHub Release and run the publication check.
+5. Build the Cairn ZIP from the tag, attach it to the GitHub Release, then
+   publish the Release and run the publication check with that local ZIP.
 6. Ask the Maintainer for the version DOI Zenodo mints for the published
    Release, and record it (last bullet below).
 
@@ -353,6 +354,21 @@ gate a cut: it changes the trust record, not the files that ship.
 * A **signed annotated tag** naming the exact full commit id reported by the
   security gate. That commit must be on the protected branch; then push the
   tag.
+* **Build and attach the Cairn ZIP.** From the exact release worktree root,
+  build the archive from the local annotated tag and the gate commit. Use
+  `cairn-<tag>.zip` as the file name. The builder reads the file list from
+  the tagged commit and verifies the archive against it.
+
+  ```bash
+  python release/build_release_zip.py \
+    --tag <tag> --expected-commit <full-gate-commit> \
+    --output <output-dir>/cairn-<tag>.zip
+  ```
+
+  In the release notes, recommend this ZIP for Cairn's installer, templates
+  and user guides. It also includes the examples, agent entry, licenses,
+  citation information and changelog. It leaves out Cairn's own development
+  workspace. Attach the verified ZIP and retain the local copy for the check.
 * **Publish the GitHub Release separately from pushing the tag.** Create the
   Release, or edit the existing Release for that tag, using the prepared notes.
   Check that the notes match the tree, including the repository URL, profile
@@ -364,13 +380,17 @@ gate a cut: it changes the trust record, not the files that ship.
   python release/check_release_publication.py \
     --repository OWNER/REPO \
     --tag <tag> \
-    --expected-commit <full-gate-commit>
+    --expected-commit <full-gate-commit> \
+    --archive <output-dir>/cairn-<tag>.zip
   ```
 
-  Success means GitHub reports a published Release for the tag and the remote
-  annotated tag peels to the supplied gate commit. This checks publication
-  state and remote tag identity; opening source links checks availability.
-  Neither verifies the contents of GitHub's cached source archives.
+  Success means GitHub reports a published Release, the remote annotated tag
+  resolves to the gate commit, and GitHub's digest for the named asset matches
+  the local ZIP verified against that commit. Record the builder's SHA-256
+  and the publication result. Use the existing signed-tag verification to
+  establish who signed the source. GitHub's full source downloads remain
+  available for people who want the development checkout. For an older
+  release without the attached asset, use the tag-only check without `--archive`.
 * **After Zenodo mints the version DOI** for the new release, ask the
   Maintainer for it. Record it in the version-DOI comment at the foot of `CITATION.cff`, on the next development
   branch, since the tagged commit cannot change. The `doi:` field and the

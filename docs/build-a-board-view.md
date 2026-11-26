@@ -8,7 +8,7 @@ A **view** is any web page, table, or summary panel built from the board's outpu
 
 ## Field reference
 
-`python dev/tools/board.py --json` emits one JSON object on standard output. It reads the `# ` title line and the `**Field**: value` header lines above the first `## ` heading of each proposal and plan, plus the rows of [`dev/PLANNING.md`](../dev/PLANNING.md) that carry the `**Waiting on Maintainer**:` marker in row form. It derives no value.
+`python dev/tools/board.py --json` emits one JSON object on standard output. It reads the `# ` title line and the `**Field**: value` header lines above the first `## ` heading of each proposal and plan, plus the rows of [`dev/PLANNING.md`](https://github.com/MSUHydrogeology/cairn/blob/master/dev/PLANNING.md) that carry the `**Waiting on Maintainer**:` marker in row form. It derives no value.
 
 ### Top-level keys
 

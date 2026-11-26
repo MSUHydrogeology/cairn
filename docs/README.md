@@ -61,8 +61,8 @@ New to Cairn? Start with the [quickstart](quickstart.md).
 
 ## Contributing to Cairn
 
-* [Release process](../release/RELEASE_PROCESS.md) -- how a Cairn release is cut.
+* [Release process](https://github.com/MSUHydrogeology/cairn/blob/master/release/RELEASE_PROCESS.md) -- how a Cairn release is cut.
 * [Skills compatibility](skills-compatibility.md) -- which agents can run
   Cairn's skills.
-* [Documentation plan](../dev/DOCUMENTATION_PLAN.md) -- where each kind of document
+* [Documentation plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/DOCUMENTATION_PLAN.md) -- where each kind of document
   belongs.

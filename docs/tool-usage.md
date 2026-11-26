@@ -251,7 +251,7 @@ admission is a reviewed source change.
 
 ## For Cairn maintainers
 
-Cairn’s count-maintenance instructions live beside the tools in the [tests README](../tests/README.md#re-measure-registered-counts).
+Cairn’s count-maintenance instructions live beside the tools in the [tests README](https://github.com/MSUHydrogeology/cairn/blob/master/tests/README.md#re-measure-registered-counts).
 
 ## See also
 

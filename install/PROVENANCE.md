@@ -10,7 +10,7 @@ from*. Provenance is the foundation the other security layers rest on —
 instructions; the profile is operationally-trusted input), the
 executable hardening in [`scaffold.py`](scaffold.py), and the
 content-integrity scanner run by
-[`check_cairn.py`](../tests/check_cairn.py).
+[`check_cairn.py`](https://github.com/MSUHydrogeology/cairn/blob/master/tests/check_cairn.py).
 
 This is **Layer 1** of the four-layer agent-instruction-supply-chain
 model. The blast radius is the reason it matters: Cairn's templates
@@ -93,7 +93,7 @@ of these routes before running candidate code. The ordinary route trusts the
 official GitHub distribution channel and needs no signing-key setup. The
 optional stronger route also checks the release signature against fingerprints
 you establish independently. Neither route changes the publisher's signing,
-testing or publication duties in [`../release/RELEASE_PROCESS.md`](../release/RELEASE_PROCESS.md).
+testing or publication duties in [`../release/RELEASE_PROCESS.md`](https://github.com/MSUHydrogeology/cairn/blob/master/release/RELEASE_PROCESS.md).
 An adopter policy that already requires a signature remains binding; this
 ordinary option does not override it. Security-conscious adopters may choose
 the stronger route. Unless your policy requires a signature, the ordinary route
@@ -102,7 +102,7 @@ the stronger one. The commands in both routes are written for a POSIX shell;
 on Windows, run them in Git Bash (installed with Git for Windows), as
 [Windows: run both routes in Git Bash](#windows-run-both-routes-in-git-bash)
 below says. Both routes were run there on 2026-11-16 (record:
-[Windows route evidence, preserved in the historical snapshot](../dev/release/README.md));
+[Windows route evidence, preserved in the historical snapshot](https://github.com/MSUHydrogeology/cairn/blob/master/dev/release/README.md));
 PowerShell versions are not provided. To find the newest stable tag,
 open `https://github.com/MSUHydrogeology/cairn/releases` and take the newest
 release that is not marked Pre-release; step 1 below checks it.
@@ -240,6 +240,11 @@ a non-Git target. Existing installer support for prereleases and archives is
 unchanged; these inputs simply lack this route's stable-release or full-commit
 binding. A Git checkout can still be used under a policy the adopter explicitly
 chooses, including the stronger route where its tag is signed.
+
+The Cairn ZIP attached to a release can be extracted and installed directly.
+Cairn's publication check compares the uploaded asset with the ZIP verified
+against the tagged commit. Use the signed Git route when you need to verify
+the publisher's signature yourself.
 
 ### Record the selection in the target repository
 

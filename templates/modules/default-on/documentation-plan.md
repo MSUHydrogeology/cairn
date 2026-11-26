@@ -193,10 +193,8 @@ The procedure surfaces here as Cairn doctrine because it is
 procedure generalize across project domains; only the *tier
 names* within the descriptive layer are domain-specific.
 
-Cairn's own self-hosted instance of this procedure lives at
-`cairn/dev/DOCUMENTATION_PLAN.md` (Cairn IS its own first
-adopter; dogfooding the module on the Cairn tree validates the
-discipline before it ships to other adopters).
+Cairn keeps its own documentation plan in its development checkout.
+Cairn uses this module on itself before shipping it to adopters.
 
 ## Estimate always-loaded text
 

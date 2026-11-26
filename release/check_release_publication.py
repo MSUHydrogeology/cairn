@@ -4,9 +4,10 @@
 
 """Read-only check that a GitHub Release exists for a tag on the gate commit.
 
-This checks publication state and the remote annotated-tag target. It does not
-verify the tag signature, release-note links, or the bytes in GitHub's cached
-source archives; those remain part of the Maintainer's release review.
+Check publication state and the remote annotated-tag target. With --archive,
+also check the uploaded asset against the ZIP verified from the local tag.
+Signature verification and GitHub's automatic source archives have their own
+checks in the Maintainer's release procedure.
 """
 from __future__ import annotations
 
@@ -30,6 +31,7 @@ _GIT_TIMEOUT_SECONDS = 30
 _MAX_RELEASE_BYTES = 1024 * 1024
 _COMPONENT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 _OBJECT_ID_RE = re.compile(r"[0-9a-fA-F]{40}\Z")
+_ASSET_DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 
 
 class CheckError(Exception):
@@ -126,7 +128,27 @@ def _release_api_url(owner: str, repository: str, tag: str) -> str:
     return f"{_API_ROOT}/{owner}/{repository}/releases/tags/{tag_component}"
 
 
-def _fetch_release_in_process(owner: str, repository: str, tag: str) -> None:
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise CheckError("GitHub Release API returned duplicate JSON fields")
+    return fields
+
+
+def _check_asset(release: dict, name: str, digest: str) -> None:
+    assets = release.get("assets")
+    if not isinstance(assets, list) or not all(isinstance(asset, dict) for asset in assets):
+        raise CheckError("Release does not provide archive asset metadata")
+    found = [asset for asset in assets if asset.get("name") == name]
+    if len(found) != 1 or found[0].get("state") != "uploaded":
+        raise CheckError("Release must contain exactly one uploaded asset of the expected name")
+    observed = found[0].get("digest")
+    if not isinstance(observed, str) or not _ASSET_DIGEST.fullmatch(observed) or observed != digest:
+        raise CheckError("uploaded archive digest is missing, malformed or different from the verified ZIP")
+
+
+def _fetch_release_in_process(owner: str, repository: str, tag: str,
+                              asset: tuple[str, str] | None = None) -> None:
     """Read and validate the fixed-host Release inside the bounded child."""
     url = _release_api_url(owner, repository, tag)
     request = urllib.request.Request(
@@ -160,7 +182,7 @@ def _fetch_release_in_process(owner: str, repository: str, tag: str) -> None:
     if len(body) > _MAX_RELEASE_BYTES:
         raise CheckError("GitHub Release API response exceeded 1 MiB")
     try:
-        release = json.loads(body.decode("utf-8"))
+        release = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_fields if asset else None)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise CheckError("GitHub Release API returned malformed JSON") from exc
     if not isinstance(release, dict):
@@ -172,6 +194,8 @@ def _fetch_release_in_process(owner: str, repository: str, tag: str) -> None:
     published_at = release.get("published_at")
     if not isinstance(published_at, str) or not published_at.strip():
         raise CheckError("Release has no nonempty published_at timestamp")
+    if asset is not None:
+        _check_asset(release, *asset)
 
 
 def _api_child_env() -> dict[str, str]:
@@ -182,16 +206,19 @@ def _api_child_env() -> dict[str, str]:
     return env
 
 
-def _api_child_command(owner: str, repository: str, tag: str) -> list[str]:
+def _api_child_command(owner: str, repository: str, tag: str,
+                       asset: tuple[str, str] | None = None) -> list[str]:
     return [
         sys.executable, "-I", str(Path(__file__).resolve()), "--_api-child",
-        owner, repository, tag,
+        owner, repository, tag, *(asset or ()),
     ]
 
 
-def _fetch_release(owner: str, repository: str, tag: str) -> None:
+def _fetch_release(owner: str, repository: str, tag: str,
+                   asset: tuple[str, str] | None = None) -> None:
     """Bound the entire API fetch, including DNS and header parsing, by a child timeout."""
-    command = _api_child_command(owner, repository, tag)
+    command = (_api_child_command(owner, repository, tag) if asset is None
+               else _api_child_command(owner, repository, tag, asset))
     try:
         with tempfile.TemporaryDirectory(prefix="cairn-release-api-") as raw_cwd:
             result = subprocess.run(
@@ -216,14 +243,20 @@ def _fetch_release(owner: str, repository: str, tag: str) -> None:
 
 
 def _api_child_main(argv: list[str]) -> int:
-    if len(argv) != 3:
-        print("ERROR: internal API worker requires owner, repository and tag",
+    if len(argv) not in (3, 5):
+        print("ERROR: internal API worker requires owner, repository, tag and optional asset proof",
               file=sys.stderr)
         return 2
-    owner, repository, tag = argv
+    owner, repository, tag = argv[:3]
     try:
         _validate_api_components(owner, repository, tag)
-        _fetch_release_in_process(owner, repository, tag)
+        if len(argv) == 5:
+            name, digest = argv[3:]
+            if name != f"cairn-{tag}.zip" or not _ASSET_DIGEST.fullmatch(digest):
+                raise CheckError("invalid expected archive asset proof")
+            _fetch_release_in_process(owner, repository, tag, (name, digest))
+        else:
+            _fetch_release_in_process(owner, repository, tag)
     except CheckError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -287,16 +320,32 @@ def _query_remote_tag(git: Path, remote: str, tag: str,
     _parse_remote_refs(result.stdout, tag, expected_commit)
 
 
+def _archive_proof(tag: str, expected_commit: str, archive: Path) -> tuple[str, str]:
+    if not __package__:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from release import build_release_zip
+
+    try:
+        digest = build_release_zip.verified_digest(Path.cwd().resolve(), tag, expected_commit.lower(), archive)
+    except build_release_zip.CheckError as exc:
+        raise CheckError(str(exc)) from exc
+    return (f"cairn-{tag}.zip", f"sha256:{digest}")
+
+
 def _check(owner: str, repository: str, tag: str,
-           expected_commit: str) -> None:
+           expected_commit: str, archive: Path | None = None) -> None:
     _validate_components(owner, repository, tag, expected_commit)
+    asset = _archive_proof(tag, expected_commit, archive) if archive is not None else None
     git = _resolve_git()
     try:
         with tempfile.TemporaryDirectory(prefix="cairn-release-publication-") as raw_cwd:
             cwd = Path(raw_cwd).resolve()
             env = _git_child_env(cwd.parent)
             _check_tag_name(git, tag, cwd=cwd, env=env)
-            _fetch_release(owner, repository, tag)
+            if asset is None:
+                _fetch_release(owner, repository, tag)
+            else:
+                _fetch_release(owner, repository, tag, asset)
             remote = f"{_GITHUB_GIT_ROOT}/{owner}/{repository}.git"
             _query_remote_tag(git, remote, tag, expected_commit,
                               cwd=cwd, env=env)
@@ -311,6 +360,8 @@ def main(argv: list[str] | None = None) -> int:
       supplied full gate commit.
     - Uses bounded unauthenticated reads and refuses invalid inputs, absent or
       mismatched release state, ambiguous remote refs, or malformed reads.
+    - With ``--archive``, also verifies the uploaded asset's digest against the
+      same local ZIP bytes checked against the tagged commit.
     """
     arguments = sys.argv[1:] if argv is None else argv
     if arguments and arguments[0] == "--_api-child":
@@ -323,13 +374,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tag", required=True, help="published Git tag")
     parser.add_argument("--expected-commit", required=True, metavar="FULL_SHA",
                         help="full 40-hex commit id recorded by the release gate")
+    parser.add_argument("--archive", type=Path, metavar="ZIP",
+                        help="verify the matching uploaded Cairn ZIP against this local archive")
     args = parser.parse_args(arguments)
     if args.repository.count("/") != 1:
         print("ERROR: --repository must have the form OWNER/REPO", file=sys.stderr)
         return 2
     owner, repository = args.repository.split("/", 1)
     try:
-        _check(owner, repository, args.tag, args.expected_commit)
+        if args.archive is None:
+            _check(owner, repository, args.tag, args.expected_commit)
+        else:
+            _check(owner, repository, args.tag, args.expected_commit, args.archive)
     except CheckError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -338,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
         f"{owner}/{repository}; its remote annotated tag peels to "
         f"gate commit {args.expected_commit.lower()}."
     )
+    if args.archive is not None:
+        print(f"OK: uploaded asset cairn-{args.tag}.zip matches the verified archive.")
     return 0
 
 

@@ -25,7 +25,7 @@ the repository, so work can continue across sessions, tools, and collaborators.
 
 ![Chats end; the repository keeps the record. An agent session today, a different AI tool next week and a new colleague next year all read and write the same files: the project's rules for agents, the proposals recording what was decided and why, the plans recording how it was checked, and the code with its tests.](docs/assets/shared-record-across-sessions.svg)
 
-[Try a small example](docs/quickstart.md) · [See a toy example](#a-toy-example-asking-for-a-new-feature) · [Read the workflow](docs/getting-started.md) · [Contribute](CONTRIBUTING.md) · [Browse the methodology](docs/methodology/) · [Project site](https://msuhydrogeology.github.io/cairn/)
+[Try a small example](docs/quickstart.md) · [See a toy example](#a-toy-example-asking-for-a-new-feature) · [Read the workflow](docs/getting-started.md) · [Contribute](https://github.com/MSUHydrogeology/cairn/blob/master/CONTRIBUTING.md) · [Browse the methodology](docs/methodology/) · [Project site](https://msuhydrogeology.github.io/cairn/)
 
 ## What it provides
 
@@ -235,7 +235,7 @@ Cairn's scanners and integrity checks have limits; a clean result is not proof
 that a file or operation is safe. Read [the security statement](SECURITY.md)
 before installing third-party instructions or running agents on sensitive work.
 
-See [the documentation plan](dev/DOCUMENTATION_PLAN.md) for folder roles.
+See [the documentation plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/DOCUMENTATION_PLAN.md) for folder roles.
 
 ## Repository guide
 
@@ -245,8 +245,8 @@ See [the documentation plan](dev/DOCUMENTATION_PLAN.md) for folder roles.
 | [templates/](templates/) | Instructions, document templates, and optional modules installed into a project. |
 | [install/dimensions/](install/dimensions/) | How the configuration varies with the codebase and team. |
 | [install/](install/) | Installation, upgrades, and integrity checks. |
-| [tests/](tests/) | Cairn tests and their supporting tools. |
-| [release/](release/) | Release and re-anchor machinery. |
+| [tests/](https://github.com/MSUHydrogeology/cairn/tree/master/tests) | Cairn tests and their supporting tools. |
+| [release/](https://github.com/MSUHydrogeology/cairn/tree/master/release) | Release and re-anchor machinery. |
 | [docs/](docs/README.md) | Start here: a map of the guides. |
 | [examples/](examples/) | Small repositories showing the workflow. |
 | [docs/case-studies/](docs/case-studies/) | Accounts of using Cairn in research-software projects. |

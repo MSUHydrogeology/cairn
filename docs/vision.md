@@ -5,7 +5,7 @@
 > Cairn's **purpose, design centers, and anti-scope** — what the project is
 > for and what it refuses to become. [`README.md`](../README.md) is the front door;
 > [`methodology/rationale.md`](methodology/rationale.md) is the research grounding. This page is distilled
-> from longer strategy notes under [`dev/strategy/`](../dev/strategy/).
+> from longer strategy notes under [`dev/strategy/`](https://github.com/MSUHydrogeology/cairn/tree/master/dev/strategy).
 
 ## Purpose
 
@@ -131,5 +131,5 @@ This charter is deliberately compact. The fuller record:
 
 * **Rationale and research grounding** — [`methodology/rationale.md`](methodology/rationale.md) and [`docs/further-reading.md`](further-reading.md).
 * **Front door** (what it is, how to adopt) — [`README.md`](../README.md).
-* **Direction** (the live roadmap and release path) — [`dev/PLANNING.md`](../dev/PLANNING.md).
-* **The strategy notes** this page was distilled from — [`dev/strategy/`](../dev/strategy/).
+* **Direction** (the live roadmap and release path) — [`dev/PLANNING.md`](https://github.com/MSUHydrogeology/cairn/blob/master/dev/PLANNING.md).
+* **The strategy notes** this page was distilled from — [`dev/strategy/`](https://github.com/MSUHydrogeology/cairn/tree/master/dev/strategy).

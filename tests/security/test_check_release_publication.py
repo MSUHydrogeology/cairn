@@ -1,11 +1,13 @@
 """Public-command and transport tests for the read-only Release check.
 
 Guards:
+- release/build_release_zip.py
 - release/check_release_publication.py
 - release/security_check.py
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -14,6 +16,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import warnings
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -36,6 +40,7 @@ TAG = "v1.2.3"
 GATE_COMMIT = "a" * 40
 TAG_OBJECT = "b" * 40
 REMOTE_URL = "https://github.com/example/repo.git"
+ARCHIVE_NAME = f"cairn-{TAG}.zip"
 
 
 class FakeResponse:
@@ -567,3 +572,81 @@ def test_public_command_ignores_hostile_git_configuration_and_proxy(
     assert "protocol.https.allow=always" in query
     assert "http.followRedirects=false" in query
     assert "credential.helper=" in query
+
+
+def test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    from release import build_release_zip
+
+    repo, _, _ = _local_repo(tmp_path)
+    repo = repo.resolve()
+    for folder in ("docs", "dev", "release"):
+        (repo / folder).mkdir()
+    (repo / "docs/guide.md").write_text("[Readme](../README.md)\n", encoding="utf-8")
+    (repo / "dev/notes.md").write_text("development notes\n", encoding="utf-8")
+    (repo / "release/keep.json").write_text('["README.md", "docs/"]', encoding="utf-8")
+
+    def commit_fixture() -> str:
+        _git(["add", "."], cwd=repo)
+        _git(["-c", "commit.gpgsign=false", "commit", "-qm", "Keep fixture files"], cwd=repo)
+        _git(["-c", "tag.gpgsign=false", "tag", "-fa", TAG, "-m", "Fixture tag"], cwd=repo)
+        return _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+
+    commit = commit_fixture()
+    tagged = {"README.md": b"local tag fixture\n", "docs/guide.md": b"[Readme](../README.md)\n"}
+    (repo / "README.md").write_text("uncommitted bytes\n", encoding="utf-8")
+    monkeypatch.chdir(repo)
+    path = tmp_path / ARCHIVE_NAME
+    args = ["--tag", TAG, "--expected-commit", commit, "--output", str(path)]
+    assert build_release_zip.main(args) == 0, capsys.readouterr().err
+    prefix = f"cairn-{TAG}/"
+    with zipfile.ZipFile(path) as archive:
+        assert {entry.filename: archive.read(entry) for entry in archive.infolist() if not entry.is_dir()} == {
+            prefix + name: content for name, content in tagged.items()}
+    assert build_release_zip.main([*args[:3], "0" * 40, *args[4:]]) == 1
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    asset = {"name": ARCHIVE_NAME, "digest": "sha256:" + digest, "state": "uploaded"}
+    _stub_public_reads(monkeypatch, release=_release() | {"assets": [asset]},
+                       git_stdout=_remote_output(peeled=commit))
+    assert checker.main(["--repository", f"{OWNER}/{REPOSITORY}", "--tag", TAG,
+                         "--expected-commit", commit, "--archive", str(path)]) == 0
+
+    altered = tmp_path / "altered.zip"
+    members = [(prefix + name, content) for name, content in tagged.items()]
+    bad_archives = (members[1:], members + [(prefix + "extra.txt", b"extra")], members + members[:1],
+                    members + [(prefix + "../unsafe.txt", b"unsafe")],
+                    [(members[0][0], b"altered tag bytes\n"), members[1]])
+    for changed in bad_archives:
+        with warnings.catch_warnings(), zipfile.ZipFile(altered, "w") as invalid:
+            warnings.filterwarnings("ignore", message="Duplicate name", category=UserWarning)
+            for name, content in changed:
+                invalid.writestr(name, content)
+        with pytest.raises(build_release_zip.CheckError):
+            build_release_zip.verified_digest(repo, TAG, commit, altered)
+
+    (repo / "README.md").write_text("[Development](dev/notes.md)\n", encoding="utf-8")
+    broken = commit_fixture()
+    refused = tmp_path / "refused.zip"
+    assert build_release_zip.main(["--tag", TAG, "--expected-commit", broken,
+                                   "--output", str(refused)]) == 1
+    assert "omitted release path" in capsys.readouterr().err and not refused.exists()
+
+
+@pytest.mark.parametrize("case", ["missing", "malformed", "duplicate", "different"])
+def test_publication_refuses_missing_or_ambiguous_archive_proof(
+        case: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    digest = "sha256:" + "a" * 64
+    asset = {"name": ARCHIVE_NAME, "digest": digest, "state": "uploaded"}
+    assets = {
+        "missing": [],
+        "malformed": [asset | {"digest": "sha256:invalid"}],
+        "duplicate": [asset, asset | {"state": "starter"}],
+        "different": [asset | {"digest": "sha256:" + "b" * 64}],
+    }[case]
+    seen = _stub_public_reads(monkeypatch, release=_release() | {"assets": assets})
+    monkeypatch.setattr(checker, "_archive_proof", lambda *_: (ARCHIVE_NAME, digest))
+    assert checker.main(["--repository", f"{OWNER}/{REPOSITORY}", "--tag", TAG,
+                         "--expected-commit", GATE_COMMIT, "--archive", ARCHIVE_NAME]) == 1
+    report = capsys.readouterr()
+    assert "asset" in report.err or "archive digest" in report.err
+    assert "OK" not in report.out and not any("ls-remote" in call for call in seen)
