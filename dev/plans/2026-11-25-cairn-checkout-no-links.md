@@ -110,3 +110,27 @@ Corrected the rule reference to the existing testing rules. Scope now checks eve
 **Blocking.** Add this source-owned promise to the `tests/check_cairn.py` module docstring: “Promises: Whole-tree and layout-only checks reject tracked Git symlinks and checkout symlinks or Windows junctions without following their targets; an incomplete checkout inspection fails. Explicit file checks remain scoped to those files.” Restore “and its evidence requirements” after “guarded post-tag removal pass” in the release guide's promise: the previous promise was not removed by this plan. The reviewed Scope requires updated source Promises.
 
 **Coverage.** Static read of the code diff, reviewed plan, public CLI routing and release reference; no tests, native Windows inspection, concurrent-swap experiment or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: 9bd4e28eda1c514241ac09cc346135a1733eaa1a
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. POSIX opens directories relative to bound descriptors and verifies identity. The index check covers every stage and runs only after the root Git entry is checked.
+2. **Best alternative.** Correct the Windows classification and identity checks inside the same layout gate. The existing signed release dispatcher already invokes the whole layout route.
+3. **What would show it wrong?** A Windows child replaced by a different ordinary directory between the parent metadata read and recursive descent could pass. The recursive call currently takes a new identity baseline instead of comparing with the parent's observation.
+
+**Blocking.** Pass the parent's observed identity into Windows descent and compare it before opening and before consuming entries. Recheck on completion to reject a directory left changed during traversal. Preserve the documented concurrent-path limitation. Classify Windows redirect tags precisely. The current predicate rejects every reparse point, including nonredirecting entries, beyond the reviewed symlink/junction rule. Reuse the existing tag distinction in the installer.
+
+For new traversal errors, report fixed reasons and escaped repository-relative names. The Windows path-based calls currently let `main` print raw exception messages with absolute filenames. Catch filesystem errors at the operation with its known relative name and suppress exception detail in user output.
+
+**Functional rules.** The existing release route and unresolved legacy link disposition remain in force.
+
+**Coverage and limits.** Static pinned diff, reviewed Scope, release dispatcher and plan history. No Maintainer fence was reached. No tests, platform execution or release runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
