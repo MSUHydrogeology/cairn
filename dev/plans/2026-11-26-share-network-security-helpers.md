@@ -1,7 +1,7 @@
 # Plan: Share API and web security code
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -161,3 +161,22 @@ Verification record: 76facebca6f7f43349d0141de2528a1895113075
 **Rules weakened or lost?** None identified. Engine completeness, deployed authorization, private report creation and peer validation stay on their existing paths. No fault checks were removed.
 
 **Coverage.** Static comparison of both facades and changed shared routines, and read of the delivery mapping and named verification. The disposable Step 2 roster evidence covers its named cases. No test rerun, scans, or other hosts. Elapsed and tokens: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-26
+
+Both installed commands kept their outputs and pre-contact local refusals.
+Code reviews accepted the deployed, reporting and engine boundaries.
+No additional files, public commands or dependencies ship.
+
+No real scans, other hosts, or certification were checked here. No
+follow-ups remain in this scope.
+
+Meter returned unavailable from the configured checkout.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| Plan and response | unknown | unknown | unknown | unknown | unknown |
+| C1 and verification | unknown | unknown | unknown | unknown | unknown |
+| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
+| Security Reviews | Sol | high | unknown | unknown | unknown |
+| Archive preparation | unknown | unknown | unknown | unknown | unknown |
