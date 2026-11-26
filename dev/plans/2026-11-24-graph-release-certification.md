@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1590,3 +1590,16 @@ Apply the existing configuration byte limit before capturing the committed blob.
 **Rules weakened or lost?** None identified. Current collection, roster, skip and receipt rules remain.
 
 **Coverage.** Static read of this amendment, committed-blob recovery, graph configuration validation and admission. No probes, tests or VM activity. Elapsed and tokens: unknown.
+
+## Historical root-list repair -- Codex -- 2026-11-26
+
+Candidate `ebc61e91` reads the regular historical TOML blob with a size
+precheck and verifies its object identity before parsing. Both recovery
+and validation use only its root file names when directory roots match.
+The committed candidate still supplies current selection and admission.
+
+One focused fixture passed in 0.38 seconds on macOS Python 3.13.13. It
+verified exact recovery after retiring a root file and refused a changed
+saved map. No tests were run against any live host graph for this check.
+Both independent reads should focus on the new historical-file proof.
+Elapsed and tokens: unknown.
