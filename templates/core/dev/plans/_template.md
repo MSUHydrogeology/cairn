@@ -410,7 +410,9 @@ drain when available.
 **Plan costs.** At archive preparation, if Meter is installed and collection
 is enabled, run `python dev/tools/meter.py refresh --report --json` once from
 the configured checkout for the whole batch. Reuse a successful report that
-already covers the work. Fill the table using the matching plan and step rows
+already covers the work. If the execution environment needs permission to
+write Meter's private ledger or configured exports, use its usual approval
+for this specific refresh. Fill the table using the matching plan and step rows
 in the sanitized report. Keep only the table fields, with no times of day or
 run IDs. Record `unknown` for unavailable figures, give the reason briefly,
 and continue archiving.
