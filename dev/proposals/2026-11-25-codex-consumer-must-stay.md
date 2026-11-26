@@ -1,7 +1,7 @@
 # Choose Cairn's initial Consumer must-stay rules
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -12,7 +12,7 @@
 
 Give the Consumer three rules it cannot remove when it looks for redundant guidance and tests after a release.
 
-The rules protect Maintainer authority, stop operators when required evidence is missing, and keep secrets out of Git. The Consumer can still consider redundant tests under the checks and reviews already accepted. Changing the list takes a Maintainer Decision.
+The rules protect Maintainer authority, stop operators when required evidence is missing, and keep secrets out of Git. The Consumer can still consider redundant tests under the checks and reviews already accepted. Changing the list takes a Maintainer Decision and, for any security guard, a Security Review.
 
 ## Context
 
@@ -26,7 +26,7 @@ Approve these initial entries for Cairn's own protected list:
 2. Preserve the Operator stop when required guidance, authority or a protected check cannot be established. Source: `OPERATOR.md`, “Stops.”
 3. Preserve the rule against committing credentials, keys, tokens or private data, and the requirement to stop and alert the Maintainer for revocation if that happens. Source: `AGENTS.md`, “Working tree and commits.”
 
-The list protects the stated obligations across their current routes and installed equivalents. It does not protect specific wording. Designate no additional test as permanently exempt on day one. Existing protected tests still require their current Security Review before any allowed change, and every promise still needs a passing public check. Maintain the accepted protected-page and four-check implementation scope; no live pruning is part of this Decision.
+The list protects the stated obligations across their current routes and installed equivalents. Changing the list requires a Maintainer Decision and, for a security guard, Security Review. The Consumer cannot change the list or touch any item on it. It does not protect specific wording. Designate no additional test as permanently exempt on day one. Existing protected tests still require their current Security Review before any allowed change, and every promise still needs a passing public check. Maintain the accepted protected-page and four-check implementation scope; no live pruning is part of this Decision.
 
 ## Rationale
 
@@ -110,3 +110,9 @@ Reviewed commit: 624eaca486645be605647c7d49f428359823a361
 **Functional rules.** The three entries preserve the named authority and stop rules. Existing protected tests retain their current coverage and review rules. The proposal adds no permanent test exemption.
 
 **Coverage and limits.** Read the pinned draft, accepted Consumer C/D, protected-surfaces rule and the cited AGENTS and Operator passages. No tests, implementation review or acceptance decision.
+
+## Response -- Codex (proposal author) -- 2026-11-25
+
+The ordinary review accepted the three obligations. The Decision summary and Proposal now preserve the Security Review requirement for a change involving a security guard and the Consumer's unconditional stop.
+
+**Elapsed**: unknown. **Tokens**: unknown.
