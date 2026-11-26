@@ -1,7 +1,7 @@
 # Publish a Cairn release ZIP without the development workspace
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -73,3 +73,20 @@ The ZIP contains Cairn's development workspace, omits a required installer input
 ## Assurance path
 
 **Assurance path**: high-assurance. One plan covers ZIP creation, the publication check and the release guides. The existing Maintainer-owned cut steps remain release work.
+
+## Review — 2026-11-26
+
+**Reviewer**: GPT-6.1 Terra (Reviewer), independent of the author
+**Tier**: usual
+
+The strongest case is a smaller, installable release whose contents and uploaded bytes can be checked against the signed release commit.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes: the committed list and extracted-install smoke check address the missing development workspace while keeping the existing release authority (`Proposal` 1–3; `Examples / smoke checks`).
+2. **What is the best alternative?** Keep GitHub source downloads alone; that avoids another asset but retains the full workspace (`Alternatives considered`).
+3. **What would show it wrong?** A missing installer input, broken public entry point, or accepted mismatched upload would defeat the outcome (`Signals the change is wrong`).
+
+**Verdict**: No blocking findings. The summary states the choice and cost; the proposal reuses the publication check and retains its independent expected commit. I found no rule weakened or removed in the proposed prose changes.
+
+**Coverage**: I read the proposal at `38df3f3ad67ab1381f9d9372dbfa2417abce0227`, the proposal template, protected-surface rules, and the existing release process. I did not run tests or inspect the external issue text. The exact keep list, tag handling and reference-check mechanics remain for the plan; the separate Security Review is outstanding.
