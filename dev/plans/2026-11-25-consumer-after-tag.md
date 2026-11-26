@@ -63,3 +63,26 @@ Run the relevant prose claim and link checks. Use static walk-throughs of an eli
 **Rules weakened or lost?** The plan keeps proposal and security gates and routes the procedure to the release guide for the acting agent; the finding protects the accepted comparison controls.
 
 **Coverage.** Static read of both source proposals, plan, template and release sweep; no live trial, tests, full sweep audit or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: d8dcf7f1251187829c4befc4febeeea74b332f93
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with explicit stop conditions for the two authority boundaries below. Consumer C and D authorize release prose now and reserve live pruning until the protections exist.
+2. **Best alternative.** Keep one release section with the optional trial inside the evidence step and the four safeguards supplied separately. Scope already follows both accepted proposals.
+3. **What would show it wrong.** Permission to rename a security guard, continue after a failed safeguard, or run a trial by dropping required instructions would falsify the accepted boundaries. See Consumer C.2–4 and D and the trial proposal's paired-session rules.
+
+- In Scope distinguish the absolute must-stay stop from review-triggering protected work. Name removal, merge, rename and move of covered tests and refer to all three existing classifications in C.4. State that all four D checks are required after each live sweep and a failed check stops closeout. D.3 compares collected test IDs and removed rule lines, and its check must reject changes to the five listed control surfaces. Preserve “first after the tag, outside the gate.”
+- Add to the trial paragraph: “Use disposable copies of a public or synthetic task. Hold harness, tools, budget and required authority, safety, privacy and review instructions fixed. If the single discretionary-rule difference cannot be verified within those limits, stop and retain the rule. An independent reader compares the results against criteria set before the trial. Retain the rule on missing or conflicting evidence.”
+
+**Functional rules.** The pre-cut sweep and review triggers remain. The two scope corrections preserve the accepted operating boundaries.
+
+**Coverage and limits.** Read both accepted proposals, current release guide and protected-surface rule. No live pass, trial or safeguard run.
+
+**Elapsed**: unknown. **Tokens**: unknown.
