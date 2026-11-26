@@ -1,5 +1,5 @@
 # Cairn's release process
-<!-- promises: Defines the release process, including the checkout link gate, the guarded post-tag removal pass, and its evidence requirements. -->
+<!-- promises: Defines the release process, including the checkout link gate, the candidate-bound portable sweep, the guarded post-tag removal pass, and its evidence requirements. -->
 
 **What this is.** The procedure Cairn follows before and during a version cut.
 It is version-independent: the roster, the method, and the cut steps below are
@@ -304,14 +304,17 @@ stay with the Maintainer.
    certifying-run rule. Then, on the Mac, in a fresh `git clone`
    of the Mac's repository, made at `/private/tmp/cairn-cut` (remove an earlier
    one first) and checked out at that commit, fetch nothing more and run
-   `python dev/tools/run_portable_security_sweeps.py --target . --policy dev/tools/portable_security_policy.json --json`.
+   `python release/security_check.py --cut-sweep <full-candidate-commit>`.
+   The command checks that HEAD and the exact runner and release policy bytes
+   match the candidate before running the sweep.
    It scans the tree and every branch and tag in the clone. Only exit 0
-   (CLEAN) passes. Exit 5 (a scan leg did not run fully), 10 (findings) or 20
-   (degraded) stops the cut; triage findings privately with
-   `--triage-record <absolute path>`, and a committed credential means
+   (CLEAN) passes. An input refusal or exit 5 (a scan leg did not run fully),
+   10 (findings) or 20 (degraded) stops the cut. Triage findings privately
+   using the runner's `--triage-record <absolute path>` and the same
+   `--policy dev/release/portable_security_policy.json`. A committed credential means
    stopping and telling the Maintainer to revoke it. Put the exit, the
    clone's `git rev-parse HEAD` and the summary in the release notes. The
-   reviewed false positives in `dev/tools/portable_security_policy.json` name
+   reviewed false positives in `dev/release/portable_security_policy.json` name
    that clone path and the history's commit ids and line numbers
    (`dev/release/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
    rewritten commit or an edit to an archived file or to the roster fixture
