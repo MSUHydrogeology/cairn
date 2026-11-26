@@ -167,3 +167,12 @@ within their original approved boundary. Elapsed and tokens: unknown.
 **Amendment response.** Restored the original explicit privacy search
 and its positive control in Verification. The comparison keeps its
 original vendor and private workspace limits. Elapsed and tokens: unknown.
+
+## Resume check -- Codex -- 2026-11-26
+
+The amended comparison is ready. The existing private draft, tasks and
+key are unavailable on the reachable project checkouts. Resume on the
+original approved trial workspace when it is reachable. The manual
+usability observation remains scheduled at the release cut. No private
+trial material was read, moved or sent to another vendor.
+Elapsed and tokens: unknown.
