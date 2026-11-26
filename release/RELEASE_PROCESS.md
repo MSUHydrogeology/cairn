@@ -1,4 +1,5 @@
 # Cairn's release process
+<!-- promises: Defines the release process, including the guarded post-tag removal pass and its evidence requirements. -->
 
 **What this is.** The procedure Cairn follows before and during a version cut.
 It is version-independent: the roster, the method, and the cut steps below are
@@ -371,6 +372,64 @@ gate a cut: it changes the trust record, not the files that ship.
 
 **Gate condition.** Every sweep in the roster is either green or its findings
 triaged: in-scope items fixed, deferrals homed. Sweep F is the final pre-flight.
+
+## After the tag
+
+Run this pass first after each release tag, outside the release gate, on a
+clean committed tree. It does not perform the cut or change behavior. It may
+remove or combine tests, or move a test between tiers that the certifying run
+still runs. It may remove or combine a rule only through a proposal when the
+rule is in `AGENTS.md`, `RULES.md`, `dev/rules/`,
+`dev/agent_collaboration.md` or a shipped template. It adds no rule.
+
+Start only when the Maintainer-approved must-stay page and its required
+checks exist. If either is missing, stop. Never remove a failing test or edit
+files an open plan is changing. Never change anything on the must-stay page.
+The agent decides each eligible removal and records one dated line in the
+existing Consumer record, naming the item, evidence and what would show the
+decision was mistaken. A restoration gets its own dated line naming the
+evidence. An independent reviewer compares Git's changes from the starting
+commit with the record; the reviewer did not run the pass.
+
+Do not remove or combine, rename or move a test or rule named by
+`dev/rules/protected-surfaces.md` (“Tests exempt from the promise-only cut”):
+a test named on the must-stay page, a test function in a file listed by
+`tests/security_manifest.py`, or a file matched by a `security` pattern in
+`tests/test_tiers.json`. That work requires Security Review. Keep all named
+protected-rule approval triggers. Moving a test to a later stage waits for the
+approved test ladder. Preserve the other jobs of the release sweep.
+
+After each live sweep, require all four approved D checks:
+
+1. Every promise retains a passing public check, and every decision retains
+   its decision sentence.
+2. No removed item remains named as a guard.
+3. Compare Git with the starting commit and account for every collected test
+   ID and removed rule line in the record. Refuse changes to
+   the must-stay page, `tests/security_manifest.py`, the `security` entry in
+   `tests/test_tiers.json`, `tests/fixtures/gate_manifest.json` or the AST
+   baseline.
+4. Run the bounded seeded-fault comparison to check that retained tests still
+   detect the faults the old tests detected.
+
+A failed or unavailable check stops closeout; do not report the pass complete.
+
+When existing evidence does not settle whether a discretionary workflow rule
+still helps, an optional paired comparison may inform the recommendation. Use
+two fresh sessions of the same model and harness on disposable copies of the
+same starting state, with the same task, tools and budget and public or
+synthetic material. Set observable expected output before the runs. Keep
+authority, safety, privacy and required review instructions fixed in both.
+Record the effective instructions and their sources, and establish that the
+discretionary rule is present in one session and absent from the other. If
+that difference cannot be established within those limits, stop, report the
+comparison as inconclusive and retain the rule. An independent reader compares
+both outputs against the predeclared criteria. Record the task, model version,
+results, cost and limits in the existing record. Missing or conflicting
+evidence retains the rule. Run a second pair only for a material second model
+or a named question the inconclusive first pair can settle. Reuse the archived
+pilot's lessons. A comparison supports a recommendation; it does not replace
+the existing proposal, review or approval process.
 
 ## Adding a sweep type
 
