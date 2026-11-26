@@ -1955,7 +1955,7 @@ Maintainer, chat, 2026-11-26:
 ## Plan change -- Codex -- 2026-11-26
 
 **Prior reviewed commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
-**Replacement commit**: this commit
+**Replacement commit**: `0133dba365223b0688714c13ca8e1c23d81fe9c6`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Change**: Tests name the promise owner's existing Markdown guide in `Guards:`.
 **Reason**: Make the existing owner rule explicit without adding mapping or inference.
