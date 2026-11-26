@@ -1,0 +1,49 @@
+# Plan: Keep vendor skill copies current
+
+**Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
+**Status**: awaiting-plan-review (ordinary and Security reviewers)
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-25
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+
+## Build summary
+
+Install regular copies for the harness that needs skill files at a separate path, and refresh them only while Cairn can account for their contents.
+
+Native harnesses keep reading the canonical files. An old link with no ownership record or a copy edited by its owner is left alone and reported.
+
+## Source proposal
+
+Deliver the skill-copy part of item 2. The repository no-link gate has its own Step 3 plan. Retiring Cairn's tracked vendor wrapper follows the skill transition.
+
+## Scope
+
+Retain the shipped vendor data route. Change its one alternate-path row to copy, and recognize the old row only as the same copy request at the same known target during upgrade. Leave alias and manual rows alone. Only service the known `.claude/skills` location when its ordinary parent exists. Use guarded regular-file reads on the canonical skill source, refusing redirected entries or parent folders. Keep installed and self-hosted session and vendor metadata twins exact.
+
+Fresh install, successful upgrade apply even when no skills were added, and session start share these semantics. Use the existing guarded installer and session copy writers. Replace symlink creation and backup rotation. Store the generated-file receipts as a small versioned path-to-digest map in one guarded, machine-local `dev/.cairn/` file. Use only canonical, plain file relative names beneath the known copy path. An absent file can be created exclusively; an existing file can be replaced only if the receipt records it and its bytes still match the last installed digest. Existing equality alone confers no ownership. Do not rewrite or delete unrecorded, user-edited, unsafe or retired paths. Report unresolved paths and any incomplete refresh without claiming all copies are current.
+
+Use a per-project advisory lock around receipt and copy updates, with an operating-system lock that releases on process exit. Use the existing no-follow reads and guarded fresh-sibling replacements, recheck both parents and observed contents before publication, and atomically replace the receipt only after its writes succeed. A failed or interrupted publish may leave a copy whose new digest cannot be verified from the existing receipt. Preserve it, mark the path unresolved, and direct the operator to reconcile it with the canonical copy. An unreadable or malformed receipt stops updates. Installer and upgrader seed required ignores; session start never edits `.gitignore`. A refused upgrade refresh gets a clear outstanding warning and session-start retry route.
+
+Existing install locks record canonical skills, not ownership of legacy fan-out links. Neither the expected link target nor `--force` supplies the missing proof. Preserve legacy links and junctions and show the owner what remains. The separately owned wait for the existing Cairn link remains open until its owner verifies and authorizes migration or removes it. No changes to Cairn's main checkout, baseline or signing here.
+
+**Reuse.** The existing installer and session paths already implement guarded destination preflight, regular-byte reads, fresh-file publication and parent containment. Reuse those primitives and the current manifest and install/upgrade routes. Keep the receipt out of the signed installer lock schema.
+
+### Documentation / doctrine surface
+
+Vendor-target metadata, skill guidance and upgrade instructions explain canonical edits, refresh, refusals and the retry route. Update source-owned Promises and exact Guards.
+
+## Sequence
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Replace symlink fan-out and unsafe ownership inference with guarded copy reconciliation at the three entry points | Plan reviews | Copy creator and refresher |
+| C2 | Review once; run focused platform checks and record the existing legacy link wait | Ordinary and Security Code Reviews | Evidence, board and archived plan |
+
+## Acceptance criteria
+
+- C1. With an in-use alternate harness and an absent copy, installation creates regular active skill files. If canonical content changes, upgrade and session start refresh unchanged owned copies. Unrecorded and locally changed files and unresolved historical redirects survive unchanged. Native harnesses continue to read the original skills and session start leaves ignore bytes unchanged.
+- C2. A redirect or unreadable receipt is reported without writes through it. An interrupted receipt update leaves unknown bytes intact on retry. The same contract holds on macOS, Linux and Windows; unexpected attestation drift is resolved and expected changes stay unpassed for the separate baseline operation.
+
+## Verification
+
+Adapt the existing focused public routes in `tests/test_skills_fanout.py`, `tests/test_skills_upgrade.py`, `tests/test_skills_self_heal.py` and `tests/test_engine_copy_fallback_contained.py`. Reuse their existing refusal cases after updating fixture paths and remove cases that only assert old link creation or backup names. Check portable creation, refresh, local edits and receipt retry once on Mac. Use benign native redirect fixtures for the separate POSIX and Windows containment paths. Use claim/link checks for touched Markdown, and compare installed source and self-hosted twins byte for byte. No graph, full suite or live legacy removal.
