@@ -1,7 +1,7 @@
 # Plan: Retire Cairn's tracked vendor wrapper
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: implementing (Implementation)
+**Status**: awaiting-code-review (ordinary and Security reviewers)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
