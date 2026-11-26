@@ -110,3 +110,26 @@ responses. Run only those changed cases and one extracted candidate smoke
 check, plus prose gates. Record the attached-asset gate for the cut. Close
 #94 when the first real asset is attached and verified. Record Cairn's
 resolution of #75 and retain the adopter module's separately queued scope.
+
+## Plan review -- GPT-6.1 Terra -- 2026-11-26
+
+Reviewed commit: 5e4bf1383d4fcdfb40f515407c9b5b82cde07d5e
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+
+The strongest case is an installable release whose selected contents and uploaded bytes are tied to the accepted tag.
+
+**Foundations**
+
+1. **Should this happen as framed?** Nearly: the two chunks cover building and verifying the ZIP, but omit the accepted release-note outcome -- proposal item 3 and plan Documentation / doctrine surface.
+2. **Best alternative.** I found no simpler path delivering the same result; the plan reuses the publication checker and its existing worker -- plan Scope, Reuse.
+3. **What would show it wrong?** An extracted ZIP with a broken public entry point or an accepted mismatched asset would defeat the outcome -- proposal Signals and plan Acceptance criteria.
+
+**Blocking:** The accepted proposal item 3 and security preflight S3 require release notes that recommend the ZIP and list its contents. Replace “Explain ZIP download and tag signature as separate evidence.” with “In the release notes, recommend the Cairn ZIP for the installer, templates and user guides, and list its contents. Explain ZIP download and tag signature as separate evidence.”
+
+**Rules:** I found no weakened or removed rule in the planned prose changes. The reference checks retain the development-pointer exception and distinguish adopter targets.
+
+**Coverage:** I read the committed plan, accepted proposal, plan template and collaboration rules. I did not run tests, inspect the external issues, or check the implementation. Security Review is separate. Elapsed time and token use unknown.
