@@ -205,3 +205,31 @@ Revisit if a release route changes.
 **Rules weakened or lost?** None identified in the reviewed diff; the existing history and manifest checks and release scan remain. The implementation record leaves roster reconciliation to Step 6 and native Windows evidence and certification to later integration.
 
 **Coverage and limits.** Static review of 735d5d86..96727930, the reviewed plan and verification, the upgrade stage/apply path, release loader and join, relevant tests and audience-facing documentation. Compared the original and release policy hashes. Did not rerun tests or execute scans, review every unrelated release check, or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed range: 735d5d86317a4faf43368b53ed3b0368b57f5591..9672793079855cb535cc5244c5200cbdbc74e6ae
+
+Plan and verification: b5c531c28b1669148455c6623ce3b3e0735ce01f
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after the fixes below. The exact lock-owner match keeps policy in staging. Detached dispatch binds both blobs and join checks each record independently (`install/_scaffold/upgrade.py:982`, `release/security_check.py:2587`, `release/security_check.py:2717`).
+2. **Best alternative.** Reuse the verified-input helper for frozen setup, bind the cut's relative paths to the clone root, and put profile repair after read-only apply checks.
+3. **What would show it wrong?** A refused apply that writes a profile, a cut that scans outside its checked clone, an unverified runner driving frozen setup, or an existing refusal test that never reaches the scan.
+
+**Blocking corrections**
+
+- Move the profile repair from the public dispatcher (`install/_scaffold/upgrade.py:5442`) into `_apply_upgrade` after the read-only checks and immediately before swaps. Preserve its containment refusal. Extend the stale-stage control with an absent profile and nonempty lock axes. Check that refusal leaves the profile absent and a successful re-stage/apply restores it.
+- Before resolving cut inputs, refuse unless the resolved current directory equals the resolved `CAIRN_ROOT`. Keep `--target .` and verify that invocation from another directory never reaches the sweep (`release/security_check.py:1978`).
+- At frozen-record setup, replace the ordinary runner load with `runner, _ = _verified_release_sweep_inputs(CAIRN_ROOT, head)`. Keep detached revalidation (`release/security_check.py:2537`).
+- Make the findings adapter accept `**kwargs` and forward them to the real loader so the existing findings refusal reaches its adapter (`tests/test_security_check.py:2499`).
+
+**Rules weakened or lost?** Full-mode CLEAN, history and manifest checks remain. Cairn's moved policy is byte-identical to the original. The retained findings control needs the correction above. No caller-visible fault checks were removed.
+
+**Coverage.** Static read of the named public routes and controls. The prior roster mismatch blocks collection in this checkout and belongs to Step 6. The disposable roster checks cover only their named cases. I ran no tests, scans, or native certification. The exact corrections account for the length. Elapsed and tokens: unknown.
