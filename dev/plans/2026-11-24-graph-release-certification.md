@@ -2023,3 +2023,26 @@ Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
 **Findings.** None in the scope I inspected.
 
 **Coverage and limits.** I read the implementation, focused fixtures and evidence at `103ac47d`. I ran no tests and did not inspect hosts or VMs. The reported passing checks are the implementer's evidence. Elapsed and tokens unknown.
+
+## Template promise admission Security Review -- GPT-6.2 Sol -- 2026-11-26
+
+**Reviewed commit**: `45bbe4859340e8ab4cda384906501f92a7a55c06`
+**Evidence**: `103ac47d0a9ade50ef9df62d004cf33d4283ec4b`
+**Amendment**: `0133dba365223b0688714c13ca8e1c23d81fe9c6`
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The public fixture shows that an owning guide selects its guard when its promise changes and preserves a pass across readable body edits. Leave independent release security checks at their existing triggers.
+2. **Best alternative.** Preserve file type independently of readability and keep an unreadable comparison distinct from a proved promise change through receipt admission.
+3. **What would show it wrong?** An unreadable guide without a known guard allowing reuse, an unreadable newer failure allowing an older pass, or a regular guide whose exact map cannot round-trip would defeat the accepted rule.
+
+**Blocking 1.** In `dev/tools/test_graph.py`, `select_tests` sends unreadable Markdown through the same route as known changes. `_select_for_data` uses only the current guards and returns no selection when it finds none. Check both revisions' known guards and withhold reuse from the applicable group when the boundary is unknown.
+
+**Blocking 2.** In `dev/tools/graph_release.py`, `verify_snapshot_code` can verify the exact bytes of a newer failure's regular Markdown guide even when the guide contains invalid UTF-8. The selector then selects the guarded test because the declaration is unreadable, but `gap_reason` treats selection as proof the failure is irrelevant. Leave a gap when an affected newer failure cannot be compared. Typed unreadable Markdown also needs this treatment.
+
+**Blocking 3.** `_data_value` labels regular guide bytes beginning with NUL as `md-other:`. Committed reconstruction labels the same Git mode and blob as `md-file:`. Preserve the committed file type independently of declaration readability and verify that the exact map round-trips.
+
+**Coverage.** Static source and fixture review. Historical tree, blob and map checks remain in place. The separate native records, join and cut sweep retain their triggers. I ran no tests, certification or VM checks. Elapsed and tokens unknown.
