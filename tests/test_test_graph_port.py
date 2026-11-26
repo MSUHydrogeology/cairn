@@ -175,6 +175,48 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
     assert "strict release/native evidence does not support xdist workers" in result.stderr
 
 
+def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
+    from dev.tools import graph_release, test_graph
+
+    root = graph_root
+    rules = root / "RULES.md"
+    project = root / "pyproject.toml"
+    current_text = project.read_text(encoding="utf-8")
+    old_text = current_text.replace('root_files = [', 'root_files = ["RULES.md",')
+    project.write_text(old_text, encoding="utf-8")
+    rules.write_text("Root guidance retired later.\n", encoding="utf-8")
+    _git(root, "add", "--", "pyproject.toml", "RULES.md")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Record the original graph inputs")
+    head, tree = graph_release._identity(root)
+    _, paths = test_graph.read_worktree(root, test_graph.load_config(root))
+    assert "RULES.md" in paths
+    snapshot = hashlib.sha256(json.dumps(sorted(paths.items())).encode()).hexdigest()
+    base = {"version": 1, "host": "linux", "head": head, "tree": tree, "snapshot": snapshot}
+    board = {"certification_base": base, "snapshots": {snapshot: {"paths": paths}}, "certification": {}}
+
+    rules.unlink()
+    project.write_text(current_text, encoding="utf-8")
+    _git(root, "add", "-u")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Retire the old root document")
+    config = test_graph.load_config(root)
+    current_head, current_tree = graph_release._identity(root)
+    candidate = graph_release.Candidate(
+        root, current_head, current_tree, "linux", "3.13.13", frozenset({TARGET}),
+        frozenset(), frozenset(), frozenset(), frozenset(), 1, lambda *_: None)
+    recovered = graph_release.recover_legacy_snapshots(candidate, board, config)
+    assert recovered[snapshot]["paths"] == paths
+    assert graph_release.validate_current_base(candidate, board, config, recovered) == ""
+    assert graph_release.validate_current_base(candidate, board, config) == ""
+
+    wrong = {name: value for name, value in paths.items() if name != "RULES.md"}
+    board["snapshots"][snapshot]["paths"] = wrong
+    assert not graph_release.recover_legacy_snapshots(candidate, board, config)
+    assert "differs from its committed candidate" in graph_release.validate_current_base(
+        candidate, board, config)
+
+
 def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
     from dev.tools import graph_release, test_graph_run
     from release import security_check

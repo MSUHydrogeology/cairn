@@ -5,6 +5,7 @@ Promises:
 - A verdict sees the same exact candidate before and after reading evidence.
 - Bind saved evidence to its original source, host, interpreter and relevant
   environment data. A missing or inapplicable receipt remains a gap.
+- Verify a saved root file list against its own committed configuration.
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ import os
 import platform
 import re
 import sys
+import tomllib
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -492,6 +494,38 @@ def _origin_tests(root: Path, head: str) -> dict[str, str]:
     return entries
 
 
+def _origin_path_config(candidate: Candidate, head: str, entries: dict, config: dict) -> dict:
+    """Use a past root-file list only after checking its exact committed bytes."""
+    if head == candidate.head:
+        return config
+    from release import security_check
+
+    path = 'pyproject.toml'
+    mode, oid = entries[path]
+    if mode not in ('100644', '100755'):
+        raise ValueError('historical graph configuration is not a regular blob')
+    sized = security_check._git_bytes_at(
+        candidate.root, '--no-replace-objects', 'cat-file', '-s', oid)
+    if sized.returncode or not sized.stdout.strip().isdigit():
+        raise ValueError('historical graph configuration size could not be checked')
+    size = int(sized.stdout.strip())
+    if size > test_graph._CONFIG_LIMIT:
+        raise ValueError('historical graph configuration exceeds the size limit')
+    raw = security_check._read_committed_payloads(candidate.root, {path: (mode, oid)})[path]
+    digest = test_graph._blob_digest(len(raw))
+    digest.update(raw)
+    if len(raw) != size or digest.hexdigest() != oid:
+        raise ValueError('historical graph configuration does not match its Git blob')
+    tool = tomllib.loads(raw.decode('utf-8'))['tool']
+    if 'test_board' in tool:
+        raise ValueError('historical graph configuration has an unsupported table')
+    table = tool['test_graph']
+    test_graph._validate_table(table)
+    if table['roots'] != config['roots']:
+        raise ValueError('historical graph root directories differ from the candidate')
+    return dict(config, rootFiles=frozenset(table['root_files']))
+
+
 def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, paths=None) -> dict:
     """Rebuild a bounded set of evicted legacy inputs from their exact Git objects.
 
@@ -541,16 +575,17 @@ def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, pa
             if tree_id != origin.get('tree') or not re.fullmatch(test_graph._HEX40, tree_id):
                 continue
             entries = security_check._committed_blobs(candidate.root, head)
+            origin_config = _origin_path_config(candidate, head, entries, config)
             paths_typed, paths_plain, tree, code_entries = {}, {}, {}, {}
             for path, (mode, oid) in entries.items():
-                kind = test_graph._kind(path, config)
+                kind = test_graph._kind(path, origin_config)
                 if kind is None:
                     continue
                 if mode not in ('100644', '100755', '120000'):
                     raise ValueError('unsupported committed input mode')
                 symlink = mode == '120000'
                 content = b'\0symlink ' + oid.encode('ascii') if symlink else None
-                code = test_graph._is_code_path(path, config)
+                code = test_graph._is_code_path(path, origin_config)
                 if code and not symlink:
                     code_entries[path] = (mode, oid)
                     paths_typed[path] = paths_plain[path] = oid
@@ -693,14 +728,15 @@ def validate_current_base(candidate: Candidate, board: dict, config: dict, verif
         from release import security_check
 
         entries = security_check._committed_blobs(candidate.root, base['head'])
+        origin_config = _origin_path_config(candidate, base['head'], entries, config)
         expected = {}
         for path, (mode, oid) in entries.items():
-            if test_graph._kind(path, config) is None:
+            if test_graph._kind(path, origin_config) is None:
                 continue
             if mode not in ('100644', '100755', '120000'):
                 return 'the current release input record contains an unsupported Git mode'
             content = b'\0symlink ' + oid.encode('ascii') if mode == '120000' else None
-            expected[path] = (oid if test_graph._is_code_path(path, config)
+            expected[path] = (oid if test_graph._is_code_path(path, origin_config)
                               else test_graph._data_value(path, oid, content).decode('ascii'))
         digest = hashlib.sha256(json.dumps(sorted(expected.items())).encode('utf-8')).hexdigest()
         if (digest != snapshot or expected != stored['paths']):
