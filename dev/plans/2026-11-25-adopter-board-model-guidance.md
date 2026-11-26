@@ -43,3 +43,18 @@ The installed collaboration guide, board starter and model-selection module desc
 ## Verification
 
 Run the relevant existing interactive entry-point case in `tests/test_model_selection_stub.py` with the frontier branch added to that case, then one disposable ordinary stage/apply from an older installation with a custom board and filled mapping. Compare the preserved bytes and read the installed rules. Use claim/link checks for edited Markdown and the existing safe-write check if installer writing changes beyond the constant and notice. No change to the pin or full graph run in this plan. The installer still uses the same guarded destination and write path.
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: d810db2e30052d64d3e04d72da33d00505ac38ea
+**Obligation**: Internal
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes: carrying the portable board rules and four tiers into the installed guide gives adopters usable guidance while preserving their choices; Scope and C2 specify both installed guidance and preservation.
+2. **Best alternative.** Reuse the existing starter and capture path, as the plan proposes; `tests/test_model_selection_stub.py` identifies the existing mapping, checker and capture route, avoiding a parallel mechanism.
+3. **What would show it wrong?** A staged upgrade overwriting a customized board or mapping, or an install without the module prompting for a model, would defeat the outcome; C2 and Verification explicitly exercise those cases.
+
+**Rules weakened or lost?** None identified: Scope retains the existing high security floor and upgrade ownership, and places portable board duties in the installed collaboration guide. The instruction audience is an agent working without a person making each decision.
+
+**Coverage.** Read the plan, source proposal, plan template and review rules; searched installed templates and model-selection tests for existing routes, with the existing stub test as a positive result. Did not run tests, inspect every installer branch or independently assess security; the separate Security Review remains required. Elapsed: unknown. Tokens: unknown.
