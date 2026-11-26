@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1638,3 +1638,17 @@ Verification record: bb80a000191d60398dc69153efcb2d716fe2c1ad
 **Rules weakened or lost?** None identified. Candidate admission, roster and skip rules remain in place. No existing fault check was removed.
 
 **Coverage.** Static read of the committed change, sterile Git and table checks, and the named macOS fixture evidence. No tests rerun, probes, host graph reads or VM activity. Elapsed and tokens: unknown.
+
+## Live board read follow-up -- Codex -- 2026-11-26
+
+The focused verifier fixture passed, but the VM command still refused the
+current base. The read-only Linux comparison reproduced it. The raw
+stored map has 1,223 exact paths and the expected digest. Reading it
+through the normal board loader removes the two retired root names,
+leaving 1,221 entries. No receipt writes or VM test runs followed.
+
+Keep the same safe root-level entries on snapshots referenced by
+certification evidence. The normal report and test arguments still
+use the current roster. The focused fixture must go through the real
+board read before proving or rejecting the saved map.
+Elapsed and tokens: unknown.
