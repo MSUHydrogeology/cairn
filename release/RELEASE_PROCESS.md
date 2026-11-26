@@ -1,5 +1,5 @@
 # Cairn's release process
-<!-- promises: Defines the release process, including the checkout link gate and the guarded post-tag removal pass. -->
+<!-- promises: Defines the release process, including the checkout link gate, the guarded post-tag removal pass, and its evidence requirements. -->
 
 **What this is.** The procedure Cairn follows before and during a version cut.
 It is version-independent: the roster, the method, and the cut steps below are
