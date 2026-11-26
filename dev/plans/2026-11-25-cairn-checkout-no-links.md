@@ -92,3 +92,21 @@ Corrected the rule reference to the existing testing rules. Scope now checks eve
 **Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: 9bd4e28eda1c514241ac09cc346135a1733eaa1a
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** The public layout route checks the index and checkout before template data, but it refuses additional entry types beyond the reviewed contract and omits the changed owner promise; see findings. `main` invokes `check_layout` for the whole-tree and layout-only routes and leaves named-file checks scoped.
+2. **Best alternative.** Preserve the descriptor-bound POSIX descent and Windows identity checks, while classifying only symlinks and junctions as forbidden links; the plan requires no-follow traversal and complete inspection, not rejection of every special leaf.
+3. **What would show it wrong?** An ignored symlink passing, a tracked mode 120000 materialized as a file passing, or a named-file-only check unexpectedly scanning the whole checkout would violate the plan. The code routes the first two through `check_layout`; named files bypass it unless layout-only is requested.
+
+**Blocking.** Both walks reject every non-regular leaf and `_entry_is_link` treats every Windows reparse point as a link, although Scope names symlinks and the junction tag. Remove the two `elif not stat.S_ISREG(info.st_mode)` error branches: skip non-directory non-link leaves without opening them. Classify Windows symlinks and junctions using their actual tag, not the generic reparse attribute; for an otherwise unrecognized reparse directory that cannot be safely enumerated, stop as an incomplete check without following it. Preserve the existing no-follow and identity checks and fail closed when classification or safe enumeration is unavailable. This avoids rejecting a FIFO or benign non-directory reparse point while preserving complete traversal.
+
+**Blocking.** Add this source-owned promise to the `tests/check_cairn.py` module docstring: “Promises: Whole-tree and layout-only checks reject tracked Git symlinks and checkout symlinks or Windows junctions without following their targets; an incomplete checkout inspection fails. Explicit file checks remain scoped to those files.” Restore “and its evidence requirements” after “guarded post-tag removal pass” in the release guide's promise: the previous promise was not removed by this plan. The reviewed Scope requires updated source Promises.
+
+**Coverage.** Static read of the code diff, reviewed plan, public CLI routing and release reference; no tests, native Windows inspection, concurrent-swap experiment or Security Review. Elapsed: unknown. Tokens: unknown.
