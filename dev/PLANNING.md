@@ -41,7 +41,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 2 | Certify the candidate from the graph and complete Step 2 signing | waits for native graph evidence and Maintainer repin | `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 3 | ~~Rules by role: operator and developer guides, shorter entry, retired Cairn router~~ | done | [archived role-route plan](plans/archive/2026-11-25-role-entry-routes.md), [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
 | 3 | Copy vendor skills without overwriting local edits | implementing | [skill-copy plan](plans/2026-11-25-skill-copy-refresh.md) |
-| 3 | Refuse symlinks and Windows junctions in Cairn's checkout | implementing | [no-link gate plan](plans/2026-11-25-cairn-checkout-no-links.md) |
+| 3 | ~~Refuse symlinks and Windows junctions in Cairn's checkout~~ | done | [archived gate plan](plans/archive/2026-11-25-cairn-checkout-no-links.md) |
 | 3 | Existing local skill link with unverified ownership | checkout owner resolves before the gate can pass in that checkout | [accepted proposal](proposals/archive/2026-11-24-terra-step3-tightening.md) |
 | 3 | ~~Who may carry out a push you ordered; who runs the handoff clean-up when you are remote~~ | done | [archived delegation plan](plans/archive/2026-11-25-ordered-push-and-handoff-cleanup.md) |
 | 3 | ~~Issues close as part of the plan that completes them, not at a release~~ | done | [archived plan](plans/archive/2026-11-25-one-plan-summary-and-issue-closeout.md) |
