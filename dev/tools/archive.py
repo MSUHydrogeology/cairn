@@ -22,6 +22,7 @@ from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 import git_read
+from claim_check import scannable_lines
 
 
 KINDS = {"plans", "proposals", "strategy"}
@@ -154,7 +155,20 @@ def _literal(value):
 
 
 def _cost_table(text, path, report, note):
-    matches = list(COST_HEADER.finditer(text))
+    closeout = False
+    closeout_lines = set()
+    for number, line in scannable_lines(text):
+        if line.startswith("## "):
+            closeout = bool(re.match(r"## (?:Implementation closeout|Closeout|Plan costs)\b",
+                                     line, re.IGNORECASE))
+        if closeout:
+            closeout_lines.add(number)
+    matches = []
+    for match in COST_HEADER.finditer(text):
+        first = text.count("\n", 0, match.start()) + 1
+        count = match[0].count("\n")
+        if all(number in closeout_lines for number in range(first, first + count)):
+            matches.append(match)
     if len(matches) > 1:
         raise ValueError(f"ambiguous cost tables in {path}")
     lines = ["| Step | Model | Tier | Replies | Weighted tokens | Wait |",
@@ -181,7 +195,7 @@ def _cost_table(text, path, report, note):
         span = matches[0]
         return text[:span.start()] + table + text[span.end():]
     separator = "\n" if text.endswith("\n") else "\n\n"
-    return text + separator + table
+    return text + separator + "## Plan costs\n\n" + table
 
 
 def _prepare(root, names):
@@ -223,6 +237,14 @@ def _verify_source(move):
         raise ValueError(f"source changed while archiving: {move.source}")
 
 
+def _same_regular_file(path, original):
+    try:
+        info = git_read._lstat_chain(str(path), leaf_regular=True)[-1]
+        return os.path.samestat(info, original)
+    except git_read.GitReadError:
+        return False
+
+
 def _move(root, move):
     _verify_source(move)
     relative = move.target.relative_to(root)
@@ -230,21 +252,24 @@ def _move(root, move):
     fd, name = tempfile.mkstemp(prefix=".cairn-archive-", dir=move.target.parent)
     temp = Path(name)
     mode = stat.S_IMODE(move.identity[2])
+    info = os.fstat(fd)
     try:
         with os.fdopen(fd, "wb") as stream:
-            info = os.fstat(stream.fileno())
             stream.write(move.data)
-        if os.name != "nt":
-            temp.chmod(mode)
+            if hasattr(os, "fchmod"):
+                os.fchmod(stream.fileno(), mode)
         _check_target(root, relative)
+        if not _same_regular_file(temp, info):
+            raise ValueError(f"archive temporary changed: {relative}")
         os.link(temp, move.target)
     finally:
-        temp.unlink()
-    if os.name == "nt":
-        if not os.path.samestat(info, move.target.lstat()):
-            raise ValueError(f"archive destination changed: {relative}")
+        if _same_regular_file(temp, info):
+            temp.unlink()
+    if not hasattr(os, "fchmod") and _same_regular_file(move.target, info):
         move.target.chmod(mode)
     _verify_source(move)
+    if not _same_regular_file(move.target, info):
+        raise ValueError(f"archive destination changed: {relative}")
     move.source.unlink()
 
 

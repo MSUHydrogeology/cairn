@@ -246,8 +246,10 @@ def test_archive_moves_only_listed_documents_and_records_plan_costs(
     strategy = "dev/strategy/2026-01-01-settled.md"
     related = "dev/strategy/2026-01-01-settled/evidence.txt"
     names = (plan, proposal, appendix, strategy, related)
+    example = ("\x60\x60\x60md\n| Step | Model | Tier | Replies | Weighted | Wait |\n"
+               "|---|---|---|---|---|---|\n| example | keep | intact | 0 | 0 | 0 |\n\x60\x60\x60\n")
     _write(root, plan, "# Ready\n\n**Status**: ready-to-archive\n\n"
-           "## Implementation closeout\nKeep this note.\n\n"
+           "## Implementation closeout\nKeep this note.\n\n" + example + "\n"
            "| Step | Model | Tier | Replies | Weighted | Wait |\n"
            "|---|---|---|---|---|---|\n| C1 | unknown | unknown | unknown | unknown | unknown |\n")
     _write(root, proposal, "# Result\n\n**Status**: accepted\n\n"
@@ -304,7 +306,7 @@ def test_archive_moves_only_listed_documents_and_records_plan_costs(
             assert (root / archived).read_bytes() == originals[name]
     result = (root / "dev/plans/archive/2026-01-01-ready.md").read_text(encoding="utf-8")
     assert "**Status**: archived" in result and "Keep this note." in result
-    assert result.count("| Step | Model") == 1
+    assert example in result and result.count("| Step | Model") == 2
     if meter_case == "saved":
         assert "| C1 | sample-model | low | 1 | 5 | unknown |" in result
     else:
@@ -317,7 +319,7 @@ def test_archive_moves_only_listed_documents_and_records_plan_costs(
     assert git("diff", "--cached", "--name-only").stdout == ""
 
 
-@pytest.mark.parametrize("problem", ["dirty", "linked", "state", "collision", "interrupted"])
+@pytest.mark.parametrize("problem", ["dirty", "linked", "state", "collision", "interrupted", "replaced"])
 def test_archive_refusal_preserves_sources(archive_checkout, tmp_path, monkeypatch, capsys, problem):
     archiver, _, _, git = archive_checkout
     root = tmp_path.resolve()
@@ -338,12 +340,15 @@ def test_archive_refusal_preserves_sources(archive_checkout, tmp_path, monkeypat
             pytest.skip("symbolic links are unavailable")
     elif problem == "collision":
         _write(root, target.relative_to(root).as_posix(), "old archive\n")
-    elif problem == "interrupted":
+    elif problem in {"interrupted", "replaced"}:
         real_link = os.link
         def refuse_second(source, destination):
-            if Path(destination) == target:
+            if Path(destination) == target and problem == "interrupted":
                 raise OSError("interrupted before publication")
-            return real_link(source, destination)
+            real_link(source, destination)
+            if Path(destination) == target:
+                target.unlink()
+                target.write_text("another writer's archive\n", encoding="utf-8")
         monkeypatch.setattr(archiver.os, "link", refuse_second)
     right_before = right.read_bytes()
     args = [p.relative_to(root).as_posix() for p in (left, right)]
@@ -351,10 +356,13 @@ def test_archive_refusal_preserves_sources(archive_checkout, tmp_path, monkeypat
     output = capsys.readouterr()
     assert right.read_bytes() == right_before
     assert not list(target.parent.glob(".cairn-archive-*"))
-    assert left.exists() == (problem != "interrupted")
-    if problem == "interrupted":
+    assert left.exists() == (problem not in {"interrupted", "replaced"})
+    if problem in {"interrupted", "replaced"}:
         assert "first.md ->" in output.out and "Pending:" in output.err
-        assert not target.exists()
+        if problem == "interrupted":
+            assert not target.exists()
+        else:
+            assert target.read_text() == "another writer's archive\n"
     if problem == "collision":
         assert target.read_text() == "old archive\n"
 
