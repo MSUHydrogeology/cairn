@@ -1220,7 +1220,7 @@ def install_optional(
 #: The seeded adopter-local mapping the model-selection module installs.
 _MODEL_SELECTION_MAPPING_REL = "dev/.cairn/model-selection-mapping.yml"
 #: The capability tiers prompted for, in order.
-_MODEL_SELECTION_TIERS = ("high", "medium", "low")
+_MODEL_SELECTION_TIERS = ("high", "medium", "low", "frontier")
 
 
 def _mapping_is_unfilled(text: str) -> bool:
@@ -1269,7 +1269,7 @@ def model_selection_notice_lines(target: Path) -> list[str]:
         "  dev/.cairn/model-selection-mapping.yml still holds the FILL ME stub.",
         "Until it is filled, `python dev/tools/check_model_selection.py` fails. Nothing runs",
         "that check automatically. Ask the Maintainer which model family fills each tier",
-        "(high, medium, low); do not guess. Name the family, never a version: the latest",
+        "(high, medium, low, frontier); do not guess. Name the family, never a version: the latest",
         "release is meant. The stub holds one placeholder row: replace it with one row per",
         "tier, copying its shape (tier, model, date_verified, task_family, source), and say",
         "in `source` who assigned the model.",
@@ -1302,6 +1302,10 @@ def capture_model_selection_mapping(
     stub is absent; the mapping is **already filled** (idempotent); or the
     adopter skips every tier. Writing is plain string templating -- no PyYAML
     dependency, keeping the module's zero-hard-dep property.
+
+    Promises:
+    - prompts for high, medium, low and frontier in order; blank answers skip
+      individual tiers, and skipping all tiers leaves the stub unchanged.
     """
     mapping = target / _MODEL_SELECTION_MAPPING_REL
     if not interactive or not mapping.is_file():

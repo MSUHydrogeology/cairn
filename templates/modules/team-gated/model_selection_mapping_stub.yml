@@ -1,10 +1,10 @@
 # model-selection tier-to-model mapping (Cairn model-selection module).
 #
 # This file records the specific models your project assigns to each
-# capability tier (high / medium / low).  Complete the placeholder rows
+# capability tier (high / medium / low / frontier).  Complete the placeholder rows
 # below with your actual model assignments, then verify with:
 #
-#   python scripts/check_model_selection.py
+#   python dev/tools/check_model_selection.py
 #
 # Schema: each row carries model, tier, date_verified, task_family,
 # source (see dev/modules/model-selection.md for the full record schema).
@@ -15,7 +15,7 @@
 # the gate passes (it is forced, not silent: the silent-empty install is
 # the exact failure this module exists to prevent).  The scaffold install
 # itself succeeds (the tree is not blocked); the gate is a standalone
-# adopter fidelity check (`python scripts/check_model_selection.py`, or
+# adopter fidelity check (`python dev/tools/check_model_selection.py`, or
 # wired into your CI) that stays red until you replace the placeholder.
 #
 # Replace the placeholder row below with your real assignments. Name the model
@@ -33,7 +33,7 @@
 # Cairn repository.
 
 mapping:
-  - tier: FILL ME           # high / medium / low
+  - tier: FILL ME           # high / medium / low / frontier
     model: FILL ME          # your assigned model for this tier
     date_verified: FILL ME  # YYYY-MM-DD
     task_family: FILL ME

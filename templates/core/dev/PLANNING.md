@@ -82,6 +82,8 @@ board.
 
 ## Working rules (for agents)
 
+- Follow the portable board rules in `dev/agent_collaboration.md` > "Keeping the planning board".
+
 - Keep this board focused on the current release and work ahead. Put lasting
   evidence in archived proposals and plans, commits or the changelog.
 - Edit this shared file only at a defined serialization point: lifecycle

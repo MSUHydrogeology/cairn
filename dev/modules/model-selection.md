@@ -30,8 +30,8 @@ models they actually use.
 
 Merged into the adopter's role/configuration documentation:
 
-> **Capability-tier labels (adopter-local).** Map the generic high,
-> medium and low capability tiers to your own model lineup. The task
+> **Capability-tier labels (adopter-local).** Map the generic high, medium, low
+> and frontier capability tiers to your own model lineup. The task
 > sets the model floor; the lifecycle lane governs the process, not
 > the tier. Where several families fill a tier, add a mapping row
 > for each family using the existing schema. Diversity within a tier
@@ -55,6 +55,7 @@ Merged into the adopter's role/configuration documentation:
 > | Operator | low / medium | Low for capture only; medium to diagnose a cause. Development keeps its own floor after switching. |
 > | Non-substantive doc tweaks | low | Typo / wording / linkfix. |
 > | Docstring and comment cleanup, and related edits | low | The writing step only; the paragraph below says what stays unchanged. |
+> | Frontier decisions | frontier | Use for the hardest strategy, architectural or security decisions when the work warrants it; ordinary security or trust-boundary judgment remains high. |
 >
 > **Docstring and comment cleanup, and related edits, may be written at low.**
 > This covers an edit that changes only docstrings, comments and other
@@ -166,8 +167,7 @@ not transfer the orchestrator's authority or its review obligations.
 > assignment, not a benchmark claim, and no routine authenticates it.
 
 **Filling the mapping.** The adopter-local mapping is
-`dev/.cairn/model-selection-mapping.yml`: at least one row per tier you populate (high,
-medium, low), copying the shape of the seeded row. In `model`, name the model family,
+`dev/.cairn/model-selection-mapping.yml`: at least one row per tier you populate (high, medium, low, frontier), copying the shape of the seeded row. In `model`, name the model family,
 never a version; add another row for every additional family assigned to that tier. Put
 the Maintainer assignment and date in `source` and `date_verified`. The assignment does
 not claim benchmark evidence. `python dev/tools/check_model_selection.py` exits 0 once no

@@ -22,6 +22,12 @@ Goodnight: the session-end routine, and `dev/agent_collaboration.md` > "Session 
 
 Execution retries follow "Agent execution retries" below.
 
+## Keeping the planning board
+
+Use `dev/PLANNING.md` as a short work list. Keep one row per item with its next step and record; put evidence and history in the record. Order current-release work by step, then later work, then deferred work with its return trigger.
+
+Keep a next step only the Maintainer can take as a separate bullet under "Waiting on you", beginning `**Waiting on Maintainer**: `. At plan disposition, resolve each leftover as fixed, rejected, a short board row, or an issue. Record the Maintainer's disposition for a deferral. Close an issue when its plan completes the work, with evidence of closure. Keep completed rows through the release: strike them through, set `Next` to `done`, and link the archive record. Remove them at the next release cut.
+
 ## Team roles
 
 Roles are frames, not people: Human Maintainer, Strategy, Implementation,
@@ -30,7 +36,7 @@ work; ask if it is not clear. The Human Maintainer alone sets direction and
 makes Decisions. When the optional model-selection module is installed, its
 mapping records the model capability floors.
 
-**Model tier.** The task sets the capability floor; the lane sets the process, not the tier. High: strategy, premise-checking, novel design, security or trust-boundary judgment, Security Review. Medium: ordinary authoring and ordinary proposal, plan and code reviews. Low: executing an accepted, reviewed plan (high-risk chunks included), trivial implementation, Decision scribing the Maintainer authorized. Low execution never lowers review or security obligations or waives a fence. Never move work to a lower tier across a data-governance boundary. **Name the model at every spawn.** A reviewer who finds work below its floor flags it, unless a quoted Maintainer Decision allows it.
+**Model tier.** The task sets the capability floor; the lane sets the process, not the tier. High: strategy, premise-checking, novel design, security or trust-boundary judgment, Security Review. Medium: ordinary authoring and ordinary proposal, plan and code reviews. Low: executing an accepted, reviewed plan (high-risk chunks included), trivial implementation, Decision scribing the Maintainer authorized. Frontier covers the hardest strategy, architectural and security decisions when the work warrants it; use high for ordinary strategy, premise-checking, novel design and security judgment. Low execution never lowers review or security obligations or waives a fence. Never move work to a lower tier across a data-governance boundary. **Name the model at every spawn.** A reviewer who finds work below its floor flags it, unless a quoted Maintainer Decision allows it.
 
 Roles are **frames, not people**. Any capable agent fills any of them except the first.
 
