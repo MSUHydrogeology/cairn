@@ -1899,7 +1899,7 @@ or certification-store write ran. Elapsed and tokens unknown.
 ## Plan change -- Codex -- 2026-11-26
 
 **Prior reviewed commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
-**Replacement commit**: this commit
+**Replacement commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Change**: Require a changed declaration for template-driven selection, including for explicit directory guards.
 **Reason**: The Maintainer clarified that byte and membership changes, including those raised in the prior review, are outside the intended invalidation rule. Independent release checks stay in place.
