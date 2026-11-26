@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1843,3 +1843,16 @@ Maintainer, chat, 2026-11-26:
 
 Both reviewers accepted the revised scope. The real-input audit, explicit
 guards and the protected positive control answer the single prior finding.
+
+## Template selection implementation -- Codex -- 2026-11-26
+
+`a39e323c` uses declared template promises and explicit file and directory
+guards. The input audit traced fixture copies, loader paths, roster checks
+and real directory reads. Existing dynamic security loaders now name their
+template inputs. Three focused cases passed in 3.13 seconds on Python
+3.13.13, including the protected dynamic consumer, the incidental listing
+control and exact historical map recovery and refusal. The tier inventory
+still assigns 143 test files. From the saved VM base, applying only the
+template delta selected 61 files instead of 100. The complete delta selected
+119 instead of 123. Other inputs explain most remaining selections. No suite
+or certification-store write ran. Elapsed and tokens unknown.
