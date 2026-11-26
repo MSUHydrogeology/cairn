@@ -10,36 +10,28 @@
 
 ## Decision summary
 
-Protect three obligations when the Consumer looks for redundant rules and tests after a release.
+Give the Consumer a short list of existing rules it must preserve.
 
-Create one short protected page for Maintainer authority, operator stops, and keeping secrets out of Git. The list gives the Consumer a clear boundary while leaving other candidates available for review. Changing the list requires a Maintainer Decision and, for any security guard, a Security Review.
+Create one page with a direct reference to the authoritative section for each rule. Changing the list requires a Maintainer Decision and, for any security guard, a Security Review.
 
 ## Context
 
-The accepted November 21 Consumer proposal reserves the initial must-stay list to the Maintainer. The post-tag procedure is ready. The first live pass still needs that list and the four accepted safeguards.
+The accepted November 21 Consumer proposal reserves the initial list to the Maintainer. The [post-tag procedure](../../release/RELEASE_PROCESS.md#after-the-tag) owns the workflow and its four checks.
 
 ## Proposal
 
 Approve these initial entries for Cairn's own protected list:
 
-1. Preserve the Maintainer's exclusive authority to make Decisions, choose push targets, sign, re-anchor, merge and tag. The existing working rules govern how those actions are carried out. Source: `AGENTS.md`, “Roles” and “Working tree and commits.”
-2. Preserve the Operator stop when required guidance, authority or a protected check cannot be established. Source: `OPERATOR.md`, “Stops.”
-3. Preserve the rule against committing credentials, keys, tokens or private data, and the requirement to stop and alert the Maintainer for revocation if that happens. Source: `AGENTS.md`, “Working tree and commits.”
+1. The Maintainer alone sets direction and makes Decisions. [AGENTS.md · Roles](../../AGENTS.md#roles)
+2. The Maintainer alone chooses push targets, signs, re-anchors, merges and tags. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
+3. Operators stop and ask the Maintainer if required guidance, authority or a protected check cannot be verified. [OPERATOR.md · Stops](../../OPERATOR.md#stops)
+4. Keep credentials, keys, tokens and private data out of Git. If any are committed, stop and tell the Maintainer to revoke them. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
 
-The list protects the stated obligations across their current routes and installed equivalents. Changing the list requires a Maintainer Decision and, for a security guard, Security Review. The Consumer cannot change the list or touch any item on it. It does not protect specific wording. Designate no additional test as permanently exempt on day one. Existing protected tests still require their current Security Review before any allowed change, and every promise still needs a passing public check. Maintain the accepted protected-page and four-check implementation scope; no live pruning is part of this Decision.
-
-The four safeguards already approved for a live pass still apply:
-
-1. Keep a passing public test for every promise and the decision sentence for every decision.
-2. Check that nothing still names a removed test or rule as a guard.
-3. Account for every removed test case and rule in Git's comparison with the starting commit. Refuse changes to the protected list, security manifest, security test tier, gate manifest or AST baseline that records protected code structure.
-4. Compare the old and retained tests on a small set of deliberately introduced faults. The retained tests must still catch the faults the old tests caught.
-
-The first post-tag pass waits for the approved list and all four safeguards. A missing or failed check stops closeout.
+The Consumer leaves the listed obligations intact across their installed equivalents. Existing protected-test rules and the four checks in the post-tag procedure apply. The first pass waits for the approved list and those checks.
 
 ## Rationale
 
-These three obligations preserve the boundaries the Consumer is least able to judge from a comparison of speed or quality on a small task. The short list leaves routine wording, evidence and workflow improvements available.
+Direct references keep each rule in its governing file. The list protects authority, operator stops and secrets while leaving routine improvements available.
 
 ## Alternatives considered
 
@@ -161,3 +153,9 @@ Maintainer, chat:
 Entry 1 keeps Astra's finding about exclusive authority and drops the push
 and cleanup procedure from the protected list. The existing rules govern
 execution. The narrower list awaits a Maintainer Decision.
+
+## Response -- Codex (proposal author) -- 2026-11-26
+
+Split the authority entry so each rule points to one authoritative section.
+The post-tag guide carries the workflow and four checks. The list awaits a
+Maintainer Decision.
