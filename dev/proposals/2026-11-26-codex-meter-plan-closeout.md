@@ -10,13 +10,12 @@
 
 ## Decision summary
 
-Give Cairn one command to archive a finished plan, proposal, or strategy note with its own supporting files.
+Give Cairn one command that archives the finished documents and companion files you name.
 
-The command writes a plan's cost table from the latest saved Meter data,
-moves the dated document and its owned files into the matching archive,
-and identifies live links that need updating. It adds one Cairn
-development tool and no Maintainer step. It preserves the existing
-decisions about when a document is ready to archive.
+List the files to move, including any attachments. The command fills a
+plan's cost table from Meter's saved project report and moves each file
+to its matching archive. It preserves the existing decisions about
+when a document is ready.
 
 ## Context
 
@@ -30,10 +29,13 @@ archive. Those totals have partial coverage.
 
 ## Proposal
 
-Add `dev/tools/archive_plan.py` as one v0.9 Cairn development tool for
-named lifecycle documents. Accept one or more literal repository-relative
-dated Markdown paths directly under `dev/plans/`, `dev/proposals/` or
-`dev/strategy/`. Validate the full move before writing. Require a
+Add `dev/tools/archive.py` as one v0.9 Cairn development tool. Pass the
+repository-relative file paths as positional arguments. The only
+documents it accepts are dated Markdown directly under `dev/plans/`,
+`dev/proposals/` or `dev/strategy/`. A named companion can be the
+document's sibling `--appendix.md` or a file in its existing same-stem
+folder. List those files explicitly. Never infer them. Validate the
+full move before writing. Require a
 committed `ready-to-archive` plan, a proposal with its recorded terminal
 decision and applicable closeout, or a settled or promoted strategy
 note ready under its existing archive rule. Living references stay live.
@@ -41,91 +43,70 @@ The caller confirms the existing decisions and closeout obligations.
 
 Keep the dated filename, move the document to that directory's
 `archive/`, and set a plan's status to `archived`. Preserve the status
-and review record of a proposal or strategy note. Move tracked owned
-companions alongside their document: the exact proposal
-`--appendix.md` and an existing same-stem folder with its contents.
-Refuse links, unexpected or uncommitted contents, ambiguous ownership
-and any destination collision. Leave shared assets at their canonical
-paths. Rebase relative links in moved Markdown and report tracked live
-links that still point at the old paths. The agent fixes those links and
-updates the board in the existing scoped archive commit. The tool
-does not stage or commit.
+and review record of a proposal or strategy note. Keep a listed companion
+in the same relative position beside its moved document. Refuse links,
+uncommitted inputs, unexpected companions and destination collisions.
+Warn if the document still has an unlisted owned companion. Print the
+old and new paths. The agent fixes affected links and updates the board
+in the existing scoped archive commit. The tool does not stage or commit.
 
-For plans only, write one cost table from the existing Meter ledger in
-the established closeout section. Read once per batch, with enabled
-consent and one verified configured checkout before opening the fixed
-ledger. Use the existing bounded safe read, weighting and step
-attribution. Show reply counts, weighted tokens, model, tier, measured
-test wait when available, and the age and limits of coverage. The
-existing approved refresh remains available once for the whole batch.
-If the report still cannot be obtained, record `unknown` with the reason
-and finish the existing archive action.
-
-One report-only option can recover costs for a named archived plan from
-that same checkout. Match its active and archived forms as one plan.
-Use the UTC committer time of the verified commit that added the archive
-path as the cutoff for replies and waits. Mark ambiguous history or
-timing as incomplete. Count a folded total only if its whole recorded
-interval fits before the cutoff. Keep run identifiers, source locations
-and times of day out of the recorded table. The tool neither creates
-Meter's ledger area nor locks it, scans provider logs, or changes the
-general Meter report or ledger schema.
+For plans only, fill the closeout table from Meter's saved sanitized
+project report. Verify enabled consent and the current project before
+one bounded, link-free read of that project's fixed export. Reuse its
+step rows, model, tier, replies, weighted tokens and measured test wait.
+Note its age and coverage. The command records this pre-archive snapshot
+once, so later activity cannot change its table. Agents can still use
+the existing approved refresh once for the batch when the snapshot is
+too old. If the report is unavailable, record `unknown` with its reason.
+No ledger reads, raw-log scans, refreshes or new report format.
 
 ## Rationale
 
-One explicit command does the repeated bookkeeping while the existing
-reviews, decisions and commit continue to govern archival. Reuse the
-retained ledger and Git history so recovery does not require a raw scan
-or a new flag that every agent has to remember to set.
+The existing reviews and decisions settle whether something is ready.
+One explicit file list then replaces manual table copying and moves.
 
 ## Alternatives considered
 
-The current template gives agents the steps, which still leaves a
-manual table and move. A separate Meter report would fix the table
-alone. A commit hook would make ordinary Git activity depend on private
-accounting state. The explicit command writes only the selected archive
-files and keeps commit review where it already happens.
+The existing manual instructions leave both actions to the agent. A
+separate Meter report would fix only the table. The explicit command
+does both without changing Meter's collection or Git's commit process.
 
 ## Documentation / doctrine surface
 
-Add the Cairn-only archive tool and a short command at the existing
-closeout instructions. Reuse the local Meter library. Adoption and
-installation stay outside this v0.9 change. Keep the existing lifecycle,
-archive folder convention and permission-approved Meter refresh.
+Add the Cairn development tool and a short instruction at the existing
+closeout guidance. Reuse the existing export reader and keep the
+lifecycle, archive layout and permission-approved refresh.
 
 Proposed paths:
-- `dev/tools/archive_plan.py`
+- `dev/tools/archive.py`
 
 ## Evidence / verification plan
 
 ### Tests required
 
-Use one disposable Git checkout and a small synthetic ledger. Show a
-plan with costs, a terminal proposal with its appendix and a retired
-strategy note with its owned folder. Confirm live references are
-reported, shared assets stay put, a blocked move preserves source and
-destination, and rerun finishes or safely reports an interrupted move.
-Check one archived plan's late-event cutoff and missing Meter coverage.
+Use one disposable Git checkout and a small synthetic export. Archive a
+plan with costs, a terminal proposal with its named appendix and a
+retired strategy note with a named file inside its owned folder. Check
+that unnamed files stay put, a blocked move preserves both paths, and a
+missing Meter report records unknown usage.
 
 ### Examples / smoke checks
 
-Compare the command's read-only report for one recently archived plan
-with its recorded recovery from the existing ledger.
+Use the example command with explicit file paths in the same fixture.
 
 #### Security preflight
 
-- **S1.** Explicit document names select candidates. The committed work
+- **S1.** Explicit file names select candidates. The committed work
   and stable checkout identify eligible sources and exact destinations.
-  Consent selects the ledger and Git supplies the archived cutoff.
-- **S2.** Plant a destination collision, an escaping or linked
-  companion, and a post-archive reply. Disabled consent and a foreign
-  path refuse before ledger or provider reads.
-- **S3.** The archiver moves only the selected documents and exact owned
-  paths. Report-only emits aggregate plan rows and writes nothing.
+  Consent and the verified project select the fixed saved export.
+- **S2.** Plant a destination collision and an escaping or linked
+  companion. Disabled consent and a foreign project yield no usage.
+- **S3.** The archiver moves only the selected documents and companion
+  files and records only aggregate usage from the saved report.
 - **S4.** Ambiguous paths, content changes and failed moves preserve
   the previous data. Missing Meter or timing evidence stays unknown.
-- **S5.** Local control of Git history can alter its archive times.
-  The table compares recorded usage and is never a bill.
+- **S5.** Local control of the published export can alter the measured
+  total. The table compares recorded usage and is never a bill.
 
 ### Independent scientific check
 
@@ -133,9 +114,8 @@ N/A. No scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-The command archives active work, moves an unrelated or existing file,
-leaves a failed move unrecoverable, or reports post-archive activity as
-cost of the plan.
+The command archives active work, moves an unlisted file, overwrites a
+destination or records a zero when Meter coverage is unavailable.
 
 ## Scope delta
 
@@ -188,3 +168,9 @@ cutoff and reports incomplete intervals. Incorporated the Maintainer's
 added request to move plans, proposals, strategy notes and their owned
 files in the same explicit tool. This adds an independent review of the
 filesystem changes. Elapsed and tokens: unknown.
+
+The Maintainer clarified that callers specify the files and the command
+should stay lightweight. Removed discovery, link scanning, retrospective
+reports and direct ledger processing from the design. It uses the
+existing saved aggregate to fill the plan at the point of archive.
+Elapsed and tokens: unknown.
