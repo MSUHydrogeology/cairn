@@ -1825,3 +1825,12 @@ Maintainer, chat, 2026-11-26:
 **Rules weakened or lost?** None identified. The revision preserves protected refusal coverage and leaves the historical input proof, current receipt admission, and newer-failure rules intact.
 
 **Coverage.** Static read of the focused revision and the prior finding. The consumer audit and selection control are implementation work. No tests, host verdicts, or VM work. Elapsed and tokens unknown.
+
+## Plan amendment review -- GPT-6.2 Sol -- 2026-11-26
+
+**Prior reviewed commit**: `834c59aa1613d286999d645a17e947b49551207a`
+**Replacement commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT
+**Review record**: Shipped-template guard migration Security Review at `4d0b11c0`.
