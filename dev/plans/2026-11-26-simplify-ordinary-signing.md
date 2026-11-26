@@ -1,7 +1,7 @@
 # Plan: Simplify ordinary signing preparation
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-simplify-signing.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -50,6 +50,12 @@ commits whose effect was later undone. The ordinary route stops on missing
 proof or changed signing authority. It does not create retroactive proof.
 This does not move the record or change its current accepted path.
 
+Keep the separate refusal for outstanding AST or lockfile transactions in
+ordinary signing. Final pin evidence does not authorize those updates. The
+new evidence applies only to ordinary anchored runs. First-run, baseline
+and transition rules remain in place. Compare the final digest before
+launcher validation. Check-only takes the same record and history paths.
+
 **Reuse.** The earlier Step 5 review and the repository search found
 `prepare_reader_inputs`, `check_record`, `net_change_lines`,
 `check_stop_records`, and the existing disposable ceremony bed.
@@ -84,8 +90,9 @@ Step 5 board under the accepted proposal.
 
 Use the existing `tests/test_repin_ceremony.py` disposable bed to show the
 ordinary confirmed-history case reaching Summary 2 and its mismatch refusal.
-Reuse the existing no-stop-record and check-only cases. The positive case
-declines signing. Use a single focused group and the prose checks. Ordinary
+Reuse the existing no-stop-record and check-only cases. Use the same bed to
+show that exact final evidence cannot bypass an outstanding transaction.
+The positive case declines signing. Use one focused group and the prose checks. Ordinary
 and Security Code Reviews follow. Real activation, signing, graph
 certification and publication remain on their existing release routes.
 
@@ -124,3 +131,5 @@ Reviewed commit: bd2a6d8079383a2c0c8ecfc5e51f5cc110007868
 **Rules weakened or lost?** The correction retains all three checks. The plan keeps the signer, terminal boundary and separate activation.
 
 **Coverage.** Static read of the committed plan, accepted proposal, reader preparation, raw Git and record checks, stop history and signing entry. No tests, keys, signing or ref changes. Elapsed and tokens: unknown.
+
+**Author response.** Applied the specified guard and verification correction in place. It preserves the existing authority, scope and refusal order. Elapsed and tokens: unknown.
