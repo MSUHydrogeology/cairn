@@ -2008,3 +2008,18 @@ delta selects 116, down from 123. The interim read-only host checks kept
 23 Mac, 11 Linux and 11 Windows receipts. They ran against `a39e323c`,
 before this correction. No host suite or persistent board write ran.
 Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
+
+## Promise-only template code review -- GPT-6.1 Terra -- 2026-11-26
+
+**Reviewed commit**: `45bbe4859340e8ab4cda384906501f92a7a55c06`
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The selector compares Python and Markdown promises and keeps passes across changes to template bytes alone.
+2. **Best alternative.** Use existing owner guards and preserve verified historical source bytes and snapshot identities, as implemented.
+3. **What would show it wrong?** A changed promise missing its guard, an unchanged promise selecting a test, or an altered historical map accepted would defeat the change. The public fixtures exercise these distinctions and ordinary board reuse.
+
+**Findings.** None in the scope I inspected.
+
+**Coverage and limits.** I read the implementation, focused fixtures and evidence at `103ac47d`. I ran no tests and did not inspect hosts or VMs. The reported passing checks are the implementer's evidence. Elapsed and tokens unknown.
