@@ -1,7 +1,7 @@
 # Plan: Simplify ordinary signing preparation
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-simplify-signing.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -151,9 +151,10 @@ real checkout; only those cases and the related lock fixture were rerun.
 Claim and link checks passed. No live key, other host, or release operation.
 Elapsed: unknown. Tokens: unknown.
 
-**Benefit versus cost**: worth it. Operators get one folder and prompt
-sequence; the ordinary driver reuses the three existing digest fields and
-keeps the existing proof for each pin commit.
+**Benefit versus cost**: worth it -- one folder and clear prompt order;
+cost 35 seconds across the two focused batches; remaining burden three
+existing digest fields on changed candidates. Revisit if the next ordinary
+ceremony still needs extra instructions.
 
 ## Code review -- Codex (ordinary Reviewer) -- 2026-11-26
 
@@ -191,3 +192,23 @@ Verification record: ef66703651f1e87610f22f360057843d0f613969
 **Rules weakened or lost?** None identified. The terminal, environment and signer handoff remain. The changed positive case declines at Summary 2. The retained fresh-packet case still exercises signing after an exact reviewed pin commit (`tests/test_repin_ceremony.py:2564`).
 
 **Coverage.** Static read of the committed diff, pin and key-check order, operator card and fixture evidence. No suite rerun, probes, live key use, signing or ref changes in this review. Elapsed and tokens: unknown.
+
+## Closeout -- Codex -- 2026-11-26
+
+The ordinary and Security Code Reviews accepted. No issue is assigned to
+this plan. The new behavior is checked in disposable repositories. The
+current signed driver still governs real ceremonies. The board retains
+both the changed-driver signing work and the separate record-path move.
+The current transition could not establish the approved old-path check
+while activating a changed driver. The record remains at the old path.
+
+Meter returned `unavailable` with reason `ledger_unavailable` on the
+single closeout refresh. Unknown quantities are unmeasured.
+
+| Step | Model | Tier | Replies | Weighted tokens | Elapsed |
+|---|---|---|---|---|---|
+| Plan and implementation | unknown | unknown | unknown | unknown | unknown |
+| Focused verification | unknown | unknown | unknown | unknown | 35 seconds across two batches |
+| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
+| Security Reviews | Sol | high | unknown | unknown | unknown |
+| Closeout | unknown | unknown | unknown | unknown | unknown |
