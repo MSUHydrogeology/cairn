@@ -1969,3 +1969,18 @@ Maintainer, chat, 2026-11-26:
 **Verdict**: ACCEPT
 
 The clarification closes my prior finding: tests name the owning guide in `Guards:`, and the Markdown selector check must show a changed guide promise selecting that guard while a data-only edit does not. I checked only this clarification and did not run tests. Elapsed and tokens: unknown.
+
+## Plan amendment review -- GPT-6.2 Sol -- 2026-11-26
+
+**Prior reviewed commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
+**Replacement commit**: `0133dba365223b0688714c13ca8e1c23d81fe9c6`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: ACCEPT
+
+**Foundations.** Yes, name the owning Markdown guide in the existing `Guards:` list. The direct path uses the established guard and requires no inferred association with the described data. The public selector check would disprove this design if a changed guide promise missed its guard or the data edit alone selected it.
+
+**Rules weakened or lost?** None beyond the accepted scope in `4625eed4`.
+
+**Coverage.** Static read of the direct amendment only. No tests, host verdicts, or VM work. Elapsed and tokens unknown.
