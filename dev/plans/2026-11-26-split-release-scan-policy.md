@@ -1,7 +1,7 @@
 # Plan: Separate Cairn's release and adopter scan policies
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -168,5 +168,22 @@ exact validated lock owner before apply writes, retain the separate legacy
 migration, and bind both release routes and native records to the exact
 candidate inputs. The Mac procedure uses one invocation of the existing
 release checker to verify those inputs and invoke the same sweep.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation verification -- Codex -- 2026-11-26
+
+Implementation range: `cba444a8` through `96727930`. On macOS, direct
+scaffold checks under Python 3.12 passed for install, old-stage refusal
+and policy preservation after re-staging. Two release-route cases passed
+under Python 3.13.5 on a disposable copy of `96727930` with the Step 2
+roster from `36afe457`. The working branch's pre-existing roster identity
+mismatch still stops collection. Step 6 tracks that reconciliation.
+No real release sweep, native Windows evidence, or certification ran.
+
+**Benefit versus cost**: worth it -- adopters own their exceptions and each
+release scan uses the intended inputs; verification cost two focused release
+cases and direct scaffold checks; remaining burden one Cairn-only policy.
+Revisit if a release route changes.
 
 **Elapsed**: unknown. **Tokens**: unknown.
