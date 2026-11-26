@@ -54,6 +54,7 @@ import os
 import importlib.util
 import json
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -1639,6 +1640,151 @@ class TestPrecommitInstall:
         # No bare `intent <cmd>` suggestion (the non-existent entry point).
         assert "-> install post-commit: intent " not in res.stdout
         assert "-> install pre-commit:  intent " not in res.stdout
+
+
+@pytest.fixture
+def moved_intent_hooks(tmp_path):
+    old_tool = _git_repo(tmp_path)
+    for command in ("install-hook", "install-precommit"):
+        result = _run_tool(old_tool, [command], cwd=tmp_path)
+        assert result.returncode == 0, result.stderr
+    new_tools = tmp_path / "dev" / "tools"
+    old_tool.parent.rename(new_tools)
+    (new_tools / "board.py").write_text("# disposable board command\n", encoding="utf-8")
+    return new_tools / "intent.py", old_tool
+
+
+class TestIntentHookRefresh:
+    def test_refresh_keeps_postcommit_release_and_precommit_blocking(self, tmp_path, moved_intent_hooks):
+        tool, old_tool = moved_intent_hooks
+        pre = _precommit_hook(tmp_path)
+        post = pre.with_name("post-commit")
+        pre.write_bytes(pre.read_bytes().replace(
+            shlex.quote(str(old_tool.resolve())).encode(), b"-m tools.intent", 1))
+        prefix = b"#!/usr/bin/env bash\n# project hook before Cairn\n\n"
+        suffix = b"\n# project hook after Cairn\n\n"
+        for hook in (post, pre):
+            hook.write_bytes(prefix + hook.read_bytes().split(b"\n", 1)[1] + suffix)
+            hook.chmod(0o751)
+        modes = {hook: stat.S_IMODE(hook.stat().st_mode) for hook in (post, pre)}
+        old_contents = {hook: hook.read_bytes() for hook in modes}
+
+        status = _run_tool(tool, ["hooks-status"], cwd=tmp_path)
+        assert status.returncode == 0 and status.stdout.count(": stale\n") == 2, status
+        assert "install-hook --refresh" in status.stdout
+        assert "install-precommit --refresh" in status.stdout
+        assert all(hook.read_bytes() == old_contents[hook] for hook in modes)
+        for hook, command in ((post, "install-hook"), (pre, "install-precommit")):
+            repaired = _run_tool(tool, [command, "--refresh"], cwd=tmp_path)
+            assert repaired.returncode == 0, repaired.stderr
+            assert hook.read_bytes().startswith(prefix) and hook.read_bytes().endswith(suffix)
+            assert stat.S_IMODE(hook.stat().st_mode) == modes[hook]
+        current = _run_tool(tool, ["hooks-status"], cwd=tmp_path)
+        assert current.returncode == 0 and current.stdout.count(": installed\n") == 2, current
+
+        owner = _clean_env(CLAUDE_CODE_SESSION_ID="refresh-owner")
+        other = _clean_env(CLAUDE_CODE_SESSION_ID="refresh-other")
+        (tmp_path / "dev" / "intent-config.json").write_text(
+            json.dumps({"enforce": "block"}), encoding="utf-8")
+        _stage(tmp_path, owner, "dev/a.md")
+        claimed = _run_tool(tool, ["claim", "--files", "dev/a.md", "--action", "check refresh"],
+                            cwd=tmp_path, env=owner)
+        assert claimed.returncode == 0, claimed.stderr
+        command = ["git", "commit", "-m", "test restored hooks", "--", "dev/a.md"]
+        blocked = subprocess.run(command, cwd=tmp_path, env=other, capture_output=True, text=True)
+        assert blocked.returncode != 0 and "enforce=block" in blocked.stderr, blocked
+        committed = subprocess.run(command, cwd=tmp_path, env=owner, capture_output=True, text=True)
+        assert committed.returncode == 0, committed.stderr
+        listed = _run_tool(tool, ["list"], cwd=tmp_path, env=owner)
+        assert "no active intents" in listed.stdout
+
+    def test_refresh_preserves_crlf_and_uses_the_selected_interpreter(self, tmp_path, moved_intent_hooks):
+        tool, old_tool = moved_intent_hooks
+        hook = _precommit_hook(tmp_path).with_name("post-commit")
+        stale = hook.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n") + b"# keep\r\n"
+        hook.write_bytes(stale)
+        chosen = str(tmp_path / "selected python")
+        repaired = _run_tool(tool, ["install-hook", "--refresh", "--python", chosen], cwd=tmp_path)
+        assert repaired.returncode == 0, repaired.stderr
+        expected = stale.replace(shlex.quote(sys.executable).encode(), shlex.quote(chosen).encode())
+        for filename in ("intent.py", "board.py"):
+            old = str((old_tool.parent / filename).resolve())
+            new = str((tool.parent / filename).resolve())
+            expected = expected.replace(shlex.quote(old).encode(), shlex.quote(new).encode())
+        assert hook.read_bytes() == expected
+        current_info = hook.stat()
+        current = _run_tool(tool, ["install-hook", "--refresh"], cwd=tmp_path)
+        assert current.returncode == 0 and "No refresh needed" in current.stdout
+        assert hook.read_bytes() == expected and hook.stat().st_ino == current_info.st_ino
+        hook.unlink()
+        absent = _run_tool(tool, ["install-hook", "--refresh"], cwd=tmp_path)
+        assert absent.returncode == 0 and not hook.exists()
+
+    @pytest.mark.parametrize("kind", ["framework", "incomplete", "repeated", "local",
+                                      "symlink", "directory", "hardlink"])
+    def test_refresh_refuses_unrecognized_or_unsafe_hooks(self, tmp_path, moved_intent_hooks, kind):
+        tool, _ = moved_intent_hooks
+        hook = _precommit_hook(tmp_path).with_name("post-commit")
+        stale = hook.read_bytes()
+        saved = hook.with_name("saved-hook")
+        if kind == "framework":
+            hook.write_bytes(stale + b"\n# generated by pre-commit\n")
+        elif kind == "incomplete":
+            hook.write_bytes(stale.split(b"# <<<", 1)[0])
+        elif kind == "repeated":
+            hook.write_bytes(stale + stale)
+        elif kind == "local":
+            hook.write_bytes(b"#!/bin/sh\npython -m tools.intent _auto_release\n")
+        else:
+            hook.rename(saved)
+            try:
+                if kind == "symlink":
+                    hook.symlink_to(saved)
+                elif kind == "directory":
+                    hook.mkdir()
+                else:
+                    os.link(saved, hook)
+            except OSError:
+                if kind == "symlink" and os.name == "nt":
+                    pytest.skip("Windows symlink creation is unavailable")
+                raise
+        original = hook.lstat()
+        text_path = saved if saved.exists() else hook
+        contents = text_path.read_bytes()
+        status = _run_tool(tool, ["hooks-status"], cwd=tmp_path)
+        assert "post-commit (auto-release): manual-review" in status.stdout, status
+        refused = _run_tool(tool, ["install-hook", "--refresh"], cwd=tmp_path)
+        assert refused.returncode == 4, refused
+        assert text_path.read_bytes() == contents
+        assert hook.lstat().st_ino == original.st_ino
+        assert not list(hook.parent.glob(".cairn-hook-*"))
+
+    # The public command runs normally. Only the exact timing of the external
+    # hook edit is injected at the final directory lookup.
+    def test_refresh_refuses_to_overwrite_a_hook_edited_during_repair(
+            self, tmp_path, moved_intent_hooks, monkeypatch, capsys):
+        tool, _ = moved_intent_hooks
+        hook = _precommit_hook(tmp_path).with_name("post-commit")
+        mod = _load_tool(tool, name="hook_refresh")
+        engine = sys.modules["tools._intent.hooks"]
+        lookup = engine._migration_hooks_dir
+        replacement = b"#!/bin/sh\n# project edit during refresh\n"
+        calls = 0
+
+        def change_during_refresh():
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                hook.write_bytes(replacement)
+            return lookup()
+
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("HOME", _ISOLATED_HOME)
+        monkeypatch.setattr(engine, "_migration_hooks_dir", change_during_refresh)
+        assert mod.main(["install-hook", "--refresh"]) == 4
+        assert "changed before replacement" in capsys.readouterr().err
+        assert hook.read_bytes() == replacement
+        assert not list(hook.parent.glob(".cairn-hook-*"))
 
 
 class TestIntentParentHelp:

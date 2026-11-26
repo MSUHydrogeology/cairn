@@ -1,6 +1,6 @@
 # UPGRADE.md — folding new Cairn doctrine into a customized tree
 
-<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. -->
+<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. Explains how to check and refresh existing opt-in intent hooks after the layout move. -->
 
 Cairn keeps evolving. An adopting team that bootstrapped months ago is
 frozen at the version they installed — unless they can pull new doctrine
@@ -87,6 +87,20 @@ If the move says `unproved ancestry; the Cairn checkout is shallow, so the relea
 
 If a run stops partway, the next `upgrade` command says where the unfinished
 move is; resume it with `--apply --migration-receipt <digest>`.
+
+After the ordinary upgrade, if you use Cairn's intent hooks, run
+`python dev/tools/intent.py hooks-status` from your project. Refresh only
+the hooks Cairn reports as `stale`:
+
+- For post-commit, run `python dev/tools/intent.py install-hook --refresh`.
+- For pre-commit, run `python dev/tools/intent.py install-precommit --refresh`.
+
+Rerun `hooks-status` to confirm the refreshed hooks report `installed`.
+If it prints `manual-review`, inspect the existing hook. For a custom or
+framework-managed hook that still calls the old tool, update that call to
+`python dev/tools/intent.py` with the same arguments, through the framework
+configuration if applicable. Keep the project's interpreter and other hook
+steps. If you have no Cairn hooks, you can skip this check.
 
 **Known limit.** `--plan` lists only the moves that can be made now. A second
 move can show up only after the first is applied, so the first `--plan` may

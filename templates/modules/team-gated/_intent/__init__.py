@@ -123,7 +123,7 @@ from .hooks import (  # noqa: F401  (re-exported for the facade)
     _cmd_install_precommit,
     _detect_framework,
     _first_shebang_is_shell,
-    _hook_installed,
+    _hook_status,
     _intent_tool_path,
     _replace_block,
     _resolve_hook_interpreter,

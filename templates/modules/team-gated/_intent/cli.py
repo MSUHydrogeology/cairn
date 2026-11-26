@@ -11,6 +11,7 @@ install-precommit / hooks-status / precommit-check / auto-release dispatch, plus
 Promises:
 - Dispatch claim, release, stage, listing and hook commands to their owning operations.
 - Report command outcomes and conflicting claims through the CLI.
+- Report retired hook launchers and offer per-hook opt-in refresh.
 """
 from __future__ import annotations
 
@@ -51,7 +52,6 @@ from .identity import (
 from .conflict import (
     _read_claim_ttl_hours,
     INVOKE_HINT,
-    PRECOMMIT_SENTINEL_BEGIN,
     _format_conflict_warning,
     _committed_paths_via_git,
     _head_commit_via_git,
@@ -60,11 +60,10 @@ from .conflict import (
     split_file_tokens,
 )
 from .hooks import (
-    SENTINEL_BEGIN,
     _cmd_install_hook,
     _cmd_install_precommit,
-    _hook_installed,
-    _resolve_hooks_dir,
+    _hook_status,
+    _migration_hooks_dir,
 )
 
 
@@ -522,36 +521,25 @@ def _cmd_precommit_check(args) -> int:
 
 
 def _cmd_hooks_status(args) -> int:
-    """``intent hooks-status`` -- report install state of BOTH the
-    post-commit auto-release hook and the pre-commit work-intent check.
-
-    Human-readable + parseable: each hook prints on its own line with a
-    stable ``installed`` / ``not-installed`` token, so session-start (and
-    any script) can point at one stable command."""
-    hooks_dir = _resolve_hooks_dir()
-    if hooks_dir is None:
-        sys.stderr.write(
-            "intent: not inside a git working tree; cannot report hook "
-            "status.\n"
-        )
+    """Report both hook states and how to handle any stale or custom hook."""
+    try:
+        hooks_dir = _migration_hooks_dir()
+    except (OSError, RuntimeError) as exc:
+        print(f"intent: cannot report hook status: {exc}.", file=sys.stderr)
         return 1
-    post = _hook_installed(hooks_dir / "post-commit", SENTINEL_BEGIN)
-    pre = _hook_installed(hooks_dir / "pre-commit", PRECOMMIT_SENTINEL_BEGIN)
-    post_tok = "installed" if post else "not-installed"
-    pre_tok = "installed" if pre else "not-installed"
-    sys.stdout.write(
-        "intent hooks-status:\n"
-        f"  post-commit (auto-release): {post_tok}\n"
-        f"  pre-commit (work-intent check): {pre_tok}\n"
-    )
-    if not post:
-        sys.stdout.write(
-            f"  -> install post-commit: {INVOKE_HINT} install-hook\n"
-        )
-    if not pre:
-        sys.stdout.write(
-            f"  -> install pre-commit:  {INVOKE_HINT} install-precommit\n"
-        )
+    print("intent hooks-status:")
+    for name, label, command in (
+        ("post-commit", "auto-release", "install-hook"),
+        ("pre-commit", "work-intent check", "install-precommit"),
+    ):
+        status = _hook_status(hooks_dir, name)
+        print(f"  {name} ({label}): {status}")
+        if status == "stale":
+            print(f"  -> refresh {name}: {INVOKE_HINT} {command} --refresh")
+        elif status == "manual-review":
+            print(f"  -> inspect {name} locally or update it through its hook framework.")
+        elif status == "not-installed":
+            print(f"  -> optional install {name}: {INVOKE_HINT} {command}")
     return 0
 
 
@@ -715,9 +703,14 @@ def _build_parser():
             "Opt-in: the scaffold never runs this for you."
         ),
     )
-    p_install.add_argument(
+    post_mode = p_install.add_mutually_exclusive_group()
+    post_mode.add_argument(
         "--uninstall", action="store_true",
         help="Remove the previously-installed sentinel block.",
+    )
+    post_mode.add_argument(
+        "--refresh", action="store_true",
+        help="Refresh only a recognized stale Cairn block.",
     )
     p_install.add_argument(
         "--python", default=None,
@@ -737,9 +730,14 @@ def _build_parser():
             "runs this for you."
         ),
     )
-    p_install_pre.add_argument(
+    pre_mode = p_install_pre.add_mutually_exclusive_group()
+    pre_mode.add_argument(
         "--uninstall", action="store_true",
         help="Remove the previously-installed sentinel block.",
+    )
+    pre_mode.add_argument(
+        "--refresh", action="store_true",
+        help="Refresh only a recognized stale Cairn block.",
     )
     p_install_pre.add_argument(
         "--python", default=None,

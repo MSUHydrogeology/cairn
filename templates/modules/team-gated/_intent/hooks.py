@@ -4,35 +4,41 @@
 
 """Work-intent engine — git-hook-install subsystem.
 
-Installs / uninstalls the post-commit auto-release hook and the opt-in
-pre-commit work-intent check, and reports hook status. The security-relevant
+Installs, removes and refreshes the post-commit auto-release hook and the
+opt-in pre-commit work-intent check, and reports hook status. The security-relevant
 surface: it writes executable hooks into ``.git/hooks/``. Depends on the shared
 and conflict-check leaves (the latter owns the pre-commit sentinels + classifiers
 + the git helpers).
 
 Promises:
 - Install, remove and report Git hook integration for the named repository.
+- Detect old Cairn launchers and refresh only a recognized stale block on request.
 - Preserve an existing hook outside the managed block and refuse an unsafe hook destination.
 """
 from __future__ import annotations
 
 import os
+import re
+import secrets
 import shlex
 import stat
 import subprocess
 import sys
-from pathlib import Path
-from typing import List, Optional, Tuple
+from contextlib import contextmanager
+from pathlib import Path, PurePosixPath
+from typing import List, NamedTuple, Optional, Tuple
 
 from .conflict import (
     INVOKE_HINT,
     PRECOMMIT_SENTINEL_BEGIN,
+    PRECOMMIT_SENTINEL_END,
     _classify_existing_precommit,
     _git_path,
     _git_read,
     _precommit_hook_block,
     _strip_precommit_block,
 )
+from .shared import _REPO_ROOT
 
 
 def _intent_tool_path() -> Path:
@@ -156,6 +162,8 @@ def _cmd_install_hook(args) -> int:
     writing a byte or changing a mode**, so a refused adopter-managed
     hook is byte-for-byte and mode unchanged.
     """
+    if args.refresh:
+        return _refresh_hook(args, "post-commit")
     toplevel = _git_path("rev-parse", "--show-toplevel")
     if toplevel is None:
         sys.stderr.write(
@@ -317,14 +325,15 @@ def _uninstall_hook(hook_file: Path) -> int:
     return 0
 
 
-def _resolve_hooks_dir() -> Optional[Path]:
+def _resolve_hooks_dir(toplevel: Optional[str] = None) -> Optional[Path]:
     """Resolve the git hooks directory (worktree- and hooksPath-aware).
 
     Mirrors the post-commit installer's resolution so a custom
     ``core.hooksPath`` or a linked worktree lands the pre-commit hook in
     the same directory git actually consults.
     """
-    toplevel = _git_path("rev-parse", "--show-toplevel")
+    if toplevel is None:
+        toplevel = _git_path("rev-parse", "--show-toplevel")
     if toplevel is None:
         return None
     hooks_rel = _git_hooks_path(toplevel)
@@ -397,6 +406,8 @@ def _cmd_install_precommit(args) -> int:
     framework-managed / non-shell / non-executable / foreign existing
     hook.  ``--uninstall`` removes only the sentinel block (and the file
     when nothing else remains)."""
+    if args.refresh:
+        return _refresh_hook(args, "pre-commit")
     hooks_dir = _resolve_hooks_dir()
     if hooks_dir is None:
         sys.stderr.write(
@@ -482,13 +493,212 @@ def _cmd_install_precommit(args) -> int:
     return 0
 
 
-def _hook_installed(hook_file: Path, sentinel_begin: str) -> bool:
-    """True when ``hook_file`` exists and carries ``sentinel_begin``."""
-    if not hook_file.exists():
-        return False
+def _migration_hooks_dir() -> Path:
+    toplevel = _git_path("rev-parse", "--show-toplevel")
+    if toplevel is None or Path(toplevel).resolve() != _REPO_ROOT:
+        raise OSError("run this intent tool from its own Git checkout")
+    hooks_dir = _resolve_hooks_dir(toplevel)
+    if hooks_dir is None:
+        raise OSError("could not resolve the Git hooks directory")
+    return hooks_dir
+
+
+class _HookBlock(NamedTuple):
+    status: str
+    span: slice = slice(0, 0)
+    newline: bytes = b"\n"
+
+
+def _render_hook(name, python_exe, intent_path):
+    render = _build_hook_block if name == "post-commit" else _precommit_hook_block
+    return render(python_exe, intent_path)
+
+
+def _old_block_matches(name, block, interpreter, markers):
+    """Compare finite old forms without giving hook text execution authority."""
+    paths = (_REPO_ROOT / "tools" / "intent.py", Path("tools/intent.py"),
+             PurePosixPath("tools/intent.py"))
+    for path in paths:
+        script = _render_hook(name, interpreter, path)
+        prefix = f"{shlex.quote(interpreter)} {shlex.quote(str(path))} "
+        module = script.replace(prefix, f"{shlex.quote(interpreter)} -m tools.intent ", 1)
+        if block in (script, module):
+            return True
+        if name == "post-commit":
+            if any(block == f"{markers[0]}\n{form.splitlines()[1]}\n{markers[1]}"
+                   for form in (script, module)):
+                return True
+    return False
+
+
+def _inspect_hook(raw, name):
+    """Find a complete Cairn block and classify only known shell forms."""
+    markers = ((SENTINEL_BEGIN, SENTINEL_END) if name == "post-commit" else
+               (PRECOMMIT_SENTINEL_BEGIN, PRECOMMIT_SENTINEL_END))
+    manual = _HookBlock("manual-review")
+    text = raw.decode("utf-8", errors="replace")
+    if _detect_framework(text) or "pre-commit.com" in text:
+        return manual
+    matches = [list(re.finditer(rb"(?m)^" + re.escape(marker.encode()) + rb"(?=\r?$)", raw))
+               for marker in markers]
+    if any(len(group) != 1 for group in matches):
+        return manual
+    begin, end = (group[0] for group in matches)
+    if begin.end() >= end.start():
+        return manual
+    span = slice(begin.start(), end.end())
+    segment = raw[span]
+    crlf = segment.count(b"\r\n")
+    if crlf and crlf != segment.count(b"\n"):
+        return manual
     try:
-        return sentinel_begin in hook_file.read_text(
-            encoding="utf-8", errors="replace",
-        )
-    except OSError:
-        return False
+        block = segment.replace(b"\r\n", b"\n").decode("utf-8")
+        header = text.split("\n", 1)[0].removesuffix("\r")
+        if not header.startswith("#!"):
+            return manual
+        shell = shlex.split(header[2:])
+        interpreter = shlex.split(block.split("\n")[1])[0]
+    except (ValueError, IndexError):
+        return manual
+    if shell and Path(shell[0]).name == "env":
+        shell = shell[1:]
+    if (not shell or Path(shell[0]).name not in ("sh", "bash", "dash", "zsh", "ksh")
+            or not interpreter or any(c in interpreter for c in "\r\n\x00")):
+        return manual
+    if block == _render_hook(name, interpreter, _intent_tool_path()):
+        return _HookBlock("installed")
+    if _old_block_matches(name, block, interpreter, markers):
+        return _HookBlock("stale", span, b"\r\n" if crlf else b"\n")
+    return manual
+
+
+def _file_key(info):
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
+            info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def _plain_hook(info):
+    reparse = getattr(info, "st_file_attributes", 0) & getattr(
+        stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    return stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and not reparse
+
+
+def _read_hook(path, directory_fd):
+    try:
+        before = os.stat(path, dir_fd=directory_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+    if not _plain_hook(before):
+        raise OSError("hook is not a regular, singly linked file")
+    flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+             | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
+    with os.fdopen(os.open(path, flags, dir_fd=directory_fd), "rb") as stream:
+        def still_same():
+            opened = os.fstat(stream.fileno())
+            named = os.stat(path, dir_fd=directory_fd, follow_symlinks=False)
+            return all(_plain_hook(info) and _file_key(info) == _file_key(before)
+                       for info in (opened, named))
+
+        if not still_same():
+            raise OSError("hook changed while opening")
+        raw = stream.read()
+        if not still_same():
+            raise OSError("hook changed while reading")
+    return raw, before
+
+
+@contextmanager
+def _open_hook_directory(path):
+    directory = path.resolve()
+    expected = directory.stat()
+    if not stat.S_ISDIR(expected.st_mode):
+        raise OSError("configured hooks path is not a directory")
+    directory_fd = None
+    try:
+        if all(op in os.supports_dir_fd for op in (os.open, os.stat, os.rename, os.unlink)):
+            flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+            directory_fd = os.open(directory, flags)
+            if not os.path.samestat(expected, os.fstat(directory_fd)):
+                raise OSError("hook directory changed while opening")
+        yield directory, expected, directory_fd
+    finally:
+        if directory_fd is not None:
+            os.close(directory_fd)
+
+
+def _hook_status(hooks_dir: Path, name: str) -> str:
+    try:
+        with _open_hook_directory(hooks_dir) as (directory, info, fd):
+            snapshot = _read_hook(name if fd is not None else directory / name, fd)
+            if hooks_dir.resolve() != directory or not os.path.samestat(info, directory.stat()):
+                return "manual-review"
+    except FileNotFoundError:
+        return "not-installed" if not hooks_dir.exists() else "manual-review"
+    except (OSError, RuntimeError):
+        return "manual-review"
+    return "not-installed" if snapshot is None else _inspect_hook(snapshot[0], name).status
+
+
+def _refresh_hook(args, name):
+    try:
+        hooks_dir = _migration_hooks_dir()
+        try:
+            with _open_hook_directory(hooks_dir) as (directory, info, fd):
+                path = name if fd is not None else directory / name
+                snapshot = _read_hook(path, fd)
+                if snapshot is None:
+                    return _refresh_not_needed(name, "not-installed")
+                raw, _ = snapshot
+                status, span, newline = _inspect_hook(raw, name)
+                if status == "installed":
+                    return _refresh_not_needed(name, status)
+                if status != "stale":
+                    raise OSError("the existing hook needs manual inspection")
+                interpreter = _resolve_hook_interpreter(args.python)
+                if any(c in interpreter for c in "\r\n\x00"):
+                    raise OSError("the selected interpreter must be one path on one line")
+                block = _render_hook(name, interpreter, _intent_tool_path()).encode("utf-8")
+                updated = raw[:span.start] + block.replace(b"\n", newline) + raw[span.stop:]
+                _replace_inspected_hook(directory, info, fd, path, snapshot, updated)
+        except FileNotFoundError:
+            if not hooks_dir.exists() and not hooks_dir.is_symlink():
+                return _refresh_not_needed(name, "not-installed")
+            raise
+    except (OSError, RuntimeError, UnicodeError, ValueError) as exc:
+        print(f"intent: refusing to refresh {name}: {exc}. Inspect the hook locally.", file=sys.stderr)
+        return 4
+    print(f"intent: refreshed the Cairn block in {name}.")
+    return 0
+
+
+def _replace_inspected_hook(directory, info, fd, path, snapshot, updated):
+    raw, before = snapshot
+    filename = ".cairn-hook-" + secrets.token_hex(16)
+    temporary = filename if fd is not None else directory / filename
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    temp_fd = os.open(temporary, flags, 0o600, dir_fd=fd)
+    try:
+        mode = stat.S_IMODE(before.st_mode)
+        with os.fdopen(temp_fd, "wb") as stream:
+            stream.write(updated)
+            if hasattr(os, "fchmod"):
+                os.fchmod(stream.fileno(), mode)
+        if not hasattr(os, "fchmod"):
+            os.chmod(temporary, mode)
+        configured = _migration_hooks_dir().resolve()
+        if configured != directory or not os.path.samestat(info, directory.stat()):
+            raise OSError("the configured hook directory changed")
+        latest = _read_hook(path, fd)
+        if latest is None or latest[0] != raw or _file_key(latest[1]) != _file_key(before):
+            raise OSError("the hook changed before replacement")
+        os.replace(temporary, path, src_dir_fd=fd, dst_dir_fd=fd)
+    finally:
+        try:
+            os.unlink(temporary, dir_fd=fd)
+        except FileNotFoundError:
+            pass
+
+
+def _refresh_not_needed(name, status):
+    print(f"intent: {name}: {status}. No refresh needed.")
+    return 0
