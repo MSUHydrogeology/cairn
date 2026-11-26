@@ -152,3 +152,25 @@ the record trusted by the signing procedure.
 **Rules weakened or lost?** None identified. The ordinary ceremony retains direct terminal prompting; `dev/rules/development-environment.md` limits the existing graphical prompt to baseline installation and manual tag signing. The reader and record-only commit remain required.
 
 **Coverage and limits.** Static read of the committed proposal, Step 5 board, runbook preparation and prompting instructions, local signing guidance and reader-record code. Did not run tests, reproduce the remaining stop, sign, inspect every transition check or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: d2f7d6914918af15ce36e0f418dfcf2ae3bfd117
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes once the proposal fixes the order of the record move and preserves proof for each pin commit. The reader's commit must name its sole parent and change only the fixed record path (`release/repin.py:2950`, `tests/_gate_preflight.py:3443`).
+2. **Best alternative.** Reuse the verified launcher and the signer's terminal prompt. The driver rebuilds the signing environment and rechecks the launcher before that stage (`release/repin.py:3255`).
+3. **What would show it wrong?** An ordinary run accepting an unrecorded intervening pin edit, a reader's commit touching both record paths, or a candidate-selected prompt receiving the passphrase (`release/repin.py:2596`, `release/repin.py:2955`, `tests/_gate_preflight.py:317`).
+
+**Blocking.** In item 3 after “named lock and AST files,” insert: “Keep the existing single-parent, exact-path and exact-blob checks for each intervening pin commit. Final digest agreement does not excuse missing evidence, a mismatched stop record, or additional changed paths. A change to what decides signing authority still requires the reviewed transition.” The history check and owed-transaction check are separate (`release/repin.py:2596`, `release/repin.py:3191`).
+
+In item 4 after “transition takes effect,” insert: “The old authorized procedure checks the transition reader's single-parent commit, which changes only the old record path. Keep the path-rule change and removal of the old tracked file out of that reader commit. Begin using the new path only under the newly signed procedure, in its own single-parent record-only commit. The authenticated procedure fixes the path. Test that each version refuses a record at the other path and refuses extra changed paths.”
+
+**Rules weakened or lost?** The corrections preserve existing proof and approval. The direct prompt and the two existing pop-up paths retain their signer and authority.
+
+**Coverage.** Static read of the committed proposal, prior move Decision, runbook, current pin and signing checks and layout gate. No signing, key access, tests, probes or ref changes. Elapsed and tokens: unknown.
