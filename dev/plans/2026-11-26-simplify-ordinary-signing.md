@@ -170,3 +170,24 @@ keeps the existing proof for each pin commit.
 **Rules weakened or lost?** None identified. The card retains the independent reader, terminal signing and separate graphical routes, and explains recovery without discarding stop records.
 
 **Coverage and limits.** Static review of 7059e12e, the plan and verification at ef667036, including the ordinary and transition branch, pre-validation record check, history and outstanding-transaction checks, card and changed fixture. No test reruns, live signing, other platform checks or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: 7059e12e21bf7b2c840eae78b0332ae28e39deed
+
+Verification record: ef66703651f1e87610f22f360057843d0f613969
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Ordinary final-pin evidence applies when the driver is anchored, authority is unchanged and a fixed pin blob differs. The record and digest checks run before launcher validation (`release/repin.py:2915`, `release/repin.py:3318`).
+2. **Best alternative.** Reuse the existing digest display and keep the independent stop-history and outstanding-transaction refusals. The check-only route still returns before the key probe (`release/repin.py:3390`, `release/repin.py:3399`).
+3. **What would show it wrong?** Stale evidence passing, exact evidence bypassing an unperformed update, or a passphrase prompt before final approval. The changed fixture checks both modes on mismatch, then verifies valid evidence reaches Summary 2 and still refuses an outstanding transaction (`tests/test_repin_ceremony.py:868`).
+
+**Rules weakened or lost?** None identified. The terminal, environment and signer handoff remain. The changed positive case declines at Summary 2. The retained fresh-packet case still exercises signing after an exact reviewed pin commit (`tests/test_repin_ceremony.py:2564`).
+
+**Coverage.** Static read of the committed diff, pin and key-check order, operator card and fixture evidence. No suite rerun, probes, live key use, signing or ref changes in this review. Elapsed and tokens: unknown.
