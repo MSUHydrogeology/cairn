@@ -1,7 +1,7 @@
 # Choose Cairn's initial Consumer must-stay rules
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -28,7 +28,7 @@ Approve these initial entries for Cairn's own protected list:
 4. Keep credentials, keys, tokens and private data out of Git. If any are committed, stop and tell the Maintainer to revoke them. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
 5. Preserve all of Cairn’s framework anchors and the principles they express. The Consumer may suggest simpler ways to uphold them. Changing or retiring an anchor is a strategy decision for the Maintainer. [Guide Star · Framework anchors](../strategy/2026-05-14-claude-human-ai-team-development-framework.md#framework-anchors)
 
-The Consumer leaves the listed obligations intact across their installed equivalents. Existing protected-test rules and the four checks in the post-tag procedure apply. The first pass waits for the approved list and those checks.
+The Consumer leaves the listed obligations intact across their installed equivalents and stops before touching a listed item. It may suggest simpler implementations that preserve the anchors, including consolidation of eligible tests, under the existing post-tag procedure. Changes to covered rules use its normal proposal route. Existing protected-test rules and the four checks in the post-tag procedure apply. The first pass waits for the approved list and those checks.
 
 ## Rationale
 
@@ -53,7 +53,7 @@ The list itself needs no wording pin. The accepted outcome D checks stay require
 
 ### Examples / smoke checks
 
-A Consumer can suggest combining two equivalent non-protected checks when the promise remains covered and required reviews pass. A proposal to remove an independent scientific check without preserving its purpose cannot come from the Consumer. The reviewer judges whether the change preserves the anchor.
+A Consumer can suggest combining two equivalent non-protected checks when the promise remains covered and required reviews pass. A proposal to remove an independent scientific check without preserving its purpose cannot come from the Consumer. The reviewer judges whether an eligible change preserves the anchor; the Consumer stops before touching a listed item.
 
 #### Security preflight
 
@@ -198,3 +198,9 @@ Replace the example's final sentence with: “The reviewer judges whether an eli
 3. **What would show it wrong?** A sweep could change the referenced anchor and then judge its own work against the changed text, proceed with missing anchor guidance, or use anchor preservation to waive the existing stop or a required check. Entry 5 reserves anchor changes to the Maintainer. The post-tag reviewer compares with the starting commit, and the original Security Review keeps listed items off limits and requires Security Review for list changes involving security guards.
 
 **Coverage and limits.** Read the committed anchor addition, first Security Review, Guide Star index and applicable post-tag obligations. This was a prose review. I did not verify every cited source, run tests or probes, or inspect a live sweep or implementation.
+
+## Response -- Codex (proposal author) -- 2026-11-26
+
+> I would protect Cairn’s anchors.
+
+The draft protects all 23 anchors through the Guide Star. Applied the ordinary review’s replacements to make the stop on listed items and the existing routes for eligible changes explicit. Security Review found no additional blocker. The existing review uses the sweep’s starting commit when judging whether the change preserves an anchor. The proposal awaits a Maintainer Decision. Elapsed and tokens unknown.
