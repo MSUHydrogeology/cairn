@@ -199,3 +199,26 @@ ten focused cases. Revisit when the 0.8 layout migration support retires.
 **Rules weakened or lost?** Aside from the unmet executable-format requirement, the reviewed change preserves explicit opt-in, manual handling of unknown hooks and unrelated hook bytes.
 
 **Coverage and limits.** Static review of the committed CLI, hook inspection and replacement, upgrade guide, focused test changes and verification record. No test rerun, native Windows execution, release operation or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: 3ddb4e25287fced9c64dc6903a6a4a102eecc8df
+
+Verification record: a43ed2123f2dc9b0544467cd6adce58e3c8db883
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after the mode and cleanup fixes. Complete canonical marker and body checks gate refresh. Guarded reads check both the open descriptor and the named file before and after reading (`dev/tools/_intent/hooks.py:542`, `dev/tools/_intent/hooks.py:587`).
+2. **Best alternative.** Keep the checked directory descriptor where available, the checked path fallback elsewhere, and the same-directory replacement. The replacement interpreter still comes from the existing selector (`dev/tools/_intent/hooks.py:612`, `dev/tools/_intent/hooks.py:652`, `dev/tools/_intent/hooks.py:672`).
+3. **What would show it wrong?** Refresh writing a disabled hook, or a refused Windows replacement leaving a read-only temporary file. The inspector currently receives only bytes, and cleanup unlinks after applying the original mode (`dev/tools/_intent/hooks.py:542`, `dev/tools/_intent/hooks.py:672`).
+
+**Blocking.** Pass inspected metadata to the shared classifier. Treat a POSIX hook with no execute bits as manual review and leave its bytes and mode untouched. On Windows, after an unsuccessful replacement, clear the read-only bit only on the same temporary file the command created, then remove it. Never chmod the destination. Skip cleanup of the consumed temporary name on success. Use the existing fixtures to cover the two faults.
+
+**Rules weakened or lost?** The corrections preserve the executable-hook restriction and cleanup promise. No existing fault checks were removed.
+
+**Coverage.** Static read of the committed recognition, mode checks, descriptor availability, replacement and recorded macOS fixtures. No tests, probes, or native Windows execution. Elapsed and tokens: unknown.
