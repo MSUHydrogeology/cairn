@@ -144,3 +144,25 @@ to release a claim from the committing session.
 **Rules weakened or lost?** None identified. The proposal keeps link and framework refusals, leaves upgrade machinery out of local hook writes, and gives custom-hook owners manual guidance in the upgrade guide.
 
 **Coverage and limits.** Static read of the committed proposal, migration guide, current hook generators, lookup and status references, and existing public hook tests. Did not execute tests, inspect every historical hook variant or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: e707031cbebf23d60aa2be891ca77900083c7edd
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after specifying the safe file check and verifying both hooks. Current status only searches for a marker (`dev/tools/_intent/hooks.py:485`).
+2. **Best alternative.** Reuse the verified Git lookup and compare complete generated command forms without executing them. The two generators preserve different return behavior (`dev/tools/_intent/hooks.py:77`, `dev/tools/_intent/hooks.py:357`, `dev/tools/_intent/conflict.py:652`).
+3. **What would show it wrong?** Reading or modifying a linked or nonregular hook, taking the replacement interpreter from existing hook text, or losing a refreshed pre-commit check's blocking result.
+
+**Blocking.** Add to Proposal: “Inspect only the two fixed names in Git's configured hooks directory. Require a plain regular file before reading it, with no hook-file symlink or multiply linked file. Status uses the same checks. Replace only the recognized byte range using a same-directory temporary file. Preserve the existing mode and all other bytes. Revalidate the hook directory, destination identity, and inspected bytes before replacement. Refuse a changed or unsafe destination without creating or modifying a hook. The replacement interpreter comes only from the existing option, environment and current-interpreter precedence. Hook text never supplies it.” Existing install checks the leaf for symlinks but writes through the path (`dev/tools/_intent/hooks.py:129`, `dev/tools/_intent/hooks.py:188`).
+
+Add to Verification: “Exercise a refreshed stale pre-commit hook as well as post-commit. Confirm pre-commit keeps the opted-in blocking result and post-commit releases a claim. Verify a nonregular or multiply linked destination refuses without modifying it.”
+
+**Rules weakened or lost?** The corrections preserve the opt-in, legitimate configured hook directories, and existing check behavior.
+
+**Coverage.** Static read of the committed proposal, verified hook lookup, install guards, status and current and v0.7.0 generators. No tests, probes, or hook execution. Elapsed and tokens: unknown.
