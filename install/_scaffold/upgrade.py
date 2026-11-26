@@ -897,12 +897,28 @@ def _classify_retired_records(
     return results
 
 
+def _is_project_sweep_policy(record: dict[str, Any]) -> bool:
+    """Recognize the installed sweep policy, including its cataloged old path."""
+    return (
+        record.get("verbatim") is True
+        and record.get("src") == "modules/team-gated/portable_security_policy.json"
+        and record.get("dst") in (
+            "dev/tools/portable_security_policy.json",
+            "scripts/portable_security_policy.json",
+        )
+    )
+
+
 def _compute_upgrade(
     target: Path, cairn_root: Path, templates_root: Path,
     lock: dict[str, Any], to_ref: str | None,
 ) -> tuple[list[FilePlan], dict[str, Any]]:
     """Classify every lockfile-tracked file for upgrade + the structural
-    drift.  Pure read-only -- no writes."""
+    drift.  Pure read-only -- no writes.
+
+    Promises:
+    - Classify a project's existing portable sweep policy as kept during ordinary staging.
+    """
     tokens = {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()}
     # Profile-sized assembly: materialize
     # the merge ancestor `base` under the OLD embedded profile and `theirs` under
@@ -963,6 +979,12 @@ def _compute_upgrade(
             plans.append(FilePlan(dst, "up-to-date", None,
                                   "existing layout wrapper kept", None, None))
             continue
+        if _is_project_sweep_policy(rec):
+            _assert_safe_write(dst_abs, target)
+            if _read_regular_bytes(dst_abs) is not None:
+                plans.append(FilePlan(dst, "up-to-date", None,
+                                      "project sweep policy kept", None, None))
+                continue
         ours_bytes = dst_abs.read_bytes() if dst_abs.exists() else None
         ours: str | None = None
         if ours_bytes is not None and not verbatim:
@@ -3608,6 +3630,7 @@ def _apply_upgrade(
     Promises:
     - Refreshes unchanged receipt-owned vendor skill copies after a successful
       ordinary apply and reports unresolved copy work for session-start retry.
+    - Refuses a staged replacement of the project's existing portable sweep policy.
 
     ``force`` (the ``--force`` flag) overrides the Layer-3 dirty-tree guard
     (#56) and runs no git: ``--apply`` refuses when its write-set would overwrite
@@ -3956,6 +3979,14 @@ def _apply_upgrade(
               + "\n  preserve the contents, resolve the path, then re-stage.",
               file=sys.stderr)
         return 1
+    for rec in lock_files:
+        dst = rec["dst"]
+        if dst in staged_meta and _is_project_sweep_policy(rec):
+            if _read_regular_bytes(target / dst) is not None:
+                print(f"error: staged upgrade would replace the project-owned "
+                      f"sweep policy {dst}; re-run `upgrade --stage`.",
+                      file=sys.stderr)
+                return 1
     # (e) the on-disk originals are unchanged *since --stage*,
     #     compared to the stage-time snapshot (NOT the clean-install hash --
     #     a customized file differs from that by design).

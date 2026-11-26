@@ -30,7 +30,7 @@ projects carrying an older default too. The upgrade guide tells owners to
 review their existing exceptions and remove any their project does not need.
 
 Match the validated verbatim lock record for
-`team-gated/portable_security_policy.json` to `dev/tools/portable_security_policy.json`.
+`modules/team-gated/portable_security_policy.json` to `dev/tools/portable_security_policy.json`.
 Where ordinary stage and apply reach the catalog's historical
 `scripts/portable_security_policy.json` destination, match only that exact
 historical owner too. Keep receipt-backed layout migration on its current
@@ -74,9 +74,6 @@ Explain policy ownership in the portable sweep guide and its shipped
 source, the adopter upgrade guide, and Cairn's release guide. Index the
 Cairn policy in the release record README. Update source-owned Promises
 and affected Guards. Record the adopter-facing change at archive.
-
-Proposed paths:
-- `dev/release/portable_security_policy.json`
 
 ## Sequence
 

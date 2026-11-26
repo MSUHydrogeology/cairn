@@ -1,5 +1,7 @@
 # Module: portable-security-sweeps
 
+<!-- promises: Describes an opt-in offline sweep for exposed credentials, its policy, and the conditions for a clean result. New installs start with an empty exception list and ordinary upgrades preserve the project's policy. -->
+
 **Selected when:** the project wants a **cross-language** secret-exposure
 tripwire over its own checkout — the current working tree and the committed
 history — that runs **offline**, installs no scanner, and never reports a clean
@@ -185,6 +187,10 @@ candidate repository controls.
   retired triple moves to the retirement log rather than lingering.
 
 ## Running it
+
+New installs start with an empty exception list. Ordinary stage and apply
+keep your existing policy. Review older exceptions and keep only entries
+that your project has reviewed and still needs.
 
 ```
 python dev/tools/run_portable_security_sweeps.py --target . --policy dev/tools/portable_security_policy.json

@@ -209,7 +209,7 @@
       "base_cache": "dev/.cairn/base/dev/modules/portable-security-sweeps.md",
       "base_hash": "sha256:cba01db05f42625e3d1b2b65a494b7d878b0903ffcc2292befcbaf5fec30fb64",
       "dst": "dev/modules/portable-security-sweeps.md",
-      "hash": "sha256:43190e254b1520a0c4ea1e55da6d28384d5f9ef62abbbd3117eda2bf4f6e50b8",
+      "hash": "sha256:72288a210336d14d0d195dc34beef58234c91eb5d0fc7c895eb86e81ec2bda67",
       "src": "modules/team-gated/portable-security-sweeps.md",
       "verbatim": false
     },
@@ -447,7 +447,7 @@
     {
       "base_hash": "sha256:e2ae83943fa4bbe05c0e4597ba1d5cb133914d89b72b3cc45afec4ddcfaad1b1",
       "dst": "dev/tools/portable_security_policy.json",
-      "hash": "sha256:2351e5965fc344c387826c367b86bb461af375cf4eea2716de68c4df1c2395bf",
+      "hash": "sha256:e2ae83943fa4bbe05c0e4597ba1d5cb133914d89b72b3cc45afec4ddcfaad1b1",
       "src": "modules/team-gated/portable_security_policy.json",
       "verbatim": true
     },

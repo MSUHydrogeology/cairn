@@ -1,6 +1,6 @@
 # UPGRADE.md — folding new Cairn doctrine into a customized tree
 
-<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards and model assignments. -->
+<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. -->
 
 Cairn keeps evolving. An adopting team that bootstrapped months ago is
 frozen at the version they installed — unless they can pull new doctrine
@@ -278,6 +278,11 @@ python install/scaffold.py upgrade --target <repo> --stage    # 2. stage
 python install/scaffold.py upgrade --target <repo> --apply    # 3. apply
 python install/verify_integrity.py --target <repo>            # 4. verify
 ```
+
+If your project already has the portable sweep policy at
+`dev/tools/portable_security_policy.json`, ordinary stage and apply keep its
+bytes. New installations start with an empty exception list. Review the
+entries in an older policy and remove any your project does not need.
 
 * If `--stage` stops on a name collision, run `upgrade --adopt-collisions`; see "New core-like files (and skills) added upstream".
 * If `--plan` lists review-only files, merge each by hand from `dev/.cairn-upgrade/review-only/`, then run `--apply --ack-review-only`.

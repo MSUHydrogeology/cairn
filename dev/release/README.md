@@ -1,6 +1,6 @@
 # Cairn release evidence
 
-<!-- promises: Indexes Cairn's retained release evidence and the exact Git snapshot for historical measurement records. -->
+<!-- promises: Indexes Cairn's retained release evidence, its release scan policy, and the exact Git snapshot for historical measurement records. -->
 
 This directory holds the release evidence and active records that a release
 reader still needs. Keep their bytes unchanged when moving them.
@@ -17,6 +17,8 @@ reader still needs. Keep their bytes unchanged when moving them.
 - `secrets-scan-trial-2026-11-22.md` and
   `secrets-scan-review-2026-11-23.md` preserve the scan evidence and review
   used by the release procedure.
+- `portable_security_policy.json` contains Cairn's reviewed exceptions for
+  its release scans. The optional adopter module ships its own empty default.
 
 ## Historical snapshot
 
