@@ -1556,3 +1556,16 @@ an original root file later removed from both the tree and configuration.
 Check that the exact old base still verifies and that changing its saved
 paths still fails. Then read the host verdicts before any named run.
 Elapsed and tokens: unknown.
+
+## Amendment review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 8ed9249366667e9b2684bb8457784d05c3e84008
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Reconstructing the saved input with its own committed root list can preserve valid old passes when files were later retired, while exact digest verification prevents the old list from granting a receipt by itself.
+2. **Best alternative.** Reuse the committed configuration and existing graph validation, keeping current selection on the candidate. A full retest would discard recoverable evidence; accepting an unverified historical list would weaken it.
+3. **What would show it wrong?** A changed saved path verifying, a genuine root-layout change reusing a pass, or a historical reconstruction with a mismatched digest passing would defeat the amendment. The named disposable fixture checks the old base and changed paths; mismatched roots remain gaps.
+
+**Coverage and limits.** Static read of the amendment and operative recovery scope only, relying on its recorded Linux observations. No tests, VM access, host verdicts or Security Review. Elapsed: unknown. Tokens: unknown.
