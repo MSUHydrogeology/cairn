@@ -1,7 +1,7 @@
 # Plan: Build and verify the v0.9 release ZIP
 
 **Source proposal**: `dev/proposals/archive/2026-11-26-codex-release-zip.md`
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md
@@ -78,10 +78,6 @@ recommend the Cairn ZIP for the installer, templates and user guides, and
 list its contents. Explain ZIP download and tag signature as separate
 evidence. Keep signing, attachment, publication
 and post-attachment issue disposition with the existing release procedure.
-
-Proposed paths:
-- `release/keep.json`
-- `release/build_release_zip.py`
 
 ## Sequence
 
@@ -166,3 +162,20 @@ Applied the review wording for the release-note recommendation, exact ZIP
 membership and unique asset name independently of upload state. The named
 controls cover missing or extra members and ambiguous mixed-state assets.
 Both stages of review are dispositioned. Elapsed and tokens unknown.
+
+## Implementation verification -- Codex -- 2026-11-26
+
+`704a01f6` adds the builder, keep list and attached-asset check. Seven
+targeted cases passed in 0.92 seconds on Python 3.13.13. A disposable tag
+produced a verified ZIP with 252 files and no root development workspace.
+The extracted tree emitted its installer manifest and completed the
+solo-greenfield install with its lockfile. The scoped link and snippet
+checks passed. The release-reference check treats the shipped module's
+three adopter paste-example links as installed-project references.
+The disposable archive, tag and install were removed. No live publication
+or full suite ran. Elapsed and tokens unknown.
+
+**Benefit versus cost**: worth it — one recipient ZIP now installs from a
+tagged tree without its development workspace. Cost: seven targeted cases
+and one disposable installation. Remaining burden: one checked attachment
+per cut. Revisit if maintaining its keep list takes more than routine cut work.
