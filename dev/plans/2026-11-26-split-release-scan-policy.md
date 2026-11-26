@@ -113,3 +113,18 @@ command check requires a real release scan. Run applicable prose gates
 and one focused verification round, with independent ordinary and
 Security Code Reviews. Resolve required integrity findings in scope;
 expected baseline changes go through the separate release operation.
+
+## Review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 72fb42df3cafb2723c8f7cd0f40a1d4901af59b4
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The plan gives adopters an empty default while keeping existing policy bytes, and binds both Cairn release legs to the candidate's separate reviewed policy. This implements item 1 of the accepted security consolidation without moving the other two outcomes off the Step 4 board.
+2. **Best alternative.** The proposed reuse is the leanest adequate approach found: `install/_scaffold/upgrade.py` already has guarded reads and up-to-date rows; `release/security_check.py` has committed-blob lookup and detached checkout verification; the portable runner has `load_policy`. Searches found those known-positive routes; no separate policy framework is needed.
+3. **What would show it wrong?** An upgrade that overwrites an existing policy, a missing or invalid candidate policy that passes, or matching host records whose runner or policy differs from the candidate would contradict the accepted outcome. C1 and C2 specify focused public-route checks for these cases and retain unrelated conflict gates and full-mode CLEAN.
+
+**Rules weakened or lost?** None identified. The plan retains the installed schema, location and command, the path-scoped finalize route, release scanning and the existing history checks; guidance reaches the installed sweep and upgrade guides and Cairn's release guide.
+
+**Coverage and limits.** Static read of the committed plan, accepted proposal and review, upgrade classifier references, portable parser, release dispatcher and join, and documented Mac command; reuse searches used known-positive existing symbols. Did not execute tests or scans, inspect every upgrade edge case, verify all policy entries, or perform Security Review. Elapsed: unknown. Tokens: unknown.
