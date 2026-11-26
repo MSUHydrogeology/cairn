@@ -1,7 +1,7 @@
 # Show and repair intent hooks left behind by the 0.8 upgrade
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -41,18 +41,24 @@ Add `--refresh` to `install-hook` and `install-precommit`, separate from
 `--uninstall`. Use Git's existing hook-directory lookup and the current
 block generators. Refresh only a single, complete block with recognized
 Cairn command lines. Recognize the retired checkout-relative module form
-and old script paths from the historical generator; compare paths to this
+and old script paths from the historical generator. Compare paths to this
 checkout's old and new locations. Match complete expected command forms
 without evaluating shell text or following hook-supplied paths. Inspect
 the associated board command when present. Treat unknown bodies and
-hand-edited commands as manual work.
+hand-edited commands as manual work. The replacement interpreter comes
+from the existing option, environment and current-interpreter precedence.
+Hook text never supplies it.
 
-Refuse refresh for links, incomplete or repeated markers, framework
-hooks and unsafe destinations under the existing hook-path protections.
-An absent or current hook needs no write. Preserve the file's mode, line
-endings and bytes outside the marked block, including the order of
-unrelated commands. Keep the scaffold and upgrade engine out of hook
-inspection and writes.
+Inspect only the two fixed names in Git's configured hooks directory.
+Before reading, require a regular hook file with no symbolic or multiple
+hard links. Status uses the same checks. Refuse refresh for incomplete or
+repeated markers and framework-managed hooks. An absent or current hook
+needs no write. Replace only the recognized byte range using a temporary
+file in the same directory. Preserve the file's mode, line endings and
+bytes outside the marked block, including the order of unrelated commands.
+Revalidate the directory, hook identity and inspected bytes before
+replacement. A changed or unsafe destination leaves the hook untouched.
+Keep the scaffold and upgrade engine out of hook inspection and writes.
 
 ## Rationale
 
@@ -84,11 +90,13 @@ source-owned promises for the changed public behavior. No doctrine change.
 
 Extend the existing public hook checks in `tests/test_intents_tool.py`.
 In a disposable upgraded checkout, confirm both reported old invocation
-forms are identified, perform an explicit refresh and confirm a commit
-releases its claim. Check unrelated bytes and mode, including a Windows
-line-ending fixture. Check refusal without a write for framework-managed,
-partial, repeated or linked blocks. Reuse existing current and missing-hook
-checks. Upgrade guidance takes the prose checks.
+forms are identified and perform an explicit refresh. Verify that the
+post-commit hook releases a claim and that the pre-commit hook still
+blocks when the adopter opted into blocking. Check unrelated bytes and
+mode, including a Windows line-ending fixture. Check refusal without a
+write for framework-managed, partial, repeated, nonregular or linked
+hooks, including a file with multiple hard links. Reuse existing current
+and missing-hook checks. Upgrade guidance takes the prose checks.
 
 ### Examples / smoke checks
 
@@ -166,3 +174,13 @@ Add to Verification: “Exercise a refreshed stale pre-commit hook as well as po
 **Rules weakened or lost?** The corrections preserve the opt-in, legitimate configured hook directories, and existing check behavior.
 
 **Coverage.** Static read of the committed proposal, verified hook lookup, install guards, status and current and v0.7.0 generators. No tests, probes, or hook execution. Elapsed and tokens: unknown.
+
+## Response -- Codex -- 2026-11-26
+
+Ordinary review accepted. Applied the Security Review corrections to the
+proposal and verification. Status and refresh use the same regular-file
+checks. Refresh preserves unrelated bytes and rechecks the inspected
+object before replacement. Only the existing interpreter choice supplies
+the new command. The focused checks cover both hooks' commit behavior.
+
+**Scope delta**: preserved. Elapsed: unknown. Tokens: unknown.
