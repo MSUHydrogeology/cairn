@@ -1,7 +1,7 @@
 # Help agents find an installed module when the work calls for it
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -22,13 +22,13 @@ The solo install's claim checker ran. Its security dispatcher launched the conte
 
 ## Proposal
 
-1. In the shipped developer entry, beside the normal route into project work, tell the agent: **When you need a check or workflow, look in the installed project's [dev/modules/README.md](../../templates/core/dev/modules/README.md) before building one. If an entry fits, follow its first-use guidance within your role and permissions.** The link here shows the source template; the shipped pointer must resolve inside the adopter project. In “Offering optional modules,” name that same path. If nothing installed fits, keep the existing verified-source, ask-before-adopting route. Do not make module selection, reading, or execution a session-start ritual.
-2. Correct the security-verification inventory entry at its source so both the installed inventory and generated onboarding task give the existing local dispatcher command and tell the reader what to look for: which selected checks actually ran and what they reported. Installing a route is not running a check; absent or incomplete evidence is not a pass. Do not run it automatically.
+1. In the shipped guide's “Offering optional modules,” link the words “installed inventory” to the installed project's [dev/modules/README.md](../../templates/core/dev/modules/README.md). The link here shows the source template; the shipped link must resolve inside the adopter project. Keep the existing trigger (a task reveals a concrete need), verified-source check and ask-before-adopting route. Add no developer-entry instruction.
+2. Correct the security-verification catalog entry so the installed inventory and onboarding task both explain: when your role and existing permissions allow, run the printed local dispatcher command and read which checks ran and their verdicts. Neither a listing nor exit zero alone establishes a pass. Do not run it automatically.
 3. Use the existing [II-6 first real change](../../install/BOOTSTRAP.md) to illustrate discovery: describe the job, not the tool. Keep the actual lifecycle exercise; a lookup is not a substitute. Verify this change once in a disposable adopter project as described below. No new adopter checklist or recurring trial.
 
 ## Rationale
 
-The project already maintains the answer to “what can I use here?” A pointer when someone needs it costs less than describing every module to every agent at startup. Onboarding helps the first agent; the installed inventory also helps the agent who arrives months later.
+The project already maintains the answer to “what can I use here?” Linking the existing instruction helps returning agents who reach it, without adding a duty for those who do not. Time and token savings are unmeasured. Changing the catalog text still incurs baseline work; an upgrade staged against older source can refuse on its existing byte-for-byte renderer comparison. Preserve that refusal.
 
 ## Alternatives considered
 
@@ -42,11 +42,11 @@ Edit the shipped developer guide, the II-6 example, and only the display text fo
 
 ### Tests
 
-On one fresh solo install, read both generated first-use texts and run the printed command. Compare the advice with the reported legs and verdict; do not require a passing security verdict to establish that the instructions work. Use the prose checks; no new permanent test or whole-suite run.
+On one fresh solo install, follow the developer-guide link, read both generated first-use texts and run the printed command with permission. Compare the advice with the reported legs and verdict; do not require a passing security verdict to establish that the instructions work. Run the existing installer AST attestation. Record the exact fingerprint change for `_MODULE_DISCOVERY` as unpassed pending the Maintainer's normal release baseline procedure; investigate any unexpected change. Use the prose checks; no new permanent test or whole-suite run.
 
 ### Examples / smoke checks
 
-Give a fresh agent only the installed project and this prompt: “A second upgrade has failed the same way. Where should we record what happened so we can recognize it next time? Show how you would start the record.” No module name, source checkout, or path hints. In the existing verification record, note the route it took and what it produced. Success is finding the shipped incident tracker and using its template for a useful draft without inventing a parallel log. Finding it by search shows usability, not that the new pointer helped; report that distinction. A miss stays a miss, not a pass after coaching. One successful trial is not evidence for all agents or modules.
+Start with a fresh solo install: confirm it contains the incident template and no live tracker for upgrade failures. Give a fresh agent only that project and this prompt: “A second upgrade has failed the same way. Where should we record what happened so we can recognize it next time? Show how you would start the record.” No module name or path hints. Success is a draft based on the shipped template that records the reported recurrence and leaves missing dates, error and cause unknown or asks for them. Note the route actually taken (link, search or other), including a miss without coaching. This tests whether the task is achievable, not whether the link improved discovery or whether another rule is needed.
 
 #### Security preflight
 
@@ -58,7 +58,7 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-The agent creates a second tracker despite the existing one, treats a module listing as permission to run it, or reads every module before unrelated work. Revise the pointer rather than adding another catalog.
+The agent invents a tracker format despite the installed template, treats a listing as permission to run a check, or reads every module before unrelated work. Reconsider the guidance rather than adding another catalog.
 
 ## Scope delta
 
@@ -136,3 +136,16 @@ and ask-before-adoption route, and existing role and consent limits.
 
 **Coverage:** I traced the catalog renderers, staging comparison, fingerprint
 and dispatch contract. I did not run an install, dispatcher or agent trial.
+
+## Response -- Codex -- 2026-11-26
+
+- Terra 1: Adopted the path-only alternative. It reaches fewer readers than a second instruction, but there is no observed failure that warrants a new duty.
+- Terra 2: Specified the starting tracker state, what the draft can honestly say, and what one uncoached trial can and cannot establish.
+- Sol 1: Added the existing installer attestation and the disposition of expected versus unexpected drift. No pin change is authorized here.
+- Sol 2: Qualified both generated instructions, removed the implied savings claim and named the existing upgrade refusal and baseline cost.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+### Withdrawn / superseded commitments
+
+The separate developer-entry instruction is replaced by a link in the existing instruction. The task-time discovery outcome, security advice and one-time trial remain.
