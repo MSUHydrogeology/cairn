@@ -88,3 +88,18 @@ Reuse the existing no-stop-record and check-only cases. The positive case
 declines signing. Use a single focused group and the prose checks. Ordinary
 and Security Code Reviews follow. Real activation, signing, graph
 certification and publication remain on their existing release routes.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: bd2a6d8079383a2c0c8ecfc5e51f5cc110007868
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The plan gives the Maintainer one folder, one Python executable and a prompt instruction while preserving the independent reader and the ordinary signing authority. The record-path transition remains a separate accepted outcome.
+2. **Best alternative.** Reuse the maintained `prepare-values`, packet, reader and ceremony commands and existing final-change evidence. The runbook already describes these routes; moving superseded outputs aside while retaining stop records makes a fresh candidate possible without discarding evidence.
+3. **What would show it wrong?** A stale final digest or missing history stop record reaching Summary 2, an authority change passing the ordinary route, or check-only reaching the key would defeat the criteria. The plan names the existing disposable bed and focused positive and refusal controls.
+
+**Rules weakened or lost?** None identified. The plan retains exclusive creation, history checks, transition checks, direct terminal signing and the existing graphical routes.
+
+**Coverage and limits.** Static read of the committed plan, maintained runbook commands and reader-record and ceremony references in `release/repin.py`. Did not run tests or signing, inspect every recovery edge case, or perform Security Review. Elapsed: unknown. Tokens: unknown.
