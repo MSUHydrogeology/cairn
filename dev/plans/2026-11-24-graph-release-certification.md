@@ -1569,3 +1569,24 @@ Elapsed and tokens: unknown.
 3. **What would show it wrong?** A changed saved path verifying, a genuine root-layout change reusing a pass, or a historical reconstruction with a mismatched digest passing would defeat the amendment. The named disposable fixture checks the old base and changed paths; mismatched roots remain gaps.
 
 **Coverage and limits.** Static read of the amendment and operative recovery scope only, relying on its recorded Linux observations. No tests, VM access, host verdicts or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Sol (Security Review of historical root list) -- 2026-11-26
+
+Reviewed commit: 8ed9249366667e9b2684bb8457784d05c3e84008
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Historical recovery can take the old file names from the fixed committed configuration and validate them against the existing table rules. The classifier uses only root filenames and directory kinds (`dev/tools/test_graph.py:397`, `dev/tools/test_graph.py:2211`).
+2. **Best alternative.** Substitute only that historical list into a temporary recovery configuration. Keep the sterile tree read, raw object verification and exact saved digest check (`dev/tools/graph_release.py:537`, `dev/tools/graph_release.py:577`).
+3. **What would show it wrong?** A layout change accepted, a mismatched saved digest recovered, or a change to candidate receipt admission. The latter stays on the candidate (`dev/tools/graph_release.py:449`).
+
+Apply the existing configuration byte limit before capturing the committed blob. The current blob reader buffers subprocess output.
+
+**Rules weakened or lost?** None identified. Current collection, roster, skip and receipt rules remain.
+
+**Coverage.** Static read of this amendment, committed-blob recovery, graph configuration validation and admission. No probes, tests or VM activity. Elapsed and tokens: unknown.
