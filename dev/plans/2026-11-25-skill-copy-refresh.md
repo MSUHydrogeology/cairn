@@ -1,7 +1,7 @@
 # Plan: Keep vendor skill copies current
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-plan-review (ordinary and Security reviewers)
+**Status**: ready-to-implement (Implementation)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -22,7 +22,7 @@ Retain the shipped vendor data route. Change its one alternate-path row to copy,
 
 Fresh install, successful upgrade apply even when no skills were added, and session start share these semantics. Use the existing guarded installer and session copy writers. Replace symlink creation and backup rotation. Store the generated-file receipts as a small versioned path-to-digest map in one guarded, machine-local `dev/.cairn/` file. Use only canonical, plain file relative names beneath the known copy path. An absent file can be created exclusively; an existing file can be replaced only if the receipt records it and its bytes still match the last installed digest. Existing equality alone confers no ownership. Do not rewrite or delete unrecorded, user-edited, unsafe or retired paths. Report unresolved paths and any incomplete refresh without claiming all copies are current.
 
-Use a per-project advisory lock around receipt and copy updates, with an operating-system lock that releases on process exit. Use the existing no-follow reads and guarded fresh-sibling replacements, recheck both parents and observed contents before publication, and atomically replace the receipt only after its writes succeed. A failed or interrupted publish may leave a copy whose new digest cannot be verified from the existing receipt. Preserve it, mark the path unresolved, and direct the operator to reconcile it with the canonical copy. An unreadable or malformed receipt stops updates. Installer and upgrader seed required ignores; session start never edits `.gitignore`. A refused upgrade refresh gets a clear outstanding warning and session-start retry route.
+Use one fixed per-project lock name in the existing machine-local state directory for all three routes, with an OS advisory lock that releases at process exit. Guard its ordinary parents and regular leaf without following redirects and verify its binding before acquiring it. Create the lock without truncating existing bytes and never replace or unlink it during cleanup. A redirected, unreadable or unbound lock stops receipt and copy updates. Use the existing no-follow reads and guarded fresh-sibling replacements, recheck both parents and observed contents before publication, and atomically replace the receipt only after its writes succeed. A failed or interrupted publish may leave a copy whose new digest cannot be verified from the existing receipt. Preserve it, mark the path unresolved, and direct the operator to reconcile it with the canonical copy. An unreadable or malformed receipt stops updates. Installer and upgrader seed required ignores; session start never edits `.gitignore`. A refused upgrade refresh gets a clear outstanding warning and session-start retry route.
 
 Existing install locks record canonical skills, not ownership of legacy fan-out links. Neither the expected link target nor `--force` supplies the missing proof. Preserve legacy links and junctions and show the owner what remains. The separately owned wait for the existing Cairn link remains open until its owner verifies and authorizes migration or removes it. No changes to Cairn's main checkout, baseline or signing here.
 
@@ -46,7 +46,7 @@ Vendor-target metadata, skill guidance and upgrade instructions explain canonica
 
 ## Verification
 
-Adapt the existing focused public routes in `tests/test_skills_fanout.py`, `tests/test_skills_upgrade.py`, `tests/test_skills_self_heal.py` and `tests/test_engine_copy_fallback_contained.py`. Reuse their existing refusal cases after updating fixture paths and remove cases that only assert old link creation or backup names. Check portable creation, refresh, local edits and receipt retry once on Mac. Use benign native redirect fixtures for the separate POSIX and Windows containment paths. Use claim/link checks for touched Markdown, and compare installed source and self-hosted twins byte for byte. No graph, full suite or live legacy removal.
+Adapt the existing focused public routes in `tests/test_skills_fanout.py`, `tests/test_skills_upgrade.py`, `tests/test_skills_self_heal.py` and `tests/test_engine_copy_fallback_contained.py`. Reuse their existing refusal cases after updating fixture paths and remove cases that only assert old link creation or backup names. Check portable creation, refresh, local edits and receipt retry once on Mac. Use benign native redirect fixtures for the separate POSIX and Windows containment paths, including refusal before updates when the lock path is redirected. In disposable projects exercise `python install/scaffold.py --config <profile.yml> --target <project> --cairn-root <cairn> --allow-dev`, `python install/scaffold.py upgrade --target <project> --cairn-root <cairn> --stage` and that command with `--apply`, and `python dev/tools/session.py session-start` from the adopter. Use an existing .claude parent, changed canonical bytes, unchanged and locally edited copies, and an unowned redirect. Compare plain copy creation, safe refresh, preservation and warnings across these routes. Use claim/link checks for touched Markdown, and compare installed source and self-hosted twins byte for byte. No graph, full suite or live legacy removal.
 
 ## Plan review -- Codex (ordinary Reviewer) -- 2026-11-25
 
@@ -85,5 +85,13 @@ Reviewed commit: d490f6b8df49f5316c8bc3bca64daa1d04264820
 **Functional rules.** Existing containment, owner-only legacy disposition and release attestation remain in force. A refused refresh remains outstanding.
 
 **Coverage and limits.** Read accepted item 2, the plan, the current fan-out and lock-writing routes, and the Layer 4 write assumptions. No implementation review, tests, or platform runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+Verification now names the actual install, staged upgrade, apply and session-start inputs and commands. Scope binds the common advisory lock to the guarded checkout path, and Verification includes a redirected lock control.
+
+**Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
