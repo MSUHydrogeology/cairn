@@ -1743,3 +1743,16 @@ tokens unknown.
 Maintainer, chat, 2026-11-26:
 
 > Okay, work on this. Template changes should not select a bunch of files. The template makes promises just like anything else.
+
+## Amendment review -- Codex Terra (ordinary Reviewer, template selection) -- 2026-11-26
+
+**Reviewed commit**: 834c59aa1613d286999d645a17e947b49551207a
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The amendment treats shipped templates as promise-bearing inputs while retaining explicit guards and exact historical receipt proof. Body-only Python edits keep guarded passes; changed promises, exact non-Python guards and explicit directory guards select their tests.
+2. **Best alternative.** Reuse the existing promise selector and historical Git-blob verification as specified, keeping current admission on the candidate. This avoids a separate template selector.
+3. **What would show it wrong?** A missed changed promise or guarded file, an incidental listing selecting a test, an altered old map verifying, or a changed root layout reusing evidence would defeat the design. The named CLI and historical-root fixtures address these distinctions, subject to implementation.
+
+**Coverage and limits.** I read the added Scope, Acceptance criteria and Verification text, C2 and C3, the prior ordinary historical-root review and adjacent recovery rules. I ran no tests and did not inspect a VM, host graph or Security Review. Elapsed and tokens: unknown.
