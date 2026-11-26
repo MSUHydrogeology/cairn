@@ -1,7 +1,7 @@
 # Plan: Refuse links in Cairn's own checkout
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: revising-code (Implementation)
+**Status**: ready-to-archive (coordinator)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -132,5 +132,24 @@ For new traversal errors, report fixed reasons and escaped repository-relative n
 **Functional rules.** The existing release route and unresolved legacy link disposition remain in force.
 
 **Coverage and limits.** Static pinned diff, reviewed Scope, release dispatcher and plan history. No Maintainer fence was reached. No tests, platform execution or release runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (coordinator) -- 2026-11-25
+
+The exact code corrections in 1174adab bind Windows descent to the observed parent entry, check identity before and after enumeration, narrow redirect classification, and keep errors relative and escaped. Non-directory special leaves are left unopened. Unknown directory reparse tags fail as incomplete. The public gate owns the changed promise. The release guide still promises Consumer evidence checking.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+Focused public checks on the same committed files passed: macOS, three cases (tracked mode despite ordinary working bytes, ignored symlink, invalid source); Linux, one ignored symlink case; Windows, one native junction case. Each includes the clean layout control. The independent Security Review traced the existing release dispatcher to the same whole-tree gate. Prose and whitespace checks passed. No release, baseline change or graph run.
+
+Dispositions: the existing main-checkout skill link remains its owner's decision and is tracked separately on the board. The gate deliberately fails on that link in the affected checkout.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+| C2 | Codex | unknown | unknown | unknown | unknown |
 
 **Elapsed**: unknown. **Tokens**: unknown.
