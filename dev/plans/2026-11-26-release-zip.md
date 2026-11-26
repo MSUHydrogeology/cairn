@@ -233,15 +233,15 @@ Reviewed commit: 704a01f615320d59d8e0d86f6d81157ebd2901a2
    the exact tag, an accepted file record that differs depending on how the
    ZIP is read, or a keep list that includes root repository metadata.
 
-**Blocking — exact local tag.** At `release/build_release_zip.py:81–84`,
+**Blocking — exact local tag.** In `_release_inputs` in `release/build_release_zip.py`,
 Git's revision lookup can expand even the spelled-out tag path. If the exact
 ref is absent, a tag at `refs/tags/refs/tags/<tag>` can satisfy the lookup.
 Resolve `refs/tags/<tag>` with `show-ref --verify --hash`, require the
 resulting object to be an annotated tag, then peel that object ID and match the
 gate commit.
 
-**Blocking — ZIP record agreement.** At
-`release/build_release_zip.py:180–198`, the directory branch never reads its
+**Blocking — ZIP record agreement.** In `_verify_zip` in
+`release/build_release_zip.py`, the directory branch never reads its
 local header. The indexed directory can name an allowed parent while its
 local record names another path. The indexed walk also has no check for
 unindexed local records. Require the indexed entries to cover the local
@@ -249,8 +249,8 @@ record stream, with matching names, flags, formats and bounded data extents.
 Check directory local records as well as regular files, and require empty
 directory payloads.
 
-**Blocking — repository metadata.** At
-`release/build_release_zip.py:31,111–119`, root repository metadata such as
+**Blocking — repository metadata.** In `_release_inputs` in
+`release/build_release_zip.py`, root repository metadata such as
 `.gitignore`, `.gitattributes` and `.gitmodules` can be selected. The
 committed list omits them, but the ready plan requires refusal. Extend the
 root exclusion check to cover those metadata entries, or restrict root
