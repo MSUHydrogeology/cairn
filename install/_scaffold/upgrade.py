@@ -4034,6 +4034,16 @@ def _apply_upgrade(
                 "to overwrite.", file=sys.stderr)
             return 1
 
+    # Only apply can materialize an absent profile. Wait for the staged-write
+    # checks so a refused replacement never leaves even this auxiliary write.
+    try:
+        _self_heal_profile_config(target, lock)
+    except ScaffoldSecurityError as exc:
+        print(f"error: profile self-heal refused (containment): {exc}\n"
+              "  replace the link with a regular file, then re-run.",
+              file=sys.stderr)
+        return 2
+
     # Swap staged files into place.
     applied_before_late_failure: list[str] = []
     for staged in staged_meta:
@@ -5431,21 +5441,6 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
 
-    # Self-heal (--apply only -- NOT --stage, which is a non-mutating preview
-    # that writes solely to the gitignored review surface; and never on the
-    # read-only --plan): an already-init-lock'd adopter may carry a populated
-    # lockfile profile but no committed dev/.cairn/profile.yml. Materialize it
-    # from the lockfile so the config you edit exists. Only-when-absent;
-    # composes with the #56 guard.
-    if args.apply:
-        try:
-            _self_heal_profile_config(target, lock)
-        except ScaffoldSecurityError as exc:
-            print(f"error: profile self-heal refused (containment): {exc}\n"
-                  "  replace the link with a regular file, then re-run.",
-                  file=sys.stderr)
-            return 2
-
     if args.apply:
         try:
             result = _apply_upgrade(target, lock, cairn_root, templates_root,
@@ -5465,7 +5460,7 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     # What is left is the report and `--stage`.  Both size the upgrade under the
     # profile the project has now, which reads `dev/.cairn/profile.yml`; a link
     # at that name or above it is refused first, wherever it points, as
-    # `--apply` (its self-heal above) and `--init-lock` refuse it.
+    # `--apply` and `--init-lock` refuse it.
     refused = _refuse_if_linked(target, _PROFILE_REL, f"the profile {_PROFILE_REL}")
     if refused is not None:
         return refused

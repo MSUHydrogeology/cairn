@@ -1976,6 +1976,8 @@ def _run_cut_sweep(expected_head: str) -> int:
     """Run the ordinary portable sweep in the fresh Mac cut clone."""
     try:
         _require_checkout_root()
+        if Path.cwd().resolve() != CAIRN_ROOT.resolve():
+            raise ValueError("run from the verified cut clone root")
         head = _head_commit()
         if head != expected_head or _dirty_entries():
             raise ValueError("use a clean cut clone at the full expected candidate commit")
@@ -2534,7 +2536,7 @@ def _run_local_record(record_path: Path, *, history_roots: Path | None = None) -
             history_sweep_cb: Callable[[Path], dict] | None = None
             if history_roots is not None:
                 manifest, pack_bytes, manifest_sha256 = _validate_frozen_manifest(history_roots, head)
-                runner = _load_portable_sweeps_runner(CAIRN_ROOT)
+                runner, _ = _verified_release_sweep_inputs(CAIRN_ROOT, head)
                 git = _resolve_release_git(runner, CAIRN_ROOT)
                 if os.name == "nt":
                     priv_root = Path(stack.enter_context(runner._private_sweep_workspace(CAIRN_ROOT)))

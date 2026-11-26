@@ -2340,6 +2340,10 @@ def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
     monkeypatch.setattr(security_check, "_load_portable_sweeps_runner", load_for_cut)
     assert security_check.main(["--cut-sweep", head]) == 0
     release_policy, = scanned
+    with monkeypatch.context() as outside:
+        outside.chdir(tmp_path)
+        assert security_check.main(["--cut-sweep", head]) == 1
+    assert scanned == [release_policy]
     release_policy.write_bytes(b'{}\n')
     _setup_git("commit", "-qam", "invalid release policy", cwd=repo)
     assert security_check.main(["--cut-sweep", security_check._head_commit()]) == 1
@@ -2453,14 +2457,18 @@ def test_frozen_history_end_to_end_cross_host_and_projection_tamper(
     ) == 0, capsys.readouterr().err
     assert "PASS" in capsys.readouterr().out
 
-    for record_file in (mac_rec_path, win_join_path):
-        record = json.loads(record_file.read_bytes())
-        record["history_sweep"]["sweep"]["policy_sha256"] = "a" * 64
-        record_file.write_text(json.dumps(record), encoding="utf-8")
-    assert security_check.main(
-        ["--join", str(mac_rec_path), str(win_join_path), "--history-roots", str(manifest_path)]
-    ) == 1
-    assert "candidate policy or runner" in capsys.readouterr().err
+    original_records = {path: path.read_bytes() for path in (mac_rec_path, win_join_path)}
+    for key in ("policy_sha256", "runner_sha256"):
+        for path, original in original_records.items():
+            record = json.loads(original)
+            record["history_sweep"]["sweep"][key] = "a" * 64
+            path.write_text(json.dumps(record), encoding="utf-8")
+        assert security_check.main(
+            ["--join", str(mac_rec_path), str(win_join_path), "--history-roots", str(manifest_path)]
+        ) == 1
+        assert "candidate policy or runner" in capsys.readouterr().err
+    for path, original in original_records.items():
+        path.write_bytes(original)
 
     # Tamper manifest['objects']['count'] -> --record must refuse.
     tampered_manifest = tmp_path / "tampered.json"
@@ -2496,8 +2504,8 @@ def test_frozen_history_refuses_finding_on_detached_wt_and_shallow_worktree(
 
     real_loader = security_check._load_portable_sweeps_runner
 
-    def _finding_loader(root: Path):
-        mod = real_loader(root)
+    def _finding_loader(root: Path, **kwargs):
+        mod = real_loader(root, **kwargs)
         if root.resolve() != repo.resolve():
             def _finding_run_sweep(_args, frozen_history=None):
                 assert frozen_history is not None

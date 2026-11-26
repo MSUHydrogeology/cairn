@@ -578,6 +578,9 @@ def test_ordinary_upgrade_keeps_an_existing_sweep_policy(installed: Path, monkey
     populated = b'{"schema":1,"gitleaks":{"fingerprints":["reviewed-project-entry"]}}\n'
     older_runner = (installed / runner_path).read_bytes() + b"\n# previous version\n"
     lock = read_lockfile(installed)
+    lock.setdefault("profile", {}).setdefault("axes", {})["human_team"] = "small-multi"
+    profile = installed / "dev/.cairn/profile.yml"
+    profile.unlink(missing_ok=True)
     for rel, old_bytes in ((policy_path, populated), (runner_path, older_runner)):
         (installed / rel).write_bytes(old_bytes)
         record = next(rec for rec in lock["files"] if rec["dst"] == rel)
@@ -593,6 +596,7 @@ def test_ordinary_upgrade_keeps_an_existing_sweep_policy(installed: Path, monkey
         assert s.main([*args, "--stage"]) == 0
     assert s.main([*args, "--apply", "--force", "--ack-review-only"]) != 0
     assert lock_path.read_bytes() == original_lock
+    assert not profile.exists()
     assert (installed / policy_path).read_bytes() == populated
     assert (installed / runner_path).read_bytes() == older_runner
 
@@ -600,6 +604,7 @@ def test_ordinary_upgrade_keeps_an_existing_sweep_policy(installed: Path, monkey
     assert s.main([*args, "--apply"]) == 0
     assert (installed / policy_path).read_bytes() == populated
     assert (installed / runner_path).read_bytes() == RUNNER_SRC.read_bytes()
+    assert profile.is_file()
 
 
 # --- the strict policy matrix ----------------------------------------------
