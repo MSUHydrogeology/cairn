@@ -1617,3 +1617,24 @@ Elapsed and tokens: unknown.
 3. **What would show it wrong?** A tampered saved map or incompatible historical roots passing would defeat the proof. The focused fixture records exact recovery and refusal of a changed map; incompatible roots refuse in the new check.
 
 **Coverage and limits.** Static read of the historical-list diff, recovery and validation call sites and focused fixture and record. No test rerun, VM or live host graph access, or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Sol (Security Review of historical root list) -- 2026-11-26
+
+Reviewed commit: ebc61e91b6a80f85eecff9a4fbfe2e6aedaa14eb
+
+Verification record: bb80a000191d60398dc69153efcb2d716fe2c1ad
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The fixed historical configuration must be a regular blob. Git checks its size before the read, and the loader verifies the exact length and object digest before parsing (`dev/tools/graph_release.py:497`).
+2. **Best alternative.** Use one helper for recovery and base validation. Current inputs retain the current configuration. Historical inputs must have matching directory roots and substitute only the root-file list (`dev/tools/graph_release.py:575`, `dev/tools/graph_release.py:728`).
+3. **What would show it wrong?** An altered saved map verifying, an invalid historical table changing recovery, or historical settings reaching current admission. The stored digest and exact-map checks remain. The focused fixture refused a changed saved map.
+
+**Rules weakened or lost?** None identified. Candidate admission, roster and skip rules remain in place. No existing fault check was removed.
+
+**Coverage.** Static read of the committed change, sterile Git and table checks, and the named macOS fixture evidence. No tests rerun, probes, host graph reads or VM activity. Elapsed and tokens: unknown.
