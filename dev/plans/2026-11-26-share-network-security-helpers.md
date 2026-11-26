@@ -1,7 +1,7 @@
 # Plan: Share API and web security code
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -109,3 +109,18 @@ Reviewed commit: dc694031e86c9066cf1cb72e661d8c02a4fab0bd
 **Rules weakened or lost?** None identified. The plan preserves connected-peer checks, deployed authorization, member presence checks and private report placement.
 
 **Coverage.** Static read of both facade loaders and call sites, engine member precheck, shared report and network modules, delivery map and named public controls. No tests or probes ran. Elapsed and tokens: unknown.
+
+## Implementation verification -- Codex -- 2026-11-26
+
+`aa07257d` moved the common emitter and local-only rule into the
+installed engine. On macOS Python 3.13.5, 37 refusal cases passed and
+the two loopback output cases passed once local sockets were available.
+The disposable copy used the Step 2 roster from `36afe457`. No scans,
+other platforms, or certification ran.
+
+**Benefit versus cost**: worth it -- four code files are 56 lines shorter in
+total; verification cost four named cases with parameters; remaining burden
+uses the same shipped package and two independent commands. Revisit if
+the two report formats diverge.
+
+**Elapsed**: unknown. **Tokens**: unknown.
