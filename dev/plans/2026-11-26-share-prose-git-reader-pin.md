@@ -90,3 +90,24 @@ pin and signing work with the existing release procedure.
 **Rules weakened or lost?** None identified. The install lock remains an agreement check and cannot supply executable trust; the source and installed copies remain twins.
 
 **Coverage and limits.** Static read of the committed plan, accepted proposal item 3, replacement and report binding references, install mapping and named tests. Did not run tests, trace every standalone caller or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: afff32ce579e149c8fb085b3ee703065d38c990c
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after specifying the inherited digest refusal and preserving the existing post-write control. Both report copies match the caller's fixed pin, and the loader executes the verified byte buffer (`dev/tools/exact_replace.py:200`, `dev/tools/exact_replace.py:240`).
+2. **Best alternative.** Take the digest from the bound report and pass it to the existing guarded Git binding. Keep the install lock as an agreement check and preserve the report's own check on its standalone route (`dev/tools/exact_replace.py:229`, `dev/tools/prose_diff.py:150`).
+3. **What would show it wrong?** An altered report or Git reader reaches input or writes because its editable lock agrees, or a missing digest reports uncertain write state even though binding stopped first (`dev/tools/exact_replace.py:414`, `dev/tools/exact_replace.py:488`).
+
+**Blocking.** After “into `_git_binding`,” insert: “Require that attribute to be a string of exactly 64 lowercase hexadecimal characters. Raise the existing `Refused` error for missing or malformed values before reading the target or replacement inputs.” Add to Verification: “Supply the fixture Git reader's known-good digest in the separately pinned report used by the existing post-write report-failure case. Run the existing installed and source variants and preserve the assertions for the actual write and exit 3.” The fixture currently has no fingerprint and would stop before reaching that branch (`tests/security/test_prose_tools.py:1088`).
+
+**Rules weakened or lost?** None with the correction. The independent executable trust, guarded source read, invocation deadline and release authority remain.
+
+**Coverage.** Compared the report blobs against the caller's pin and read public ordering, layout selection, both bindings and the named controls. No tests or probes. Elapsed and tokens: unknown.
