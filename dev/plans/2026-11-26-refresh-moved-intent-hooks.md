@@ -181,3 +181,21 @@ Elapsed and tokens: unknown.
 and gives affected adopters an opt-in repair; cost 34 seconds across the
 two focused batches; remaining burden two optional command flags and
 ten focused cases. Revisit when the 0.8 layout migration support retires.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 3ddb4e25287fced9c64dc6903a6a4a102eecc8df
+**Verification record**: a43ed2123f2dc9b0544467cd6adce58e3c8db883
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after requiring executable hooks. The CLI reports distinct states and repairs only a recognized stale block; the upgrade guide gives each adopter a narrow command and directs custom hooks to their owners.
+2. **Best alternative.** The shared inspector reuses the existing renderers, Git lookup and interpreter selection. It preserves adjacent bytes and mode instead of replacing the whole hook.
+3. **What would show it wrong?** A repaired hook that Git cannot execute, a refusal that changes a custom hook, or a pre-commit losing its blocking behavior would defeat the plan. The recorded focused cases cover real commits, preservation and unsafe destinations, but do not cover a non-executable hook.
+
+**Blocking.** The plan requires an executable shell format, but `_plain_hook` and `_inspect_hook` do not check execute mode. A recognizable mode 0644 stale hook is refreshed even though Git will not execute it on macOS. In `_read_hook`, after `_plain_hook(before)`, refuse when `os.name != "nt" and not (before.st_mode & 0o111)`; apply the same condition in `still_same()` to opened and named metadata. Add the existing refusal matrix's non-executable case: chmod the stale hook 0644 and assert manual-review and refresh refusal preserving bytes and mode. Run only that affected case once. Unix execute bits are not meaningful on Windows.
+
+**Rules weakened or lost?** Aside from the unmet executable-format requirement, the reviewed change preserves explicit opt-in, manual handling of unknown hooks and unrelated hook bytes.
+
+**Coverage and limits.** Static review of the committed CLI, hook inspection and replacement, upgrade guide, focused test changes and verification record. No test rerun, native Windows execution, release operation or Security Review. Elapsed: unknown. Tokens: unknown.
