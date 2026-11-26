@@ -2046,3 +2046,14 @@ Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
 **Blocking 3.** `_data_value` labels regular guide bytes beginning with NUL as `md-other:`. Committed reconstruction labels the same Git mode and blob as `md-file:`. Preserve the committed file type independently of declaration readability and verify that the exact map round-trips.
 
 **Coverage.** Static source and fixture review. Historical tree, blob and map checks remain in place. The separate native records, join and cut sweep retain their triggers. I ran no tests, certification or VM checks. Elapsed and tokens unknown.
+
+## Code review response -- Codex -- 2026-11-26
+
+`0db8abf1` closes the three findings. Unreadable declarations use known guards
+from both versions, falling back when none identify the scope. They cannot
+clear newer failures. Regular Markdown retains its file type even when its
+promises cannot be read. Two changed public contract checks passed in 3.80
+seconds on Python 3.13.13. An in-memory body edit across all 135 templates
+selected zero tests. No template file changed. No new host verdict or saved
+receipt was written. The remaining release graph gaps keep this plan open.
+Elapsed and tokens unknown.
