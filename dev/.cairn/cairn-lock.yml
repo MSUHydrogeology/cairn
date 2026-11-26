@@ -50,6 +50,7 @@
       "verbatim": false
     },
     {
+      "adopter_deleted": true,
       "dst": "CLAUDE.md",
       "hash": "sha256:a8da05d091f4bdae802bf2ae47de09dbfbddae9f5d8dff42d83ef2dcafe7a1ae",
       "layout_keep": true,

@@ -1,6 +1,8 @@
 <!-- cairn-internal-ref-allow: docs/methodology/doc-governance.md reason=docs/methodology/ citation convention -- a doctrine reference is a citation to Cairn's published methodology, not an installed local file (see templates/core/AGENTS.md, "Where docs/methodology/ references resolve") -->
 # dev/ — the development coordination space
 
+<!-- promises: Routes contributors to the shared agent and operator entry points, and to the development coordination records. -->
+
 [Cairn method background](../templates/core/dev/method-background.md)
 
 `dev/` is Cairn's **deliberation layer**: where the
@@ -49,9 +51,11 @@ Cairn's repository is unusual: it is **both** a deliberation tree (this
 `dev/`) **and** the methodology product Cairn ships. A cold-starting
 contributor reaches the other layers in one hop:
 
-* **Governing layer (root)** — [`AGENTS.md`](../AGENTS.md) (the
-  operational rules) and [`CLAUDE.md`](../CLAUDE.md) (the thin vendor
-  wrapper). Read `AGENTS.md` first.
+* **Governing layer (root)** — [`AGENTS.md`](../AGENTS.md) (the shared
+  operational rules) and [`OPERATOR.md`](../OPERATOR.md) (the operator
+  route). Read `AGENTS.md` first. A client that needs a local wrapper may
+  use a client-supported uncommitted file outside Cairn's root-level wrapper
+  discovery and import `AGENTS.md`; do not add a root-level Markdown wrapper.
 * **Entry layer (root)** — [`README.md`](../README.md) (the front
   door), [`CHANGELOG.md`](../CHANGELOG.md), [`SECURITY.md`](../SECURITY.md).
 * **Documentation map** — [`dev/DOCUMENTATION_PLAN.md`](DOCUMENTATION_PLAN.md)

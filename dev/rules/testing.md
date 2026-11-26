@@ -44,8 +44,9 @@ workflows. Historical ceremony scripts are evidence owned by the
 
 ## Find owners for shared documents and helpers
 
-The root `AGENTS.md` owns agent entry, `OPERATOR.md` owns Cairn's operator
-route, and `CLAUDE.md` owns its harness-specific guidance. An adopter's
+The root `AGENTS.md` owns shared agent entry and `OPERATOR.md` owns the
+operator route. The [developer index](../README.md#how-this-relates-to-other-docs)
+explains where local client guidance lives. An adopter's
 `RULES.md` owns project-local rules. `NOTICE.md` owns the license mapping, and `CHANGELOG.md` owns the
 release history. GitHub issue and pull request forms own their intake fields.
 The session skill templates own the installed skill instructions.
