@@ -14,7 +14,6 @@ The work left, in order, and where each item's record lives. One line or one row
 - **Waiting on Maintainer**: confirm the order of remaining v0.9 work (proposed 2026-11-23).
 - **Waiting on Maintainer**: correct the layout trial's draft page, up to an hour, when you choose ([plan](plans/2026-11-20-layout-page-trial.md)).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
-- **Waiting on Maintainer**: decide [the issue #105 hook repair](proposals/2026-11-26-codex-refresh-moved-intent-hooks.md).
 
 ## v0.9: the order of work
 
@@ -34,7 +33,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | ~~Upgrade staging refuses Cairn's legacy module roster~~ | done | [archived plan](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 1 | ~~Ship the step-ordered board and document how to adopt it~~ | done | [archived proposal](proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md) |
 | 1 | ~~Cost per plan: the meter ties each agent run to a plan and step~~ | **done** (merged to 0.9-dev, archived) | [archived plan](plans/archive/2026-11-23-cost-per-plan.md), [proposal](proposals/archive/2026-11-22-claude-cost-per-plan.md) |
-| 1 | Detect and repair Cairn hooks left behind by the 0.8 layout move | decide proposal | [#105](https://github.com/MSUHydrogeology/cairn/issues/105), [proposal](proposals/2026-11-26-codex-refresh-moved-intent-hooks.md) |
+| 1 | Detect and repair Cairn hooks left behind by the 0.8 layout move | review plan | [#105](https://github.com/MSUHydrogeology/cairn/issues/105), [plan](plans/2026-11-26-refresh-moved-intent-hooks.md) |
 | 2 | ~~Promise declaration guide and first tool and test group~~ | done | [archived plan](plans/archive/2026-11-24-promise-declarations.md) |
 | 2 | ~~Source-owned promises for functions, tools and Markdown, testing rules and focused cuts~~ | done | [archived inventory](plans/archive/2026-11-24-complete-promise-inventory.md), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
 | 2 | ~~Port the complete test graph with focused starts and pass reuse~~ | done | [archived port plan](plans/archive/2026-11-24-port-test-graph.md) |

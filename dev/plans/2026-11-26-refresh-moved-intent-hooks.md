@@ -1,0 +1,112 @@
+# Plan: Repair intent hooks left behind by the 0.8 move
+
+**Source proposal**: dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-26
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+
+## Build summary
+
+Show when a Git hook still calls the old Cairn tool. Add an opt-in refresh
+for each hook and guide adopters through it after the layout move. Keep
+custom and framework-managed hook handling with the project.
+
+## Source proposal
+
+Implement the accepted v0.9 response to
+[#105](https://github.com/MSUHydrogeology/cairn/issues/105). Give each hook
+the same read-only diagnosis and narrow repair without involving the
+installer. Complete the issue disposition at closeout.
+
+## Scope
+
+Share block inspection between status and refresh in
+`dev/tools/_intent/hooks.py`. Use only the two fixed hook filenames in the
+directory from the existing verified Git lookup. Report `installed` for
+a recognized current block, `stale` for a recognized old block with a
+refresh instruction, `not-installed` for an absent file and
+`manual-review` for an existing hook Cairn cannot recognize or read safely.
+Status runs no hook and makes no writes.
+
+Read regular files only. Reject leaf symbolic links, reparse points,
+nonregular files and multiple hard links before opening. Open with
+no-follow and nonblocking flags where available and compare the open file
+identity and metadata to the original before reading; reject a changed
+identity or file. Use Git's configured directory, including legitimate
+external paths. Record its resolved path and directory identity, and the
+hook identity, metadata and original bytes. Resolve and recheck the
+directory and reread the same inspected file immediately before replacing.
+Create a private temporary file beside the inspected hook, match its mode,
+and use `os.replace` on the same directory. Remove temporary files after
+failure. A user able to write the hook directory can independently change
+what Git runs.
+
+Find one exact ordered marker pair and retain its byte offsets. Decode and
+normalize line endings only inside that span for recognition. Detect
+framework markers and require an executable shell format. Read the first
+command's literal interpreter only for recognition, then compare the
+entire normalized block with a reconstructed canonical form. Accept
+current absolute paths, the exact old absolute or checkout-relative
+script paths and the old `-m tools.intent` form, using the expected
+pre-commit exit-status lines and checking any post-commit board line
+against the same layout. Allow the old post-commit form without a board
+line. A noncanonical shell form or unmatched marker requires manual
+inspection. Neither recognition nor refresh runs the old text.
+
+Add mutually exclusive `--refresh` and `--uninstall` in the existing two
+install commands. Refresh a recognized stale block only. Generate the
+replacement with the current renderer and the existing interpreter
+precedence. Preserve bytes outside the span, its line-ending style, and
+the file's mode. An absent or current hook is a successful no-write
+result. Manual review and write failure use the existing refusal result.
+Ordinary installation and removal keep their current behavior.
+
+**Reuse.** The status and hook routes share `_resolve_hooks_dir`,
+`_build_hook_block`, `_precommit_hook_block`, marker constants, and the
+existing interpreter selector. A search of the status and install
+callers found only the marker-only status helper and the two installers.
+Replace that status helper with the shared inspector. Keep the installed
+and shipped CLI and hook files byte-identical.
+
+### Documentation / doctrine surface
+
+Add the manual check and opt-in repair after the migration's ordinary
+upgrade step in `install/UPGRADE.md`. Explain that a custom hook or
+framework must be repaired in its own configuration. Update source-owned
+Promises and relevant Guards. No doctrine change. The ordinary release
+trust operation covers the changed protected copies.
+
+## Sequence
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Diagnose and refresh old hook blocks, document the adopter step, and verify both Git commit paths | Both plan reviews | Intent CLI and upgrade guide |
+
+## Acceptance criteria
+
+- Status distinguishes current, stale, absent and manual hooks without
+  executing or writing them. Refresh targets only its selected stale block.
+- A marked old script or old module command can be repaired. Custom,
+  framework-managed, malformed, nonregular and linked objects are
+  preserved. Unrelated bytes, mode and line endings survive refresh.
+- A post-commit releases its session's claim. A refreshed pre-commit still
+  blocks a conflicting claim when explicitly configured to block.
+- The upgrade guide makes clear that projects without hooks need no
+  change. At closeout record the disposition of GitHub issue #105.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Verification
+
+Use existing public subcommands in `tests/test_intents_tool.py`. Run the
+existing status and absent checks plus one focused group: repaired
+post-commit script and pre-commit module launchers through real commits;
+surrounding bytes, mode and a CRLF file; and the required refusal class
+for framework, bad markers, symlinks, nonregular and multiply linked files.
+Use fresh disposable Git repositories; keep native shell execution on
+macOS and check CRLF preservation as bytes. Compare the installed/shipped
+twins and run the prose gates. Both code reviews cover the committed
+change. No release ceremony or graph certification here.
