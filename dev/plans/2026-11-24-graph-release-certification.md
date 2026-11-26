@@ -1871,3 +1871,24 @@ or certification-store write ran. Elapsed and tokens unknown.
 **Findings.** None in the scope I inspected.
 
 **Coverage and limits.** I read the selector and release recovery changes, migrated guard headers, focused CLI and historical fixtures, and implementation evidence at `62fbd821`. The non-declared data and broad-root branches remain scoped as before. I did not independently reproduce the full consumer audit, run tests, or inspect a VM. Elapsed and tokens unknown.
+
+## Shipped-template implementation Security Review -- GPT-6.2 Sol -- 2026-11-26
+
+**Reviewed commit**: `a39e323c01a03276aec1372a64df0c78d0a93ce1`
+**Evidence**: `62fbd821997db5764ad6f2c7c1760f93afe2ecc3`
+**Amendment**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once the explicit guards cover the protected inputs required by this amendment. The CLI fixture links a changed session promise to the actual protected test header while excluding incidental references.
+2. **Best alternative.** Keep the shared selector and declare the specific policy file and directory that these protected tests read. The existing guard syntax expresses both dependencies.
+3. **What would show it wrong?** An isolated policy edit leaving the security-stack test current, or a Python addition under the inspected directory leaving Code Map current, defeats the accepted coverage rule. Both follow from the checked-in guards and the declared-root selector.
+
+**Blocking.** `tests/test_security_stack.py` (lines 423-425 and 908-915) copies and reads the shipped content allowlist without an explicit guard. `tests/security/test_code_map.py` (lines 406-432) walks the shipped `_lib` directory, copies every Python file, and requires a complete map without diagnostics. The header guards only its session file in that directory. Add `templates/modules/team-gated/content_scan_allowlist.txt` and `templates/skills/_lib/` to the respective headers under this amendment.
+
+**Rules weakened or lost?** The omissions lose covered inputs under the reviewed scope. Historical recovery still checks the committed tree, the exact saved path map and blob identities. The selector checks guards on both sides of unreadable source and selects conservatively when it lacks a boundary. Release admission still refuses missing newer failure proof and blocks newer matching failures. The separately triggered native records, join and cut sweep remain in the release process.
+
+**Coverage.** Static review of selector, historical recovery, failure admission, cited guard consumers and focused evidence. I ran no tests, certification or VM checks. Elapsed and tokens unknown.
