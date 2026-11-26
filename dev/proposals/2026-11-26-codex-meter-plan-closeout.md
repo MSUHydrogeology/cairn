@@ -1,4 +1,4 @@
-# Make plan cost records quick and accurate
+# Archive completed Cairn work in one command
 
 **Author**: Codex (Strategy)
 **Status**: revising
@@ -10,12 +10,13 @@
 
 ## Decision summary
 
-Have Meter print the cost table for a named plan so agents can put it in the plan at closeout.
+Give Cairn one command to archive a finished plan, proposal, or strategy note with its own supporting files.
 
-Use data Meter already collected. If a fresh report is needed, refresh
-once for the batch. An archived plan stops counting at its archive
-commit. The change adds one read-only command and updates the existing
-closeout instructions. It adds no Maintainer step.
+The command writes a plan's cost table from the latest saved Meter data,
+moves the dated document and its owned files into the matching archive,
+and identifies live links that need updating. It adds one Cairn
+development tool and no Maintainer step. It preserves the existing
+decisions about when a document is ready to archive.
 
 ## Context
 
@@ -29,80 +30,102 @@ archive. Those totals have partial coverage.
 
 ## Proposal
 
-Add one v0.9 command on the existing Meter tool, `plan-cost`, accepting
-one or more named plans in the configured current project. Use the
-existing consent, ledger and weighting rules. Read the ledger once. Print
-one compact table per requested plan, with model, tier, replies, weighted
-tokens, measured test wait when available, and coverage. Accept each
-plan's repository-relative active or archive name. Resolve both forms
-to the same attribution key. Verify that the requested plan belongs to
-the configured current checkout using the existing safe Git reader.
+Add `dev/tools/archive_plan.py` as one v0.9 Cairn development tool for
+named lifecycle documents. Accept one or more literal repository-relative
+dated Markdown paths directly under `dev/plans/`, `dev/proposals/` or
+`dev/strategy/`. Validate the full move before writing. Require a
+committed `ready-to-archive` plan, a proposal with its recorded terminal
+decision and applicable closeout, or a settled or promoted strategy
+note ready under its existing archive rule. Living references stay live.
+The caller confirms the existing decisions and closeout obligations.
 
-Cut off an archived result at the commit that first added that archive
-path. Count usage with reliable timing through that commit. When the
-ledger has folded a day into a daily total, include it only if the entire
-recorded interval fits before the cutoff. An indivisible overlapping
-total is missing coverage. For an active plan show the measured usage
-through the current ledger snapshot. Use the same cutoff for test waits
-and mark an unavailable measure unknown. Show snapshot age so the agent
-can tell when to use the existing approved batch refresh. Keep the
-general usage report format and the existing ledger schema.
+Keep the dated filename, move the document to that directory's
+`archive/`, and set a plan's status to `archived`. Preserve the status
+and review record of a proposal or strategy note. Move tracked owned
+companions alongside their document: the exact proposal
+`--appendix.md` and an existing same-stem folder with its contents.
+Refuse links, unexpected or uncommitted contents, ambiguous ownership
+and any destination collision. Leave shared assets at their canonical
+paths. Rebase relative links in moved Markdown and report tracked live
+links that still point at the old paths. The agent fixes those links and
+updates the board in the existing scoped archive commit. The tool
+does not stage or commit.
 
-At archive preparation the agent puts the returned table in the plan's
-existing cost section. Reuse one pre-archive report for the batch. Reuse
-the command for later recovery with the archive cutoff. Keep new output
-free of run identifiers, source paths and times of day. The command
-writes no records and scans no raw logs.
+For plans only, write one cost table from the existing Meter ledger in
+the established closeout section. Read once per batch, with enabled
+consent and one verified configured checkout before opening the fixed
+ledger. Use the existing bounded safe read, weighting and step
+attribution. Show reply counts, weighted tokens, model, tier, measured
+test wait when available, and the age and limits of coverage. The
+existing approved refresh remains available once for the whole batch.
+If the report still cannot be obtained, record `unknown` with the reason
+and finish the existing archive action.
+
+One report-only option can recover costs for a named archived plan from
+that same checkout. Match its active and archived forms as one plan.
+Use the UTC committer time of the verified commit that added the archive
+path as the cutoff for replies and waits. Mark ambiguous history or
+timing as incomplete. Count a folded total only if its whole recorded
+interval fits before the cutoff. Keep run identifiers, source locations
+and times of day out of the recorded table. The tool neither creates
+Meter's ledger area nor locks it, scans provider logs, or changes the
+general Meter report or ledger schema.
 
 ## Rationale
 
-Reading one useful table from the retained ledger avoids a scan or a
-custom calculation for every plan. Using Git's existing archive record
-keeps later work out of recovered totals without a new agent-maintained
-close flag.
+One explicit command does the repeated bookkeeping while the existing
+reviews, decisions and commit continue to govern archival. Reuse the
+retained ledger and Git history so recovery does not require a raw scan
+or a new flag that every agent has to remember to set.
 
 ## Alternatives considered
 
-The current template already explains how to take a snapshot. Better
-compliance would recover the raw totals, but agents would still have to
-extract the table and detect stale assignments themselves. An archive
-hook could write the table automatically, at the cost of a new tracked
-file writer and a dependency from commits to private accounting state.
+The current template gives agents the steps, which still leaves a
+manual table and move. A separate Meter report would fix the table
+alone. A commit hook would make ordinary Git activity depend on private
+accounting state. The explicit command writes only the selected archive
+files and keeps commit review where it already happens.
 
 ## Documentation / doctrine surface
 
-Update Meter and its installed twin, the current plan-template
-instructions and shipped counterpart where applicable. Keep the existing
-closeout rule and its permission-approved refresh path. No new artifact,
-hook, or governing rule.
+Add the Cairn-only archive tool and a short command at the existing
+closeout instructions. Reuse the local Meter library. Adoption and
+installation stay outside this v0.9 change. Keep the existing lifecycle,
+archive folder convention and permission-approved Meter refresh.
+
+Proposed paths:
+- `dev/tools/archive_plan.py`
 
 ## Evidence / verification plan
 
 ### Tests required
 
-Extend the existing Meter integration tests with a small synthetic ledger
-and Git history. Show the same requested plan in active and archive
-reports, exclusion of a later event, visible incomplete coverage for an
-overlapping folded total, and no ledger writes or provider scan.
+Use one disposable Git checkout and a small synthetic ledger. Show a
+plan with costs, a terminal proposal with its appendix and a retired
+strategy note with its owned folder. Confirm live references are
+reported, shared assets stay put, a blocked move preserves source and
+destination, and rerun finishes or safely reports an interrupted move.
+Check one archived plan's late-event cutoff and missing Meter coverage.
 
 ### Examples / smoke checks
 
-After the focused fixture, use the existing configured ledger to compare
-one recently archived plan with its recorded recovery. No collection run
-is required for that comparison.
+Compare the command's read-only report for one recently archived plan
+with its recorded recovery from the existing ledger.
 
 #### Security preflight
 
-- **S1.** The operator supplies a plan identifier. Existing consent
-  selects the project and ledger. Git supplies the archive cutoff.
-- **S2.** Use late activity, an invalid plan path and an overlapping
-  folded interval as separate refusal or incomplete-coverage controls.
-- **S3.** `meter.py plan-cost` reads the requested plans in the verified
-  current project and emits aggregate rows only.
-- **S4.** Missing consent, ancestry or timing stays unavailable or
-  incomplete. There is no unbounded fallback search or refresh.
-- **S5.** Someone who controls the checkout history can falsify its
-  archive date. The report remains a local comparison, never a bill.
+- **S1.** Explicit document names select candidates. The committed work
+  and stable checkout identify eligible sources and exact destinations.
+  Consent selects the ledger and Git supplies the archived cutoff.
+- **S2.** Plant a destination collision, an escaping or linked
+  companion, and a post-archive reply. Disabled consent and a foreign
+  path refuse before ledger or provider reads.
+- **S3.** The archiver moves only the selected documents and exact owned
+  paths. Report-only emits aggregate plan rows and writes nothing.
+- **S4.** Ambiguous paths, content changes and failed moves preserve
+  the previous data. Missing Meter or timing evidence stays unknown.
+- **S5.** Local control of Git history can alter its archive times.
+  The table compares recorded usage and is never a bill.
 
 ### Independent scientific check
 
@@ -110,8 +133,9 @@ N/A. No scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-A cost report admits activity after archive, treats missing evidence as
-zero, exposes private inputs, or needs a separate source scan per plan.
+The command archives active work, moves an unrelated or existing file,
+leaves a failed move unrecoverable, or reports post-archive activity as
+cost of the plan.
 
 ## Scope delta
 
@@ -155,3 +179,12 @@ Reviewed commit: 39e37cdf3a82514c9ed50569add8dad56eb89947
 **Rules weakened or lost?** The corrections keep existing consent and separate approved refresh authority.
 
 **Coverage.** Static read of the committed proposal, project selection, ledger loading and refresh entry. No raw logs, live ledger, tests or probes. Elapsed and tokens: unknown.
+
+## Response -- Codex -- 2026-11-26
+
+Applied both initial reviews. The fixed ledger stays behind enabled
+consent and the verified checkout. Recovery uses the committed archive
+cutoff and reports incomplete intervals. Incorporated the Maintainer's
+added request to move plans, proposals, strategy notes and their owned
+files in the same explicit tool. This adds an independent review of the
+filesystem changes. Elapsed and tokens: unknown.
