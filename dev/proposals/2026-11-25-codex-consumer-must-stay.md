@@ -22,7 +22,7 @@ The accepted November 21 Consumer proposal reserves the initial must-stay list t
 
 Approve these initial entries for Cairn's own protected list:
 
-1. Preserve the Maintainer's exclusive authority to make Decisions, choose push targets, sign, re-anchor, merge and tag. Require a matching recorded Maintainer order before a push or remote handoff cleanup. Source: `AGENTS.md`, “Roles” and “Working tree and commits.”
+1. Preserve the Maintainer's exclusive authority to make Decisions, choose push targets, sign, re-anchor, merge and tag. The existing working rules govern how those actions are carried out. Source: `AGENTS.md`, “Roles” and “Working tree and commits.”
 2. Preserve the Operator stop when required guidance, authority or a protected check cannot be established. Source: `OPERATOR.md`, “Stops.”
 3. Preserve the rule against committing credentials, keys, tokens or private data, and the requirement to stop and alert the Maintainer for revocation if that happens. Source: `AGENTS.md`, “Working tree and commits.”
 
@@ -76,7 +76,11 @@ A Consumer pass can change a listed obligation, or the page freezes exact wordin
 
 ## Scope delta
 
-Preserved. The Decision supplies the initial list required by the accepted Consumer work. The safeguards, archive retirement and first live pass retain their own prerequisites.
+**Scope delta**: degraded for the draft list. The list protects who has
+authority. Push and cleanup procedures stay in their governing rules.
+**disposition**: accept the narrower draft in response to the Maintainer's
+clarification below. The accepted Consumer work retains the list and all four
+checks.
 
 ## Assurance path
 
@@ -147,3 +151,13 @@ Applied Astra's exact replacement in entry 1. The list now preserves the
 Maintainer's exclusive decision authority and requires the matching recorded
 order already defined for remote actions. The proposal awaits a Maintainer
 Decision. Elapsed and tokens unknown.
+
+## Response -- Codex (proposal author) -- 2026-11-26
+
+Maintainer, chat:
+
+> But that’s not our push routine right now. Adding stricter rules than we have in place is the exact opposite of the point.
+
+Entry 1 keeps Astra's finding about exclusive authority and drops the push
+and cleanup procedure from the protected list. The existing rules govern
+execution. The narrower list awaits a Maintainer Decision.
