@@ -176,7 +176,7 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
 
 
 def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
-    from dev.tools import graph_release, test_graph
+    from dev.tools import graph_release, test_graph, test_graph_run
 
     root = graph_root
     rules = root / "RULES.md"
@@ -192,8 +192,8 @@ def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
     _, paths = test_graph.read_worktree(root, test_graph.load_config(root))
     assert "RULES.md" in paths
     snapshot = hashlib.sha256(json.dumps(sorted(paths.items())).encode()).hexdigest()
-    base = {"version": 1, "host": "linux", "head": head, "tree": tree, "snapshot": snapshot}
-    board = {"certification_base": base, "snapshots": {snapshot: {"paths": paths}}, "certification": {}}
+    base = {"version": 1, "host": "linux", "head": head, "tree": tree, "snapshot": snapshot,
+            "python": "3.13.13", "environment": "0" * 64, "seq": 1}
 
     rules.unlink()
     project.write_text(current_text, encoding="utf-8")
@@ -201,6 +201,14 @@ def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Retire the old root document")
     config = test_graph.load_config(root)
+    pytest_hash = test_graph_run.pytest_hash(root, config=config)
+    board = test_graph_run._empty_board(pytest_hash)
+    board.update(seq=1, certification_base=base, certification={},
+                 snapshots={snapshot: {"used": 1, "paths": paths}})
+    store = test_graph_run.find_store(root, create=True)
+    (store / test_graph_run._BOARD_NAME).write_text(json.dumps(board), encoding="utf-8")
+    board = test_graph_run.read_board(store, pytest_hash, config=config)
+    assert board["snapshots"][snapshot]["paths"] == paths
     current_head, current_tree = graph_release._identity(root)
     candidate = graph_release.Candidate(
         root, current_head, current_tree, "linux", "3.13.13", frozenset({TARGET}),

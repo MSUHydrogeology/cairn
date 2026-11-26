@@ -46,6 +46,8 @@ Promises:
 - The first package-mode run can import a valid older store without changing its
   files. A bad or incomplete older store imports nothing. An invalid repository
   table exits before Git, store creation or pytest.
+- Read a certified snapshot with its retired root file names so its original
+  input identity can still be checked.
 """
 
 import argparse
@@ -243,7 +245,9 @@ def _valid_board(board, oldFormat=False, *, config):
     A root that is added, dropped or renamed never invalidates the rest of the board: the store is shared by
     worktrees whose tables may name different roots. A snapshot path that passes every shape rule of ``_valid_path``
     but is under no root of this table, and a ``files`` key or a ``misses`` path that passes them but is no test file
-    of this table, is deleted, in place, and does not invalidate the board. A dropped path is never opened, names no blob and reaches no pytest
+    of this table, is deleted, in place, and does not invalidate the board. Certification snapshots retain
+    well-formed retired root-level data so the release verifier can prove their original input digest.
+    A dropped path is never opened, names no blob and reaches no pytest
     argument; a test file's dropped record reads as no record (never green); a dropped miss loses only log
     history; the next write leaves them out. A path of the wrong shape and everything under ``oldFormat`` stay strict.
 
@@ -305,6 +309,10 @@ def _valid_board(board, oldFormat=False, *, config):
     snapshots = board['snapshots']
     if not isinstance(snapshots, dict) or len(snapshots) > _MAX_SNAPSHOTS:
         return False
+    certified_snapshots = {receipt['snapshot'] for receipt in board.get(_CERTIFICATION_KEY, {}).values()
+                           if isinstance(receipt.get('snapshot'), str)}
+    if _CERTIFICATION_BASE_KEY in board:
+        certified_snapshots.add(board[_CERTIFICATION_BASE_KEY]['snapshot'])
     for name, snapshot in snapshots.items():
         if not (_SNAPSHOT_NAME.fullmatch(name) and isinstance(snapshot, dict)
                 and set(snapshot) == {'used', 'paths'} and _is_count(snapshot['used'])):
@@ -312,13 +320,18 @@ def _valid_board(board, oldFormat=False, *, config):
         paths = snapshot['paths']
         if not isinstance(paths, dict) or len(paths) > _MAX_PATHS:
             return False
-        if not oldFormat:  # a path of the right shape under no root of this table belongs to another worktree's: left out
-            for path in [path for path in paths if _under_no_root(path, config)]:
+        retired = set()
+        if not oldFormat:
+            outside = {path for path in paths if _under_no_root(path, config)}
+            if name in certified_snapshots:
+                retired = {path for path in outside if '/' not in path}
+            for path in outside - retired:
                 del paths[path]
-        if not all(_valid_path(path, (config['packagePrefix'], config['testsPrefix']) if oldFormat else None, config=config)
+        if not all((_valid_path(path, (config['packagePrefix'], config['testsPrefix']) if oldFormat else None, config=config)
+                    or path in retired)
                    and isinstance(blobId, str) and (
                        _BLOB_ID.fullmatch(blobId) or board['format'] >= 8 and path.lower().endswith('.md')
-                       and test_graph._is_data(path, config) and _MARKDOWN_ID.fullmatch(blobId))
+                       and (path in retired or test_graph._is_data(path, config)) and _MARKDOWN_ID.fullmatch(blobId))
                    for path, blobId in paths.items()):
             return False
     fingerprints = board['fingerprints']
