@@ -187,3 +187,25 @@ Elapsed and tokens: unknown.
 3. **What would show it wrong?** Moving an unnamed file, overwriting a destination or presenting missing usage as zero would defeat the requested outcome. The disposable fixture names controls for each.
 
 **Coverage and limits.** Static read of the added scope against the initial proposal and review. No tests, filesystem probes or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Review -- Codex Sol (Security Review of added scope) -- 2026-11-26
+
+Reviewed commit: d81ce3c7b772063db3239bf0be295a6c279cba50
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after specifying the write checks. Committed readiness and explicit files preserve existing lifecycle authority (`dev/plans/_template.md:257`).
+2. **Best alternative.** Use only named files, one bounded sanitized export and the existing scoped archive commit. No new hook or ledger access is needed.
+3. **What would show it wrong?** A move overwriting a destination, a partially completed batch losing data, or an export value changing the surrounding plan text.
+
+**Blocking.** After the move restrictions, add: “Resolve normalized literal repository-relative names. Verify each source as a regular committed file at HEAD, with index and worktree matching. Refuse links in path components, duplicate or overlapping names and existing destinations. Recheck the source identity and publish without overwrite. If the batch stops after any move, keep the file's bytes at its source or destination and report which paths moved and which remain.”
+
+After the saved-export read, add: “Require the existing closed project-export validation and exact project binding. Use only the exact plan's aggregate fields. Encode them as literal table text. Edit only the single recognized plan cost section and status field. Refuse ambiguous fields before moving anything.” Add a malformed-report control that shows untrusted content never enters the archived plan.
+
+**Rules weakened or lost?** The corrections keep existing readiness, review, consent and commit rules in force.
+
+**Coverage.** Static read of the added writer scope, previous review and lifecycle reference. No filesystem probes, moves, or ledger or export reads. Elapsed and tokens: unknown.
