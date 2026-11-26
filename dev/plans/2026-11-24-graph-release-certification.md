@@ -1756,3 +1756,23 @@ Maintainer, chat, 2026-11-26:
 3. **What would show it wrong?** A missed changed promise or guarded file, an incidental listing selecting a test, an altered old map verifying, or a changed root layout reusing evidence would defeat the design. The named CLI and historical-root fixtures address these distinctions, subject to implementation.
 
 **Coverage and limits.** I read the added Scope, Acceptance criteria and Verification text, C2 and C3, the prior ordinary historical-root review and adjacent recovery rules. I ran no tests and did not inspect a VM, host graph or Security Review. Elapsed and tokens: unknown.
+
+## Shipped-template plan Security Review -- GPT-6.2 Sol -- 2026-11-26
+
+**Reviewed commit**: `834c59aa1613d286999d645a17e947b49551207a`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Use the same promise selector for shipped Python and explicit guards for other shipped files. Preserve real dependencies before removing inference.
+2. **Best alternative.** Migrate actual reads and executable inputs to the narrowest applicable explicit guard. Keep historical reconstruction on verified Git blobs and the exact saved map. Keep the bounded local fallback for ordinary snapshots.
+3. **What would show it wrong?** A changed protected template promise leaving its real guard current, an altered historical map verifying, or a newer matching failure failing to open a named gap would falsify the amendment.
+
+**Blocking.** Require a bounded audit and guard migration before removing inference. The protected refusal tests in `tests/test_security_stack.py` copy and execute real template loaders through dynamically constructed paths (lines 2287–2294, 2330–2355, 2417–2445). Several, including the shipped session loader and prose editor, are absent from the existing guard header (lines 21–28). The acceptance criteria should require a positive selection control for an existing protected dynamic consumer, alongside the incidental-reference control.
+
+**Rules weakened or lost?** The missing migration can remove selection for protected refusal coverage (`dev/rules/protected-surfaces.md:43`). Exact historical input proof, current receipt admission, and the newer-failure comparison remain required (`dev/tools/graph_release.py:630`, `dev/tools/graph_release.py:825`).
+
+**Coverage.** Static read of the bound amendment, prior root-list review, existing guard and dynamic consumer, and receipt verification paths. No tests, host verdicts, or VM work. Elapsed and tokens unknown.
