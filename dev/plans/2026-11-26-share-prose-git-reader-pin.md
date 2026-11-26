@@ -75,3 +75,18 @@ each bound role in the fixture, and confirm the existing lock agreement
 checks remain on both routes. Verify shipped/self-hosted parity and
 obtain independent ordinary and Security Code Reviews. Leave unrelated
 pin and signing work with the existing release procedure.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: afff32ce579e149c8fb085b3ee703065d38c990c
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The replacement tool already pins the report and independently pins the same Git reader that the report pins; inheriting the latter from the verified report removes one maintained value while preserving the executable trust chain.
+2. **Best alternative.** Reuse the existing report binding and guarded Git loader, as planned. `dev/tools/exact_replace.py` already performs both bindings, and `dev/tools/prose_diff.py` owns the reader fingerprint; standalone callers retain their independent pins.
+3. **What would show it wrong?** A changed report or Git helper being accepted, a target written before refusal, or a supported layout failing ordinary replacement would defeat the plan. The named security test file has replacement, substitution and layout cases, and the plan adds the distinct helper refusal.
+
+**Rules weakened or lost?** None identified. The install lock remains an agreement check and cannot supply executable trust; the source and installed copies remain twins.
+
+**Coverage and limits.** Static read of the committed plan, accepted proposal item 3, replacement and report binding references, install mapping and named tests. Did not run tests, trace every standalone caller or perform Security Review. Elapsed: unknown. Tokens: unknown.
