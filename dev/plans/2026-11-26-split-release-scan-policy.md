@@ -128,3 +128,26 @@ expected baseline changes go through the separate release operation.
 **Rules weakened or lost?** None identified. The plan retains the installed schema, location and command, the path-scoped finalize route, release scanning and the existing history checks; guidance reaches the installed sweep and upgrade guides and Cairn's release guide.
 
 **Coverage and limits.** Static read of the committed plan, accepted proposal and review, upgrade classifier references, portable parser, release dispatcher and join, and documented Mac command; reuse searches used known-positive existing symbols. Did not execute tests or scans, inspect every upgrade edge case, verify all policy entries, or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: 72fb42df3cafb2723c8f7cd0f40a1d4901af59b4
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once the plan specifies exact release inputs and the pre-write ownership check. The Mac command trusts its checkout, and the detached runner loader can fall back to the parent (`release/RELEASE_PROCESS.md:307`, `release/security_check.py:1895`).
+2. **Best alternative.** Reuse existing committed-blob reads, exact checkout verification and policy validation (`release/security_check.py:1022` and `release/security_check.py:1219`, `dev/tools/run_portable_security_sweeps.py:328`).
+3. **What would show it wrong?** Either release route accepts input from outside its candidate, two records agree on wrong digests, or an older valid stage replaces an existing policy. The join currently compares records to each other, and apply swaps staged files (`release/security_check.py:2632`, `install/_scaffold/upgrade.py:3997`).
+
+**Blocking.** Replace the ownership and apply sentences with: “Match the validated verbatim lock record for `team-gated/portable_security_policy.json` at `dev/tools/portable_security_policy.json`. If ordinary stage/apply can see the historic `scripts/portable_security_policy.json` destination, match only its exact catalog owner as well. Leave receipt-backed layout migration on its existing route. Before swaps or metadata advancement, use the validated current lock and actual staged write set to refuse replacement of an existing matched policy, including with force or acknowledgment. Keep the stage and direct the owner to re-stage.” An older installer can have staged the verbatim replacement as a valid update (`install/_scaffold/upgrade.py:992`), so require a stale-stage refusal control.
+
+Replace the release route and validation sentences with: “Immediately before the existing Mac scan, verify the full expected HEAD and the two fixed input paths as regular committed files. Compare their on-disk bytes to the candidate blobs using Git's unfiltered blob hash, and stop on any discrepancy. Before the detached callback imports the runner or invokes the sweep, require both paths to be regular files inside the verified checkout and disable parent-runner fallback. Validate the explicitly selected policy before invoking the sweep. In the frozen join, require regular committed modes and fetch only the two fixed blobs. Verify the runner used for validation against its candidate blob before import. Enforce the existing policy byte limit, decode strict UTF-8, and use the runner's policy parser. Compare the candidate digests independently to each record.”
+
+**Does any rule weaken or disappear?** Keep the existing history and manifest checks, full-mode CLEAN, unrelated upgrade gates and release authority.
+
+**Coverage.** Static review of the accepted decision and named entry points, including legacy layout routing. The exact corrections account for the length. No tests, scans, upgrades, or implementation checked. Elapsed: unknown. Tokens: unknown.
