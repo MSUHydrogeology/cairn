@@ -75,3 +75,18 @@ Only the existing activation route consumes the child document, whose
 schema and labels stay the same. Run these focused cases once on a host
 with the existing TLS fixture dependencies, then obtain ordinary and
 Security Code Reviews. No release sweep or broader integration run.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: dc694031e86c9066cf1cb72e661d8c02a4fab0bd
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The two facades contain matching emitters and loopback decisions, differing in fixed output labels; sharing those bodies preserves the accepted command and access contracts.
+2. **Best alternative.** The existing `_security_net/report.py` and `net.py` are already shipped with both selections (`install/_scaffold/config.py`), so the proposed extraction avoids a new package or dependency. Keep engine-incomplete output in the facades as planned.
+3. **What would show it wrong?** A changed child or human report, lost private-report behavior, or a non-loopback target reaching DNS or credentials would defeat the acceptance criteria. The plan names existing positive and before-contact controls for each command and preserves deployed authorization and peer checks.
+
+**Rules weakened or lost?** None identified; no doctrine relocation is proposed.
+
+**Coverage and limits.** Static read of the committed plan, accepted proposal item 2, both facade emitters and loopback helpers, package install mappings and named test files. Did not run tests, inspect every test case or perform Security Review. Elapsed: unknown. Tokens: unknown.
