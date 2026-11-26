@@ -26,7 +26,7 @@ Execution retries follow "Agent execution retries" below.
 
 Use `dev/PLANNING.md` as a short work list. Keep one row per item with its next step and record; put evidence and history in the record. Order current-release work by step, then later work, then deferred work with its return trigger.
 
-Keep a next step only the Maintainer can take as a separate bullet under "Waiting on you", beginning `**Waiting on Maintainer**: `. At plan disposition, resolve each leftover as fixed, rejected, a short board row, or an issue. Record the Maintainer's disposition for a deferral. Close an issue when its plan completes the work, with evidence of closure. Keep completed rows through the release: strike them through, set `Next` to `done`, and link the archive record. Remove them at the next release cut.
+Keep a next step only the Maintainer can take as a separate bullet under "Waiting on you", beginning `**Waiting on Maintainer**: `. At plan disposition, resolve each leftover as fixed, rejected, a short board row, or an issue. Record the Maintainer's disposition for a deferral. Close an issue when its plan completes the work, with evidence of closure.
 
 ## Team roles
 
@@ -299,7 +299,7 @@ difference. Preserve applicable checks. An order never delegates choosing a
 target, a Decision, signing, re-anchoring, merging or tagging. Drain's
 no-remote-write rule and goodnight's lack of push authority remain in force.
 
-<!-- promises: Gives developers the lifecycle, review, model-tier, commit and verification rules. Ordered remote actions require a matching Maintainer order covering the actor, target, limits and existing checks. -->
+<!-- promises: Gives developers the planning-board, lifecycle, review, model-tier, commit and verification rules. Ordered remote actions require a matching Maintainer order covering the actor, target, limits and existing checks. -->
 
 ## Outward reports
 
