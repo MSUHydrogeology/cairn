@@ -181,3 +181,20 @@ Replace the example's final sentence with: “The reviewer judges whether an eli
 **Rules weakened or lost?** None identified in the proposed intent; the ambiguous boundary could weaken the existing stop if interpreted as permission to touch a listed item.
 
 **Coverage.** I read the changed proposal, first ordinary review, Guide Star anchor index, post-tag Consumer procedure and applicable protected-surface rules. I did not run tests, a live sweep or Security Review, or verify every anchor's source. Elapsed: unknown. Tokens: unknown.
+
+## Review -- GPT-6.2 Sol (Security Review) -- 2026-11-26
+
+**Reviewed commit**: cc10bc1fe3e0aca82056e895ae072741a3095b06
+**Tier**: Security Review
+**Findings**: no additional blocking finding
+**Verdict**: ACCEPT the anchor protection design. The ordinary review's clarification stays open.
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The Guide Star has one complete index of 23 anchors. Entry 5 reserves changing or retiring an anchor to the Maintainer, and the proposal retains the four authority and security entries, installed obligations, protected-test rules and four post-tag checks.
+2. **Best alternative.** Use that index and the existing review of eligible changes. The proposal allows simpler ways to uphold the principles, and the post-tag procedure limits which tests and rules the Consumer can touch. Pinning wording or testing every reference would add upkeep without showing that eligible changes preserve the principles. This scope calls for no new automated security boundary.
+3. **What would show it wrong?** A sweep could change the referenced anchor and then judge its own work against the changed text, proceed with missing anchor guidance, or use anchor preservation to waive the existing stop or a required check. Entry 5 reserves anchor changes to the Maintainer. The post-tag reviewer compares with the starting commit, and the original Security Review keeps listed items off limits and requires Security Review for list changes involving security guards.
+
+**Coverage and limits.** Read the committed anchor addition, first Security Review, Guide Star index and applicable post-tag obligations. This was a prose review. I did not verify every cited source, run tests or probes, or inspect a live sweep or implementation.
