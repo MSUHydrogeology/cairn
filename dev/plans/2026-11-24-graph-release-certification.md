@@ -1673,3 +1673,24 @@ certification-store write ran in this check. Elapsed and tokens unknown.
 3. **What would show it wrong?** A tampered historical map passing or a retired test entering the current roster would defeat the intent. The fixture checks the map; the loader retains root-level names only for certified snapshots and leaves the roster checks intact.
 
 **Coverage and limits.** Static read of the follow-up diff, board path validation, certification receipt checks and focused verification record. No test rerun, VM access or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Sol (Security Review of board read) -- 2026-11-26
+
+Reviewed commit: 892cf8fed7099801c4e228ba4215ee0f036f3063
+
+Verification record: 5f0167e5c3dc99268692227492096c575e495952
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The reader retains only well-formed, single-component retired names on certification-referenced snapshots (`dev/tools/test_graph_run.py:225`, `dev/tools/test_graph_run.py:312`).
+2. **Best alternative.** Preserve the saved map for the existing verifier. Keep ordinary filtering, existing blob ID checks and current code and test classification (`dev/tools/test_graph_run.py:320`, `dev/tools/graph_release.py:630`).
+3. **What would show it wrong?** A malformed retired name surviving, a retained name becoming a test argument, or an altered map passing exact Git verification. The focused fixture reads the saved board through the public loader and refuses a changed map.
+
+**Rules weakened or lost?** None identified. Retained entries are data. The format, exact historical proof and current receipt rules stay in place. No existing fault check was removed.
+
+**Coverage.** Static read of path validation, the changed board read, exact-map verification and recorded fixture. No probes, tests or VM activity. Elapsed and tokens: unknown.
