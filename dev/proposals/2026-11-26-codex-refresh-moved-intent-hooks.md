@@ -1,0 +1,131 @@
+# Show and repair intent hooks left behind by the 0.8 upgrade
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-26
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+
+## Decision summary
+
+Tell adopters when a Git hook still points at the old Cairn tool and let them repair just that hook.
+
+Git hooks are local commands that run during a commit. The 0.8 upgrade
+moved the tool that checks or releases work claims, so a hook can look
+installed while its command fails. Add clearer status, a repair option on
+the two existing hook commands, and a short upgrade guide step. Repair is
+one command per affected hook. Custom or framework-managed hooks get
+manual guidance. Projects without Cairn hooks have no repair to make.
+
+## Context
+
+[Issue #105](https://github.com/MSUHydrogeology/cairn/issues/105) reports
+that claims stayed active after commits following the layout move.
+The v0.7.0 hook generator baked in the old script path. The issue also
+reports a local module invocation using the old location. The current
+`hooks-status` checks only for a marker that identifies a Cairn block.
+The upgrade guide describes the file move but has no step for existing
+hooks.
+
+## Proposal
+
+Deliver for v0.9. Have `hooks-status` distinguish a working-location Cairn
+block, a recognizable retired-location Cairn block, and a hook that needs
+manual inspection. Keep `installed` for a recognized current block and
+`not-installed` for an absent hook. A location report checks the launcher
+text; it does not run the hook or verify the interpreter.
+
+Add `--refresh` to `install-hook` and `install-precommit`, separate from
+`--uninstall`. Use Git's existing hook-directory lookup and the current
+block generators. Refresh only a single, complete block with recognized
+Cairn command lines. Recognize the retired checkout-relative module form
+and old script paths from the historical generator; compare paths to this
+checkout's old and new locations. Match complete expected command forms
+without evaluating shell text or following hook-supplied paths. Inspect
+the associated board command when present. Treat unknown bodies and
+hand-edited commands as manual work.
+
+Refuse refresh for links, incomplete or repeated markers, framework
+hooks and unsafe destinations under the existing hook-path protections.
+An absent or current hook needs no write. Preserve the file's mode, line
+endings and bytes outside the marked block, including the order of
+unrelated commands. Keep the scaffold and upgrade engine out of hook
+inspection and writes.
+
+## Rationale
+
+The installer moves tracked project files. Git keeps the local hook in a
+different place. A read-only check followed by an explicit repair puts the
+operator in control of that local change and makes the original failure
+visible. Reusing the generators keeps the repair aligned with fresh installs.
+
+## Alternatives considered
+
+Documentation alone would tell people where to look but would still leave
+the current tool reporting a stale block as installed. Re-running the
+current install commands can enable a missing hook, and their replacement
+paths do not promise byte preservation around the block. Automatic repair
+during upgrade would change local executable files without the hook opt-in.
+
+## Documentation / doctrine surface
+
+Add the status and repair instructions to the 0.8 migration section of
+`install/UPGRADE.md`, after the moved tools are available. Explain how to
+inspect a custom hook and use its framework configuration if applicable.
+Update the intent CLI in `dev/tools/_intent/` and its byte-identical
+shipped copy in `templates/modules/team-gated/_intent/`. Update the
+source-owned promises for the changed public behavior. No doctrine change.
+
+## Evidence / verification plan
+
+### Tests required
+
+Extend the existing public hook checks in `tests/test_intents_tool.py`.
+In a disposable upgraded checkout, confirm both reported old invocation
+forms are identified, perform an explicit refresh and confirm a commit
+releases its claim. Check unrelated bytes and mode, including a Windows
+line-ending fixture. Check refusal without a write for framework-managed,
+partial, repeated or linked blocks. Reuse existing current and missing-hook
+checks. Upgrade guidance takes the prose checks.
+
+### Examples / smoke checks
+
+Run `python dev/tools/intent.py hooks-status` on the same disposable
+fixture to check that the messages tell the operator what applies.
+
+#### Security preflight
+
+- **S1.** Git config supplies the hook directory, the local file supplies
+  marker and command text, and the chosen interpreter comes from the
+  existing install path. The checked-in generators supply replacement text.
+- **S2.** Reuse the linked-hook and framework refusal controls. In an
+  otherwise recognized block, remove its end marker and check that no
+  bytes change.
+- **S3.** The guide says “Refresh only the hooks Cairn reports as stale.”
+  The two operator commands act only on the named hook in the configured
+  directory. Status reads both hook files without executing them.
+- **S4.** An unknown or ambiguous file gives manual guidance and grants
+  no write. Keep the verified Git lookup and existing refusal behavior.
+- **S5.** This addresses a retired Cairn launcher in a local checkout.
+  Someone who can edit the operator's Git configuration or hook directory
+  can still change what Git runs independently of Cairn.
+
+### Independent scientific check
+
+N/A. No scientific assumption or result touched.
+
+## Signals the change is wrong
+
+An old launcher is reported as installed, an absent hook is enabled, an
+explicit repair changes unrelated hook content, or a repaired hook fails
+to release a claim from the committing session.
+
+## Scope delta
+
+**Scope delta**: preserved
+
+## Assurance path
+
+**Assurance path**: high-assurance
