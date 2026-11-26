@@ -1792,3 +1792,16 @@ Maintainer, chat, 2026-11-26:
 **Rules weakened or lost?** The missing migration can remove selection for protected refusal coverage (`dev/rules/protected-surfaces.md:43`). Exact historical input proof, current receipt admission, and the newer-failure comparison remain required (`dev/tools/graph_release.py:630`, `dev/tools/graph_release.py:825`).
 
 **Coverage.** Static read of the bound amendment, prior root-list review, existing guard and dynamic consumer, and receipt verification paths. No tests, host verdicts, or VM work. Elapsed and tokens unknown.
+
+## Amendment review -- Codex Terra (ordinary Reviewer, template inputs) -- 2026-11-26
+
+**Reviewed commit**: bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Auditing real template consumers and adding their narrowest guards before cutover preserves dependencies when name and listing inference is removed. The exact-guard fallback also covers guarded Python without recognized promises on either side.
+2. **Best alternative.** Use the explicit guards and existing promise selector, as the amendment specifies. Check a real protected dynamic loader as well as the incidental-reference control; this tests both preservation and narrower selection.
+3. **What would show it wrong?** A real consumer omitted from the audit, an undeclared guarded Python edit leaving its exact guard current, or a changed protected template promise failing to select its dynamic consumer would defeat the amendment. The specified audit and positive selection check address these risks, subject to implementation.
+
+**Coverage and limits.** I read the added Scope, Acceptance criteria and Verification text, C2 and C3, and the prior ordinary and Security reviews. I ran no tests and did not inspect a VM or host graph. Elapsed and tokens: unknown.
