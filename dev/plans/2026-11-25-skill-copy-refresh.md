@@ -1,7 +1,7 @@
 # Plan: Keep vendor skill copies current
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: revising-code (Implementation)
+**Status**: ready-to-archive (coordinator)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -137,5 +137,26 @@ Reviewed commit: 4602d9f0396c5744f257d5e2a91cc7fef4709513
 **Functional rules.** Keep exact successor guard coverage, including active redirect refusal and descriptor checks. Leave retired mechanics and signed fixtures to their respective reviewed dispositions.
 
 **Coverage and limits.** Pinned code, reviewed Scope, core read/write guards and changed native roster. No Maintainer fence reached. No tests, probes or platform execution.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (coordinator) -- 2026-11-25
+
+Applied the ordinary and Security findings in 19e5228b. The installer uses the guarded reader with the proper arguments. The same bounded read and ordinary-path checks apply to the pinned session helper and data. The held lock and local project bind receipt ownership, Git-tracked state is refused, and first publication is atomic without overwrite. Upgrade and session start report incomplete work. Active guard coverage stays and tests of removed probes, quarantine and session ignore writes leave with those mechanics. The local source twins agree by bytes.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+Ten focused direct scenarios passed. Mac verified fresh install without Git, ordinary stage/apply refresh, preservation and reporting of a local edit, tracked-receipt refusal without ignore-file edits, and preservation on retry after an interrupted receipt write. Linux and Windows each preserved an existing alternate-path redirect and refused a redirected lock parent without touching its target. Windows also reopened the lock and refreshed a regular copy. Only the affected cases were retried after correcting Windows descriptor comparison and the lock diagnostic in f69eaf5a.
+
+The selected pytest runs stopped before executing cases because the reviewed native-only case list no longer matches its old fixed identity and count. Direct public-command checks establish the change behavior. The native policy, protected gate and installer AST release checks remain unpassed pending the separately queued baseline work. No release graph, repin or signing ran.
+
+Dispositions: the unverified local skill link in Cairn's main checkout remains an owner action. The retired skill helpers and test-roster changes are recorded for the existing release baseline work.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+| C2 | GPT-6 Luna and Codex | low and unknown | unknown | unknown | unknown |
 
 **Elapsed**: unknown. **Tokens**: unknown.
