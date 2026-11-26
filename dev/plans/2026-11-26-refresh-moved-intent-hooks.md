@@ -1,7 +1,7 @@
 # Plan: Repair intent hooks left behind by the 0.8 move
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
