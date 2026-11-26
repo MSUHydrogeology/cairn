@@ -135,3 +135,23 @@ zero, exposes private inputs, or needs a separate source scan per plan.
 **Rules weakened or lost?** None identified. Existing consent, weighting, approved refresh and closeout duties remain; no Maintainer step is added.
 
 **Coverage and limits.** Static read of the committed proposal, closeout rule and Meter's ledger and coverage references. Did not run tests, verify every ledger schema or inspect private data, or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: 39e37cdf3a82514c9ed50569add8dad56eb89947
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes once the proposal specifies the consent and history boundaries. The existing project matcher requires one configured directory match (`dev/tools/meter.py:3303`).
+2. **Best alternative.** Reuse bounded ledger reads and validation. The refresh route locks and scans before reporting, so the cost command needs a separate read-only entry (`dev/tools/meter.py:343`, `dev/tools/meter.py:4189`).
+3. **What would show it wrong?** Disabled or foreign-project input opening accounting data, ambiguous archive history yielding a confident cutoff, or output including private input details.
+
+**Blocking.** After checkout verification, add: “Require enabled consent and one configured current checkout before opening the ledger. Read Meter's fixed local ledger with bounded, no-follow reads and existing validation. Accept only normalized literal Markdown plan paths directly under the active or archive plans directory. Require a regular committed plan on the checked-out history. Refuse missing or ambiguous identity and history. The command creates no ledger area and takes no refresh lock.” For the cutoff add: “Use the verified archive-add commit's UTC committer time. Missing, ambiguous or unreliable identity, ancestry or timing gives unavailable or incomplete coverage. Never substitute author date, file modification time, another commit or the current time.” Add synthetic disabled-consent and foreign-path controls that stop before opening ledger or provider data.
+
+**Rules weakened or lost?** The corrections keep existing consent and separate approved refresh authority.
+
+**Coverage.** Static read of the committed proposal, project selection, ledger loading and refresh entry. No raw logs, live ledger, tests or probes. Elapsed and tokens: unknown.
