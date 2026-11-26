@@ -321,6 +321,13 @@ and skills files; additions to selected modules follow their existing selection.
   Open the staged files, resolve any `<<<<<<< ours … >>>>>>> theirs`
   conflict markers by hand.
 
+  **Keep your board and model assignments.** If the upgrade stages your
+  customized `dev/PLANNING.md` or filled model-selection mapping, you can
+  copy the corresponding original into the staged `files/` tree to keep
+  it byte for byte. The upgraded collaboration and model-selection guides
+  carry the new rules and tier descriptions. Add frontier to your mapping
+  only if your team uses it.
+
   A merge without conflict markers only means the text was placed cleanly; it
   does not show that the local and upstream rules agree. Compare each staged
   result with its upstream change and the relevant local policy. Resolve any
