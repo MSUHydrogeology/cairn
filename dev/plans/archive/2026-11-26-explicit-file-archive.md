@@ -1,7 +1,7 @@
 # Plan: Archive the exact files named
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-meter-plan-closeout.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -213,6 +213,8 @@ review work. Native Windows and the full suite were outside this check.
 No issue was assigned. One approved Meter refresh made the saved
 project export available for this closeout.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | unknown | unknown | unknown | unknown | unknown |
+Saved Meter report age 2 min. Overall coverage is unknown.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| implementation | gpt-6.2-sol | high | 28 | 2111509.6 | unknown |
