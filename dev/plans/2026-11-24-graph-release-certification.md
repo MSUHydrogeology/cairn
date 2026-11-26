@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1834,3 +1834,12 @@ Maintainer, chat, 2026-11-26:
 **Obligation**: Internal Security Review
 **Verdict**: ACCEPT
 **Review record**: Shipped-template guard migration Security Review at `4d0b11c0`.
+
+## Plan amendment response -- Codex -- 2026-11-26
+
+**Prior reviewed commit**: `834c59aa1613d286999d645a17e947b49551207a`
+**Replacement commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
+**Disposition**: ready-to-implement
+
+Both reviewers accepted the revised scope. The real-input audit, explicit
+guards and the protected positive control answer the single prior finding.
