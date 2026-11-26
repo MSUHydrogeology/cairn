@@ -1,7 +1,7 @@
 # Consolidate Cairn's security tooling
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -117,5 +117,15 @@ Reviewed commit: 0d2127158a6fa8a98a8933b57a4900fd36d4cf89
 ## Response -- Codex (proposal author) -- 2026-11-25
 
 The ordinary review accepted. Item 1 and S3 now name both release routes, fail closed on policy selection, and retain full-mode and digest agreement. The adopter check requires byte-for-byte preservation through ordinary stage/apply. A local policy grants no executable trust.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Decision -- Maintainer -- 2026-11-26
+
+**Tier**: heavy
+
+**ACCEPTED.**
+
+> Okay, let’s go ahead with this proposal
 
 **Elapsed**: unknown. **Tokens**: unknown.
