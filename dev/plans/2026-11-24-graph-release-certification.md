@@ -1734,7 +1734,7 @@ tokens unknown.
 ## Plan change -- Codex -- 2026-11-26
 
 **Prior reviewed commit**: `8ed9249366667e9b2684bb8457784d05c3e84008`
-**Replacement commit**: this commit
+**Replacement commit**: `834c59aa1613d286999d645a17e947b49551207a`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Change**: Apply promise selection and explicit guards to shipped templates.
 **Reason**: Template changes selected tests that only mentioned or listed the directory.
