@@ -13,7 +13,6 @@ The work left, in order, and where each item's record lives. One line or one row
 
 - **Waiting on Maintainer**: confirm the order of remaining v0.9 work (proposed 2026-11-23).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
-- **Waiting on Maintainer**: decide the [v0.9 release ZIP](proposals/2026-11-26-codex-release-zip.md).
 - **Waiting on Maintainer**: choose the [Consumer's initial safeguards](proposals/2026-11-25-codex-consumer-must-stay.md) before its first post-tag pass.
 
 ## v0.9: the order of work
@@ -66,7 +65,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 6 | A second signing, for every frozen-file change in steps 3 to 5 | refresh the native-test roster and clear whole-tree integrity | `release/REANCHOR_RUNBOOK.md` |
 | 6 | Certify the cut on Mac, Linux and Windows | at the cut | `dev/rules/certifying-runs.md` |
 | 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
-| 6 | Publish a Cairn ZIP without its `dev/` workspace | decide proposal, then build before the cut | [proposal](proposals/2026-11-26-codex-release-zip.md), [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
+| 6 | Publish a Cairn ZIP without its `dev/` workspace | plan review, then build before the cut | [plan](plans/2026-11-26-release-zip.md), [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
 | 6 | The strict release records, their join and the history freeze: keep or retire | decide in the tightening | `release/RELEASE_PROCESS.md` |
 | 6 | Check the published v0.8.0 tag through both routes in Windows Git Bash | any time | `install/PROVENANCE.md` |
 | 6 | Recount review passes under the one-round rule | at the end | [proposal](proposals/archive/2026-11-20-claude-one-round-reviews.md) |

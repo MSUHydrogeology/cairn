@@ -1,0 +1,112 @@
+# Plan: Build and verify the v0.9 release ZIP
+
+**Source proposal**: `dev/proposals/archive/2026-11-26-codex-release-zip.md`
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-26
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md
+
+## Build summary
+
+Produce a Cairn ZIP that installs without Cairn's development workspace.
+
+A committed list selects its files. A builder checks members against the
+tagged commit, and the existing checker confirms the uploaded copy.
+
+## Source proposal
+
+The accepted proposal covers Cairn's v0.9 download and the related checks
+from Issues [#94](https://github.com/MSUHydrogeology/cairn/issues/94) and
+[#75](https://github.com/MSUHydrogeology/cairn/issues/75). The v0.10 adopter
+module and the Maintainer's real cut remain separate.
+
+## Scope
+
+**Keep list.** `release/keep.json` is a JSON array of distinct exact paths
+and directory prefixes ending in `/`. Keep `docs/`, `examples/`,
+`install/`, `templates/`, and root README, AGENTS, OPERATOR, SECURITY,
+CHANGELOG, CITATION, NOTICE and license files. Refuse unmatched selectors
+and any selection from Cairn's root `dev/`, repository metadata, tests or
+release machinery. Keep nested adopter template and example content.
+
+**Build and verify.** `release/build_release_zip.py` takes `--tag`,
+`--expected-commit` and `--output`; use `cairn-<tag>.zip` as the exact asset
+name. Both archive commands run from the exact local worktree root. Accept
+single-component release tags in archive mode. Resolve only
+the local annotated tag and require it to identify the independently
+supplied full commit. Use bounded offline Git reads with replacement refs
+and lazy fetch disabled. Read the committed list and `ls-tree` modes, blob
+IDs and sizes. Use Git's ZIP archive of the selected literal paths under
+one `cairn-<tag>/` directory. Refuse links, special entries, path aliases,
+duplicates and Windows-unsafe names, including case-colliding parents.
+Verify regular members by size and Git blob ID of their uncompressed bytes.
+Accept only parent directory records of those members. Reject encrypted or
+oversized archives before decompression. Bound the ZIP and uncompressed
+total to 64 MiB and the selected file count to 4,096. Verify before writing
+and refuse an occupied output. Use the same validated bytes for SHA-256.
+
+**References.** Check offline Markdown links and reference definitions
+against the kept tree. Reuse the release-boundary lexical rules for links
+into Cairn's root `dev/` and explicit `cairn/dev/` references. Keep the root
+AGENTS development pointer exception. Adopter templates resolve their
+installed targets in the adopter's project. Example links resolve inside
+their own example. For other retained docs, move broken repo-only links to
+the repository's public entry or cite the deliberation by date and topic.
+Read ambiguous prose in review; local lexical checks cannot infer runtime
+dependencies. Smoke-test the extracted installer and public entry points.
+
+**Publication.** Add `--archive` to the existing publication check. Validate
+and hash a single bounded local ZIP snapshot against the tag before any
+network read. Pass only the expected asset name and SHA-256 to the existing
+isolated API worker. Require one matching uploaded asset and a strict digest.
+Keep the remote tag and Release checks and the tag-only route for old cuts.
+Only the existing fixed endpoints are used. Missing or ambiguous proof fails.
+
+**Reuse.** The existing publication checker supplies Git executable and
+environment setup and the bounded GitHub worker. Use the existing checked
+regular-file reader for the archive snapshot and the link checker's lexical
+patterns. Search in `release/` found no current ZIP builder.
+
+### Documentation / doctrine surface
+
+Update the cut guide and affected kept user docs. Explain ZIP download and
+tag signature as separate evidence. Keep signing, attachment, publication
+and post-attachment issue disposition with the existing release procedure.
+
+Proposed paths:
+- `release/keep.json`
+- `release/build_release_zip.py`
+
+## Sequence
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Build, verify and smoke-test the kept tree | Plan review | List, builder and working release links |
+| C2 | Check the attached asset and document the cut | C1 | Existing publication command extension and release procedure |
+
+## Acceptance criteria
+
+**C1.** The exact annotated fixture tag produces the expected member paths
+and bytes. A wrong gate commit, changed or duplicate member, unsafe path
+and a known dangling Cairn development reference each fail. The extracted
+Cairn candidate runs the installer manifest and a small fresh install
+without the root `dev/` directory.
+
+**C2.** The checker confirms one correctly named uploaded asset when its
+digest matches the validated local ZIP. Missing, malformed, duplicate and
+mismatched proof fail. Existing tag-only calls still work. The release cut
+identifies the exact commands and retained evidence. The final live asset
+is a separate cut operation.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Verification
+
+Extend the existing publication test file with one offline builder contract
+and cases for hosted metadata. Use committed fixture trees and fake GitHub
+responses. Run only those changed cases and one extracted candidate smoke
+check, plus prose gates. Record the attached-asset gate for the cut. Close
+#94 when the first real asset is attached and verified. Record Cairn's
+resolution of #75 and retain the adopter module's separately queued scope.
