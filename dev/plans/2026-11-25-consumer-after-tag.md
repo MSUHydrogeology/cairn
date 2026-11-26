@@ -1,7 +1,7 @@
 # Plan: Consumer procedure after the tag
 
 **Source proposal**: dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md
-**Status**: awaiting-plan-review (ordinary and Security reviewers)
+**Status**: ready-to-implement (Implementation)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md
@@ -18,11 +18,11 @@ Deliver outcome C of the accepted Consumer proposal and the evidence-stage proce
 
 ## Scope
 
-Add an "After the tag" section in `release/RELEASE_PROCESS.md` using the accepted Consumer rules. Require a clean committed tree, preserve open-plan files and protected guards, and retain approval by proposal for rule removals on the listed surfaces. Keep one dated line per removal or restoration, naming evidence and what would disprove the call. An independent reviewer compares Git and the record. Preserve Security Review for protected tests and any existing review trigger.
+Add an "After the tag" section in `release/RELEASE_PROCESS.md` using the accepted Consumer rules. Run first after the tag, outside the gate, on a clean committed tree. Stop before touching a failing test, an open-plan file or anything on the Maintainer's approved must-stay list. Retain approval by proposal for removal or combination of rules on the accepted entry, rules, collaboration or shipped-template surfaces. Keep one dated line per removal or restoration, naming evidence and what would disprove the call. An independent reviewer compares Git and the record. Preserve Security Review for removal, merge, rename or move of covered tests: tests named on the must-stay page (which the Consumer cannot itself touch), functions in the security manifest, or files matched by a security tier pattern. Preserve the named protected-rule approval triggers.
 
-State the four checks from outcome D as prerequisites for the first live pass. Until the approved protected list and required checks exist, the procedure cannot run. Moving a test to another stage waits for the approved test ladder. Keep the existing pre-cut sweep while the Consumer is unavailable and preserve the sweep's other jobs. The board retains the separate protected-list decision, checks, archive retirement and live pass.
+The procedure starts only after the approved protected list and checks exist. After each live sweep require all four D checks: every promise retains a passing public check and every decision its sentence; no removed guard is still referenced; Git's comparison with the initial commit accounts for every collected test ID and rule line removed; and a bounded comparison on seeded faults checks retained detection. The comparison of removals also refuses changes to the approved must-stay page, the security manifest, the security tier entry, the gate manifest or the AST baseline. A failed check stops closeout. Moving a test to another stage waits for the approved test ladder. Keep the existing pre-cut sweep while the Consumer is unavailable and preserve the sweep's other jobs. The board retains the separate protected-list decision, checks, archive retirement and live pass.
 
-The optional comparison applies only when ordinary evidence is inconclusive. Use the same task, starting state and model, verify which instructions and checks the agents actually applied, compare useful output and effort, and record when the comparison supports no inference. Reuse the pilot's lessons. No live pruning is authorized here.
+The optional comparison applies only when ordinary evidence is inconclusive. Use fresh sessions of the same model and harness on disposable copies of the same public or synthetic task and starting state, holding tools and budget fixed. Set observable expected output before the runs. Keep authority, safety, privacy and required reviews in both; record effective instructions and their sources and establish the discretionary rule is present in one condition and absent from the other. If this difference cannot be established within those boundaries, stop and retain the rule. An independent reader compares both outcomes against the predeclared criteria. Record task, model version, results, cost and limits. Missing or conflicting evidence retains the rule. A second pair needs a material second model or a question the inconclusive initial pair can settle. Reuse the pilot's lessons. No live pruning is authorized here.
 
 **Reuse.** No code added. Use the release guide, the approved trial and Consumer proposals, and the existing archived pilot.
 
@@ -84,5 +84,13 @@ Reviewed commit: d8dcf7f1251187829c4befc4febeeea74b332f93
 **Functional rules.** The pre-cut sweep and review triggers remain. The two scope corrections preserve the accepted operating boundaries.
 
 **Coverage and limits.** Read both accepted proposals, current release guide and protected-surface rule. No live pass, trial or safeguard run.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+Both findings are resolved in Scope. It names all live-run and closeout boundaries and incorporates the accepted optional trial controls, including the no-inference fallback.
+
+**Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
