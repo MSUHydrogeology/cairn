@@ -61,3 +61,25 @@ Use `tests/test_check_cairn_content.py` for one changed public-check case with n
 **Rules weakened or lost?** None identified: the plan keeps the checkout owner responsible for the known link, preserves file-specific checks, and places local instructions in Cairn's development rules for acting agents.
 
 **Coverage.** Static read of the plan, accepted proposal, relevant layout and index-reader paths, rule index and release reference. No tests, native platform checks, or independent security assessment; the separate Security Review remains required. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: 4b5a1b8030f379173be86db09575a00361f72c2c
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The guarded index reader and independent walk cover the two distinct forms of evidence required by accepted item 2, while leaving the unresolved legacy link in place.
+2. **Best alternative.** Keep one gate in the whole-tree layout route. The existing release dispatcher runs that route without bypass flags and records a nonzero phase as failure.
+3. **What would show it wrong.** An index link checked out as regular data, an ignored junction, an unreadable directory or a redirected root Git entry passing would defeat the claims. See Scope and the two independent inputs in C1.
+
+**Required clarification.** Check the root `.git` entry itself without following it before excluding ordinary metadata. A plain directory or linked-worktree gitfile is excluded without traversing its metadata. A symlink or junction named `.git` fails. Keep the exclusion root-only and check every returned index stage. State in Verification how descent is bound or revalidated on each supported platform, and how a lost identity or incomplete enumeration fails. A path-based recheck alone should not be reported as race-proof.
+
+**Functional rules.** The legacy link still blocks. The signed release phase, checkout binding and signing authority remain in force.
+
+**Coverage and limits.** Read item 2, the plan, the guarded index parser, layout entry point and bound release dispatcher. No implementation inspection or platform, traversal or release runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
