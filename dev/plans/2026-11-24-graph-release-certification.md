@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1994,3 +1994,17 @@ The clarification closes my prior finding: tests name the owning guide in `Guard
 The explicit owner path and its selection check close the ordinary finding.
 The Maintainer's revised rule disposes of the prior byte-only selection
 findings. Keep their underlying tests and independent release triggers.
+
+## Promise-only template implementation -- Codex -- 2026-11-26
+
+`45bbe485` compares template Python and Markdown declarations automatically.
+Exact and family guards see changed promises, not template bytes. The board
+keeps existing typed IDs and verifies older source bytes. Three focused
+public contract checks passed in 3.77 seconds on Python 3.13.13, including
+reuse after an uncommitted Markdown body edit, an owning guide change, and
+recovery and refusal of historical maps. Applying only the real template
+delta since the saved VM base selects 44 files, down from 100. The full
+delta selects 116, down from 123. The interim read-only host checks kept
+23 Mac, 11 Linux and 11 Windows receipts. They ran against `a39e323c`,
+before this correction. No host suite or persistent board write ran.
+Temporary transfer files and checkouts were removed. Elapsed and tokens unknown.
