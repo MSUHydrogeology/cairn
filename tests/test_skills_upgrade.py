@@ -13,6 +13,8 @@ Guards:
 - install/scaffold.py
 - install/_scaffold/upgrade.py
 - install/_scaffold/install.py
+- install/_scaffold/skill_copy_receipts.py
+- templates/skills/_lib/skill_copy_receipts.py
 - templates/skills/_data/vendor_targets.yml
 - templates/skills/session-start/SKILL.md
 - templates/skills/session-end/SKILL.md

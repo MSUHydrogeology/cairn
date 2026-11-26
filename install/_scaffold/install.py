@@ -695,6 +695,26 @@ def _assert_binding_parent_writable(parent: Path, git_dir: Path) -> None:
             "Git interpreter binding parent is not writable and searchable")
 
 
+def _assert_ordinary_skill_path(path: Path, root: Path) -> None:
+    """Check each existing component before opening skill data or state."""
+    parts = path.relative_to(root).parts
+    current = root
+    for part in parts:
+        info = current.lstat()
+        if not stat.S_ISDIR(info.st_mode) or (
+                getattr(info, "st_file_attributes", 0)
+                & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):
+            raise ScaffoldSecurityError("refusing a non-ordinary skill directory")
+        current /= part
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    if (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0)
+            & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):
+        raise ScaffoldSecurityError("refusing a redirected skill path")
+
+
 def load_vendor_targets(templates_root: Path) -> list[dict[str, Any]]:
     """Load the data-driven vendor fan-out table (``skills/_data/
     vendor_targets.yml``).  JSON-encoded (valid YAML 1.2) so it parses
@@ -702,9 +722,14 @@ def load_vendor_targets(templates_root: Path) -> list[dict[str, Any]]:
     import json
 
     path = templates_root / "skills" / "_data" / "vendor_targets.yml"
-    if not path.is_file():
+    try:
+        _assert_ordinary_skill_path(path, templates_root)
+        raw = _read_regular_bytes(path, limit=256_000)
+    except FileNotFoundError:
         return []
-    data = json.loads(path.read_text(encoding="utf-8"))
+    if raw is None:
+        return []
+    data = json.loads(raw.decode("utf-8"))
     return list(data.get("targets", []))
 
 
@@ -720,6 +745,8 @@ def render_compatibility_matrix(templates_root: Path) -> str:
     rows = sorted(load_vendor_targets(templates_root), key=lambda r: r["target"])
     out = [
         "# Skills compatibility matrix",
+        "",
+        "<!-- promises: Documents the installed skill entry points available through each supported client. -->",
         "",
         "<!-- GENERATED from templates/skills/_data/vendor_targets.yml by",
         "     install.scaffold.render_compatibility_matrix; hand edits are",
@@ -763,6 +790,10 @@ def fan_out_skills(
 
     Returns ``(target, tier_used, status)`` rows.
 
+    Promises:
+    - Create regular copies only for the supported alternate vendor path.
+    - Preserve unowned, redirected or locally changed files and report why.
+
     * **alias** -- the harness reads ``.agents/skills/`` directly; nothing emitted.
     * **copy** -- receipt-owned regular files at the vendor's existing parent.
     * **manual** -- a different-format target (compiled artifact / documented
@@ -789,10 +820,8 @@ def fan_out_skills(
         if tier != "copy" and not legacy:
             results.append((name, str(tier), "unknown-tier"))
             continue
-        if not path or path.startswith("/") or ".." in Path(path).parts:
-            raise ScaffoldSecurityError(
-                f"vendor target {name!r}: unsafe fan-out path {path!r}"
-            )
+        if name != "claude-code" or path != ".claude/skills":
+            raise ScaffoldSecurityError("unsafe fan-out path for alternate skills")
         dst = target / path
         try:
             parent_info = os.lstat(dst.parent)
@@ -802,13 +831,22 @@ def fan_out_skills(
         if not stat.S_ISDIR(parent_info.st_mode):
             results.append((name, "copy", "preserved: vendor parent is not an ordinary directory"))
             continue
+        _assert_ordinary_skill_path(dst.parent, target)
         _assert_safe_write(dst.parent, target)
         if dry_run:
             results.append((name, "copy", "dry-run"))
             continue
         try:
-            def read_regular(path: Path) -> bytes:
-                data = _read_regular_bytes(path, target)
+            def guard(path: Path) -> None:
+                try:
+                    _assert_ordinary_skill_path(path, target)
+                except FileNotFoundError:
+                    pass  # The reconciler checks any parent it needs to create.
+                _assert_safe_write(path, target)
+
+            def read_regular(path: Path, limit: int | None = None) -> bytes:
+                guard(path)
+                data = _read_regular_bytes(path, limit=limit)
                 if data is None:
                     raise FileNotFoundError(path)
                 return data
@@ -817,9 +855,12 @@ def fan_out_skills(
                 target,
                 canonical,
                 dst,
-                assert_path=lambda path: _assert_safe_write(path, target),
+                assert_path=guard,
                 read_regular=read_regular,
                 replace_regular=lambda path, data: _write_by_replacing(path, data, target),
+                git_read=lambda args: _git_read_helper().run_git(
+                    str(target), args, timeout=10, output_limit=65_536,
+                ),
             )
         except SkillCopyError as exc:
             raise ScaffoldSecurityError(str(exc)) from exc

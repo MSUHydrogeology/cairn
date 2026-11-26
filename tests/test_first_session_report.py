@@ -4,6 +4,7 @@ report + real invitation).
 Guards:
 - install._scaffold.install.fan_out_skills
 - install/_scaffold/install.py
+- install/_scaffold/cli.py
 - templates/skills/session-start/SKILL.md
 - templates/skills/session-end/SKILL.md
 

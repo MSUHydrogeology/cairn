@@ -4193,7 +4193,9 @@ def _apply_upgrade(
               "`python dev/tools/session.py session-start`.", file=sys.stderr)
     else:
         for _name, _tier, status in rows:
-            if any(word in status for word in ("preserved", "unrecorded", "unresolved")):
+            outstanding = ("preserved", "unrecorded", "unresolved", "could not be verified",
+                           "receipt unchanged", "retired copy left in place")
+            if any(word in status for word in outstanding):
                 print(f"  [warn] skills copy refresh: {status}. "
                       "Resolve the reported issue, then run "
                       "`python dev/tools/session.py session-start`.", file=sys.stderr)

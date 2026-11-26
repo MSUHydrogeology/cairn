@@ -753,26 +753,133 @@ def _write_replacing(dst: Path, data: bytes) -> None:
         raise
 
 
-def _read_regular_bytes(path: Path) -> bytes:
-    """Read *path*, refusing a link at the last component and anything that is not
-    a regular file (``OSError`` in both cases; a missing file raises
-    ``FileNotFoundError``).
+def _redirect_or_reparse(info: os.stat_result) -> bool:
+    """Whether an entry redirects path lookup on this platform."""
+    if stat.S_ISLNK(info.st_mode):
+        return True
+    attrs = getattr(info, "st_file_attributes", 0)
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    if not attrs & reparse:
+        return False
+    # Windows follows these tags: symbolic links and mount points (junctions).
+    return getattr(info, "st_reparse_tag", 0) in (0xA000000C, 0xA0000003)
 
-    The name is looked at first (``lstat`` does not follow a link), the file is
-    opened without following a link and without waiting for a writer (a named
-    pipe would otherwise hang the open), and the opened file must be the one that
-    was looked at, by device and inode.  That last comparison is what holds where
-    the platform has no ``O_NOFOLLOW``."""
-    before = os.lstat(path)
-    if not stat.S_ISREG(before.st_mode):
+
+def _ordinary_path_components(
+    path: Path, root: Path, *, leaf: str, allow_missing: bool = False,
+) -> Optional[os.stat_result]:
+    """Verify path components with lstat only; never resolve through a redirect."""
+    root = Path(os.path.abspath(root))
+    path = Path(os.path.abspath(path))
+    try:
+        relative = path.relative_to(root)
+    except ValueError:
+        raise LifecycleError("path is outside the project") from None
+
+    def inspect(candidate: Path, name: str, kind: str) -> Optional[os.stat_result]:
+        try:
+            info = os.lstat(candidate)
+        except FileNotFoundError:
+            if allow_missing:
+                return None
+            raise
+        except OSError:
+            raise LifecycleError(
+                "path could not be verified: " + encode_display(name)
+            ) from None
+        if _redirect_or_reparse(info) or (
+                getattr(info, "st_file_attributes", 0)
+                & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):
+            raise LifecycleError(
+                "refusing redirected or reparse path: " + encode_display(name)
+            )
+        if kind == "directory" and not stat.S_ISDIR(info.st_mode):
+            raise LifecycleError(
+                "path component is not an ordinary directory: "
+                + encode_display(name)
+            )
+        if kind == "regular" and not stat.S_ISREG(info.st_mode):
+            raise LifecycleError(
+                "path is not an ordinary file: " + encode_display(name)
+            )
+        return info
+
+    # Check every component from the filesystem anchor through the project root.
+    parts = root.parts
+    current = Path(parts[0])
+    for part in parts[1:]:
+        current = current / part
+        info = inspect(current, ".", "directory")
+        if info is None:
+            return None
+
+    if not relative.parts:
+        return inspect(root, ".", leaf)
+    current = root
+    for index, part in enumerate(relative.parts):
+        current = current / part
+        name = "/".join(relative.parts[:index + 1])
+        kind = leaf if index == len(relative.parts) - 1 else "directory"
+        info = inspect(current, name, kind)
+        if info is None:
+            return None
+        if index == len(relative.parts) - 1:
+            return info
+    return None
+
+
+def _stat_key(info: os.stat_result) -> tuple[int, ...]:
+    return (
+        int(info.st_dev), int(info.st_ino), int(info.st_mode), int(info.st_size),
+        int(info.st_mtime_ns), int(info.st_ctime_ns),
+        int(getattr(info, "st_file_attributes", 0) or 0),
+        int(getattr(info, "st_reparse_tag", 0) or 0),
+    )
+
+
+def _read_regular_bytes(
+    path: Path, limit: int | None = None, *, root: Path,
+) -> bytes:
+    """Read one regular project file through verified ordinary path components.
+
+    The optional byte limit is enforced before opening, while reading the
+    descriptor, and against the descriptor and path metadata after reading.
+    Missing names keep ``FileNotFoundError`` semantics; redirects, special
+    files, changed identities and oversized input raise ``OSError`` or a
+    ``LifecycleError`` without returning bytes.
+    """
+    if limit is not None and (type(limit) is not int or limit < 0):
+        raise OSError("invalid read limit")
+    before = _ordinary_path_components(path, root, leaf="regular")
+    if before is None:
         raise OSError("not a regular file")
+    if limit is not None and before.st_size > limit:
+        raise OSError("regular file exceeds read limit")
     fd = os.open(path, os.O_RDONLY | _OPEN_NO_LINK | getattr(os, "O_NONBLOCK", 0))
     with os.fdopen(fd, "rb") as handle:
         opened = os.fstat(handle.fileno())
-        if (not stat.S_ISREG(opened.st_mode)
-                or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)):
+        if (not stat.S_ISREG(opened.st_mode) or _redirect_or_reparse(opened)
+                or _stat_key(opened) != _stat_key(before)):
             raise OSError("not the file that was checked")
-        return handle.read()
+        chunks: list[bytes] = []
+        remaining = None if limit is None else limit + 1
+        while remaining is None or remaining > 0:
+            size = 65536 if remaining is None else min(65536, remaining)
+            part = os.read(handle.fileno(), size)
+            if not part:
+                break
+            chunks.append(part)
+            if remaining is not None:
+                remaining -= len(part)
+        data = b"".join(chunks)
+        after_fd = os.fstat(handle.fileno())
+    after_path = _ordinary_path_components(path, root, leaf="regular")
+    if (after_path is None or _stat_key(after_fd) != _stat_key(opened)
+            or _stat_key(after_path) != _stat_key(opened)
+            or len(data) != opened.st_size
+            or (limit is not None and len(data) > limit)):
+        raise OSError("regular file changed or exceeded read limit")
+    return data
 
 
 def _create_text_exclusive(path: Path, text: str) -> None:
@@ -1293,17 +1400,30 @@ def _in_flight(root: Path) -> List[str]:
             for kind, name, status in _in_flight_items(root)]
 
 
-def _load_vendor_targets(root: Path) -> List[dict]:
+_VENDOR_TARGETS_MAX_BYTES = 256 * 1024
+
+
+def _load_vendor_targets(
+    root: Path, read_regular: Callable[[Path, int | None], bytes],
+) -> List[dict]:
     """Read the installed vendor fan-out table.  JSON-encoded (valid YAML 1.2)
     so it parses stdlib-only, like the lockfile.  Absent / unreadable / wrong
     shape -> ``[]`` (the self-heal simply does nothing -- it never crashes the
     orientation gather)."""
     path = root.joinpath(*_VENDOR_TARGETS_REL)
-    if not path.is_file():
+    try:
+        raw = read_regular(path, _VENDOR_TARGETS_MAX_BYTES)
+    except FileNotFoundError:
+        return []
+    except LifecycleError:
+        raise
+    except OSError:
+        _warn("vendor skill table could not be verified; copy refresh skipped")
         return []
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        _warn("vendor skill table could not be verified; copy refresh skipped")
         return []
     targets = data.get("targets") if isinstance(data, dict) else None
     return [r for r in targets if isinstance(r, dict)] if isinstance(targets, list) else []
@@ -1372,30 +1492,18 @@ def _assert_fanout_contained(dst: Path, target: Path) -> None:
         )
 
 
-_SKILL_COPY_HELPER_SHA256 = "16a73edd56f18e58e26f872eafb3bd2be255cf419e939488eb936537c9fdb7cd"
+_SKILL_COPY_HELPER_SHA256 = "2c2c19d440ff14c6bf01a99f948b3864c3d29c239055b2830991b5290103ebe5"
 _SKILL_COPY_HELPER_MAX_BYTES = 256_000
 
 
-def _load_skill_copy_receipts(root: Path) -> types.ModuleType:
+def _load_skill_copy_receipts(
+    root: Path, read_regular: Callable[[Path, int | None], bytes],
+) -> types.ModuleType:
     """Execute only the fixed, bounded sibling whose source digest is pinned."""
     helper = root / "dev" / "tools" / "skill_copy_receipts.py"
     try:
-        _assert_not_linked(helper, root)
-        before = os.lstat(helper)
-        if not stat.S_ISREG(before.st_mode):
-            raise OSError("not a regular source file")
-        fd = os.open(helper, os.O_RDONLY | _OPEN_NO_LINK | getattr(os, "O_NONBLOCK", 0))
-        with os.fdopen(fd, "rb") as stream:
-            opened = os.fstat(stream.fileno())
-            if (not stat.S_ISREG(opened.st_mode)
-                    or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)):
-                raise OSError("source file changed before read")
-            raw = stream.read(_SKILL_COPY_HELPER_MAX_BYTES + 1)
-        after = os.lstat(helper)
-        if (len(raw) > _SKILL_COPY_HELPER_MAX_BYTES
-                or not stat.S_ISREG(after.st_mode)
-                or (after.st_dev, after.st_ino) != (opened.st_dev, opened.st_ino)
-                or hashlib.sha256(raw).hexdigest() != _SKILL_COPY_HELPER_SHA256):
+        raw = read_regular(helper, _SKILL_COPY_HELPER_MAX_BYTES)
+        if hashlib.sha256(raw).hexdigest() != _SKILL_COPY_HELPER_SHA256:
             raise OSError("source pin mismatch")
     except (OSError, LifecycleError) as exc:
         raise LifecycleError(
@@ -1415,15 +1523,28 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
     compatibility; an existing link is preserved and reported because no
     receipt proves Cairn owns it. Session-start never edits ``.gitignore``.
     """
+    def read_regular(candidate: Path, limit: int | None = None) -> bytes:
+        return _read_regular_bytes(candidate, limit, root=root)
+
+    def assert_copy_path(candidate: Path) -> None:
+        _ordinary_path_components(
+            candidate, root, leaf="any", allow_missing=True,
+        )
+
+    def git_read(args: tuple[str, ...]):
+        return _load_git_read_helper().run_git(str(root), args)
+
     canonical = root / ".agents" / "skills"
     try:
-        source_mode = os.lstat(canonical).st_mode
+        source_info = _ordinary_path_components(
+            canonical, root, leaf="directory", allow_missing=True,
+        )
     except FileNotFoundError:
         return []
-    if not stat.S_ISDIR(source_mode):
-        raise LifecycleError("canonical skills source is not an ordinary directory")
+    if source_info is None:
+        return []
     results: List[Tuple[str, str, str]] = []
-    for row in _load_vendor_targets(root):
+    for row in _load_vendor_targets(root, read_regular):
         name = str(row.get("target", "?"))
         tier = row.get("tier")
         path = row.get("path")
@@ -1435,23 +1556,29 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
             continue
         destination = root / ".claude" / "skills"
         try:
-            parent_mode = os.lstat(destination.parent).st_mode
+            parent_info = _ordinary_path_components(
+                destination.parent, root, leaf="directory", allow_missing=True,
+            )
         except FileNotFoundError:
             continue
-        if not stat.S_ISDIR(parent_mode):
+        except LifecycleError as exc:
+            _warn("skills copy refresh refused: " + encode_display(str(exc)))
+            results.append((name, "copy", "unresolved parent"))
+            continue
+        if parent_info is None:
             _warn("skills copy refresh refused a redirected or non-directory .claude parent")
             results.append((name, "copy", "unresolved parent"))
             continue
-        _assert_not_linked(destination.parent, root)
         try:
-            helper = _load_skill_copy_receipts(root)
+            helper = _load_skill_copy_receipts(root, read_regular)
             messages = helper.reconcile_skill_copies(
                 root,
                 canonical,
                 destination,
-                assert_path=lambda candidate: _assert_not_linked(candidate, root),
-                read_regular=_read_regular_bytes,
+                assert_path=assert_copy_path,
+                read_regular=read_regular,
                 replace_regular=_write_replacing,
+                git_read=git_read,
             )
         except Exception as exc:
             _warn(
@@ -1501,7 +1628,10 @@ def cmd_session_start(args: argparse.Namespace) -> int:
     else:
         for name, tier, st in healed:
             line = f"{_safe_field(name)}: {tier} -> {st}"
-            if any(word in st for word in ("preserved", "unresolved", "unrecorded", "unreadable", "retired", "refused")):
+            if any(word in st for word in (
+                "preserved", "unresolved", "unrecorded", "unreadable",
+                "retired", "refused", "could not be verified", "receipt unchanged",
+            )):
                 _warn(line)
             else:
                 _emit(line)

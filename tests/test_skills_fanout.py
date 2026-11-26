@@ -3,6 +3,7 @@
 Guards:
 - install/_scaffold/config.py
 - install/_scaffold/install.py
+- install/_scaffold/security.py
 - install/_scaffold/skill_copy_receipts.py
 - templates/skills/_data/vendor_targets.yml
 

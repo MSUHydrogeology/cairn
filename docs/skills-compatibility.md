@@ -12,22 +12,19 @@
 |--------|------|--------|----------------------|---------------|
 | agents-native | alias | skill-md | native-claimed-unverified | declared-flag |
 | antigravity | alias | skill-md | native-claimed-unverified | cli-backstop-only |
-| claude-code | symlink | skill-md | native-claimed-unverified | declared-flag |
+| claude-code | copy | skill-md | native-claimed-unverified | declared-flag |
 | codex | alias | skill-md | native-claimed-unverified | cli-backstop-only |
 | cursor | alias | skill-md | native-claimed-unverified | cli-backstop-only |
 | github-copilot | alias | skill-md | native-claimed-unverified | cli-backstop-only |
 | windsurf | alias | skill-md | native-claimed-unverified | cli-backstop-only |
 
-## Runtime self-heal
+## Runtime copy refresh
 
-A **symlink**-tier target's read-path is fanned out from the canonical
-`.agents/skills/` source at install time. It is *also* re-ensured at
-**session-start** by the session kernel (`dev/tools/session.py
-session-start`), so an adopter established by lockfile-copy -- or whose
-symlink-tier harness was not present at install -- self-heals on first
-run instead of silently having no skills in that harness. The self-heal
-is idempotent and carries the installer's writer-safety contract:
-path-containment, a copy fallback where symlinks are unavailable (with a
-`.gitignore` seed), and a refuse-or-quarantine guard that never clobbers
-a divergent existing target. **alias**-tier targets read `.agents/skills/`
-directly and need no fan-out (nothing is emitted for them).
+A **copy**-tier target receives receipt-owned regular files from the
+canonical `.agents/skills/` source. Install, upgrade apply, and
+**session-start** refresh copies only when the installed bytes still
+match their saved SHA-256 receipt. Unowned, edited, unsafe, and retired
+paths are preserved and reported. The legacy `symlink` row is accepted
+only as the old `.claude/skills` target and is handled by the same copy
+protocol; existing links are preserved. **alias** targets read
+`.agents/skills/` directly and need no fan-out.

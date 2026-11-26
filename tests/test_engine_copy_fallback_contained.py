@@ -5,6 +5,8 @@ redirects and copies without matching ownership receipts remain untouched.
 
 Guards:
 - install/scaffold.py
+- install/_scaffold/cli.py
+- install/_scaffold/security.py
 - install/_scaffold/install.py
 - install/_scaffold/skill_copy_receipts.py
 - install/_scaffold/upgrade.py
@@ -61,6 +63,21 @@ def _cli(target: Path, profile: Path) -> subprocess.CompletedProcess[str]:
         capture_output=True, text=True, cwd=str(target.parent), timeout=180,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )
+
+
+def _init_git(target: Path) -> None:
+    for args in (
+        ("init", "-q"),
+        ("config", "user.email", "copy-test@example.invalid"),
+        ("config", "user.name", "Copy Test"),
+        ("config", "commit.gpgsign", "false"),
+    ):
+        subprocess.run(["git", *args], cwd=target, check=True, capture_output=True)
+    (target / "tracked.txt").write_text("fixture\n", encoding="utf-8")
+    subprocess.run(["git", "add", "tracked.txt"], cwd=target, check=True,
+                   capture_output=True)
+    subprocess.run(["git", "commit", "-q", "-m", "fixture"], cwd=target,
+                   check=True, capture_output=True)
 
 
 def _make_native_redirect(link: Path, destination: Path) -> None:
@@ -137,6 +154,35 @@ def test_retry_preserves_copy_bytes_after_receipt_publication_fails(tmp_path: Pa
     INS.fan_out_skills(TEMPLATES_ROOT, target)
     assert copied.read_bytes() == intended_copy
     assert receipt.read_bytes() == old_receipt
+
+
+def test_tracked_receipt_refuses_refresh_without_changing_copy_or_receipt(tmp_path: Path):
+    target, _outside, profile = _world(tmp_path)
+    _init_git(target)
+    result = _cli(target, profile)
+    assert result.returncode == 0, result.stderr
+
+    canonical = target / ".agents/skills/session-start/SKILL.md"
+    copied = target / ".claude/skills/session-start/SKILL.md"
+    receipt = target / "dev/.cairn/skill-copy-receipt.json"
+    subprocess.run(
+        ["git", "add", "-f", "dev/.cairn/skill-copy-receipt.json"],
+        cwd=target, check=True, capture_output=True,
+    )
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "--", "dev/.cairn/skill-copy-receipt.json"],
+        cwd=target, check=True, capture_output=True,
+    )
+    assert tracked.stdout.strip() == b"dev/.cairn/skill-copy-receipt.json"
+    copy_before = copied.read_bytes()
+    receipt_before = receipt.read_bytes()
+    canonical.write_text("canonical revision after receipt tracking\n", encoding="utf-8")
+
+    with pytest.raises(ScaffoldSecurityError):
+        INS.fan_out_skills(TEMPLATES_ROOT, target)
+
+    assert copied.read_bytes() == copy_before
+    assert receipt.read_bytes() == receipt_before
 
 
 def test_upgrade_prints_a_forged_cairn_version_as_one_escaped_line(tmp_path, capsys):
