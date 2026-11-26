@@ -1,7 +1,7 @@
 # Plan: Keep vendor skill copies current
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: ready-to-implement (Implementation)
+**Status**: implementing (Implementation)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
