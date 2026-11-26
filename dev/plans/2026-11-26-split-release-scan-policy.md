@@ -1,7 +1,7 @@
 # Plan: Separate Cairn's release and adopter scan policies
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -10,8 +10,8 @@
 
 New installs get a scan policy with an empty list of exceptions.
 
-An upgrade keeps the project's own policy. Cairn's release scans use
-the separately committed policy containing their reviewed exceptions.
+Ordinary stage and apply keep the project's own policy. Cairn's release
+scans use the separately committed policy containing their reviewed exceptions.
 
 ## Source proposal
 
@@ -29,28 +29,38 @@ Update the self-hosted policy's lock hash via the existing path-scoped
 projects carrying an older default too. The upgrade guide tells owners to
 review their existing exceptions and remove any their project does not need.
 
-In the existing stage classifier, match only the canonical verbatim
-source/destination pair for this policy. After the existing directory
-check, use the guarded regular-file read for this pair. An existing regular
-policy is an up-to-date, non-advancing row regardless of its baseline hash.
-Keep the absent-file behavior and seed the default when adding the module.
-Unsafe paths still fail through the existing guards. In apply, refuse any
-staged replacement of an existing policy at this exact tracked pair and
-tell the user to re-stage. Apply keeps the lock record for a kept policy;
-the usual path-scoped finalize remains available for local edits. Other
-files retain their existing staging, conflict and acknowledgment rules.
+Match the validated verbatim lock record for
+`team-gated/portable_security_policy.json` to `dev/tools/portable_security_policy.json`.
+Where ordinary stage and apply reach the catalog's historical
+`scripts/portable_security_policy.json` destination, match only that exact
+historical owner too. Keep receipt-backed layout migration on its current
+route. After the existing directory check, use the guarded regular-file
+read. An existing policy is a non-advancing row regardless of its baseline
+hash. Keep absent-file handling and seed the default on module addition.
+In apply, use the validated live lock and actual write set to refuse a
+staged replacement of an existing policy before any file or metadata
+write, even with force or acknowledgment. Leave the stage for re-staging.
+Kept records and unrelated upgrade guards are unchanged.
 
-Use the fixed release policy path in the documented Mac cut clone and in
-the frozen-history dispatcher's verified detached checkout. Use the sweep
-runner's existing policy parser, including before a detached callback can
-report success. In the frozen join, use the existing committed-blob lookup
-and bounded set of requested blobs for the fixed policy and runner paths
-at the verified candidate. Require regular committed files, validate the
-policy with the runner's existing parser, and compare the SHA-256 digests
-of those bytes to both records. Keep the full-mode CLEAN and existing
-manifest and history checks. Preserve the strict refusal if the policy
-is absent, invalid, or does not match. The release policy ships to no
-adopter.
+Use the same two fixed paths in all release routes, for the committed
+runner and the release-only policy. Use the existing committed-blob lookup
+at the candidate and request only these two blob payloads. Require regular
+committed modes. Where loading or executing the runner, require the fixed
+inputs to be contained regular files and match the committed bytes before
+use. Keep the executable check separate from policy parsing. Enforce the
+runner's existing policy byte limit, decode strict UTF-8 and call its
+existing policy parser. Frozen-history dispatch uses the verified detached
+checkout and loads that runner with fallback disabled. Join validates the
+committed policy and compares each record's SHA-256 pair to the candidate's.
+Keep full-mode CLEAN, manifest, and history checks.
+
+For the direct Mac cut, keep the documented fresh clone and no-fetch
+steps. Use `release/security_check.py` with `--cut-sweep` and the full
+expected candidate commit. In that route, require the exact current HEAD
+and verify both fixed inputs before invoking the existing runner with
+`--target .`, the explicit release policy and `--json`. Carry forward
+the scan's existing output and exit contract. This replaces the manual
+runner invocation in the cut procedure and adds no adopter command.
 
 **Reuse.** The installer search found an existing report-only upgrade
 row, no-follow regular-file read and path-scoped lock finalization.
@@ -86,10 +96,12 @@ Signing and the release scan stay in the release procedure.
   empty exception list. Applying a real staged update to another file
   keeps a previously populated policy byte for byte even when the old
   lock says it matches the previously shipped policy. No force or
-  acknowledgment is needed for that policy. An unrelated review-only
-  file retains its existing gate.
+  acknowledgment is needed for that policy. An older stage containing
+  a policy replacement is refused before any writes. An unrelated
+  review-only file retains its existing gate.
 - C2. Both release routes use the Cairn-only policy of the candidate.
-  A missing or invalid release policy cannot borrow the adopter policy.
+  A missing, invalid, redirected or mismatched fixed input stops before
+  the scan and cannot borrow either file from elsewhere.
   The frozen-history join refuses a record that does not match the
   candidate's runner or policy, even if both host records agree.
   CLEAN in full mode and the existing history controls still apply.
@@ -151,3 +163,13 @@ Replace the release route and validation sentences with: “Immediately before t
 **Does any rule weaken or disappear?** Keep the existing history and manifest checks, full-mode CLEAN, unrelated upgrade gates and release authority.
 
 **Coverage.** Static review of the accepted decision and named entry points, including legacy layout routing. The exact corrections account for the length. No tests, scans, upgrades, or implementation checked. Elapsed: unknown. Tokens: unknown.
+
+## Response -- Codex (plan author) -- 2026-11-26
+
+The ordinary review accepted. Scope and acceptance criteria now protect the
+exact validated lock owner before apply writes, retain the separate legacy
+migration, and bind both release routes and native records to the exact
+candidate inputs. The Mac procedure uses one invocation of the existing
+release checker to verify those inputs and invoke the same sweep.
+
+**Elapsed**: unknown. **Tokens**: unknown.
