@@ -211,3 +211,54 @@ builder, cut commands, changed documentation and publication checker and
 focused tests. I did not run tests, network or release actions, or independently
 inspect every retained file or platform. Security Review is separate. Elapsed
 time and tokens unknown.
+
+## Code Security Review -- GPT-6.2 Sol -- 2026-11-26
+
+Reviewed commit: 704a01f615320d59d8e0d86f6d81157ebd2901a2
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+1. **Should this happen as framed?** Yes, once the local tag lookup, ZIP
+   record checks and keep-list restrictions match the ready plan. The
+   checker already hashes the same bounded snapshot it verifies before
+   asking the fixed GitHub endpoint for the named asset's digest.
+2. **Best alternative.** Compare the input to a newly generated Git archive.
+   That would constrain the bytes a second reader sees, but could also reject
+   an equivalent archive produced by another Git version. Keep Git's ZIP
+   output and check that its local and indexed records agree.
+3. **What would show it wrong?** A nested substitute tag accepted without
+   the exact tag, an accepted file record that differs depending on how the
+   ZIP is read, or a keep list that includes root repository metadata.
+
+**Blocking — exact local tag.** At `release/build_release_zip.py:81–84`,
+Git's revision lookup can expand even the spelled-out tag path. If the exact
+ref is absent, a tag at `refs/tags/refs/tags/<tag>` can satisfy the lookup.
+Resolve `refs/tags/<tag>` with `show-ref --verify --hash`, require the
+resulting object to be an annotated tag, then peel that object ID and match the
+gate commit.
+
+**Blocking — ZIP record agreement.** At
+`release/build_release_zip.py:180–198`, the directory branch never reads its
+local header. The indexed directory can name an allowed parent while its
+local record names another path. The indexed walk also has no check for
+unindexed local records. Require the indexed entries to cover the local
+record stream, with matching names, flags, formats and bounded data extents.
+Check directory local records as well as regular files, and require empty
+directory payloads.
+
+**Blocking — repository metadata.** At
+`release/build_release_zip.py:31,111–119`, root repository metadata such as
+`.gitignore`, `.gitattributes` and `.gitmodules` can be selected. The
+committed list omits them, but the ready plan requires refusal. Extend the
+root exclusion check to cover those metadata entries, or restrict root
+selectors to the planned shipped names while preserving nested adopter files.
+
+**Coverage:** Read the ready plan, verification record, ZIP builder, keep
+list, publication checker and focused tests. The hosted check counts all
+same-name assets before requiring the uploaded state and exact digest.
+The tag-only path retains its existing calls and validation. I ran no tests,
+network or release actions and did not independently check extraction on
+other hosts. Elapsed time and tokens unknown.
