@@ -573,6 +573,21 @@
       "hash": "sha256:fdd749a3d671eaaaf47fae5e6254b7c06e3da879fb3ba8feda07c0669270862c",
       "src": "core/dev/upstream/foldback.md",
       "verbatim": false
+    },
+    {
+      "base_cache": "dev/.cairn/base/OPERATOR.md",
+      "base_hash": "sha256:1de04a498fdcbd7689cb054ce3395ecc4dd21c1009f4832762d64a8e1011f709",
+      "dst": "OPERATOR.md",
+      "hash": "sha256:1de04a498fdcbd7689cb054ce3395ecc4dd21c1009f4832762d64a8e1011f709",
+      "src": "core/OPERATOR.md",
+      "verbatim": false
+    },
+    {
+      "base_hash": "sha256:fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7",
+      "dst": "dev/tools/skill_copy_receipts.py",
+      "hash": "sha256:fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7",
+      "src": "skills/_lib/skill_copy_receipts.py",
+      "verbatim": true
     }
   ],
   "migrated": true,
