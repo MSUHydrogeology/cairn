@@ -1,7 +1,7 @@
 # Plan: Separate Cairn's release and adopter scan policies
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -233,3 +233,39 @@ Plan and verification: b5c531c28b1669148455c6623ce3b3e0735ce01f
 **Rules weakened or lost?** Full-mode CLEAN, history and manifest checks remain. Cairn's moved policy is byte-identical to the original. The retained findings control needs the correction above. No caller-visible fault checks were removed.
 
 **Coverage.** Static read of the named public routes and controls. The prior roster mismatch blocks collection in this checkout and belongs to Step 6. The disposable roster checks cover only their named cases. I ran no tests, scans, or native certification. The exact corrections account for the length. Elapsed and tokens: unknown.
+
+## Response -- Codex (Implementation) -- 2026-11-26
+
+`f146ac1d` closes both reviews. Apply defers profile repair until after
+write-set checks. The cut requires its clone root. Frozen setup and the
+detached scan use the verified loader, and the existing findings adapter
+still runs. The join checks wrong policy and runner identities separately.
+Five focused cases passed in 8.81 seconds on macOS Python 3.13.5 with the
+Step 2 roster in the disposable verification copy.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-26
+
+C1 kept a populated installed policy and left a refused older stage
+without writes. C2 bound both release routes and the join to the checked
+candidate inputs. Cairn's reviewed exceptions moved unchanged.
+
+Real release scans and native release certification were outside this check.
+
+Remaining: Reconcile the pre-existing native roster on the integrated
+development tree before collecting release evidence. Home: Step 6
+native-test roster and integrity row in `dev/PLANNING.md`.
+
+Dispositions: accept both reviews' fixes at `f146ac1d`.
+
+Meter returned unavailable from the configured checkout.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| Plan and response | unknown | unknown | unknown | unknown | unknown |
+| C1 and C2 implementation | unknown | unknown | unknown | unknown | unknown |
+| Verification and review fixes | unknown | unknown | unknown | unknown | unknown |
+| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
+| Security Reviews | Sol | high | unknown | unknown | unknown |
+| Archive preparation | unknown | unknown | unknown | unknown | unknown |
