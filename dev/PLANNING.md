@@ -40,7 +40,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 2 | Wire release certification to the graph on Mac, Linux and Windows | run authorized retry on per-host rosters with full Git history | [certification plan](plans/2026-11-24-graph-release-certification.md) |
 | 2 | Certify the candidate from the graph and complete Step 2 signing | waits for native graph evidence and Maintainer repin | `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
 | 3 | ~~Rules by role: operator and developer guides, shorter entry, retired Cairn router~~ | done | [archived role-route plan](plans/archive/2026-11-25-role-entry-routes.md), [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
-| 3 | Copy vendor skills without overwriting local edits | implementing | [skill-copy plan](plans/2026-11-25-skill-copy-refresh.md) |
+| 3 | ~~Copy vendor skills without overwriting local edits~~ | done | [archived skill-copy plan](plans/archive/2026-11-25-skill-copy-refresh.md) |
 | 3 | ~~Refuse symlinks and Windows junctions in Cairn's checkout~~ | done | [archived gate plan](plans/archive/2026-11-25-cairn-checkout-no-links.md) |
 | 3 | Existing local skill link with unverified ownership | checkout owner resolves before the gate can pass in that checkout | [accepted proposal](proposals/archive/2026-11-24-terra-step3-tightening.md) |
 | 3 | ~~Who may carry out a push you ordered; who runs the handoff clean-up when you are remote~~ | done | [archived delegation plan](plans/archive/2026-11-25-ordered-push-and-handoff-cleanup.md) |
@@ -59,7 +59,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 5 | Clearer passphrase prompts; the pop-up passphrase (Security Review); one ceremony folder; a plain "use Python 3.13" | same proposal | long board, "Clearer passphrase prompts" |
 | 5 | An ordinary re-signing with routine lock updates may still stop | re-check after the 2026-11-23 pin ceremony | [re-anchor plan](plans/archive/2026-11-20-simpler-reanchor-ceremony.md) |
 | 6 | Add a short pre-cut step, "Consolidate `## Unreleased` for human readers": collapse multi-plan arcs, drop superseded bullets, keep internal test and ceremony changes out of adopter bullets (or in one brief maintainer note), check Major/Minor and Added/Changed/Fixed order | before the v0.9 cut; found at the 0.8.1 cut | `release/RELEASE_PROCESS.md`, `CHANGELOG.md` |
-| 6 | A second signing, for every frozen-file change in steps 3 to 5 | after step 5 | `release/REANCHOR_RUNBOOK.md` |
+| 6 | A second signing, for every frozen-file change in steps 3 to 5 | after step 5; refresh native-test roster identity and counts before running the graph | `release/REANCHOR_RUNBOOK.md` |
 | 6 | Certify the cut on Mac, Linux and Windows | at the cut | `dev/rules/certifying-runs.md` |
 | 6 | A release `.zip` built from the tagged commit by a committed list of what a release keeps (leaves out `dev/` and whatever else the list excludes); the publication check confirms it, and nothing kept cites `dev/` | proposal, then build before the v0.9 cut | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
 | 6 | The strict release records, their join and the history freeze: keep or retire | decide in the tightening | `release/RELEASE_PROCESS.md` |
