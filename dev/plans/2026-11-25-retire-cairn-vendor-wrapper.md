@@ -1,7 +1,7 @@
 # Plan: Retire Cairn's tracked vendor wrapper
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-code-review (ordinary and Security reviewers)
+**Status**: ready-to-archive (coordinator)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -123,5 +123,20 @@ Reviewed commit: 72b2558eb4ec6e0af84b12aeb3f1e4c447b2bc19
 **Functional rules.** Shared agent and operator entry, adopter template, and existing authorization and release gates remain in force.
 
 **Coverage and limits.** Read the pinned diff and tree, reviewed Scope, retire command, planner/verifier classifiers and plan history. No Maintainer fence reached. No commands to retire/adopt, integration runs or tests.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+The ordinary retirement command exited zero on this worktree without override. Its lock change sets only the existing wrapper row's intentional-absence flag. Both reviewers accepted. The ordinary upgrade planner treats the retired wrapper as up-to-date and queues no replacement. The integrity checker reports no discrepancy for the wrapper. Its whole-tree result remains unpassed separately. The tracked checkout layout, changed prose gates and whitespace checks passed.
+
+Two unrelated blocked self-hosted additions from the accepted role and skills work were reviewed as exact matches and recorded through the ordinary hash-bound upgrade route in a separate commit. Their working bytes were preserved, and the subsequent plan no longer reports either collision.
+
+Dispositions: none for this plan. No graph, full test suite, baseline operation or release ran.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+| C2 | Codex | unknown | unknown | unknown | unknown |
 
 **Elapsed**: unknown. **Tokens**: unknown.
