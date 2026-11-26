@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: awaiting-code-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -83,16 +83,16 @@ the owner's guards and its callers when the declared promises and test
 inputs stay the same. A changed or lost promise, including loss of its
 public binding, selects the owner's guards and tests of known direct
 callers. Test-owned Python helpers, fixtures, tests and named non-source
-inputs keep their existing input-change rules. Classify `templates/` as a
-tracked, declared root. Its Python source uses the same promise selector as
-other product code. Its other files use exact path guards. Explicit directory
-guards still cover actual inputs across that directory, and exact guards see
-Python file additions and removals. Audit the current template consumers before
-cutover, including the protected dynamic loaders. Give tests that read or run
-real inputs the narrowest explicit guard they lack. A guarded Python file with
-no recognized promise on either side still selects its exact guards. Template
-paths cannot select tests merely through guessed names or generic listing
-calls. An unreadable declaration still invokes the existing conservative source rule. When a declaration cannot be
+inputs keep their existing input-change rules outside `templates/`. Keep
+`templates/` as a tracked, declared root. Automatically use existing Python
+promise declarations and Markdown `promises:` HTML comments there, including
+declarations introduced or removed with a file. Direct and directory guards
+link to those changed promises. A readable template with the same promises,
+including no declarations on either side, selects nothing by itself. File
+names, file membership and bytes alone do not select tests. Non-Python and
+non-Markdown templates can place their promises in an owning Markdown guide.
+Keep the existing conservative behavior when a declaration cannot be read,
+and the independent release security checks. When a declaration cannot be
 compared, use known guards from both revisions and withhold reuse from the
 affected set. If its boundary is unknown, withhold reuse from that applicable
 group. Before review the implementation owner runs the applicable named check
@@ -142,8 +142,10 @@ bound and validate its TOML with the existing graph table checks. Reuse the
 current configuration to classify its other paths only if root directories
 and kinds agree, allowing the listed-to-declared classification for the same
 tracked root because its path and blob IDs do not change. Recover newly parsed
-historical Python bytes from exact verified Git blobs. Read old ordinary
-snapshots through the bounded local-blob fallback for declared Python.
+historical Python and Markdown bytes from exact verified Git blobs. Read old
+ordinary snapshots through the bounded local-blob fallback for declared source.
+Preserve Markdown file-type IDs and store bounded Markdown bytes with their
+verified blob IDs when recording a run, including an ordinary worktree run.
 Genuine root-layout changes and unverified inputs remain gaps. Current
 selection and admissions still use the candidate.
 Recover each distinct acquisition at most once per evaluation and bound
@@ -203,11 +205,12 @@ newer matching failures leave named gaps with reasons, including at a
 different snapshot after a later ordinary pass. An empty store reports
 the required roster without starting pytest.
 
-A body-only Python template edit leaves the promise guards current. A change
-to a declared outcome, an edit to an explicitly guarded non-Python template,
-or a change covered by an explicit directory guard selects the corresponding
-tests. Incidental references and general listings select none. An older
-release input map with the same tracked template root still verifies exactly.
+A change only to a readable template body with unchanged promises leaves
+exact and directory guards current. A changed or lost Python promise or
+Markdown declaration selects its existing guards. Incidental references,
+listings and a readable template with no changed promise select none. An
+older release input map with the same tracked template root still verifies
+exactly and supplies the historical declarations.
 An existing protected test that loads a template dynamically still qualifies
 as an explicit guard of that template.
 
@@ -256,12 +259,12 @@ Extend `tests/test_test_graph_port.py` and the documented-command fixture in
 from the procedure in a package-free fixture and check the re-anchor pointer.
 Run changed fixture nodes together once. Include the strict acceptance and
 refusal control. Trace the existing prior-anchor invocation and trigger.
-Extend the existing CLI and historical-root fixtures to separate real template
-guards from incidental references and to check the listed-to-declared
-transition with a genuine old map and a changed-map refusal. Compare the saved
-candidate to the revised candidate read-only before filling any host gaps.
-Trace the real dynamic loader in `tests/test_security_stack.py` and check that
-a changed promise selects that test file while an unrelated file stays out.
+Extend the existing selector CLI and historical transfer fixtures. Check
+unchanged and changed Python and Markdown promises, an ordinary non-promise
+file edit, a real protected dynamic consumer, and an incidental reference.
+Keep only public promise checks and discard temporary development checks.
+Check that the exact old map is recovered and a changed map is refused.
+Compare the saved candidate read-only before filling any host gaps.
 Drive a good fixture before each refusal family. Run
 `python tests/tier_inventory.py check`, the plan's claim and link checks,
 and `git diff --check`. When the implementation is reviewed, run `certify` through
@@ -1892,3 +1895,20 @@ or certification-store write ran. Elapsed and tokens unknown.
 **Rules weakened or lost?** The omissions lose covered inputs under the reviewed scope. Historical recovery still checks the committed tree, the exact saved path map and blob identities. The selector checks guards on both sides of unreadable source and selects conservatively when it lacks a boundary. Release admission still refuses missing newer failure proof and blocks newer matching failures. The separately triggered native records, join and cut sweep remain in the release process.
 
 **Coverage.** Static review of selector, historical recovery, failure admission, cited guard consumers and focused evidence. I ran no tests, certification or VM checks. Elapsed and tokens unknown.
+
+## Plan change -- Codex -- 2026-11-26
+
+**Prior reviewed commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Change**: Require a changed declaration for template-driven selection, including for explicit directory guards.
+**Reason**: The Maintainer clarified that byte and membership changes, including those raised in the prior review, are outside the intended invalidation rule. Independent release checks stay in place.
+**Required obligations**: Internal + Internal Security Review
+
+Maintainer, chat, 2026-11-26:
+
+> Template changes should not select any tests if the promises don’t change. We don’t select tests based on file changes.
+
+> You shouldn’t have to apply it to each template. The selector rules should do this automatically
+
+> Also I am not sure what you mean by focused development tests. Development tests are temporary and get deleted. Permanent tests guard promises.
