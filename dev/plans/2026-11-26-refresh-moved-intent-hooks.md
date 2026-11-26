@@ -1,7 +1,7 @@
 # Plan: Repair intent hooks left behind by the 0.8 move
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -158,3 +158,26 @@ Reviewed commit: bba0ff2e24d5cb388e73d68f9a35a7c31fce5b6a
 **Author response.** Applied the specified revalidation, checkout binding
 and changed-destination check. The approved outcome and existing hook
 authority remain the same. Elapsed and tokens: unknown.
+
+## Implementation -- Codex -- 2026-11-26
+
+Code review candidate: `3ddb4e25287fced9c64dc6903a6a4a102eecc8df`.
+The CLI checks the current or retired command and refreshes only a full,
+recognized stale block. It checks the existing directory, file and text
+again before replacement. The upgrade guide gives the opt-in commands
+and routes custom hooks back to their owners.
+
+On macOS Python 3.13.13, two existing status checks passed in the first
+selection. The ten new cases hit a test-fixture setup error before
+reaching the checks. Only those ten ran after the fixture correction and
+all passed in 23.19 seconds. They exercised both actual commit outcomes,
+mode and CRLF bytes, absent/current no-write results, and refusal
+without changing the file, including an edit during refresh. The three
+shipped module twins and prose checks passed. Windows native execution,
+the full suite and release operations were outside this verification.
+Elapsed and tokens: unknown.
+
+**Benefit versus cost**: worth it -- makes broken local hooks visible
+and gives affected adopters an opt-in repair; cost 34 seconds across the
+two focused batches; remaining burden two optional command flags and
+ten focused cases. Revisit when the 0.8 layout migration support retires.
