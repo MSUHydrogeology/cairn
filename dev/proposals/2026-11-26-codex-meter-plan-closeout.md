@@ -1,7 +1,7 @@
 # Archive completed Cairn work in one command
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -225,3 +225,13 @@ Removed the unlisted-companion warning. Retained explicit file names and
 added the exact committed-source, no-overwrite, partial-completion and
 saved-report checks from Security Review. No new discovery or lifecycle
 step. Elapsed and tokens: unknown.
+
+## Decision -- Maintainer -- 2026-11-26
+
+**ACCEPTED.**
+
+> Go ahead and make it a little tool that does strategy docs and proposals, and handles related files.
+>
+> You would just specify the files
+>
+> This should be really lightweight
