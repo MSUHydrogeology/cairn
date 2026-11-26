@@ -125,3 +125,24 @@ change. No release ceremony or graph certification here.
 **Rules weakened or lost?** None identified. Ordinary install and removal behavior, framework and link refusals, project ownership of custom hooks and the separate release trust operation remain.
 
 **Coverage and limits.** Static read of the committed plan, accepted proposal, current and historical block generators, interpreter selection, status and Git hook-directory lookup. Did not run tests, inspect every historical installation or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: bba0ff2e24d5cb388e73d68f9a35a7c31fce5b6a
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes once the plan binds both inspections and the write to the same destination. The two generators define the complete recognized forms and their distinct exit behavior (`dev/tools/_intent/hooks.py:77`, `dev/tools/_intent/conflict.py:652`).
+2. **Best alternative.** Reuse verified Git lookup and the current renderers. Choose the interpreter independently of the old block and preserve the original bytes with one same-directory replacement (`dev/tools/_intent/hooks.py:61`, `dev/tools/_intent/hooks.py:357`).
+3. **What would show it wrong?** A changed file being replaced, a replacement pointing at a different checkout, or a refreshed pre-commit losing its blocking exit status.
+
+**Blocking.** Replace “Resolve and recheck the directory and reread the same inspected file immediately before replacing” with: “Immediately before replacement, repeat the verified Git hook-directory lookup and require the same resolved path and directory identity. Reread with the same guarded open and require the same file identity, metadata and bytes. In both inspections compare descriptor and pathname identity and metadata after reading. Refuse if the hook or directory changed. Use the inspected directory for the sibling temporary file and replacement, with directory-relative operations where supported.” Add: “Use the same Git checkout to recognize stale paths and generate the current replacement. Refuse if the existing launcher path belongs to another checkout.” In Verification add: “Use a deterministic changed-destination fixture to show the changed file survives refusal and the temporary file is removed.”
+
+**Rules weakened or lost?** The corrections preserve the opt-in, configured hook directories, interpreter authority and existing commit checks.
+
+**Coverage.** Static read of the committed plan, verified lookup, current and historical generators and nearby guarded reads. No probes, tests or hook execution. Elapsed and tokens: unknown.
