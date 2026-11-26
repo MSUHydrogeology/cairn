@@ -125,3 +125,18 @@ Reviewed commit: 624eaca486645be605647c7d49f428359823a361
 The ordinary review accepted the three obligations. The Decision summary and Proposal now preserve the Security Review requirement for a change involving a security guard and the Consumer's unconditional stop.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Additional Security Review -- GPT-6.2 Astra -- 2026-11-26
+
+**Reviewed commit**: 765792fbdb446d609c54f6e626c4138f7dc09deb
+**Verdict**: REVISE entry 1. The three obligations and four safeguards otherwise fit the post-tag pass.
+
+1. **Should this happen as framed?** Yes, with the correction below. A short list protects who decides, when an Operator must stop, and how the team handles secrets. The earlier review settled who may change the page. The remaining question is whether the page preserves who alone may act.
+2. **Best alternative.** Keep the three obligations and existing protected-test reviews. The release procedure checks passing public coverage, dangling guard references, recorded removals against Git, and whether retained tests catch the same seeded faults. An extra list of test names or exact phrases would need upkeep without addressing the authority gap.
+3. **What would show it wrong?** Allowing an agent to choose a push target would leave the Maintainer's “right” intact while taking away the exclusivity that both the root and shipped `AGENTS.md` require.
+
+**Blocking.** Replace entry 1's operative sentence with “Preserve the Maintainer's exclusive authority to make Decisions, choose push targets, sign, re-anchor, merge and tag. Require a matching recorded Maintainer order before a push or remote handoff cleanup.” Keep its source citation.
+
+**Coverage.** At the Maintainer's request I compared the proposal with accepted Consumer C and D, the post-tag procedure, the cited authority and Operator rules, and the protected-surface rules. I ran no tests or live sweep. The seeded faults can demonstrate only the failures they exercise.
+
+**Elapsed**: unknown. **Tokens**: unknown.
