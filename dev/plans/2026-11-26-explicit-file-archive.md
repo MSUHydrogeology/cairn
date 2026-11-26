@@ -1,7 +1,7 @@
 # Plan: Archive the exact files named
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-meter-plan-closeout.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -197,3 +197,22 @@ Restrict table replacement to an unfenced top-level table in the closeout contex
 **Rules weakened or lost?** The corrections preserve explicit selection, existing eligibility and consent, and the surrounding record.
 
 **Coverage.** Static read of source and destination checks, publication, export handling and recorded macOS cases. No probes, tests, file moves or live export read. Elapsed and tokens: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-26
+
+The command accepts the exact named lifecycle sources and companions,
+preserves their unrelated content, and records plan costs only from the
+existing saved export. The ordinary review accepted. Commit `edd3df28`
+closed both Security Review findings: it uses the existing Markdown
+scanner to protect quoted prose and confirms the complete publication
+before removing the source.
+
+The four affected cases passed in 4.06 seconds with Python 3.13.13 on
+macOS. Ten distinct targeted cases passed across the implementation and
+review work. Native Windows and the full suite were outside this check.
+No issue was assigned. One approved Meter refresh made the saved
+project export available for this closeout.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | unknown | unknown | unknown | unknown | unknown |
