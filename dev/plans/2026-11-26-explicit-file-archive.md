@@ -96,3 +96,18 @@ invalid state, uncommitted or linked inputs, destination collision and
 one interrupted move. No live Meter refresh, outside source reads,
 or broad test run. Compare changed prose with its targeted checks and
 obtain both code reviews.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 1e46704ec85e5f474a401451f585adc47d6e3972
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The command moves only named eligible files and fills plan costs from a saved report, leaving readiness decisions and the archive commit with the caller.
+2. **Best alternative.** Reuse the existing Git reader and aggregate parser, with no discovery or new collection. One command covers the requested moves and cost entry without an archive hook.
+3. **What would show it wrong?** Moving an unnamed file, overwriting a destination, losing a source during failure or recording unavailable usage as zero would defeat the outcome. The focused disposable checks name these cases.
+
+**Rules weakened or lost?** None identified. Existing lifecycle decisions, adopter guidance and release duties remain.
+
+**Coverage and limits.** Static read of the committed plan against the accepted explicit-file scope. No tests, filesystem probes or Security Review. Elapsed: unknown. Tokens: unknown.
