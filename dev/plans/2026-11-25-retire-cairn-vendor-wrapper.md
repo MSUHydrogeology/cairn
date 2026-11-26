@@ -59,3 +59,25 @@ Use `python install/scaffold.py upgrade --target . --retire-wrapper CLAUDE.md` w
 **Rules weakened or lost?** Scope retains orientation, model names on spawn and durable handoff duties in shared homes, and keeps the agent-directed entry and operator routes. Existing references in `dev/README.md`, `dev/rules/testing.md` and `dev/rules/conventions.md` are covered by its developer-index and rules reconciliation; installer and documentation references to adopter `VENDOR.md` remain applicable.
 
 **Coverage.** Static read of plan, accepted source, current wrapper, developer references, retirement guide, and verifier; no tests, command execution, live lock modification or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: 116ba28fec3bdfbd80ab2d452fb564be63842ae2
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The pinned tree has a regular tracked CLAUDE.md and the lock has one core/VENDOR.md row naming it. The ordinary command checks ownership, absence and dirty lock state before recording retirement.
+2. **Best alternative.** Use the existing no-force route and compare the resulting lock diff. Both the planner and integrity checker require the exact retired wrapper shape and an absent recorded destination.
+3. **What would show it wrong?** A differently named root Markdown wrapper can be found by the resolver through its @AGENTS.md import and can block the retire command. A different basename alone does not establish a separate local wrapper route.
+
+**Required clarification.** In Scope, specify that any optional client-supported uncommitted wrapper must be outside the root-level wrapper discovery used by Cairn. A supported client-local file outside that discovery can import AGENTS.md. Do not suggest another root Markdown wrapper or name an unverified client path. Keep the managed CLAUDE.md absent and stop on a no-force refusal.
+
+**Functional rules.** The shared entry, operator route and existing adopter safeguards remain in force. The plan gives no new authority over client files or release trust.
+
+**Coverage and limits.** Read the pinned plan, wrapper and lock metadata, retire command, wrapper resolver and planner and verifier predicates. No command execution, client-path validation, tests or tracked edits.
+
+**Elapsed**: unknown. **Tokens**: unknown.
