@@ -105,3 +105,23 @@ The ordinary review accepted. Scope now keeps any local alternate wrapper outsid
 **Rules weakened or lost?** Shared orientation after context loss, model naming on spawn and durable handoff remain in `dev/agent_collaboration.md`; the developer index states the planned client-wrapper boundary.
 
 **Coverage.** Static read of the exact diff, reviewed plan, navigation and retired-wrapper planner and verifier predicates. No tests, planner run, client-path validation or Security Review; the separate Security Review remains required. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: 72b2558eb4ec6e0af84b12aeb3f1e4c447b2bc19
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The pinned tree removes only the tracked root wrapper and adds only `adopter_deleted: true` to the sole existing core/VENDOR.md lock row naming CLAUDE.md.
+2. **Best alternative.** Keep the ordinary retirement route and its classifier. The diff changes neither the engine nor the shipped wrapper, and the developer index keeps optional client files outside root wrapper discovery.
+3. **What would show it wrong?** A restored root wrapper, a second lock change, or a classifier that accepts a present destination would invalidate retirement. The pinned diff and planner/verifier predicates show the required absence and exact row identity.
+
+**Functional rules.** Shared agent and operator entry, adopter template, and existing authorization and release gates remain in force.
+
+**Coverage and limits.** Read the pinned diff and tree, reviewed Scope, retire command, planner/verifier classifiers and plan history. No Maintainer fence reached. No commands to retire/adopt, integration runs or tests.
+
+**Elapsed**: unknown. **Tokens**: unknown.
