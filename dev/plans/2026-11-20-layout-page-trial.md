@@ -1,7 +1,7 @@
 # Plan: trial of the code layout page on modflow_tools
 
 **Source proposal**: `dev/proposals/archive/2026-11-20-claude-code-layout-page.md`
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-11-20
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/conventions.md
@@ -64,7 +64,7 @@ None. The closeout edits the roadmap's trial subsection and v0.10 layout row, an
 
 ## Verification
 
-No test is added or required. Check this plan's prose and use one independent recount of the paired patches. Before closeout verify that the public record holds only aggregate counts and approved conclusions. Use a known-positive control for that search. The pre-cut check owns the Maintainer's correction and usability result.
+No test is added or required. Check this plan's prose and use one independent recount of the paired patches. Before closeout search every Cairn file changed by this plan, every commit message in its range and its cost rows for each entry name in `draft.md`, each task name and each patch filename, expecting no hit. First plant a known-positive name in each surface and confirm the search finds it. The pre-cut check owns the Maintainer's correction and usability result.
 
 ## Plan review -- Claude Sonnet 5.5 -- 2026-11-20
 
@@ -163,3 +163,7 @@ within their original approved boundary. Elapsed and tokens: unknown.
 **Blocking.** Replace “Before closeout verify that the public record holds only aggregate counts and approved conclusions. Use a known-positive control for that search.” with: “Before closeout search every Cairn file changed by this plan, every commit message in its range and its cost rows for each entry name in `draft.md`, each task name and each patch filename, expecting no hit. First plant a known-positive name in each surface and confirm the search finds it.” This retains the earlier boundary check without requiring a corrected page.
 
 **Coverage and limits.** Static read only of the public plan and board changes at the reviewed commit. Did not read the project or private trial artifacts, run tests, or verify the original vendor authorization independently. Elapsed: unknown. Tokens: unknown.
+
+**Amendment response.** Restored the original explicit privacy search
+and its positive control in Verification. The comparison keeps its
+original vendor and private workspace limits. Elapsed and tokens: unknown.
