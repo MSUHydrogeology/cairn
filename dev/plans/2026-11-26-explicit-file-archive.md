@@ -156,3 +156,19 @@ Elapsed and tokens: unknown.
 **Benefit versus cost**: worth it -- one explicit command; the focused
 checks took about 11 seconds across batches. Remaining burden is one
 Cairn-local command. Revisit if the archive layout changes.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 68ef3e5e44d7994e02bbdcea23bbe6a22dc54007
+**Verification record**: 2028758efb470d7a0e9c30aca5551e5f798adc07
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The command takes only explicit positional files, checks their ownership and readiness, and prints moves for the existing archive commit. The template tells the caller how to use it.
+2. **Best alternative.** Reuse the Git reader and saved aggregate parser, as implemented. A single preflight and no-overwrite publication avoid discovery and leave board and link work with the existing process.
+3. **What would show it wrong?** Moving an unnamed file, replacing an archive destination, losing a source on interruption or reporting unavailable usage as zero would defeat the plan. The recorded focused cases cover the mixed batch, refusals, interruption and unknown costs.
+
+**Rules weakened or lost?** None identified. Lifecycle decisions and the scoped archive commit remain with the caller.
+
+**Coverage and limits.** Static read of the committed command, template and verification record. No tests or probes rerun, native Windows check or Security Review. Elapsed: unknown. Tokens: unknown.
