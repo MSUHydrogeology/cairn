@@ -269,8 +269,8 @@ costs; say when a cost is unknown. Ask the Maintainer which, if any, to adopt.
 Explain separately that apply adds new unconditional core and skills files and
 that additions to already selected modules follow their selection.
 
-Between upgrades, when a task reveals a concrete need, consult the installed
-inventory and onboarding guidance. The inventory describes selected modules
+Between upgrades, when a task reveals a concrete need, consult the [installed
+inventory](modules/README.md) and onboarding guidance. The inventory describes selected modules
 only: check an accessible, verified Cairn source or reference, such as its
 `install/BOOTSTRAP.md` and relevant `templates/modules/` guidance, for a
 suitable unselected module. If a usable description is unavailable, say so and

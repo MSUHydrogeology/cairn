@@ -62,6 +62,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 - **Fixed** — Work claims can cover more files, and the board names the holder when a claim blocks work. Release checks reject network paths and scan added files under capitalized `Tests/`. The quickstart checks both shell columns, and `verify_counts.py` explains which number it checks. ([plan](dev/plans/archive/2026-11-24-step1-carried-defects.md))
 
 - **Fixed** — Older Cairn installs can prepare an upgrade review when their module list contains `fold-back-ledger` or `lifecycle-metrics`. ([proposal](dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md))
+- **Fixed** — The developer guide links to the project's installed modules. Security onboarding now tells agents how to read actual check results instead of describing the registry as empty. ([proposal](dev/proposals/2026-11-26-codex-find-and-use-installed-modules.md))
 - **Fixed** — New portable security sweep installs start with an empty exception list. Ordinary upgrades preserve your existing policy. ([plan](dev/plans/archive/2026-11-26-split-release-scan-policy.md))
 - **Fixed** — After moving to the 0.8 layout, adopters can find Cairn commit hooks that still point to the old tool and refresh them without changing unrelated hook code. ([proposal](dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md))
 

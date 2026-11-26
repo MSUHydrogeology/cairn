@@ -1569,7 +1569,7 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "api-access-security": ("Check authorized cross-principal API access.", "dev/.cairn/api-access-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
     "web-hosting-security": ("Check authorized web-hosting configuration.", "dev/.cairn/web-hosting-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
     "architecture-review": ("Choose a review approach for inherited, new, or mixed architecture.", "dev/architecture_review.md", "Use the installed rubric to choose an approach.", "An adapted rubric; no expanded architecture obligation."),
-    "security-verification": ("Understand the installed dispatcher and its admitted capabilities.", "dev/tools/run_security_verification.py", "Inspect the dispatcher and its initially empty capability registry.", "A clear view of admitted checks; none is assumed."),
+    "security-verification": ("Find out what the selected security checks report.", "dev/tools/run_security_verification.py", "When your role and existing permissions allow, run `python dev/tools/run_security_verification.py local`.", "Read which checks ran and their verdicts. A listing or exit zero alone does not mean a check passed."),
 }
 
 # Required tokens and token gates answer opposite questions and must remain

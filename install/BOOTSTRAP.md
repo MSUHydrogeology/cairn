@@ -709,6 +709,11 @@ operating contract), and running that proposal through a review —
 even a same-session internal review — exercises every piece of the
 installed apparatus.
 
+If the change involves a recurring problem, describe the job rather than naming
+the tool: “A second upgrade failed the same way. Where should we record what
+happened?” This is one way to exercise discovery during the real change, not
+a second task or a substitute for completing the lifecycle.
+
 The dogfood run confirms:
 
 * Proposals can be written in `dev/proposals/`.
