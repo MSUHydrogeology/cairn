@@ -1,7 +1,7 @@
 # Plan: Build and verify the v0.9 release ZIP
 
 **Source proposal**: `dev/proposals/archive/2026-11-26-codex-release-zip.md`
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md
@@ -281,3 +281,11 @@ The Cairn keep list and extracted agent entry address the Cairn side of
 Issue #75. The adopter release module remains in the v0.10 board.
 
 Dispositions: accept — three Security Review findings fixed in `7a4ee627`.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| C1 and C2 implementation and combined verification | gpt-6.2-sol | high | 48 | 4427294.6 | unknown |
