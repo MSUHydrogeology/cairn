@@ -174,3 +174,16 @@ should stay lightweight. Removed discovery, link scanning, retrospective
 reports and direct ledger processing from the design. It uses the
 existing saved aggregate to fill the plan at the point of archive.
 Elapsed and tokens: unknown.
+
+## Added-scope review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: d81ce3c7b772063db3239bf0be295a6c279cba50
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. An explicit file list combines the existing archive move and plan cost entry without deciding readiness for the caller.
+2. **Best alternative.** Reuse the saved aggregate and leave link and board updates in the existing archive commit. Omit the unlisted-companion warning if it entails discovery; callers already name every file.
+3. **What would show it wrong?** Moving an unnamed file, overwriting a destination or presenting missing usage as zero would defeat the requested outcome. The disposable fixture names controls for each.
+
+**Coverage and limits.** Static read of the added scope against the initial proposal and review. No tests, filesystem probes or Security Review. Elapsed: unknown. Tokens: unknown.
