@@ -1,7 +1,7 @@
 # Publish a Cairn release ZIP without the development workspace
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -21,8 +21,8 @@ The GitHub source downloads carry the full tagged tree. The existing Cairn publi
 ## Proposal
 
 1. Commit `release/keep.json` with exact repository-relative paths and directory prefixes. Include the installer and its dependencies, templates, user and methodology docs, runnable examples, root agent entry, licenses, citation and changelog. Keep only what recipients need to use those materials. Exclude Cairn's root `dev/`, its development-only checks and release machinery. Review the initial list against the installer manifest and public entry points. A template that installs an adopter's `dev/` tree and an example's own project files are valid ZIP contents.
-2. Add `release/build_release_zip.py` to build the ZIP with Git and the Python standard library from the full release commit named by the annotated tag. Read the list from that commit. Verify the ZIP's member names and uncompressed bytes against the selected commit before reporting success. Leave the checkout untouched and write only the requested output. Check retained references against the release tree. Fix source-checkout references to omitted material in committed docs before tagging. Retain `AGENTS.md`'s explicitly development-only pointers, and distinguish adopter-side instructions from references to Cairn's omitted workspace. Reuse the existing release-boundary reference rules.
-3. Name the ZIP as the recommended download in the release notes and list what it contains. The Maintainer attaches it to the GitHub Release. Extend `release/check_release_publication.py` to verify the local ZIP against the tag and compare its SHA-256 digest with the named uploaded asset's digest from GitHub. The v0.9 cut uses this check. Keep the existing tag check and availability of GitHub's repository source downloads. The v0.10 adopter release module remains separate.
+2. Add `release/build_release_zip.py` to build the ZIP with Git and the Python standard library. Require the exact local annotated tag to resolve to the independently recorded full gate commit. Read the list and regular-file blobs from that commit with replacement refs disabled. Refuse unsafe or colliding paths, links, special files and missing, extra or duplicate ZIP members. Compare uncompressed bytes and lengths against the selected blobs. Leave the checkout untouched and write only the requested output. Reuse the existing release-boundary reference rules and fix source-checkout references to omitted material in committed docs before tagging. Retain `AGENTS.md`'s explicitly development-only pointers and distinguish adopter-side instructions from references to Cairn's omitted workspace.
+3. Name the ZIP as the recommended download in the release notes and list what it contains. The Maintainer attaches it to the GitHub Release and verifies the signed tag under the existing release procedure. Extend `release/check_release_publication.py` to verify and hash the same local ZIP snapshot. Require exactly one asset with the expected name, uploaded state and a well-formed `sha256:` digest matching that snapshot. The archive match relies on the digest GitHub reports. Preserve bounded reads from the existing GitHub endpoints and refuse missing or ambiguous proof without following asset URLs. Keep GitHub's full repository source downloads available. The v0.10 adopter release module remains separate.
 
 ## Rationale
 
@@ -44,7 +44,7 @@ Proposed paths:
 
 ### Tests required
 
-Extend the existing publication cases for a matching, missing or mismatched asset digest. Use one offline builder contract with an independently expected member list and bytes, including a wrong-tag or unexpected-member refusal.
+Extend the existing publication cases for matching, missing, malformed, duplicated or mismatched asset proof. Use one offline builder contract with an independently expected member list and bytes. Check that a wrong gate commit, a changed member and a duplicate member each fail.
 
 ### Examples / smoke checks
 
@@ -108,3 +108,12 @@ Append to item 3: “Verify and hash the same local ZIP byte snapshot. Require e
 **What would show it wrong?** Add offline refusals for a different local gate commit, a changed member and a duplicate member, plus duplicate-name and malformed-digest API fixtures. Any verified verdict on those inputs breaks the expected boundary.
 
 **Coverage**: Reviewed `38df3f3ad67ab1381f9d9372dbfa2417abce0227`, the checker, release route and provenance wording. No tests, network or release commands. Elapsed time and token use unknown.
+
+## Response -- Codex (proposal author) -- 2026-11-26
+
+The ordinary review found no blocker. The Security Review's exact-binding
+findings are addressed in Proposal items 2 and 3 and the offline refusal
+checks. The recorded gate commit establishes the expected source. The same
+locally verified ZIP supplies the digest, and GitHub supplies the observed
+digest. The existing Maintainer signature check remains the tag authority.
+The draft is ready for a Decision. Elapsed and tokens unknown.
