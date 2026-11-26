@@ -110,3 +110,18 @@ Use fresh disposable Git repositories; keep native shell execution on
 macOS and check CRLF preservation as bytes. Compare the installed/shipped
 twins and run the prose gates. Both code reviews cover the committed
 change. No release ceremony or graph certification here.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: bba0ff2e24d5cb388e73d68f9a35a7c31fce5b6a
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The plan gives adopters a read-only diagnosis and explicit per-hook repair, preserving manual control over unfamiliar hooks. It carries the accepted proposal's two hook behaviors and upgrade guidance into one independently finishable chunk.
+2. **Best alternative.** Share inspection between status and refresh and reuse the existing Git lookup, renderers and interpreter precedence. The current renderers already define the marked command forms and the lookup honors configured hook directories; a separate repair framework is unnecessary.
+3. **What would show it wrong?** Status executing a hook, a refresh changing unrelated bytes or an unsafe object, or either repaired hook failing its commit duty would defeat the criteria. The focused public-command group includes real commits, preservation and refusal cases.
+
+**Rules weakened or lost?** None identified. Ordinary install and removal behavior, framework and link refusals, project ownership of custom hooks and the separate release trust operation remain.
+
+**Coverage and limits.** Static read of the committed plan, accepted proposal, current and historical block generators, interpreter selection, status and Git hook-directory lookup. Did not run tests, inspect every historical installation or perform Security Review. Elapsed: unknown. Tokens: unknown.
