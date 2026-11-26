@@ -187,3 +187,21 @@ cases and direct scaffold checks; remaining burden one Cairn-only policy.
 Revisit if a release route changes.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 9672793079855cb535cc5244c5200cbdbc74e6ae
+**Verification record**: b5c531c28b1669148455c6623ce3b3e0735ce01f
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Upgrade keeps the exact catalog-owned policy and refuses an old staged replacement before swaps; the release routes load the fixed candidate runner and policy. The release policy is byte-identical to the earlier reviewed default. The adopter guide, upgrade guide and release guide put ownership instructions with their respective readers.
+2. **Best alternative.** The implementation reuses the guarded upgrade read, existing blob lookup, runner parser and native join rather than adding an independent policy system. The verified source loader prevents disk bytecode from replacing the checked candidate source.
+3. **What would show it wrong?** An older staged replacement getting applied, a release using a different candidate input, or the join accepting two agreeing records with a wrong input identity would defeat C1 or C2. The end-to-end test checks the wrong policy identity, but does not check the separately required wrong runner identity; see finding.
+
+**Blocking finding.** The focused join control changes only `policy_sha256` in `tests/test_security_check.py`, leaving the plan's candidate runner identity refusal without the named check. In that existing block, save both records' original bytes; loop over `policy_sha256` and `runner_sha256`, set the selected field to `"a" * 64` in both records, assert the existing join refusal and message for each, and restore the original bytes between iterations. Run that focused test once after the change.
+
+**Rules weakened or lost?** None identified in the reviewed diff; the existing history and manifest checks and release scan remain. The implementation record leaves roster reconciliation to Step 6 and native Windows evidence and certification to later integration.
+
+**Coverage and limits.** Static review of 735d5d86..96727930, the reviewed plan and verification, the upgrade stage/apply path, release loader and join, relevant tests and audience-facing documentation. Compared the original and release policy hashes. Did not rerun tests or execute scans, review every unrelated release check, or perform Security Review. Elapsed: unknown. Tokens: unknown.
