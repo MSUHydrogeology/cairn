@@ -1,7 +1,7 @@
 # Plan: Repair intent hooks left behind by the 0.8 move
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -222,3 +222,34 @@ Verification record: a43ed2123f2dc9b0544467cd6adce58e3c8db883
 **Rules weakened or lost?** The corrections preserve the executable-hook restriction and cleanup promise. No existing fault checks were removed.
 
 **Coverage.** Static read of the committed recognition, mode checks, descriptor availability, replacement and recorded macOS fixtures. No tests, probes, or native Windows execution. Elapsed and tokens: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-26
+
+The two review findings are resolved in `31512858`. Disabled POSIX
+hooks require manual inspection and retain their bytes and mode. A
+failed replacement removes only the temporary file this run created,
+including when Windows requires it to be writable for deletion. The
+destination is never made writable by cleanup.
+
+The affected macOS checks passed with Python 3.13.13. The disabled
+fixture and both real commit outcomes passed directly. The deterministic
+edit and simulated Windows read-only deletion checks passed together
+after isolating their test-engine imports. No native Windows run.
+The shipped twins match. No test suite, signing or publication was run.
+
+Closed [issue #105](https://github.com/MSUHydrogeology/cairn/issues/105)
+as completed and verified its state. The reviewed changes to the
+protected shipped tool copies use the existing Step 6 signing and
+integrity row in `dev/PLANNING.md`.
+
+Meter returned `unavailable` with reason `ledger_unavailable`.
+The table records measured verification wall time across the focused
+batches. Unknown counts are unmeasured.
+
+| Step | Model | Tier | Replies | Weighted tokens | Elapsed |
+|---|---|---|---|---|---|
+| Plan and implementation | unknown | unknown | unknown | unknown | unknown |
+| Focused checks and corrections | unknown | unknown | unknown | unknown | 49 seconds |
+| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
+| Security Reviews | Sol | high | unknown | unknown | unknown |
+| Issue closeout and archive | unknown | unknown | unknown | unknown | unknown |
