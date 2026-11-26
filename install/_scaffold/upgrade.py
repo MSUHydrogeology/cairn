@@ -3605,6 +3605,10 @@ def _apply_upgrade(
     lockfile while files still owe a by-hand merge unless the adopter
     acknowledges them.
 
+    Promises:
+    - Refreshes unchanged receipt-owned vendor skill copies after a successful
+      ordinary apply and reports unresolved copy work for session-start retry.
+
     ``force`` (the ``--force`` flag) overrides the Layer-3 dirty-tree guard
     (#56) and runs no git: ``--apply`` refuses when its write-set would overwrite
     a tracked file the adopter has uncommitted edits in (a concurrent session's
@@ -4175,19 +4179,24 @@ def _apply_upgrade(
         target / _LOCKFILE_REL, _emit_lock_yaml(new_lock).encode("utf-8"), target
     )
 
-    # #47: a newly-added skill needs its vendor fan-out (e.g. .claude/skills ->
-    # the canonical .agents/skills) + its machine-state .gitignore seeds, just
-    # as a fresh install does. Fan-out is best-effort: a containment refusal
-    # warns rather than aborting the already-applied upgrade.
-    added_skills = [d for d in added_dsts if d.startswith(".agents/skills/")]
-    if added_skills:
-        try:
-            fan_out_skills(templates_root, target)
-        except Exception as exc:  # noqa: BLE001 -- containment/vendor edge
-            print(f"  [warn] skills fan-out skipped: {exc}", file=sys.stderr)
+    # Refresh existing copies after any successful apply, including changes to
+    # existing canonical skills. A refresh failure leaves the applied upgrade
+    # in place and tells the adopter how to retry the remaining copy work.
+    try:
         seeded = seed_gitignore(target, _SKILLS_GITIGNORE)
         if seeded:
             print(f"  Seeded .gitignore (skills): {', '.join(seeded)}")
+        rows = fan_out_skills(templates_root, target)
+    except Exception as exc:  # noqa: BLE001 -- the upgrade has already been applied
+        print(f"  [warn] skills copy refresh incomplete ({type(exc).__name__}). "
+              "Resolve the path issue, then run "
+              "`python dev/tools/session.py session-start`.", file=sys.stderr)
+    else:
+        for _name, _tier, status in rows:
+            if any(word in status for word in ("preserved", "unrecorded", "unresolved")):
+                print(f"  [warn] skills copy refresh: {status}. "
+                      "Resolve the reported issue, then run "
+                      "`python dev/tools/session.py session-start`.", file=sys.stderr)
 
     _clear_ordinary_stage(stage, target)
     added_note = f" (+{len(added_dsts)} new core-like)" if added_dsts else ""

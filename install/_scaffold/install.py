@@ -1,7 +1,7 @@
 """Scaffold engine -- fresh-install subsystem (scaffold-split Stage 6).
 
 The install path: the dev/ tree creation, the core/skills/optional template
-installs with token substitution + slot fan-out, the skills symlink/copy fan-out,
+installs with token substitution + slot fan-out, the receipt-owned skills copy fan-out,
 the onboarding seeding, the module installs + issue-capture reference, the install
 report, the fidelity manifest, and the install-time lockfile writer. This is one
 module (no sub-split, per plan).
@@ -39,6 +39,7 @@ from .config import (
     strip_conditional_regions,
 )
 from .layout_catalog import ONBOARDING_GUIDES
+from .skill_copy_receipts import SkillCopyError, reconcile_skill_copies
 
 
 def _display_name(value: str) -> str:
@@ -736,376 +737,18 @@ def render_compatibility_matrix(templates_root: Path) -> str:
         )
     out += [
         "",
-        "## Runtime self-heal",
+        "## Runtime copy refresh",
         "",
-        "A **symlink**-tier target's read-path is fanned out from the canonical",
-        "`.agents/skills/` source at install time. It is *also* re-ensured at",
-        "**session-start** by the session kernel (`dev/tools/session.py",
-        "session-start`), so an adopter established by lockfile-copy -- or whose",
-        "symlink-tier harness was not present at install -- self-heals on first",
-        "run instead of silently having no skills in that harness. The self-heal",
-        "is idempotent and carries the installer's writer-safety contract:",
-        "path-containment, a copy fallback where symlinks are unavailable (with a",
-        "`.gitignore` seed), and a refuse-or-quarantine guard that never clobbers",
-        "a divergent existing target. **alias**-tier targets read `.agents/skills/`",
-        "directly and need no fan-out (nothing is emitted for them).",
+        "A **copy**-tier target receives receipt-owned regular files from the",
+        "canonical `.agents/skills/` source. Install, upgrade apply, and",
+        "**session-start** refresh copies only when the installed bytes still",
+        "match their saved SHA-256 receipt. Unowned, edited, unsafe, and retired",
+        "paths are preserved and reported. The legacy `symlink` row is accepted",
+        "only as the old `.claude/skills` target and is handled by the same copy",
+        "protocol; existing links are preserved. **alias** targets read",
+        "`.agents/skills/` directly and need no fan-out.",
     ]
     return "\n".join(out) + "\n"
-
-
-def _symlinks_available(target: Path) -> bool:
-    """Probe whether ``os.symlink`` works in *target* (False on Windows without
-    Developer Mode / Administrator -- the copy-fallback trigger).
-
-    The probe name is new on every call.  A fixed name can be taken by a folder
-    (or a link) the project ships; the cleanup then failed, the failure read as
-    "no symlinks", and a project could choose the copy path on any operating
-    system.  Creating a link never follows one and fails on any name that is
-    already taken, so the probe can only ever touch the link it made itself."""
-    import os
-    import secrets
-
-    probe = target / (".cairn-symlink-probe-" + secrets.token_hex(8))
-    try:
-        os.symlink(".", probe)
-    except (OSError, NotImplementedError):
-        return False
-    try:
-        return probe.is_symlink()
-    finally:
-        try:
-            probe.unlink()
-        except OSError:
-            pass
-
-
-def _emit_skill_symlink(dst: Path, canonical: Path) -> str:
-    """Create / verify a relative symlink ``dst`` -> the canonical skills dir."""
-    import os
-
-    rel = os.path.relpath(canonical, dst.parent)
-    if dst.is_symlink():
-        if os.readlink(dst) == rel:
-            return "linked"  # idempotent
-        dst.unlink()
-    elif dst.exists():
-        print(
-            f"  [warn] {dst} exists as a non-symlink; leaving it untouched "
-            "(remove it to enable the skills symlink).",
-            file=sys.stderr,
-        )
-        return "exists-nonsymlink"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    os.symlink(rel, dst, target_is_directory=True)
-    return "linked"
-
-
-#: True where Windows rules apply.  Windows has no open that refuses a link (no
-#: ``O_NOFOLLOW``), so the copy fallback looks at each name itself before it opens
-#: or renames one.  A module name so a test can switch it on for another system.
-_ON_WINDOWS = os.name == "nt"
-
-
-def _is_redirect(info: os.stat_result) -> bool:
-    """True for a symbolic link or, on Windows, a junction: an entry the system
-    follows to somewhere else.  Another reparse point (a cloud-file placeholder,
-    say) is not followed, so it passes."""
-    if stat.S_ISLNK(info.st_mode):
-        return True
-    # the two tags the system follows: a symbolic link, a mount point (the
-    # same pair as templates/skills/_lib/meter.py, and no stat constant names
-    # them off Windows)
-    return bool(
-        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-        and getattr(info, "st_reparse_tag", 0) in (0xA000000C, 0xA0000003)
-    )
-
-
-def _link_in_path(
-    path: Path, base: Path, *, include_name: bool = True,
-    lstat: Callable[[Path], os.stat_result] = os.lstat,
-) -> Path | None:
-    """The first entry on the way from *base* down to *path* that the system
-    follows to somewhere else (:func:`_is_redirect`), or ``None``.
-
-    Each name is looked at itself, never through; the walk stops at the first
-    name that is not there.  A *path* outside *base*, or a name that cannot be
-    read, counts as found, so the caller refuses.  With *include_name* false the
-    last name is left out: a rename that replaces it does not follow a link there."""
-    try:
-        parts = path.relative_to(base).parts
-    except ValueError:
-        return path
-    if not include_name:
-        parts = parts[:-1]
-    walk = base
-    for part in parts:
-        walk = walk / part
-        try:
-            info = lstat(walk)
-        except (FileNotFoundError, NotADirectoryError):
-            return None
-        except OSError:
-            return walk
-        if _is_redirect(info):
-            return walk
-    return None
-
-
-def _created_elsewhere(
-    path: Path, base: Path, *, opened: os.stat_result,
-    lstat: Callable[[Path], os.stat_result] = os.lstat,
-    realpath: Callable[[Path], str] = os.path.realpath,
-) -> str | None:
-    """Where the file just created at *path* really is, when that is not *path*
-    under *base* (so a link was followed); ``None`` when it is where its name says.
-
-    Two answers must agree.  The final location is what *realpath* reports (the
-    system's own answer); the expected one is *base*'s final location plus the
-    names below it, compared without case and without a ``\\\\?\\`` prefix.  And
-    the open file (*opened*, from ``fstat`` on the open descriptor) must be the
-    very entry at *path*: the same volume and file number, which must not be 0.
-    The second answer is what catches a name swapped back to a plain file after
-    a link was followed.  A name that cannot be read counts as elsewhere."""
-    def plain(name: str) -> str:
-        name = os.path.normcase(name)
-        return name[4:] if name.startswith("\\\\?\\") else name
-
-    try:
-        expected = os.path.join(realpath(base), *path.relative_to(base).parts)
-        actual = realpath(path)
-        now = lstat(path)
-        if (plain(actual) == plain(expected) and not _is_redirect(now)
-                and opened.st_ino
-                and (now.st_dev, now.st_ino) == (opened.st_dev, opened.st_ino)):
-            return None
-        return actual
-    except (OSError, ValueError):
-        return os.fspath(path)
-
-
-def _remove_created(path: str, created: os.stat_result) -> None:
-    """Remove the file this run created at *path*, only if what is there now is
-    that same file (same volume and file number, not a link).  Best effort: it
-    never raises, and a file number of 0 (a filesystem that gives none) is not
-    trusted to mean "the same"."""
-    # What a racer can still do (Windows has no delete through a handle and no
-    # no-follow open), each needing a second program running on this machine at
-    # the same instant, which install/SAFETY.md accepts:
-    # - swap a folder above *path* for a junction between the look and the
-    #   unlink, so the unlink removes a same-named file elsewhere;
-    # - swap a folder for a junction just before the new folder is made, so an
-    #   empty folder appears outside (the next look then refuses);
-    # - swap the temporary name back to a plain file after a link was followed:
-    #   the install refuses, but the far-end file it created cannot be found and
-    #   stays, empty;
-    # - cause a refusal after earlier copies were written, so a refusal in the
-    #   copy loop (not in the plan) can leave the run part-done; the next run
-    #   regenerates the copies, and a diverged file is kept as *.diverged.bak.
-    try:
-        now = os.lstat(path)
-        if (created.st_ino and not _is_redirect(now)
-                and (now.st_dev, now.st_ino) == (created.st_dev, created.st_ino)):
-            os.unlink(path)
-    except OSError:
-        pass
-
-
-def _emit_skill_copy_fallback(
-    dst: Path, canonical: Path, target: Path,
-) -> str:
-    """Regenerate gitignored copies of the canonical skills under *dst*.
-
-    The generated copy is a **vendor-read supply-chain artifact**, not an
-    author-owned file (the canonical ``.agents/skills/`` source is the single
-    editable copy).  So a diverged copy must NOT stay the active read-path
-    (refining "never clobber", which applied to
-    author-owned files, not this generated tier): the vendor harness would
-    otherwise ingest stale / locally-edited / tampered instructions while the
-    install reports success and the lockfile/security tests describe only the
-    canonical bytes.
-
-    Fail-safe-for-the-supply-chain: a diverged copy is **quarantined** (moved
-    aside to ``<file>.diverged.bak`` -- the stray bytes are preserved for
-    recovery, never silently destroyed) and then **regenerated from canonical**,
-    so the active vendor-read path always carries the safe, already-scanned
-    canonical bytes.  The divergence is still surfaced loudly.
-
-    **Every write stays inside *target* and never follows a link.**  The target
-    may already hold data nobody reviewed -- a link at a copy name, a link where
-    a quarantine name would go -- and ``shutil.copyfile`` opens its destination
-    (so it follows a link) while ``shutil.move`` moves a file *into* a folder
-    that a link names.  So every destination, each copy and each quarantine
-    name, is checked first, for the whole set, before the first file is
-    touched, and a refusal leaves nothing half-done.  The check is
-    :func:`_assert_safe_write` (no link at the name or above it, nothing outside
-    *target*), plus: where a name is written it must be free or a plain file,
-    and each folder on the way must be a folder or free.  Each copy is then
-    written to a new sibling created exclusively and renamed into place, and a
-    quarantine is ``os.replace``: a rename replaces a link that appeared after
-    the check instead of following it.  A file that already holds the canonical
-    bytes is left as it is.
-
-    Two windows remain, and each needs a process already running on the machine
-    (the model ``bootstrap/SAFETY.md`` accepts): a parent folder swapped for a
-    link between the check and the write, which can put the copy (or a
-    temporary file) outside the project; and the new temporary file swapped for
-    a link between its write and the rename, which puts that link at the copy's
-    name.  Nothing is written outside in the second case, and the next install
-    refuses the link.
-
-    **On Windows** no open can refuse a link (there is no ``O_NOFOLLOW``), and
-    an open through a dangling link creates the file it points at.  So the same
-    refusal is made by looking first: every name from the project down to the
-    copy or quarantine name must not be a link or a junction (the whole set,
-    before the first file is touched), and each folder on the way is looked at
-    again just before a rename or a new folder, and the new temporary name just
-    before the open.  Exact: any link or junction there when it is looked at is
-    refused.  Best effort: a link put in the instant between that look and the
-    open is followed once (the standard library has no no-follow open there);
-    the new file's final location is then compared with its own name, and the
-    open file with the entry at that name (volume and file number), before a
-    byte is written; if either differs that file, which this run created and
-    can still identify, is removed and the install refuses.  A rename that
-    Windows denies is a refusal when a link is the reason, and the original
-    error when it is not.
-
-    Raises :class:`ScaffoldSecurityError`: fixed words, the project-relative
-    name (escaped, since it is data from the project), and what to do about it.
-    Where a link points is never printed.  The divergence warning names the
-    quarantined files the same way."""
-    import os
-    import secrets
-
-    def esc(name: str) -> str:
-        return ascii(name)[1:-1]
-
-    def shown(path: Path) -> str:
-        try:
-            name = path.relative_to(target).as_posix()
-        except ValueError:
-            name = path.name
-        return esc(name)
-
-    def refuse(reason: str, path: Path, remedy: str) -> ScaffoldSecurityError:
-        # not "then re-run": an upgrade that adds the skills does not redo the
-        # fan-out when run again, but session-start (and a fresh install) does
-        return ScaffoldSecurityError(
-            f"{reason}: {shown(path)}\n  {remedy}, then run "
-            "`python dev/tools/session.py session-start` (or install again) to copy "
-            "the skills."
-        )
-
-    def link_refusal(path: Path) -> ScaffoldSecurityError:
-        return refuse(
-            "refusing to write skill copies through a link or outside the "
-            "project", path, "remove that link (or the linked folder above it)",
-        )
-
-    def guard(path: Path, shown_as: Path | None = None, *,
-              include_name: bool = True) -> None:
-        # Windows only (no new call anywhere else): see the docstring
-        if _ON_WINDOWS and _link_in_path(
-                path, target, include_name=include_name) is not None:
-            raise link_refusal(shown_as or path) from None
-
-    def check(path: Path) -> None:
-        guard(path)
-        try:
-            _assert_safe_write(path, target)
-        except ScaffoldSecurityError:
-            raise link_refusal(path) from None
-
-    plan: list[tuple[Path, Path, Path | None, bytes]] = []
-    for src_file in sorted(canonical.rglob("*")):
-        if not src_file.is_file():
-            continue
-        rel = src_file.relative_to(canonical)
-        out = dst / rel
-        check(out)
-        for folder in out.parents:
-            if folder == target:
-                break
-            if folder.exists() and not folder.is_dir():
-                raise refuse(
-                    "refusing to copy skills: a file is where a folder must go",
-                    folder, "move or remove it",
-                )
-        data = src_file.read_bytes()
-        bak: Path | None = None
-        if out.exists():
-            if not out.is_file():
-                raise refuse(
-                    "refusing to replace something that is not a plain file",
-                    out, "move or remove it",
-                )
-            if out.read_bytes() == data:
-                continue  # already current: no rewrite
-            bak = out.with_name(out.name + ".diverged.bak")
-            check(bak)
-            if bak.exists() and not bak.is_file():
-                raise refuse(
-                    "refusing to replace something that is not a plain file",
-                    bak, "move or remove it",
-                )
-        plan.append((rel, out, bak, data))
-
-    flags = (
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL
-        | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
-    )
-    quarantined: list[str] = []
-    for rel, out, bak, data in plan:
-        guard(out, include_name=False)  # Windows: the folders, just before use
-        if bak is not None:
-            # a rename replaces a link at the new name; shutil.move would move
-            # the file into the folder that link names
-            try:
-                os.replace(out, bak)
-            except PermissionError:
-                guard(bak)  # Windows will not rename onto a link to a folder
-                raise
-            quarantined.append(esc(rel.as_posix()))
-        out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_name(".cairn-write-" + secrets.token_hex(8))
-        guard(tmp, out)  # Windows: a link at the temporary name, or a new folder
-        fd = os.open(tmp, flags, 0o666)
-        created = stray = None
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                if _ON_WINDOWS:
-                    # best effort: a link that came in after the look above was
-                    # followed.  Say where the new file is before writing to it.
-                    created = os.fstat(handle.fileno())
-                    stray = _created_elsewhere(tmp, target, opened=created)
-                    if stray is not None:
-                        raise link_refusal(out)
-                handle.write(data)
-            try:
-                os.replace(tmp, out)
-            except PermissionError:
-                guard(out)  # Windows will not rename onto a link to a folder
-                raise
-        except BaseException:
-            if stray is not None:
-                _remove_created(stray, created)
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
-    if quarantined:
-        print(
-            f"  [warn] copy-fallback divergence under {shown(dst)}: "
-            f"{', '.join(quarantined)} differed from the canonical "
-            ".agents/skills/ source. Each was quarantined to "
-            "*.diverged.bak and the canonical bytes regenerated as the active "
-            "vendor-read path -- edit the canonical source, not the generated "
-            "copy. Recover any intended change from the .bak.",
-            file=sys.stderr,
-        )
-        return "diverged-quarantined"
-    return "copied"
 
 
 def fan_out_skills(
@@ -1115,31 +758,23 @@ def fan_out_skills(
     dry_run: bool = False,
     force: bool = False,
     targets: list[dict[str, Any]] | None = None,
-    allow_symlinks: bool | None = None,
 ) -> list[tuple[str, str, str]]:
-    """Fan the canonical ``.agents/skills/`` source out to each vendor target by
-    tier (Decision 4, revised).  Returns ``(target, tier_used, status)`` rows.
+    """Reconcile receipt-owned copies of canonical skills at vendor targets.
+
+    Returns ``(target, tier_used, status)`` rows.
 
     * **alias** -- the harness reads ``.agents/skills/`` directly; nothing emitted.
-    * **symlink** -- same SKILL.md format at a different path: a *verified*
-      relative symlink to the canonical dir, emitted only when the vendor's
-      parent dir already exists (a light "is this harness in use?" detection, so
-      a fresh repo is not littered with empty vendor dirs).  Where symlinks are
-      unavailable (Windows without Developer Mode) it degrades to the
-      **gitignored generated copy** + divergence guard.
+    * **copy** -- receipt-owned regular files at the vendor's existing parent.
     * **manual** -- a different-format target (compiled artifact / documented
       manual fallback); never a symlink to incompatible files.
 
-    Every destination is containment-checked **before** any write; the
-    divergence guard runs only after containment validates the target.
+    The ordinary vendor parent is checked first. The reconciler then classifies
+    the leaf without following it and guards each source, destination, and state
+    file before use or mutation.
     """
     canonical = target / ".agents" / "skills"
     rows = targets if targets is not None else load_vendor_targets(templates_root)
-    can_symlink = (
-        _symlinks_available(target) if allow_symlinks is None else allow_symlinks
-    )
     results: list[tuple[str, str, str]] = []
-    advisory = False
     for row in rows:
         name = str(row.get("target", "?"))
         tier = row.get("tier")
@@ -1149,36 +784,46 @@ def fan_out_skills(
         if tier == "manual":
             results.append((name, "manual", "manual-fallback"))
             continue
-        if tier != "symlink":
+        path = str(row.get("path", ""))
+        legacy = tier == "symlink" and name == "claude-code" and path == ".claude/skills"
+        if tier != "copy" and not legacy:
             results.append((name, str(tier), "unknown-tier"))
             continue
-        path = str(row.get("path", ""))
         if not path or path.startswith("/") or ".." in Path(path).parts:
             raise ScaffoldSecurityError(
                 f"vendor target {name!r}: unsafe fan-out path {path!r}"
             )
         dst = target / path
-        if not dst.parent.exists():
-            results.append((name, "symlink", "skipped-vendor-absent"))
+        try:
+            parent_info = os.lstat(dst.parent)
+        except FileNotFoundError:
+            results.append((name, "copy", "skipped-vendor-absent"))
             continue
-        _assert_fanout_contained(dst, target)
+        if not stat.S_ISDIR(parent_info.st_mode):
+            results.append((name, "copy", "preserved: vendor parent is not an ordinary directory"))
+            continue
+        _assert_safe_write(dst.parent, target)
         if dry_run:
-            results.append((name, "symlink" if can_symlink else "copy", "dry-run"))
+            results.append((name, "copy", "dry-run"))
             continue
-        if can_symlink:
-            results.append((name, "symlink", _emit_skill_symlink(dst, canonical)))
-        else:
-            advisory = True
-            status = _emit_skill_copy_fallback(dst, canonical, target)
-            seed_gitignore(target, (path.rstrip("/") + "/",))
-            results.append((name, "copy", status))
-    if advisory:
-        print(
-            "  [advisory] symlinks unavailable (Windows without Developer "
-            "Mode?) -- skills fanned out as gitignored generated copies. "
-            "Enable Developer Mode for symlinked vendor targets.",
-            file=sys.stderr,
-        )
+        try:
+            def read_regular(path: Path) -> bytes:
+                data = _read_regular_bytes(path, target)
+                if data is None:
+                    raise FileNotFoundError(path)
+                return data
+
+            statuses = reconcile_skill_copies(
+                target,
+                canonical,
+                dst,
+                assert_path=lambda path: _assert_safe_write(path, target),
+                read_regular=read_regular,
+                replace_regular=lambda path, data: _write_by_replacing(path, data, target),
+            )
+        except SkillCopyError as exc:
+            raise ScaffoldSecurityError(str(exc)) from exc
+        results.extend((name, "copy", status) for status in statuses)
     return results
 
 

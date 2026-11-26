@@ -633,21 +633,17 @@ Use the existing conflict steps below before applying.
   finds, after refusing any mapped destination that is already a link in the
   stable tree; the concurrent replacement and separate manifest-reader limits
   above still apply.
-* **The session helper refuses links and unsafe table rows.** `dev/tools/session.py`
+* **The session helper refuses links and unsafe state paths.** `dev/tools/session.py`
   (`session-start`, `session-end`) never writes through a link or outside the
   project. If `dev/`, `dev/reflections` or `dev/.cairn` is a link, `session-end`
   stops with exit 1 and a one-line note that names the link and says to replace
   it with a real folder; the full handoff refuses before it prunes anything, and
-  `dev/tools/prune_reflections.py` refuses the same way (exit 2). On a machine that
-  cannot make links, the copy fallback also stops, with a note, if `.gitignore`
-  is a link or is read-only (add the line yourself, or make the file writable);
-  `session-start` carries on. A row in `.agents/skills/_data/vendor_targets.yml`
-  must name a folder called `skills`, inside another folder, outside `.git` and
-  `dev/.cairn`, using letters, digits, dots, dashes and underscores only; any
-  other row is skipped with a warning that names the rule. The installer's own
-  check of a row is looser (any relative path without `..`), so a row the
-  installer accepts can still be skipped here; that mismatch is known and the
-  installer is unchanged.
+  `dev/tools/prune_reflections.py` refuses the same way (exit 2). Session-start
+  refreshes receipt-owned regular copies only at the known `.claude/skills`
+  path. A link or other unowned redirect there is preserved and reported. The
+  installed vendor table accepts only its known copy target; other copy rows
+  are reported without writes. Installer and upgrade seed the required ignore
+  entries, while session-start never edits `.gitignore`.
 * **The interpreter binding lives in per-worktree Git administration.** The
   scaffold writes `cairn/local-env.json` under the path reported by
   `git rev-parse --absolute-git-dir`; linked worktrees therefore keep separate
@@ -662,18 +658,20 @@ Use the existing conflict steps below before applying.
 * **The lifecycle skills participate exactly like `core/`.** The canonical
   `.agents/skills/*/SKILL.md` files ride the token-/slot-aware 3-way merge
   (base cache + provenance), and `dev/tools/session.py` follows the verbatim
-  hash policy above. The gitignored vendor fan-out copies (where symlinks
-  are unavailable) are **regenerated** from the canonical source on upgrade. A
-  copy you edited in place is **moved aside** to `<file>.diverged.bak` (your
-  edit is kept there) and regenerated, with a warning — the canonical
-  `.agents/skills/` source is the one to edit. The install and the upgrade
-  **refuse, and write nothing**, if a copy's name (or its `.diverged.bak` name)
-  is a link or sits under one, is a folder, or has a file where a folder must
-  go. The message names the path relative to the project; remove or move that
-  item, then run `python dev/tools/session.py session-start` (or install again). An
-  `upgrade --apply` that meets this still finishes the upgrade and prints the
-  refusal as a warning, because running the upgrade again does not redo the
-  fan-out. (The bullet above is the *already-tracked* case; if your lockfile
+  hash policy above. The gitignored `.claude/skills/` files are regular copies
+  owned by the machine-local skill-copy receipt at
+  dev/.cairn/skill-copy-receipt.json. Install, upgrade apply and session-start
+  share the same guarded refresh. A missing file is created
+  exclusively. An existing file is refreshed only when its bytes match the
+  receipt's last installed digest. Unrecorded files, local edits, redirects and
+  retired paths are preserved and reported; byte equality alone does not prove
+  ownership. If a write succeeds but receipt publication fails, the next run
+  preserves the now-unrecorded bytes and asks you to reconcile them with the
+  canonical `.agents/skills/` source. Resolve the warning, then run
+  `python dev/tools/session.py session-start` to retry. An old link without a
+  receipt is never migrated automatically; its owner must verify and authorize
+  its removal or migration. Installer and upgrade seed the copy and machine
+  state ignore entries; session-start never edits `.gitignore`. (The bullet above is the *already-tracked* case; if your lockfile
   predates the skills, see the next section — they are acquired, not skipped.)
 
 ## New core-like files (and skills) added upstream
@@ -689,8 +687,9 @@ it. `--plan` / `--stage` list these under **`new core/skills (added)`**, and
   like any `core/` doc; a verbatim CLI such as `dev/tools/session.py` is
   hash-tracked),
 * **records it in the lockfile** so the next upgrade tracks it, and
-* fans the skills out to your in-use vendor read-paths (e.g. `.claude/skills`)
-  and seeds their `.gitignore` entries — exactly as a fresh install does.
+* refreshes receipt-owned copies at an in-use `.claude/skills` path. Every
+  successful `--apply` checks this path even when no skill was added and seeds
+  the required `.gitignore` entries, as a fresh install does.
 
 Detection keys on the **source template**, not the destination, so a file you
 installed under a renamed destination (the vendor wrapper `VENDOR.md` →

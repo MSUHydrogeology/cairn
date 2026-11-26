@@ -32,6 +32,7 @@ Run from the cairn repo root:
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -69,8 +70,9 @@ def _install(target: Path) -> None:
 
 # ---------------------------------------------------------------------------
 # Fold-back #47: a pre-skills adopter (lockfile predates the skills) acquires
-# the skills on upgrade -- detected as `new-core`, brought in, fanned out, and
-# RECORDED in the lockfile. Fold-back #48: a verbatim file hand-synced to
+# the skills on upgrade -- detected as `new-core`, brought in, copied to the
+# alternate harness path, and recorded in the lockfile. Fold-back #48: a
+# verbatim file hand-synced to
 # exactly the new upstream is `up-to-date`, not a fork, and its stale lock hash
 # heals on apply.
 # ---------------------------------------------------------------------------
@@ -100,22 +102,24 @@ def _make_pre_skills(target: Path) -> None:
             p.unlink()
 
 
-def test_pre_skills_apply_records_skills_in_lockfile_and_fans_out(tmp_path: Path):
+def test_pre_skills_apply_records_skills_in_lockfile_and_copies_them(tmp_path: Path):
     target = tmp_path.resolve()
     _install(target)
     _make_pre_skills(target)
-    # A vendor read-path present -> the symlink fan-out emits (the guard only
-    # writes a vendor dir when its parent already exists).
+    # A vendor read-path present -> the copy route emits files when its parent
+    # already exists.
     (target / ".claude").mkdir(exist_ok=True)
 
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
     assert s.main(base + ["--stage"]) == 0
     assert s.main(base + ["--apply"]) == 0
 
-    # On disk + fanned out to the claude-code read-path.
+    # On disk and copied to the claude-code read-path.
     assert (target / SKILL_START).exists()
     assert (target / LIFECYCLE).exists()
-    assert (target / ".claude" / "skills").exists()  # symlink (or copy fallback)
+    copied = target / ".claude/skills/session-start/SKILL.md"
+    assert copied.is_file() and not copied.is_symlink()
+    assert copied.read_bytes() == (target / SKILL_START).read_bytes()
     # Recorded in the lockfile (the whole point of #47).
     lock = s.read_lockfile(target)
     dsts = {r["dst"] for r in lock["files"]}
@@ -128,6 +132,49 @@ def test_pre_skills_apply_records_skills_in_lockfile_and_fans_out(tmp_path: Path
         TEMPLATES_ROOT / "skills/_lib/meter.py").read_bytes()
     assert not (target / ".cairn" / "meter.json").exists()
     assert not (target / ".cairn" / "meter" / "ledger.json").exists()
+
+
+def test_apply_refreshes_an_existing_skill_copy_without_adding_a_skill(tmp_path: Path):
+    target = tmp_path.resolve()
+    (target / ".claude").mkdir(exist_ok=True)
+    _install(target)
+    canonical = target / SKILL_START
+    copied = target / ".claude/skills/session-start/SKILL.md"
+    assert copied.read_bytes() == canonical.read_bytes()
+
+    canonical.write_text("adopter canonical revision\n", encoding="utf-8")
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    stage = json.loads(
+        (target / "dev/.cairn-upgrade/stage-metadata.json").read_text(encoding="utf-8")
+    )
+    assert SKILL_START not in stage["new_entries"]
+    assert s.main(base + ["--apply"]) == 0
+
+    assert copied.is_file() and not copied.is_symlink()
+    assert copied.read_bytes() == canonical.read_bytes()
+
+
+def test_apply_preserves_edited_and_unowned_skill_copy_files(tmp_path: Path):
+    target = tmp_path.resolve()
+    (target / ".claude").mkdir(exist_ok=True)
+    _install(target)
+    copied = target / ".claude/skills/session-start/SKILL.md"
+    adopter_file = target / ".claude/skills/session-start/adopter-note.md"
+    copied.write_text("adopter edit\n", encoding="utf-8")
+    adopter_file.write_text("adopter-owned file\n", encoding="utf-8")
+    receipt = target / "dev/.cairn/skill-copy-receipt.json"
+    receipt_before = receipt.read_bytes()
+
+    canonical = target / SKILL_START
+    canonical.write_text("adopter canonical revision\n", encoding="utf-8")
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) == 0
+
+    assert copied.read_text(encoding="utf-8") == "adopter edit\n"
+    assert adopter_file.read_text(encoding="utf-8") == "adopter-owned file\n"
+    assert receipt.read_bytes() == receipt_before
 
 
 def test_stage_metadata_new_entries_are_refs_only(tmp_path: Path):

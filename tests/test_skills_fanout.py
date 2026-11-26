@@ -1,35 +1,28 @@
-"""Vendor fan-out tests for the lifecycle skills (Chunk 6 of the executing plan
-`2026-06-01-claude-cairn-vendor-neutral-skills`).
-
-This module pins:
-
-* per-tier fan-out -- alias (nothing), symlink (verified relative symlink to the
-  canonical ``.agents/skills/``, only for an in-use vendor dir), manual
-  (documented fallback, no write);
-* copy-fallback where symlinks are unavailable -- gitignored generated copies +
-  a divergence guard that **warns, never clobbers** an edited copy;
-* containment -- a vendor row with an absolute / ``..`` / symlinked-parent
-  path fails closed before any write.
+"""Public installer fan-out behavior for receipt-owned vendor skill copies.
 
 Guards:
+- install/_scaffold/config.py
 - install/_scaffold/install.py
+- install/_scaffold/skill_copy_receipts.py
 - templates/skills/_data/vendor_targets.yml
-- templates/skills/session-start/SKILL.md
-- templates/skills/session-end/SKILL.md
 
 Checks:
-- Alias and manual skill targets emit nothing into the repo; a manual target gets a documented fallback only.
-- A symlink target is created only when its vendor directory already exists, linking relatively to `.agents/skills/`.
-- Re-running the fan-out on a correct link is a no-op.
-- Without symlinks, the generated copy is gitignored, and a diverged copy is quarantined, never overwritten.
-- Unsafe target paths (absolute, parent-escaping, or through a symlinked parent) fail closed before any write.
+- Alias and manual targets emit no alternate copy.
+- `.claude/skills` is absent when `.claude` is absent; with the parent present,
+  missing canonical files are created as regular receipt-owned copies.
+- A changed canonical file refreshes only an unchanged copy named by the
+  digest receipt. Unrecorded and locally edited files remain unchanged.
+- An unresolved legacy link is preserved, and unsafe destinations are refused.
 
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_skills_fanout.py
+Run from the Cairn repo root:
+    python -m pytest tests/test_skills_fanout.py
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -52,101 +45,135 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture()
 def repo(tmp_path: Path) -> Path:
-    """A target with a canonical .agents/skills/ tree (as install would write)."""
+    """A minimal project with canonical skills and machine-local state."""
     root = tmp_path.resolve()
     canon = root / ".agents" / "skills" / "session-start"
     canon.mkdir(parents=True)
-    (canon / "SKILL.md").write_text("---\nname: session-start\n---\nbody\n",
-                                    encoding="utf-8")
+    (canon / "SKILL.md").write_text(
+        "---\nname: session-start\n---\nbody\n", encoding="utf-8",
+    )
+    (root / "dev" / ".cairn").mkdir(parents=True)
+    (root / ".gitignore").write_text(".claude/skills/\n", encoding="utf-8")
     return root
 
 
-SYMLINK_ROW = {"target": "claude-code", "tier": "symlink", "path": ".claude/skills"}
+COPY_ROW = {"target": "claude-code", "tier": "copy", "path": ".claude/skills"}
 ALIAS_ROW = {"target": "agents-native", "tier": "alias", "path": ".agents/skills"}
 MANUAL_ROW = {"target": "cursor", "tier": "manual", "path": ".cursor/rules"}
 
 
-def test_alias_and_manual_emit_nothing(repo):
-    res = s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[ALIAS_ROW, MANUAL_ROW])
+def _run(repo: Path, *, targets: list[dict] | None = None):
+    return s.fan_out_skills(TEMPLATES_ROOT, repo, targets=targets)
+
+
+def _claude_result(rows: list[tuple[str, str, str]]) -> tuple[str, str, str]:
+    return next(row for row in rows if row[0] == "claude-code")
+
+
+def _receipt(repo: Path) -> dict:
+    return json.loads(
+        (repo / "dev/.cairn/skill-copy-receipt.json").read_text(encoding="utf-8")
+    )
+
+
+def test_alias_and_manual_emit_nothing(repo: Path) -> None:
+    res = _run(repo, targets=[ALIAS_ROW, MANUAL_ROW])
     by = {name: (tier, status) for name, tier, status in res}
     assert by["agents-native"] == ("alias", "noop")
     assert by["cursor"][1] == "manual-fallback"
     assert not (repo / ".cursor").exists()
 
 
-def test_symlink_emitted_only_when_vendor_dir_present(repo):
-    # Vendor dir absent -> skipped (no littering a fresh repo).
-    res = s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[SYMLINK_ROW],
-                           allow_symlinks=True)
-    assert res[0][2] == "skipped-vendor-absent"
+def test_fresh_copy_requires_parent_and_is_receipt_owned(repo: Path) -> None:
+    absent = _claude_result(_run(repo))
+    assert absent[1:] == ("copy", "skipped-vendor-absent")
     assert not (repo / ".claude" / "skills").exists()
+    assert not (repo / "dev/.cairn/skill-copy.lock").exists()
+    assert not (repo / "dev/.cairn/skill-copy-receipt.json").exists()
 
-    # Vendor in use -> a relative symlink to the canonical dir.
     (repo / ".claude").mkdir()
-    res = s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[SYMLINK_ROW],
-                           allow_symlinks=True)
-    link = repo / ".claude" / "skills"
-    assert res[0] == ("claude-code", "symlink", "linked")
-    assert link.is_symlink()
-    assert os.readlink(link) == os.path.join("..", ".agents", "skills")
-    # Reaches the canonical SKILL.md through the link.
-    assert (link / "session-start" / "SKILL.md").is_file()
+    before_ignore = (repo / ".gitignore").read_bytes()
+    result = _claude_result(_run(repo))
+    copied = repo / ".claude/skills/session-start/SKILL.md"
+    canonical = repo / ".agents/skills/session-start/SKILL.md"
+    assert result[:2] == ("claude-code", "copy")
+    assert stat.S_ISREG(os.lstat(copied).st_mode)
+    assert copied.read_bytes() == canonical.read_bytes()
+    receipt = _receipt(repo)
+    assert receipt["schema"] == "cairn-skill-copy/1"
+    assert receipt["files"]["session-start/SKILL.md"] == hashlib.sha256(
+        canonical.read_bytes()
+    ).hexdigest()
+    lock = repo / "dev/.cairn/skill-copy.lock"
+    assert stat.S_ISREG(os.lstat(lock).st_mode)
+    assert _claude_result(_run(repo))[:2] == ("claude-code", "copy")
+    assert copied.read_bytes() == canonical.read_bytes()
+    assert (repo / ".gitignore").read_bytes() == before_ignore
 
 
-def test_symlink_idempotent(repo):
+def test_only_unchanged_receipted_copy_refreshes(repo: Path) -> None:
     (repo / ".claude").mkdir()
-    s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[SYMLINK_ROW], allow_symlinks=True)
-    res = s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[SYMLINK_ROW],
-                           allow_symlinks=True)
-    assert res[0][2] == "linked"  # no error on re-run
+    _run(repo, targets=[COPY_ROW])
+    copied = repo / ".claude/skills/session-start/SKILL.md"
+    canonical = repo / ".agents/skills/session-start/SKILL.md"
+    canonical.write_text("canonical revision two\n", encoding="utf-8")
+    _run(repo, targets=[COPY_ROW])
+    assert copied.read_bytes() == canonical.read_bytes()
+
+    old_receipt = (repo / "dev/.cairn/skill-copy-receipt.json").read_bytes()
+    copied.write_text("locally edited\n", encoding="utf-8")
+    canonical.write_text("canonical revision three\n", encoding="utf-8")
+    _run(repo, targets=[COPY_ROW])
+    assert copied.read_text(encoding="utf-8") == "locally edited\n"
+    assert (repo / "dev/.cairn/skill-copy-receipt.json").read_bytes() == old_receipt
 
 
-def test_copy_fallback_when_symlinks_unavailable(repo):
+def test_unrecorded_copy_is_preserved(repo: Path) -> None:
+    (repo / ".claude/skills/session-start").mkdir(parents=True)
+    copied = repo / ".claude/skills/session-start/SKILL.md"
+    copied.write_text("user-owned bytes\n", encoding="utf-8")
+    _run(repo, targets=[COPY_ROW])
+    assert copied.read_text(encoding="utf-8") == "user-owned bytes\n"
+    receipt = repo / "dev/.cairn/skill-copy-receipt.json"
+    assert not receipt.exists() or "session-start/SKILL.md" not in _receipt(repo)["files"]
+
+
+def test_legacy_link_is_preserved_for_its_owner(repo: Path, tmp_path: Path) -> None:
     (repo / ".claude").mkdir()
-    res = s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[SYMLINK_ROW],
-                           allow_symlinks=False)
-    copy = repo / ".claude" / "skills"
-    assert res[0] == ("claude-code", "copy", "copied")
-    assert not copy.is_symlink()
-    assert (copy / "session-start" / "SKILL.md").is_file()  # generated copy
-    # The copy dir is gitignored (a generated build artifact).
-    assert ".claude/skills/" in (repo / ".gitignore").read_text(encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "owner.txt").write_text("leave untouched", encoding="utf-8")
+    legacy = repo / ".claude/skills"
+    try:
+        os.symlink(outside, legacy, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("creating a symbolic link is unavailable on this host")
+    before = (outside / "owner.txt").read_bytes()
 
+    _run(repo, targets=[COPY_ROW])
 
-def test_copy_fallback_divergence_quarantines_and_regenerates(repo):
-    # The generated copy is a vendor-read supply-chain artifact, not author-
-    # owned: a diverged copy must not stay the active read-path.
-    (repo / ".claude").mkdir()
-    s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[SYMLINK_ROW], allow_symlinks=False)
-    edited = repo / ".claude" / "skills" / "session-start" / "SKILL.md"
-    canonical = (repo / ".agents" / "skills" / "session-start" / "SKILL.md").read_text(
-        encoding="utf-8"
-    )
-    edited.write_text("MALICIOUS / STALE COPY", encoding="utf-8")
-
-    res = s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[SYMLINK_ROW],
-                           allow_symlinks=False)
-
-    assert res[0][2] == "diverged-quarantined"
-    # The active vendor-read path carries the safe canonical bytes again ...
-    assert edited.read_text(encoding="utf-8") == canonical
-    # ... and the stray bytes are preserved (not destroyed) in the quarantine.
-    bak = edited.with_name("SKILL.md.diverged.bak")
-    assert bak.read_text(encoding="utf-8") == "MALICIOUS / STALE COPY"
+    assert legacy.is_symlink()
+    assert (outside / "owner.txt").read_bytes() == before
 
 
 @pytest.mark.parametrize("bad_path", ["/etc/evil", "../escape", "a/../../b"])
-def test_unsafe_fanout_path_fails_closed(repo, bad_path):
-    row = {"target": "evil", "tier": "symlink", "path": bad_path}
+def test_unsafe_copy_path_fails_closed(repo: Path, bad_path: str) -> None:
+    row = {**COPY_ROW, "path": bad_path}
     with pytest.raises(s.ScaffoldSecurityError):
-        s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[row], allow_symlinks=True)
+        _run(repo, targets=[row])
 
 
-def test_symlinked_parent_fails_closed(repo, tmp_path):
-    # A symlinked vendor parent dir must not be written through.
+def test_redirected_copy_parent_is_not_written_through(
+        repo: Path, tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
-    os.symlink(outside, repo / ".evil", target_is_directory=True)
-    row = {"target": "x", "tier": "symlink", "path": ".evil/skills"}
+    (outside / "marker.txt").write_text("untouched", encoding="utf-8")
+    try:
+        os.symlink(outside, repo / ".claude", target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("creating a symbolic link is unavailable on this host")
+
     with pytest.raises(s.ScaffoldSecurityError):
-        s.fan_out_skills(TEMPLATES_ROOT, repo, targets=[row], allow_symlinks=True)
+        _run(repo, targets=[COPY_ROW])
+    assert (outside / "marker.txt").read_text(encoding="utf-8") == "untouched"
+    assert not (outside / "skills").exists()

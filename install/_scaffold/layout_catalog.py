@@ -111,6 +111,7 @@ LAYOUT_INSTALLS = (
     ('module:reflections', 'templates/modules/default-on/prune_reflections.py', 'tools/prune_reflections.py', True, 'templates/modules/default-on/prune_reflections.py', 'dev/tools/prune_reflections.py'),
     ('skills', 'templates/skills/_lib/pulse.py', 'tools/pulse.py', True, 'templates/skills/_lib/pulse.py', 'dev/tools/pulse.py'),
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
+    ('skills', 'templates/skills/_lib/skill_copy_receipts.py', 'tools/skill_copy_receipts.py', True, 'templates/skills/_lib/skill_copy_receipts.py', 'dev/tools/skill_copy_receipts.py'),
 )
 
 # Existing vendor wrapper aliases are keep-only, never additional move paths.

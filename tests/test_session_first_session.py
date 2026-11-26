@@ -1,14 +1,11 @@
-"""Session-start fixes for a first session (defect arc C, chunk C1).
+"""Session-start orientation fixes for a first session (defect arc C, chunk C1).
 
 Driven through ``session.py``'s ``main(["session-start"])`` on a disposable git
 repository:
 
 * a README in ``dev/proposals/`` or ``dev/plans/`` (any letter case) is not
   listed as open work; a real proposal or plan still is;
-* on Windows the ``interpreter:`` line prints forward slashes, never ``\\x5c``;
-* the ``.gitignore`` seed for the copy-mode skills folder is left alone when a
-  broader rule already covers ``.claude/``, and still written otherwise, and
-  when the file has a ``!`` line.
+* on Windows the ``interpreter:`` line prints forward slashes, never ``\\x5c``.
 
 Run from the repository root:
     python -m pytest tests/test_session_first_session.py
@@ -69,25 +66,6 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     return root
 
 
-@pytest.fixture()
-def copy_mode_repo(repo: Path, monkeypatch) -> Path:
-    """A repository where the skills fan-out uses the copy tier, as on a host
-    without symlink rights, with one symlink-tier row for ``.claude/skills``."""
-    canonical = repo / ".agents" / "skills"
-    (canonical / "session-start").mkdir(parents=True)
-    (canonical / "session-start" / "SKILL.md").write_text("skill\n", encoding="utf-8")
-    data = canonical / "_data"
-    data.mkdir()
-    (data / "vendor_targets.yml").write_text(
-        '{"targets": [{"target": "claude", "tier": "symlink", '
-        '"path": ".claude/skills"}]}\n',
-        encoding="utf-8",
-    )
-    (repo / ".claude").mkdir()
-    monkeypatch.setattr(lifecycle, "_skill_symlinks_available", lambda root: False)
-    return repo
-
-
 def _plan_lines(out: str) -> list[str]:
     return [ln for ln in out.splitlines()
             if "proposals/" in ln or "plans/" in ln]
@@ -135,41 +113,3 @@ def test_interpreter_line_prints_forward_slashes_on_windows(repo, capsys):
     assert "\\x5c" not in line, line
     shown = line.split("interpreter: ", 1)[1].split("  (from", 1)[0]
     assert "\\" not in shown, line
-
-
-# --- (c) the .gitignore seed for the copy-mode skills folder ------------------
-
-
-def test_gitignore_already_covered_by_claude_rule_is_left_byte_identical(
-        copy_mode_repo, capsys):
-    gitignore = copy_mode_repo / ".gitignore"
-    raw = b"*.log\r\n.claude/\r\n"
-    gitignore.write_bytes(raw)
-
-    rc = lifecycle.main(["session-start"])
-    capsys.readouterr()
-
-    assert rc == 0
-    assert gitignore.read_bytes() == raw
-
-
-def test_gitignore_with_unrelated_rule_gets_the_skills_line(copy_mode_repo, capsys):
-    gitignore = copy_mode_repo / ".gitignore"
-    gitignore.write_bytes(b"*.log\n")
-
-    rc = lifecycle.main(["session-start"])
-    capsys.readouterr()
-
-    assert rc == 0
-    assert gitignore.read_bytes() == b"*.log\n.claude/skills/\n"
-
-
-def test_gitignore_with_negation_line_gets_the_skills_line(copy_mode_repo, capsys):
-    gitignore = copy_mode_repo / ".gitignore"
-    gitignore.write_bytes(b".claude/\n!.claude/skills/\n")
-
-    rc = lifecycle.main(["session-start"])
-    capsys.readouterr()
-
-    assert rc == 0
-    assert gitignore.read_bytes() == b".claude/\n!.claude/skills/\n.claude/skills/\n"

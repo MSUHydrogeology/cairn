@@ -34,13 +34,15 @@ fallback on a fresh repo), working-tree state, open proposals/plans, the active
 work-intents (if the coordination tool is installed), and the resolved project
 interpreter.
 
-It then performs **one idempotent write** -- the *skills fan-out self-heal*:
-it ensures every eligible, in-use symlink-tier read-path (per the routing
-table; today `.claude/skills`) points at the canonical `.agents/skills/` source, so
-an adopter established by lockfile-copy -- or whose harness was absent at
-install -- gets working skills with no manual step. It is a no-op when already
-linked, and never clobbers a divergent target (it refuses or quarantines). The
-mechanics live in `dev/tools/session.py`; this skill never reimplements them.
+It then refreshes receipt-owned regular copies at the in-use `.claude/skills`
+read-path from the canonical `.agents/skills/` source. It creates absent files
+exclusively and refreshes an existing file only when its bytes still match the
+last installed digest in dev/.cairn/skill-copy-receipt.json. Unrecorded files,
+local edits and old links are preserved and reported for their owner. If a
+refresh is incomplete, resolve the reported path issue and run this command
+again. Session-start never edits `.gitignore`; install and upgrade seed the
+required ignore entries. The mechanics live in `dev/tools/session.py`; this
+skill never reimplements them.
 
 ## 2. Route through the board before reading artifacts
 

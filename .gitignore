@@ -6,6 +6,8 @@ __pycache__/
 *.pyc
 dev/.cairn/local-env.json
 dev/.cairn/handoff.lock
+dev/.cairn/skill-copy.lock
+dev/.cairn/skill-copy-receipt.json
 dev/reflections/*
 !dev/reflections/README.md
 dev/.cairn/.foldback-draft-*.md

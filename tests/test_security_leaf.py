@@ -14,6 +14,8 @@ Stdlib only.
 
 Guards:
 - install/_scaffold/security.py
+- install/_scaffold/install.py
+- install/_scaffold/skill_copy_receipts.py
 
 Checks:
 - Unsafe or escaping adopter-tree writes are refused before outside bytes change.
@@ -34,7 +36,8 @@ import pytest
 
 _PKG = Path(__file__).resolve().parents[1] / "install" / "_scaffold"
 _GUARD_CALLS = {
-    "_assert_safe_write", "_assert_fanout_contained", "_assert_git_binding_path"
+    "_assert_safe_write", "_assert_fanout_contained", "_assert_git_binding_path",
+    "assert_path",  # Reconciler callback bound to the caller’s guarded path check.
 }
 
 #: Class A of `bootstrap/_scaffold/SECURITY_MUTATIONS.md`: functions that
@@ -47,7 +50,7 @@ _GUARDED_WRITE_FUNCS = {
     "write_local_env",
     "install_onboarding",
     "write_install_lockfile",
-    "_emit_skill_copy_fallback",
+    "reconcile_skill_copies",
     "fan_out_skills",
     "_cmd_adopt_module",
     "_apply_upgrade",
