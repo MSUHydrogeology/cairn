@@ -23,6 +23,8 @@ Promises:
 - ``select`` reports the guarded test paths for a revision or working-tree change,
   with unguarded, fallback and unanalyzed paths separately. An invalid revision,
   missing or invalid table, or unexpected error exits 2 with no selected paths.
+- Declared roots use Python promises and explicit file or directory guards.
+  Incidental file names and listing calls do not select tests for these roots.
 - ``replay`` compares each revision with its first parent, counting only changes
   to source roots. It reports which added or edited tests that change reaches.
 - The selector never runs the source, Git helpers configured by the repository,
@@ -343,13 +345,16 @@ def _changed_definitions(oldTree, newTree, config):
     Returns
     -------
     dict
-        ``{'definitions': [(path, qualified name, status)], 'opaque': [path]}``.
+        ``{'definitions': [(path, qualified name, status)], 'opaque': [path],
+        'undeclared': [path]}``. The last list names changed declared-root files
+        with no recognized promises in either version.
         Status is ``'added'``, ``'deleted'`` or ``'changed'``; a rename shows as
         a deletion and an addition. ``'opaque'`` lists each changed module that
         is opaque on either side.
     """
     definitions = []
     opaque = []
+    undeclared = []
     for path in sorted(set(oldTree) | set(newTree)):
         oldBytes = oldTree.get(path)
         newBytes = newTree.get(path)
@@ -360,6 +365,9 @@ def _changed_definitions(oldTree, newTree, config):
         newOpaque, newDigests = _module_definitions(newBytes, promises=promises)
         if oldOpaque or newOpaque:
             opaque.append(path)
+        elif _kind(path, config) == 'declared' and not any(
+                _is_promise_unit(name) for name in oldDigests.keys() | newDigests.keys()):
+            undeclared.append(path)
         for qualName in sorted(set(oldDigests) | set(newDigests)):
             if qualName not in newDigests:
                 definitions.append((path, qualName, 'deleted'))
@@ -367,7 +375,7 @@ def _changed_definitions(oldTree, newTree, config):
                 definitions.append((path, qualName, 'added'))
             elif oldDigests[qualName] != newDigests[qualName]:
                 definitions.append((path, qualName, 'changed'))
-    return {'definitions': definitions, 'opaque': opaque}
+    return {'definitions': definitions, 'opaque': opaque, 'undeclared': undeclared}
 
 
 # ---------------------------------------------------------------------------
@@ -406,7 +414,7 @@ def _kind(path, config):
 
 def _is_code_path(path, config):
     """Return True for Python source in a walked or tracked code tree."""
-    return path.endswith('.py') and _kind(path, config) in ('walked', 'code', 'plain')
+    return path.endswith('.py') and _kind(path, config) in ('walked', 'code', 'plain', 'declared')
 
 
 def _is_test_file(path, config):
@@ -798,14 +806,14 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     def load_source(path, blobId, content, blobs):
         if content is not None:
             return content
-        if _kind(path, config) == 'plain':
+        if _kind(path, config) in ('plain', 'declared'):
             data = _read_local_blob(root, blobId)
             return data if data is not None else b'\0missing ' + blobId.encode('ascii')
         return blobs[blobId]
 
     needHead = [
         entry[0] for path, entry in headEntries.items()
-        if _is_code_path(path, config) and _kind(path, config) != 'plain' and entry[1] is None
+        if _is_code_path(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
     ]
     blobs = _read_blobs(root, needHead)
     newTree = {}
@@ -818,7 +826,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
             newTree[path] = _data_value(path, blobId, content)
     needBase = [
         entry[0] for path, entry in baseEntries.items()
-        if _is_code_path(path, config) and _kind(path, config) != 'plain' and entry[1] is None
+        if _is_code_path(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
         and (path not in headEntries or headEntries[path][0] != entry[0])
     ]
     blobs = _read_blobs(root, needBase)
@@ -1675,8 +1683,8 @@ def _select_for_conftests(index, conftests, helpers, selected, unguarded, fallba
                 unguarded.append((path, ''))
 
 
-def _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallbacks):
-    """Add the guards of every module that names a changed data file.
+def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks, *, directoryOnly):
+    """Add guards for changed data and declared-root directory inputs.
 
     A module names a file if its strings (a docstring aside) hold the names
     ``_needle`` gives. A test that names it selects itself, a conftest the
@@ -1688,20 +1696,22 @@ def _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallba
     ``iterdir`` and the like) is selected by any change there; and a changed
     ``.py`` file under a ``plain`` root selects the tests that import its
     dotted name in any absolute form, or hold a string equal to it.
+    Declared roots keep only explicit guards. A Python file with a comparable
+    promise uses directory guards here and selects its promise guards separately.
     """
-    for path in dataChanged:
+    for path in paths:
         kind = _kind(path, index['config'])
-        guards = {path}
-        if path.lower().endswith('.md'):
+        guards = set() if path in directoryOnly else {path}
+        if kind == 'declared' or path.lower().endswith('.md'):
             parts = path.split('/')
             guards.update('/'.join(parts[:depth]) + '/' for depth in range(1, len(parts)))
         elif kind == 'listed':
             guards.update(prefix for prefix, rootKind in index['config']['kinds'].items()
                           if rootKind == 'listed' and path.startswith(prefix))
         found = {name for name, test in index['tests'].items() if guards & test['fileGuards']}
-        if path in proseEdits:
+        if kind == 'declared' or path in proseEdits:
             selected |= found
-            if not found:
+            if not found and path not in directoryOnly:
                 unguarded.append((path, ''))
             continue
         needle = _needle(path, index['config'])
@@ -1893,6 +1903,9 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     oldCode = {path: raw for path, raw in oldTree.items() if _is_code_path(path, config)}
     newCode = {path: raw for path, raw in newTree.items() if _is_code_path(path, config)}
     report = _changed_definitions(oldCode, newCode, config)
+    declaredCode = [path for path in changedPaths
+                    if _kind(path, config) == 'declared' and _is_code_path(path, config)]
+    directoryOnly = set(declaredCode) - (oldCode.keys() ^ newCode.keys()) - set(report['undeclared'])
     edited = sorted(
         path for path in newCode
         if _is_test_file(path, config) and oldCode.get(path) != newCode[path]
@@ -1901,7 +1914,8 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     unguarded = []
     fallbacks = []
     # Nothing analyzed differs: nothing to select, so the HEAD tree is not parsed.
-    needles = {_needle(path, config) for path in dataChanged if path not in proseEdits}
+    needles = {_needle(path, config) for path in dataChanged
+               if path not in proseEdits and _kind(path, config) != 'declared'}
     testsPrefix = config['testsPrefix']
     definitions = report['definitions']
     changedBindings = {
@@ -1910,7 +1924,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         and name.startswith('@') and not name.startswith('@code:')
         and name != '@__promises__'
     }
-    needsIndex = bool(dataChanged or edited or report['opaque'] or changedBindings) or any(
+    needsIndex = bool(dataChanged or declaredCode or edited or report['opaque'] or changedBindings) or any(
         path.startswith(testsPrefix) or _is_promise_unit(name) for path, name, _status in definitions
     )
     productPaths = set()
@@ -2061,7 +2075,8 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                     affected |= {test for test in newCode if _is_test_file(test, config)}
             selected |= affected
     _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks)
-    _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallbacks)
+    _select_for_data(index, dataChanged + declaredCode, proseEdits, selected, unguarded, fallbacks,
+                     directoryOnly=directoryOnly)
     _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
     # Broad tests reach declared package behavior and watched data the import map cannot see.
     broad = tuple(config['testsPrefix'] + folder + '/' for folder in config['broad_folders'])
@@ -2142,7 +2157,8 @@ def _safe(text):
 _CONFIG_LIMIT = 64 * 1024
 _CONFIG_STRING = 100
 _CONFIG_LIST = 32
-_CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain', 'listed': 'listed'}
+_CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
+                 'listed': 'listed', 'declared': 'declared'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,

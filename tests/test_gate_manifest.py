@@ -12,6 +12,10 @@ Guards:
 - tests/security_manifest.py
 - tests/test_tiers.json
 - tests/fixtures/protected_test_roster.json
+- templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/content_scan_runner.py
+- templates/modules/team-gated/link_check.py
+- templates/modules/team-gated/run_security_audit.py
 """
 from __future__ import annotations
 

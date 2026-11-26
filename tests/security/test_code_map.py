@@ -5,6 +5,7 @@ Guards:
 - dev/tools/code_map.py
 - templates/modules/team-gated/code_map.py
 - templates/modules/team-gated/architecture_review_template.md
+- templates/skills/_lib/session.py
 - install/_scaffold/install.py
 """
 from __future__ import annotations

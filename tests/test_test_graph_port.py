@@ -181,21 +181,27 @@ def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
     root = graph_root
     rules = root / "RULES.md"
     project = root / "pyproject.toml"
+    template = "templates/tool.py"
+    original = b'def result():\n    """Promises:\n    - Return one.\n    """\n    return 1\n'
     current_text = project.read_text(encoding="utf-8")
     old_text = current_text.replace('root_files = [', 'root_files = ["RULES.md",')
+    old_text = old_text.replace('path = "templates", kind = "declared"',
+                                'path = "templates", kind = "listed"')
     project.write_text(old_text, encoding="utf-8")
     rules.write_text("Root guidance retired later.\n", encoding="utf-8")
-    _git(root, "add", "--", "pyproject.toml", "RULES.md")
+    (root / template).write_bytes(original)
+    _git(root, "add", "--", "pyproject.toml", "RULES.md", template)
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Record the original graph inputs")
     head, tree = graph_release._identity(root)
-    _, paths = test_graph.read_worktree(root, test_graph.load_config(root))
-    assert "RULES.md" in paths
+    prior, paths = test_graph.read_worktree(root, test_graph.load_config(root))
+    assert "RULES.md" in paths and prior[template] == paths[template].encode("ascii")
     snapshot = hashlib.sha256(json.dumps(sorted(paths.items())).encode()).hexdigest()
     base = {"version": 1, "host": "linux", "head": head, "tree": tree, "snapshot": snapshot,
             "python": "3.13.13", "environment": "0" * 64, "seq": 1}
 
     rules.unlink()
+    (root / template).write_bytes(original.replace(b"return 1", b"return int('1')"))
     project.write_text(current_text, encoding="utf-8")
     _git(root, "add", "-u")
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
@@ -215,6 +221,11 @@ def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
         frozenset(), frozenset(), frozenset(), frozenset(), 1, lambda *_: None)
     recovered = graph_release.recover_legacy_snapshots(candidate, board, config)
     assert recovered[snapshot]["paths"] == paths
+    assert recovered[snapshot]["tree"][template] == original
+    live, ids = test_graph.read_worktree(root, config)
+    old = test_graph_run.snapshot_tree(store / "blobs", paths, config=config,
+                                       current=live, currentIds=ids)
+    assert old[template] == original
     assert graph_release.validate_current_base(candidate, board, config, recovered) == ""
     assert graph_release.validate_current_base(candidate, board, config) == ""
 
@@ -742,6 +753,46 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(graph_
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Change only the document's Git file type")
     assert FAILURE in _graph(root, "select", original, "HEAD").stdout.splitlines()
+
+
+def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root):
+    root = graph_root
+    template = "templates/skills/_lib/session.py"
+    original = b'def session():\n    """Promises:\n    - Return the session result.\n    """\n    return 1\n'
+    source = root / template
+    source.parent.mkdir(parents=True)
+    source.write_bytes(original)
+    data = root / "templates/skills/_lib/policy.json"
+    data.write_text('{"enabled": true}\n', encoding="utf-8")
+    undeclared = root / "templates/undeclared.py"
+    undeclared.write_text("VALUE = 1\n", encoding="utf-8")
+    protected = "tests/test_security_stack.py"
+    shutil.copyfile(ROOT / protected, root / protected)
+    for file, guard in ((TARGET, data.relative_to(root).as_posix()),
+                        (NEIGHBOR, "templates/skills/_lib/"), (PARALLEL, "templates/undeclared.py")):
+        (root / file).write_text(
+            f'"""Guards:\n- {guard}\n"""\ndef test_example():\n    pass\n', encoding="utf-8")
+    (root / FAILURE).write_text(
+        'from pathlib import Path\n'
+        'def test_incidental_names():\n'
+        '    return "_lib", "session.py", "policy.json", list(Path("templates").iterdir())\n',
+        encoding="utf-8")
+    _git(root, "add", "--", "tests", "templates")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Seed tracked template fixtures")
+
+    source.write_bytes(original.replace(b"return 1", b"return int('1')"))
+    assert _graph(root, "select").stdout.splitlines() == [NEIGHBOR]
+    source.write_bytes(original.replace(b"Return the session result.", b"Return the session status."))
+    assert set(_graph(root, "select").stdout.splitlines()) == {NEIGHBOR, protected}
+    source.write_bytes(original)
+
+    data.write_text('{"enabled": false}\n', encoding="utf-8")
+    undeclared.write_text("VALUE = 2\n", encoding="utf-8")
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL}
+
+    source.unlink()
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL, protected}
 
 
 def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):

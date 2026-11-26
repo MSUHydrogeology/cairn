@@ -2,6 +2,7 @@
 
 Guards:
 - release/repin.py
+- templates/skills/_lib/session.py
 Sources: `release/repin.py` module docstring; `release/repin.py --help` (the `status`, `package`, `packet` and `apply-reviewed-pin` subcommands, lines 2641-2664).
 
 Every test runs against a scratch repository that has its own anchor

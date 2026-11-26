@@ -16,6 +16,7 @@ Guards:
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/portable_security_policy.json
 - templates/skills/_lib/git_read.py
+- templates/modules/default-on/claim_check.py
 - tests/measurements.py
 """
 

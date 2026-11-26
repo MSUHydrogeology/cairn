@@ -521,7 +521,12 @@ def _origin_path_config(candidate: Candidate, head: str, entries: dict, config: 
         raise ValueError('historical graph configuration has an unsupported table')
     table = tool['test_graph']
     test_graph._validate_table(table)
-    if table['roots'] != config['roots']:
+    earlier, current = table['roots'], config['roots']
+    # Listed and declared roots track the same paths and Git blob IDs. The
+    # current classifier loads exact historical Python bytes for selection.
+    if len(earlier) != len(current) or any(
+            old != new and not (new['kind'] == 'declared' and old == dict(new, kind='listed'))
+            for old, new in zip(earlier, current)):
         raise ValueError('historical graph root directories differ from the candidate')
     return dict(config, rootFiles=frozenset(table['root_files']))
 

@@ -13,6 +13,7 @@ Guards:
 - release/reanchor_ceremony.py
 - release/reanchor-launcher.template.sh
 - release/REANCHOR_RUNBOOK.md
+- templates/skills/_lib/session.py
 - tests/_gate_manifest.py
 - tests/_gate_preflight.py
 - tests/_gate_reanchor.py

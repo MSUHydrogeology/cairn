@@ -6,6 +6,7 @@ fields/placeholders, copy parity, roster fidelity, and the figure's accessible
 structure and geometry.
 
 Guards:
+- templates/core/
 - templates/core/AGENTS.md
 - templates/core/dev/agent_collaboration.md
 - dev/agent_collaboration.md

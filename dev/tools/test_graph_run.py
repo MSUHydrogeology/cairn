@@ -516,8 +516,8 @@ def read_blob(pathBlobs, blobId):
 def snapshot_tree(pathBlobs, snapshotPaths, *, config, current=None, currentIds=None):
     """Return ``{path: bytes}`` for a stored snapshot, the shape ``select_tests`` takes.
 
-    Use current bytes for identical inputs. Older plain-root Python snapshots
-    may carry only a Git blob ID. Recover the exact bytes locally when possible.
+    Use current bytes for identical inputs. Older plain or declared-root Python
+    snapshots may carry only a Git blob ID. Recover exact bytes locally when possible.
     """
     tree = {}
     current = {} if current is None else current
@@ -529,7 +529,8 @@ def snapshot_tree(pathBlobs, snapshotPaths, *, config, current=None, currentIds=
             tree[path] = current[path]
         else:
             data = read_blob(pathBlobs, blobId)
-            if data.startswith(b'\0missing ') and test_graph._kind(path, config) == 'plain':
+            if (data.startswith(b'\0missing ')
+                    and test_graph._kind(path, config) in ('plain', 'declared')):
                 local = test_graph._read_local_blob(config['root'], blobId)
                 if local is not None:
                     data = local

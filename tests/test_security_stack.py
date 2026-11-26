@@ -25,6 +25,14 @@ Guards:
 - templates/modules/team-gated/content_scan_runner.py
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/run_security_audit.py
+- templates/modules/team-gated/_intent/conflict.py
+- templates/modules/team-gated/exact_replace.py
+- templates/modules/team-gated/link_check.py
+- templates/modules/team-gated/prose_diff.py
+- templates/modules/team-gated/run_portable_security_sweeps.py
+- templates/modules/team-gated/sync_doc_snippets.py
+- templates/skills/_lib/git_read.py
+- templates/skills/_lib/session.py
 - templates/modules/team-gated/python-security.md
 - dev/measurement/pip-audit-closure-ratio.md
 

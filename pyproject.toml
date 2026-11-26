@@ -7,7 +7,7 @@ roots = [
     {path = "bootstrap", kind = "code"},
     {path = "examples", kind = "code"},
     {path = "docs", kind = "listed"},
-    {path = "templates", kind = "listed"},
+    {path = "templates", kind = "declared"},
 ]
 root_files = [
     "AGENTS.md", "CHANGELOG.md", "CONTRIBUTING.md",
