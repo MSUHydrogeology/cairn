@@ -172,3 +172,28 @@ Cairn-local command. Revisit if the archive layout changes.
 **Rules weakened or lost?** None identified. Lifecycle decisions and the scoped archive commit remain with the caller.
 
 **Coverage and limits.** Static read of the committed command, template and verification record. No tests or probes rerun, native Windows check or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: 68ef3e5e44d7994e02bbdcea23bbe6a22dc54007
+
+Verification record: 2028758efb470d7a0e9c30aca5551e5f798adc07
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after the two narrow fixes below. The code compares the Git modes and blob IDs and checks the exact source bytes (`dev/tools/archive.py:64`, `dev/tools/archive.py:174`).
+2. **Best alternative.** Keep the same-directory temporary file and exclusive publication. Reuse the consent-gated, bounded and validated export read (`dev/tools/archive.py:110`, `dev/tools/archive.py:215`).
+3. **What would show it wrong?** Source deletion without the exact complete destination, or a table example in a review being rewritten as closeout (`dev/tools/archive.py:141`, `dev/tools/archive.py:215`).
+
+**Blocking.** Apply the mode through the live temporary descriptor where available. Verify the temporary path names the created regular file before linking and verify the destination still names that complete file just before removing the source on both platforms. On failure remove only a temporary file that still matches the created identity. Keep the source when either identity check fails.
+
+Restrict table replacement to an unfenced top-level table in the closeout context. Keep examples and review quotations unchanged. Append the closeout when no matching table exists, and refuse ambiguity. Cover the two faults in the focused fixture.
+
+**Rules weakened or lost?** The corrections preserve explicit selection, existing eligibility and consent, and the surrounding record.
+
+**Coverage.** Static read of source and destination checks, publication, export handling and recorded macOS cases. No probes, tests, file moves or live export read. Elapsed and tokens: unknown.
