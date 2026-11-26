@@ -103,3 +103,24 @@ certification and publication remain on their existing release routes.
 **Rules weakened or lost?** None identified. The plan retains exclusive creation, history checks, transition checks, direct terminal signing and the existing graphical routes.
 
 **Coverage and limits.** Static read of the committed plan, maintained runbook commands and reader-record and ceremony references in `release/repin.py`. Did not run tests or signing, inspect every recovery edge case, or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: bd2a6d8079383a2c0c8ecfc5e51f5cc110007868
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after preserving the refusal for outstanding pin updates explicitly. Existing record checks bind the sole parent, record path, prior anchor and raw candidate pin digests (`release/repin.py:2903`, `release/repin.py:3113`).
+2. **Best alternative.** Reuse the existing final-change check and display while keeping the pin history check and the signer's terminal prompt (`release/repin.py:2706`, `release/repin.py:3431`, `release/repin.py:3456`).
+3. **What would show it wrong?** Exact final evidence bypassing an outstanding update, a missing stop record or stale proof passing, or check-only entering the key probe (`release/repin.py:3320`, `release/repin.py:3382`, `release/repin.py:3391`).
+
+**Blocking.** After Scope's pin-history paragraph, add: “Keep the existing outstanding-transaction refusal for ordinary runs. Final pin evidence does not authorize an unperformed AST or lockfile update. Apply the new evidence only to an ordinary anchored run. Keep first-run, baseline and transition rules in place. Compare the final digest in the existing record check before launcher validation. Check-only takes the same record and history refusal paths.” In Verification add: “Use the existing ceremony bed to show exact final evidence cannot bypass the outstanding-transaction refusal.” That refusal runs separately from record validation and pin history.
+
+**Rules weakened or lost?** The correction retains all three checks. The plan keeps the signer, terminal boundary and separate activation.
+
+**Coverage.** Static read of the committed plan, accepted proposal, reader preparation, raw Git and record checks, stop history and signing entry. No tests, keys, signing or ref changes. Elapsed and tokens: unknown.
