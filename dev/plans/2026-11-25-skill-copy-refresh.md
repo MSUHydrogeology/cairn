@@ -47,3 +47,21 @@ Vendor-target metadata, skill guidance and upgrade instructions explain canonica
 ## Verification
 
 Adapt the existing focused public routes in `tests/test_skills_fanout.py`, `tests/test_skills_upgrade.py`, `tests/test_skills_self_heal.py` and `tests/test_engine_copy_fallback_contained.py`. Reuse their existing refusal cases after updating fixture paths and remove cases that only assert old link creation or backup names. Check portable creation, refresh, local edits and receipt retry once on Mac. Use benign native redirect fixtures for the separate POSIX and Windows containment paths. Use claim/link checks for touched Markdown, and compare installed source and self-hosted twins byte for byte. No graph, full suite or live legacy removal.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: d490f6b8df49f5316c8bc3bca64daa1d04264820
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Guarded regular copies with receipt-based ownership satisfy the accepted refresh and local-preservation outcome, but the plan omits the exact public commands required by the proposal's security preflight; see the finding.
+2. **Best alternative.** Reuse the installer and session writers and existing public-route tests, as Scope and Verification propose; `tests/test_skills_upgrade.py` already exercises install and staged/apply upgrade and `tests/test_skills_self_heal.py` exercises session start.
+3. **What would show it wrong?** An unrecorded or locally edited copy overwritten, a redirected parent followed, or a failed receipt publication causing unknown bytes to be overwritten on retry would defeat the promise; Scope and C1–C2 explicitly require preservation.
+
+**Blocking.** The accepted proposal's security preflight S3 requires the plan to name exact install and upgrade commands, selected inputs and the adopter-facing promise, then demonstrate agreement; Verification currently names only test files. Append: “In disposable projects, exercise `python install/scaffold.py --config <profile.yml> --target <project> --cairn-root <cairn> --allow-dev`, then `python install/scaffold.py upgrade --target <project> --cairn-root <cairn> --stage` and the same command with `--apply`, and `python dev/tools/session.py session-start` from the project. Select an existing `.claude` parent, canonical skill bytes, an unchanged receipted copy, a locally edited copy and an unowned redirect; show each route agrees with the copy, preservation and warning promises.” The install and upgrade arguments match the existing public-route test; resolve any platform-specific invocation differences before running.
+
+**Rules weakened or lost?** None identified: Scope preserves local changes, refuses unsafe paths, and routes warnings and retry instructions to the acting adopter. The separate checkout-link wait remains explicit.
+
+**Coverage.** Read the plan, accepted proposal and focused existing install/upgrade/session test entry points. No tests, full implementation inventory or Security Review; the independent Security Review remains required. Elapsed: unknown. Tokens: unknown.
