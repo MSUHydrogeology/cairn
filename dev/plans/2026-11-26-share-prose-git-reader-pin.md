@@ -141,3 +141,19 @@ with no new executable or installation dependency. Revisit if the
 report ceases to be a required binding for replacement.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 192bf9a439f7ef05cdbae3054e877f3bb7677026
+**Verification record**: 299f98ced528da908233e520cfe2d1b36377c7e4
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The report is bound to its fixed digest before its reader digest is validated and used by the existing Git binding, both before target or edit input reads. The installed lock remains an agreement check.
+2. **Best alternative.** Reusing the verified report's existing fingerprint removes the duplicate without a new trusted entry or command. Both replacement copies receive the same change and their output path is unchanged.
+3. **What would show it wrong?** A substituted report or reader reaching the target write, a changed lock selecting another reader, or a post-write report failure losing its exit contract would defeat the plan. The modified fixture covers both bound roles and preserves the post-write case; the verification record reports nine focused cases across source and installed layouts.
+
+**Rules weakened or lost?** None identified. Guarded reads, lock agreement and the deadline remain, and the report's standalone binding is unchanged.
+
+**Coverage and limits.** Static read of the committed implementation, test diff, plan and verification record. Did not rerun tests, check other hosts or perform Security Review. Elapsed: unknown. Tokens: unknown.
