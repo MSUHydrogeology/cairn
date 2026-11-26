@@ -22,7 +22,7 @@ The accepted November 21 Consumer proposal reserves the initial must-stay list t
 
 Approve these initial entries for Cairn's own protected list:
 
-1. Preserve the Maintainer's right to make Decisions, choose push targets, sign, re-anchor, merge and tag, and the requirement for a recorded order before an authorized push or remote handoff cleanup. Source: `AGENTS.md`, “Roles” and “Working tree and commits.”
+1. Preserve the Maintainer's exclusive authority to make Decisions, choose push targets, sign, re-anchor, merge and tag. Require a matching recorded Maintainer order before a push or remote handoff cleanup. Source: `AGENTS.md`, “Roles” and “Working tree and commits.”
 2. Preserve the Operator stop when required guidance, authority or a protected check cannot be established. Source: `OPERATOR.md`, “Stops.”
 3. Preserve the rule against committing credentials, keys, tokens or private data, and the requirement to stop and alert the Maintainer for revocation if that happens. Source: `AGENTS.md`, “Working tree and commits.”
 
@@ -140,3 +140,10 @@ The ordinary review accepted the three obligations. The Decision summary and Pro
 **Coverage.** At the Maintainer's request I compared the proposal with accepted Consumer C and D, the post-tag procedure, the cited authority and Operator rules, and the protected-surface rules. I ran no tests or live sweep. The seeded faults can demonstrate only the failures they exercise.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (proposal author) -- 2026-11-26
+
+Applied Astra's exact replacement in entry 1. The list now preserves the
+Maintainer's exclusive decision authority and requires the matching recorded
+order already defined for remote actions. The proposal awaits a Maintainer
+Decision. Elapsed and tokens unknown.
