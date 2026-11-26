@@ -120,3 +120,18 @@ zero, exposes private inputs, or needs a separate source scan per plan.
 ## Assurance path
 
 **Assurance path**: high-assurance
+
+## Review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 39e37cdf3a82514c9ed50569add8dad56eb89947
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. A named-plan table makes the existing closeout duty easier and prevents later activity from inflating recovered archived totals, while showing incomplete coverage rather than implying precision.
+2. **Best alternative.** Reuse the retained ledger and Git archive history with one read-only batch command. The existing closeout rule already requires a cost table, and an automatic archive writer would introduce a new write dependency on private accounting state.
+3. **What would show it wrong?** Late activity included after archive, an overlapping folded total treated as complete, missing data reported as zero, or private source details exposed would defeat the outcome. The proposed synthetic history and ledger controls address those cases without a provider scan.
+
+**Rules weakened or lost?** None identified. Existing consent, weighting, approved refresh and closeout duties remain; no Maintainer step is added.
+
+**Coverage and limits.** Static read of the committed proposal, closeout rule and Meter's ledger and coverage references. Did not run tests, verify every ledger schema or inspect private data, or perform Security Review. Elapsed: unknown. Tokens: unknown.
