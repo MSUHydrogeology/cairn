@@ -16,15 +16,15 @@ Keep the installed module inventory. Point to it where developers decide how to 
 
 ## Context
 
-In disposable installs on the v0.9 development branch, every entry point listed in the generated inventory existed: 6 of 6 for solo, 11 of 11 for collaborative, and 14 of 14 for high-rigor. The installer points to day-one tasks. Later, the shipped [developer guide](../../templates/core/dev/agent_collaboration.md) says to consult the installed inventory when a task exposes a need, but does not give its path there.
+In disposable installs on the v0.9 development branch, every entry point listed in the generated inventory existed: 6 of 6 for solo, 11 of 11 for collaborative, and 14 of 14 for high-rigor. The installer points to day-one tasks. Later, the shipped [developer guide](../../../templates/core/dev/agent_collaboration.md) says to consult the installed inventory when a task exposes a need, but does not give its path there.
 
-The solo install's claim checker ran. Its security dispatcher launched the content-security check and returned `DEGRADED`: it could not establish a nonempty audited set. Yet the [inventory entry](../../install/_scaffold/config.py) tells an agent to inspect an “initially empty capability registry.” A working command and an honest result are more useful first-use guidance. Neither this run nor counting files demonstrates that an agent discovers the right module unaided.
+The solo install's claim checker ran. Its security dispatcher launched the content-security check and returned `DEGRADED`: it could not establish a nonempty audited set. Yet the [inventory entry](../../../install/_scaffold/config.py) tells an agent to inspect an “initially empty capability registry.” A working command and an honest result are more useful first-use guidance. Neither this run nor counting files demonstrates that an agent discovers the right module unaided.
 
 ## Proposal
 
-1. In the shipped guide's “Offering optional modules,” link the words “installed inventory” to the installed project's [dev/modules/README.md](../../templates/core/dev/modules/README.md). The link here shows the source template; the shipped link must resolve inside the adopter project. Keep the existing trigger (a task reveals a concrete need), verified-source check and ask-before-adopting route. Add no developer-entry instruction.
+1. In the shipped guide's “Offering optional modules,” link the words “installed inventory” to the installed project's [dev/modules/README.md](../../../templates/core/dev/modules/README.md). The link here shows the source template; the shipped link must resolve inside the adopter project. Keep the existing trigger (a task reveals a concrete need), verified-source check and ask-before-adopting route. Add no developer-entry instruction.
 2. Correct the security-verification catalog entry so the installed inventory and onboarding task both explain: when your role and existing permissions allow, run the printed local dispatcher command and read which checks ran and their verdicts. Neither a listing nor exit zero alone establishes a pass. Do not run it automatically.
-3. Use the existing [II-6 first real change](../../install/BOOTSTRAP.md) to illustrate discovery: describe the job, not the tool. Keep the actual lifecycle exercise; a lookup is not a substitute. Verify this change once in a disposable adopter project as described below. No new adopter checklist or recurring trial.
+3. Use the existing [II-6 first real change](../../../install/BOOTSTRAP.md) to illustrate discovery: describe the job, not the tool. Keep the actual lifecycle exercise; a lookup is not a substitute. Verify this change once in a disposable adopter project as described below. No new adopter checklist or recurring trial.
 
 ## Rationale
 
@@ -159,3 +159,15 @@ The separate developer-entry instruction is replaced by a link in the existing i
 > This sounds like a light tier. I approve. Go ahead and implement
 
 Scribed by Codex. **Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation verification -- Codex -- 2026-11-26
+
+Implemented in `edf919d8`. In a fresh solo Git project, the guide linked to the generated inventory; both it and the board printed the permission-qualified command and explained how to read its result. The command launched one content-security check and returned `DEGRADED` (exit 20, no nonempty audited set), not a pass. Scoped prose and claim checks passed.
+
+The solo install had the incident template but no live upgrade tracker. Given just the project and the recurrence prompt, GPT-6 Luna found the module and template through measurement guidance and drafted two linked occurrence rows with placeholders for missing details. It did not report using the new link. This demonstrates discovery in this case, not an improvement over the old guide.
+
+Installer AST verification exited 1. Compared with the Decision commit, the only changed top-level fingerprint in the edited engine file was `Assign:_MODULE_DISCOVERY`: pinned and prior `e5cb1cbc0d063706`, now `8785bc9a74bcc135`. Other branch-wide drift was outside this edit. The attestation remains unpassed pending the existing release baseline procedure; no trust record moved. No full suite, upgrade, or other host was exercised.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+**Benefit versus cost**: worth it -- the existing route now resolves and describes real verdicts; one Decision, four files changed (+9/-3 in the implementation), no added test or installed file. Time savings are unknown. Revisit if real projects still miss installed tools or mistake a listing for permission.
