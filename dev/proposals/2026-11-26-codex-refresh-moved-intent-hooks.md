@@ -1,7 +1,7 @@
 # Show and repair intent hooks left behind by the 0.8 upgrade
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
