@@ -1,7 +1,7 @@
 # Plan: Build and verify the v0.9 release ZIP
 
 **Source proposal**: `dev/proposals/archive/2026-11-26-codex-release-zip.md`
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md
@@ -39,7 +39,9 @@ and lazy fetch disabled. Read the committed list and `ls-tree` modes, blob
 IDs and sizes. Use Git's ZIP archive of the selected literal paths under
 one `cairn-<tag>/` directory. Refuse links, special entries, path aliases,
 duplicates and Windows-unsafe names, including case-colliding parents.
-Verify regular members by size and Git blob ID of their uncompressed bytes.
+Require every selected regular path exactly once and reject every unselected
+regular path. Verify each member by size and Git blob ID of its uncompressed
+bytes.
 Accept only parent directory records of those members. Reject encrypted or
 oversized archives before decompression. Bound the ZIP and uncompressed
 total to 64 MiB and the selected file count to 4,096. Verify before writing
@@ -58,7 +60,9 @@ dependencies. Smoke-test the extracted installer and public entry points.
 **Publication.** Add `--archive` to the existing publication check. Validate
 and hash a single bounded local ZIP snapshot against the tag before any
 network read. Pass only the expected asset name and SHA-256 to the existing
-isolated API worker. Require one matching uploaded asset and a strict digest.
+isolated API worker. Require exactly one asset whose name matches, then
+require its state to be `uploaded` and its digest to be a well-formed
+`sha256:` value matching the validated ZIP.
 Keep the remote tag and Release checks and the tag-only route for old cuts.
 Only the existing fixed endpoints are used. Missing or ambiguous proof fails.
 
@@ -69,8 +73,10 @@ patterns. Search in `release/` found no current ZIP builder.
 
 ### Documentation / doctrine surface
 
-Update the cut guide and affected kept user docs. Explain ZIP download and
-tag signature as separate evidence. Keep signing, attachment, publication
+Update the cut guide and affected kept user docs. In the release notes,
+recommend the Cairn ZIP for the installer, templates and user guides, and
+list its contents. Explain ZIP download and tag signature as separate
+evidence. Keep signing, attachment, publication
 and post-attachment issue disposition with the existing release procedure.
 
 Proposed paths:
@@ -87,14 +93,15 @@ Proposed paths:
 ## Acceptance criteria
 
 **C1.** The exact annotated fixture tag produces the expected member paths
-and bytes. A wrong gate commit, changed or duplicate member, unsafe path
-and a known dangling Cairn development reference each fail. The extracted
+and bytes. A wrong gate commit, changed, duplicate, missing or extra member,
+unsafe path and a known dangling Cairn development reference each fail. The extracted
 Cairn candidate runs the installer manifest and a small fresh install
 without the root `dev/` directory.
 
 **C2.** The checker confirms one correctly named uploaded asset when its
 digest matches the validated local ZIP. Missing, malformed, duplicate and
-mismatched proof fail. Existing tag-only calls still work. The release cut
+mismatched proof fail, including two same-name assets with one uploaded and
+one in another state. Existing tag-only calls still work. The release cut
 identifies the exact commands and retained evidence. The final live asset
 is a separate cut operation.
 
@@ -152,3 +159,10 @@ Reviewed commit: 5e4bf1383d4fcdfb40f515407c9b5b82cde07d5e
 **Blocking:** Counting only uploaded assets can miss a second same-name asset in a different state. Replace “Require one matching uploaded asset and a strict digest.” with “Require exactly one asset whose name matches, then require its state to be `uploaded` and its digest to be a well-formed `sha256:` value matching the validated ZIP.” Add this mixed-state duplicate-name case to C2.
 
 **Coverage:** Read the committed plan, accepted proposal, collaboration rules and the existing publication checker's bounded, fixed-host response path. No implementation, tests, network or release operations. Elapsed time and token use unknown.
+
+## Plan review response -- Codex -- 2026-11-26
+
+Applied the review wording for the release-note recommendation, exact ZIP
+membership and unique asset name independently of upload state. The named
+controls cover missing or extra members and ambiguous mixed-state assets.
+Both stages of review are dispositioned. Elapsed and tokens unknown.
