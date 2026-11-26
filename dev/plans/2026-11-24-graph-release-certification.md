@@ -1856,3 +1856,18 @@ still assigns 143 test files. From the saved VM base, applying only the
 template delta selected 61 files instead of 100. The complete delta selected
 119 instead of 123. Other inputs explain most remaining selections. No suite
 or certification-store write ran. Elapsed and tokens unknown.
+
+## Template selection code review -- GPT-6.1 Terra -- 2026-11-26
+
+**Reviewed commit**: `a39e323c01a03276aec1372a64df0c78d0a93ce1`
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Shipped Python templates use their declared promises, and explicit guards retain actual inputs without selecting incidental names or listings.
+2. **Best alternative.** Reuse the existing promise selector and verified historical Git blobs, as implemented, rather than introduce a separate selector.
+3. **What would show it wrong?** A missed real consumer, a changed guarded promise left current, an incidental listing selecting a test, or an altered historical map accepted would defeat the change. The focused fixture checks a real protected consumer and the latter distinctions.
+
+**Findings.** None in the scope I inspected.
+
+**Coverage and limits.** I read the selector and release recovery changes, migrated guard headers, focused CLI and historical fixtures, and implementation evidence at `62fbd821`. The non-declared data and broad-root branches remain scoped as before. I did not independently reproduce the full consumer audit, run tests, or inspect a VM. Elapsed and tokens unknown.
