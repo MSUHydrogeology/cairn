@@ -111,3 +111,24 @@ obtain both code reviews.
 **Rules weakened or lost?** None identified. Existing lifecycle decisions, adopter guidance and release duties remain.
 
 **Coverage and limits.** Static read of the committed plan against the accepted explicit-file scope. No tests, filesystem probes or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: 1e46704ec85e5f474a401451f585adc47d6e3972
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes once the plan checks committed file type and publishes only complete destinations. A Git blob ID verifies bytes, and identical bytes can represent a symlink or regular file.
+2. **Best alternative.** Verify the named committed source and publish one completed temporary sibling without overwrite. Keep the final source check and report interrupted progress.
+3. **What would show it wrong?** Accepting a committed symlink as a regular file, overwriting a destination, or exposing an unfinished archive file after a refused move would violate Scope.
+
+**Blocking.** After the HEAD and index comparison, add: “Require regular-file Git modes at HEAD and stage zero, and require those modes to match.” Replace “Publish each destination exclusively and finish writing before removing its source” with: “Write the complete destination bytes to an exclusive temporary sibling, preserve ordinary mode, then publish atomically without replacing an existing name. Remove only this invocation's temporary file on failure. A failed publish leaves no partial archive file.” Use the existing interruption control to check that no partial destination appears.
+
+**Rules weakened or lost?** The correction preserves explicit selection, lifecycle authority and the existing consent and export checks.
+
+**Coverage.** Static read of the committed plan and accepted proposal. No tests, file moves or Meter data reads. Elapsed and tokens: unknown.
