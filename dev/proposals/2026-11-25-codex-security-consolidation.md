@@ -12,7 +12,10 @@
 
 Give related security tools shared code and keep Cairn's reviewed scan exceptions out of adopter installs.
 
-The installed commands stay familiar. Maintain fewer separate implementations and fewer independently maintained copies of the Git helper fingerprint. Large tools can delegate distinct jobs to smaller modules. Release scans stay at release time. The work costs a review of the install and release boundaries and focused checks on the paths that change.
+- **Ships to adopters.** The installer supplies the reusable tools for the modules a project selects. The portable sweep starts with an empty reviewed-exceptions list. An existing project's configured policy remains its own.
+- **Runs in Cairn's own repository.** Cairn uses the installed tools it has selected from the same shipped sources. Its release dispatcher and its reviewed scan exceptions stay with Cairn's release work. Both Cairn release scan routes select that policy explicitly.
+
+The installed commands stay familiar. Shared code reduces the number of places that maintain the same behavior or Git helper fingerprint. Release scans stay at release time. The work costs a review of the install and release boundaries and focused checks on the paths that change.
 
 ## Context
 
