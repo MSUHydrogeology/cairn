@@ -72,3 +72,18 @@ Preserved. The Decision supplies the initial list required by the accepted Consu
 ## Assurance path
 
 Usual and Security Review. Implement the approved list with outcome D, then verify it through the existing post-tag safeguards.
+
+## Review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: 624eaca486645be605647c7d49f428359823a361
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes: a Maintainer-chosen list of three authority, stop and credential obligations gives the Consumer a small boundary while retaining the accepted four safeguards; Proposal and Consumer C–D reserve the list to the Maintainer and keep the checks.
+2. **Best alternative.** Keep the short obligation list and existing protected-test reviews instead of permanently listing every test; the existing Security Review and public-promise check remain, so a second exhaustive inventory adds continuing upkeep without the same flexibility.
+3. **What would show it wrong?** A Consumer changing a listed obligation, a protected test changed without its required review, or a sweep proceeding without D's checks would defeat the proposal; Proposal and Signals explicitly reject those outcomes, while the accepted Consumer C makes declared must-stay items off limits.
+
+**Rules weakened or lost?** None identified. The draft preserves Maintainer decisions and existing checks; its wording flexibility does not authorize the Consumer to touch a declared must-stay obligation. `AGENTS.md` and `OPERATOR.md` contain the cited authority, stop and credential rules.
+
+**Coverage.** Static read of the proposal's title, summary and body, accepted Consumer C–D and Decision, and cited current rules. No live Consumer pass, checks, implementation, or Security Review. Elapsed: unknown. Tokens: unknown.
