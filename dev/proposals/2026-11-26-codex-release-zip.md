@@ -1,7 +1,7 @@
 # Publish a Cairn release ZIP without the development workspace
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -117,3 +117,11 @@ checks. The recorded gate commit establishes the expected source. The same
 locally verified ZIP supplies the digest, and GitHub supplies the observed
 digest. The existing Maintainer signature check remains the tag authority.
 The draft is ready for a Decision. Elapsed and tokens unknown.
+
+## Decision -- Maintainer (scribed by Codex from chat) -- 2026-11-26
+
+**Tier**: heavy
+
+**ACCEPTED.**
+
+> I accept the release zip proposal. Please proceed with that.
