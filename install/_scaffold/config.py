@@ -539,6 +539,7 @@ def load_config(config_path: Path) -> dict[str, Any]:
 _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
     # repo root
     ("core/AGENTS.md",                              "AGENTS.md"),
+    ("core/OPERATOR.md",                            "OPERATOR.md"),
     ("core/CHANGELOG.md",                           "CHANGELOG.md"),
     ("core/RULES.md",                               "RULES.md"),
     # Licensing notice: discharges the MIT
@@ -932,6 +933,7 @@ _RETIRED_INSTALLS: tuple[
 _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("skills/_lib/git_read.py",           "dev/tools/git_read.py",                          True),
     ("skills/_lib/session.py",           "dev/tools/session.py",                         True),
+    ("skills/_lib/skill_copy_receipts.py", "dev/tools/skill_copy_receipts.py",              True),
     ("skills/_lib/meter.py",             "dev/tools/meter.py",                           True),
     ("skills/_lib/pulse.py",             "dev/tools/pulse.py",                           True),
     ("skills/_lib/board.py",             "dev/tools/board.py",                           True),
@@ -942,15 +944,17 @@ _SKILLS_MAPPINGS: tuple[tuple[str, str, bool], ...] = (
     ("core/gitattributes.txt", ".gitattributes", True),
 )
 
-#: Machine-local lifecycle state the skills write into ``dev/.cairn/`` -- the
-#: untracked interpreter binding (resolve-don't-bake, Decision 6) and the
-#: full-handoff lock.  Seeded into ``.gitignore`` unconditionally (the skills
-#: always install).  ``dev/.cairn/base/`` itself stays tracked (the lockfile
-#: base cache); only these machine-state members are ignored.
+#: Machine-local lifecycle state and receipt-owned vendor copies. Seeded into
+#: ``.gitignore`` unconditionally (the skills always install).
+#: ``dev/.cairn/base/`` itself stays tracked (the lockfile base cache); only
+#: these machine-state members and generated copies are ignored.
 _SKILLS_GITIGNORE: tuple[str, ...] = (
     "dev/.cairn/local-env.json",
     "dev/.cairn/handoff.lock",
+    "dev/.cairn/skill-copy.lock",
+    "dev/.cairn/skill-copy-receipt.json",
     "dev/measurement/meter.json",
+    ".claude/skills/",
 )
 
 #: Common filenames an adopter renames the thin vendor wrapper

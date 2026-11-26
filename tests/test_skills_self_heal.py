@@ -1,44 +1,32 @@
-"""Session-start skills fan-out self-heal.
-
-The runtime self-heal lives in the session kernel (`templates/skills/_lib/
-session.py`, propagated to adopters as `tools/session.py`), *not* in the
-SKILL.md prose -- a doc edit cannot make the routine self-heal.  These tests
-exercise the **real backend** (`_heal_skills_fanout`, and the full
-`session-start` entry point), never scaffold internals, and never a sibling
-Cairn checkout: every fixture is a standalone adopter tree under `tmp_path`
-carrying only the *installed* `.agents/skills/` + `_data/vendor_targets.yml`.
-
-Matrix:
-* absent symlink-tier read-path -> idempotently created;
-* already-correct -> preserved (no rewrite);
-* wrong symlink -> re-pointed; non-symlink target -> left untouched (never clobbered);
-* symlinks unavailable -> gitignored generated copy; divergent copy -> quarantined;
-* re-run -> no-op;
-* no-Cairn-checkout -> the installed data file alone is sufficient.
+"""Public session-start reconciliation for alternate-harness skill copies.
 
 Guards:
 - templates/skills/_lib/session.py
-- install/_scaffold/install.py
+- templates/skills/_lib/skill_copy_receipts.py
 - templates/skills/_data/vendor_targets.yml
 - templates/skills/session-start/SKILL.md
-- templates/skills/session-end/SKILL.md
 
 Checks:
-- `session-start` creates a missing symlink read-path when the harness directory exists, and prints the self-heal line.
-- A rerun of `session-start` changes nothing; a wrong symlink is repointed to the canonical skills.
-- A real file or directory at the read-path is left untouched.
-- Without symlink support, the read-path is a gitignored copy, and a diverged copy is quarantined, not clobbered.
-- A symlinked harness directory is refused: nothing is written through it, and the refusal is reported on stderr.
-- The self-heal works from the installed vendor table alone, with no sibling Cairn checkout.
+- `session-start` creates regular copies only under an existing `.claude`
+  parent and leaves `.gitignore` unchanged.
+- A changed canonical file refreshes an unchanged receipted copy; a locally
+  edited or unrecorded copy is preserved.
+- Legacy links and retired paths remain untouched and are diagnosed.
+- A redirected copy lock stops before copy or receipt writes and leaves its
+  benign target unchanged.
+- Session-start remains a public route over an installed vendor table, without
+  requiring a sibling Cairn checkout.
 
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_skills_self_heal.py
+Run from the Cairn repo root:
+    python -m pytest tests/test_skills_self_heal.py
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
+import stat
 import subprocess
 from pathlib import Path
 from types import ModuleType
@@ -65,104 +53,34 @@ def _load() -> ModuleType:
 
 lifecycle = _load()
 
-#: A minimal installed vendor table: one alias tier (free) + the one symlink
-#: tier (Claude Code) that needs fan-out -- exactly the shipped shape.
 _VENDOR_TABLE = {
     "targets": [
         {"target": "agents-native", "tier": "alias", "path": ".agents/skills"},
-        {"target": "claude-code", "tier": "symlink", "path": ".claude/skills"},
+        {"target": "claude-code", "tier": "copy", "path": ".claude/skills"},
     ]
 }
 
 
-def _adopter_tree(root: Path) -> Path:
-    """A standalone adopter tree: canonical skills + installed vendor table.
-
-    No sibling Cairn checkout exists -- this *is* the no-Cairn-checkout fixture.
-    """
-    canon = root / ".agents" / "skills"
-    (canon / "session-start").mkdir(parents=True)
-    (canon / "session-start" / "SKILL.md").write_text(
-        "---\nname: session-start\n---\nbody\n", encoding="utf-8"
+def _adopter_tree(root: Path, *, claude_parent: bool = True) -> Path:
+    """Build a standalone installed tree with a canonical source and state dir."""
+    canon = root / ".agents" / "skills" / "session-start"
+    canon.mkdir(parents=True)
+    (canon / "SKILL.md").write_text(
+        "---\nname: session-start\n---\nbody\n", encoding="utf-8",
     )
-    (canon / "_data").mkdir(parents=True)
-    (canon / "_data" / "vendor_targets.yml").write_text(
-        json.dumps(_VENDOR_TABLE), encoding="utf-8"
+    (root / ".agents" / "skills" / "_data").mkdir(parents=True)
+    (root / ".agents" / "skills" / "_data" / "vendor_targets.yml").write_text(
+        json.dumps(_VENDOR_TABLE), encoding="utf-8",
     )
+    (root / "dev" / ".cairn").mkdir(parents=True)
+    (root / ".gitignore").write_bytes(b".claude/skills/\r\n")
+    if claude_parent:
+        (root / ".claude").mkdir()
     return root
 
 
 def _claude_skills(root: Path) -> Path:
     return root / ".claude" / "skills"
-
-
-# --- symlink tier ------------------------------------------------------------
-
-
-def test_harness_not_in_use_is_a_noop(tmp_path):
-    root = _adopter_tree(tmp_path.resolve())
-    # no .claude/ dir -> light "is this harness in use?" gate says no
-    assert lifecycle._heal_skills_fanout(root) == []
-    assert not _claude_skills(root).exists()
-
-
-# --- copy tier (symlinks unavailable: Windows-without-Developer-Mode) ---------
-
-
-# Declared exception (internal hook): no public switch disables symlinks on macOS; monkeypatches private _skill_symlinks_available.
-def test_copy_fallback_when_symlinks_unavailable(tmp_path, monkeypatch):
-    root = _adopter_tree(tmp_path.resolve())
-    (root / ".claude").mkdir()
-    monkeypatch.setattr(lifecycle, "_skill_symlinks_available", lambda _r: False)
-    rows = lifecycle._heal_skills_fanout(root)
-    assert rows == [("claude-code", "copy", "copied")]
-    copied = _claude_skills(root) / "session-start" / "SKILL.md"
-    assert copied.is_file() and not copied.is_symlink()
-    # copy-mode copies are gitignored supply-chain artifacts
-    assert ".claude/skills/" in (root / ".gitignore").read_text()
-
-
-# Declared exception (internal hook): same copy-mode hook: monkeypatches private _skill_symlinks_available.
-def test_copy_seed_does_not_duplicate_an_existing_dir_ignore(tmp_path, monkeypatch):
-    """A repo that already ignores the path (without a
-    trailing slash) must not get a duplicate ``.claude/skills/`` appended -- the
-    routine must never dirty a tree it just reported clean."""
-    root = _adopter_tree(tmp_path.resolve())
-    (root / ".claude").mkdir()
-    (root / ".gitignore").write_text(".claude/skills\n", encoding="utf-8")
-    monkeypatch.setattr(lifecycle, "_skill_symlinks_available", lambda _r: False)
-    lifecycle._heal_skills_fanout(root)
-    assert (root / ".gitignore").read_text() == ".claude/skills\n"  # byte-for-byte
-
-
-# Declared exception (internal hook): same copy-mode hook: monkeypatches private _skill_symlinks_available.
-def test_copy_rerun_is_current_noop(tmp_path, monkeypatch):
-    root = _adopter_tree(tmp_path.resolve())
-    (root / ".claude").mkdir()
-    monkeypatch.setattr(lifecycle, "_skill_symlinks_available", lambda _r: False)
-    lifecycle._heal_skills_fanout(root)
-    rows = lifecycle._heal_skills_fanout(root)
-    assert rows == [("claude-code", "copy", "current")]
-
-
-# Declared exception (internal hook): same copy-mode hook: monkeypatches private _skill_symlinks_available.
-def test_divergent_copy_is_quarantined_not_clobbered(tmp_path, monkeypatch):
-    root = _adopter_tree(tmp_path.resolve())
-    (root / ".claude").mkdir()
-    monkeypatch.setattr(lifecycle, "_skill_symlinks_available", lambda _r: False)
-    lifecycle._heal_skills_fanout(root)
-    # tamper with the generated copy
-    copied = _claude_skills(root) / "session-start" / "SKILL.md"
-    copied.write_text("TAMPERED / locally edited\n", encoding="utf-8")
-    rows = lifecycle._heal_skills_fanout(root)
-    assert rows == [("claude-code", "copy", "diverged-quarantined")]
-    # stray bytes preserved, canonical bytes regenerated as the active read-path
-    bak = copied.with_name(copied.name + ".diverged.bak")
-    assert bak.read_text() == "TAMPERED / locally edited\n"
-    assert "name: session-start" in copied.read_text()
-
-
-# --- the real session-start entry point --------------------------------------
 
 
 def _init_repo(root: Path) -> None:
@@ -176,28 +94,27 @@ def _init_repo(root: Path) -> None:
     (root / "f.txt").write_text("x", encoding="utf-8")
     subprocess.run(["git", "add", "f.txt"], cwd=str(root), check=True, capture_output=True)
     subprocess.run(
-        ["git", "commit", "-q", "-m", "initial"], cwd=str(root), check=True, capture_output=True
+        ["git", "commit", "-q", "-m", "initial"], cwd=str(root),
+        check=True, capture_output=True,
     )
 
 
-def test_real_session_start_heals_read_path(tmp_path, monkeypatch, capsys):
-    """The read-path appears from a real `session-start` run -- not a unit call
-    of the writer, and with no sibling Cairn checkout present."""
-    root = _adopter_tree(tmp_path.resolve())
-    _init_repo(root)
-    (root / ".claude").mkdir()
+def _start(root: Path, monkeypatch, capsys) -> tuple[int, str, str]:
     monkeypatch.chdir(root)
+    capsys.readouterr()
     rc = lifecycle.main(["session-start"])
-    assert rc == 0
-    out = capsys.readouterr().out
-    assert "skills fan-out self-heal" in out
-    link = _claude_skills(root)
-    assert link.is_symlink() and (link / "session-start" / "SKILL.md").is_file()
+    captured = capsys.readouterr()
+    return rc, captured.out, captured.err
+
+
+def _receipt(root: Path) -> dict:
+    return json.loads(
+        (root / "dev/.cairn/skill-copy-receipt.json").read_text(encoding="utf-8")
+    )
 
 
 def _snapshot(*tops: Path) -> dict:
-    """Every entry under each top, links not followed: its kind, the bytes of
-    a file, the target of a link."""
+    """Capture kinds and bytes without traversing directory symlinks."""
     state: dict = {}
     for top in tops:
         if top.is_symlink():
@@ -212,6 +129,183 @@ def _snapshot(*tops: Path) -> dict:
                 else:
                     state[str(path)] = ("file", path.read_bytes())
     return state
+
+
+def test_session_start_creates_regular_copy_and_leaves_ignore_bytes(
+        tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _adopter_tree(tmp_path.resolve())
+    _init_repo(root)
+    gitignore = (root / ".gitignore").read_bytes()
+    canonical = root / ".agents/skills/session-start/SKILL.md"
+
+    rc, out, _err = _start(root, monkeypatch, capsys)
+
+    copied = _claude_skills(root) / "session-start/SKILL.md"
+    assert rc == 0
+    assert stat.S_ISREG(os.lstat(copied).st_mode)
+    assert copied.read_bytes() == canonical.read_bytes()
+    assert _receipt(root)["schema"] == "cairn-skill-copy/1"
+    assert _receipt(root)["files"]["session-start/SKILL.md"] == hashlib.sha256(
+        canonical.read_bytes()
+    ).hexdigest()
+    assert stat.S_ISREG(os.lstat(root / "dev/.cairn/skill-copy.lock").st_mode)
+    assert (root / ".gitignore").read_bytes() == gitignore
+    assert "copied" in out
+
+
+def test_session_start_skips_absent_claude_parent(
+        tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _adopter_tree(tmp_path.resolve(), claude_parent=False)
+    _init_repo(root)
+
+    rc, _out, _err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    assert not (root / ".claude").exists()
+    assert not (root / "dev/.cairn/skill-copy.lock").exists()
+    assert not (root / "dev/.cairn/skill-copy-receipt.json").exists()
+
+
+def test_session_start_refreshes_unchanged_receipted_copy(
+        tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _adopter_tree(tmp_path.resolve())
+    _init_repo(root)
+    _start(root, monkeypatch, capsys)
+    canonical = root / ".agents/skills/session-start/SKILL.md"
+    copied = _claude_skills(root) / "session-start/SKILL.md"
+    canonical.write_text("canonical revision two\n", encoding="utf-8")
+
+    rc, out, _err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    assert copied.read_bytes() == canonical.read_bytes()
+    assert "refreshed" in out
+    assert _receipt(root)["files"]["session-start/SKILL.md"] == hashlib.sha256(
+        canonical.read_bytes()
+    ).hexdigest()
+
+
+def test_session_start_preserves_locally_edited_copy(
+        tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _adopter_tree(tmp_path.resolve())
+    _init_repo(root)
+    _start(root, monkeypatch, capsys)
+    copied = _claude_skills(root) / "session-start/SKILL.md"
+    receipt_before = (root / "dev/.cairn/skill-copy-receipt.json").read_bytes()
+    copied.write_text("local edit\n", encoding="utf-8")
+    (root / ".agents/skills/session-start/SKILL.md").write_text(
+        "canonical revision two\n", encoding="utf-8",
+    )
+
+    rc, out, _err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    assert copied.read_text(encoding="utf-8") == "local edit\n"
+    assert (root / "dev/.cairn/skill-copy-receipt.json").read_bytes() == receipt_before
+    assert "locally changed copy preserved" in out
+
+
+def test_session_start_preserves_unrecorded_copy(
+        tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _adopter_tree(tmp_path.resolve())
+    _init_repo(root)
+    copied = _claude_skills(root) / "session-start/SKILL.md"
+    copied.parent.mkdir(parents=True)
+    copied.write_text("user-owned bytes\n", encoding="utf-8")
+
+    rc, out, _err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    assert copied.read_text(encoding="utf-8") == "user-owned bytes\n"
+    receipt = root / "dev/.cairn/skill-copy-receipt.json"
+    assert not receipt.exists() or "session-start/SKILL.md" not in _receipt(root)["files"]
+    assert "unrecorded copy preserved" in out
+
+
+def test_session_start_preserves_and_reports_retired_copy(
+        tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _adopter_tree(tmp_path.resolve())
+    _init_repo(root)
+    _start(root, monkeypatch, capsys)
+    canonical = root / ".agents/skills/session-start/SKILL.md"
+    copied = _claude_skills(root) / "session-start/SKILL.md"
+    old_copy = copied.read_bytes()
+    canonical.unlink()
+
+    rc, out, _err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    assert copied.read_bytes() == old_copy
+    assert "session-start/SKILL.md: retired copy left in place" in out
+
+
+def test_session_start_preserves_legacy_link_for_owner(
+        tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _adopter_tree(tmp_path.resolve())
+    _init_repo(root)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    marker = outside / "owner.txt"
+    marker.write_text("leave untouched", encoding="utf-8")
+    legacy = _claude_skills(root)
+    try:
+        os.symlink(outside, legacy, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("creating a symbolic link is unavailable on this host")
+    before = marker.read_bytes()
+
+    rc, out, err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    assert legacy.is_symlink()
+    assert marker.read_bytes() == before
+    assert ".claude/skills is an unowned redirect; preserved for its owner" in out + err
+
+
+@pytest.mark.parametrize("redirect", ["symlink", "junction"])
+def test_session_start_refuses_redirected_lock_before_updates(
+        tmp_path: Path, monkeypatch, capsys, redirect: str) -> None:
+    root = _adopter_tree(tmp_path.resolve())
+    _init_repo(root)
+    outside = tmp_path / "outside-lock"
+    outside.mkdir()
+    marker = outside / "owner.txt"
+    marker.write_bytes(b"untouched lock target")
+    state_dir = root / "dev/.cairn"
+    lock = root / "dev/.cairn/skill-copy.lock"
+    if redirect == "symlink":
+        if os.name == "nt":
+            pytest.skip("use a native directory junction for Windows lock redirection")
+        try:
+            os.symlink(marker, lock)
+        except (OSError, NotImplementedError):
+            pytest.skip("creating a symbolic link is unavailable on this host")
+    else:
+        if os.name != "nt":
+            pytest.skip("lock-parent junction validation requires native Windows")
+        state_dir.rmdir()
+        junction = subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(state_dir), str(outside)],
+            capture_output=True, text=True, check=False,
+        )
+        if junction.returncode:
+            pytest.skip(f"could not create benign junction: {junction.stderr}")
+
+    rc, out, err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    if redirect == "symlink":
+        assert lock.is_symlink()
+    else:
+        assert os.path.isjunction(state_dir)
+    assert marker.read_bytes() == b"untouched lock target"
+    assert not (outside / "skill-copy.lock").exists()
+    assert not (outside / "skill-copy-receipt.json").exists()
+    assert not (root / "dev/.cairn/skill-copy-receipt.json").exists()
+    assert not (_claude_skills(root) / "session-start/SKILL.md").exists()
+    report = out + err
+    assert "skill-copy lock refused" in report
+    assert "no copy or receipt updates" in report
 
 
 def _real_folder(root: Path, outside: Path) -> None:
@@ -231,32 +325,25 @@ def _linked_harness_folder(root: Path, outside: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "build,named",
+    "build,diagnostic",
     [
-        pytest.param(_real_folder, Path(".claude") / "skills", id="real-folder"),
-        pytest.param(_real_file, Path(".claude") / "skills", id="real-file"),
-        pytest.param(_linked_harness_folder, Path(".claude"),
-                     id="linked-harness-folder"),
+        pytest.param(_real_folder, "copied", id="real-folder"),
+        pytest.param(_real_file, "preserved", id="real-file"),
+        pytest.param(_linked_harness_folder, "refused", id="linked-harness-folder"),
     ],
 )
 def test_session_start_leaves_hand_made_content_and_the_outside_alone(
-    tmp_path, monkeypatch, capsys, build, named,
-):
-    """A real file or folder at the read-path, and a link at ``.claude``, are
-    left exactly as they were -- nothing written through the link -- and
-    ``session-start`` says which path it declined to touch."""
-    root = _adopter_tree(tmp_path.resolve())
+    tmp_path: Path, monkeypatch, capsys, build, diagnostic: str,
+) -> None:
+    root = _adopter_tree(tmp_path.resolve(), claude_parent=False)
     _init_repo(root)
     outside = tmp_path.resolve() / "outside"
     outside.mkdir()
     build(root, outside)
     before = _snapshot(root / ".claude", outside)
-    monkeypatch.chdir(root)
-    capsys.readouterr()
 
-    lifecycle.main(["session-start"])
+    rc, out, err = _start(root, monkeypatch, capsys)
 
-    err = capsys.readouterr().err
-    # The message prints a path with `/` on Windows, so it can be pasted back.
-    assert (_snapshot(root / ".claude", outside) == before,
-            (root / named).as_posix() in err) == (True, True)
+    assert rc == 0
+    assert _snapshot(root / ".claude", outside) == before
+    assert diagnostic in out + err

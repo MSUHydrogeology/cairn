@@ -1,6 +1,6 @@
 # Build a board view
 
-<!-- promises: Explains which board fields and advisory states a reader can use to regenerate a view. -->
+<!-- promises: Explains the board's fields and advisory states, including how proposal and plan summaries populate the display field, so a reader can regenerate a view. -->
 
 ## Why a view is built, never hand-kept
 
@@ -30,7 +30,7 @@ A **view** is any web page, table, or summary panel built from the board's outpu
 | `path` | string | Repo-relative path with `/` separators |
 | `archived` | boolean | `true` when the file sits under `archive/`, `false` otherwise |
 | `title` | string or null | The first `# ` line above the first `## ` heading, or `null` when absent |
-| `in_brief` | string or null | The `**In brief**:` header line above the first `## ` heading |
+| `in_brief` | string or null | The explicit legacy `In brief` header, or the first line of the Decision summary or Build summary; `null` when neither supplies a value |
 | `status` | string or null | The `**Status**:` header line, as written |
 | `review` | string or null | The `**Review**:` header line, as written |
 | `plan_review` | string or null | The `**Plan review**:` header line, as written |
@@ -50,7 +50,7 @@ A **view** is any web page, table, or summary panel built from the board's outpu
 1. **Additive only within `cairn-board/1`.** Within `"cairn-board/1"`, Cairn only adds keys; no existing top-level, artifact-record, or roadmap-wait key is removed, renamed, or retyped.
 2. **Incompatible changes move the schema version.** Any breaking change to an existing key or type uses `"cairn-board/2"` and is announced in [`CHANGELOG.md`](../CHANGELOG.md).
 3. **How consumers read the version and unknown fields.** Consumers read `schema` first, refuse any version they do not know, and ignore keys they do not recognize so additive changes within `"cairn-board/1"` never break an existing script.
-4. **Absent versus blank, and raw strings.** An absent header line is `null`, whereas a present blank line (a field name and colon with nothing after it) is the empty string `""`; `title` and `in_brief` never stand in for each other; and strings are emitted as raw values without escaping for HTML, Markdown, or a terminal.
+4. **Absent versus blank, and raw strings.** An absent header field is `null` unless `in_brief` is drawn from a summary. A present blank header is the empty string `""`; `title` and `in_brief` never stand in for each other; and strings are emitted as raw values without escaping for HTML, Markdown, or a terminal.
 5. **Determinism and unique keys.** Under one producer version, the same files give the same ASCII bytes (sorted keys, and no timestamp, commit hash, or machine path); row order is not promised; `path` is the unique key across the whole document, whereas `(kind, id)` is unique among live records only because an archived file under `archive/` can share an `id` with a live one.
 6. **Failure writes nothing to standard output.** A failure writes nothing to standard output and exits nonzero, so a script that regenerates a page must not overwrite an existing page when the board fails.
 7. **What is not promised.** Cairn does not promise the terminal layout, that any optional header field is present, any semantic meaning of free-text values beyond what the author wrote, or any bound on a value's length.
@@ -244,7 +244,7 @@ def render_page(doc: dict, commit: str) -> str:
     brief_n = sum(1 for a in live if a.get("in_brief"))
     foot = [
         f"<p>Built from commit <code>{_clean(commit.strip())}</code> (working tree).</p>",
-        f"<p>{brief_n} of {len(live)} live rows carry an In brief line.</p>",
+        f"<p>{brief_n} of {len(live)} live rows have a summary.</p>",
         "<p>Advisories for plans with a fence and no declared wait are not shown; run <code>python dev/tools/board.py --maintainer</code>.</p>",
     ]
     if not doc["roadmap_read"]:

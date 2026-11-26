@@ -1,7 +1,102 @@
 # Cairn development environments
 
+<!-- promises: Gives maintainers local platform guidance, the Cairn checkout no-link rule, and the procedure for preserving measurements when tracked paths change. -->
+
 Project-local reference, not shipped methodology. Verified 2026-11-03; check
 versions again before a new validation run.
+
+## Refuse links in Cairn's own checkout
+
+Cairn's checkout must contain no symbolic links or Windows junctions outside
+the root `.git` metadata entry. The layout check rejects tracked Git symlink
+entries even when the working file is materialized as ordinary data, and it
+checks ignored local entries without reading their targets. A root `.git`
+directory or linked-worktree gitfile is excluded; no nested metadata path is.
+Run `python tests/check_cairn.py --layout-only` to check a local checkout.
+If it reports an entry, leave the target untouched and ask its owner to remove
+or replace the link. The unresolved legacy skill link remains a failing
+checkout condition until its owner acts; the check grants no exemption.
+Non-directory special entries are not opened. An unrecognized Windows
+reparse directory makes the inspection incomplete and fails closed.
+Windows path rechecks detect observed identity changes but cannot defeat
+arbitrary concurrent same-machine directory swaps.
+
+## Preserve local measurement files before updating Cairn
+
+If you have local measurement files to keep, save the script below as
+`copy-regular.py` in a private directory outside the checkout. Pause tools
+that write measurement files while you copy or restore. Use Python 3.12 or
+newer. Each invocation checks every path component without following links
+or junctions and copies to a new destination.
+
+1. From the old checkout, run
+   `python copy-regular.py <checkout>/dev/measurement <private-backup>/measurement`,
+   using the actual path to the saved script. Keep the source until the script
+   reports a verified copy. A refused or partial copy leaves the source in place.
+2. Pull the change. If Git refuses because a tracked local file changed, keep
+   the verified backup and update a clean checkout.
+3. Restore needed files using the same script, giving the backed-up file as
+   the source and its absent path below `dev/measurement/` as the destination.
+   Create any needed parent directories under a verified regular directory.
+   The script rechecks both paths during restore. Keep the backup if anything
+   is unreadable, linked, unsupported or already present at the destination.
+
+```python
+import hashlib
+from pathlib import Path
+import shutil
+import stat
+import sys
+
+
+def mode(path):
+    info = path.lstat()
+    if stat.S_ISLNK(info.st_mode) or (
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        raise ValueError(f"Link or reparse point: {path}")
+    return info.st_mode
+
+
+def check_parents(path):
+    if ".." in path.parts:
+        raise ValueError(f"Use a path without '..': {path}")
+    for parent in reversed(path.parents):
+        if not stat.S_ISDIR(mode(parent)):
+            raise ValueError(f"Parent is not a regular directory: {parent}")
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").digest()
+
+
+def copy(source, target):
+    check_parents(source)
+    check_parents(target)
+    source_mode = mode(source)
+    if stat.S_ISDIR(source_mode):
+        target.mkdir()
+        for child in source.iterdir():
+            copy(child, target / child.name)
+    elif stat.S_ISREG(source_mode):
+        with source.open("rb") as original, target.open("xb") as backup:
+            shutil.copyfileobj(original, backup)
+        if digest(source) != digest(target):
+            raise ValueError(f"Copy did not verify: {target}")
+    else:
+        raise ValueError(f"Only regular files and directories can be copied: {source}")
+
+
+original, backup = (Path(value).absolute() for value in sys.argv[1:])
+if original == backup or original in backup.parents:
+    raise ValueError("Destination must be outside the source")
+copy(original, backup)
+print(f"Verified copy: {backup}")
+```
+
+Historical tracked records are available from the Git snapshot in
+`dev/release/README.md`.
 
 ## macOS
 
@@ -82,7 +177,7 @@ the account, so that metadata explains its refusal on this VM. Native Meter
 validation uses disposable account-owned synthetic profiles; it does not
 establish that Meter runs against this account's real profile. No ownership
 or permission policy was changed. See the diagnostic follow-up in
-`dev/measurement/archive/windows-existing-failures-2026-11-16.md`.
+the Windows existing-failures record in the historical snapshot described by `dev/release/README.md`.
 
 ### Tools and packages the VM does not put on `PATH`
 

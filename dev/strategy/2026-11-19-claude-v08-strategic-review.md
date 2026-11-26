@@ -58,7 +58,7 @@ The findings below are about what the same effort has not reached.
 
 ### It works where it is exercised
 
-The install took 8.3 seconds and wrote 73 files. `install/verify_integrity.py` passed, and `dev/tools/session.py`, the board and the security dispatcher ran. The Mac certifying run recorded 5,894 passed and 1 failed in 60 minutes 41 seconds (`dev/measurement/certification-run-2026-11-19.md`). The failure is a pin that waits on the deferred re-anchor.
+The install took 8.3 seconds and wrote 73 files. `install/verify_integrity.py` passed, and `dev/tools/session.py`, the board and the security dispatcher ran. The Mac certifying run recorded 5,894 passed and 1 failed in 60 minutes 41 seconds (`dev/release/certification-run-2026-11-19.md`). The failure is a pin that waits on the deferred re-anchor.
 
 ### The promised avenues have gaps
 
@@ -86,7 +86,7 @@ About 3,400 test functions did not catch the quickstart defect. No check runs th
 | Reading before a first session | about 24,300 words (reported) |
 | Science-specific code | one worked example |
 
-The 0.8 layout move shows what this mass costs. One rename produced 195 failed tests and 18 errors across 46 files, about 29 repair commits by three agents, and two one-hour runs (`dev/measurement/certification-run-2026-11-19.md`). The release still shipped with a broken quickstart, about twenty stale references and one failing pin.
+The 0.8 layout move shows what this mass costs. One rename produced 195 failed tests and 18 errors across 46 files, about 29 repair commits by three agents, and two one-hour runs (`dev/release/certification-run-2026-11-19.md`). The release still shipped with a broken quickstart, about twenty stale references and one failing pin.
 
 ### The cost of a change has not fallen
 

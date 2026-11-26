@@ -13,6 +13,7 @@ LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/session-start/SKILL.md', '.agents/skills/session-start/SKILL.md', False, 'templates/skills/session-start/SKILL.md', '.agents/skills/session-start/SKILL.md'),
     ('skills', 'templates/core/gitattributes.txt', '.gitattributes', True, 'templates/core/gitattributes.txt', '.gitattributes'),
     ('core', 'templates/core/AGENTS.md', 'AGENTS.md', False, 'templates/core/AGENTS.md', 'AGENTS.md'),
+    ('core', 'templates/core/OPERATOR.md', 'OPERATOR.md', False, 'templates/core/OPERATOR.md', 'OPERATOR.md'),
     ('core', 'templates/core/CHANGELOG.md', 'CHANGELOG.md', False, 'templates/core/CHANGELOG.md', 'CHANGELOG.md'),
     ('optional:human_team', 'templates/optional/CONTRIBUTING.md', 'CONTRIBUTING.md', False, 'templates/optional/CONTRIBUTING.md', 'CONTRIBUTING.md'),
     ('core', 'templates/core/NOTICE.md', 'NOTICE.md', False, 'templates/core/NOTICE.md', 'NOTICE.md'),
@@ -110,6 +111,7 @@ LAYOUT_INSTALLS = (
     ('module:reflections', 'templates/modules/default-on/prune_reflections.py', 'tools/prune_reflections.py', True, 'templates/modules/default-on/prune_reflections.py', 'dev/tools/prune_reflections.py'),
     ('skills', 'templates/skills/_lib/pulse.py', 'tools/pulse.py', True, 'templates/skills/_lib/pulse.py', 'dev/tools/pulse.py'),
     ('skills', 'templates/skills/_lib/session.py', 'tools/session.py', True, 'templates/skills/_lib/session.py', 'dev/tools/session.py'),
+    ('skills', 'templates/skills/_lib/skill_copy_receipts.py', 'tools/skill_copy_receipts.py', True, 'templates/skills/_lib/skill_copy_receipts.py', 'dev/tools/skill_copy_receipts.py'),
 )
 
 # Existing vendor wrapper aliases are keep-only, never additional move paths.

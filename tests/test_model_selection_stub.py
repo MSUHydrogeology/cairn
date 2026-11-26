@@ -1,5 +1,10 @@
 """Tests for the Fold 5 model-selection stub mapping + fidelity gate.
 
+Promises:
+- An interactive fresh install records a frontier assignment after high, medium
+  and low when supplied, or skips frontier on a blank answer; filled or
+  hard-linked mappings remain safe.
+
 Guards:
 - install/scaffold.py
 - install/_scaffold/install.py
@@ -822,7 +827,7 @@ def _seed_stub(target: Path) -> Path:
 
 
 class TestInteractiveCapture:
-    @pytest.mark.parametrize("case", ["fresh", "filled", "hard-linked"])
+    @pytest.mark.parametrize("case", ["fresh", "filled", "hard-linked", "skipped-frontier"])
     def test_interactive_install_fills_the_stub_without_overwriting_or_writing_through_a_link(
         self, tmp_path: Path, monkeypatch, case: str,
     ) -> None:
@@ -849,18 +854,28 @@ class TestInteractiveCapture:
                 "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
             ])
 
-        # high tier filled; medium and low skipped with a blank model.
+        # High is filled; medium and low are skipped; frontier is last.
         answers = ["vendor:flagship-v2", "2025-06-01", "strategy: review",
                    "price: $15/1M", "", ""]
+        if case == "skipped-frontier":
+            answers.append("")
+        else:
+            answers.extend(["vendor:frontier", "2025-06-02", "architecture",
+                            "recorded for C1"])
         other_name = tmp_path / "other-name"
         if case == "hard-linked":
             mapping.parent.mkdir(parents=True)
             mapping.write_bytes(_STUB_SRC.read_bytes())
             os.link(mapping, other_name)
         assert install(answers) == 0
+        mapping_text = mapping.read_text(encoding="utf-8")
+        if case == "skipped-frontier":
+            assert "tier: frontier" not in mapping_text
+        else:
+            assert "tier: frontier" in mapping_text
         if case == "filled":
             settled = mapping.read_bytes()
-            assert install(["other/model", "", "", "", "", ""]) == 0
+            assert install(["other/model", "", "", "", "", "", "", "", "", ""]) == 0
             assert mapping.read_bytes() == settled
         assert _load_checker().main(["--mapping", str(mapping)]) == 0
         if case == "hard-linked":

@@ -81,6 +81,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import importlib.machinery
 import importlib.util
 import json
 import os
@@ -1892,18 +1893,100 @@ def _bound_main(expected_head: str, summary_path: str) -> int:
     return rc
 
 
-def _load_portable_sweeps_runner(root: Path = CAIRN_ROOT):
+_SWEEP_RUNNER_PATH = "dev/tools/run_portable_security_sweeps.py"
+_RELEASE_SWEEP_POLICY_PATH = "dev/release/portable_security_policy.json"
+
+
+class _VerifiedSweepLoader(importlib.machinery.SourceFileLoader):
+    """Load the verified source buffer without consulting bytecode on disk."""
+
+    def __init__(self, name: str, path: str, source: bytes) -> None:
+        super().__init__(name, path)
+        self.source = source
+
+    def get_code(self, fullname: str):
+        return self.source_to_code(self.source, self.path)
+
+
+def _load_portable_sweeps_runner(root: Path = CAIRN_ROOT, *,
+                                 verified_source: bytes | None = None):
     import sys as _sys
-    runner_path = root / "dev" / "tools" / "run_portable_security_sweeps.py"
-    if not runner_path.is_file():
-        runner_path = Path(__file__).resolve().parent.parent / "dev" / "tools" / "run_portable_security_sweeps.py"
-    spec = importlib.util.spec_from_file_location("_cairn_portable_sweeps", runner_path)
+    runner_path = root / _SWEEP_RUNNER_PATH
+    name = "_cairn_portable_sweeps"
+    loader = None
+    if verified_source is not None:
+        loader = _VerifiedSweepLoader(name, str(runner_path), verified_source)
+    elif not runner_path.is_file():
+        runner_path = Path(__file__).resolve().parent.parent / _SWEEP_RUNNER_PATH
+    spec = importlib.util.spec_from_file_location(name, runner_path, loader=loader)
     if spec is None or spec.loader is None:
         raise ValueError(f"cannot load portable sweeps runner at {runner_path}")
     module = importlib.util.module_from_spec(spec)
     _sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def _verified_release_sweep_inputs(root: Path, head: str):
+    """Load the candidate runner and validate the explicit candidate policy."""
+    root = root.resolve(strict=True)
+    committed = _committed_blobs(root, head)
+    for rel in (_SWEEP_RUNNER_PATH, _RELEASE_SWEEP_POLICY_PATH):
+        entry = committed.get(rel)
+        path = root / rel
+        if (entry is None or entry[0] not in {"100644", "100755"}
+                or path.resolve(strict=True) != path
+                or not stat.S_ISREG(path.lstat().st_mode)):
+            raise ValueError(f"candidate sweep input is not a regular committed file: {rel}")
+
+    runner_bytes = _read_committed_payloads(
+        root, {_SWEEP_RUNNER_PATH: committed[_SWEEP_RUNNER_PATH]},
+    )[_SWEEP_RUNNER_PATH]
+    if (_blob_oid_at(root, runner_bytes) != committed[_SWEEP_RUNNER_PATH][1]
+            or (root / _SWEEP_RUNNER_PATH).read_bytes() != runner_bytes):
+        raise ValueError("sweep runner differs from the candidate")
+    runner = _load_portable_sweeps_runner(root, verified_source=runner_bytes)
+
+    policy_entry = committed[_RELEASE_SWEEP_POLICY_PATH]
+    limit = runner._POLICY_MAX_BYTES
+    size = _git_bytes_at(root, "cat-file", "-s", policy_entry[1])
+    policy_path = root / _RELEASE_SWEEP_POLICY_PATH
+    if (size.returncode != 0 or not size.stdout.strip().isdigit()
+            or int(size.stdout) > limit or policy_path.stat().st_size > limit):
+        raise ValueError("candidate release sweep policy size could not be verified")
+    policy_bytes = _read_committed_payloads(
+        root, {_RELEASE_SWEEP_POLICY_PATH: policy_entry},
+    )[_RELEASE_SWEEP_POLICY_PATH]
+    if _blob_oid_at(root, policy_bytes) != policy_entry[1]:
+        raise ValueError("release sweep policy differs from the candidate")
+    with policy_path.open("rb") as stream:
+        if stream.read(limit + 1) != policy_bytes:
+            raise ValueError("release sweep policy differs from the candidate")
+    try:
+        runner.parse_policy(policy_bytes.decode("utf-8", "strict"))
+    except ValueError:
+        raise ValueError("candidate release sweep policy is invalid") from None
+    return runner, {
+        "policy_sha256": hashlib.sha256(policy_bytes).hexdigest(),
+        "runner_sha256": hashlib.sha256(runner_bytes).hexdigest(),
+    }
+
+
+def _run_cut_sweep(expected_head: str) -> int:
+    """Run the ordinary portable sweep in the fresh Mac cut clone."""
+    try:
+        _require_checkout_root()
+        if Path.cwd().resolve() != CAIRN_ROOT.resolve():
+            raise ValueError("run from the verified cut clone root")
+        head = _head_commit()
+        if head != expected_head or _dirty_entries():
+            raise ValueError("use a clean cut clone at the full expected candidate commit")
+        runner, _ = _verified_release_sweep_inputs(CAIRN_ROOT, head)
+        result = runner.main(["--target", ".", "--policy", _RELEASE_SWEEP_POLICY_PATH, "--json"])
+    except (_RepoStateError, OSError, RuntimeError, ValueError) as exc:
+        print(f"security_check: cut sweep refused ({exc}) -- FAIL CLOSED.", file=sys.stderr)
+        return 1
+    return result if result else repo_state_postflight(head)
 
 
 def _derive_pack_path(manifest_path: Path) -> Path:
@@ -2355,6 +2438,8 @@ def _parse_cli_flags(args: list[str]) -> tuple[str, list[Path], Path | None]:
         return "bound", [Path(args[1]), Path(args[3])], None
     if len(args) == 2 and args[0] == "--freeze-history":
         return "freeze", [Path(args[1])], None
+    if len(args) == 2 and args[0] == "--cut-sweep":
+        return "cut-sweep", [Path(args[1])], None
     history_roots: Path | None = None
     filtered: list[str] = []
     idx = 0
@@ -2380,6 +2465,7 @@ def main(argv: list[str] | None = None) -> int:
       commands without treating a local record as a release pass.
     - Prints ``PASS`` only when the explicit join accepts the required native
       records for the clean current commit.
+    - Runs the direct cut sweep only with both exact committed candidate inputs.
     """
     args = [] if argv is None else list(argv)
     mode, paths, history_roots = _parse_cli_flags(args)
@@ -2387,11 +2473,14 @@ def main(argv: list[str] | None = None) -> int:
         return _bound_main(str(paths[0]), str(paths[1]))
     if mode == "freeze":
         return _freeze_history(paths[0])
+    if mode == "cut-sweep":
+        return _run_cut_sweep(str(paths[0]))
     if mode == "record":
         return _run_local_record(paths[0], history_roots=history_roots)
     if mode == "join":
         return _run_join(paths, history_roots=history_roots)
-    print("Usage: security_check.py --freeze-history <manifest.json> | "
+    print("Usage: security_check.py --cut-sweep <full candidate> | "
+          "--freeze-history <manifest.json> | "
           "--record <external-path> [--history-roots <manifest.json>] | "
           "--join <mac-record> <windows-record> [--history-roots <manifest.json>]",
           file=sys.stderr)
@@ -2447,7 +2536,7 @@ def _run_local_record(record_path: Path, *, history_roots: Path | None = None) -
             history_sweep_cb: Callable[[Path], dict] | None = None
             if history_roots is not None:
                 manifest, pack_bytes, manifest_sha256 = _validate_frozen_manifest(history_roots, head)
-                runner = _load_portable_sweeps_runner(CAIRN_ROOT)
+                runner, _ = _verified_release_sweep_inputs(CAIRN_ROOT, head)
                 git = _resolve_release_git(runner, CAIRN_ROOT)
                 if os.name == "nt":
                     priv_root = Path(stack.enter_context(runner._private_sweep_workspace(CAIRN_ROOT)))
@@ -2497,9 +2586,8 @@ def _run_local_record(record_path: Path, *, history_roots: Path | None = None) -
 
                 def _run_sweep_in_checkout(checkout: Path) -> dict:
                     _check_store_registrations(runner, store_session, store_repo, expected_checkout=checkout)
-                    c_runner = _load_portable_sweeps_runner(checkout)
-                    policy_path = checkout / "dev" / "tools" / "portable_security_policy.json"
-                    runner_file = checkout / "dev" / "tools" / "run_portable_security_sweeps.py"
+                    c_runner, input_digests = _verified_release_sweep_inputs(checkout, head)
+                    policy_path = checkout / _RELEASE_SWEEP_POLICY_PATH
                     sweep_args = c_runner.build_parser().parse_args([
                         "--target", str(checkout),
                         "--policy", str(policy_path),
@@ -2538,8 +2626,7 @@ def _run_local_record(record_path: Path, *, history_roots: Path | None = None) -
                             "legs": legs_map,
                             "adapter_version": str(facts.get("adapter_version_output", "")),
                             "adapter_digest": str(facts.get("adapter_digest", "")),
-                            "policy_sha256": hashlib.sha256(policy_path.read_bytes()).hexdigest(),
-                            "runner_sha256": hashlib.sha256(runner_file.read_bytes()).hexdigest(),
+                            **input_digests,
                         },
                     }
 
@@ -2601,7 +2688,7 @@ def _run_join(record_paths: list[Path], *, history_roots: Path | None = None) ->
         manifest_sha256: str | None = None
         if history_roots is not None:
             manifest, _pack_bytes, manifest_sha256 = _validate_frozen_manifest(history_roots, head)
-            runner = _load_portable_sweeps_runner(CAIRN_ROOT)
+            runner, input_digests = _verified_release_sweep_inputs(CAIRN_ROOT, head)
             git = _resolve_release_git(runner, CAIRN_ROOT)
             ws_cm = runner._private_sweep_workspace(CAIRN_ROOT) if os.name == "nt" else tempfile.TemporaryDirectory(prefix="cairn-join-")
             with ws_cm as ws_dir:
@@ -2629,11 +2716,8 @@ def _run_join(record_paths: list[Path], *, history_roots: Path | None = None) ->
                         or hs["projection_before"] != expected_proj
                         or hs["projection_after"] != expected_proj):
                     raise ValueError(f"{rec['platform']} history_sweep does not match frozen manifest")
-            if (loaded[0]["history_sweep"]["sweep"]["policy_sha256"]
-                    != loaded[1]["history_sweep"]["sweep"]["policy_sha256"]
-                    or loaded[0]["history_sweep"]["sweep"]["runner_sha256"]
-                    != loaded[1]["history_sweep"]["sweep"]["runner_sha256"]):
-                raise ValueError("native records disagree on policy or runner identity")
+                if any(hs["sweep"][key] != digest for key, digest in input_digests.items()):
+                    raise ValueError(f"{rec['platform']} record does not match candidate policy or runner")
     except (_RepoStateError, OSError, UnicodeError, ValueError, TypeError, Exception) as exc:
         print(f"security_check: join refused ({exc}) -- FAIL CLOSED.",
               file=sys.stderr)

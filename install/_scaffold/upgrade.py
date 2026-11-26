@@ -897,12 +897,28 @@ def _classify_retired_records(
     return results
 
 
+def _is_project_sweep_policy(record: dict[str, Any]) -> bool:
+    """Recognize the installed sweep policy, including its cataloged old path."""
+    return (
+        record.get("verbatim") is True
+        and record.get("src") == "modules/team-gated/portable_security_policy.json"
+        and record.get("dst") in (
+            "dev/tools/portable_security_policy.json",
+            "scripts/portable_security_policy.json",
+        )
+    )
+
+
 def _compute_upgrade(
     target: Path, cairn_root: Path, templates_root: Path,
     lock: dict[str, Any], to_ref: str | None,
 ) -> tuple[list[FilePlan], dict[str, Any]]:
     """Classify every lockfile-tracked file for upgrade + the structural
-    drift.  Pure read-only -- no writes."""
+    drift.  Pure read-only -- no writes.
+
+    Promises:
+    - Classify a project's existing portable sweep policy as kept during ordinary staging.
+    """
     tokens = {str(k): str(v) for k, v in (lock.get("tokens") or {}).items()}
     # Profile-sized assembly: materialize
     # the merge ancestor `base` under the OLD embedded profile and `theirs` under
@@ -963,6 +979,12 @@ def _compute_upgrade(
             plans.append(FilePlan(dst, "up-to-date", None,
                                   "existing layout wrapper kept", None, None))
             continue
+        if _is_project_sweep_policy(rec):
+            _assert_safe_write(dst_abs, target)
+            if _read_regular_bytes(dst_abs) is not None:
+                plans.append(FilePlan(dst, "up-to-date", None,
+                                      "project sweep policy kept", None, None))
+                continue
         ours_bytes = dst_abs.read_bytes() if dst_abs.exists() else None
         ours: str | None = None
         if ours_bytes is not None and not verbatim:
@@ -3605,6 +3627,11 @@ def _apply_upgrade(
     lockfile while files still owe a by-hand merge unless the adopter
     acknowledges them.
 
+    Promises:
+    - Refreshes unchanged receipt-owned vendor skill copies after a successful
+      ordinary apply and reports unresolved copy work for session-start retry.
+    - Refuses a staged replacement of the project's existing portable sweep policy.
+
     ``force`` (the ``--force`` flag) overrides the Layer-3 dirty-tree guard
     (#56) and runs no git: ``--apply`` refuses when its write-set would overwrite
     a tracked file the adopter has uncommitted edits in (a concurrent session's
@@ -3952,6 +3979,14 @@ def _apply_upgrade(
               + "\n  preserve the contents, resolve the path, then re-stage.",
               file=sys.stderr)
         return 1
+    for rec in lock_files:
+        dst = rec["dst"]
+        if dst in staged_meta and _is_project_sweep_policy(rec):
+            if _read_regular_bytes(target / dst) is not None:
+                print(f"error: staged upgrade would replace the project-owned "
+                      f"sweep policy {dst}; re-run `upgrade --stage`.",
+                      file=sys.stderr)
+                return 1
     # (e) the on-disk originals are unchanged *since --stage*,
     #     compared to the stage-time snapshot (NOT the clean-install hash --
     #     a customized file differs from that by design).
@@ -3998,6 +4033,16 @@ def _apply_upgrade(
                 "\n  commit or stash them first, or re-run `--apply --force` "
                 "to overwrite.", file=sys.stderr)
             return 1
+
+    # Only apply can materialize an absent profile. Wait for the staged-write
+    # checks so a refused replacement never leaves even this auxiliary write.
+    try:
+        _self_heal_profile_config(target, lock)
+    except ScaffoldSecurityError as exc:
+        print(f"error: profile self-heal refused (containment): {exc}\n"
+              "  replace the link with a regular file, then re-run.",
+              file=sys.stderr)
+        return 2
 
     # Swap staged files into place.
     applied_before_late_failure: list[str] = []
@@ -4175,19 +4220,26 @@ def _apply_upgrade(
         target / _LOCKFILE_REL, _emit_lock_yaml(new_lock).encode("utf-8"), target
     )
 
-    # #47: a newly-added skill needs its vendor fan-out (e.g. .claude/skills ->
-    # the canonical .agents/skills) + its machine-state .gitignore seeds, just
-    # as a fresh install does. Fan-out is best-effort: a containment refusal
-    # warns rather than aborting the already-applied upgrade.
-    added_skills = [d for d in added_dsts if d.startswith(".agents/skills/")]
-    if added_skills:
-        try:
-            fan_out_skills(templates_root, target)
-        except Exception as exc:  # noqa: BLE001 -- containment/vendor edge
-            print(f"  [warn] skills fan-out skipped: {exc}", file=sys.stderr)
+    # Refresh existing copies after any successful apply, including changes to
+    # existing canonical skills. A refresh failure leaves the applied upgrade
+    # in place and tells the adopter how to retry the remaining copy work.
+    try:
         seeded = seed_gitignore(target, _SKILLS_GITIGNORE)
         if seeded:
             print(f"  Seeded .gitignore (skills): {', '.join(seeded)}")
+        rows = fan_out_skills(templates_root, target)
+    except Exception as exc:  # noqa: BLE001 -- the upgrade has already been applied
+        print(f"  [warn] skills copy refresh incomplete ({type(exc).__name__}). "
+              "Resolve the path issue, then run "
+              "`python dev/tools/session.py session-start`.", file=sys.stderr)
+    else:
+        for _name, _tier, status in rows:
+            outstanding = ("preserved", "unrecorded", "unresolved", "could not be verified",
+                           "receipt unchanged", "retired copy left in place")
+            if any(word in status for word in outstanding):
+                print(f"  [warn] skills copy refresh: {status}. "
+                      "Resolve the reported issue, then run "
+                      "`python dev/tools/session.py session-start`.", file=sys.stderr)
 
     _clear_ordinary_stage(stage, target)
     added_note = f" (+{len(added_dsts)} new core-like)" if added_dsts else ""
@@ -5389,21 +5441,6 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
 
-    # Self-heal (--apply only -- NOT --stage, which is a non-mutating preview
-    # that writes solely to the gitignored review surface; and never on the
-    # read-only --plan): an already-init-lock'd adopter may carry a populated
-    # lockfile profile but no committed dev/.cairn/profile.yml. Materialize it
-    # from the lockfile so the config you edit exists. Only-when-absent;
-    # composes with the #56 guard.
-    if args.apply:
-        try:
-            _self_heal_profile_config(target, lock)
-        except ScaffoldSecurityError as exc:
-            print(f"error: profile self-heal refused (containment): {exc}\n"
-                  "  replace the link with a regular file, then re-run.",
-                  file=sys.stderr)
-            return 2
-
     if args.apply:
         try:
             result = _apply_upgrade(target, lock, cairn_root, templates_root,
@@ -5423,7 +5460,7 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     # What is left is the report and `--stage`.  Both size the upgrade under the
     # profile the project has now, which reads `dev/.cairn/profile.yml`; a link
     # at that name or above it is refused first, wherever it points, as
-    # `--apply` (its self-heal above) and `--init-lock` refuse it.
+    # `--apply` and `--init-lock` refuse it.
     refused = _refuse_if_linked(target, _PROFILE_REL, f"the profile {_PROFILE_REL}")
     if refused is not None:
         return refused

@@ -18,7 +18,7 @@
 
 ## Working rules not stated elsewhere
 
-- **Branch.** Work on `0.9-dev`; `master` holds the release. Implementation may run on its own branch in a worktree and is merged into `0.9-dev` locally once its plan is done and its code review passed. Pushing, re-anchoring, merging into `master` and tagging are the Maintainer's.
+- **Branch.** Work on `0.9-dev`; `master` holds the release. Implementation may run on its own branch in a worktree and is merged into `0.9-dev` locally once its plan is done and its code review passed. A push or remote handoff cleanup requires a matching recorded Maintainer order; follow `dev/agent_collaboration.md` > "Ordered remote actions". Re-anchoring, merging into `master` and tagging remain the Maintainer's.
 - **Claims.** Claim a file before editing it (`python dev/tools/intent.py claim --files <paths> --action "<what>"`). Subagents in one session share one claim identity, so check `git diff` before each commit.
 
 ## The Maintainer's standing directions

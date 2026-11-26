@@ -15,14 +15,9 @@
         "bootstrap/tests/test_ast_attest.py::test_ast_gate_passes_over_the_full_scaffold_module_set"
       ]
     },
-    "dev/measurement/ceremony-scripts-2026-10-28/second-ceremony/reader-handoff.md": {
+    "dev/release/gitleaks-version-support.md": {
       "paths": [
-        "bootstrap/reanchor.sh"
-      ]
-    },
-    "dev/measurement/ceremony-scripts-2026-10-28/second-ceremony/reader-handoff-2.md": {
-      "paths": [
-        "bootstrap/reanchor.sh"
+        "dev/measurement/gitleaks-version-support.md"
       ]
     },
     "CHANGELOG.md": {

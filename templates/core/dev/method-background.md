@@ -174,11 +174,10 @@ This paragraph sits above the rule, so the line
 is described here and not printed in the header below: a header line the board
 reads would list every new plan as waiting.
 
-### Plan template: The summary line
+### Plan template: Build summary on the board
 
-`python dev/tools/board.py --json` prints
-it as `in_brief` and a view shows it in place of the title; a longer `## In brief`
-section below the header is separate and is not read by the board.
+`python dev/tools/board.py --json` uses the first line of the Build summary
+as `in_brief`. An older artifact's explicit `In brief` header takes priority.
 
 ### Plan template: Acceptance criteria prompts
 

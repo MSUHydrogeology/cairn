@@ -1,8 +1,8 @@
 # Conventions
 
-<!-- promises: Defines Cairn's dependency, file-naming, placement, licensing and retry-budget conventions. -->
+<!-- promises: Defines Cairn's dependency, naming, placement, source promise, licensing and retry-budget conventions. -->
 
-Cairn's dependency and file-naming conventions. Routed from `RULES.md`. The text below moved from `AGENTS.md` on 2026-11-10 unchanged.
+Cairn's dependency and file-naming conventions. Developers follow these rules.
 
 Everything Cairn ships to adopters is standard-library-only. Read
 `install/DEPENDENCY_BUDGET.md` before adding an import. Place prescription in
@@ -14,6 +14,9 @@ Plans use `<YYYY-MM-DD>-<slug>.md`; proposal and strategy files use
 `<YYYY-MM-DD>-<author>-<slug>.md`. Keep test code, scripts and assets in
 canonical homes. Code is MIT, prose/templates CC BY 4.0, and the brand mark
 CC BY-ND.
+
+Keep Cairn's agent and operator entry material in `AGENTS.md` and
+`OPERATOR.md` at or under 2,000 words.
 
 Cairn's retry budget. Moved from `dev/agent_collaboration.md` > "Agent execution retries" on 2026-11-10 unchanged: This local budget overrides immediate escalation for ordinary execution; the shipped rule and broader methodology remain unchanged.
 
@@ -32,6 +35,7 @@ a security, dependency or license exception.
 - Group imports clearly; check the dependency budget before adding one.
 - Add types where they clarify an interface and follow existing annotations.
 - Preserve input data and make units and assumptions explicit when relevant.
+- Record public behavior in its owner's `Promises:` list and update it when behavior changes. Follow [Testing promises](testing.md) for exact test guards.
 - Test public promises and meaningful refusals, not private implementation wording.
 - Keep tests, scripts and assets in their canonical homes.
 - Preserve notices and apply the correct license to new work.

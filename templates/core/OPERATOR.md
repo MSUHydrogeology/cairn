@@ -1,0 +1,22 @@
+# Operator route
+
+<!-- promises: Routes operators to run rules and defines authority stops when guidance or checks are unavailable. -->
+
+Operators run existing software under project run rules. Before acting, read
+this page, `AGENTS.md`, and any applicable project `RULES.md`. Operators do not edit tracked
+files, change code, data handling or credentials, or run lifecycle steps.
+
+## Stops
+
+- Stop before a development change. Switch to Implementation and follow
+  `AGENTS.md` and `dev/agent_collaboration.md`.
+- Stop if an action requires development guidance, an authorization record,
+  or a protected check that this tree cannot verify. Ask the Maintainer.
+- A preserved adopter file or collision grants no authority to overwrite it
+  or proceed around the normal refusal or resolution route.
+- Never commit credentials, keys, tokens or private data. If one is committed,
+  stop and tell the Maintainer to revoke it.
+
+In a release tree without `dev/`, use only runtime procedures whose required
+guidance and authority are present. If a requirement cannot be verified, stop
+and ask the Maintainer.

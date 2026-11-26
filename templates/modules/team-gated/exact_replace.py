@@ -7,6 +7,8 @@ Promises:
   repository target after validating input shape and occurrence counts.
 - Refuse unsafe paths, oversized or changing inputs, stale helper bindings,
   and incomplete replacement conditions without a partial target write.
+- Bind the Git reader using the fingerprint in the already verified report
+  before reading edit inputs.
 - Matching, bounded reads, and atomic replacement support the command;
   _apply owns the batch contract and main owns command output and status.
 """
@@ -36,7 +38,6 @@ _ROOT = (os.path.abspath(os.path.join(_HERE, "../../..")) if _SOURCE else
          os.path.dirname(os.path.dirname(_HERE)) if _RELOCATED else os.path.dirname(_HERE))
 _GIT_REL = ("templates/skills/_lib/git_read.py" if _SOURCE else
             "dev/tools/git_read.py" if _RELOCATED else "tools/git_read.py")
-_GIT_SHA256 = "e29f38935490c2619130bdf79fc072088618221bb0d2e64ff404c61aff3d5a7a"
 _REPORT_REL = ("templates/modules/team-gated/prose_diff.py" if _SOURCE else
                "dev/tools/prose_diff.py" if _RELOCATED else "scripts/prose_diff.py")
 _REPORT_SHA256 = "af39f5db711cef04a79b11e319ee81eb4ac1cdc5a36f73e42fdd3fc4c6e410be"
@@ -226,12 +227,14 @@ def _require_lock_hash(destination, digest):
         raise Refused("install lock does not uniquely pin the trusted binding")
 
 
-def _git_binding():
+def _git_binding(digest):
     if not (_SOURCE or _RELOCATED or _OLD):
         raise Refused("unrecognized tool location")
-    if not _SOURCE: _require_lock_hash(_GIT_REL, _GIT_SHA256)
+    if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+        raise Refused("trusted report has no valid Git reader fingerprint")
+    if not _SOURCE: _require_lock_hash(_GIT_REL, digest)
     path = os.path.join(_ROOT, _GIT_REL)
-    helper = _load_module(path, _GIT_SHA256, "_cairn_verified_git_read")
+    helper = _load_module(path, digest, "_cairn_verified_git_read")
     helper.bind_verified_source(helper.__verified_source__,
                                 helper.__verified_sha256__)
     return helper
@@ -414,8 +417,8 @@ def _emit(payload):
 def _apply(args):
     _deadline()
     # Bind both trusted entry points before reading any user-supplied source.
-    git_helper = _git_binding()
     report = _report_binding()
+    git_helper = _git_binding(getattr(report, "_GIT_SHA256", None))
     target = _target_path(os.fsencode(args.target))
     full = os.path.join(_ROOT, *target.split("/"))
     old_target, target_rows, mode = _target_read(full)

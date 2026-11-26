@@ -26,8 +26,14 @@ class ScaffoldSecurityError(Exception):
     scaffold refuses the write rather than following the redirect."""
 
 
-def _read_regular_bytes(path: Path, *, single_link: bool = False) -> bytes | None:
-    """Read one regular-file descriptor, never a link or blocking special file."""
+def _read_regular_bytes(
+    path: Path, *, single_link: bool = False, limit: int | None = None,
+) -> bytes | None:
+    """Read through one guarded regular-file descriptor.
+
+    Promises:
+    - Refuse redirected or non-regular reads and enforce an optional byte limit.
+    """
     if path.is_symlink():
         raise ScaffoldSecurityError("refusing to read a non-regular file")
     flags = os.O_RDONLY
@@ -48,7 +54,12 @@ def _read_regular_bytes(path: Path, *, single_link: bool = False) -> bytes | Non
                 or (linfo.st_dev, linfo.st_ino) != (mode.st_dev, mode.st_ino)):
             raise ScaffoldSecurityError("refusing to read a non-regular file")
         with os.fdopen(fd, "rb", closefd=False) as stream:
-            return stream.read()
+            if limit is None:
+                return stream.read()
+            data = stream.read(limit + 1)
+            if len(data) > limit:
+                raise ScaffoldSecurityError("regular file exceeds its read limit")
+            return data
     except OSError as exc:
         raise ScaffoldSecurityError("refusing to read a non-regular file") from exc
     finally:

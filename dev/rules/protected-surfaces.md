@@ -1,6 +1,6 @@
 # Protected surfaces and trust operations
 
-What needs a proposal, which surfaces are high risk, and who re-anchors. Routed from `RULES.md`. The text below moved from `AGENTS.md` on 2026-11-10 unchanged.
+What needs a proposal, which surfaces are high risk, and who re-anchors. Routed from the [developer rule index](README.md). The text below moved from `AGENTS.md` on 2026-11-10 unchanged.
 
 Doctrine or scaffold-engine changes need a proposal. A one-line engine change
 also needs Security Review unless it qualifies as the documented cheap defect

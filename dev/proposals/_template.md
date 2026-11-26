@@ -6,6 +6,8 @@
 
 # Proposal template
 
+<!-- Promise owner: `templates/core/dev/proposals/_template.md` owns the installed template's summary and record contract. -->
+
 A substantive change — a new abstraction, a cross-cutting refactor, a contract
 change, anything worth a second opinion — goes through a proposal. Everything
 else is a trivial change: make it, and say so in the commit.
@@ -136,10 +138,9 @@ A path that does not exist yet trips `claim_check`. Declare it under a literal
 `Proposed paths:` line — no blank line before the first bullet, one physical
 line each. Drop a line once its path resolves.
 
-**The summary line.** In the `In brief` header line below the rule, write one plain
-sentence a scientist outside the project could follow, and keep it on one physical
-line because the board reads that line only. Leave no placeholder in a finished
-artifact, because the board prints whatever the line holds.
+**The summary.** Begin `Decision summary` with one plain sentence on its own
+line. Use the rest of the section for material details; the board displays
+that first sentence.
 
 ---
 
@@ -151,9 +152,7 @@ artifact, because the board prints whatever the line holds.
 **Proposed tier**: {{light | standard | heavy}} — light is the default; the author may propose a higher tier, which stands unless the Decision changes it
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}} — for light, use `not required(no plan: light tier)` even for multi-area or wide work; standard/heavy use plan triage and may use `not required(no plan: <how each plan-skip condition holds>)`
 **Opened**: {{YYYY-MM-DD}}
-**Rules that apply**: {{rule file paths from the RULES.md routing table | bright lines only}}
-**In brief**: {{one plain sentence: what changes and why it matters}}
-
+**Rules that apply**: {{rule file paths from the developer rule index | bright lines only}}
 ## Decision summary
 
 Briefly name in plain language the issue people notice, proposed change, material outputs added, changed or removed, and meaningful costs or tradeoffs. Define technical terms at first use; give a concrete example when it clarifies an abstraction. Supporting evidence and technical detail go below. This reading aid is not another scope contract; correct mismatches to the operative proposal text.

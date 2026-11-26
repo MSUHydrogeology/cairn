@@ -6,6 +6,7 @@ release check **fails closed** -- release evidence must be unskippable.
 
 Guards:
 - release/security_check.py
+- dev/release/portable_security_policy.json
 - tests/conftest.py
 - tests/security_manifest.py
 - tests/quality_gate.py
@@ -1317,7 +1318,7 @@ def _connected_runner_fixture(tmp_path: Path) -> tuple[Path, str, tuple[str, ...
         '("release/x.py",), "Fixture."),)\n'
     )
     old_count_guard = (
-        'if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 339:'
+        'if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 335:'
     )
     assert manifest.count(old_count_guard) == 1
     manifest = manifest.replace(
@@ -2247,6 +2248,7 @@ def _init_frozen_pipeline_repo(tmp_path: Path, name: str = "repo") -> tuple[Path
     _setup_git("config", "user.email", "t@t.invalid", cwd=repo)
     _setup_git("config", "user.name", "Tester", cwd=repo)
     (repo / "dev" / "tools").mkdir(parents=True)
+    (repo / "dev" / "release").mkdir()
     (repo / "release").mkdir()
     src_runner = security_check.CAIRN_ROOT / "dev" / "tools" / "run_portable_security_sweeps.py"
     src_policy = security_check.CAIRN_ROOT / "dev" / "tools" / "portable_security_policy.json"
@@ -2256,6 +2258,9 @@ def _init_frozen_pipeline_repo(tmp_path: Path, name: str = "repo") -> tuple[Path
     )
     (repo / "dev" / "tools" / "portable_security_policy.json").write_bytes(
         src_policy.read_bytes()
+    )
+    (repo / "dev" / "release" / "portable_security_policy.json").write_bytes(
+        b'{"schema":1,"gitleaks":{"fingerprints":["candidate-only-test-entry"]}}\n'
     )
     (repo / "dev" / "tools" / "git_read.py").write_bytes(
         src_git_read.read_bytes()
@@ -2311,6 +2316,43 @@ def _init_frozen_pipeline_repo(tmp_path: Path, name: str = "repo") -> tuple[Path
     return repo, wt, head, tag_oid, wt_head
 
 
+def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
+    repo, _wt, head, _tag, _wt_head = _init_frozen_pipeline_repo(tmp_path)
+    monkeypatch.setattr(security_check, "CAIRN_ROOT", repo)
+    monkeypatch.chdir(repo)
+    real_loader = security_check._load_portable_sweeps_runner
+    scanned = []
+
+    def load_for_cut(root, **kwargs):
+        runner = real_loader(root, **kwargs)
+
+        def scan(argv):
+            args = runner.build_parser().parse_args(argv)
+            policy = root / args.policy
+            assert policy == root / "dev/release/portable_security_policy.json"
+            assert args.target == "." and args.json
+            scanned.append(policy)
+            return 0
+
+        runner.main = scan
+        return runner
+
+    monkeypatch.setattr(security_check, "_load_portable_sweeps_runner", load_for_cut)
+    assert security_check.main(["--cut-sweep", head]) == 0
+    release_policy, = scanned
+    with monkeypatch.context() as outside:
+        outside.chdir(tmp_path)
+        assert security_check.main(["--cut-sweep", head]) == 1
+    assert scanned == [release_policy]
+    release_policy.write_bytes(b'{}\n')
+    _setup_git("commit", "-qam", "invalid release policy", cwd=repo)
+    assert security_check.main(["--cut-sweep", security_check._head_commit()]) == 1
+    release_policy.unlink()
+    _setup_git("commit", "-qam", "missing release policy", cwd=repo)
+    assert security_check.main(["--cut-sweep", security_check._head_commit()]) == 1
+    assert scanned == [release_policy]
+
+
 def test_frozen_history_end_to_end_cross_host_and_projection_tamper(
         tmp_path, monkeypatch, capsys) -> None:
     """Full --freeze-history -> --record --history-roots (including second-host
@@ -2334,11 +2376,12 @@ def test_frozen_history_end_to_end_cross_host_and_projection_tamper(
     seen_store_objs: list[set[str]] = []
     real_loader = security_check._load_portable_sweeps_runner
 
-    def _patched_loader(root: Path):
-        mod = real_loader(root)
+    def _patched_loader(root: Path, **kwargs):
+        mod = real_loader(root, **kwargs)
         if root.resolve() != repo.resolve() and root.resolve() != clone.resolve():
-            def _fake_run_sweep(_args, frozen_history=None):
+            def _fake_run_sweep(args, frozen_history=None):
                 assert frozen_history is not None
+                assert Path(args.policy).resolve() == root / "dev/release/portable_security_policy.json"
                 objs = set(subprocess.run(
                     ["git", "-C", str(frozen_history.repository), "rev-list",
                      "--objects", "--no-object-names", "--all", "HEAD"],
@@ -2414,6 +2457,19 @@ def test_frozen_history_end_to_end_cross_host_and_projection_tamper(
     ) == 0, capsys.readouterr().err
     assert "PASS" in capsys.readouterr().out
 
+    original_records = {path: path.read_bytes() for path in (mac_rec_path, win_join_path)}
+    for key in ("policy_sha256", "runner_sha256"):
+        for path, original in original_records.items():
+            record = json.loads(original)
+            record["history_sweep"]["sweep"][key] = "a" * 64
+            path.write_text(json.dumps(record), encoding="utf-8")
+        assert security_check.main(
+            ["--join", str(mac_rec_path), str(win_join_path), "--history-roots", str(manifest_path)]
+        ) == 1
+        assert "candidate policy or runner" in capsys.readouterr().err
+    for path, original in original_records.items():
+        path.write_bytes(original)
+
     # Tamper manifest['objects']['count'] -> --record must refuse.
     tampered_manifest = tmp_path / "tampered.json"
     tampered_pack = tmp_path / "tampered.pack"
@@ -2448,8 +2504,8 @@ def test_frozen_history_refuses_finding_on_detached_wt_and_shallow_worktree(
 
     real_loader = security_check._load_portable_sweeps_runner
 
-    def _finding_loader(root: Path):
-        mod = real_loader(root)
+    def _finding_loader(root: Path, **kwargs):
+        mod = real_loader(root, **kwargs)
         if root.resolve() != repo.resolve():
             def _finding_run_sweep(_args, frozen_history=None):
                 assert frozen_history is not None

@@ -360,9 +360,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_session_binding_untracked.py::test_without_git_the_command_refuses_before_running_anything'),
     ('posix', 'tests/test_session_failsafe.py::test_tampered_local_env_refuses[bad1]'),
     ('posix', 'tests/test_session_failsafe.py::test_uninspectable_interpreter_path_refuses'),
-    ('posix', 'tests/test_session_writes_contained.py::test_a_named_pipe_swapped_in_just_before_the_read_is_refused_not_waited_on'),
-    ('posix', 'tests/test_session_writes_contained.py::test_a_named_pipe_where_gitignore_should_be_is_refused_not_waited_on'),
-    ('posix', 'tests/test_session_writes_contained.py::test_seeding_keeps_the_permission_bits_of_the_file_it_replaces'),
+    ('posix', 'tests/test_session_writes_contained.py::test_read_regular_bytes_refuses_a_named_pipe_without_waiting'),
     ('posix', 'tests/test_session_writes_contained.py::test_the_temporary_file_mode_is_set_on_the_open_descriptor_not_by_name'),
     ('posix', 'tests/test_upgrade_edit_check_runs_no_project_programs.py::test_a_failure_in_a_later_group_is_cannot_tell[comparison-hang]'),
     ('posix', 'tests/test_upgrade_edit_check_runs_no_project_programs.py::test_a_failure_in_a_later_group_is_cannot_tell[comparison-non-zero exit]'),
@@ -593,8 +591,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-cr-lf-pair-is-one-line-break]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-cr-before-cr-lf-pair-stays-escaped]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[evolution-nel-and-line-separator-stay-escaped]'),
-    ('posix', 'tests/test_session_writes_contained.py::test_session_start_in_a_hostile_clone_writes_through_no_link[a file outside the clone]'),
-    ('posix', 'tests/test_session_writes_contained.py::test_session_start_in_a_hostile_clone_writes_through_no_link[.git/config]'),
     ('posix', 'tests/test_session_writes_contained.py::test_the_handoff_heartbeat_writes_the_file_it_holds_open'),
     ('posix', 'tests/test_skills_security.py::test_hostile_artifact_name_cannot_forge_orientation_lines'),
     ('posix', 'tests/test_upgrade_removes_retired_files.py::test_a_file_replaced_between_the_read_and_the_removal_is_kept[by path]'),
@@ -602,7 +598,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_verify_integrity.py::test_a_backslash_in_a_path_is_not_taken_for_an_escape'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:1a54cab37961bc3bccb22bf21962e401e17ef381d1c0a330217210bd4cc01dfa"
+NATIVE_ONLY_POLICY_ID = "sha256:12bc8a246bf76040cc6fa102520527d6352ba1cba7c42d69106a4db635f18b14"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -635,6 +631,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 339:
+    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 335:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}

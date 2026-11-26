@@ -5,6 +5,8 @@
      or revising; its word budgets and copy rules change. -->
 
 # Proposal template
+
+<!-- promises: Gives authors one Decision summary and the fields needed to record the proposed change, choices and material costs. -->
 Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
 
 A substantive change — a new abstraction, a cross-cutting refactor, a contract
@@ -119,10 +121,9 @@ A path that does not exist yet trips `claim_check`. Declare it under a literal
 `Proposed paths:` line — no blank line before the first bullet, one physical
 line each. Drop a line once its path resolves.
 
-**The summary line.** In the `In brief` header line below the rule, write one plain
-sentence a scientist outside the project could follow, and keep it on one physical
-line because the board reads that line only. Leave no placeholder in a finished
-artifact, because the board prints whatever the line holds.
+**The summary.** Begin `Decision summary` with one plain sentence on its own
+line. Use the rest of the section for material details; the board displays
+that first sentence.
 
 ---
 
@@ -135,7 +136,6 @@ artifact, because the board prints whatever the line holds.
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}} — for light, use `not required(no plan: light tier)` even for multi-area or wide work; standard/heavy use plan triage and may use `not required(no plan: <how each plan-skip condition holds>)`
 **Opened**: {{YYYY-MM-DD}}
 **Rules that apply**: {{rule file paths from the RULES.md routing table | bright lines only}}
-**In brief**: {{one plain sentence: what changes and why it matters}}
 
 ## Decision summary
 

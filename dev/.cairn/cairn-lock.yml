@@ -50,6 +50,7 @@
       "verbatim": false
     },
     {
+      "adopter_deleted": true,
       "dst": "CLAUDE.md",
       "hash": "sha256:a8da05d091f4bdae802bf2ae47de09dbfbddae9f5d8dff42d83ef2dcafe7a1ae",
       "layout_keep": true,
@@ -208,7 +209,7 @@
       "base_cache": "dev/.cairn/base/dev/modules/portable-security-sweeps.md",
       "base_hash": "sha256:cba01db05f42625e3d1b2b65a494b7d878b0903ffcc2292befcbaf5fec30fb64",
       "dst": "dev/modules/portable-security-sweeps.md",
-      "hash": "sha256:43190e254b1520a0c4ea1e55da6d28384d5f9ef62abbbd3117eda2bf4f6e50b8",
+      "hash": "sha256:72288a210336d14d0d195dc34beef58234c91eb5d0fc7c895eb86e81ec2bda67",
       "src": "modules/team-gated/portable-security-sweeps.md",
       "verbatim": false
     },
@@ -411,7 +412,7 @@
     {
       "base_hash": "sha256:511fddd84f82f50b62ee097b0ee25571a67dceb989fbdc4f52d0493fe8f3aaa4",
       "dst": "dev/tools/exact_replace.py",
-      "hash": "sha256:5c26f30b66e7b860e4e2c134c752458b522f0c78c05e3346edee0e4e4e55fb72",
+      "hash": "sha256:dc27f5a302f1ff27aba44ec2c1437763b160807b0c8340a49809e3bb514d7d42",
       "src": "modules/team-gated/exact_replace.py",
       "verbatim": true
     },
@@ -446,7 +447,7 @@
     {
       "base_hash": "sha256:e2ae83943fa4bbe05c0e4597ba1d5cb133914d89b72b3cc45afec4ddcfaad1b1",
       "dst": "dev/tools/portable_security_policy.json",
-      "hash": "sha256:2351e5965fc344c387826c367b86bb461af375cf4eea2716de68c4df1c2395bf",
+      "hash": "sha256:e2ae83943fa4bbe05c0e4597ba1d5cb133914d89b72b3cc45afec4ddcfaad1b1",
       "src": "modules/team-gated/portable_security_policy.json",
       "verbatim": true
     },
@@ -572,6 +573,21 @@
       "hash": "sha256:fdd749a3d671eaaaf47fae5e6254b7c06e3da879fb3ba8feda07c0669270862c",
       "src": "core/dev/upstream/foldback.md",
       "verbatim": false
+    },
+    {
+      "base_cache": "dev/.cairn/base/OPERATOR.md",
+      "base_hash": "sha256:1de04a498fdcbd7689cb054ce3395ecc4dd21c1009f4832762d64a8e1011f709",
+      "dst": "OPERATOR.md",
+      "hash": "sha256:1de04a498fdcbd7689cb054ce3395ecc4dd21c1009f4832762d64a8e1011f709",
+      "src": "core/OPERATOR.md",
+      "verbatim": false
+    },
+    {
+      "base_hash": "sha256:fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7",
+      "dst": "dev/tools/skill_copy_receipts.py",
+      "hash": "sha256:fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7",
+      "src": "skills/_lib/skill_copy_receipts.py",
+      "verbatim": true
     }
   ],
   "migrated": true,

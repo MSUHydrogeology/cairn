@@ -44,7 +44,8 @@ process-doctrine file):
 >   re-collides under concurrent start). No agent writes or edits another's;
 > * **ephemeral** — reflection files are untracked and periodically
 >   pruned (only the directory's tracked `README.md` guide persists);
->   durable observations migrate to doctrine or the roadmap;
+>   durable observations follow `dev/agent_collaboration.md` >
+>   "Session reflections and handoff";
 > * **a cross-agent handoff surface** — the goodnight owner reads
 >   the day's reflections (glob `dev/reflections/<date>-*.md`, every
 >   session) to understand each agent's experience before writing the

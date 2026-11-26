@@ -282,66 +282,16 @@ def _read_credentials(engine, policy_obj, section_name):
 
 
 # ---------------------------------------------------------------------------
-# Target validation
-# ---------------------------------------------------------------------------
-
-#: The only non-literal host ``local`` accepts.  A name allowlist rather than a
-#: post-resolution check, so a public hostname is refused **before DNS** --
-#: criterion B-3's ordering requirement, which a resolve-then-classify design
-#: cannot meet.
-_LOCAL_HOST_NAMES = frozenset({"localhost"})
-
-
-def _refuse_non_loopback_target(engine, base) -> object:
-    """Return a refusal when ``base`` is not reachable-as-loopback, else None."""
-    engine_report = importlib.import_module(f"{engine.__name__}.report")
-    net = importlib.import_module(f"{engine.__name__}.net")
-    if net.is_address_literal(base.host):
-        if net.classify_address(base.host) != "loopback":
-            return engine_report.SecurityRefusal(
-                engine_report.E_POLICY_REFUSED, "non_loopback_target"
-            )
-        return None
-    if base.host not in _LOCAL_HOST_NAMES:
-        return engine_report.SecurityRefusal(
-            engine_report.E_POLICY_REFUSED, "non_loopback_target"
-        )
-    return None
-
-
-# ---------------------------------------------------------------------------
 # Output
 # ---------------------------------------------------------------------------
 
 
-def _emit(engine, *, result, findings, refusal, report_path, child, notes=()):
-    engine_report = importlib.import_module(f"{engine.__name__}.report")
-    scrubbed_notes = [engine_report.scrub_terminal(n) for n in notes]
-    if child:
-        details = engine_report.render_details(
-            findings=findings, refusal=refusal,
-            notes=scrubbed_notes, finding_label="finding",
-        )
-        document = engine_report.child_document(
-            capability=CAPABILITY, contract=CAPABILITY_CONTRACT,
-            result=result, details=details,
-        )
-        sys.stdout.write(json.dumps(document, sort_keys=True) + "\n")
-    else:
-        sys.stdout.write(engine_report.result_line(result) + "\n")
-        for note in scrubbed_notes:
-            sys.stdout.write(f"  {note}\n")
-        if refusal is not None:
-            sys.stdout.write(f"  {refusal.code}:{refusal.reason}\n")
-        for finding in findings:
-            sys.stdout.write(
-                "  finding "
-                + " ".join(f"{k}={finding[k]}" for k in sorted(finding))
-                + "\n"
-            )
-        if report_path is not None:
-            sys.stdout.write(f"  report: {report_path}\n")
-    return engine_report.EXIT_FOR_RESULT[result]
+def _emit(report, *, result, findings, refusal, report_path, child, notes=()):
+    return report.emit_result(
+        capability=CAPABILITY, contract=CAPABILITY_CONTRACT, finding_label="finding",
+        result=result, findings=findings, refusal=refusal, report_path=report_path,
+        child=child, notes=notes,
+    )
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -404,7 +354,7 @@ def main(argv: "list[str] | None" = None) -> int:
         )
         if not policy_obj.configured:
             return _emit(
-                engine, result=engine_report.RESULT_INCOMPLETE, findings=[],
+                engine_report, result=engine_report.RESULT_INCOMPLETE, findings=[],
                 refusal=None, report_path=None, child=child,
                 notes=("the installed policy stub is unconfigured; fill it "
                        "before this capability can report evidence",),
@@ -421,9 +371,7 @@ def main(argv: "list[str] | None" = None) -> int:
                 )
             allow_classes = net.PUBLIC_ONLY
         else:
-            refusal = _refuse_non_loopback_target(engine, section["base_url"])
-            if refusal is not None:
-                raise refusal
+            net.require_loopback(section["base_url"].host)
             allow_classes = net.LOOPBACK_ONLY
 
         credentials, missing = _read_credentials(
@@ -452,7 +400,7 @@ def main(argv: "list[str] | None" = None) -> int:
             "findings": findings,
         })
         return _emit(
-            engine, result=result, findings=findings, refusal=None,
+            engine_report, result=result, findings=findings, refusal=None,
             report_path=report_path, child=child,
             notes=() if deployed else (
                 "loopback evidence only: a local CLEAN is not a deployed CLEAN",
@@ -460,7 +408,7 @@ def main(argv: "list[str] | None" = None) -> int:
         )
     except engine_report.SecurityRefusal as exc:
         return _emit(
-            engine, result=engine_report.RESULT_DEGRADED, findings=[],
+            engine_report, result=engine_report.RESULT_DEGRADED, findings=[],
             refusal=exc, report_path=None, child=child,
         )
 

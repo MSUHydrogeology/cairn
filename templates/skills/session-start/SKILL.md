@@ -34,13 +34,15 @@ fallback on a fresh repo), working-tree state, open proposals/plans, the active
 work-intents (if the coordination tool is installed), and the resolved project
 interpreter.
 
-It then performs **one idempotent write** -- the *skills fan-out self-heal*:
-it ensures every eligible, in-use symlink-tier read-path (per the routing
-table; today `.claude/skills`) points at the canonical `.agents/skills/` source, so
-an adopter established by lockfile-copy -- or whose harness was absent at
-install -- gets working skills with no manual step. It is a no-op when already
-linked, and never clobbers a divergent target (it refuses or quarantines). The
-mechanics live in `dev/tools/session.py`; this skill never reimplements them.
+It then refreshes receipt-owned regular copies at the in-use `.claude/skills`
+read-path from the canonical `.agents/skills/` source. It creates absent files
+exclusively and refreshes an existing file only when its bytes still match the
+last installed digest in dev/.cairn/skill-copy-receipt.json. Unrecorded files,
+local edits and old links are preserved and reported for their owner. If a
+refresh is incomplete, resolve the reported path issue and run this command
+again. Session-start never edits `.gitignore`; install and upgrade seed the
+required ignore entries. The mechanics live in `dev/tools/session.py`; this
+skill never reimplements them.
 
 ## 2. Route through the board before reading artifacts
 
@@ -50,7 +52,10 @@ python dev/tools/board.py
 
 One row per active proposal and plan: its kind and name, then the header
 fields its author wrote -- status, the Review line, the Plan review line, opened
-date, source proposal. The ordinary view is descriptive. `python dev/tools/board.py
+date, source proposal, and a short summary from the first sentence of its
+Decision summary or Build summary. An explicit legacy `In brief` header remains
+the summary source, including when blank. Summary text is display data only;
+it cannot set status or a Maintainer wait. The ordinary view is descriptive. `python dev/tools/board.py
 --next` separately proposes one advisory owner and move from written evidence;
 it is not permission, proof that a review cleared, or proof of completion.
 **Read the named artifact and its evidence before acting** -- the artifact is
@@ -218,7 +223,10 @@ its status names, and no further than the next status someone else holds; for an
 issue, the fix. A fresh subagent, never you, reviews the commit, and writes and
 commits its own review. Fold the findings, record the closure where the item lives,
 commit with explicit paths (one commit per lifecycle step; the body carries the
-verification record), and go to the next.
+verification record), then close a completed issue through the authorized route
+outside drain and record its fixing commit and closure evidence. If an external
+service or authority must act first, name that owner and the wait. Drain never
+performs remote writes. Go to the next item.
 
 **Park, do not work, an item that** needs a science judgment; is a Decision, a
 fenced plan chunk or a deviation from a plan; ends in a Maintainer-only step, such as

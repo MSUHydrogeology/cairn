@@ -6,9 +6,11 @@ It reads the header block (`**Field**: value` lines above the first `##`
 heading) and the title line (`# ` above the first `##` heading) of each
 proposal and plan, the rows of `dev/PLANNING.md` that carry one fixed wait
 marker, and, under `--maintainer`, the active plan bodies for two fixed fence
-words. `--json` prints what authors wrote in those header lines, the title
-line and the marked roadmap rows (`schema` `"cairn-board/1"`), and derives no
-value. Separate `--next` output conservatively names an advisory owner and move
+words. `--json` emits `cairn-board/1` from those headers, titles and marked
+roadmap rows. The display summary uses an explicit `In brief` header when
+present and otherwise the first line of the Decision or Build summary.
+Body summary text has no authority to set status or declare a wait.
+Separate `--next` output conservatively names an advisory owner and move
 from written evidence; it grants no authority and never changes `cairn-board/1`.
 The
 one lookup it does make is whether an active artifact's status opens with a
@@ -39,8 +41,10 @@ Usage:
 Promises:
 - List active artifacts and roadmap waits from declared text without editing
   or deciding the artifacts; archives appear only when requested.
-- The JSON form exposes only header, title, and marked roadmap text. Advisory
-  next-step and maintainer views do not alter that schema or grant authority.
+- JSON exposes declared headers, titles and marked roadmap rows. Its display
+  summary uses the explicit legacy header or the first line of the relevant
+  summary section. Only declared markers and headers determine waits and
+  status. Advisory views do not alter the schema or grant authority.
 - Parsers and renderers support the read-only views; main owns selection,
   output, and command status.
 """
@@ -1281,13 +1285,21 @@ def _json_document(root: Path, include_archive: bool) -> Dict[str, object]:
     artifacts: List[Dict[str, object]] = []
     for kind, path, text in _artifacts(root, include_archive, skipped):
         fields = _header_fields(text)
+        brief = fields.get("In brief")
+        if brief is None:
+            summary_heading = "Decision summary" if kind == "proposal" else "Build summary"
+            summaries = [body for heading, body in _next_sections(text)
+                         if heading == summary_heading]
+            if summaries:
+                lines = [line.strip() for line in summaries[0].splitlines() if line.strip()]
+                brief = lines[0] if lines else None
         artifacts.append({
             "kind": kind,
             "id": path.stem,
             "path": path.relative_to(root).as_posix(),
             "archived": path.parent.name == "archive",
             "title": _title(text),
-            "in_brief": fields.get("In brief"),
+            "in_brief": brief,
             "status": fields.get("Status"),
             "review": fields.get("Review"),
             "plan_review": fields.get("Plan review"),

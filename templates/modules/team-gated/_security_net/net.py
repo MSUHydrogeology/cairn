@@ -157,6 +157,19 @@ def is_address_literal(host: str) -> bool:
     return True
 
 
+def require_loopback(host: str) -> None:
+    """Promises:
+
+    - Accept only a loopback literal or localhost before DNS or connection.
+    """
+    if is_address_literal(host):
+        allowed = classify_address(host) == "loopback"
+    else:
+        allowed = host == "localhost"
+    if not allowed:
+        raise SecurityRefusal(E_POLICY_REFUSED, "non_loopback_target")
+
+
 # ---------------------------------------------------------------------------
 # URL normalization
 # ---------------------------------------------------------------------------

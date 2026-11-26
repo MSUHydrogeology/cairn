@@ -26,22 +26,6 @@ Guards:
 """
 from __future__ import annotations
 
-import ast
-from pathlib import Path
-
-_PKG = Path(__file__).resolve().parents[1] / "install" / "_scaffold"
-_GUARD_CALLS = {
-    "_assert_safe_write", "_assert_fanout_contained", "_assert_git_binding_path"
-}
-
-#: Class-A install-side writers (per `bootstrap/_scaffold/SECURITY_MUTATIONS.md`)
-#: that must each call a containment guard.
-_INSTALL_GUARDED_WRITERS = {
-    "_install_one", "write_local_env", "install_onboarding",
-    "write_install_lockfile", "_emit_skill_copy_fallback", "fan_out_skills",
-}
-
-
 def test_dev_tree_and_core_install_smoke(tmp_path):
     from install._scaffold import install as INS  # noqa: PLC0415
 

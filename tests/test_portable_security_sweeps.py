@@ -9,6 +9,9 @@ Chunk A's matrices: the install / manifest / group / collision matrix, the
 strict-policy matrix, and the version-mode classification matrix.
 
 Guards:
+- dev/modules/portable-security-sweeps.md
+- dev/release/gitleaks-version-support.md
+- install/_scaffold/upgrade.py
 - templates/modules/team-gated/portable-security-sweeps.md
 - templates/modules/team-gated/run_portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json
@@ -518,6 +521,8 @@ def test_the_module_installs_exactly_three_files(installed: Path) -> None:
     assert on_disk == expected, (
         f"the module contributed files beyond its declared group: {on_disk}"
     )
+    policy = json.loads((installed / "dev/tools/portable_security_policy.json").read_bytes())
+    assert policy["gitleaks"]["fingerprints"] == []
 
 
 def test_the_module_declares_no_required_token(tmp_path: Path) -> None:
@@ -565,6 +570,43 @@ def test_adopt_module_and_upgrade_carry_the_whole_group(tmp_path: Path) -> None:
         assert (tmp_path / dst).is_file(), f"{dst} not written to disk"
         written.append(dst)
     assert len(written) == 3
+
+
+def test_ordinary_upgrade_keeps_an_existing_sweep_policy(installed: Path, monkeypatch) -> None:
+    from install._scaffold import upgrade
+
+    policy_path = "dev/tools/portable_security_policy.json"
+    runner_path = "dev/tools/run_portable_security_sweeps.py"
+    populated = b'{"schema":1,"gitleaks":{"fingerprints":["reviewed-project-entry"]}}\n'
+    older_runner = (installed / runner_path).read_bytes() + b"\n# previous version\n"
+    lock = read_lockfile(installed)
+    lock.setdefault("profile", {}).setdefault("axes", {})["human_team"] = "small-multi"
+    profile = installed / "dev/.cairn/profile.yml"
+    profile.unlink(missing_ok=True)
+    for rel, old_bytes in ((policy_path, populated), (runner_path, older_runner)):
+        (installed / rel).write_bytes(old_bytes)
+        record = next(rec for rec in lock["files"] if rec["dst"] == rel)
+        record["hash"] = record["base_hash"] = "sha256:" + hashlib.sha256(old_bytes).hexdigest()
+    lock_path = installed / "dev/.cairn/cairn-lock.yml"
+    lock_path.write_text(json.dumps(lock), encoding="utf-8")
+    original_lock = lock_path.read_bytes()
+
+    args = ["upgrade", "--target", str(installed), "--cairn-root", str(CAIRN_ROOT)]
+    # Simulate an already-written review from the prior upgrade classifier.
+    with monkeypatch.context() as legacy:
+        legacy.setattr(upgrade, "_is_project_sweep_policy", lambda record: False)
+        assert s.main([*args, "--stage"]) == 0
+    assert s.main([*args, "--apply", "--force", "--ack-review-only"]) != 0
+    assert lock_path.read_bytes() == original_lock
+    assert not profile.exists()
+    assert (installed / policy_path).read_bytes() == populated
+    assert (installed / runner_path).read_bytes() == older_runner
+
+    assert s.main([*args, "--stage"]) == 0
+    assert s.main([*args, "--apply"]) == 0
+    assert (installed / policy_path).read_bytes() == populated
+    assert (installed / runner_path).read_bytes() == RUNNER_SRC.read_bytes()
+    assert profile.is_file()
 
 
 # --- the strict policy matrix ----------------------------------------------
@@ -2389,7 +2431,7 @@ def test_a_digest_match_is_the_only_route_to_full_mode(
 
 # --- the version-admission apparatus ---------------------------------------
 
-LEDGER = CAIRN_ROOT / "dev/measurement/gitleaks-version-support.md"
+LEDGER = CAIRN_ROOT / "dev/release/gitleaks-version-support.md"
 
 
 def _admit_cmd(runner: Path, candidate: Path, target: Path, *,
@@ -3666,7 +3708,7 @@ def test_frozen_history_shim_detects_non_candidate_ref_secret_end_to_end(
 def test_shipped_admitted_artifacts_match_evidence_ledger() -> None:
     """Bijection between ``_ADMITTED_ARTIFACTS`` in both shipped runners and
     the ``### <evidence-id>`` sections under ``## Admitted artifacts`` in
-    ``dev/measurement/gitleaks-version-support.md``."""
+    ``dev/release/gitleaks-version-support.md``."""
     src_runner = load_runner(RUNNER_SRC)
     twin_runner = load_runner(RUNNER_TWIN)
     admitted = dict(src_runner._ADMITTED_ARTIFACTS)

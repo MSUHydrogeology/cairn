@@ -190,7 +190,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Entry point.  Returns an exit code (0 = success, 1 = error)."""
+    """Entry point. Returns an exit code.
+
+    Promises:
+    - A fresh install seeds local copy ignores and uses guarded regular skill
+      copies for an in-use alternate harness.
+    """
     raw = sys.argv[1:] if argv is None else argv
     # `scaffold.py upgrade ...` routes to the adopter upgrade path, which has
     # its own argument parser (isolated from the install CLI).
@@ -570,34 +575,32 @@ def main(argv: list[str] | None = None) -> int:
             "  No interpreter binding was written: initialize Git at the install "
             "root, then rerun the scaffold install."
         )
-    # Fan the canonical skills out to in-use vendor read-paths (symlink, or a
-    # gitignored generated copy where symlinks are unavailable).  A containment
-    # violation here is reported as a crisp non-zero exit, not a traceback
-    # The binding lives in Git administration, outside checkout content.
+    # Seed ignores before creating local copy state or vendor skill copies.
     try:
+        skills_ignored = seed_gitignore(target, _SKILLS_GITIGNORE)
         fanout = fan_out_skills(templates_root, target, force=args.force)
     except ScaffoldSecurityError as exc:
         print(f"error: skills fan-out refused (containment): {exc}",
               file=sys.stderr)
         return 2
+    if skills_ignored:
+        print(f"\nSeeded .gitignore (skills): {', '.join(skills_ignored)}")
     for name, tier, status in fanout:
         if status == "skipped-vendor-absent":
             # The normal first-install state: the harness config
-            # dir doesn't exist until the adopter's first launch, so this
-            # is expected, not a fault -- a calm line that says what to do,
-            # never "skipped"/"error" (session-start's self-heal fans out the
-            # link once the dir exists, lifecycle.py's _heal_skills_fanout).
+            # directory does not exist until the adopter's first launch.
+            # Session start can create the copies after the directory exists.
             row = next(r for r in load_vendor_targets(templates_root)
                        if r["target"] == name)
             folder = PurePosixPath(row["path"]).parent
             print(
-                f"  Skills fan-out [{tier}] {name}: not linked yet, because "
+                f"  Skills fan-out [{tier}] {name}: not copied yet, because "
                 f"the folder {folder} does not exist."
             )
             print(
                 f"    Create it (`mkdir {folder}`) or let your harness create "
                 f"it, then run `python dev/tools/session.py session-start`; "
-                f"that links the skills."
+                f"that creates the regular skill copies."
             )
         elif status != "noop":
             print(f"  Skills fan-out [{tier}] {name}: {status}")
@@ -739,13 +742,6 @@ def main(argv: list[str] | None = None) -> int:
     # silent" principle Chunk C established for security-verification.
     for line in capability_install_notice_lines(modules):
         print(line)
-
-    # Seed the lifecycle skills' machine-state .gitignore entries
-    # (unconditional -- the skills always install): the legacy interpreter path
-    # remains ignored for compatibility, alongside the full-handoff lock.
-    skills_ignored = seed_gitignore(target, _SKILLS_GITIGNORE)
-    if skills_ignored:
-        print(f"\nSeeded .gitignore (skills): {', '.join(skills_ignored)}")
 
     # Seed adopter-owned .gitignore for selected modules
     # (non-clobber + idempotent), and print the OPT-IN hook command --

@@ -603,11 +603,14 @@ vocabulary is therefore:
   people read.
 * `wontfix` — explicit non-action, **with a rationale**. Subject to
   the eligibility rule below.
-* `defer` — deposited on the roadmap board, or appended to the open plan
-  that takes it. **Requires the
-  Maintainer's authorization, quoted verbatim** (the attestation form
-  is the one used for scribing a Decision). A deposit on a shared
-  board is a scope decision, and scope is Maintainer-held.
+* `defer` — deposited on the roadmap board, filed as an issue and cited by
+  number, or appended to the open plan that takes it. **Formal deferral
+  requires the Maintainer's authorization, quoted verbatim** using the
+  Decision form. This covers deferring accepted scope or a required check,
+  or changing an accepted plan.
+  Queue an ordinary follow-up using `Remaining:` with a Home. Use a one-
+  or two-line board row for a short follow-up or an issue for more detail.
+  Work queued this way goes through its own approval before implementation.
 * `defer` (successor) — opened as its own proposal, for a genuine
   discovered blocker whose in-scope fix would be the bundling this
   lifecycle already forbids. Also the Maintainer's call.
@@ -684,10 +687,11 @@ Two things it is *not*:
 
 ### Recording it
 
-The record must be **auditable**. Record each follow-up's disposition
-in a durable location the team's workflow already preserves — the
-archive commit body, the pull-request description, or the artifact's
-closing metadata — as an explicit **`Dispositions: …`** block. The
+The record must be **auditable**. An ordinary follow-up's `Remaining:`
+entry points to its durable Home. Record formal dispositions and
+deferrals in a location the team's workflow already preserves, such
+as the archive commit body, pull-request description, or the
+artifact's closing metadata, as an explicit **`Dispositions: …`** block. The
 older `Follow-ups migrated to: …` spelling remains valid and is still
 recognized; artifacts already archived under it are correct as they
 stand and are never rewritten. The *where* is adopter-local (a

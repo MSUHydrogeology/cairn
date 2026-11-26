@@ -24,7 +24,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 1 | ~~#34: drain mode follows the project's own roadmap~~ | done | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [archived plan](plans/archive/2026-11-24-drain-project-roadmap.md), [proposal](proposals/archive/2026-11-23-argon-drain-project-roadmap.md) |
 | 1 | ~~#97, fixes 2 and 3: check both quickstart columns; run the PowerShell column on Windows~~ | done | [#97](https://github.com/MSUHydrogeology/cairn/issues/97), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~A work claim that names many files is refused (record over 512 bytes)~~ | done | [plan F](plans/archive/2026-11-21-defect-arc-f-stale-comments.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
-| 1 | ~~Two Windows release-check defects carried from v0.8.1~~ | done | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation](measurement/windows-d2-measurements-2026-11-22.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
+| 1 | ~~Two Windows release-check defects carried from v0.8.1~~ | done | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [D2 reconciliation in the historical snapshot](release/README.md#historical-snapshot), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~A `Tests/` folder spelled with capitals is not line-scanned at signing~~ | done | [plan D1](plans/archive/2026-11-20-defect-arc-d-gate-and-windows-checks.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~Shipped `verify_counts.py` checks a different number than its comment says~~ | done | [read of six files](strategy/archive/2026-11-21-claude-read-of-six-unsigned-files.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
 | 1 | ~~Cairn's own install lists four files as new and blocked~~ | done | [plan B](plans/archive/2026-11-20-defect-arc-b-upgrading.md), [archived plan](plans/archive/2026-11-24-step1-carried-defects.md), [proposal](proposals/archive/2026-11-23-argon-step1-carried-defects.md) |
@@ -37,28 +37,29 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 2 | ~~Source-owned promises for functions, tools and Markdown, testing rules and focused cuts~~ | done | [archived inventory](plans/archive/2026-11-24-complete-promise-inventory.md), [#92](https://github.com/MSUHydrogeology/cairn/issues/92) |
 | 2 | ~~Port the complete test graph with focused starts and pass reuse~~ | done | [archived port plan](plans/archive/2026-11-24-port-test-graph.md) |
 | 2 | ~~Qualify parallel runs on each platform and check historical selection (#103, #81)~~ | done | [archived qualification](plans/archive/2026-11-24-qualify-test-graph.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
-| 2 | Wire release certification to the graph on Mac, Linux and Windows | The shared certifier and promise selector are in place. Verify the corrected merge and replace missing VM receipts. | [certification plan](plans/2026-11-24-graph-release-certification.md) |
+| 2 | Wire release certification to the graph on Mac, Linux and Windows | verify receipt recovery and fill named host gaps | [certification plan](plans/2026-11-24-graph-release-certification.md) |
 | 2 | ~~Prepare installer lock and AST corrections using the prior signed tools~~ | done | [archived plan](plans/archive/2026-11-24-terra-transition-pin-preparation.md) |
-| 2 | Certify the candidate from the graph and complete Step 2 signing | Prepare and review the real corrections, fill named host gaps, and resolve the changed signing driver. | [certification plan](plans/2026-11-24-graph-release-certification.md), `release/REANCHOR_RUNBOOK.md`, [installer fingerprint](plans/archive/2026-11-24-stage-retired-modules.md) |
-| 3 | Rules by role: `OPERATOR.md`, a developer page under `dev/`, root `RULES.md` retired, a smaller entry file | one tightening proposal (Strategy) | [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
-| 3 | Copy skills and block symlinks and junctions across Cairn's checkout | same proposal | — |
-| 3 | Who may carry out a push you ordered; who runs the handoff clean-up when you are remote | same proposal | — |
-| 3 | Issues close as part of the plan that completes them, not at a release | same proposal: plan template, drain text | — |
-| 3 | The proposal and plan templates state the change several times before the work (an In brief line, a summary, then Context or Source proposal); keep one summary | same proposal | `dev/proposals/_template.md`, `dev/plans/_template.md` |
-| 3 | Cairn's own tree tracks `CLAUDE.md` and has no `VENDOR.md`; retire the wrapper as adopters do | same proposal | `AGENTS.md` > Vendor addendum |
+| 2 | Certify the candidate from the graph and complete Step 2 signing | review current pin corrections, fill host gaps and resolve the changed signing driver | [certification plan](plans/2026-11-24-graph-release-certification.md), `release/REANCHOR_RUNBOOK.md` |
+| 3 | ~~Rules by role: operator and developer guides, shorter entry, retired Cairn router~~ | done | [archived role-route plan](plans/archive/2026-11-25-role-entry-routes.md), [#79](https://github.com/MSUHydrogeology/cairn/issues/79) |
+| 3 | ~~Copy vendor skills without overwriting local edits~~ | done | [archived skill-copy plan](plans/archive/2026-11-25-skill-copy-refresh.md) |
+| 3 | ~~Refuse symlinks and Windows junctions in Cairn's checkout~~ | done | [archived gate plan](plans/archive/2026-11-25-cairn-checkout-no-links.md) |
+| 3 | Existing local skill link with unverified ownership | checkout owner resolves before the gate can pass in that checkout | [accepted proposal](proposals/archive/2026-11-24-terra-step3-tightening.md) |
+| 3 | ~~Who may carry out a push you ordered; who runs the handoff clean-up when you are remote~~ | done | [archived delegation plan](plans/archive/2026-11-25-ordered-push-and-handoff-cleanup.md) |
+| 3 | ~~Issues close as part of the plan that completes them, not at a release~~ | done | [archived plan](plans/archive/2026-11-25-one-plan-summary-and-issue-closeout.md) |
+| 3 | ~~The proposal and plan templates state the change several times before the work (an In brief line, a summary, then Context or Source proposal); keep one summary~~ | done | [archived plan](plans/archive/2026-11-25-one-plan-summary-and-issue-closeout.md) |
+| 3 | ~~Retire Cairn's tracked vendor wrapper~~ | done | [archived wrapper plan](plans/archive/2026-11-25-retire-cairn-vendor-wrapper.md) |
 | 3 | How the Maintainer delegates decisions | same proposal | [#84](https://github.com/MSUHydrogeology/cairn/issues/84) |
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
-| 3 | Keep routine measurements local and give retained release records their own directory | proposal review | [proposal](proposals/2026-11-24-codex-local-measurements.md) |
-| 3 | Ship planning-board rules to adopters | same proposal | [planning-board rules](rules/planning-board.md), `templates/core/dev/PLANNING.md` |
-| 3 | Ship all four model tiers (`frontier`, `high`, `medium`, `low`) and `frontier` task mappings to adopters | same proposal | `dev/.cairn/model-selection-mapping.yml`, `templates/modules/team-gated/model-selection.md`, `templates/modules/team-gated/model_selection_mapping_stub.yml` |
-| 3 | The consumer: a removal pass after each release | open its plans (accepted, heavy) | [proposal](proposals/2026-11-20-claude-consumer-removal-pass.md) |
-| 3 | Have the Consumer compare current agent models on representative tasks with and without a rule. Use outcomes and effort to flag rules that still help, add work, or misdirect agents. | review the added scope before planning | [Consumer proposal](proposals/2026-11-20-claude-consumer-removal-pass.md), [strategy review](strategy/2026-11-19-claude-v08-strategic-review.md) |
-| 4 | Security tooling as one set of modules; the helper pinned in about 22 places; Cairn's reviewed false positives ship to adopters | proposal and Security Review | long board, "Security tooling"; [scan review](measurement/secrets-scan-review-2026-11-23.md) |
-| 5 | Give the committed ceremony record a release home | coordinate with the local-measurements proposal | [proposal](proposals/2026-11-24-codex-local-measurements.md), `release/repin.py` (`RECORD_REL`) |
-| 5 | Clearer passphrase prompts; the pop-up passphrase (Security Review); one ceremony folder; a plain "use Python 3.13" | same proposal | long board, "Clearer passphrase prompts" |
-| 5 | An ordinary re-signing with routine lock updates may still stop | re-check after the 2026-11-23 pin ceremony | [re-anchor plan](plans/archive/2026-11-20-simpler-reanchor-ceremony.md) |
+| 3 | ~~Keep routine measurements local and give retained release records their own directory~~ | done | [archived measurements plan](plans/archive/2026-11-25-keep-measurements-local.md), [proposal](proposals/archive/2026-11-24-codex-local-measurements.md) |
+| 3 | ~~Ship planning-board rules to adopters~~ | done | [archived guidance plan](plans/archive/2026-11-25-adopter-board-model-guidance.md) |
+| 3 | ~~Ship all four model tiers and frontier task mappings to adopters~~ | done | [archived guidance plan](plans/archive/2026-11-25-adopter-board-model-guidance.md) |
+| 3 | The Consumer: a removal pass after each release | procedure done; [initial list awaiting decision](proposals/2026-11-25-codex-consumer-must-stay.md); four safeguards precede first pass | [proposal](proposals/archive/2026-11-20-claude-consumer-removal-pass.md), [archived procedure](plans/archive/2026-11-25-consumer-after-tag.md) |
+| 3 | Have the Consumer compare current agent models on representative tasks with and without a rule. Use outcomes and effort to flag rules that still help, add work, or misdirect agents. | done, optional method added to the procedure | [archived pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md), [accepted proposal](proposals/archive/2026-11-25-codex-consumer-rule-trials.md), [Consumer proposal](proposals/archive/2026-11-20-claude-consumer-removal-pass.md) |
+| 4 | ~~Consolidate security tooling~~ | done | [policy plan](plans/archive/2026-11-26-split-release-scan-policy.md), [shared code plan](plans/archive/2026-11-26-share-network-security-helpers.md), [Git-reader plan](plans/archive/2026-11-26-share-prose-git-reader-pin.md) |
+| 5 | Simplify signing prompts, folder setup and Python instructions | awaiting decision | [signing proposal](proposals/2026-11-26-codex-simplify-signing.md) |
+| 5 | Move the committed signing record and make reviewed routine pin updates work | recordkeeping decision now; transition approval at activation | [signing proposal](proposals/2026-11-26-codex-simplify-signing.md), [move decision](proposals/archive/2026-11-24-codex-local-measurements.md) |
 | 6 | Add a short pre-cut step, "Consolidate `## Unreleased` for human readers": collapse multi-plan arcs, drop superseded bullets, keep internal test and ceremony changes out of adopter bullets (or in one brief maintainer note), check Major/Minor and Added/Changed/Fixed order | before the v0.9 cut; found at the 0.8.1 cut | `release/RELEASE_PROCESS.md`, `CHANGELOG.md` |
-| 6 | A second signing, for every frozen-file change in steps 3 to 5 | after step 5 | `release/REANCHOR_RUNBOOK.md` |
+| 6 | A second signing, for every frozen-file change in steps 3 to 5 | refresh the native-test roster and clear whole-tree integrity | `release/REANCHOR_RUNBOOK.md` |
 | 6 | Certify the cut on Mac, Linux and Windows | at the cut | `dev/rules/certifying-runs.md` |
 | 6 | A release `.zip` built from the tagged commit by a committed list of what a release keeps (leaves out `dev/` and whatever else the list excludes); the publication check confirms it, and nothing kept cites `dev/` | proposal, then build before the v0.9 cut | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
 | 6 | The strict release records, their join and the history freeze: keep or retire | decide in the tightening | `release/RELEASE_PROCESS.md` |
@@ -73,7 +74,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - The tightening must remove more than the defect arc added; nobody counts that yet.
 - The meter's place: keep it and make it earn it. Does he read its totals?
 - How heavy the supporting scripts are: about 62,000 lines outside the tests (2026-11-21).
-- Cost data and how the work is run: [`measurement/agent-step-costs.md`](measurement/agent-step-costs.md).
+- Cost data and how the work is run: [historical cost snapshot](release/README.md#historical-snapshot) (`agent-step-costs.md`).
 
 ## v0.10
 
@@ -83,6 +84,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
 - A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
 - Ship the test graph and its guidance to adopters via the testing module: [Step 2 proposal](proposals/archive/2026-11-23-claude-faster-testing.md).
+- Test the Consumer end to end on representative Cairn rules and test-removal cases across current models. Check agent adherence, retained promises, outcome quality, and effort. [Pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
 - One local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).

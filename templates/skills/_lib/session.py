@@ -4,8 +4,8 @@
 
 """Cairn session kernel -- the mechanizable half of the two session routines.
 
-`session-start` gathers orientation state and performs one idempotent write
-(the skills fan-out self-heal); `session-end` scaffolds a reflection, offers a
+`session-start` gathers orientation state and performs an idempotent receipt-owned
+skills-copy refresh; `session-end` scaffolds a reflection, offers a
 non-destructive handoff preparation path, and runs the destructive prune only
 behind an explicit marker and a fail-closed lock. The skills' `SKILL.md` bodies
 carry the judgment steps; the mechanical ones live here, because a deterministic
@@ -28,9 +28,9 @@ link, a folder, a row in the vendor table -- so no write this module makes may
 follow a link or leave the project, whatever those say.  The destination is
 checked first (`_assert_not_linked`), and the write itself cannot follow a link
 (`_write_replacing`, `_create_text_exclusive`), so a link that appears after the
-check is replaced, not followed.  The writes, listed from the tree: the symlink
-probe, the skills fan-out (`_heal_skill_symlink`, `_heal_skill_copy`, the
-`.gitignore` seed), the reflection scaffold and prune, and the handoff lock.
+check is replaced, not followed.  The writes, listed from the tree: receipt-owned skill copies and their receipt,
+the reflection scaffold and prune, and the handoff lock. Session-start never
+edits `.gitignore` or creates links.
 A race between the check and a write that needs a parent folder swapped for a
 link (only a process already on the machine can do that) is the one gap left.
 Where the platform has no `O_NOFOLLOW` (Windows), `_read_regular_bytes` compares
@@ -54,9 +54,8 @@ sourced values.  There is no second escape table in this tree; a fallback would
 be a weaker path that engages exactly when something is already wrong.
 
 `session-end` honors `--dry-run`: it prints the planned writes and exits
-writing nothing. `session-start` has no `--dry-run` -- it performs one
-idempotent write (the skills fan-out self-heal) and there is nothing to
-preview, so the flag would promise a preview it cannot give.
+writing nothing. `session-start` has no `--dry-run` -- it performs a guarded
+receipt-owned copy refresh and has no preview mode.
 
 Standard-library only, vendor-neutral.  Usage:
 
@@ -262,14 +261,12 @@ _HANDOFF_LEASE_SECONDS = 900
 _CAIRN_STATE_DIR = ("dev", ".cairn")
 
 
-#: The canonical lifecycle-skills source (read directly by the alias-tier
-#: harnesses).  Symlink-tier harnesses (the ``tier: symlink`` rows of the
-#: routing table; today ``.claude/skills``) fan out to this dir; the
-#: session-start self-heal keeps those read-paths in sync.
+#: The canonical lifecycle-skills source (read directly by alias-tier
+#: harnesses and copied under receipt ownership to ``.claude/skills``).
 _AGENTS_SKILLS_DIR = (".agents", "skills")
 
 
-#: The installed vendor fan-out table the self-heal reads at runtime (the
+#: The installed vendor table the copy refresh reads at runtime (the
 #: single source of which harness paths are eligible) -- propagated to adopters
 #: alongside the canonical skills, so the routine never needs a sibling Cairn
 #: checkout to know its targets.  A vendor refresh is a row edit there.
@@ -756,26 +753,135 @@ def _write_replacing(dst: Path, data: bytes) -> None:
         raise
 
 
-def _read_regular_bytes(path: Path) -> bytes:
-    """Read *path*, refusing a link at the last component and anything that is not
-    a regular file (``OSError`` in both cases; a missing file raises
-    ``FileNotFoundError``).
+def _redirect_or_reparse(info: os.stat_result) -> bool:
+    """Whether an entry redirects path lookup on this platform."""
+    if stat.S_ISLNK(info.st_mode):
+        return True
+    attrs = getattr(info, "st_file_attributes", 0)
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    if not attrs & reparse:
+        return False
+    # Windows follows these tags: symbolic links and mount points (junctions).
+    return getattr(info, "st_reparse_tag", 0) in (0xA000000C, 0xA0000003)
 
-    The name is looked at first (``lstat`` does not follow a link), the file is
-    opened without following a link and without waiting for a writer (a named
-    pipe would otherwise hang the open), and the opened file must be the one that
-    was looked at, by device and inode.  That last comparison is what holds where
-    the platform has no ``O_NOFOLLOW``."""
-    before = os.lstat(path)
-    if not stat.S_ISREG(before.st_mode):
+
+def _ordinary_path_components(
+    path: Path, root: Path, *, leaf: str, allow_missing: bool = False,
+) -> Optional[os.stat_result]:
+    """Verify path components with lstat only; never resolve through a redirect."""
+    root = Path(os.path.abspath(root))
+    path = Path(os.path.abspath(path))
+    try:
+        relative = path.relative_to(root)
+    except ValueError:
+        raise LifecycleError("path is outside the project") from None
+
+    def inspect(candidate: Path, name: str, kind: str) -> Optional[os.stat_result]:
+        try:
+            info = os.lstat(candidate)
+        except FileNotFoundError:
+            if allow_missing:
+                return None
+            raise
+        except OSError:
+            raise LifecycleError(
+                "path could not be verified: " + encode_display(name)
+            ) from None
+        if _redirect_or_reparse(info) or (
+                getattr(info, "st_file_attributes", 0)
+                & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):
+            raise LifecycleError(
+                "refusing redirected or reparse path: " + encode_display(name)
+            )
+        if kind == "directory" and not stat.S_ISDIR(info.st_mode):
+            raise LifecycleError(
+                "path component is not an ordinary directory: "
+                + encode_display(name)
+            )
+        if kind == "regular" and not stat.S_ISREG(info.st_mode):
+            raise LifecycleError(
+                "path is not an ordinary file: " + encode_display(name)
+            )
+        return info
+
+    # Check every component from the filesystem anchor through the project root.
+    parts = root.parts
+    current = Path(parts[0])
+    for part in parts[1:]:
+        current = current / part
+        info = inspect(current, ".", "directory")
+        if info is None:
+            return None
+
+    if not relative.parts:
+        return inspect(root, ".", leaf)
+    current = root
+    for index, part in enumerate(relative.parts):
+        current = current / part
+        name = "/".join(relative.parts[:index + 1])
+        kind = leaf if index == len(relative.parts) - 1 else "directory"
+        info = inspect(current, name, kind)
+        if info is None:
+            return None
+        if index == len(relative.parts) - 1:
+            return info
+    return None
+
+
+def _stat_key(info: os.stat_result) -> tuple[int, ...]:
+    if not info.st_ino:
+        raise OSError("regular file identity is unavailable")
+    base = (int(info.st_dev), int(info.st_ino), stat.S_IFMT(info.st_mode),
+            int(info.st_size), int(info.st_mtime_ns))
+    # Windows path and descriptor stats can expose different creation/change
+    # times and attributes. Compare their common identity and content fields.
+    return base if os.name == "nt" else (*base, int(info.st_ctime_ns))
+
+
+def _read_regular_bytes(
+    path: Path, limit: int | None = None, *, root: Path,
+) -> bytes:
+    """Read one regular project file through verified ordinary path components.
+
+    The optional byte limit is enforced before opening, while reading the
+    descriptor, and against the descriptor and path metadata after reading.
+    Missing names keep ``FileNotFoundError`` semantics; redirects, special
+    files, changed identities and oversized input raise ``OSError`` or a
+    ``LifecycleError`` without returning bytes.
+    """
+    if limit is not None and (type(limit) is not int or limit < 0):
+        raise OSError("invalid read limit")
+    before = _ordinary_path_components(path, root, leaf="regular")
+    if before is None:
         raise OSError("not a regular file")
-    fd = os.open(path, os.O_RDONLY | _OPEN_NO_LINK | getattr(os, "O_NONBLOCK", 0))
+    if limit is not None and before.st_size > limit:
+        raise OSError("regular file exceeds read limit")
+    flags = os.O_RDONLY | _OPEN_NO_LINK | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags | getattr(os, "O_BINARY", 0))
     with os.fdopen(fd, "rb") as handle:
         opened = os.fstat(handle.fileno())
-        if (not stat.S_ISREG(opened.st_mode)
-                or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)):
+        if (not stat.S_ISREG(opened.st_mode) or _redirect_or_reparse(opened)
+                or _stat_key(opened) != _stat_key(before)):
             raise OSError("not the file that was checked")
-        return handle.read()
+        chunks: list[bytes] = []
+        remaining = None if limit is None else limit + 1
+        while remaining is None or remaining > 0:
+            size = 65536 if remaining is None else min(65536, remaining)
+            part = os.read(handle.fileno(), size)
+            if not part:
+                break
+            chunks.append(part)
+            if remaining is not None:
+                remaining -= len(part)
+        data = b"".join(chunks)
+        after_fd = os.fstat(handle.fileno())
+    after_path = _ordinary_path_components(path, root, leaf="regular")
+    if (after_path is None or _stat_key(after_fd) != _stat_key(opened)
+            or _stat_key(after_path) != _stat_key(opened)
+            or len(data) != opened.st_size
+            or (limit is not None and len(data) > limit)):
+        raise OSError("regular file changed or exceeded read limit")
+    return data
 
 
 def _create_text_exclusive(path: Path, text: str) -> None:
@@ -1296,41 +1402,33 @@ def _in_flight(root: Path) -> List[str]:
             for kind, name, status in _in_flight_items(root)]
 
 
-def _load_vendor_targets(root: Path) -> List[dict]:
+_VENDOR_TARGETS_MAX_BYTES = 256 * 1024
+
+
+def _load_vendor_targets(
+    root: Path, read_regular: Callable[[Path, int | None], bytes],
+) -> List[dict]:
     """Read the installed vendor fan-out table.  JSON-encoded (valid YAML 1.2)
     so it parses stdlib-only, like the lockfile.  Absent / unreadable / wrong
     shape -> ``[]`` (the self-heal simply does nothing -- it never crashes the
     orientation gather)."""
     path = root.joinpath(*_VENDOR_TARGETS_REL)
-    if not path.is_file():
+    try:
+        raw = read_regular(path, _VENDOR_TARGETS_MAX_BYTES)
+    except FileNotFoundError:
+        return []
+    except LifecycleError:
+        raise
+    except OSError:
+        _warn("vendor skill table could not be verified; copy refresh skipped")
         return []
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        _warn("vendor skill table could not be verified; copy refresh skipped")
         return []
     targets = data.get("targets") if isinstance(data, dict) else None
     return [r for r in targets if isinstance(r, dict)] if isinstance(targets, list) else []
-
-
-def _skill_symlinks_available(root: Path) -> bool:
-    """Probe whether ``os.symlink`` works under *root* (False on Windows
-    without Developer Mode / Administrator -- the copy-fallback trigger).
-
-    The probe name is new on every call.  A fixed name can be taken by a folder
-    the project ships, which made the cleanup fail, read as "no symlinks", and
-    let a project choose the copy path on any operating system."""
-    probe = root / (".cairn-skill-symlink-probe-" + secrets.token_hex(4))
-    try:
-        os.symlink(".", probe)
-    except (OSError, NotImplementedError):
-        return False
-    try:
-        return probe.is_symlink()
-    finally:
-        try:
-            probe.unlink()
-        except OSError:
-            pass
 
 
 #: One folder name in a harness read-path.  Narrow on purpose: the text becomes a
@@ -1396,273 +1494,149 @@ def _assert_fanout_contained(dst: Path, target: Path) -> None:
         )
 
 
-_GITIGNORE_UNREADABLE = (
-    "refusing to change .gitignore: it is not a readable regular UTF-8 text file"
-)
-_GITIGNORE_READ_ONLY = (
-    "refusing to change .gitignore: it is read-only, which is the owner's mark "
-    "that no tool should edit it; make it writable, or add this line yourself: "
-)
+_SKILL_COPY_HELPER_SHA256 = "fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7"
+_SKILL_COPY_HELPER_MAX_BYTES = 256_000
 
 
-def _gitignore_covers(text: str, entry: str) -> bool:
-    """Whether the ``.gitignore`` *text* already ignores the folder *entry*
-    through a broader rule, such as ``.claude/`` for ``.claude/skills/``.
-
-    A plain text match, with no Git call. Any ``!`` line makes it answer no,
-    because a later negation may re-include the folder. A wildcard rule such
-    as ``.c*/`` is not recognized and gets no credit here."""
-    lines = [ln.strip() for ln in text.splitlines()]
-    if any(ln.startswith("!") for ln in lines):
-        return False
-    parts = entry.strip("/").split("/")
-    covers = set()
-    for i in range(1, len(parts) + 1):
-        prefix = "/".join(parts[:i])
-        covers.add(prefix)
-        if i < len(parts):
-            covers.add(prefix + "/*")
-            covers.add(prefix + "/**")
-    for ln in lines:
-        if ln and not ln.startswith("#"):
-            if ln.lstrip("/").rstrip("/") in covers:
-                return True
-    return False
-
-
-def _seed_skill_gitignore(root: Path, entry: str) -> None:
-    """Append *entry* to ``<root>/.gitignore`` if absent (idempotent,
-    non-clobber).  Copy-mode fan-out copies are generated, gitignored
-    supply-chain artifacts -- the canonical ``.agents/skills/`` is the only
-    tracked, editable copy.
-
-    A **directory** ignore is matched ignoring a trailing slash, so an existing
-    ``.claude/skills`` and a seeded ``.claude/skills/`` are the same entry -- a
-    repo that already ignores the path (either spelling) is left byte-for-byte
-    untouched, so session-start never dirties a tree it just reported clean.
-
-    A checkout can make ``.gitignore`` a link to a file that something else runs
-    or reads as configuration (a shell startup file, ``.git/config``), and can
-    choose the text of *entry*.  So *entry* must be a safe read-path
-    (`_vendor_path_parts`), the file must be a plain file and not a link
-    (`_assert_not_linked`) and writable, and the new bytes replace it by rename
-    (`_write_replacing`), never an open of the old name.  Existing bytes,
-    including line endings, are kept as they are.  ``LifecycleError`` on any
-    refusal; nothing is written first."""
-    if _vendor_path_parts(entry) is None:
+def _load_skill_copy_receipts(
+    root: Path, read_regular: Callable[[Path, int | None], bytes],
+) -> types.ModuleType:
+    """Execute only the fixed, bounded sibling whose source digest is pinned."""
+    helper = root / "dev" / "tools" / "skill_copy_receipts.py"
+    try:
+        raw = read_regular(helper, _SKILL_COPY_HELPER_MAX_BYTES)
+        if hashlib.sha256(raw).hexdigest() != _SKILL_COPY_HELPER_SHA256:
+            raise OSError("source pin mismatch")
+    except (OSError, LifecycleError) as exc:
         raise LifecycleError(
-            "refusing to write an unsafe ignore entry: " + encode_display(entry)
-        )
-    gitignore = root / ".gitignore"
-    _assert_not_linked(gitignore, root)
-    existed = True
-    try:
-        raw = _read_regular_bytes(gitignore)
-    except FileNotFoundError:
-        raw = b""
-        existed = False
-    except OSError:
-        raise LifecycleError(_GITIGNORE_UNREADABLE) from None
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        raise LifecycleError(_GITIGNORE_UNREADABLE) from None
-    norm = entry.rstrip("/")
-    if norm in {ln.strip().rstrip("/") for ln in text.splitlines()}:
-        return
-    if _gitignore_covers(text, entry):
-        return
-    if existed and not os.access(gitignore, os.W_OK):
-        # a rename needs only a writable folder, so it would replace the file
-        # anyway; the owner's read-only mark is respected instead
-        # `entry` passed `_vendor_path_parts` above: letters, digits and `._-/` only
-        raise LifecycleError(_GITIGNORE_READ_ONLY + entry)
-    eol = "\r\n" if "\r\n" in text else "\n"
-    gap = "" if (not text or text.endswith(("\n", "\r"))) else eol
-    _write_replacing(gitignore, (text + gap + entry + eol).encode("utf-8"))
-
-
-def _heal_skill_symlink(dst: Path, canonical: Path) -> str:
-    """Create / verify a relative symlink ``dst`` -> the canonical skills dir.
-    Idempotent (``already-linked``); a wrong symlink is re-pointed
-    (``relinked``); a non-symlink existing target is left untouched
-    (``exists-nonsymlink``) -- never clobbered."""
-    rel = os.path.relpath(canonical, dst.parent)
-    if dst.is_symlink():
-        if os.readlink(dst) == rel:
-            return "already-linked"
-        dst.unlink()
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        os.symlink(rel, dst, target_is_directory=True)
-        return "relinked"
-    if dst.exists():
-        _warn(
-            f"{encode_display_path(dst)} exists as a non-symlink; leaving it untouched "
-            "(remove it to enable the skills symlink)."
-        )
-        return "exists-nonsymlink"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    os.symlink(rel, dst, target_is_directory=True)
-    return "linked"
-
-
-def _heal_skill_copy(dst: Path, canonical: Path, target: Path) -> str:
-    """Regenerate gitignored copies of the canonical skills under *dst* (used
-    where symlinks are unavailable).  Idempotent: a copy already byte-equal to
-    canonical is left alone; a **divergent** copy is quarantined to
-    ``*.diverged.bak`` (preserved, never destroyed) and regenerated, so the
-    active vendor-read path always carries the canonical, already-scanned
-    bytes.  Returns ``current`` / ``copied`` / ``diverged-quarantined``.
-
-    Every destination -- each copy and each quarantine name -- is checked first
-    (`_assert_not_linked`), for the whole set, before the first file is touched,
-    so a refusal leaves nothing half-done.  Each file is then written by
-    `_write_replacing` and moved with `os.replace`, which neither follows a link
-    nor moves a file *into* a folder that happens to hold the quarantine name."""
-    plan: List[Tuple[Path, Path, Optional[Path], bytes]] = []
-    for src_file in sorted(canonical.rglob("*")):
-        if not src_file.is_file():
-            continue
-        rel = src_file.relative_to(canonical)
-        out = dst / rel
-        _assert_not_linked(out, target)
-        for folder in out.parents:
-            # `exists()` is False under a file, so without this a file where a
-            # folder must go passes the plan and fails halfway through the writes
-            if folder.exists() and not folder.is_dir():
-                raise LifecycleError(
-                    "refusing to use something that is not a folder as a folder: "
-                    + encode_display(folder.relative_to(target).as_posix())
-                )
-            if folder == dst:
-                break
-        data = src_file.read_bytes()
-        bak: Optional[Path] = None
-        if out.exists():
-            if not out.is_file():
-                raise LifecycleError(
-                    "refusing to replace something that is not a plain file: "
-                    + encode_display(out.relative_to(target).as_posix())
-                )
-            if out.read_bytes() == data:
-                continue  # already current -- idempotent, no rewrite
-            bak = out.with_name(out.name + ".diverged.bak")
-            _assert_not_linked(bak, target)
-            if bak.exists() and not bak.is_file():
-                raise LifecycleError(
-                    "refusing to replace something that is not a plain file: "
-                    + encode_display(bak.relative_to(target).as_posix())
-                )
-        plan.append((rel, out, bak, data))
-
-    quarantined: List[str] = []
-    copied = 0
-    for rel, out, bak, data in plan:
-        if bak is not None:
-            os.replace(out, bak)
-            quarantined.append(rel.as_posix())
-        out.parent.mkdir(parents=True, exist_ok=True)
-        _write_replacing(out, data)
-        copied += 1
-    if quarantined:
-        _warn(
-            f"copy-fallback divergence under {encode_display_path(dst)}: "
-            f"{encode_display(', '.join(quarantined))} "
-            "differed from the canonical .agents/skills/ source; each was "
-            "quarantined to *.diverged.bak and the canonical bytes regenerated. "
-            "Edit the canonical source, not the generated copy."
-        )
-        return "diverged-quarantined"
-    return "copied" if copied else "current"
+            "skill-copy refresh helper is unavailable or failed its source pin"
+        ) from exc
+    module = types.ModuleType("_cairn_skill_copy_receipts")
+    module.__file__ = str(helper)
+    exec(compile(raw, str(helper), "exec"), module.__dict__)
+    return module
 
 
 def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
-    """Ensure every eligible, in-use symlink-tier skills read-path exists.
+    """Refresh receipt-owned regular copies for the known Claude read-path.
 
-    Returns ``(target, tier_used, status)`` rows (empty when there is nothing
-    to do).  Mirrors the symlink-tier path of ``scaffold.fan_out_skills``: an
-    *alias*-tier harness reads ``.agents/skills/`` directly (skipped here); a
-    *symlink*-tier harness gets a verified relative symlink (or, where symlinks
-    are unavailable, a gitignored generated copy), emitted only when that
-    harness's parent dir already exists -- the same light "is this harness in
-    use?" gate the installer uses, so a repo is never littered with empty
-    vendor dirs.  Every destination is containment-checked before any write."""
-    canonical = root.joinpath(*_AGENTS_SKILLS_DIR)
-    if not canonical.is_dir():
-        return []  # no canonical source to fan out from -- not a skills adopter
-    can_symlink = _skill_symlinks_available(root)
+    The canonical ``.agents/skills/`` tree remains the editable source. The
+    old symlink row is recognized only at ``claude-code/.claude/skills`` for
+    compatibility; an existing link is preserved and reported because no
+    receipt proves Cairn owns it. Session-start never edits ``.gitignore``.
+    """
+    def read_regular(candidate: Path, limit: int | None = None) -> bytes:
+        return _read_regular_bytes(candidate, limit, root=root)
+
+    def assert_copy_path(candidate: Path) -> None:
+        _ordinary_path_components(
+            candidate, root, leaf="any", allow_missing=True,
+        )
+
+    def git_read(args: tuple[str, ...]):
+        return _load_git_read_helper().run_git(str(root), args)
+
+    canonical = root / ".agents" / "skills"
+    try:
+        source_info = _ordinary_path_components(
+            canonical, root, leaf="directory", allow_missing=True,
+        )
+    except FileNotFoundError:
+        return []
+    if source_info is None:
+        return []
     results: List[Tuple[str, str, str]] = []
-    for row in _load_vendor_targets(root):
-        if row.get("tier") != "symlink":
-            continue  # alias tier reads .agents/skills directly; manual is documented
+    for row in _load_vendor_targets(root, read_regular):
         name = str(row.get("target", "?"))
-        path = str(row.get("path", ""))
-        if _vendor_path_parts(path) is None:
-            _warn(
-                "skills self-heal: unsafe vendor path for "
-                f"'{encode_display(name)}': '{encode_display(path)}'; skipped (a symlink-tier "
-                "row's path needs at least two folders, the last one named skills, none "
-                "named .git, none under dev/.cairn, and only letters, digits, dots, dashes "
-                "and underscores)."
-            )
+        tier = row.get("tier")
+        path = row.get("path")
+        if tier not in ("copy", "symlink"):
             continue
-        dst = root / path
-        if not dst.parent.is_dir():
-            continue  # harness not in use here -- light detection, no empty dirs
-        _assert_fanout_contained(dst, root)
-        if can_symlink:
-            results.append((name, "symlink", _heal_skill_symlink(dst, canonical)))
-        else:
-            # the ignore entry first: a refusal there leaves no copies behind
-            _seed_skill_gitignore(root, path.rstrip("/") + "/")
-            status = _heal_skill_copy(dst, canonical, root)
-            results.append((name, "copy", status))
+        if name != "claude-code" or path != ".claude/skills":
+            _warn("skills copy refresh skipped an unknown or unsafe vendor row")
+            results.append((name, "copy", "unresolved vendor row"))
+            continue
+        destination = root / ".claude" / "skills"
+        try:
+            parent_info = _ordinary_path_components(
+                destination.parent, root, leaf="directory", allow_missing=True,
+            )
+        except FileNotFoundError:
+            continue
+        except LifecycleError as exc:
+            _warn("skills copy refresh refused: " + encode_display(str(exc)))
+            results.append((name, "copy", "unresolved parent"))
+            continue
+        if parent_info is None:
+            _warn("skills copy refresh refused a redirected or non-directory .claude parent")
+            results.append((name, "copy", "unresolved parent"))
+            continue
+        try:
+            helper = _load_skill_copy_receipts(root, read_regular)
+            messages = helper.reconcile_skill_copies(
+                root,
+                canonical,
+                destination,
+                assert_path=assert_copy_path,
+                read_regular=read_regular,
+                replace_regular=_write_replacing,
+                git_read=git_read,
+            )
+        except Exception as exc:
+            _warn(
+                "skills copy refresh refused: "
+                + encode_display(str(exc))
+                + "; resolve the reported path issue and run session-start again"
+            )
+            results.append((name, "copy", "incomplete; retry after resolving path issue"))
+            continue
+        if not messages:
+            messages = ["all receipted copies current"]
+        results.extend((name, "copy", message) for message in messages)
     return results
 
 
 def cmd_session_start(args: argparse.Namespace) -> int:
-    """Orientation gather (read-only) + idempotent skills fan-out self-heal.
+    """Orientation gather plus receipt-owned skill-copy refresh.
 
     The gather is purely informational -- commits, tree state, threads,
-    intents, resolved interpreter.  The one write the routine performs is the
-    **skills fan-out self-heal**: it ensures every eligible, in-use
-    symlink-tier read-path (e.g. the ``.claude/skills`` link) points at
-    the canonical ``.agents/skills/`` source, idempotently and under the
-    installer's writer-safety contract (a no-op when already linked; never
-    clobbers a divergent target).  The skill body then performs the judgment
-    steps (role confirmation, deciding which thread to pick up).
+    intents, resolved interpreter. The skill-copy refresh updates only absent
+    destinations or unchanged copies named by the receipt. It preserves edits,
+    unowned files and historical links. It never edits ``.gitignore``.
 
     Promises:
-    - Reports orientation state and performs only the idempotent in-use skills
-      fan-out repair.
+    - Reports orientation state and refreshes only receipt-owned copies at the
+      in-use ``.claude/skills`` read-path.
     - Leaves role and thread decisions to the agent and Maintainer.
     """
     root = _repo_root()
     marker = args.handoff_marker
     fallback_n = args.fallback_commits
 
-    # Skills fan-out self-heal FIRST -- the one write the routine performs.
-    # Ensure every eligible, in-use symlink-tier read-path (e.g. .claude/skills)
-    # points at the canonical .agents/skills/ source.  Idempotent + fail-soft (a
-    # containment refusal warns and continues; it never aborts the gather).  It
-    # runs *before* the working-tree status below so a copy-mode .gitignore seed
-    # is reflected in the reported state -- the routine never dirties a tree it
-    # has already reported clean.
-    _emit_section("skills fan-out self-heal")
+    # Refresh receipt-owned regular copies before reporting the working tree.
+    # This route never edits .gitignore and preserves paths without ownership.
+    _emit_section("skills copy refresh")
     try:
         healed = _heal_skills_fanout(root)
     except LifecycleError as exc:
-        _warn(f"skills self-heal refused: {exc}")
+        _warn(f"skills copy refresh refused: {encode_display(str(exc))}")
         healed = None
     if healed is None:
         pass  # the refusal above is the whole story; "nothing to fan out" would contradict it
     elif not healed:
-        _emit("no symlink-tier harness in use here (nothing to fan out).")
-    elif all(st in ("already-linked", "current") for _n, _t, st in healed):
-        _emit("symlink-tier skills read-paths already current (no change).")
+        _emit("no in-use copy target here (nothing to refresh).")
+    elif all(st == "all receipted copies current" for _n, _t, st in healed):
+        _emit("receipt-owned skill copies already current (no change).")
     else:
         for name, tier, st in healed:
-            _emit(f"{_safe_field(name)}: {tier} -> {st}")
+            line = f"{_safe_field(name)}: {tier} -> {st}"
+            if any(word in st for word in (
+                "preserved", "unresolved", "unrecorded", "unreadable",
+                "retired", "refused", "could not be verified", "receipt unchanged",
+            )):
+                _warn(line)
+            else:
+                _emit(line)
 
     _emit_section(f"commits since last '{marker}' handoff")
     last_handoff = _git(

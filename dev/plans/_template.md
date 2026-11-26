@@ -6,6 +6,8 @@
 
 # Plan template
 
+<!-- Promise owner: `templates/core/dev/plans/_template.md` owns the installed template's summary and record contract. -->
+
 A non-trivial accepted standard/heavy proposal opens a plan. Light has no plan,
 even for multi-area or wide work. The accepted proposal holds its own checks;
 the arc owner joins related work at the selected integration point. The plan
@@ -188,10 +190,9 @@ A path that does not exist yet trips `claim_check`. Declare it instead — the
 literal `Proposed paths:` line, no blank line before the first bullet, one
 physical line per bullet. Drop a line once its path resolves.
 
-**The summary line.** In the `In brief` header line below the rule, write one plain
-sentence a scientist outside the project could follow, and keep it on one physical
-line because the board reads that line only. Leave no placeholder in a finished
-artifact, because the board prints whatever the line holds.
+**The summary.** Begin `Build summary` with one plain sentence on its own
+line. Use the rest of the section for material details; the board displays
+that first sentence.
 
 ---
 
@@ -201,9 +202,7 @@ artifact, because the board prints whatever the line holds.
 **Status**: awaiting-plan-review
 **Plan review**: {{required(Internal) | required(Internal + Internal Security Review)}}
 **Opened**: {{YYYY-MM-DD}}
-**Rules that apply**: {{rule file paths from the RULES.md routing table | bright lines only}}
-**In brief**: {{one plain sentence: what changes and why it matters}}
-
+**Rules that apply**: {{rule file paths from the developer rule index | bright lines only}}
 ## Build summary
 
 In a few ordinary-language sentences, state the accepted result and the
@@ -349,7 +348,10 @@ not the accepted proposal.
 ## Verification
 
 For each plan, name changed caller-visible promises, public entry points and
-outputs. The rule on tests is in `dev/agent_collaboration.md` > "Verification".
+outputs. Update each changed promise in the source that owns it, including
+Markdown. When an owner moves, carry its declarations with it and update
+affected `Guards:` references. The rule on tests is in
+`dev/agent_collaboration.md` > "Verification".
 Permanent tests guard external promises; temporary development probes leave
 before archive. Forward behavior needs a direct check before completion: something that would
 fail if it were wrong was read, run or checked; a run is one kind and is not required.
@@ -378,20 +380,40 @@ authorized triggers and required checks.
 
 *Appended at archive-preparation (`docs/methodology/lifecycle.md` > "Archive
 precondition" and `docs/methodology/plans.md` > "Lasting-truth migration
-doctrine").* Say in a few lines whether each acceptance criterion held. Say in one line what was not checked; tests that were not run need no list and no home, and wait for certification. Write each item of work remaining as its own `Remaining: <what>`, ending `Home: <roadmap row, issue, proposal or the Maintainer's quoted word>`. An empty Home means the plan is not ready to archive. A deferral of accepted scope or of a required check has the Maintainer's quoted word as its Home; a Home an agent creates alone (an issue or a roadmap row) covers only a follow-up that defers neither. Then record one `Dispositions: ...` line per deferred follow-up:
-`accept` (fixed in scope), `guard (<path>::<node>)` (homed in an executing
-test/check, never a comment), `wontfix` (with rationale; ineligible if it
+doctrine").* Say in a few lines whether each acceptance criterion held. Say in one line what was not checked; tests that were not run need no list and no home, and wait for certification.
+Give every leftover one of four outcomes: fix it; reject it with a one-line reason;
+put a short, pickable follow-up on `dev/PLANNING.md` in one or two lines; or
+file an issue when it needs more detail.
+Write each item of work remaining as its own `Remaining: <what>`, ending `Home: <roadmap row, issue, proposal or the Maintainer's quoted word>`. An empty Home means the plan is not ready to archive. A deferral of accepted scope or of a required check has the Maintainer's quoted word as its Home; a Home an agent creates alone (an issue or a roadmap row) covers only a follow-up that defers neither. Record lessons in `dev/reflections/`; a sub-agent hands each to the
+coordinating session, whose handoff summary turns it into a rule or board line
+or prunes it. Use `Remaining: ... Home: <short board row or issue>` for an
+ordinary queued follow-up. Record a `Dispositions: ...` line for each formal
+disposition or deferral:
+`accept` (fixed in scope), `guard (<path>::<node>)` (the executing check that
+keeps a fixed follow-up durable; never a comment),
+`wontfix` (rejected with a one-line reason; ineligible if it
 reaches an adopter, blocks a release, needs a Decision, or was named by a
 closed artifact's disposition block without Maintainer approval), or `defer`
-(deposited in `dev/PLANNING.md` or an open plan, with the Maintainer's
+(deposited on `dev/PLANNING.md`, in an issue, or in an open plan, with the Maintainer's
 verbatim authorization and reason: needs a decision, belongs to in-motion
 work, or exceeds the cost bar). Present `defer` requests as one batch and set
 `**Waiting on Maintainer**: <what>` in the header until answered; an archiving
 plan carries no Waiting line and leaves no item homed only in an archived
-file.
+file. For an issue completed by this plan, record the fixing commit and the
+evidence that it was closed. If an issue remains open because an external
+service or authority must act, name that owner and the wait. Drain never
+performs remote writes; use the already authorized issue-closure route outside
+drain when available.
 
-Include a meter-derived cost table across the plan's steps (omitting times of
-day and raw run IDs; record `unknown` where Meter was not run or unavailable):
+**Plan costs.** At archive preparation, if Meter is installed and collection
+is enabled, run `python dev/tools/meter.py refresh --report --json` once from
+the configured checkout for the whole batch. Reuse a successful report that
+already covers the work. If the execution environment needs permission to
+write Meter's private ledger or configured exports, use its usual approval
+for this specific refresh. Fill the table using the matching plan and step rows
+in the sanitized report. Keep only the table fields, with no times of day or
+run IDs. Record `unknown` for unavailable figures, give the reason briefly,
+and continue archiving.
 
 | Step | Model | Tier | Replies | Weighted | Wait |
 |---|---|---|---|---|---|

@@ -351,7 +351,7 @@ policy ID and collector reason for skips in the Mac comparator’s required
 files and for cases independently named in the native policy. For other
 protected cases, keep the prior Security Review requirement and verify the
 exact node, committed reason and applicable condition. The Windows skips
-in `dev/measurement/certification-evidence/README.md`, lines 54–55, show why
+in `dev/release/certification-evidence/README.md`, lines 54–55, show why
 applying the manifest to every protected skip would move a Step 6 condition
 into the routine route (`dev/rules/certifying-runs.md`, lines 36–42).
 

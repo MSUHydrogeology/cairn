@@ -1,42 +1,25 @@
-# `dev/rules/` — project-owned agent-discipline detail
+# Cairn developer rules
 
-<!-- promises: Explains which project-owned rules belong in this folder and how RULES.md routes readers to them. -->
+<!-- promises: Indexes Cairn developer rules and explains that an adopter-owned RULES.md adds local rules. -->
 
-**This folder ships from Cairn, but its rule files are entirely the
-adopter's own — Cairn never templates them.** The folder and this README
-arrive at adoption; the files inside are written by the project team as
-discipline accumulates. An empty `rules/` is a normal starting state.
+This is Cairn's own developer rule index. Adopters receive their own starter
+index and write their own project rules. An adopter's root `RULES.md` adds
+local limits to the universal instructions.
 
 ## What lives here
 
-`RULES.md` at the repo root is the **always-loaded router**: the few
-bright-line rules that apply every turn, plus a routing table pointing to
-elaboration elsewhere. This folder holds that **on-demand elaboration**
-for rules whose full detail is *project-owned agent discipline* — the
-"tail" of the head/tail split that keeps `RULES.md` compact.
+Developers read `AGENTS.md`, `dev/agent_collaboration.md`, and the applicable
+rules below.
 
-**Registering a project rule never edits shared doctrine.** Add its file
-here and index it from `RULES.md`'s routing table — *not* by adding a
-pointer to `AGENTS.md` or `dev/agent_collaboration.md`. Because `RULES.md`
-is always-loaded (read first at session-start), routing through it lets a
-project add or retire its own rules without ever touching methodology Cairn
-owns — the entire reason a project-owned rules surface exists. (A rule that
-*generalizes* past this project is the exception: it folds *up* to Cairn,
-not into shared doctrine in place — see below.)
+Project `RULES.md` remains adopter-owned and grants no authority where
+required instructions or evidence are missing.
 
-* **Project-owned agent-discipline doctrine** — writing-time / review-time
-  discipline, with any project evidence logs, that `RULES.md` routes to
-  but that should not ride in every-call context.
+* **Developer procedure** — implementation, review, testing, and lifecycle detail.
 
 ## Optional run rules
 
-A project whose agents run its software may put run rules in root
-`RULES.md`. Opt in by writing them there; they ship whole. Run rules add
-limits and never relax `AGENTS.md`. They do not cite `dev/`; development
-rules in this folder may cite run rules. Shared essentials can live in
-`RULES.md`, but the governing instructions to read it and ask before pushing
-remain in `AGENTS.md`. A release may retain `AGENTS.md` pointers into `dev/`
-even when that folder is absent.
+Project-owned run rules add limits and never relax `AGENTS.md`. They do not
+grant authority when required development guidance is absent.
 
 ## What does NOT live here
 
@@ -53,11 +36,18 @@ even when that folder is absent.
 
 ## How files arrive and leave
 
-Session orientation reads project rules first (`AGENTS.md` > "Roles").
-When a rule needs explanation, this folder or `docs/` can hold it. A Maintainer's rule goes in the rule file with the Maintainer's approved wording, never only in an agent's memory. Keep
-`RULES.md` a small router; no scheduled rewrite is prescribed here.
+Session orientation follows the role routes in `AGENTS.md` and
+`dev/agent_collaboration.md`. Keep Maintainer direction in its operative
+record, never only in an agent's memory.
 
 ## Contents
 
+- [Certifying runs](certifying-runs.md): run authorization and evidence.
+- [Protected surfaces](protected-surfaces.md): checks for protected files and tools.
+- [Conventions](conventions.md): dependencies, naming, placement, and code style.
+- [Testing](testing.md): promises and test ownership.
+- [Working agreements](working-agreements.md): decisions, reviews, and tests.
 - [Development environments](development-environment.md): explicit macOS and
   Windows VM interpreter paths and the Windows SSH entry point.
+- [Custom session routines](custom_session_routines.md): session-end rules.
+- [Planning board](planning-board.md): roadmap edits and Maintainer direction.
