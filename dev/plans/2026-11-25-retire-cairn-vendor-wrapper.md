@@ -1,7 +1,7 @@
 # Plan: Retire Cairn's tracked vendor wrapper
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-plan-review (ordinary and Security reviewers)
+**Status**: ready-to-implement (Implementation after skill copies)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -20,7 +20,7 @@ Complete the self-hosted wrapper part of item 1 following the guarded skill-copy
 
 In the Step 3 worktree, verify the tracked root `CLAUDE.md` is an ordinary clean file and the installation record names that file as its sole wrapper. Remove the tracked file and use the documented ordinary `upgrade --retire-wrapper CLAUDE.md` against this checkout. It must mark only its existing lockfile row as intentionally absent. Never force or hand-edit the lock. Keep the root managed wrapper absent in this checkout.
 
-Keep AGENTS.md as the shared entry and OPERATOR.md as the operator route. Replace the legacy wrapper link and owner references in the developer index and rules, update source-owned Promises, and omit the retired root from the graph's explicit source list. Keep applicable orientation, model names on spawn, and durable handoff rules in their existing shared homes. Document that a client needing a local wrapper can use a client-supported uncommitted file that imports AGENTS.md without recreating the managed root name. Do not generate another wrapper here or change the installer, release checks, the shipped wrapper template or an adopter's files.
+Keep AGENTS.md as the shared entry and OPERATOR.md as the operator route. Replace the legacy wrapper link and owner references in the developer index and rules, update source-owned Promises, and omit the retired root from the graph's explicit source list. Keep applicable orientation, model names on spawn, and durable handoff rules in their existing shared homes. Document that a client needing a local wrapper can use a client-supported uncommitted file that imports AGENTS.md outside Cairn's root-level wrapper discovery, with no root-level Markdown file that imports AGENTS.md. Do not generate another wrapper here or change the installer, release checks, the shipped wrapper template or an adopter's files.
 
 **Reuse.** The existing adopter retirement command already records intentional absence and prevents later upgrade or verification from restoring the wrapper. The existing entry and role routes cover the tool-neutral instructions. No new code or test file.
 
@@ -79,5 +79,13 @@ Reviewed commit: 116ba28fec3bdfbd80ab2d452fb564be63842ae2
 **Functional rules.** The shared entry, operator route and existing adopter safeguards remain in force. The plan gives no new authority over client files or release trust.
 
 **Coverage and limits.** Read the pinned plan, wrapper and lock metadata, retire command, wrapper resolver and planner and verifier predicates. No command execution, client-path validation, tests or tracked edits.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+The ordinary review accepted. Scope now keeps any local alternate wrapper outside the root-level discovery used by the retirement command. The local route names no unverified client-specific file.
+
+**Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.

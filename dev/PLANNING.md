@@ -46,7 +46,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 3 | ~~Who may carry out a push you ordered; who runs the handoff clean-up when you are remote~~ | done | [archived delegation plan](plans/archive/2026-11-25-ordered-push-and-handoff-cleanup.md) |
 | 3 | ~~Issues close as part of the plan that completes them, not at a release~~ | done | [archived plan](plans/archive/2026-11-25-one-plan-summary-and-issue-closeout.md) |
 | 3 | ~~The proposal and plan templates state the change several times before the work (an In brief line, a summary, then Context or Source proposal); keep one summary~~ | done | [archived plan](plans/archive/2026-11-25-one-plan-summary-and-issue-closeout.md) |
-| 3 | Cairn's own tree tracks `CLAUDE.md` and has no `VENDOR.md`; retire the wrapper as adopters do | same proposal | `AGENTS.md` > Vendor addendum |
+| 3 | Retire Cairn's tracked vendor wrapper | reviewed; follows skill copies | [wrapper plan](plans/2026-11-25-retire-cairn-vendor-wrapper.md) |
 | 3 | How the Maintainer delegates decisions | same proposal | [#84](https://github.com/MSUHydrogeology/cairn/issues/84) |
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
 | 3 | ~~Keep routine measurements local and give retained release records their own directory~~ | done | [archived measurements plan](plans/archive/2026-11-25-keep-measurements-local.md), [proposal](proposals/archive/2026-11-24-codex-local-measurements.md) |
