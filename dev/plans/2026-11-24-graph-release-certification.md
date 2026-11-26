@@ -1960,3 +1960,12 @@ Maintainer, chat, 2026-11-26:
 **Change**: Tests name the promise owner's existing Markdown guide in `Guards:`.
 **Reason**: Make the existing owner rule explicit without adding mapping or inference.
 **Required obligations**: Internal + Internal Security Review
+
+## Plan amendment review -- Codex Terra (ordinary Reviewer) -- 2026-11-26
+
+**Prior reviewed commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
+**Replacement commit**: `0133dba365223b0688714c13ca8e1c23d81fe9c6`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Verdict**: ACCEPT
+
+The clarification closes my prior finding: tests name the owning guide in `Guards:`, and the Markdown selector check must show a changed guide promise selecting that guard while a data-only edit does not. I checked only this clarification and did not run tests. Elapsed and tokens: unknown.
