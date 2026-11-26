@@ -1,7 +1,7 @@
 # Plan: Installed board and model guidance
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-plan-review (ordinary and Security reviewers)
+**Status**: ready-to-implement (Implementation)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md
@@ -42,7 +42,7 @@ The installed collaboration guide, board starter and model-selection module desc
 
 ## Verification
 
-Run the relevant existing interactive entry-point case in `tests/test_model_selection_stub.py` with the frontier branch added to that case, then one disposable ordinary stage/apply from an older installation with a custom board and filled mapping. Compare the preserved bytes and read the installed rules. Use claim/link checks for edited Markdown and the existing safe-write check if installer writing changes beyond the constant and notice. No change to the pin or full graph run in this plan. The installer still uses the same guarded destination and write path.
+Run the relevant existing interactive entry-point case in `tests/test_model_selection_stub.py` with the frontier branch added to that case, then one disposable ordinary stage/apply from an older installation with a custom board and filled mapping. Compare the preserved bytes and read the installed rules. Use claim/link checks for edited Markdown and the existing safe-write check if installer writing changes beyond the constant and notice. No change to the pin or full graph run in this plan. Retain the guarded writer and the tests' filled and hard-linked assertions. Account for any installer AST mismatch under the AST baseline runbook. Resolve unexpected drift before archive and record a verified expected mismatch as unpassed for the separate Maintainer baseline operation.
 ## Plan review -- Codex (ordinary Reviewer) -- 2026-11-25
 
 **Reviewed commit**: d810db2e30052d64d3e04d72da33d00505ac38ea
@@ -78,5 +78,13 @@ C2 describes an installer fingerprint change as reported for release signing but
 **Functional rules.** Scope preserves the read/write boundary and high security floor. The missing attestation disposition is the one plan correction.
 
 **Coverage and limits.** Read the accepted item, plan, protected-surface rule, AST runbook, current capture and notice, and relevant interactive case. No implementation review, tests, upgrade or attestation run.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+The ordinary pass accepted. The Security finding is resolved in Verification by retaining the guarded path and current containment cases and separating any expected AST mismatch from implementation sign-off.
+
+**Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
