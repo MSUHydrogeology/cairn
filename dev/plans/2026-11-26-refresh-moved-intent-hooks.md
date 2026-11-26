@@ -1,7 +1,7 @@
 # Plan: Repair intent hooks left behind by the 0.8 move
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -31,16 +31,19 @@ Status runs no hook and makes no writes.
 
 Read regular files only. Reject leaf symbolic links, reparse points,
 nonregular files and multiple hard links before opening. Open with
-no-follow and nonblocking flags where available and compare the open file
-identity and metadata to the original before reading; reject a changed
-identity or file. Use Git's configured directory, including legitimate
+no-follow and nonblocking flags where available. Compare open descriptor
+and pathname identity and metadata before and after reading. Use Git's
+configured directory, including legitimate
 external paths. Record its resolved path and directory identity, and the
-hook identity, metadata and original bytes. Resolve and recheck the
-directory and reread the same inspected file immediately before replacing.
-Create a private temporary file beside the inspected hook, match its mode,
-and use `os.replace` on the same directory. Remove temporary files after
-failure. A user able to write the hook directory can independently change
-what Git runs.
+hook identity, metadata and original bytes. Create a private temporary file
+beside the inspected hook and match its mode. Immediately before
+replacement, repeat the verified Git directory lookup, require the same
+resolved path and directory identity, and reread through the same guarded
+open. Require the same hook identity, metadata and bytes. Use the inspected
+directory for the temporary file and replacement, with directory-relative
+operations where supported. Refuse a change and remove temporary files
+after failure. A user able to write the hook directory can independently
+change what Git runs.
 
 Find one exact ordered marker pair and retain its byte offsets. Decode and
 normalize line endings only inside that span for recognition. Detect
@@ -56,8 +59,10 @@ inspection. Neither recognition nor refresh runs the old text.
 
 Add mutually exclusive `--refresh` and `--uninstall` in the existing two
 install commands. Refresh a recognized stale block only. Generate the
-replacement with the current renderer and the existing interpreter
-precedence. Preserve bytes outside the span, its line-ending style, and
+replacement with the current renderer from the same verified Git top
+level used for recognition. Refuse when the launcher belongs to another
+checkout. Keep the existing interpreter precedence.
+Preserve bytes outside the span, its line-ending style, and
 the file's mode. An absent or current hook is a successful no-write
 result. Manual review and write failure use the existing refusal result.
 Ordinary installation and removal keep their current behavior.
@@ -111,6 +116,9 @@ macOS and check CRLF preservation as bytes. Compare the installed/shipped
 twins and run the prose gates. Both code reviews cover the committed
 change. No release ceremony or graph certification here.
 
+Use one deterministic disposable changed-destination case to verify the
+newer bytes survive refusal and the temporary file is removed.
+
 ## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: bba0ff2e24d5cb388e73d68f9a35a7c31fce5b6a
@@ -146,3 +154,7 @@ Reviewed commit: bba0ff2e24d5cb388e73d68f9a35a7c31fce5b6a
 **Rules weakened or lost?** The corrections preserve the opt-in, configured hook directories, interpreter authority and existing commit checks.
 
 **Coverage.** Static read of the committed plan, verified lookup, current and historical generators and nearby guarded reads. No probes, tests or hook execution. Elapsed and tokens: unknown.
+
+**Author response.** Applied the specified revalidation, checkout binding
+and changed-destination check. The approved outcome and existing hook
+authority remain the same. Elapsed and tokens: unknown.
