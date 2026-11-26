@@ -1,9 +1,23 @@
 # Cairn development environments
 
-<!-- promises: Gives maintainers local platform guidance, including how to preserve measurement files before this repository changes its tracked paths. -->
+<!-- promises: Gives maintainers local platform guidance, the Cairn checkout no-link rule, and the procedure for preserving measurements when tracked paths change. -->
 
 Project-local reference, not shipped methodology. Verified 2026-11-03; check
 versions again before a new validation run.
+
+## Refuse links in Cairn's own checkout
+
+Cairn's checkout must contain no symbolic links or Windows junctions outside
+the root `.git` metadata entry. The layout check rejects tracked Git symlink
+entries even when the working file is materialized as ordinary data, and it
+checks ignored local entries without reading their targets. A root `.git`
+directory or linked-worktree gitfile is excluded; no nested metadata path is.
+Run `python tests/check_cairn.py --layout-only` to check a local checkout.
+If it reports an entry, leave the target untouched and ask its owner to remove
+or replace the link. The unresolved legacy skill link remains a failing
+checkout condition until its owner acts; the check grants no exemption.
+Windows path rechecks detect observed identity changes but cannot defeat
+arbitrary concurrent same-machine directory swaps.
 
 ## Preserve local measurement files before updating Cairn
 

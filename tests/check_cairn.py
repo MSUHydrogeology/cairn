@@ -69,6 +69,7 @@ import argparse
 import importlib.util
 import os
 import re
+import stat
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -630,8 +631,131 @@ def check_tree(root: Path, files: list[Path],
     return result
 
 
+def _entry_is_link(info: os.stat_result) -> bool:
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & reparse
+    )
+
+
+def _entry_identity(info: os.stat_result) -> tuple[int, int, int, int]:
+    inode = getattr(info, "st_ino", 0)
+    if not inode:
+        raise RuntimeError("directory identity is unavailable")
+    return (info.st_dev, inode, info.st_mode,
+            getattr(info, "st_file_attributes", 0))
+
+
+def _checkout_entry_errors(root: Path) -> list[str]:
+    """Reject links in the checkout without resolving or opening their targets.
+
+    POSIX traversal binds every descent to an opened no-follow directory
+    descriptor. Windows rechecks path identity around each enumeration; that
+    narrows races but cannot defeat arbitrary concurrent directory swaps.
+    """
+    errors: list[str] = []
+    if os.name == "nt":
+        def walk_windows(directory: Path, relative: str) -> None:
+            before = os.stat(directory, follow_symlinks=False)
+            if (not stat.S_ISDIR(before.st_mode) or _entry_is_link(before)):
+                raise RuntimeError(f"unverified directory: {relative!r}")
+            identity = _entry_identity(before)
+            with os.scandir(directory) as entries:
+                opened = os.stat(directory, follow_symlinks=False)
+                if (_entry_is_link(opened)
+                        or _entry_identity(opened) != identity):
+                    raise RuntimeError(f"directory identity changed: {relative!r}")
+                for entry in entries:
+                    child_rel = f"{relative}/{entry.name}" if relative else entry.name
+                    info = os.stat(entry.path, follow_symlinks=False)
+                    if child_rel == ".git":
+                        if _entry_is_link(info) or not (
+                                stat.S_ISDIR(info.st_mode)
+                                or stat.S_ISREG(info.st_mode)):
+                            errors.append(f"invalid root Git metadata entry: {child_rel!r}")
+                        continue
+                    if _entry_is_link(info):
+                        errors.append(f"linked entry: {child_rel!r}")
+                    elif stat.S_ISDIR(info.st_mode):
+                        walk_windows(Path(entry.path), child_rel)
+                    elif not stat.S_ISREG(info.st_mode):
+                        errors.append(f"non-regular entry: {child_rel!r}")
+
+        walk_windows(root, "")
+        return errors
+
+    required = (os.open in getattr(os, "supports_dir_fd", set())
+                and os.stat in getattr(os, "supports_dir_fd", set())
+                and os.stat in getattr(os, "supports_follow_symlinks", set())
+                and hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_DIRECTORY"))
+    if not required:
+        raise RuntimeError("POSIX no-follow directory traversal is unavailable")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    root_fd = os.open(root, flags)
+    try:
+        root_info = os.fstat(root_fd)
+        path_info = os.stat(root, follow_symlinks=False)
+        if (not stat.S_ISDIR(root_info.st_mode) or _entry_is_link(path_info)
+                or _entry_identity(root_info) != _entry_identity(path_info)):
+            raise RuntimeError("checkout root identity could not be verified")
+
+        def walk_posix(directory_fd: int, relative: str) -> None:
+            try:
+                names = os.listdir(directory_fd)
+            except OSError as exc:
+                raise RuntimeError(
+                    f"directory enumeration failed: {repr(relative or '.')}: {exc}"
+                ) from exc
+            for name in names:
+                child_rel = f"{relative}/{name}" if relative else name
+                info = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+                if child_rel == ".git":
+                    if _entry_is_link(info) or not (
+                            stat.S_ISDIR(info.st_mode)
+                            or stat.S_ISREG(info.st_mode)):
+                        errors.append(f"invalid root Git metadata entry: {child_rel!r}")
+                    continue
+                if _entry_is_link(info):
+                    errors.append(f"linked entry: {child_rel!r}")
+                elif stat.S_ISDIR(info.st_mode):
+                    child_fd = os.open(name, flags, dir_fd=directory_fd)
+                    try:
+                        opened = os.fstat(child_fd)
+                        if (_entry_is_link(opened)
+                                or _entry_identity(opened) != _entry_identity(info)):
+                            raise RuntimeError(
+                                f"directory identity changed: {child_rel!r}"
+                            )
+                        walk_posix(child_fd, child_rel)
+                    finally:
+                        os.close(child_fd)
+                elif not stat.S_ISREG(info.st_mode):
+                    errors.append(f"non-regular entry: {child_rel!r}")
+
+        walk_posix(root_fd, "")
+    finally:
+        os.close(root_fd)
+    return errors
+
+
+def _tracked_link_errors(root: Path) -> list[str]:
+    """Read guarded index stages and reject tracked symbolic-link entries."""
+    entries = link_check._boundary_index(root)
+    return [f"tracked symlink: {path!r} (stage {os.fsdecode(stage)})"
+            for path, stages in sorted(entries.items())
+            for mode, stage in stages if mode == b"120000"]
+
+
 def check_layout(root: Path) -> list[str]:
     """Check the installed-source and tracked self-hosted layout."""
+    # Inspect root Git metadata and local entries before any Git index read or
+    # template/data access. The root-only .git metadata entry is never followed.
+    errors = _checkout_entry_errors(root)
+    if errors:
+        return errors
+    errors = _tracked_link_errors(root)
+    if errors:
+        return errors
     import importlib.util
     launcher = Path(__file__).resolve().parents[1] / "install" / "scaffold.py"
     spec = importlib.util.spec_from_file_location("_cairn_layout_scaffold", launcher)
@@ -663,7 +787,6 @@ def check_layout(root: Path) -> list[str]:
                     source_root, target, forge, dry_run=True):
                 sources.add("modules/team-gated/issue-capture/reference/"
                             + destination.relative_to(target).as_posix())
-    errors = []
     for source in sorted(sources):
         path = (source_root / source).resolve()
         if source_root not in path.parents or not path.is_file():

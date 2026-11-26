@@ -525,7 +525,10 @@ def outside_template_link(tmp_path: Path, request):
     return outside
 
 
-@pytest.mark.parametrize("mutation", ["source", "unused", "unowned", "scripts", "tools"])
+@pytest.mark.parametrize("mutation", [
+    "source", "unused", "unowned", "scripts", "tools",
+    "tracked-link-materialized-file", "local-link", "junction",
+])
 def test_layout_command_rejects_each_broken_layout(
         tmp_path: Path, mutation: str, outside_template_link: Path | None) -> None:
     """The public layout check catches bad sources, ownership and root tools."""
@@ -540,6 +543,45 @@ def test_layout_command_rejects_each_broken_layout(
         source = tmp_path / "templates/core/AGENTS.md"
         source.unlink()
         source.symlink_to(outside_template_link)
+    elif mutation == "tracked-link-materialized-file":
+        target = subprocess.run(
+            ["git", "-C", str(tmp_path), "hash-object", "-w", "--stdin"],
+            input=b"unread-target", capture_output=True, check=True,
+        ).stdout.decode("ascii").strip()
+        subprocess.run(
+            ["git", "-C", str(tmp_path), "update-index", "--cacheinfo",
+             f"120000,{target},templates/core/AGENTS.md"], check=True,
+        )
+    elif mutation == "local-link":
+        target = tmp_path / "outside-target.txt"
+        target.write_text("target must not be read", encoding="utf-8")
+        link = tmp_path / "dev/tools/stray.local-link"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            pytest.skip("creating a symbolic link is unavailable on this host")
+        exclude = tmp_path / ".git/info/exclude"
+        exclude.write_text("dev/tools/stray.local-link\n", encoding="utf-8")
+        ignored = subprocess.run(
+            ["git", "-C", str(tmp_path), "check-ignore", "--quiet",
+             "dev/tools/stray.local-link"], check=False,
+        )
+        assert ignored.returncode == 0, "the local link fixture must be ignored"
+    elif mutation == "junction":
+        if os.name != "nt":
+            pytest.skip("junction validation requires native Windows")
+        target = tmp_path / "outside-junction-target"
+        target.mkdir()
+        (target / "marker.txt").write_text("target must not be read", encoding="utf-8")
+        link = tmp_path / "dev/tools/stray-junction"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        junction = subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+            capture_output=True, text=True, check=False,
+        )
+        if junction.returncode:
+            pytest.skip(f"could not create benign junction: {junction.stderr}")
     else:
         name = {"unused": "templates/unused.txt", "unowned": "dev/tools/extra.py", "scripts": "scripts/extra.py",
                 "tools": "tools/extra.py"}[mutation]
@@ -549,3 +591,13 @@ def test_layout_command_rejects_each_broken_layout(
         subprocess.run(["git", "-C", str(tmp_path), "add", name], check=True)
     broken = subprocess.run(command, capture_output=True, text=True, check=False)
     assert broken.returncode != 0, broken.stdout
+    if mutation == "tracked-link-materialized-file":
+        assert "tracked symlink" in broken.stderr
+        assert "templates/core/AGENTS.md" in broken.stderr
+    elif mutation in {"local-link", "junction"}:
+        expected = "stray.local-link" if mutation == "local-link" else "stray-junction"
+        target_name = "outside-target.txt" if mutation == "local-link" else "outside-junction-target"
+        assert "linked entry" in broken.stderr
+        assert expected in broken.stderr
+        assert target_name not in broken.stderr
+        assert "target must not be read" not in broken.stderr

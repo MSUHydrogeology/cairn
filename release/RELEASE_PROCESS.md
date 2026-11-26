@@ -1,5 +1,5 @@
 # Cairn's release process
-<!-- promises: Defines the release process, including the guarded post-tag removal pass and its evidence requirements. -->
+<!-- promises: Defines the release process, including the checkout link gate and the guarded post-tag removal pass. -->
 
 **What this is.** The procedure Cairn follows before and during a version cut.
 It is version-independent: the roster, the method, and the cut steps below are
@@ -174,6 +174,10 @@ the independent gates:
 python tests/quality_gate.py --sub neutrality --sub redundancy
 python tests/check_cairn.py
 ```
+
+The existing whole-tree layout check refuses symlinks recorded in Git and
+symlinks or Windows junctions in Cairn's own checkout. For local layout-only
+verification, run `python tests/check_cairn.py --layout-only`.
 
 The graph checks the independent platform roster. The Mac additionally
 requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with
