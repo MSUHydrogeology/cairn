@@ -45,3 +45,21 @@ Release-side procedure only. No change to installed instructions, graph, gates, 
 ## Verification
 
 Run the relevant prose claim and link checks. Use static walk-throughs of an eligible redundant check, a failing test and a change blocked by a protected rule or missing start prerequisites. Reuse the prior pilot for the optional comparison. No test suites, changes to test membership or release commands are needed for this prose slice.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: d8dcf7f1251187829c4befc4febeeea74b332f93
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** The guarded post-tag procedure belongs in the release guide, but the plan leaves key accepted trial controls unspecified; see the blocking finding and the accepted trial proposal's Proposal section.
+2. **Best alternative.** Use the existing release sweep and Consumer record, with comparison optional, as Scope proposes; `release/RELEASE_PROCESS.md` already owns the pre-cut sweep and the accepted trial uses the existing record.
+3. **What would show it wrong?** A pair presented as evidence when the supposedly omitted rule was still loaded, or when the outcomes were not measured against the same predeclared criteria, would defeat the accepted trial; the trial proposal explicitly requires both controls.
+
+**Blocking.** Scope's comparison guidance does not specify several accepted controls, leaving design to implementation. Append to its comparison paragraph: “Use two fresh sessions of the same model and harness on disposable copies of the same starting state, with the same task, tools and budget and synthetic or public material. Set observable expected output before the runs. Keep authority, safety, privacy and required review instructions in both; record effective instructions and their sources, and establish that the discretionary rule is present in one and absent in the other. If that difference cannot be established without changing those instructions, do not run the pair; report it inconclusive and retain the rule. An independent reader compares both outputs against the predeclared criteria. Record task, model version, results, cost and limits; missing or conflicting evidence retains the rule. A second pair needs a material second model or a named question an inconclusive first pair can settle.” This supplies the accepted trial design and its fail-closed boundary.
+
+**Rules weakened or lost?** The plan keeps proposal and security gates and routes the procedure to the release guide for the acting agent; the finding protects the accepted comparison controls.
+
+**Coverage.** Static read of both source proposals, plan, template and release sweep; no live trial, tests, full sweep audit or Security Review. Elapsed: unknown. Tokens: unknown.
