@@ -108,3 +108,25 @@ The ordinary pass accepted. The Security finding is resolved in Verification by 
 **Rules weakened or lost?** The high floor for Security Review and trust-boundary judgment remains in the installed guide; board duties are placed on the developer route without requiring a person-level decision for each step.
 
 **Coverage.** Read the exact diff, reviewed plan, board rule and starter, capture path, and installed developer route. No tests or upgrade rerun, exhaustive platform review, or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: ea5fb6ffa948902b1fdca06c51f562e03a9b26bb
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The diff adds one tier to the existing loop and leaves opt-in dispatch, guarded reads, quoting, replacement and the fidelity check in place.
+2. **Best alternative.** Correct the notice's wording in place and keep the existing capture path. A second writer or changed fidelity gate would add a boundary without serving the reviewed outcome.
+3. **What would show it wrong?** A fresh install that skips frontier but is told to fill every tier receives conflicting instructions. The revised module says “per tier you populate,” while the notice still says “one row per tier.”
+
+**Blocking.** In `model_selection_notice_lines`, replace “which model family fills each tier” with “which tiers to populate and which model family fills each,” and “one row per tier” with “one row per tier you populate.” This keeps the notice aligned with the reviewed skip rule and adds no adopter requirement.
+
+**Functional rules.** The high floor for Security Review and trust-boundary judgment and the adopter's ownership of the mapping remain in force. The AST scope visible in the diff is the baselined tier assignment and capture function (docstring), plus the known-new notice. Record actual attestation disposition separately from signing.
+
+**Coverage and limits.** Read the pinned diff, reviewed Scope, CLI dispatch, AST inventory and plan history through review handoff. Filled and hard-linked assertions remain. No Maintainer fence was reached. No tests, install, upgrade or attestation runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
