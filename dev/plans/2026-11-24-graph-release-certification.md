@@ -1929,3 +1929,22 @@ Maintainer, chat, 2026-11-26:
 **Blocking.** Scope permits a non-Python, non-Markdown template to place promises in an owning Markdown guide, but does not say how a test guarding the template path associates with that guide. For example, a test guarding `policy.txt` may not be selected when its promise in `guide.md` changes. Specify the association and add a public selector check showing the intended guard selected on a guide promise change; alternatively require guards to name the guide explicitly and verify that rule.
 
 **Coverage and limits.** I read only the bound amendment, its adjacent selection and verification text, and the prior ordinary review. I ran no tests and did not inspect a VM, host graph or Security Review. Elapsed and tokens: unknown.
+
+## Plan amendment review -- GPT-6.2 Sol -- 2026-11-26
+
+**Prior reviewed commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
+**Replacement commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Apply the Maintainer's promise-only boundary to readable shipped templates. Scope still requires applicable named refusal and hostile-state checks for implementation edits that can affect guarded outcomes.
+2. **Best alternative.** Reuse explicit guards and existing declaration and receipt checks. Retain typed Markdown IDs, verify bounded source bytes against their Git identities, and keep the conservative rule when a declaration is unreadable.
+3. **What would show it wrong?** A changed or lost Python or Markdown promise leaving a real protected guard current, unverified bytes supplying a declaration, or a changed historical map passing exact verification would defeat the amendment.
+
+**Rules weakened or lost?** Byte-only template changes no longer automatically select protected consumers when declarations are unchanged or absent. The independent release security triggers, exact receipt requirements, and newer failure checks still apply.
+
+**Coverage.** Static read of the bound amendment and the adjacent protected-check requirements. Implementation and host evidence remain pending. No tests or VM work. Elapsed and tokens unknown.
