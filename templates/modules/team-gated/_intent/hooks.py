@@ -590,6 +590,8 @@ def _read_hook(path, directory_fd):
         return None
     if not _plain_hook(before):
         raise OSError("hook is not a regular, singly linked file")
+    if os.name != "nt" and not (before.st_mode & 0o111):
+        raise OSError("hook is not executable")
     flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
              | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
     with os.fdopen(os.open(path, flags, dir_fd=directory_fd), "rb") as stream:
@@ -677,9 +679,12 @@ def _replace_inspected_hook(directory, info, fd, path, snapshot, updated):
     temporary = filename if fd is not None else directory / filename
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     temp_fd = os.open(temporary, flags, 0o600, dir_fd=fd)
+    created = None
+    replaced = False
     try:
         mode = stat.S_IMODE(before.st_mode)
         with os.fdopen(temp_fd, "wb") as stream:
+            created = os.fstat(stream.fileno())
             stream.write(updated)
             if hasattr(os, "fchmod"):
                 os.fchmod(stream.fileno(), mode)
@@ -692,11 +697,22 @@ def _replace_inspected_hook(directory, info, fd, path, snapshot, updated):
         if latest is None or latest[0] != raw or _file_key(latest[1]) != _file_key(before):
             raise OSError("the hook changed before replacement")
         os.replace(temporary, path, src_dir_fd=fd, dst_dir_fd=fd)
+        replaced = True
     finally:
-        try:
-            os.unlink(temporary, dir_fd=fd)
-        except FileNotFoundError:
-            pass
+        if not replaced and created is not None:
+            _discard_hook_temporary(temporary, fd, created)
+
+
+def _discard_hook_temporary(path, fd, created):
+    try:
+        named = os.stat(path, dir_fd=fd, follow_symlinks=False)
+        if not _plain_hook(named) or not os.path.samestat(named, created):
+            raise OSError("temporary hook changed before cleanup")
+        if os.name == "nt" and not (named.st_mode & stat.S_IWRITE):
+            os.chmod(path, stat.S_IMODE(named.st_mode) | stat.S_IWRITE)
+        os.unlink(path, dir_fd=fd)
+    except FileNotFoundError:
+        pass
 
 
 def _refresh_not_needed(name, status):

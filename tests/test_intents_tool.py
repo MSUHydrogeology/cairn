@@ -1654,6 +1654,24 @@ def moved_intent_hooks(tmp_path):
     return new_tools / "intent.py", old_tool
 
 
+@pytest.fixture
+def loaded_moved_hook_tool(moved_intent_hooks):
+    """Give the two in-process fault controls their own installed engine."""
+    namespace = "tools._intent"
+    saved = {name: module for name, module in sys.modules.copy().items()
+             if name == namespace or name.startswith(namespace + ".")}
+    for name in saved:
+        sys.modules.pop(name)
+    try:
+        tool = _load_tool(moved_intent_hooks[0], name="hook_refresh_fixture")
+        yield tool, sys.modules[namespace + ".hooks"]
+    finally:
+        for name in list(sys.modules):
+            if name == namespace or name.startswith(namespace + ".") or name == "hook_refresh_fixture":
+                sys.modules.pop(name)
+        sys.modules.update(saved)
+
+
 class TestIntentHookRefresh:
     def test_refresh_keeps_postcommit_release_and_precommit_blocking(self, tmp_path, moved_intent_hooks):
         tool, old_tool = moved_intent_hooks
@@ -1721,7 +1739,7 @@ class TestIntentHookRefresh:
         assert absent.returncode == 0 and not hook.exists()
 
     @pytest.mark.parametrize("kind", ["framework", "incomplete", "repeated", "local",
-                                      "symlink", "directory", "hardlink"])
+                                      "symlink", "directory", "hardlink", "disabled"])
     def test_refresh_refuses_unrecognized_or_unsafe_hooks(self, tmp_path, moved_intent_hooks, kind):
         tool, _ = moved_intent_hooks
         hook = _precommit_hook(tmp_path).with_name("post-commit")
@@ -1735,6 +1753,10 @@ class TestIntentHookRefresh:
             hook.write_bytes(stale + stale)
         elif kind == "local":
             hook.write_bytes(b"#!/bin/sh\npython -m tools.intent _auto_release\n")
+        elif kind == "disabled":
+            if os.name == "nt":
+                pytest.skip("Windows does not use the POSIX hook execute bit")
+            hook.chmod(0o644)
         else:
             hook.rename(saved)
             try:
@@ -1757,16 +1779,15 @@ class TestIntentHookRefresh:
         assert refused.returncode == 4, refused
         assert text_path.read_bytes() == contents
         assert hook.lstat().st_ino == original.st_ino
+        assert hook.lstat().st_mode == original.st_mode
         assert not list(hook.parent.glob(".cairn-hook-*"))
 
     # The public command runs normally. Only the exact timing of the external
     # hook edit is injected at the final directory lookup.
     def test_refresh_refuses_to_overwrite_a_hook_edited_during_repair(
-            self, tmp_path, moved_intent_hooks, monkeypatch, capsys):
-        tool, _ = moved_intent_hooks
+            self, tmp_path, loaded_moved_hook_tool, monkeypatch, capsys):
+        mod, engine = loaded_moved_hook_tool
         hook = _precommit_hook(tmp_path).with_name("post-commit")
-        mod = _load_tool(tool, name="hook_refresh")
-        engine = sys.modules["tools._intent.hooks"]
         lookup = engine._migration_hooks_dir
         replacement = b"#!/bin/sh\n# project edit during refresh\n"
         calls = 0
@@ -1784,6 +1805,38 @@ class TestIntentHookRefresh:
         assert mod.main(["install-hook", "--refresh"]) == 4
         assert "changed before replacement" in capsys.readouterr().err
         assert hook.read_bytes() == replacement
+        assert not list(hook.parent.glob(".cairn-hook-*"))
+
+    def test_failed_windows_refresh_removes_its_readonly_temporary(
+            self, tmp_path, loaded_moved_hook_tool, monkeypatch, capsys):
+        mod, engine = loaded_moved_hook_tool
+        hook = _precommit_hook(tmp_path).with_name("post-commit")
+        hook.chmod(0o555)
+        before = hook.read_bytes(), stat.S_IMODE(hook.stat().st_mode)
+
+        # Model Windows' refusal to replace or remove a read-only file while
+        # exercising the refresh command against a real disposable hook.
+        class ReadOnlyWindows:
+            name = "nt"
+
+            def __getattr__(self, key):
+                return getattr(os, key)
+
+            def replace(self, source, target, **kwargs):
+                assert not (Path(source).stat().st_mode & stat.S_IWRITE)
+                raise PermissionError("the destination is read-only")
+
+            def unlink(self, path, **kwargs):
+                if not (Path(path).stat().st_mode & stat.S_IWRITE):
+                    raise PermissionError("the temporary is read-only")
+                os.unlink(path, **kwargs)
+
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("HOME", _ISOLATED_HOME)
+        monkeypatch.setattr(engine, "os", ReadOnlyWindows())
+        assert mod.main(["install-hook", "--refresh"]) == 4
+        assert "the destination is read-only" in capsys.readouterr().err
+        assert (hook.read_bytes(), stat.S_IMODE(hook.stat().st_mode)) == before
         assert not list(hook.parent.glob(".cairn-hook-*"))
 
 
