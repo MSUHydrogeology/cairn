@@ -1,10 +1,11 @@
 # Plan: Refuse links in Cairn's own checkout
 
 **Source proposal**: dev/proposals/archive/2026-11-24-terra-step3-tightening.md
-**Status**: awaiting-plan-review (ordinary and Security reviewers)
+**Status**: ready-to-implement (Implementation)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
-**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/verification.md
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+<!-- claim-check-allow: dev/rules/verification.md -->
 
 ## Build summary
 
@@ -18,7 +19,7 @@ Item 2 accepts a blocking no-link rule for Cairn's own tracked tree and checkout
 
 ## Scope
 
-Run the new checks in `tests/check_cairn.py` before layout validation opens template data. Reuse the guarded Git index reader already used by the layout check's link tooling. Flag every mode 120000 entry even when Git presents a plain file on disk. Independently inspect the tree with no-follow entry metadata, reject symbolic links and the Windows junction tag, and descend only ordinary directories. Skip only ordinary Git metadata at the repository root. Recheck descent entries without following them. Report an unreadable or incomplete check as a failure. Report escaped repository-relative entry names and never read or report their targets. Carry the rule and local command in Cairn's development rules, and update the release guide's existing layout check reference and source Promises.
+Run the new checks in `tests/check_cairn.py` before layout validation opens template data. Reuse the guarded Git index reader already used by the layout check's link tooling. Flag mode 120000 in every returned index stage even when Git presents a plain file on disk. Independently inspect the tree with no-follow entry metadata, reject symbolic links and the Windows junction tag, and descend only ordinary directories. Classify the root .git entry without following it before any Git index read. Exclude a plain directory or linked-worktree gitfile at that one location. A redirect at .git fails; there is no nested exemption. On POSIX descend by an open directory descriptor using no-follow and compare its identity with the entry examined. On Windows recheck directory entry type and identity before and after opening an enumeration and never consume entries from an unverified directory. Stop if identity is lost, cannot be verified, or enumeration is incomplete. Report that Windows path rechecks do not defeat arbitrary concurrent same-machine directory swaps. Report an unreadable or incomplete check as a failure. Report escaped repository-relative entry names and never read or report their targets. Carry the rule and local command in Cairn's development rules, and update the release guide's existing layout check reference and source Promises.
 
 Keep file-specific prose checks scoped to the named files. The whole layout check and its existing release invocation remain the enforcement points. Do not add an adopter gate or change archive materialization, signing or the portable sweeps. Preserve the existing legacy skill link and keep its owner action on the board. The skill copy migration and wrapper retirement are separate accepted outcomes.
 
@@ -81,5 +82,13 @@ Reviewed commit: 4b5a1b8030f379173be86db09575a00361f72c2c
 **Functional rules.** The legacy link still blocks. The signed release phase, checkout binding and signing authority remain in force.
 
 **Coverage and limits.** Read item 2, the plan, the guarded index parser, layout entry point and bound release dispatcher. No implementation inspection or platform, traversal or release runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (plan author) -- 2026-11-25
+
+Corrected the rule reference to the existing testing rules. Scope now checks every index stage, validates root Git metadata before exclusion or Git use, and specifies the native no-follow and Windows identity checks and their limits.
+
+**Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
