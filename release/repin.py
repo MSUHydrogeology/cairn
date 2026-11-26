@@ -1566,7 +1566,7 @@ def check_preconditions(ctx, *, need_terminal=True):
     repo, pin = ctx["repo"], ctx["man"]["interpreter"]["version_info"]
     if need_terminal and not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise Refuse("stdin and stdout must both be a terminal: a pipe cannot answer. "
-                     "Run this in a terminal window.")
+                     "Run this in a terminal window. See the card in " + RUNBOOK + ".")
     if git(repo, "symbolic-ref", "-q", "HEAD", check=False) is None:
         raise Refuse("HEAD is detached. Check out the branch you mean to pin, then run again.")
     if list(sys.version_info[:2]) != pin[:2]:
@@ -2912,6 +2912,15 @@ def pinned_blobs(ctx):
     return blobs
 
 
+def ordinary_pin_outputs_changed(ctx):
+    """Whether the ordinary anchored reader owes the final pin comparison."""
+    if ctx["repin_state"] != "anchored" or ctx["closure_changed"]:
+        return False
+    repo = ctx["repo"]
+    return any(blob_at(repo, ctx["anchor"], rel) != blob_at(repo, ctx["head"], rel)
+               for rel in OUTPUTS)
+
+
 def refuse_repeats(rel, raw, side):
     """The display keys a file by JSON key and the lockfile by destination, so a repeat would
     show one copy while a reader of the bytes (`install/verify_integrity.py` reads every lockfile
@@ -3004,8 +3013,7 @@ def prepare_reader_inputs(ctx, cdir, output):
         lines.append(f"layout-evidence-sha256 {ctx['layout_evidence']}")
     lines.extend(f"member {sha((ctx['ext'] / m).read_bytes())} {m}" for m in members)
     net = None
-    if ctx["closure_changed"]:
-        # A transition: the three pinned files at the candidate, and the net change a reader reads.
+    if ctx["closure_changed"] or ordinary_pin_outputs_changed(ctx):
         net = net_change_lines(ctx)
         lines.extend(f"pinned-sha256 {sha(raw)} {rel}" for rel, raw in pinned_blobs(ctx).items())
         lines.append(f"net-change-sha256 {net_change_digest(net)}")
@@ -3307,14 +3315,14 @@ def run_ceremony(ctx, args, launchctl, rec):
     if read_safe(launcher) != anchored.replace(SLOT.encode(), sha(read_safe(packet)).encode()):
         raise Refuse("the launcher is not the anchor's launcher template with the packet's digest in "
                      "its one slot. Do not run it. Nothing was run.")
-    # A transition also needs the digests of the three pinned files and of their net change.  The
-    # net change is computed here, from Git objects, and its digest compared with the record's
-    # before `reading("validate")` starts the candidate's first code.
+    # Compare the exact final evidence before the launcher starts.
     transition = args.transition and bool(ctx["closure_changed"])
-    recorded_net = check_record(ctx, sha(read_safe(packet)), ldigest, net_change=transition)
+    review_final_pins = transition or (
+        not args.transition and not args.first_run and ordinary_pin_outputs_changed(ctx))
+    recorded_net = check_record(ctx, sha(read_safe(packet)), ldigest, net_change=review_final_pins)
     rec.append(f"record {RECORD_REL} names the read commit, this packet, this launcher and these files")
     net = None
-    if transition:
+    if review_final_pins:
         net = net_change_lines(ctx)
         if net_change_digest(net) != recorded_net:
             raise Refuse(f"the net change of the pinned files is not the text whose digest {RECORD_REL} "
@@ -3440,6 +3448,9 @@ def run_ceremony(ctx, args, launchctl, rec):
             f"{args.expected_fingerprint}; candidate roster authorizes the new signing key above.")
         say("Your yes below also approves the net change of the three pinned files shown just above "
             "Summary 2: the end state of each, in place of a walk through the history.")
+    elif review_final_pins:
+        say("Your yes below also approves the final changes to the three pinned files shown above "
+            "Summary 2. Each intervening pin commit has already been checked against its stop record.")
     say("Purpose: approve this exact report and package for the existing signing path. After yes, "
         "the driver rechecks the package and key, then the signer signs and moves the anchor; "
         "publication remains separate.")

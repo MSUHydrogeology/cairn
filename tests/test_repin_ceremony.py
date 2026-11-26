@@ -808,8 +808,8 @@ def test_first_run_with_an_ast_pin_and_a_lockfile_correction_still_refuses(cbed)
     assert (cbed.repo / LOCKFILE).read_bytes() == before
 
 
-def test_ceremony_refuses_unreviewed_lockfile_correction(cbed):
-    # a signed anchor that already carries the stale lockfile: the key is decrypted only to sign it
+def anchor_with_stale_lock(cbed):
+    """Put a stale lockfile in a signed anchor using the disposable fixture key."""
     sh("ssh-keygen", "-q", "-p", "-P", PASSPHRASE, "-N", "", "-f", str(cbed.key), cwd=cbed.root, env=cbed.env)
     cbed.sign = True
     write_a_stale_lockfile(cbed)
@@ -817,6 +817,10 @@ def test_ceremony_refuses_unreviewed_lockfile_correction(cbed):
     cbed.sign = False
     sh("ssh-keygen", "-q", "-p", "-P", "", "-N", PASSPHRASE, "-f", str(cbed.key), cwd=cbed.root, env=cbed.env)
     cbed.make_packet()
+
+
+def test_ceremony_refuses_unreviewed_lockfile_correction(cbed):
+    anchor_with_stale_lock(cbed)
     cbed.ensure_record()                                          # the reader's record is the tip
     before, head = (cbed.repo / LOCKFILE).read_bytes(), cbed.git("rev-parse", "HEAD").stdout.strip()
     code, out = drive(cbed, [("Paste the launcher digest", cbed.launcher_digest),
@@ -854,18 +858,47 @@ def pin_paths(cbed):
     return [BASELINE]
 
 
+def ordinary_reader_inputs(cbed, name="final-reader-inputs"):
+    inputs = cbed.root / name
+    prepared = cbed.run("prepare-reader", "--ceremony-dir", str(cbed.cdir),
+                        "--output", str(inputs), "--expected-fingerprint", fingerprint_of(cbed))
+    assert prepared.returncode == 0, prepared.stdout + prepared.stderr
+    return inputs.read_text()
+
+
 def test_an_owed_ast_pin_is_written_the_stop_line_printed_and_a_rerun_proceeds(cbed):
-    head = cbed.git("rev-parse", "HEAD").stdout.strip()
+    anchor_with_stale_lock(cbed)
     code, out = stop_after_pin(cbed)
     assert code == 0, out
-    head = cbed.git("rev-parse", "HEAD").stdout.strip()
     assert "Written, not committed" in out and "Enter passphrase" not in out
-    assert cbed.git("status", "--porcelain").stdout.split() == ["M", BASELINE]
-    cbed.git("commit", "-q", "-m", "AST pin", BASELINE)
-    code, out = full_run(cbed)
-    assert code == 0, out
-    # the new checkpoint sits on the reader's record, which sits on the pin commit
-    assert "matches a stop record" in out and cbed.git("log", "-1", "--format=%s", "HEAD~2").stdout.strip() == "AST pin"
+    assert set(cbed.git("status", "--porcelain").stdout.split()[1::2]) == {BASELINE, LOCKFILE}
+    cbed.git("commit", "-q", "-m", "Reviewed pins", LOCKFILE, BASELINE)
+    transaction = cbed.cdir / REPIN.TXN_NAME
+    transaction.rename(cbed.root / transaction.name)
+    inputs = ordinary_reader_inputs(cbed)
+    assert inputs.count("pinned-sha256 ") == 3
+    answers = [("Paste the launcher digest", cbed.launcher_digest),
+               ("Do the two digests match", "yes")]
+    before = anchor_of(cbed)
+    wrong_change = re.sub(r"(?m)^net-change-sha256 [0-9a-f]+$",
+                          "net-change-sha256 " + "0" * 64, inputs)
+    commit_a_record(cbed, wrong_change)
+    refused_the_same_way(cbed, "not the text whose digest", record=False)
+    cbed.git("reset", "-q", "--hard", "HEAD~1")
+    commit_a_record(cbed, inputs)
+    code, out = drive(cbed, answers + [("Does Summary 2", "no")], record=False)
+    assert code == 2 and "Enter passphrase" not in out and not moved(cbed, before), out
+    assert "matches a stop record" in out and "Your yes below also approves the final changes" in out
+    changes = shown_net_change(out)
+    assert any("gone/old.md" in line for line in changes)
+    assert f"net-change-sha256 {digest_of_text(changes)}" in inputs
+
+    cbed.write(ENGINE, "def f():\n    return 3\n")
+    cbed.commit("change f again")
+    commit_a_record(cbed, ordinary_reader_inputs(cbed, name="next-reader-inputs"))
+    code, out = drive(cbed, answers, record=False)
+    assert code == 2 and "an AST or lockfile transaction is owed" in out, out
+    assert "Enter passphrase" not in out and not moved(cbed, before)
 
 
 def rerun_check(cbed, first_run=False):
@@ -2694,11 +2727,11 @@ def test_a_transition_displays_a_baseline_key_an_agent_commit_rewrote_before_sig
 
 
 def test_the_ordinary_ceremony_still_refuses_a_pin_commit_no_stop_record_describes(cbed):
+    anchor_with_stale_lock(cbed)
     cbed.write(BASELINE, cbed.read(BASELINE) + " ")
     cbed.commit("a hand edit of the baseline")
-    code, out = drive(cbed, [("Paste the launcher digest", cbed.launcher_digest), ("Do the two digests match", "yes")])
-    assert code == 2
-    refused_early(out, "matches no stop record")
+    commit_a_record(cbed, ordinary_reader_inputs(cbed))
+    refused_the_same_way(cbed, "matches no stop record", record=False)
 
 
 # ---------------------------------------------------------------------------

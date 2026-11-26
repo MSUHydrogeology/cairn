@@ -8,6 +8,27 @@ This card is all you need to run a ceremony an agent has prepared. The rest of t
 
 - Your signing key is encrypted and is in no ssh agent.
 - You are in a terminal window.
+- Use the same Python 3.13 executable for every command, including
+  `prepare-values`. Use one private folder outside the checkout. Keep the
+  verifier evidence in a new subfolder and the values, packet, launcher,
+  package and reader inputs in the main folder.
+
+**How the folder is prepared.**
+
+1. The preparer follows [the verifier instructions](#prior-verifier-preparation)
+   when the verifier is due, then runs `prepare-values`, `packet` and
+   `prepare-reader` using [the commands below](#preparing-reusable-inputs).
+   The Maintainer confirms any required key-away prompt for `verify-candidate`.
+2. The independent reader checks the candidate and writes the record in
+   its own commit. If the candidate needs a pin update, the preparer runs
+   `package` before preparing the reader inputs. The Maintainer runs
+   `apply-reviewed-pin` with the reviewed transaction, then
+   `commit-reviewed-pin` for the exact paths it wrote.
+3. After the pin commit, the preparer sets aside the superseded packet,
+   launcher, transaction and reader inputs within the same private folder.
+   Set aside the package too if already created. Keep the
+   `ast-pin-stop-*.json` records in place. Prepare fresh files for the new
+   commit, and have the reader record the final pin comparison.
 
 **What the agent hands you.**
 
@@ -21,14 +42,20 @@ This card is all you need to run a ceremony an agent has prepared. The rest of t
 2. In the command, the Python path that starts it is the one on the `python` line of your values file, not another interpreter.
 3. At the first prompt, the launcher digest the driver computed is printed beside the one you paste from the record. They must match.
 4. At Summary 2, the package digest and your signing-key fingerprint.
-5. Just before Summary 2, the net change of the three pinned files (the install lock and the two AST baseline files) since the old anchor. Your `yes` at Summary 2 covers it.
+5. If shown just before Summary 2, check the final changes to the install
+   lock and the two code fingerprint files since the old anchor. Your
+   `yes` at Summary 2 covers that comparison.
 
 **What you type.**
 
 - The launcher digest at the first prompt.
 - `yes`, the whole lowercase word, at each prompt.
 - `YES` once at `verify-candidate`, if you are asked to run it.
-- Your key's passphrase, once, in the terminal. The signing stage receives only `HOME`, `PATH`, `TERM` and `LANG`, and in a layout run two `CAIRN_LAYOUT_CONTEXT` values (`CAIRN_LAYOUT_CONTEXT` and `CAIRN_LAYOUT_CONTEXT_SHA256`), so `SSH_ASKPASS` never reaches it and no graphical prompt appears. The [graphical prompt](../dev/rules/development-environment.md) applies to `baseline-install` and to manual release-tag signing, not here.
+- After you approve Summary 2, enter your key's passphrase once in the
+  terminal when the signer asks. If the prompt comes early, never appears,
+  or opens a window, stop and check the command. The
+  [graphical prompt](../dev/rules/development-environment.md) is available
+  for `baseline-install` and manual release-tag signing.
 
 Do not run the launcher by hand.
 
@@ -175,7 +202,13 @@ The builder can prepare the values file and a fresh package path with
 
 For an ordinary ceremony, `python release/repin.py packet --ceremony-dir <directory>` prepares the packet and launcher. `python release/repin.py prepare-reader --ceremony-dir <directory> --output <new-reader-inputs-file> --expected-fingerprint <independently-trusted-SHA256-fingerprint>` prepares the candidate and member hashes for the independent reader. These inputs are not a review or an authorization. The reader verifies the underlying objects and records their review at the read commit before the Maintainer acts.
 
-For a transition, `prepare-reader` also prints a `pinned-sha256` line for each of the three pinned files (the install lock and the two AST baseline files), a `net-change-sha256` line, and the net-change text itself. The reader records those three digests and the net-change digest. The reader computes each `pinned-sha256` itself, from `git cat-file blob <read-commit>:<path>`; reads the whole net-change text; and only then records its digest. A record copied from the prepared lines without that work gives the Maintainer nothing the driver has not already checked.
+For a transition, and for an ordinary anchored candidate whose final pins
+differ from the anchor, `prepare-reader` prints a `pinned-sha256` line for
+each of the three pinned files, a `net-change-sha256` line and the change
+itself. The reader computes each file digest from
+`git cat-file blob <read-commit>:<path>`, checks the complete change, and
+records those digests and the digest of the checked change. In an ordinary
+run the driver also checks the stop records for intervening pin commits.
 
 When an AST pin is owed, run `python release/repin.py package --ceremony-dir <directory>` at the read commit before the reader writes their record. For a reviewed missing symbol, add `--delete-symbol <exact-baseline-key>` for each missing key; omitted or extra keys refuse. Prepare reader inputs after the package so they include its digest. Once the independent reader has verified and committed the record alone on that read commit, `python release/repin.py apply-reviewed-pin --ceremony-dir <directory>` checks the binding, asks the Maintainer before writing, and stops with an exact-path commit instruction. It does not commit. Run `python release/repin.py commit-reviewed-pin --ceremony-dir <directory>` and approve the exact paths to make that commit. Then prepare fresh ceremony evidence for the new candidate.
 
