@@ -148,3 +148,18 @@ The separate pre-cut check uses the original page-correction question, the
 same 60-minute limit and the original stop rule. The result stays outside
 this plan's completion criteria. The draft, tasks, code and evidence stay
 within their original approved boundary. Elapsed and tokens: unknown.
+
+## Amendment review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: 77d926b418a1209dd5a8c1ca17fa365fdac33c74
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with the original data-boundary check retained. The Maintainer authorized the agent-only pair and deferred the human question; the plan calls one pair an observation and preserves the same model and task.
+2. **Best alternative.** Use the existing draft and task key, with the original vendor and data boundary, and keep the human usability check and 60-minute stop rule at the cut.
+3. **What would show it wrong?** A public leak of task or project details, unequal paired conditions, or treating one pair as a general effect would defeat the scope. The amendment preserves the matched pair and states its scientific limit, but narrows the explicit leak check.
+
+**Blocking.** Replace “Before closeout verify that the public record holds only aggregate counts and approved conclusions. Use a known-positive control for that search.” with: “Before closeout search every Cairn file changed by this plan, every commit message in its range and its cost rows for each entry name in `draft.md`, each task name and each patch filename, expecting no hit. First plant a known-positive name in each surface and confirm the search finds it.” This retains the earlier boundary check without requiring a corrected page.
+
+**Coverage and limits.** Static read only of the public plan and board changes at the reviewed commit. Did not read the project or private trial artifacts, run tests, or verify the original vendor authorization independently. Elapsed: unknown. Tokens: unknown.
