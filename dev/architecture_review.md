@@ -62,6 +62,59 @@ not human-trial evidence or measurements of an adopter.
 
 ## Release Assessment
 
+### v0.9 development snapshot — 2026-11-26
+
+**What changed shape?** Getting Cairn into a science project and checking a
+release are now visibly separate jobs. The old bootstrap tree held the
+installer and its tests together. At `309612f6`, [installation](../install/BOOTSTRAP.md)
+starts in `install/`; [release certification](../release/RELEASE_PROCESS.md)
+uses the test graph; the tests live under `tests/`. A folder move is not a
+new capability. The biggest source of net file growth was the project's own
+decision history, not new tools for adopters.
+
+| Endpoint measure | Nov 6 (`166e5bc8`) | Nov 26 (`309612f6`) | Net |
+|---|---:|---:|---:|
+| Tracked files | 925 | 1,225 | +300 |
+| Files under plans and proposals, including archives | 374 | 548 | +174 |
+| Python files, including tests and shipped copies | 243 | 278 | +35 |
+| Python definitions counted by the map | 7,944 | 9,322 | +1,378 |
+
+Rows overlap. Git tree counts describe the two endpoints, not editing
+activity. The definitions include test helpers and shipped copies; they are
+not a count of features. A concrete simplification during this growth: the
+[API and web checks](plans/archive/2026-11-26-share-network-security-helpers.md)
+kept their two commands but moved shared reporting and the local-only rule
+into their existing package. The implementation record reports 56 fewer
+lines across four files and names the behavior checks it ran.
+
+**Which similarities deserve action?** Ranked by what a maintainer could
+usefully do, not by the score:
+
+1. **Remove unused setup when next touching the redundancy tests.** The
+   [redundancy tests](../tests/integration/test_quality_gate_redundancy.py)
+   define the same `qg` fixture as the [neutrality tests](../tests/test_quality_gate_neutrality.py)
+   (similarity 1.0). But all four redundancy tests call the public command
+   instead. Pytest's per-test fixture listing showed no `qg` in those four
+   and did show it for neutrality. Remove the unused fixture and its loader
+   on the redundancy side, not the checks or the working neutrality fixture.
+   Preserve the four CLI cases; there is no need for a shared fixture.
+2. **Keep the two upgrade setups distinct.** The map also scored the
+   [skills-upgrade](../tests/test_skills_upgrade.py) and
+   [upgrade-parity](../tests/test_upgrade_side_door_parity.py) install
+   helpers 1.0. Reading their inputs shows why that is not equivalence:
+   one writes an explicit empty module list, the other selects the solo
+   preset. Keep those preconditions visible; one common default could make
+   a test exercise the wrong install.
+
+**Coverage.** The existing map ran in release mode against a Git archive of
+the named candidate, outside the running tool's checkout. It reported all
+1,225 files, 10 top-level directories, no traversal omissions or diagnostics,
+and 27.689 seconds elapsed. It compared 1,000,000 of 37,346,403 possible
+function pairs (2.7%); an unreported pair is not evidence of uniqueness.
+The earlier map totals are from the dated run below. Fixture usage was
+inspected, not test outcomes. No refactoring, suite run, final-candidate
+certification, or claim of measured time savings follows from this read.
+
 ### Filesystem assessment — 2026-11-06
 
 At committed `166e5bc8`, the real `--release` command, run from a trusted copy
