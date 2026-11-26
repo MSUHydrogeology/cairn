@@ -1,7 +1,7 @@
 # Make Cairn's signing procedure easier to run
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -13,22 +13,18 @@
 Prepare a signing run in one working folder with Python 3.13 and tell the
 Maintainer exactly when the signer will ask for a passphrase.
 
-Keep the pop-up on the two paths that already support it. For the ordinary
-ceremony, make the terminal prompt predictable and catch a missing terminal
-before signing. Let routine fingerprint updates proceed once their final
-bytes have been independently reviewed. Keep one signed-procedure location
-for the reader's record, which identifies exactly what the reader checked.
-The approved move puts it under `dev/release/`. This decision approves
-how the new location takes effect. The work changes the maintained signing
-tool and runbook. It takes a reviewed transition to activate the change.
+Keep the pop-up for baseline installation and tag signing. Keep ordinary
+signing in the terminal. Carry the existing proof for routine fingerprint
+updates through the steps that need it. Move the independent reader's
+record to `dev/release/` as approved, with one authoritative path per
+version of the signing tool. This decision settles how the new path
+takes effect. The switch requires a separately approved transition.
 
 ## Context
 
 `release/REANCHOR_RUNBOOK.md` already describes both prompting paths.
-The ordinary ceremony isolates its signing environment and requires a
-terminal. The local graphical prompt has worked for a baseline install and
-manual tag signing. The commands also pass separate paths for temporary
-evidence, values and the signing package.
+Ordinary signing requires a terminal. Baseline installation and tag
+signing already support the local pop-up. Preparation takes several paths.
 
 The [earlier simplification plan](../plans/archive/2026-11-20-simpler-reanchor-ceremony.md)
 made named, reviewed pin updates work for the transition route. It
@@ -43,32 +39,36 @@ The current driver and the maintained layout check still expect the old path.
    one Maintainer-selected folder outside the checkout for a signing attempt.
    Put temporary evidence, values, packet, launcher, package and run output
    in it, with the new-path and no-overwrite checks intact. Give the operator
-   one short command card. Start with Python 3.13 and use the same recorded
-   interpreter throughout. Keep the reader's signed-procedure record in Git.
+   one short command card. Start with Python 3.13 and keep that interpreter.
+   Keep proof of reviewed pin writes when preparing fresh packet files.
 2. **One clear point to type.** Before signing, tell the operator where the
    passphrase should appear, what to do if no prompt appears, and when to
-   stop. Use the existing terminal check or a check-only diagnostic at the
-   earliest useful point. Keep the ordinary ceremony on its direct terminal
+   stop. Use the existing early terminal check for the actual signing run.
+   Keep check-only noninteractive. Keep ordinary signing on its direct terminal
    path with no prompt program supplied by the candidate, and retain the
    documented pop-up option for baseline installation and manual tag signing.
    Keep secrets with the operator and existing signer.
-3. **Ordinary updates with scope.** Reproduce the remaining routine-lock
-   stop in the existing disposable ceremony fixture. Where ordinary signing
-   rejects solely because an already reviewed generated pin changed, reuse
-   the independent reader's exact digests and the existing final-change
-   display for the named lock and AST files. Missing, stale or mismatched
-   review evidence and actual changes to the rules that establish signing
-   authority keep their refusal or reviewed transition routes.
+3. **Ordinary updates with scope.** Reproduce the routine-lock stop in its
+   existing fixture. Guide reviewed corrections through the current pin
+   commands and retain their proof in the same folder when preparing the
+   next packet. Reuse the independent reader's exact digests and final-change
+   display for the named lock and AST files. Keep the single-parent,
+   exact-path and exact-blob checks for each intervening pin commit. Matching
+   final bytes cannot replace a missing or mismatched stop record or excuse
+   an extra path. A change to what decides signing authority still requires
+   the reviewed transition.
 4. **One authoritative record location.** Move the committed record to
    `dev/release/ceremony-record.md`. Preserve the independent reader and
    the record-only commit directly after the reviewed candidate. Each
    procedure gets its path from its verified version of the signing rules.
-   The old signed procedure keeps its existing record path until a separately
-   authorized and verified transition takes effect. Review the producer,
-   consumers and transition together. A renamed path by itself changes no
-   trust setting. The activated procedure requires the new path and has no
-   fallback; the earlier record remains in Git history. Stop if the existing
-   transition cannot prove that sequence without weakening a current check.
+   Until the separately authorized transition takes effect, the old procedure
+   checks the transition reader's single-parent commit, which changes only
+   the old path. The path-rule change and removal of the old file stay outside
+   that reader commit. The newly signed procedure uses the new path in its own
+   single-parent record-only commit. The authenticated procedure fixes the
+   path with no discovery, override or fallback. Test each version refusing
+   the other location and extra changed paths. Keep the earlier record in Git
+   history. Stop if the transition cannot prove this sequence.
 
 Proposed paths:
 - `dev/release/ceremony-record.md`
@@ -81,11 +81,9 @@ the points where the Maintainer acts.
 
 ## Alternatives considered
 
-Route the ordinary ceremony through a graphical passphrase helper too.
-That adds another credential-handling program to the signing path, beyond
-the two existing prompt routes. Use the direct terminal prompt there.
-Accept either record path indefinitely. That leaves two possible sources
-for one decision. Move once under the reviewed transition.
+An ordinary pop-up would add another credential-handling program, so keep
+the terminal prompt. Accepting both record paths would leave two possible
+sources for one decision, so move once under the reviewed transition.
 
 ## Documentation / doctrine surface
 
@@ -174,3 +172,13 @@ In item 4 after “transition takes effect,” insert: “The old authorized pro
 **Rules weakened or lost?** The corrections preserve existing proof and approval. The direct prompt and the two existing pop-up paths retain their signer and authority.
 
 **Coverage.** Static read of the committed proposal, prior move Decision, runbook, current pin and signing checks and layout gate. No signing, key access, tests, probes or ref changes. Elapsed and tokens: unknown.
+
+## Response -- Codex (proposal author) -- 2026-11-26
+
+The ordinary review accepted. Item 3 retains proof of each pin commit
+through packet refresh and keeps the existing history checks. Item 4 fixes
+the record to one path per verified procedure and separates both reader
+commits from the path-rule change. Sources and completion checks now state
+the old and new paths' order. No signing or activation took place.
+
+**Elapsed**: unknown. **Tokens**: unknown.
