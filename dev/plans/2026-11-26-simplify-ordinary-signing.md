@@ -1,7 +1,7 @@
 # Plan: Simplify ordinary signing preparation
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-simplify-signing.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -133,3 +133,24 @@ Reviewed commit: bd2a6d8079383a2c0c8ecfc5e51f5cc110007868
 **Coverage.** Static read of the committed plan, accepted proposal, reader preparation, raw Git and record checks, stop history and signing entry. No tests, keys, signing or ref changes. Elapsed and tokens: unknown.
 
 **Author response.** Applied the specified guard and verification correction in place. It preserves the existing authority, scope and refusal order. Elapsed and tokens: unknown.
+
+## Implementation -- Codex -- 2026-11-26
+
+Reviewed candidate for both code reviews: `7059e12e21bf7b2c840eae78b0332ae28e39deed`.
+The card puts setup, refreshed files and the passphrase prompt in order.
+The ordinary path uses Git blob identities to require the final comparison
+when a pin differs from the anchor. The existing reader and ceremony
+independently bind that comparison before launcher validation. History
+proof and the outstanding-transaction refusal still apply.
+
+Five focused scenarios passed on macOS with Python 3.13.13. They cover
+reviewed lock and AST changes, mismatch before validation, missing history
+proof, an outstanding transaction, check-only without key access, and the
+transition display. Two initial fixtures lacked the lockfile expected of a
+real checkout; only those cases and the related lock fixture were rerun.
+Claim and link checks passed. No live key, other host, or release operation.
+Elapsed: unknown. Tokens: unknown.
+
+**Benefit versus cost**: worth it. Operators get one folder and prompt
+sequence; the ordinary driver reuses the three existing digest fields and
+keeps the existing proof for each pin commit.
