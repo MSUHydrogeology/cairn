@@ -65,6 +65,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 - **Fixed** — Older Cairn installs can prepare an upgrade review when their module list contains `fold-back-ledger` or `lifecycle-metrics`. ([proposal](dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md))
 - **Fixed** — The developer guide links to the project's installed modules. Security onboarding now tells agents how to read actual check results instead of describing the registry as empty. ([proposal](dev/proposals/archive/2026-11-26-codex-find-and-use-installed-modules.md))
 - **Fixed** — New portable security sweep installs start with an empty exception list. Ordinary upgrades preserve your existing policy. ([plan](dev/plans/archive/2026-11-26-split-release-scan-policy.md))
+- **Fixed** — The architecture record now shows the completed review plan as archived. The redundancy tests no longer carry an unused copy of the gate loader. ([assessment](dev/architecture_review.md#release-assessment))
 - **Fixed** — After moving to the 0.8 layout, adopters can find Cairn commit hooks that still point to the old tool and refresh them without changing unrelated hook code. ([proposal](dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md))
 
 ## 0.8.1 — 2026-11-23

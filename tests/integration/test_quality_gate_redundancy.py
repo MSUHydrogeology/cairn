@@ -20,11 +20,9 @@ Pins:
 """
 from __future__ import annotations
 
-import importlib.util
 import subprocess
 import sys
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 
@@ -36,20 +34,6 @@ QG_SRC = CAIRN_ROOT / "tests" / "quality_gate.py"
 pytestmark = pytest.mark.skipif(
     not QG_SRC.exists(), reason="quality_gate.py not available",
 )
-
-
-def _load_qg(name: str = "_quality_gate_redundancy_under_test") -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, QG_SRC)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-@pytest.fixture(scope="module")
-def qg() -> ModuleType:
-    return _load_qg()
 
 
 def _failures(findings):

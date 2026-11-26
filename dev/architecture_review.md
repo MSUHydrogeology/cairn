@@ -16,7 +16,7 @@ explains the method; adopter templates carry its operative instructions.
 |---|---|---|
 | Session regular-file reads | `dev/tools/session.py::_read_regular_bytes`, with its installed twin | Leaf identity/regular-file checks, not a byte cap or universal ancestor guard; `tests/test_session_writes_contained.py`. |
 | Engine reads and destination writes | `install/_scaffold/security.py` | Engine-specific regular reads and guarded replacement; `tests/test_security_leaf.py` and `install/_scaffold/SECURITY_MUTATIONS.md`. |
-| Bounded descriptor-relative source reads | `dev/tools/code_map.py::_read_at`, with its installed twin | Specialized caps and descriptor traversal; the Windows-native handle walk has passed ordinary and Security Reviews; mapped and wide verification for the delivered filesystem/rubric slices is recorded in the architecture plan. Final plan closeout remains open; `tests/security/test_code_map.py`. |
+| Bounded descriptor-relative source reads | `dev/tools/code_map.py::_read_at`, with its installed twin | Specialized caps and descriptor traversal; the Windows-native handle walk has passed ordinary and Security Reviews; the [archived architecture plan](plans/archive/2026-11-05-architecture-and-reuse.md) records verification for the delivered filesystem and rubric work. See `tests/security/test_code_map.py`. |
 | Terminal text | `dev/tools/session.py::encode_display`, with its installed twin | One escape policy; wrappers may elide after encoding. `tests/test_session_kernel.py` and the real board output checks own this contract. |
 | Git in trust ceremonies | `tests/_gate_manifest.py::_git` and the ceremony's pinned readers | Ceremony-specific authority, not a general-purpose helper. Follow the runbook and its gate tests. |
 | General untrusted-repository Git reads | Board item 2d: implemented; capped Security obligation closed by Maintainer acceptance (`f1d1ab73`) | Final verification and Python 3.12 evidence remain open in `dev/plans/2026-11-06-safe-git-reads.md`. Existing gauge/session Git calls are not a safe replacement. |
@@ -90,14 +90,14 @@ lines across four files and names the behavior checks it ran.
 **Which similarities deserve action?** Ranked by what a maintainer could
 usefully do, not by the score:
 
-1. **Remove unused setup when next touching the redundancy tests.** The
+1. **Unused setup removed after the snapshot.** At the measured commit, the
    [redundancy tests](../tests/integration/test_quality_gate_redundancy.py)
-   define the same `qg` fixture as the [neutrality tests](../tests/test_quality_gate_neutrality.py)
-   (similarity 1.0). But all four redundancy tests call the public command
+   defined the same `qg` fixture as the [neutrality tests](../tests/test_quality_gate_neutrality.py)
+   (similarity 1.0). But all four redundancy tests called the public command
    instead. Pytest's per-test fixture listing showed no `qg` in those four
-   and did show it for neutrality. Remove the unused fixture and its loader
-   on the redundancy side, not the checks or the working neutrality fixture.
-   Preserve the four CLI cases; there is no need for a shared fixture.
+   and did show it for neutrality. The cleanup removed only the redundancy
+   fixture, its loader and their imports. All four CLI cases and the working
+   neutrality fixture remain.
 2. **Keep the two upgrade setups distinct.** The map also scored the
    [skills-upgrade](../tests/test_skills_upgrade.py) and
    [upgrade-parity](../tests/test_upgrade_side_door_parity.py) install
