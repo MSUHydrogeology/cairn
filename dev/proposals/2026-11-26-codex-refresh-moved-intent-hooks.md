@@ -129,3 +129,18 @@ to release a claim from the committing session.
 ## Assurance path
 
 **Assurance path**: high-assurance
+
+## Review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: e707031cbebf23d60aa2be891ca77900083c7edd
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The summary tells an adopter what failed and offers a per-hook repair while reserving unfamiliar hooks for manual inspection. The 0.8 migration guide moves the scripts but currently gives no hook step, and status presently identifies marker presence.
+2. **Best alternative.** Reuse the existing hook directory lookup and block generators, with an explicit refresh, as proposed. Documentation alone leaves a stale block reported as installed; automatic upgrade-time edits would change local executable hooks without an explicit action.
+3. **What would show it wrong?** A stale hook reported current, an absent hook enabled, unrelated bytes changed, or a refreshed post-commit hook failing to release the claim would defeat the outcome. The existing public hook tests provide a focused place for the proposed disposable upgrade, refusal and real-commit controls.
+
+**Rules weakened or lost?** None identified. The proposal keeps link and framework refusals, leaves upgrade machinery out of local hook writes, and gives custom-hook owners manual guidance in the upgrade guide.
+
+**Coverage and limits.** Static read of the committed proposal, migration guide, current hook generators, lookup and status references, and existing public hook tests. Did not execute tests, inspect every historical hook variant or perform Security Review. Elapsed: unknown. Tokens: unknown.
