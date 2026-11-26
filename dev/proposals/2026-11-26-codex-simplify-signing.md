@@ -1,7 +1,7 @@
 # Make Cairn's signing procedure easier to run
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -180,5 +180,18 @@ through packet refresh and keeps the existing history checks. Item 4 fixes
 the record to one path per verified procedure and separates both reader
 commits from the path-rule change. Sources and completion checks now state
 the old and new paths' order. No signing or activation took place.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Decision -- Maintainer -- 2026-11-26
+
+**Tier**: heavy
+
+**ACCEPTED.**
+
+> I approve of step 5. But before you begin please reconcile all of the various branches. Merge everything together into them primary v0.9 dev branch.
+
+Cairn's current v0.9 development branches were reconciled at `2d06e8e3`
+and integrated into `0.9-dev` before Step 5 began.
 
 **Elapsed**: unknown. **Tokens**: unknown.
