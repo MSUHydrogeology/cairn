@@ -89,3 +89,19 @@ The ordinary review accepted. Scope now keeps any local alternate wrapper outsid
 **Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: 72b2558eb4ec6e0af84b12aeb3f1e4c447b2bc19
+**Obligation**: Internal
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes: the six-path change removes Cairn's wrapper, marks its one lock record intentionally absent, and routes contributors to the shared entry and operator guide; the adopter template is unchanged in the diff.
+2. **Best alternative.** Reuse the existing retire record and planner classification, as implemented; `_compute_upgrade` returns `up-to-date` for an eligible absent retired wrapper when no substitute is discovered, and `verify_integrity.py` recognizes that record.
+3. **What would show it wrong?** A planner proposing to restore the absent wrapper, a remaining active navigation link to it, or an altered adopter template would violate C1–C2. The lock diff adds only `adopter_deleted`, the developer index now points to existing entries, and the template is outside the diff.
+
+**Rules weakened or lost?** Shared orientation after context loss, model naming on spawn and durable handoff remain in `dev/agent_collaboration.md`; the developer index states the planned client-wrapper boundary.
+
+**Coverage.** Static read of the exact diff, reviewed plan, navigation and retired-wrapper planner and verifier predicates. No tests, planner run, client-path validation or Security Review; the separate Security Review remains required. Elapsed: unknown. Tokens: unknown.
