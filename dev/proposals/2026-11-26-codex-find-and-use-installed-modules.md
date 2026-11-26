@@ -1,7 +1,7 @@
 # Help agents find an installed module when the work calls for it
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -69,3 +69,29 @@ The agent creates a second tracker despite the existing one, treats a module lis
 **Assurance path**: high-assurance. Display text lives inside the protected installer engine; the proposed edit changes advice, not what the engine accepts or executes.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Review -- GPT-6.1 Terra -- 2026-11-26
+
+Reviewed commit: 5b614a6cf7b280e1db1288067bd000bb007349f0
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
+
+**Foundations**
+
+1. **Should this happen as framed?** Not yet: the extra entry duty is not established as necessary to make the existing inventory instruction actionable; see finding 1.
+2. **Best alternative.** Add the path to the existing instruction and correct the stale security advice, preserving the adoption safeguards; this supplies the missing address without another duty, subject to the Maintainer's choice (shipped guide, Offering optional modules).
+3. **What would show it wrong?** Evidence that agents with the path still miss an installed capability for this task, or that the route causes unauthorized use, would undermine the simpler route; the proposed one-agent trial cannot by itself establish causation (finding 2).
+
+The useful aim is to help a returning agent reuse capabilities already installed, with honest security-check results and no new startup ritual.
+
+1. **Blocking, premise:** The developer-entry sentence is a new instruction, not just a path: it says to look before building a check or workflow and to follow fitting first-use guidance. The current guide already says to consult the inventory when a task reveals a concrete need, and separately says to search and reuse before building. The proposal gives no observed discovery failure or comparison showing why adding the path to that existing instruction is insufficient. Evaluate that alternative against the intended coverage and state the tradeoff; retain or change the duty as the author judges, with the unresolved premise for the Maintainer.
+2. **Blocking, trial:** A single post-change agent with no baseline or comparison cannot show that the new entry duty helped, even if it reports using the pointer. The default-on incident module supplies a forkable template, not necessarily an existing live tracker; the prompt also supplies no incident facts for a complete record. Specify the installed profile and starting tracker state, what constitutes a useful draft without invented facts, and how the result will be interpreted against the path-only alternative. A miss remains evidence of a miss, not proof of the cause.
+
+**Rule preservation:** No existing rule is expressly removed by the proposal; the proposed entry adds the duty above. Preserve the existing verified-source and ask-before-adoption instructions when naming the path. The summary is understandable without the body.
+
+**Coverage:** Read the proposal at the named commit, the shipped guide, II-6 and the incident module. Did not reproduce the reported installs or run the trial; the separate Security Review remains owed.
