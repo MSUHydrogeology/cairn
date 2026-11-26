@@ -94,3 +94,23 @@ Both findings are resolved in Scope. It names all live-run and closeout boundari
 **Disposition**: ready-to-implement
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: 0e4b8416b5cab417218a8d1c2ec749897367ca33
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** The section makes the post-tag pass and its evidence controls available in the release ceremony, but it leaves the accepted actor and must-stay boundary unclear; see the finding. Consumer proposal C requires the Implementation frame and forbids touching declared must-stay items.
+2. **Best alternative.** Keep the procedure in the existing release guide and reuse its sweep and Consumer record, as the reviewed plan specifies; no second process is needed.
+3. **What would show it wrong?** A reader editing a listed must-stay item after Security Review, or running the comparison without a representative reversible task, would violate the accepted proposals; the current text does not clearly exclude either.
+
+**Blocking.** Make the accepted actor, absolute must-stay boundary and trial selection explicit. Replace “Run this pass first after each release tag, outside the release gate, on a” with “An agent in the Implementation frame runs this pass first after each release tag, outside the release gate, on a”. Replace “Never change anything on the must-stay page.” with “Never touch any item declared must stay, including a test listed on the must-stay page; Security Review does not authorize the Consumer to touch it.” Replace “a test named on the must-stay page, a test function” with “a test function” and add after “That work requires Security Review.”: “A must-stay item remains off limits to this pass.” Replace “two fresh sessions of the same model and harness” with “one representative, reversible task and two fresh sessions of the same current model and harness normally used for that rule”. These exact words preserve Consumer C and the accepted trial's selection requirement.
+
+**Blocking.** The reviewed plan's C2 requires a reader to trace post-tag authority and locate outstanding safeguards on the board; the section supplies neither pointer. Add: “The Maintainer accepted the Consumer removal pass on 2026-11-21 and its optional rule comparison on 2026-11-25. Outstanding safeguards and the live pass are tracked on the development planning board.” This identifies both Decisions by date and topic and the board by name.
+
+**Rules weakened or lost?** The findings identify the ambiguous must-stay prohibition and missing Implementation frame; other pre-cut sweep duties and approval triggers remain in the text.
+
+**Coverage.** Static walkthrough of the changed section against reviewed Scope and both accepted proposal texts, including a listed must-stay test and optional trial. Did not run implementation checks, a live pass, a trial or Security Review. Elapsed: unknown. Tokens: unknown.
