@@ -51,7 +51,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 3 | ~~Retire Cairn's tracked vendor wrapper~~ | done | [archived wrapper plan](plans/archive/2026-11-25-retire-cairn-vendor-wrapper.md) |
 | 3 | How the Maintainer delegates decisions | same proposal | [#84](https://github.com/MSUHydrogeology/cairn/issues/84) |
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
-| 3 | Archive named documents and record plan costs in one command | review plan | [archive tool](plans/2026-11-26-explicit-file-archive.md) |
+| 3 | Archive named documents and record plan costs in one command | code reviews | [archive tool](plans/2026-11-26-explicit-file-archive.md) |
 | 3 | ~~Keep routine measurements local and give retained release records their own directory~~ | done | [archived measurements plan](plans/archive/2026-11-25-keep-measurements-local.md), [proposal](proposals/archive/2026-11-24-codex-local-measurements.md) |
 | 3 | ~~Ship planning-board rules to adopters~~ | done | [archived guidance plan](plans/archive/2026-11-25-adopter-board-model-guidance.md) |
 | 3 | ~~Help agents find and use installed modules during ordinary work~~ | done | [archived proposal](proposals/archive/2026-11-26-codex-find-and-use-installed-modules.md) |

@@ -1,7 +1,7 @@
 # Plan: Archive the exact files named
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-meter-plan-closeout.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -62,9 +62,6 @@ recognized tables. Retain all other bytes, including review records.
 reads and no-link file reads. `meter.py` supplies consent and project
 matching. `pulse.py` validates the existing aggregate. The board and
 link checker report or check results, and neither moves files.
-
-Proposed paths:
-- `dev/tools/archive.py`
 
 ### Documentation / doctrine surface
 
@@ -140,3 +137,22 @@ Reviewed commit: 1e46704ec85e5f474a401451f585adc47d6e3972
 **Author response.** Applied the exact regular-file mode and complete
 no-overwrite publication checks. The interruption case verifies the
 incomplete destination stays absent. Elapsed and tokens: unknown.
+
+## Implementation -- Codex -- 2026-11-26
+
+Code review candidate: `68ef3e5e44d7994e02bbdcea23bbe6a22dc54007`.
+One positional list selects all moves. The command preserves adjacent
+files, reads the saved aggregate once, checks every candidate and
+publishes each completed file without overwriting.
+
+Nine focused cases passed with macOS Python 3.13.13. They covered a
+mixed batch, a weighted cost, unknown costs with malformed, disabled
+or foreign data, and five refusal paths. An interrupted second move
+left the first complete and the second in place. Only the saved
+fixture and affected ready-state case were repeated after corrections.
+Claim, link and diff checks passed. No full suite or native Windows check.
+Elapsed and tokens: unknown.
+
+**Benefit versus cost**: worth it -- one explicit command; the focused
+checks took about 11 seconds across batches. Remaining burden is one
+Cairn-local command. Revisit if the archive layout changes.
