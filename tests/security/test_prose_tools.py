@@ -620,15 +620,30 @@ def test_report_cli_refuses_a_bare_digest_in_an_installed_lock(tmp_path: Path) -
 
 
 @pytest.mark.parametrize("layout", ["installed", "source"])
-def test_replacer_refuses_a_substituted_report_before_writing(tmp_path: Path, layout: str) -> None:
+@pytest.mark.parametrize("binding", ["report", "git-reader"])
+def test_replacer_refuses_a_substituted_binding_before_writing(
+        tmp_path: Path, layout: str, binding: str,
+    ) -> None:
     repo, _base = _repo(tmp_path)
     target = repo / "AGENTS.md"
     before = target.read_bytes()
     marker = tmp_path / "executed"
-    report = _entrypoint(repo, "prose_diff.py", layout)
-    report.write_text(
-        "from pathlib import Path\n"
-        f"Path({str(marker)!r}).write_text('executed')\n", encoding="utf-8")
+    if binding == "report":
+        report = _entrypoint(repo, "prose_diff.py", layout)
+        report.write_text(
+            "from pathlib import Path\n"
+            f"Path({str(marker)!r}).write_text('executed')\n", encoding="utf-8")
+    else:
+        rel = ("tools/git_read.py" if layout == "installed"
+               else "templates/skills/_lib/git_read.py")
+        alternative = b"# different, inert test bytes\n"
+        (repo / rel).write_bytes(alternative)
+        if layout == "installed":
+            lock_path = repo / "dev" / ".cairn" / "cairn-lock.yml"
+            lock = json.loads(lock_path.read_text(encoding="utf-8").split("\n", 1)[1])
+            entry = next(row for row in lock["files"] if row["dst"] == rel)
+            entry["hash"] = "sha256:" + hashlib.sha256(alternative).hexdigest()
+            lock_path.write_text("# fixture\n" + json.dumps(lock), encoding="utf-8")
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
     result = _run_layout(repo, "exact_replace.py", layout, "AGENTS.md", "--old-file", str(old),
@@ -1089,7 +1104,11 @@ def test_replacer_returns_three_after_a_postwrite_report_failure(tmp_path: Path,
     repo, _base = _repo(tmp_path)
     target = repo / "AGENTS.md"
     report = _entrypoint(repo, "prose_diff.py", layout)
-    failed_report = b"def report_text_change(*args):\n    raise RuntimeError('report failed after write')\n"
+    failed_report = (
+        f"_GIT_SHA256 = {GIT_SHA!r}\n"
+        "def report_text_change(*args):\n"
+        "    raise RuntimeError('report failed after write')\n"
+    ).encode("ascii")
     report.write_bytes(failed_report)
     digest = hashlib.sha256(failed_report).hexdigest()
     caller_path = _entrypoint(repo, "exact_replace.py", layout)
