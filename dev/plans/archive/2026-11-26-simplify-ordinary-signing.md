@@ -202,13 +202,14 @@ both the changed-driver signing work and the separate record-path move.
 The current transition could not establish the approved old-path check
 while activating a changed driver. The record remains at the old path.
 
-Meter returned `unavailable` with reason `ledger_unavailable` on the
-single closeout refresh. Unknown quantities are unmeasured.
 
-| Step | Model | Tier | Replies | Weighted tokens | Elapsed |
-|---|---|---|---|---|---|
-| Plan and implementation | unknown | unknown | unknown | unknown | unknown |
-| Focused verification | unknown | unknown | unknown | unknown | 35 seconds across two batches |
-| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
-| Security Reviews | Sol | high | unknown | unknown | unknown |
-| Closeout | unknown | unknown | unknown | unknown | unknown |
+Meter was unavailable at archive preparation. A 2026-11-26 refresh
+recovered the usage tied to this plan through archive commit `a621f19b`.
+Later activity is outside the table. Coverage is partial. Independent
+review usage and meter-measured test wait are unreported. Recorded focused verification took 35 seconds.
+
+| Step | Model | Tier | Replies | Weighted tokens |
+|---|---|---|---:|---:|
+| Plan drafting | GPT-6.2 Sol | high | 18 | 1,409,027.4 |
+| Implementation | GPT-6.2 Sol | high | 43 | 660,704.4 |
+| **Attributed total** | | | **61** | **2,069,731.8** |

@@ -171,12 +171,17 @@ No additional files, public commands or dependencies ship.
 No real scans, other hosts, or certification were checked here. No
 follow-ups remain in this scope.
 
-Meter returned unavailable from the configured checkout.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| Plan and response | unknown | unknown | unknown | unknown | unknown |
-| C1 and verification | unknown | unknown | unknown | unknown | unknown |
-| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
-| Security Reviews | Sol | high | unknown | unknown | unknown |
-| Archive preparation | unknown | unknown | unknown | unknown | unknown |
+Meter was unavailable at archive preparation. A 2026-11-26 refresh
+recovered the usage tied to this plan through archive commit `6ea9480f`.
+Later activity is outside the table. Coverage is partial. Independent
+review usage and meter-measured test wait are unreported. Test runtime was unrecorded.
+
+| Step | Model | Tier | Replies | Weighted tokens |
+|---|---|---|---:|---:|
+| Plan drafting | GPT-6.2 Sol | high | 20 | 566,519.6 |
+| Plan transition | GPT-6.2 Sol | high | 1 | 28,849.6 |
+| C1 | GPT-6.2 Sol | high | 7 | 215,380 |
+| Code review handoff | GPT-6.2 Sol | high | 20 | 595,726.4 |
+| Archive preparation | GPT-6.2 Sol | high | 8 | 273,386.8 |
+| **Attributed total** | | | **56** | **1,679,862.4** |

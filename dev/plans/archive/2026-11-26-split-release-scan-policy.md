@@ -259,13 +259,21 @@ native-test roster and integrity row in `dev/PLANNING.md`.
 
 Dispositions: accept both reviews' fixes at `f146ac1d`.
 
-Meter returned unavailable from the configured checkout.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| Plan and response | unknown | unknown | unknown | unknown | unknown |
-| C1 and C2 implementation | unknown | unknown | unknown | unknown | unknown |
-| Verification and review fixes | unknown | unknown | unknown | unknown | unknown |
-| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
-| Security Reviews | Sol | high | unknown | unknown | unknown |
-| Archive preparation | unknown | unknown | unknown | unknown | unknown |
+Meter was unavailable at archive preparation. A 2026-11-26 refresh
+recovered the usage tied to this plan through archive commit `65effa5e`.
+Later activity is outside the table. Coverage is partial. Independent
+review usage and meter-measured test wait are unreported. The final focused run took 8.81 seconds.
+
+| Step | Model | Tier | Replies | Weighted tokens |
+|---|---|---|---:|---:|
+| Plan drafting | GPT-6.2 Sol | high | 28 | 481,553.2 |
+| Plan response | GPT-6.2 Sol | high | 5 | 96,090.8 |
+| Implementation start | GPT-6.2 Sol | high | 3 | 62,900.8 |
+| C1 | GPT-6.2 Sol | high | 9 | 207,986 |
+| C2 | GPT-6.2 Sol | high | 18 | 477,790.4 |
+| C2 verification | GPT-6.2 Sol | high | 10 | 233,416 |
+| Code review handoff | GPT-6.2 Sol | high | 15 | 353,078.8 |
+| Code review fixes | GPT-6.2 Sol | high | 19 | 489,233.2 |
+| Archive preparation | GPT-6.2 Sol | high | 3 | 86,966 |
+| **Attributed total** | | | **110** | **2,489,015.2** |

@@ -196,12 +196,17 @@ Remaining: Carry the scoped installer lock and protected tool changes into
 the ordinary release fingerprint refresh. Home: Step 6 signing and
 integrity row in `dev/PLANNING.md`.
 
-Meter returned unavailable from the configured checkout.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| Plan and response | unknown | unknown | unknown | unknown | unknown |
-| C1 and verification | unknown | unknown | unknown | unknown | unknown |
-| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
-| Security Reviews | Sol | high | unknown | unknown | unknown |
-| Archive preparation | unknown | unknown | unknown | unknown | unknown |
+Meter was unavailable at archive preparation. A 2026-11-26 refresh
+recovered the usage tied to this plan through archive commit `3c953b28`.
+Later activity is outside the table. Coverage is partial. Independent
+review usage and meter-measured test wait are unreported. The recorded focused run took 7 seconds.
+
+| Step | Model | Tier | Replies | Weighted tokens |
+|---|---|---|---:|---:|
+| Plan drafting | GPT-6.2 Sol | high | 3 | 97,051.6 |
+| Plan response | GPT-6.2 Sol | high | 3 | 95,463.6 |
+| C1 | GPT-6.2 Sol | high | 6 | 193,034 |
+| Code review handoff | GPT-6.2 Sol | high | 4 | 121,647.6 |
+| Archive preparation | GPT-6.2 Sol | high | 3 | 192,268 |
+| **Attributed total** | | | **19** | **699,464.8** |

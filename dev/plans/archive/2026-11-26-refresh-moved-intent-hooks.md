@@ -242,14 +242,13 @@ as completed and verified its state. The reviewed changes to the
 protected shipped tool copies use the existing Step 6 signing and
 integrity row in `dev/PLANNING.md`.
 
-Meter returned `unavailable` with reason `ledger_unavailable`.
-The table records measured verification wall time across the focused
-batches. Unknown counts are unmeasured.
 
-| Step | Model | Tier | Replies | Weighted tokens | Elapsed |
-|---|---|---|---|---|---|
-| Plan and implementation | unknown | unknown | unknown | unknown | unknown |
-| Focused checks and corrections | unknown | unknown | unknown | unknown | 49 seconds |
-| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
-| Security Reviews | Sol | high | unknown | unknown | unknown |
-| Issue closeout and archive | unknown | unknown | unknown | unknown | unknown |
+Meter was unavailable at archive preparation. A 2026-11-26 refresh
+recovered the usage tied to this plan through archive commit `b47630c6`.
+Later activity is outside the table. Coverage is partial. Independent
+review usage and meter-measured test wait are unreported. Recorded focused verification took 49 seconds.
+
+| Step | Model | Tier | Replies | Weighted tokens |
+|---|---|---|---:|---:|
+| Implementation | GPT-6.2 Sol | high | 44 | 1,202,360 |
+| **Attributed total** | | | **44** | **1,202,360** |
