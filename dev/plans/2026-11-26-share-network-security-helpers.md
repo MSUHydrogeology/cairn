@@ -140,3 +140,24 @@ the two report formats diverge.
 **Rules weakened or lost?** None identified. Deployed authorization and connected-peer checks remain outside the changed local gate.
 
 **Coverage and limits.** Static read of the implementation diff, plan and verification record, including both call sites and shared output and address code. Did not rerun tests, run scans, check other platforms or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: aa07257d8702be6d5ace9b6113c8fc94ce48a6fc
+
+Verification record: 76facebca6f7f43349d0141de2528a1895113075
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The shared writer keeps the facade labels, scrubbed notes, sorted fields and exit mapping. The private report path is still printed only for human output (`templates/modules/team-gated/_security_net/report.py:628`).
+2. **Best alternative.** Reuse the existing address classification at the existing refusal points. The API checks before credential lookup. The web facade checks every configured local origin before connecting (`templates/modules/team-gated/api_access_security.py:374`, `templates/modules/team-gated/web_hosting_security.py:369`).
+3. **What would show it wrong?** A report path or human summary in child JSON, changed refusal output, or a non-loopback host accepted by a local leg. The existing fixture checks and before-contact refusal cases cover those routes, and the writer still takes the existing sanitized findings (`tests/test_api_access_security.py:288`, `tests/test_api_access_security.py:505`, `tests/test_web_hosting_security.py:442`).
+
+**Rules weakened or lost?** None identified. Engine completeness, deployed authorization, private report creation and peer validation stay on their existing paths. No fault checks were removed.
+
+**Coverage.** Static comparison of both facades and changed shared routines, and read of the delivery mapping and named verification. The disposable Step 2 roster evidence covers its named cases. No test rerun, scans, or other hosts. Elapsed and tokens: unknown.
