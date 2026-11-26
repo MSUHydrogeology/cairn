@@ -1,7 +1,7 @@
 # Plan: Archive the exact files named
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-meter-plan-closeout.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
