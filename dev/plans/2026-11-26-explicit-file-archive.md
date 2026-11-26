@@ -1,7 +1,7 @@
 # Plan: Archive the exact files named
 
 **Source proposal**: dev/proposals/archive/2026-11-26-codex-meter-plan-closeout.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -34,11 +34,14 @@ Preserve proposal and strategy bytes, including review history.
 Preflight all names and destinations. Use the existing safe Git reader
 for the current root, HEAD tree and stage-zero index entries. Read each
 named regular file with its no-link helper and compare its Git blob
-object to both HEAD and the index. Use normalized literal paths and
+object to both HEAD and the index. Require matching regular-file Git
+modes in HEAD and stage zero. Use normalized literal paths and
 disallow duplicates and archive destination collisions. Keep the root
 and parent directories link-free. Recheck inspected source and
-destination route before writing. Publish each destination exclusively
-and finish writing before removing its source. Recheck the source
+destination route before writing. Write the complete bytes to an
+exclusive temporary sibling and publish atomically without replacing
+an existing destination. Remove only the tool's temporary file after a
+failed publish. Recheck the source
 before removing it. A refusal before writing leaves all sources in
 place. A later failure prints completed and pending paths and retains
 the original or complete destination, without rolling back another
@@ -93,7 +96,8 @@ Partial failure preserves the files and identifies unfinished paths.
 Use a focused command group with disposable Git, a synthetic saved
 report, and named controls for inactive consent, malformed cost data,
 invalid state, uncommitted or linked inputs, destination collision and
-one interrupted move. No live Meter refresh, outside source reads,
+one interrupted publication that leaves no partial destination. No live
+Meter refresh, outside source reads,
 or broad test run. Compare changed prose with its targeted checks and
 obtain both code reviews.
 
@@ -132,3 +136,7 @@ Reviewed commit: 1e46704ec85e5f474a401451f585adc47d6e3972
 **Rules weakened or lost?** The correction preserves explicit selection, lifecycle authority and the existing consent and export checks.
 
 **Coverage.** Static read of the committed plan and accepted proposal. No tests, file moves or Meter data reads. Elapsed and tokens: unknown.
+
+**Author response.** Applied the exact regular-file mode and complete
+no-overwrite publication checks. The interruption case verifies the
+incomplete destination stays absent. Elapsed and tokens: unknown.
