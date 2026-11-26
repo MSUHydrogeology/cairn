@@ -12,7 +12,6 @@ The work left, in order, and where each item's record lives. One line or one row
 ## Waiting on you
 
 - **Waiting on Maintainer**: confirm the order of remaining v0.9 work (proposed 2026-11-23).
-- **Waiting on Maintainer**: correct the layout trial's draft page, up to an hour, when you choose ([plan](plans/2026-11-20-layout-page-trial.md)).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
 
 ## v0.9: the order of work
@@ -64,6 +63,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 6 | Add a short pre-cut step, "Consolidate `## Unreleased` for human readers": collapse multi-plan arcs, drop superseded bullets, keep internal test and ceremony changes out of adopter bullets (or in one brief maintainer note), check Major/Minor and Added/Changed/Fixed order | before the v0.9 cut; found at the 0.8.1 cut | `release/RELEASE_PROCESS.md`, `CHANGELOG.md` |
 | 6 | A second signing, for every frozen-file change in steps 3 to 5 | refresh the native-test roster and clear whole-tree integrity | `release/REANCHOR_RUNBOOK.md` |
 | 6 | Certify the cut on Mac, Linux and Windows | at the cut | `dev/rules/certifying-runs.md` |
+| 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
 | 6 | A release `.zip` built from the tagged commit by a committed list of what a release keeps (leaves out `dev/` and whatever else the list excludes); the publication check confirms it, and nothing kept cites `dev/` | proposal, then build before the v0.9 cut | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
 | 6 | The strict release records, their join and the history freeze: keep or retire | decide in the tightening | `release/RELEASE_PROCESS.md` |
 | 6 | Check the published v0.8.0 tag through both routes in Windows Git Bash | any time | `install/PROVENANCE.md` |

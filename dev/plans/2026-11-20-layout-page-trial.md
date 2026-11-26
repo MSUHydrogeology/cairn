@@ -1,44 +1,44 @@
 # Plan: trial of the code layout page on modflow_tools
 
 **Source proposal**: `dev/proposals/archive/2026-11-20-claude-code-layout-page.md`
-**Status**: implementing
+**Status**: revising-plan
 **Plan review**: required(Internal)
 **Opened**: 2026-11-20
 **Rules that apply**: dev/rules/working-agreements.md, dev/rules/conventions.md
-**In brief**: An agent drafts a plain three-list page about one of the Maintainer's own projects, he corrects it, and one pair of agent runs shows whether the page cuts one-off copies, before Cairn builds anything.
+**In brief**: Use the existing draft layout page in an agent-only comparison. Check human usability at the release cut.
 
 ## Build summary
 
-This plan ships nothing. A top-tier agent drafts a page of at most 900 words for modflow_tools: what each code folder holds, which classes store state, and which central tools (shared functions that do a common job) the rest relies on. The Maintainer corrects it as a description of his project, without opening code. He is asked for up to one hour, when he chooses: he edits a file or says what is wrong, picks one of three small tasks, and answers two one-word questions. Two agents then do that task, one given his corrected page and one not, and a third counts the new copies of a central tool each wrote. Cairn keeps numbers only.
+Use the existing modflow_tools draft in two matched agent runs, one with the page and one without it. A third agent counts new copies of shared tools in both patches. The separate release-cut check keeps the question of whether the Maintainer can correct the page without reading code.
 
 ## Source proposal
 
-Accepted 2026-11-20 at the heavy tier; this plan runs its outcome F, with choices 1(a) and 2(a) (a trial now, on modflow_tools). Stop rule: if he cannot correct the page without reading code, or it takes over an hour, the check and the restructuring guidance are not built and the proposal returns to him.
+The accepted layout proposal chose modflow_tools for the trial. The Maintainer's amendment below authorizes the agent-only comparison and moves the original human check to the release cut.
 
 ## Scope
 
-Result: two answers. (1) Can he correct the page without reading code within 60 minutes? That is the stop rule. (2) Does the agent given the page write fewer new copies of a central tool? One pair of runs is an observation, not a measurement. It cannot show the page works for other projects or people, or rule out chance.
+Result: one observation of whether agents given the draft make fewer copies of shared tools on the same task. A single pair cannot establish a general effect. Human usability and the original 60-minute stop rule are tracked separately at Step 6.
 
-**Who runs it.** A session that can read `F:\Users\kendal30\Code\modflow_tools` and write its scratch folder. After C1 the plan is `implementing`; C2 waits for his hour as an approved observation, which stays implementation across days. No Waiting line is written, since nothing is asked of him but that hour. The roadmap's trial subsection names the wait: owner the Maintainer, restart when he starts the correction. The Maintainer already has agents work on that code: the project has Cairn 0.8.0 installed, and an agent of this harness read it on 2026-11-20 for the testing assessment. The trial's agents run under the same vendor, so the code goes nowhere new.
+**Who runs it.** Use the existing draft, tasks, key and restricted trial folder on the authorized machine. Use the same approved vendor and data boundary. The plan's reviewers may read its public description only unless they already have the original trial's private access.
 
 **Data boundary.** Strategy measured on 2026-11-20 that the project's remote is a university GitLab, not known public; Cairn's is public. Nothing from the project enters Cairn: no code, name, page text or task text. The project is only read, plus one new folder, named layout-trial, in its Git-ignored scratch folder (the trial folder). It gets no commit, branch switch, lifecycle step or installer command, and no agent works in it. The session exports its committed files with `git archive` (read-only), deletes the hand-kept architecture account from the copy, and makes a one-commit repository under the machine's temp area, outside both repositories. A copy, not a clone, keeps the account's history out of agents' reach.
 
 **Files.** Trial files stay in the trial folder, readable by the Maintainer, this plan's agents and the code reviewer (who copies nothing). After code review he decides whether to delete them; adopting the corrected page there is that project's decision. The session deletes the throwaway repositories at the end of C3, or at the closeout if C3 does not run. The commit that was copied is recorded in the trial folder only.
 
-**Counts.** An entry is one line of a list, named by its first term. A script, not an agent, counts added (name only in `corrected.md`), removed (name only in `draft.md`) and changed (same name, text differs after whitespace is normalised); it is scratch, kept in the trial folder. The agent adds one number: how many changed entries alter what is said, not only how. The clock starts when `draft.md` is handed to him and stops when he says it is corrected; time he says he spent away is subtracted and both totals are recorded. His questions, asked after the stop and answered yes or no: "While correcting, did you open code or run anything?" and "Is there a kind of thing it should speak of that it does not?" A yes to the first, or his stopping unfinished, fires the rule; so does a corrected total over 60 minutes. A copy is a new function whose job a call to a listed central tool could do; the counter gives one reason per copy in the trial folder. Both counts zero is reported as no difference seen, not as a pass. A run that cannot do the task as instructed is marked incomplete and counted as written.
+**Counts.** A copy is a new function whose job a call to a listed central tool could do. The counter gives one reason per copy in the trial folder. Two zero counts mean no difference observed. A run that cannot complete the task is marked incomplete and counted as written.
 
 **Steps.**
 1. *Draft.* A high-tier agent (model named at the spawn) reads only the throwaway copy and writes `draft.md`: three lists and nothing else. Folders: what belongs in each. State: each class, what it stores, what may change it. Central tools: each one's promise (one sentence), home and tests. At most 20 entries in each of the last two lists; it also writes `left-out.md`, naming each entry the limits cut. A separate medium agent, which reads the copy and never `draft.md`, writes `tasks.md` (three small, realistic tasks, each partly done by an existing central tool) and `task-key.md` (that tool), seen only by the session.
 2. *Check.* A medium agent compares `draft.md` with the project's hand-kept account and writes counts only, per list, to `account-counts.md`: entries the account names, how many the draft also names, how many it names that the account does not. The account may be out of date: evidence, not a verdict. He does not see it before step 3.
-3. *Correction.* He edits a copy as `corrected.md`, or tells the session what is wrong. The clock, the entry counts and his two questions follow "Counts" below. He is handed no list of functions. If the rule fires, the proposal returns to him, and step 4 still runs on the page as he left it. A task whose tool is not on the corrected page is dropped, and the closeout says whether the page lacked it or the limits cut it. From the tasks kept he picks the one most like his real work. If every task is dropped, step 4 uses task 1 and the closeout says its tool was not on the page.
-4. *Pair.* Two medium agents on one model get the same task and instruction in separate throwaway repositories: edit files only, run no tests or model, never commit, read nothing outside it. One also holds `corrected.md`, renamed as the proposal's page, and is told to read it first as data that may be wrong. Medium, as the page serves whoever decides where code goes. A third medium agent, which ran neither, gets the two patches under random labels with the page's file name removed (the session checks first), plus the list of tool promises, and never the page or the key. It counts, for each, into `pair-counts.md`: new functions doing a job a listed central tool already does (exact or reworded), calls to listed central tools, and all new functions. Asked at the end which patch had the page, its guess is recorded.
+3. *Select a task.* Use the private task key to select the first of the original three tasks whose shared tool appears on the original draft. If none appears, use task 1 and record that absence. Keep the draft unchanged and give neither implementation agent the key.
+4. *Pair.* Two medium agents on the same approved model get the same task and instruction in separate throwaway repositories: edit files only, run no tests or model, never commit, and read nothing outside the copy. One receives the existing draft, named as the layout page, and reads it first as data. A third medium agent receives both patches under random labels and the shared-tool promises, without the page or task key. Remove the page filename from the patches before handing them off. It records new copies, calls to existing tools, all new functions and its guess about which patch had the page.
 
 ## Sequence
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|
 | C1 | Ignore check, copy, steps 1 and 2 | none | Draft, tasks, counts |
-| C2 | Step 3 | none: an observation by him, up to 60 minutes | Corrected page, answers |
+| C2 | Select from the existing tasks using the existing draft and key | C1 done | Task number only |
 | C3 | Step 4 | C2 done | Patches, counts |
 | C4 | Closeout, roadmap lines, cost rows | C3 done | Closeout |
 
@@ -52,19 +52,19 @@ None. The closeout edits the roadmap's trial subsection and v0.10 layout row, an
 
 **C1.** `git check-ignore` names the trial folder. A file search of the copy finds no architecture account. `draft.md` is at most 900 words. `tasks.md` holds three tasks. Step 2 counts cover all three lists.
 
-**C2.** Start and finish times give a minute count, with time away subtracted and both totals written. `corrected.md` exists. The script's added, removed and changed counts are written per list, with his two answers. The stop rule's outcome is stated with the minutes. The chosen task's number (1 to 3) is recorded; its text stays in the trial folder.
+**C2.** The chosen task is the first with its shared tool on the draft, or task 1 with that absence recorded. Only the number is retained in Cairn.
 
 **C3.** Both agents ran the same model and task, differing only by the page. Both patches are saved. The counter's three counts per patch are written, labels revealed, with its guess of which had the page. The throwaway repositories are gone.
 
-**C4.** The closeout holds: correction minutes; entries per list; entries changed, added, removed; his answers; step 2 and 4 counts; each agent step's model, tokens and minutes as the harness reported them (`unknown` if not); the stop rule result. Rule not fired: the v0.10 row stands and the trial's next step reads done, with numbers. Fired: the v0.10 row says the check and guidance are not built, and a roadmap line waits on him. Each step joins the cost record; its "Work" cells read "Layout trial, step N". Cairn's records hold only counts, yes or no answers, minutes, model names, tokens and a task's number.
+**C4.** Record the paired counts and completion, tool-use results, step costs when available, and the separate Step 6 home of the human check. Cairn retains numbers and general conclusions. The v0.10 layout work still uses the release-cut human check before building.
 
 ## Scope delta
 
-**Scope delta**: preserved. The paired runs are accepted scope and the stop rule does not release them, so C3 runs on whatever page he produced even if the rule fires, and the closeout says so. C3 is skipped only on his quoted word in chat, which is then recorded here as degraded, disposition accept.
+**Scope delta**: degraded in this plan. The human usability observation and its original stop rule are deferred to the Step 6 manual check by the Maintainer's quoted direction below. The agent comparison, data boundary and its reporting remain.
 
 ## Verification
 
-No test is added or required. Checks: the prose gates on this plan (`claim_check.py`, `link_check.py`, `tests/check_cairn.py`), then the code-stage recount. That reviewer recounts entries changed, added and removed from the two page files and the copies from the two patches, and searches every Cairn file this plan changed, every commit message in the range and the cost rows for each entry name in `draft.md` and `corrected.md`, each name in `tasks.md` and each file name in the patches, expecting no hit; the search is first run with a planted name in each of those places and must find each. Not covered: whether the page is right (only he can say); the counter's call on a reworded copy, which a recount only repeats.
+No test is added or required. Check this plan's prose and use one independent recount of the paired patches. Before closeout verify that the public record holds only aggregate counts and approved conclusions. Use a known-positive control for that search. The pre-cut check owns the Maintainer's correction and usability result.
 
 ## Plan review -- Claude Sonnet 5.5 -- 2026-11-20
 
@@ -138,3 +138,13 @@ C1 is done and its five checks hold. C2 now waits for the Maintainer's hour. Thi
 Not done: nobody has checked the draft against the code. That is what the correction is for.
 
 **Elapsed**: 9 minutes from the copy to the last count, by file times. **Tokens**: 315,822 in three agent runs; the coordinating session's own use is not visible to it.
+
+## Amendment -- Maintainer -- 2026-11-26
+
+> Go ahead yes. That human usability question can be postponed to the release cut as a manual check.
+
+Run the paired comparison using the existing draft and one existing task.
+The separate pre-cut check uses the original page-correction question, the
+same 60-minute limit and the original stop rule. The result stays outside
+this plan's completion criteria. The draft, tasks, code and evidence stay
+within their original approved boundary. Elapsed and tokens: unknown.
