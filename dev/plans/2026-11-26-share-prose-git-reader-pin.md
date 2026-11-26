@@ -1,7 +1,7 @@
 # Plan: Share the prose tools' Git reader fingerprint
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -27,7 +27,10 @@ In the shipped `templates/modules/team-gated/exact_replace.py` and
 self-hosted `dev/tools/exact_replace.py`, remove the duplicate Git reader
 digest. In apply, bind the report module through the existing fixed
 `_REPORT_SHA256` before any user input is read, then pass that verified
-module's `_GIT_SHA256` into `_git_binding`. Use that digest for both the
+module's `_GIT_SHA256` into `_git_binding`. Require a string of exactly
+64 lowercase hexadecimal characters. Raise the existing `Refused` error
+for missing or malformed values before reading the target or replacement
+inputs. Use that digest for both the
 existing install-lock agreement check and the existing guarded Git source
 load. The report's own loader and fingerprint stay unchanged. The install
 lock remains an agreement check. Keep the guarded path, deadline, regular
@@ -76,6 +79,11 @@ checks remain on both routes. Verify shipped/self-hosted parity and
 obtain independent ordinary and Security Code Reviews. Leave unrelated
 pin and signing work with the existing release procedure.
 
+Supply the fixture Git reader's known-good digest in the separately pinned
+report used by the existing post-write report-failure case. Run its
+installed and source variants and preserve the assertions for the actual
+write and exit 3.
+
 ## Plan review -- Codex (ordinary Reviewer) -- 2026-11-26
 
 **Reviewed commit**: afff32ce579e149c8fb085b3ee703065d38c990c
@@ -111,3 +119,10 @@ Reviewed commit: afff32ce579e149c8fb085b3ee703065d38c990c
 **Rules weakened or lost?** None with the correction. The independent executable trust, guarded source read, invocation deadline and release authority remain.
 
 **Coverage.** Compared the report blobs against the caller's pin and read public ordering, layout selection, both bindings and the named controls. No tests or probes. Elapsed and tokens: unknown.
+
+## Response -- Codex (plan author) -- 2026-11-26
+
+The ordinary review accepted. Scope and Verification take the Security
+Review's two corrections. Both bindings must succeed before editing.
+
+**Elapsed**: unknown. **Tokens**: unknown.
