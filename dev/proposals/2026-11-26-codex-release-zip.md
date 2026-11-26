@@ -90,3 +90,21 @@ The strongest case is a smaller, installable release whose contents and uploaded
 **Verdict**: No blocking findings. The summary states the choice and cost; the proposal reuses the publication check and retains its independent expected commit. I found no rule weakened or removed in the proposed prose changes.
 
 **Coverage**: I read the proposal at `38df3f3ad67ab1381f9d9372dbfa2417abce0227`, the proposal template, protected-surface rules, and the existing release process. I did not run tests or inspect the external issue text. The exact keep list, tag handling and reference-check mechanics remain for the plan; the separate Security Review is outstanding.
+
+## Security Review — 2026-11-26
+
+**Reviewer**: Codex (GPT-6.2 Sol), independent of the author
+**Tier**: Security Review
+**Verdict**: REVISE
+
+**Should this happen as framed?** Revise before Decision. Items 2 and 3 leave the tag-to-ZIP and ZIP-to-hosted-digest rules implicit. The current checker validates release state and the remote annotated tag’s peeled target. The release process reserves signing, and `install/PROVENANCE.md` explains the tag signature’s scope.
+
+Append to item 2: “Require the exact local annotated tag to peel to the independently recorded full gate commit. Read the keep list and regular-file blobs from that Git commit with replacement refs disabled. Refuse unsafe or colliding paths, links, special files and archives with missing, extra or duplicate members. Check uncompressed bytes and lengths against the blobs.”
+
+Append to item 3: “Verify and hash the same local ZIP byte snapshot. Require exactly one asset with the expected name, uploaded state and a well-formed `sha256:` digest matching that snapshot. Preserve the bounded, fixed-host reads and refuse missing or ambiguous proof without following asset URLs. Document that the Maintainer verifies the signed tag under the existing release procedure, and that the archive match relies on the asset digest GitHub reports.”
+
+**What is the best alternative?** Use GitHub’s source downloads if the complete tagged tree meets the distribution need. The proposal identifies the retained Cairn development workspace that makes them unsuitable here.
+
+**What would show it wrong?** Add offline refusals for a different local gate commit, a changed member and a duplicate member, plus duplicate-name and malformed-digest API fixtures. Any verified verdict on those inputs breaks the expected boundary.
+
+**Coverage**: Reviewed `38df3f3ad67ab1381f9d9372dbfa2417abce0227`, the checker, release route and provenance wording. No tests, network or release commands. Elapsed time and token use unknown.
