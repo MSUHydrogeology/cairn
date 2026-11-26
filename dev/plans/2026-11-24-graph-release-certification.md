@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -1652,3 +1652,10 @@ certification evidence. The normal report and test arguments still
 use the current roster. The focused fixture must go through the real
 board read before proving or rejecting the saved map.
 Elapsed and tokens: unknown.
+
+Candidate `892cf8fe` preserves well-formed retired root names only on
+saved certification snapshots. Ordinary snapshots keep their existing
+filter. The focused fixture now uses the real board read, then applies
+the historical Git map verification and rejects the tampered map. It
+passed in 0.43 seconds on macOS Python 3.13.13. No native test or
+certification-store write ran in this check. Elapsed and tokens unknown.
