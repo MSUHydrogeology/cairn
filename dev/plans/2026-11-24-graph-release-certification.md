@@ -1603,3 +1603,17 @@ verified exact recovery after retiring a root file and refused a changed
 saved map. No tests were run against any live host graph for this check.
 Both independent reads should focus on the new historical-file proof.
 Elapsed and tokens: unknown.
+
+## Code review -- Codex (ordinary Reviewer, historical root list) -- 2026-11-26
+
+**Reviewed commit**: ebc61e91b6a80f85eecff9a4fbfe2e6aedaa14eb
+**Verification record**: bb80a000191d60398dc69153efcb2d716fe2c1ad
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Both saved-base validation and legacy recovery use the original root file list after verifying the committed configuration; candidate selection and admission remain on the current configuration.
+2. **Best alternative.** Substitute only the historical root names into the existing classifier after the size, blob, table and directory-root checks. This preserves recoverable evidence without a broader replay or host retest.
+3. **What would show it wrong?** A tampered saved map or incompatible historical roots passing would defeat the proof. The focused fixture records exact recovery and refusal of a changed map; incompatible roots refuse in the new check.
+
+**Coverage and limits.** Static read of the historical-list diff, recovery and validation call sites and focused fixture and record. No test rerun, VM or live host graph access, or Security Review. Elapsed: unknown. Tokens: unknown.
