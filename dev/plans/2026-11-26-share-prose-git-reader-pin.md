@@ -1,7 +1,7 @@
 # Plan: Share the prose tools' Git reader fingerprint
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -178,3 +178,30 @@ Verification record: 299f98ced528da908233e520cfe2d1b36377c7e4
 **Rules weakened or lost?** None identified. The standalone report's independent check, guarded reads, deadline and release authority remain. No caller-visible fault checks were removed.
 
 **Coverage.** Static read of the committed binding, public apply order and named controls. The two replacement tool blobs match byte for byte. The nine reported cases used the disposable macOS copy with the Step 2 roster. No reruns, probes or release operation. Elapsed and tokens: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-26
+
+The report is authenticated before it supplies the fingerprint. The original
+Git loader still checks the installed lock and exact executable bytes. Both
+bindings finish before any input read or target change. Positive replacement,
+pre-write refusal, and the post-write report failure passed. Both independent
+reviews accepted.
+
+The other standalone commands keep their own fingerprints because their
+direct routes have no common authenticated caller. Any broader change
+would add a new trust dependency. No other host or release operation
+was checked here.
+
+Remaining: Carry the scoped installer lock and protected tool changes into
+the ordinary release fingerprint refresh. Home: Step 6 signing and
+integrity row in `dev/PLANNING.md`.
+
+Meter returned unavailable from the configured checkout.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| Plan and response | unknown | unknown | unknown | unknown | unknown |
+| C1 and verification | unknown | unknown | unknown | unknown | unknown |
+| Ordinary reviews | Terra | medium | unknown | unknown | unknown |
+| Security Reviews | Sol | high | unknown | unknown | unknown |
+| Archive preparation | unknown | unknown | unknown | unknown | unknown |
