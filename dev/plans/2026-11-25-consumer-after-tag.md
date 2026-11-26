@@ -114,3 +114,25 @@ Both findings are resolved in Scope. It names all live-run and closeout boundari
 **Rules weakened or lost?** The findings identify the ambiguous must-stay prohibition and missing Implementation frame; other pre-cut sweep duties and approval triggers remain in the text.
 
 **Coverage.** Static walkthrough of the changed section against reviewed Scope and both accepted proposal texts, including a listed must-stay test and optional trial. Did not run implementation checks, a live pass, a trial or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: 0e4b8416b5cab417218a8d1c2ec749897367ca33
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, after restoring the actor and unconditional stop in the release guide. Outcome C reserves the pass to an Implementation agent and excludes all must-stay items.
+2. **Best alternative.** Keep the single post-tag section and correct its opening and protection paragraphs. The diff leaves the existing sweep and cut instructions in place.
+3. **What would show it wrong?** A Consumer could read the section as permitting a must-stay test move after Security Review, although the reviewed Scope stops before touching any listed item. A missing or failed live safeguard already stops closeout, and the trial retains the rule when the comparison is unverified.
+
+**Blocking.** Start “An agent in the Implementation role runs this pass first after each release tag, outside the release gate, on a clean committed tree.” Replace “Never change anything on the must-stay page” with “Stop before touching a failing test, a file an open plan is changing, the approved must-stay page, or anything listed on it.” Then identify the existing protected categories as inclusive examples, and state that removal, combination, rename or move of any other covered test or rule requires Security Review under its existing triggers. Explicitly keep the pre-cut sweep in effect while the Consumer is unavailable and preserve its other jobs.
+
+**Functional rules.** The finding restores the actor and absolute stops. All four checks and the trial controls are present. Existing release gates remain.
+
+**Coverage and limits.** Read the diff, reviewed Scope and accepted C/D and trial authority. The plan range reached no Maintainer fence. No tests, live pruning, trial or release commands.
+
+**Elapsed**: unknown. **Tokens**: unknown.
