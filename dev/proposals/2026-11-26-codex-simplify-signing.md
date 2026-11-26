@@ -137,3 +137,18 @@ a record from the wrong path or candidate.
 
 **Assurance path**: high-assurance. The proposal changes signing inputs and
 the record trusted by the signing procedure.
+
+## Review -- Codex (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: d2f7d6914918af15ce36e0f418dfcf2ae3bfd117
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The summary makes the decision legible: one work folder and interpreter, predictable prompting, reviewed routine pins and one record location. These cover both Step 5 rows in `dev/PLANNING.md` while reserving activation for the reviewed transition.
+2. **Best alternative.** Reuse the existing path arguments, reader evidence and direct terminal signing path as proposed. The runbook already prepares values, packets and reader inputs, and its transition records the three pin digests and net change. A new prompt program or indefinite record-path fallback would add continuing trust and operator work.
+3. **What would show it wrong?** A routine reviewed pin still stopping without explanation, a stale or wrong-path record passing, or a signer starting without a usable terminal would defeat the outcome. The proposal requires disposable ceremony controls and a stub signer, while preserving actual authority changes and transition approval for the Maintainer.
+
+**Rules weakened or lost?** None identified. The ordinary ceremony retains direct terminal prompting; `dev/rules/development-environment.md` limits the existing graphical prompt to baseline installation and manual tag signing. The reader and record-only commit remain required.
+
+**Coverage and limits.** Static read of the committed proposal, Step 5 board, runbook preparation and prompting instructions, local signing guidance and reader-record code. Did not run tests, reproduce the remaining stop, sign, inspect every transition check or perform Security Review. Elapsed: unknown. Tokens: unknown.
