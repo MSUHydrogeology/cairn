@@ -87,3 +87,26 @@ Usual and Security Review. Implement the approved list with outcome D, then veri
 **Rules weakened or lost?** None identified. The draft preserves Maintainer decisions and existing checks; its wording flexibility does not authorize the Consumer to touch a declared must-stay obligation. `AGENTS.md` and `OPERATOR.md` contain the cited authority, stop and credential rules.
 
 **Coverage.** Static read of the proposal's title, summary and body, accepted Consumer C–D and Decision, and cited current rules. No live Consumer pass, checks, implementation, or Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: 624eaca486645be605647c7d49f428359823a361
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Protect the three obligations across their operative routes. The named AGENTS and Operator passages establish each obligation, and accepted Consumer C reserves these items from the sweep.
+2. **Best alternative.** Preserve the current protected-test classes and name no additional test in this draft. The protected-surfaces rule already requires Security Review for covered changes and accepted outcome D independently requires retained public coverage.
+3. **What would show it wrong?** A list change that waives review of a security guard would weaken the page's protection. Outcome D requires a Maintainer Decision for every page change and Security Review for a security guard.
+
+**Blocking.** The Decision summary states only the Maintainer Decision requirement. Replace its last sentence with “Changing the list requires a Maintainer Decision and, for any security guard, a Security Review.” Carry that rule into the Proposal paragraph describing the list and existing test protections. The Consumer itself may neither modify the page nor touch a listed item.
+
+**Functional rules.** The three entries preserve the named authority and stop rules. Existing protected tests retain their current coverage and review rules. The proposal adds no permanent test exemption.
+
+**Coverage and limits.** Read the pinned draft, accepted Consumer C/D, protected-surfaces rule and the cited AGENTS and Operator passages. No tests, implementation review or acceptance decision.
