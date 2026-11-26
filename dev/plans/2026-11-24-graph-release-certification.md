@@ -1694,3 +1694,19 @@ Verification record: 5f0167e5c3dc99268692227492096c575e495952
 **Rules weakened or lost?** None identified. Retained entries are data. The format, exact historical proof and current receipt rules stay in place. No existing fault check was removed.
 
 **Coverage.** Static read of path validation, the changed board read, exact-map verification and recorded fixture. No probes, tests or VM activity. Elapsed and tokens: unknown.
+
+## Native verdicts after receipt repair -- Codex -- 2026-11-26
+
+Read-only `certify --release` on `892cf8fe` kept 19 of 143 required Mac
+receipts, 9 of 87 on Linux, and 9 of 88 on Windows. The historical path
+proof now succeeds. Both VMs lacked three receipts. Most other gaps were
+selected from changes since the saved base.
+
+Against the VM base, the selector chose 123 test files, 102 unedited. The
+latest modflow_tools selector chose 126 on the same inputs. Disabling
+non-source inference in memory removed only ten selections. Check broad
+guards and changed test helpers before using the named-run route, which
+would replace the current release rows with those it can carry. The
+three saved boards stayed untouched. No tests or signatures ran in this
+native check. Removed the temporary checkouts and bundles. Elapsed and
+tokens unknown.
