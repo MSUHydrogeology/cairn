@@ -1,7 +1,7 @@
 # Show and repair intent hooks left behind by the 0.8 upgrade
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -184,3 +184,9 @@ object before replacement. Only the existing interpreter choice supplies
 the new command. The focused checks cover both hooks' commit behavior.
 
 **Scope delta**: preserved. Elapsed: unknown. Tokens: unknown.
+
+## Decision -- Maintainer -- 2026-11-26
+
+**ACCEPTED.**
+
+> Yes I approve the proposal as revised.
