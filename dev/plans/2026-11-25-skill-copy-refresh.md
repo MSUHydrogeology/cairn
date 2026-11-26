@@ -113,3 +113,29 @@ Verification now names the actual install, staged upgrade, apply and session-sta
 **Blocking.** Add exact Guards `install/_scaffold/skill_copy_receipts.py` and `templates/skills/_lib/skill_copy_receipts.py` to `tests/test_skills_upgrade.py`: its public upgrade behavior now depends on those helpers, but neither is listed in its Guard block. This preserves graph selection when a declared helper promise changes.
 
 **Coverage.** Static trace of normal install, upgrade and session paths, reconciler outcomes, targeted public-test Guards and installed/self-hosted routes; reviewed the changed test inventory, not every removed hostile-input case. No tests, byte comparison, platform runs or Security Review. Separate Security Review is required for the protected test changes. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: 4602d9f0396c5744f257d5e2a91cc7fef4709513
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes after the boundary fixes below. The shared reconciler has a fixed destination, digest ownership and a stable advisory lock. Session executes the bounded helper bytes only after verifying their digest.
+2. **Best alternative.** Keep that reconciler and reuse its ordinary-parent and descriptor checks on the inputs it already reads.
+3. **What would show it wrong?** A normal install failing at receipt load, an in-tree Windows junction traversed before read verification, or a receipt larger than the limit being read in full. The pinned callback, session reader and receipt loader permit these results.
+
+**Blocking fixes.**
+
+- Correct the installer reader call. The security helper takes a path and keyword-only options, while fan-out passes the target as a second positional argument.
+- Check ordinary, nonredirecting components before the first vendor-data, canonical-source or helper open, including Windows junction tags and the canonical parent. Session vendor-data loading currently uses path-following reads before reconciler guards. Keep executing only pinned helper bytes.
+- Apply the receipt limit in the descriptor read, including prepublication rereads. Refuse malformed/unsafe ownership state before updating copies. Enforce machine-local receipt provenance so a checked-in receipt cannot grant overwrite authority. Publish the first receipt atomically without clobbering an existing unowned name.
+
+**Functional rules.** Keep exact successor guard coverage, including active redirect refusal and descriptor checks. Leave retired mechanics and signed fixtures to their respective reviewed dispositions.
+
+**Coverage and limits.** Pinned code, reviewed Scope, core read/write guards and changed native roster. No Maintainer fence reached. No tests, probes or platform execution.
+
+**Elapsed**: unknown. **Tokens**: unknown.
