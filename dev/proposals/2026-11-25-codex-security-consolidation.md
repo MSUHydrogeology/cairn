@@ -1,7 +1,7 @@
 # Consolidate Cairn's security tooling
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -16,13 +16,13 @@ The installed commands stay familiar. Maintain fewer separate implementations an
 
 ## Context
 
-The Maintainer asked for one set of security modules in v0.9. The earlier inventory in Git found large deliberate delivery copies and little repeated function code within distinct tools. The clearer duplication is in how commands locate and verify the same Git reader. The release dispatcher also reads the same policy that the installer ships. Cairn's recorded scan exceptions belong to its own repository.
+The Maintainer asked for one set of security modules in v0.9. The earlier inventory in Git found large deliberate delivery copies and little repeated function code within distinct tools. The clearer duplication is in how commands locate and verify the same Git reader. The release dispatcher also reads the same policy that the installer ships. Cairn's recorded scan exceptions belong to its own repository. The installation mapping, the cut procedure in `release/RELEASE_PROCESS.md`, the release dispatcher in `release/security_check.py`, and `dev/release/secrets-scan-review-2026-11-23.md` record the current routes.
 
 ## Proposal
 
-1. Separate release and adopter policy. Keep the installed policy schema and default location. Remove Cairn's reviewed entries from both its installed template and self-hosted adopter copy. Move those entries unchanged into a Cairn-only policy in the development release records. Require Cairn's release invocations to select that policy explicitly from the verified candidate. A missing or invalid release policy stops that release check. An upgrade preserves a populated adopter policy through the existing supported upgrade path. Keep the portable sweep in release verification.
+1. Separate release and adopter policy. Keep the installed policy schema and default location. Remove Cairn's reviewed entries from both its installed template and self-hosted adopter copy. Move those entries unchanged into a Cairn-only policy in the development release records. Require both the documented direct Mac cut scan and the frozen-history native dispatcher and join to use that explicit policy from the verified candidate. A missing or invalid release policy stops the leg. The adopter policy and scan target cannot supply a fallback. Preserve full-mode CLEAN and cross-record agreement on policy and runner digests. In the ordinary stage/apply route, preserve a previously populated adopter policy byte for byte without force or a blanket acknowledgment of unrelated conflicts. Keep the portable sweep in release verification.
 2. Put repeated security behavior behind a small shared module boundary. Keep current install selections, command names, arguments, outcomes, and supported hosts. Reuse the existing network-security support package for the API and web commands. In the larger portable sweep, audit and release tools, extract only parts with a clear job and a real reduction in duplicate ownership or coupling. Keep the release orchestrator distinct from the installed tools. Preserve the intentional shipped and self-hosted byte twins.
-3. Reduce Git-reader fingerprint maintenance wherever a caller can inherit an existing authenticated entry for its delivery. Give that entry one independently trusted expected digest covering the helper it reads and executes. Existing self-contained callers keep their checks until their replacement trust source is shown to cover their normal install, upgrade or release route. The checked-out project and its editable lock cannot supply new executable trust by themselves. Where no safe common entry is available, keep the check and bring back the remaining tradeoff. Prepare reviewed fingerprint changes for the existing release operation.
+3. Reduce Git-reader fingerprint maintenance wherever a caller can inherit an existing authenticated entry for its delivery. Give that entry one independently trusted expected digest covering the helper it reads and executes. Existing self-contained callers keep their checks until their replacement trust source is shown to cover their normal install, upgrade or release route. The checked-out project, its editable lock and its local scan policy cannot supply new executable trust by themselves. Where no safe common entry is available, keep the check and bring back the remaining tradeoff. Prepare reviewed fingerprint changes for the existing release operation.
 
 Each independently finishable outcome gets focused verification and a Security Review. Use the reconciled development candidate for implementation when Step 2 and Step 3 overlap a file.
 
@@ -52,7 +52,7 @@ Show fresh install with empty reviewed exceptions, upgrade with an existing popu
 
 - **S1.** The existing authenticated entry supplies executable identity. A policy comes from the chosen install or verified release candidate. The scanned target supplies input data.
 - **S2.** The existing policy refusal and fingerprint-delivery cases are the controls. A harmless mismatched helper must be refused before execution wherever its verification route changes.
-- **S3.** Verify `install/scaffold.py` fresh install and staged apply for the selected module, and the existing `run_portable_security_sweeps.py --target <fixture> --policy <policy> --json` route with its test adapter. The release check still fires at the cut. The documented promise is “Cairn uses its own reviewed policy for release scans. Installed copies start with no Cairn exceptions.”
+- **S3.** Verify `install/scaffold.py` fresh install and staged apply for the selected module, and the existing `run_portable_security_sweeps.py --target <fixture> --policy <policy> --json` route with its test adapter. Check policy selection in both the direct cut scan and frozen-history dispatch and join, by reading both routes and using their existing adapters for missing or malformed policy. The release check still fires at the cut. The documented promise is “Cairn uses its own reviewed policy for release scans. Installed copies start with no Cairn exceptions.”
 - **S4.** Missing, malformed or unverifiable inputs leave the affected leg unpassed. No relaxation of existing offline execution, path or credential controls.
 - **S5.** A compromised trusted release or a same-user process able to replace its authenticated entry still exceeds these checks.
 
@@ -110,3 +110,9 @@ Reviewed commit: 0d2127158a6fa8a98a8933b57a4900fd36d4cf89
 **Functional rules.** These corrections preserve the current cut and adoption safeguards and leave the existing release authority intact.
 
 **Coverage and limits.** Read the pinned proposal, verbatim installation mapping, release cut instructions, frozen-history dispatcher and join. No tests, scans, upgrades, or implementation review.
+
+## Response -- Codex (proposal author) -- 2026-11-25
+
+The ordinary review accepted. Item 1 and S3 now name both release routes, fail closed on policy selection, and retain full-mode and digest agreement. The adopter check requires byte-for-byte preservation through ordinary stage/apply. A local policy grants no executable trust.
+
+**Elapsed**: unknown. **Tokens**: unknown.
