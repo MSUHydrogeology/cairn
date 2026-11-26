@@ -1,7 +1,7 @@
 # Plan: Build and verify the v0.9 release ZIP
 
 **Source proposal**: `dev/proposals/archive/2026-11-26-codex-release-zip.md`
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/testing.md
@@ -262,3 +262,22 @@ same-name assets before requiring the uploaded state and exact digest.
 The tag-only path retains its existing calls and validation. I ran no tests,
 network or release actions and did not independently check extraction on
 other hosts. Elapsed time and tokens unknown.
+
+## Implementation closeout -- Codex -- 2026-11-26
+
+C1 and C2 passed. `7a4ee627` closes the Security Review findings with literal
+tag lookup, exact ZIP local and indexed record agreement, and exclusion of
+root Git metadata. The changed public contract passed in 0.83 seconds on
+Python 3.13.13. The final builder verified all 252 files from a disposable
+tag. The kept files are the same ones used for the earlier fresh install.
+The publication result was exercised offline. Live publication and the
+release-wide checks remain part of the cut. Elapsed and tokens unknown.
+
+Remaining: The Maintainer attaches the verified asset, runs the publication
+check, and resolves Issue #94 at the cut. Home: the attachment row on
+`dev/PLANNING.md` and the cut in `release/RELEASE_PROCESS.md`.
+
+The Cairn keep list and extracted agent entry address the Cairn side of
+Issue #75. The adopter release module remains in the v0.10 board.
+
+Dispositions: accept — three Security Review findings fixed in `7a4ee627`.
