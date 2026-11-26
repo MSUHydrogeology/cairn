@@ -10,9 +10,9 @@
 
 ## Decision summary
 
-Give the Consumer three rules it cannot remove when it looks for redundant guidance and tests after a release.
+Protect three obligations when the Consumer looks for redundant rules and tests after a release.
 
-The rules protect Maintainer authority, stop operators when required evidence is missing, and keep secrets out of Git. The Consumer can still consider redundant tests under the checks and reviews already accepted. Changing the list takes a Maintainer Decision and, for any security guard, a Security Review.
+Create one short protected page for Maintainer authority, operator stops, and keeping secrets out of Git. The list gives the Consumer a clear boundary while leaving other candidates available for review. Changing the list requires a Maintainer Decision and, for any security guard, a Security Review.
 
 ## Context
 
@@ -27,6 +27,15 @@ Approve these initial entries for Cairn's own protected list:
 3. Preserve the rule against committing credentials, keys, tokens or private data, and the requirement to stop and alert the Maintainer for revocation if that happens. Source: `AGENTS.md`, “Working tree and commits.”
 
 The list protects the stated obligations across their current routes and installed equivalents. Changing the list requires a Maintainer Decision and, for a security guard, Security Review. The Consumer cannot change the list or touch any item on it. It does not protect specific wording. Designate no additional test as permanently exempt on day one. Existing protected tests still require their current Security Review before any allowed change, and every promise still needs a passing public check. Maintain the accepted protected-page and four-check implementation scope; no live pruning is part of this Decision.
+
+The four safeguards already approved for a live pass still apply:
+
+1. Keep a passing public test for every promise and the decision sentence for every decision.
+2. Check that nothing still names a removed test or rule as a guard.
+3. Account for every removed test case and rule in Git's comparison with the starting commit. Refuse changes to the protected list, security manifest, security test tier, gate manifest or AST baseline that records protected code structure.
+4. Compare the old and retained tests on a small set of deliberately introduced faults. The retained tests must still catch the faults the old tests caught.
+
+The first post-tag pass waits for the approved list and all four safeguards. A missing or failed check stops closeout.
 
 ## Rationale
 
