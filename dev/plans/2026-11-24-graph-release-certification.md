@@ -91,6 +91,7 @@ link to those changed promises. A readable template with the same promises,
 including no declarations on either side, selects nothing by itself. File
 names, file membership and bytes alone do not select tests. Non-Python and
 non-Markdown templates can place their promises in an owning Markdown guide.
+Tests of those promises name the guide's path in the existing `Guards:` list.
 Keep the existing conservative behavior when a declaration cannot be read,
 and the independent release security checks. When a declaration cannot be
 compared, use known guards from both revisions and withhold reuse from the
@@ -262,6 +263,8 @@ refusal control. Trace the existing prior-anchor invocation and trigger.
 Extend the existing selector CLI and historical transfer fixtures. Check
 unchanged and changed Python and Markdown promises, an ordinary non-promise
 file edit, a real protected dynamic consumer, and an incidental reference.
+Use the Markdown case to show that a guide's changed promise selects its
+explicit guard while edits to the described data itself do not.
 Keep only public promise checks and discard temporary development checks.
 Check that the exact old map is recovered and a changed map is refused.
 Compare the saved candidate read-only before filling any host gaps.
@@ -1948,3 +1951,12 @@ Maintainer, chat, 2026-11-26:
 **Rules weakened or lost?** Byte-only template changes no longer automatically select protected consumers when declarations are unchanged or absent. The independent release security triggers, exact receipt requirements, and newer failure checks still apply.
 
 **Coverage.** Static read of the bound amendment and the adjacent protected-check requirements. Implementation and host evidence remain pending. No tests or VM work. Elapsed and tokens unknown.
+
+## Plan change -- Codex -- 2026-11-26
+
+**Prior reviewed commit**: `fe4c15804540a61beee77d47ccc499f802fa9bcc`
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Change**: Tests name the promise owner's existing Markdown guide in `Guards:`.
+**Reason**: Make the existing owner rule explicit without adding mapping or inference.
+**Required obligations**: Internal + Internal Security Review
