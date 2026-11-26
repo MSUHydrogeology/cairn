@@ -1,0 +1,77 @@
+# Plan: Share the prose tools' Git reader fingerprint
+
+**Source proposal**: dev/proposals/archive/2026-11-25-codex-security-consolidation.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-26
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+
+## Build summary
+
+The exact replacement tool can take the expected Git reader fingerprint
+from the prose report it already verifies.
+
+Keep the other commands' independent checks and the existing release
+preparation.
+
+## Source proposal
+
+Deliver item 3 where an existing verified route can supply the fingerprint.
+The installer already shares its fingerprint between lock and upgrade code.
+The standalone session, intent, measurements, documentation and sweep
+commands still need independently trusted checks on their direct routes.
+
+## Scope
+
+In the shipped `templates/modules/team-gated/exact_replace.py` and
+self-hosted `dev/tools/exact_replace.py`, remove the duplicate Git reader
+digest. In apply, bind the report module through the existing fixed
+`_REPORT_SHA256` before any user input is read, then pass that verified
+module's `_GIT_SHA256` into `_git_binding`. Use that digest for both the
+existing install-lock agreement check and the existing guarded Git source
+load. The report's own loader and fingerprint stay unchanged. The install
+lock remains an agreement check. Keep the guarded path, deadline, regular
+file read, exact source execution and refusal before writing. Keep the
+shipped source and self-hosted copy byte-identical. Update only its own
+self-hosted lock record through path-scoped finalize.
+
+**Reuse.** Both installed layouts already require the report and the
+Git reader before writing. The source and both pairs of installed tool
+locations already resolve the same reader. The verified report digest
+matches its shipped file. This keeps the number of callers and files
+unchanged and cuts one manually maintained digest field. Broader
+consolidation would need a new trusted entry for standalone commands.
+
+### Documentation / doctrine surface
+
+No doctrine change. Update the replacement source's Promises and route
+any required executable fingerprint updates to the existing release step.
+
+## Sequence
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Inherit the fingerprint and exercise ordinary replacement and refusals | Both plan reviews | Revised replacement tool with the same installed path |
+
+## Acceptance criteria
+
+An ordinary edit still writes exactly once and reports success. An
+unverifiable report or Git reader refuses before the target is written.
+The same commands and install records work on the source, current, and
+supported legacy layouts. A local lock or changed module alone cannot
+select a successful executable digest.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Verification
+
+Use the existing raw CRLF replacement and report substitution cases in
+`tests/security/test_prose_tools.py`. Extend an existing public
+binding-refusal case to cover a mismatched Git helper as well as the
+report. Use inert alternate bytes. Keep only the distinct refusal for
+each bound role in the fixture, and confirm the existing lock agreement
+checks remain on both routes. Verify shipped/self-hosted parity and
+obtain independent ordinary and Security Code Reviews. Leave unrelated
+pin and signing work with the existing release procedure.
