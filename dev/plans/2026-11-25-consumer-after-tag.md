@@ -1,7 +1,7 @@
 # Plan: Consumer procedure after the tag
 
 **Source proposal**: dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md
-**Status**: revising-code (Implementation)
+**Status**: ready-to-archive (coordinator)
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-25
 **Rules that apply**: dev/rules/protected-surfaces.md
@@ -134,5 +134,24 @@ Reviewed commit: 0e4b8416b5cab417218a8d1c2ec749897367ca33
 **Functional rules.** The finding restores the actor and absolute stops. All four checks and the trial controls are present. Existing release gates remain.
 
 **Coverage and limits.** Read the diff, reviewed Scope and accepted C/D and trial authority. The plan range reached no Maintainer fence. No tests, live pruning, trial or release commands.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Response -- Codex (Implementation) -- 2026-11-25
+
+Applied the exact findings in 8214d673. An Implementation agent runs the pass, declared must-stay items are off limits even after Security Review, and the briefing keeps existing Security Review and pre-cut triggers. The optional trial uses a representative reversible task and current model and the procedure names its authority and board entry.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Codex -- 2026-11-25
+
+Claim, link and whitespace checks passed. Static walkthroughs identified an eligible redundant check, refused a failing test and a protected item, and stopped before starting when the approved list or checks were missing. The independent ordinary and Security reviews read the changed guide. No live pass, paired trial, test suite or release step ran.
+
+Dispositions: The approved list, its four safeguard checks, archive retirement and first live pass remain in their separate accepted board work. The procedure is complete and grants no permission to run the pass without its prerequisites.
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+| C2 | Codex | unknown | unknown | unknown | unknown |
 
 **Elapsed**: unknown. **Tokens**: unknown.
