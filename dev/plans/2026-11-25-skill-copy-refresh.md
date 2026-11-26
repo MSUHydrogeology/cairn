@@ -65,3 +65,25 @@ Adapt the existing focused public routes in `tests/test_skills_fanout.py`, `test
 **Rules weakened or lost?** None identified: Scope preserves local changes, refuses unsafe paths, and routes warnings and retry instructions to the acting adopter. The separate checkout-link wait remains explicit.
 
 **Coverage.** Read the plan, accepted proposal and focused existing install/upgrade/session test entry points. No tests, full implementation inventory or Security Review; the independent Security Review remains required. Elapsed: unknown. Tokens: unknown.
+
+## Plan review -- Codex Security Review -- 2026-11-25
+
+Reviewed commit: d490f6b8df49f5316c8bc3bca64daa1d04264820
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The digest receipt limits refresh to known unchanged copies, and the plan preserves unproved legacy redirects and ambiguous writes after interruption. This follows accepted item 2 and the current lock's canonical-only records.
+2. **Best alternative.** Reuse both existing guarded copy writers with one receipt contract. The plan can protect uncertain bytes and report them without a new installer-lock schema or a recovery journal.
+3. **What would show it wrong?** If two callers can hold different locks for one receipt, their read, compare and publish sequence can overlap. The lock is a new boundary in Scope. Existing guarded copy publication alone does not protect it.
+
+**Required clarification.** Guard the advisory lock itself before opening it. All three routes use the same fixed name, verify the ordinary parents and regular lock entry without following redirects, and acquire the lock without truncating or replacing it. Refuse unsafe, unreadable or unbound lock entries before copy or receipt updates. Include a redirected lock in the focused refusal check. Replacing the lock file as part of cleanup would let a second caller lock a different file.
+
+**Functional rules.** Existing containment, owner-only legacy disposition and release attestation remain in force. A refused refresh remains outstanding.
+
+**Coverage and limits.** Read accepted item 2, the plan, the current fan-out and lock-writing routes, and the Layer 4 write assumptions. No implementation review, tests, or platform runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
