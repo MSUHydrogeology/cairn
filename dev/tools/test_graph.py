@@ -390,6 +390,7 @@ _LISTING_CALLS = ('glob', 'rglob', 'iterdir', 'listdir', 'walk', 'scandir')
 _UNREADABLE_ID = hashlib.sha1(b'unreadable', usedforsecurity=False).hexdigest()
 _MARKDOWN_FILE = b'md-file:'
 _MARKDOWN_OTHER = b'md-other:'
+_TRACKED_MARKDOWN = b'\0regular Markdown '
 _RESERVED_NAMES = frozenset(
     ['CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$']
     + [f'{name}{digit}' for name in ('COM', 'LPT') for digit in '0123456789¹²³']
@@ -432,7 +433,7 @@ def _markdown_promises(raw):
     """Read complete promise comments, with None for unverifiable source."""
     if raw is None:
         return ()
-    if len(raw) > _SIZE_LIMIT_BYTES or raw.startswith(b'\0'):
+    if len(raw) > _SIZE_LIMIT_BYTES or b'\0' in raw:
         return None
     try:
         text = raw.decode('utf-8')
@@ -732,6 +733,9 @@ def _list_tracked(root, config, err):
             continue
         found = _read_tracked(root, path, readSource, checked)
         if found is not None:
+            oid, payload = found
+            if _is_declared_markdown(path, config) and oid != _UNREADABLE_ID:
+                found = (oid, _TRACKED_MARKDOWN + payload)
             entries[path] = found
     for path in sorted(refused):
         print(f'refused tracked path, not opened: {_safe(path)}', file=err)
@@ -797,7 +801,7 @@ def _data_value(path, blobId, content):
     raw = blobId.encode('ascii')
     if not path.lower().endswith('.md'):
         return raw
-    regular = content is None or not content.startswith(b'\0')
+    regular = content is None or content.startswith(_TRACKED_MARKDOWN)
     prefix = _MARKDOWN_FILE if regular and blobId != _UNREADABLE_ID else _MARKDOWN_OTHER
     return prefix + raw
 
@@ -814,15 +818,18 @@ def read_worktree(root, config, err=None):
     stderr) gets the names of refused paths.
     """
     entries = _list_worktree(root, config, err)
-    tree = {
-        path: content if _has_source_bytes(path, config) else _data_value(path, blobId, content)
-        for path, (blobId, content) in entries.items()
-    }
-    return tree, {
-        path: (blobId if _is_code_path(path, config)
-               else _data_value(path, blobId, content).decode('ascii'))
-        for path, (blobId, content) in entries.items()
-    }
+    tree, ids = {}, {}
+    for path, (blobId, content) in entries.items():
+        if _is_code_path(path, config):
+            tree[path], ids[path] = content, blobId
+            continue
+        value = _data_value(path, blobId, content)
+        ids[path] = value.decode('ascii')
+        if _is_declared_markdown(path, config):
+            tree[path] = content.removeprefix(_TRACKED_MARKDOWN)
+        else:
+            tree[path] = value
+    return tree, ids
 
 
 def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
@@ -837,6 +844,8 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     """
     def load_source(path, blobId, content, blobs):
         if content is not None:
+            if _is_declared_markdown(path, config):
+                return content.removeprefix(_TRACKED_MARKDOWN)
             return content
         if _kind(path, config) in ('plain', 'declared'):
             data = _read_local_blob(root, blobId)
@@ -1923,6 +1932,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         ``(path, name)``; the name is empty for a whole opaque module, a
         conftest or a data file. ``notAnalyzed``: changed paths outside every
         root, which select nothing here.
+        ``unverified``: tests whose Markdown declarations could not be compared.
         ``notPrinted``: selected paths that are not safe to print.
         ``opaque``: every ``.py`` file of the newer tree that cannot
         be parsed safely, changed or not; listed only when something changed.
@@ -1935,10 +1945,13 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     dataChanged = [path for path in changedPaths
                    if _is_data(path, config) and _kind(path, config) != 'declared']
     changedDeclarations = set()
+    unreadableDeclarations = set()
     for path in changedPaths:
         if _is_declared_markdown(path, config):
             before, after = _markdown_promises(oldTree.get(path)), _markdown_promises(newTree.get(path))
-            if before is None or after is None or before != after:
+            if before is None or after is None:
+                unreadableDeclarations.add(path)
+            elif before != after:
                 changedDeclarations.add(path)
     proseEdits = {path for path in dataChanged if oldTree.get(path, b'').startswith(_MARKDOWN_FILE)
                   and newTree.get(path, b'').startswith(_MARKDOWN_FILE)}
@@ -1962,7 +1975,8 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         and name.startswith('@') and not name.startswith('@code:')
         and name != '@__promises__'
     }
-    needsIndex = bool(dataChanged or changedDeclarations or edited or report['opaque'] or changedBindings) or any(
+    needsIndex = bool(dataChanged or changedDeclarations or unreadableDeclarations
+                      or edited or report['opaque'] or changedBindings) or any(
         path.startswith(testsPrefix) or _is_promise_unit(name) for path, name, _status in definitions
     )
     productPaths = set()
@@ -2115,6 +2129,15 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks)
     changedDeclarations.update(path for path in productPaths if _kind(path, config) == 'declared')
     _select_for_data(index, dataChanged + sorted(changedDeclarations), proseEdits, selected, unguarded, fallbacks)
+    unverified = set()
+    for path in sorted(unreadableDeclarations):
+        guarded = set()
+        for side in (previous_index(), index):
+            _select_for_data(side, [path], (), guarded, [], [])
+        guarded.intersection_update(newCode)
+        unverified.update(guarded or (name for name in newCode if _is_test_file(name, config)))
+        fallbacks.append((path, ''))
+    selected |= unverified
     _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
     # Broad tests reach declared package behavior and watched data the import map cannot see.
     broad = tuple(config['testsPrefix'] + folder + '/' for folder in config['broad_folders'])
@@ -2140,6 +2163,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         'unguarded': sorted(set(unguarded)),
         'fallbacks': sorted(set(fallbacks)),
         'notAnalyzed': notAnalyzed,
+        'unverified': sorted(unverified),
         'notPrinted': sorted(selected - set(printable)),
         'opaque': sorted(index['opaque'].values()) if index else [],
         'worktreeLimited': bool(worktreeLimited),

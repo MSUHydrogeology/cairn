@@ -997,7 +997,11 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
                             if value.startswith(prefix) and old.get(path) == value[len(prefix):]:
                                 old[path] = value
                                 break
-                selected[key] = test_graph.select_tests(old, tree, config)
+                comparison = test_graph.select_tests(old, tree, config)
+                if failure and comparison['unverified']:
+                    # Unknown declarations can trigger a test but cannot clear its failure.
+                    comparison['selected'] = sorted(set(comparison['selected']) - set(comparison['unverified']))
+                selected[key] = comparison
         return selected[key]
 
     files = {}

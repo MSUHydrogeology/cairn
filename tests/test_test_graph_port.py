@@ -183,6 +183,7 @@ def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
     project = root / "pyproject.toml"
     template = "templates/tool.py"
     document = "templates/guide.md"
+    unreadable = "templates/unreadable.md"
     original = b'def result():\n    """Promises:\n    - Return one.\n    """\n    return 1\n'
     guidance = b"<!-- promises: Returns one. -->\nOriginal example.\n"
     current_text = project.read_text(encoding="utf-8")
@@ -193,7 +194,8 @@ def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
     rules.write_text("Root guidance retired later.\n", encoding="utf-8")
     (root / template).write_bytes(original)
     (root / document).write_bytes(guidance)
-    _git(root, "add", "--", "pyproject.toml", "RULES.md", template, document)
+    (root / unreadable).write_bytes(b"\0regular bytes that cannot be parsed")
+    _git(root, "add", "--", "pyproject.toml", "RULES.md", template, document, unreadable)
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Record the original graph inputs")
     head, tree = graph_release._identity(root)
@@ -229,6 +231,7 @@ def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
     assert recovered[snapshot]["tree"][template] == original
     assert recovered[snapshot]["tree"][document] == guidance
     live, ids = test_graph.read_worktree(root, config)
+    assert ids[unreadable] == paths[unreadable] and ids[unreadable].startswith("md-file:")
     old = test_graph_run.snapshot_tree(store / "blobs", paths, config=config,
                                        current=live, currentIds=ids)
     assert old[template] == original
@@ -774,14 +777,19 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     guide = root / "templates/policy.md"
     guidance = b"<!-- promises: Starts enabled. -->\nExample.\n"
     guide.write_bytes(guidance)
+    unguarded_guide = root / "templates/notes.md"
+    unguarded_guide.write_text("Notes.\n", encoding="utf-8")
     undeclared = root / "templates/undeclared.py"
     undeclared.write_text("VALUE = 1\n", encoding="utf-8")
     protected = "tests/test_security_stack.py"
     shutil.copyfile(ROOT / protected, root / protected)
-    for file, guard in ((TARGET, guide.relative_to(root).as_posix()),
-                        (NEIGHBOR, "templates/skills/_lib/"), (PARALLEL, "templates/undeclared.py")):
+    for file, guard in ((NEIGHBOR, "templates/skills/_lib/"), (PARALLEL, "templates/undeclared.py")):
         (root / file).write_text(
             f'"""Guards:\n- {guard}\n"""\ndef test_example():\n    pass\n', encoding="utf-8")
+    (root / TARGET).write_text(
+        '"""Guards:\n- templates/policy.md\n"""\n'
+        'from pathlib import Path\n'
+        'def test_guide():\n    assert not Path("fail-guide").exists()\n', encoding="utf-8")
     (root / FAILURE).write_text(
         'from pathlib import Path\n'
         'def test_incidental_names():\n'
@@ -811,6 +819,19 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
 
     source.unlink()
     assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, protected}
+    source.write_bytes(original)
+
+    guide.write_bytes(b"\xff")
+    assert _graph(root, "select").stdout.splitlines() == [TARGET]
+    (root / "fail-guide").touch()
+    _graph(root, "run", "--files", TARGET, status=1)
+    (root / "fail-guide").unlink()
+    guide.write_bytes(guidance)
+    assert "test_target.py: failed" in _graph(root, "status").stdout
+
+    unguarded_guide.write_bytes(b"\xff")
+    required = {TARGET, NEIGHBOR, PARALLEL, FAILURE, CANARY, protected}
+    assert set(_graph(root, "select").stdout.splitlines()) == required
 
 
 def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
