@@ -45,6 +45,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Added** — Cairn developers can archive named plans, proposals, strategy notes, and companion files in one command. The command fills plan cost tables from the saved Meter report. ([proposal](dev/proposals/archive/2026-11-26-codex-meter-plan-closeout.md))
 - **Added** — Cairn developers can run named test files through the test graph and reuse their results while the tested code and its inputs still match. ([plan](dev/plans/archive/2026-11-24-port-test-graph.md))
 - **Changed** — Proposals and plans each have one summary. The board uses it for its short line, and plan closeout records when an issue closed or who still needs to act. ([plan](dev/plans/archive/2026-11-25-one-plan-summary-and-issue-closeout.md))
 - **Changed** — Operators and developers now have separate entry routes. Installing or upgrading Cairn provides the operator guide and keeps project-owned rules. ([accepted proposal](dev/proposals/archive/2026-11-24-terra-step3-tightening.md))

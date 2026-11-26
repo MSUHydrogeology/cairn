@@ -415,6 +415,11 @@ in the sanitized report. Keep only the table fields, with no times of day or
 run IDs. Record `unknown` for unavailable figures, give the reason briefly,
 and continue archiving.
 
+In Cairn's own checkout, run `python dev/tools/archive.py <files>` with the
+exact documents and any companion files you want to move. It fills plan cost
+tables from the saved report and prints the new paths for your link and board
+updates. Use the usual scoped archive commit.
+
 | Step | Model | Tier | Replies | Weighted | Wait |
 |---|---|---|---|---|---|
 | C1 | unknown | unknown | unknown | unknown | unknown |

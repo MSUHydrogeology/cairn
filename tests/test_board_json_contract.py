@@ -2,6 +2,9 @@
 """Contract and safety tests for tools/board.py and its JSON data mode.
 
 Guards:
+- dev/tools/archive.py
+- dev/tools/meter.py
+- dev/tools/pulse.py
 - dev/tools/board.py
 - templates/skills/_lib/board.py
 - dev/plans/_template.md
@@ -27,6 +30,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from datetime import timedelta
 
 import pytest
 
@@ -199,6 +203,160 @@ def _write(root: Path, rel: str, content: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
     return path
+
+
+@pytest.fixture
+def archive_checkout(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(CAIRN_ROOT / "dev" / "tools"))
+    spec = importlib.util.spec_from_file_location(
+        "_cairn_archive_test", CAIRN_ROOT / "dev" / "tools" / "archive.py")
+    archiver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(archiver)
+    import meter
+
+    root = tmp_path.resolve()
+    def git(*args):
+        return subprocess.run(["git", "-c", f"core.hooksPath={os.devnull}",
+                               "-c", "core.autocrlf=false",
+                               "-c", "user.name=Archive Test", "-c", "user.email=test@example.test",
+                               "-c", "commit.gpgsign=false", *args], cwd=root, check=True,
+                              capture_output=True, text=True)
+
+    git("init", "-q")
+    config = {
+        "version": meter.CONFIG_VERSION, "enabled": True,
+        "projects": [{"path": str(root), "alias": "sample",
+                      "remote": "https://example.test/sample.git"}],
+        "sources": [{"alias": "codex-test", "tool": "codex", "root": str(root / "fixture-source")}],
+    }
+    monkeypatch.setattr(meter, "load_config", lambda _: config)
+    monkeypatch.setattr(meter, "_fixed_user_home", lambda: root / "fixture-home")
+    monkeypatch.chdir(root)
+    return archiver, meter, config, git
+
+
+@pytest.mark.parametrize("meter_case", ["saved", "malformed", "disabled", "foreign"])
+def test_archive_moves_only_listed_documents_and_records_plan_costs(
+        archive_checkout, tmp_path, meter_case, capsys):
+    archiver, meter, config, git = archive_checkout
+    root = tmp_path.resolve()
+    plan = "dev/plans/2026-01-01-ready.md"
+    proposal = "dev/proposals/2026-01-01-decided.md"
+    appendix = "dev/proposals/2026-01-01-decided--appendix.md"
+    strategy = "dev/strategy/2026-01-01-settled.md"
+    related = "dev/strategy/2026-01-01-settled/evidence.txt"
+    names = (plan, proposal, appendix, strategy, related)
+    _write(root, plan, "# Ready\n\n**Status**: ready-to-archive\n\n"
+           "## Implementation closeout\nKeep this note.\n\n"
+           "| Step | Model | Tier | Replies | Weighted | Wait |\n"
+           "|---|---|---|---|---|---|\n| C1 | unknown | unknown | unknown | unknown | unknown |\n")
+    _write(root, proposal, "# Result\n\n**Status**: accepted\n\n"
+           "## Decision -- Maintainer\n\n**ACCEPTED.**\n")
+    _write(root, appendix, "# Appendix\n")
+    _write(root, strategy, "# Study\n\n**Status**: settled\n")
+    _write(root, related, "retained evidence\n")
+    unlisted = _write(root, "dev/strategy/2026-01-01-settled/unlisted.txt", "keep me\n")
+    originals = {name: (root / name).read_bytes() for name in names[1:]}
+    git("add", "--", "dev")
+    git("commit", "-qm", "ready work")
+    export = _write(root, "dev/measurement/meter.json", "{ invalid export\n")
+    if meter_case == "saved":
+        now = meter._now_utc()
+        run = meter._digest("run", "synthetic")
+        stages, skipped = meter._stage_snapshot("sample", [
+            (json.dumps({"event": "stage", "ts": meter._format_utc_z(now - timedelta(seconds=1)),
+                         "run": run, "plan": plan, "step": "C1"}) + "\n").encode()])
+        assert skipped == 0
+        event = meter._event_record(
+            tool="codex", event_key=meter._digest("sample reply"), aliases=["codex-test"],
+            thread="sample", timestamp=meter._format_utc_z(now), time_known=True,
+            kinds={"fresh_input": 1, "cache_read": 0, "cache_write": 0, "output": 1},
+            model="sample-model", model_provenance="usage_record",
+            effective_model="sample-model", project_alias="sample",
+            project_state="current_local_verified", ownership="proven",
+            run_key=run, run_kind="session")
+        ledger = meter._new_ledger(
+            meter._load_ledger(None), config, [event], [], [], stages,
+            [{"alias": "sample", "remote": "https://example.test/sample.git"}],
+            {"captured"}, set(), [], set(), now=now)
+        models = meter.validate_models_config_bytes(json.dumps({
+            "schema": meter.MODELS_CONFIG_SCHEMA,
+            "ratio_version": "cairn-api-token-index/2026-01-01",
+            "models": {"sample-model": {"tier": "low", "fresh_input": [2, 1],
+                                        "cache_read": [1, 1], "output": [3, 1],
+                                        "cache_write_mode": "unbilled"}},
+        }).encode())
+        export.write_bytes(meter._project_export_bytes(ledger, config, "sample", models))
+    elif meter_case == "disabled":
+        config["enabled"] = False
+    elif meter_case == "foreign":
+        config["projects"][0]["path"] = str(root / "different")
+    report_bytes = export.read_bytes()
+
+    assert archiver.main(list(names)) == 0, capsys.readouterr().err
+    output = capsys.readouterr().out
+    for name in names:
+        kind, tail = name.removeprefix("dev/").split("/", 1)
+        archived = f"dev/{kind}/archive/{tail}"
+        assert f"{name} -> {archived}" in output
+        assert not (root / name).exists()
+        if name != plan:
+            assert (root / archived).read_bytes() == originals[name]
+    result = (root / "dev/plans/archive/2026-01-01-ready.md").read_text(encoding="utf-8")
+    assert "**Status**: archived" in result and "Keep this note." in result
+    assert result.count("| Step | Model") == 1
+    if meter_case == "saved":
+        assert "| C1 | sample-model | low | 1 | 5 | unknown |" in result
+    else:
+        assert "| Plan total | unknown |" in result
+        if meter_case == "disabled":
+            assert "Meter collection is disabled" in result
+        if meter_case == "foreign":
+            assert "checkout is not configured for Meter" in result
+    assert unlisted.read_text() == "keep me\n" and export.read_bytes() == report_bytes
+    assert git("diff", "--cached", "--name-only").stdout == ""
+
+
+@pytest.mark.parametrize("problem", ["dirty", "linked", "state", "collision", "interrupted"])
+def test_archive_refusal_preserves_sources(archive_checkout, tmp_path, monkeypatch, capsys, problem):
+    archiver, _, _, git = archive_checkout
+    root = tmp_path.resolve()
+    left = _write(root, "dev/strategy/2026-01-01-first.md", "# First\n\n**Status**: settled\n")
+    value = "draft" if problem == "state" else "settled"
+    right = _write(root, "dev/strategy/2026-01-01-later.md", f"# Later\n\n**Status**: {value}\n")
+    git("add", "--", "dev")
+    git("commit", "-qm", "selected files")
+    target = root / "dev/strategy/archive" / right.name
+    if problem == "dirty":
+        right.write_text("uncommitted edit\n", encoding="utf-8")
+    elif problem == "linked":
+        saved = root / "outside.md"
+        right.rename(saved)
+        try:
+            right.symlink_to(saved)
+        except OSError:
+            pytest.skip("symbolic links are unavailable")
+    elif problem == "collision":
+        _write(root, target.relative_to(root).as_posix(), "old archive\n")
+    elif problem == "interrupted":
+        real_link = os.link
+        def refuse_second(source, destination):
+            if Path(destination) == target:
+                raise OSError("interrupted before publication")
+            return real_link(source, destination)
+        monkeypatch.setattr(archiver.os, "link", refuse_second)
+    right_before = right.read_bytes()
+    args = [p.relative_to(root).as_posix() for p in (left, right)]
+    assert archiver.main(args) == 1
+    output = capsys.readouterr()
+    assert right.read_bytes() == right_before
+    assert not list(target.parent.glob(".cairn-archive-*"))
+    assert left.exists() == (problem != "interrupted")
+    if problem == "interrupted":
+        assert "first.md ->" in output.out and "Pending:" in output.err
+        assert not target.exists()
+    if problem == "collision":
+        assert target.read_text() == "old archive\n"
 
 
 def _build_golden_main_tree(root: Path) -> None:
