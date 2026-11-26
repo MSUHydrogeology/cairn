@@ -1518,7 +1518,7 @@ def _load_skill_copy_receipts(
 
 
 def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
-    """Refresh receipt-owned regular copies for the known Claude read-path.
+    """Refresh receipt-owned copies at the configured alternate skill path.
 
     The canonical ``.agents/skills/`` tree remains the editable source. The
     old symlink row is recognized only at ``claude-code/.claude/skills`` for
