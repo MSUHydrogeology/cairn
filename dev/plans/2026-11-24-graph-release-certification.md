@@ -1659,3 +1659,17 @@ filter. The focused fixture now uses the real board read, then applies
 the historical Git map verification and rejects the tampered map. It
 passed in 0.43 seconds on macOS Python 3.13.13. No native test or
 certification-store write ran in this check. Elapsed and tokens unknown.
+
+## Code review -- Codex (ordinary Reviewer, board loader) -- 2026-11-26
+
+**Reviewed commit**: 892cf8fed7099801c4e228ba4215ee0f036f3063
+**Verification record**: 5f0167e5c3dc99268692227492096c575e495952
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Certification snapshots retain well-formed retired root names for historical verification, while ordinary snapshot filtering and current test roster checks remain.
+2. **Best alternative.** Limit retention to snapshots referenced by certification and retain the existing exact historical map proof. The focused fixture now passes through the real board reader.
+3. **What would show it wrong?** A tampered historical map passing or a retired test entering the current roster would defeat the intent. The fixture checks the map; the loader retains root-level names only for certified snapshots and leaves the roster checks intact.
+
+**Coverage and limits.** Static read of the follow-up diff, board path validation, certification receipt checks and focused verification record. No test rerun, VM access or Security Review. Elapsed: unknown. Tokens: unknown.
