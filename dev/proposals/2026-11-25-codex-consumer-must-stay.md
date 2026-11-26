@@ -1,7 +1,7 @@
 # Choose Cairn's initial Consumer must-stay rules
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -160,3 +160,24 @@ execution. The narrower list awaits a Maintainer Decision.
 Split the authority entry so each rule points to one authoritative section.
 The post-tag guide carries the workflow and four checks. The list awaits a
 Maintainer Decision.
+
+## Review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: cc10bc1fe3e0aca82056e895ae072741a3095b06
+**Verdict**: REVISE
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with the boundary clarified below. The complete index protects all 23 anchors without maintaining a second shortlist. The proposal retains the four authority and security entries and existing checks.
+2. **Best alternative.** Reference the complete index and allow simpler implementations, rather than pinning each test. The Guide Star's framework anchors index names the 23 anchors, and the post-tag procedure already governs eligible test cuts and covered rule proposals.
+3. **What would show it wrong?** A pass that weakens an anchor or bypasses the stop for a listed item would defeat the protection. The proposal's signals reject the former; `release/RELEASE_PROCESS.md` requires the latter stop, even after Security Review.
+
+**Blocking.** Entry 5 permits simpler ways to uphold anchors, but the post-tag procedure stops the Consumer before touching any listed item. The example assigns a reviewer the preservation judgment without saying how that stop applies. Replace the three sentences after entry 5 with:
+
+> The Consumer leaves the listed obligations intact across their installed equivalents and stops before touching a listed item. It may suggest simpler implementations that preserve the anchors, including consolidation of eligible tests, under the existing post-tag procedure. Changes to covered rules use its normal proposal route. Existing protected-test rules and the four checks in the post-tag procedure apply. The first pass waits for the approved list and those checks.
+
+Replace the example's final sentence with: “The reviewer judges whether an eligible change preserves the anchor; the Consumer stops before touching a listed item.”
+
+**Rules weakened or lost?** None identified in the proposed intent; the ambiguous boundary could weaken the existing stop if interpreted as permission to touch a listed item.
+
+**Coverage.** I read the changed proposal, first ordinary review, Guide Star anchor index, post-tag Consumer procedure and applicable protected-surface rules. I did not run tests, a live sweep or Security Review, or verify every anchor's source. Elapsed: unknown. Tokens: unknown.
