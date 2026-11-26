@@ -157,3 +157,24 @@ report ceases to be a required binding for replacement.
 **Rules weakened or lost?** None identified. Guarded reads, lock agreement and the deadline remain, and the report's standalone binding is unchanged.
 
 **Coverage and limits.** Static read of the committed implementation, test diff, plan and verification record. Did not rerun tests, check other hosts or perform Security Review. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Codex Sol (Security Review) -- 2026-11-26
+
+Reviewed commit: 192bf9a439f7ef05cdbae3054e877f3bb7677026
+
+Verification record: 299f98ced528da908233e520cfe2d1b36377c7e4
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Apply authenticates the report first and takes the expected Git-reader digest from that report. Both bindings finish before target resolution or input reads (`dev/tools/exact_replace.py:417`).
+2. **Best alternative.** Pass the digest to the existing guarded reader loader. It retains the three paths, installed lock agreement, the fixed report pin and execution of the exact bytes that passed hashing (`dev/tools/exact_replace.py:201`, `dev/tools/exact_replace.py:230`, `dev/tools/exact_replace.py:243`).
+3. **What would show it wrong?** An edited lock authorizing alternate bytes, an invalid report digest reaching input reads, or the pinned failure fixture stopping before its deliberate post-write error. The substituted-reader control pairs alternate bytes with an agreeing lock, the digest guard raises the existing refusal, and the post-write fixture still checks a real edit and exit 3 (`tests/security/test_prose_tools.py:625`, `dev/tools/exact_replace.py:233`, `tests/security/test_prose_tools.py:1104`).
+
+**Rules weakened or lost?** None identified. The standalone report's independent check, guarded reads, deadline and release authority remain. No caller-visible fault checks were removed.
+
+**Coverage.** Static read of the committed binding, public apply order and named controls. The two replacement tool blobs match byte for byte. The nine reported cases used the disposable macOS copy with the Step 2 roster. No reruns, probes or release operation. Elapsed and tokens: unknown.
