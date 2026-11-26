@@ -180,11 +180,11 @@ def _verify_untracked_state(
 def _locked(root: Path, assert_path: Callable[[Path], None]) -> Iterator[dict[str, object]]:
     path = root / _LOCK_REL
     state_dir = path.parent
-    _ordinary_directory(state_dir, root)
-    parent_before = os.lstat(state_dir)
-    if not parent_before.st_ino:
-        raise SkillCopyError(_LOCK_REFUSAL)
     try:
+        _ordinary_directory(state_dir, root)
+        parent_before = os.lstat(state_dir)
+        if not parent_before.st_ino:
+            raise SkillCopyError(_LOCK_REFUSAL)
         assert_path(path)
     except Exception as exc:
         raise SkillCopyError(_LOCK_REFUSAL) from exc

@@ -140,17 +140,19 @@ def test_the_handoff_heartbeat_writes_the_file_it_holds_open(tmp_path):
 
 
 def test_read_regular_bytes_reads_the_checked_existing_file(tmp_path):
-    target = tmp_path / "receipt.json"
+    root = tmp_path.resolve()
+    target = root / "receipt.json"
     target.write_bytes(b'{"schema":"cairn-skill-copy-receipts/1"}\n')
-    assert lifecycle._read_regular_bytes(target) == target.read_bytes()
+    assert lifecycle._read_regular_bytes(target, root=root) == target.read_bytes()
 
 
 def test_read_regular_bytes_refuses_a_link_without_reading_its_target(tmp_path):
     target = _stand_in(tmp_path)
-    link = tmp_path / "receipt.json"
+    root = tmp_path.resolve()
+    link = root / "receipt.json"
     os.symlink(target, link)
-    with pytest.raises(OSError):
-        lifecycle._read_regular_bytes(link)
+    with pytest.raises((OSError, lifecycle.LifecycleError)):
+        lifecycle._read_regular_bytes(link, root=root)
     assert target.read_text(encoding="utf-8") == _STAND_IN_TEXT
 
 
@@ -177,10 +179,11 @@ def _call_with_timeout(function, *args, seconds: float = 5.0):
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes here")
 def test_read_regular_bytes_refuses_a_named_pipe_without_waiting(tmp_path):
-    pipe = tmp_path / "receipt.json"
+    root = tmp_path.resolve()
+    pipe = root / "receipt.json"
     os.mkfifo(pipe)
-    result = _call_with_timeout(lifecycle._read_regular_bytes, pipe)
-    assert isinstance(result, OSError)
+    result = _call_with_timeout(lambda: lifecycle._read_regular_bytes(pipe, root=root))
+    assert isinstance(result, (OSError, lifecycle.LifecycleError))
 
 
 def test_a_refusal_names_the_link_and_escape_encodes_untrusted_path_text(tmp_path):

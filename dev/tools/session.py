@@ -829,12 +829,13 @@ def _ordinary_path_components(
 
 
 def _stat_key(info: os.stat_result) -> tuple[int, ...]:
-    return (
-        int(info.st_dev), int(info.st_ino), int(info.st_mode), int(info.st_size),
-        int(info.st_mtime_ns), int(info.st_ctime_ns),
-        int(getattr(info, "st_file_attributes", 0) or 0),
-        int(getattr(info, "st_reparse_tag", 0) or 0),
-    )
+    if not info.st_ino:
+        raise OSError("regular file identity is unavailable")
+    base = (int(info.st_dev), int(info.st_ino), stat.S_IFMT(info.st_mode),
+            int(info.st_size), int(info.st_mtime_ns))
+    # Windows path and descriptor stats can expose different creation/change
+    # times and attributes. Compare their common identity and content fields.
+    return base if os.name == "nt" else (*base, int(info.st_ctime_ns))
 
 
 def _read_regular_bytes(
@@ -855,7 +856,8 @@ def _read_regular_bytes(
         raise OSError("not a regular file")
     if limit is not None and before.st_size > limit:
         raise OSError("regular file exceeds read limit")
-    fd = os.open(path, os.O_RDONLY | _OPEN_NO_LINK | getattr(os, "O_NONBLOCK", 0))
+    flags = os.O_RDONLY | _OPEN_NO_LINK | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags | getattr(os, "O_BINARY", 0))
     with os.fdopen(fd, "rb") as handle:
         opened = os.fstat(handle.fileno())
         if (not stat.S_ISREG(opened.st_mode) or _redirect_or_reparse(opened)
@@ -1492,7 +1494,7 @@ def _assert_fanout_contained(dst: Path, target: Path) -> None:
         )
 
 
-_SKILL_COPY_HELPER_SHA256 = "2c2c19d440ff14c6bf01a99f948b3864c3d29c239055b2830991b5290103ebe5"
+_SKILL_COPY_HELPER_SHA256 = "fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7"
 _SKILL_COPY_HELPER_MAX_BYTES = 256_000
 
 
