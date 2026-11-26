@@ -95,3 +95,44 @@ The useful aim is to help a returning agent reuse capabilities already installed
 **Rule preservation:** No existing rule is expressly removed by the proposal; the proposed entry adds the duty above. Preserve the existing verified-source and ask-before-adoption instructions when naming the path. The summary is understandable without the body.
 
 **Coverage:** Read the proposal at the named commit, the shipped guide, II-6 and the incident module. Did not reproduce the reported installs or run the trial; the separate Security Review remains owed.
+
+## Review -- GPT-6.2 Sol -- 2026-11-26
+
+```
+Reviewed commit: 5b614a6cf7b280e1db1288067bd000bb007349f0
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The strongest case is a task-time pointer to installed tools and accurate
+first-use advice, without automatic execution or a new approval step.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes to display advice only: the catalog values render into tasks and inventory; its keys, not those values, help validate the roster (`install.py:1265-1294`, `upgrade.py:501-516`).
+2. **Best alternative.** Add the path to the existing task-time instruction and fix the catalog entry; this avoids a second directive (shipped guide, Offering optional modules).
+3. **What would show it wrong.** Advice that implies authorization or treats a listed leg or exit zero as a pass contradicts the inventory contract and dispatcher exit ladder.
+
+**Rule preservation:** No explicit rule disappears. Keep the verified-source
+and ask-before-adoption route, and existing role and consent limits.
+
+1. **Blocking: required assurance is missing from Tests.** The existing
+   installer syntax fingerprint pins the catalog assignment, including its
+   strings (`scaffold_ast_known_new.json`, `_ast_attest.py`). Add: "Run the
+   existing installer AST attestation; record the exact expected mismatch
+   as unpassed pending the Maintainer's existing baseline procedure."
+2. **Non-blocking: qualify cost and authority.** Startup work need not grow,
+   but savings are unmeasured; staging against an older source may refuse
+   because it compares whole renderer files (`upgrade.py:519-550`). Name
+   that existing refusal and baseline cost. In both generated texts say:
+   "When your role and existing permissions allow, run the local command.
+   Check which legs ran and their verdicts; a listing or exit zero alone is
+   not evidence of a pass."
+
+**Coverage:** I traced the catalog renderers, staging comparison, fingerprint
+and dispatch contract. I did not run an install, dispatcher or agent trial.
