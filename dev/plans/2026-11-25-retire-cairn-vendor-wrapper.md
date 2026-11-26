@@ -43,3 +43,19 @@ Cairn-only developer index and local rules; the existing vendor addendum remains
 ## Verification
 
 Use `python install/scaffold.py upgrade --target . --retire-wrapper CLAUDE.md` without force after inspecting the clean ordinary tracked file and the existing wrapper record. Compare the exact lock diff, trace the retirement check in `install/verify_integrity.py`, and read the ordinary `upgrade --target . --plan` output for wrapper status. Run focused changed-document claim/link checks and use the existing `tests/test_retire_wrapper.py` public case only if the actual routes cannot establish the result. No pin, release, full graph or broader test command.
+
+## Plan review -- Codex (ordinary Reviewer) -- 2026-11-25
+
+**Reviewed commit**: 116ba28fec3bdfbd80ab2d452fb564be63842ae2
+**Obligation**: Internal
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes: retire only Cairn's tracked wrapper after the copy transition, preserving the adopter template and shared entry; Scope and C1 match item 1 of the accepted Step 3 proposal.
+2. **Best alternative.** Reuse the ordinary wrapper-retirement command and its intentional-absence record rather than invent a local exception; `install/UPGRADE.md` documents the command, and `install/verify_integrity.py` recognizes the retired record.
+3. **What would show it wrong?** An upgrade restoring the root wrapper, a broken link to it in active navigation, or a changed adopter template would defeat the plan; C1–C2 require those outcomes to remain absent and Verification inspects the planner and guidance.
+
+**Rules weakened or lost?** Scope retains orientation, model names on spawn and durable handoff duties in shared homes, and keeps the agent-directed entry and operator routes. Existing references in `dev/README.md`, `dev/rules/testing.md` and `dev/rules/conventions.md` are covered by its developer-index and rules reconciliation; installer and documentation references to adopter `VENDOR.md` remain applicable.
+
+**Coverage.** Static read of plan, accepted source, current wrapper, developer references, retirement guide, and verifier; no tests, command execution, live lock modification or Security Review. Elapsed: unknown. Tokens: unknown.
