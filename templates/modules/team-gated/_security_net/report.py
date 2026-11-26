@@ -38,6 +38,7 @@ import json
 import os
 import secrets
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
@@ -573,8 +574,7 @@ def render_details(
     dispatcher document) stay textually disjoint and cannot be confused for
     one another.
 
-    ``notes`` must already be scrubbed by the caller (both facades scrub
-    notes before building the child document); ``findings`` must already
+    ``notes`` must already be scrubbed by the caller; ``findings`` must
     carry only :func:`build_finding`'s output.
     """
     lines = [f"  {note}" for note in notes]
@@ -623,3 +623,33 @@ def result_line(result: str) -> str:
     if result not in RESULTS:
         result = RESULT_DEGRADED
     return f"{RESULT_LINE_PREFIX} {result}"
+
+
+def emit_result(*, capability, contract, finding_label, result, findings,
+                refusal, report_path, child, notes=()) -> int:
+    """Promises:
+
+    - Emit the sanitized human report or the bounded child document and return its exit status.
+    """
+    scrubbed_notes = [scrub_terminal(note) for note in notes]
+    if child:
+        details = render_details(
+            findings=findings, refusal=refusal,
+            notes=scrubbed_notes, finding_label=finding_label,
+        )
+        document = child_document(
+            capability=capability, contract=contract, result=result, details=details,
+        )
+        sys.stdout.write(json.dumps(document, sort_keys=True) + "\n")
+    else:
+        sys.stdout.write(result_line(result) + "\n")
+        for note in scrubbed_notes:
+            sys.stdout.write(f"  {note}\n")
+        if refusal is not None:
+            sys.stdout.write(f"  {refusal.code}:{refusal.reason}\n")
+        for finding in findings:
+            fields = " ".join(f"{key}={finding[key]}" for key in sorted(finding))
+            sys.stdout.write(f"  {finding_label} {fields}\n")
+        if report_path is not None:
+            sys.stdout.write(f"  report: {report_path}\n")
+    return EXIT_FOR_RESULT[result]

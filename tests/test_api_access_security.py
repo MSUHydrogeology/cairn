@@ -13,6 +13,8 @@ recorded.
 
 Guards:
 - templates/modules/team-gated/api_access_security.py
+- templates/modules/team-gated/_security_net/net.py
+- templates/modules/team-gated/_security_net/report.py
 - install/_scaffold/layout_catalog.py
 - install/_scaffold/install.py
 """
