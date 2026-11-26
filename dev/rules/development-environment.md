@@ -16,6 +16,8 @@ Run `python tests/check_cairn.py --layout-only` to check a local checkout.
 If it reports an entry, leave the target untouched and ask its owner to remove
 or replace the link. The unresolved legacy skill link remains a failing
 checkout condition until its owner acts; the check grants no exemption.
+Non-directory special entries are not opened. An unrecognized Windows
+reparse directory makes the inspection incomplete and fails closed.
 Windows path rechecks detect observed identity changes but cannot defeat
 arbitrary concurrent same-machine directory swaps.
 
