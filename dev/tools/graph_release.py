@@ -523,7 +523,7 @@ def _origin_path_config(candidate: Candidate, head: str, entries: dict, config: 
     test_graph._validate_table(table)
     earlier, current = table['roots'], config['roots']
     # Listed and declared roots track the same paths and Git blob IDs. The
-    # current classifier loads exact historical Python bytes for selection.
+    # current classifier loads exact historical source bytes for selection.
     if len(earlier) != len(current) or any(
             old != new and not (new['kind'] == 'declared' and old == dict(new, kind='listed'))
             for old, new in zip(earlier, current)):
@@ -590,18 +590,16 @@ def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, pa
                     raise ValueError('unsupported committed input mode')
                 symlink = mode == '120000'
                 content = b'\0symlink ' + oid.encode('ascii') if symlink else None
-                code = test_graph._is_code_path(path, origin_config)
-                if code and not symlink:
-                    code_entries[path] = (mode, oid)
-                    paths_typed[path] = paths_plain[path] = oid
-                elif code:
-                    paths_typed[path] = paths_plain[path] = oid
-                    tree[path] = content
-                else:
+                paths_typed[path] = paths_plain[path] = oid
+                if not test_graph._is_code_path(path, origin_config):
                     value = test_graph._data_value(path, oid, content)
                     paths_typed[path] = value.decode('ascii')
-                    paths_plain[path] = oid
                     tree[path] = value
+                if test_graph._has_source_bytes(path, origin_config):
+                    if symlink:
+                        tree[path] = content
+                    else:
+                        code_entries[path] = (mode, oid)
             if len(code_entries) > 20000:
                 continue
             payloads = security_check._read_committed_payloads(candidate.root, code_entries)
@@ -643,8 +641,11 @@ def verify_snapshot_code(candidate: Candidate, board: dict, snapshot: str, confi
     try:
         from release import security_check
 
-        code_entries = {path: ('100644', oid) for path, oid in entry['paths'].items()
-                        if test_graph._is_code_path(path, config)}
+        code_entries = {}
+        for path, identity in entry['paths'].items():
+            oid = test_graph._source_blob_id(path, identity, config)
+            if oid is not None:
+                code_entries[path] = ('100644', oid)
         if len(code_entries) > 20000:
             return 'a newer failure input record exceeds the verification limit'
         payloads = security_check._read_committed_payloads(candidate.root, code_entries)

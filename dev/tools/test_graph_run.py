@@ -2,7 +2,7 @@
 
 The store is ``promise-board-4/`` in the git common directory, so every worktree
 of a repository shares it. It holds ``board-<platform>.json`` and
-``blobs/<40-hex>``, copies of the ``.py`` files of the code roots named by git blob id. Everything
+``blobs/<40-hex>``, copies of source inputs named by Git blob ID. Everything
 read from it is data: it is size-capped, parsed as plain JSON, validated in
 full, and a blob is used only after its hash matches its name. A store that
 fails any check reads as an empty board. Nothing read from the store is run,
@@ -516,18 +516,22 @@ def read_blob(pathBlobs, blobId):
 def snapshot_tree(pathBlobs, snapshotPaths, *, config, current=None, currentIds=None):
     """Return ``{path: bytes}`` for a stored snapshot, the shape ``select_tests`` takes.
 
-    Use current bytes for identical inputs. Older plain or declared-root Python
-    snapshots may carry only a Git blob ID. Recover exact bytes locally when possible.
+    Use current bytes for identical inputs. Older plain or declared-root
+    snapshots may carry only an ID. Recover exact bytes locally when possible.
     """
     tree = {}
     current = {} if current is None else current
     currentIds = {} if currentIds is None else currentIds
-    for path, blobId in snapshotPaths.items():
-        if not test_graph._is_code_path(path, config):
-            tree[path] = blobId.encode('ascii')
-        elif currentIds.get(path) == blobId and path in current:
+    for path, identity in snapshotPaths.items():
+        if not test_graph._has_source_bytes(path, config):
+            tree[path] = identity.encode('ascii')
+        elif currentIds.get(path) == identity and path in current:
             tree[path] = current[path]
         else:
+            blobId = test_graph._source_blob_id(path, identity, config)
+            if blobId is None:
+                tree[path] = b'\0unreadable ' + identity.encode('ascii')
+                continue
             data = read_blob(pathBlobs, blobId)
             if (data.startswith(b'\0missing ')
                     and test_graph._kind(path, config) in ('plain', 'declared')):
@@ -734,7 +738,8 @@ def write_board(pathStore, pytestHash, change, err=None, *, config):
                     return False
                 time.sleep(_REPLACE_PAUSE)
         if _store_is_plain(pathStore):
-            named = {blobId for snapshot in board['snapshots'].values() for blobId in snapshot['paths'].values()}
+            named = {blobId.removeprefix('md-file:') for snapshot in board['snapshots'].values()
+                     for blobId in snapshot['paths'].values()}
             try:
                 for pathBlob in (pathStore / 'blobs').iterdir():
                     if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
@@ -974,7 +979,7 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
                         except (OSError, RuntimeError):
                             originDocuments[origin] = {}
                     for path, value in old.items():
-                        if not path.lower().endswith('.md'):
+                        if not path.lower().endswith('.md') or test_graph._is_declared_markdown(path, config):
                             continue
                         raw = value.removeprefix(test_graph._MARKDOWN_FILE).removeprefix(test_graph._MARKDOWN_OTHER)
                         committed = originDocuments[origin].get(path)
@@ -986,7 +991,7 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
                     # An older failure remains applicable when the only difference is missing type
                     # information.
                     for path, value in tree.items():
-                        if not path.lower().endswith('.md'):
+                        if not path.lower().endswith('.md') or test_graph._is_declared_markdown(path, config):
                             continue
                         for prefix in (test_graph._MARKDOWN_FILE, test_graph._MARKDOWN_OTHER):
                             if value.startswith(prefix) and old.get(path) == value[len(prefix):]:
@@ -2065,8 +2070,9 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 candidate.verify()
                 if candidate.origin(environment_fingerprint(root, config=config)) != origin:
                     raise ValueError('the release environment changed before storing evidence')
-            for path, blobId in stored.items():
-                if test_graph._is_code_path(path, config):
+            for path, identity in stored.items():
+                blobId = test_graph._source_blob_id(path, identity, config)
+                if blobId is not None:
                     write_blob(pathMade / 'blobs', blobId, tree[path])
             snap = merge_run(fresh, stored, results, moves, name, misses)
             if candidate is not None:

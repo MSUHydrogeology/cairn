@@ -23,8 +23,8 @@ Promises:
 - ``select`` reports the guarded test paths for a revision or working-tree change,
   with unguarded, fallback and unanalyzed paths separately. An invalid revision,
   missing or invalid table, or unexpected error exits 2 with no selected paths.
-- Declared roots use Python promises and explicit file or directory guards.
-  Incidental file names and listing calls do not select tests for these roots.
+- Declared roots select tests only when Python or Markdown promises change
+  or their declarations cannot be verified. Guards identify the promise owner.
 - ``replay`` compares each revision with its first parent, counting only changes
   to source roots. It reports which added or edited tests that change reaches.
 - The selector never runs the source, Git helpers configured by the repository,
@@ -345,16 +345,13 @@ def _changed_definitions(oldTree, newTree, config):
     Returns
     -------
     dict
-        ``{'definitions': [(path, qualified name, status)], 'opaque': [path],
-        'undeclared': [path]}``. The last list names changed declared-root files
-        with no recognized promises in either version.
+        ``{'definitions': [(path, qualified name, status)], 'opaque': [path]}``.
         Status is ``'added'``, ``'deleted'`` or ``'changed'``; a rename shows as
         a deletion and an addition. ``'opaque'`` lists each changed module that
         is opaque on either side.
     """
     definitions = []
     opaque = []
-    undeclared = []
     for path in sorted(set(oldTree) | set(newTree)):
         oldBytes = oldTree.get(path)
         newBytes = newTree.get(path)
@@ -365,9 +362,6 @@ def _changed_definitions(oldTree, newTree, config):
         newOpaque, newDigests = _module_definitions(newBytes, promises=promises)
         if oldOpaque or newOpaque:
             opaque.append(path)
-        elif _kind(path, config) == 'declared' and not any(
-                _is_promise_unit(name) for name in oldDigests.keys() | newDigests.keys()):
-            undeclared.append(path)
         for qualName in sorted(set(oldDigests) | set(newDigests)):
             if qualName not in newDigests:
                 definitions.append((path, qualName, 'deleted'))
@@ -375,7 +369,7 @@ def _changed_definitions(oldTree, newTree, config):
                 definitions.append((path, qualName, 'added'))
             elif oldDigests[qualName] != newDigests[qualName]:
                 definitions.append((path, qualName, 'changed'))
-    return {'definitions': definitions, 'opaque': opaque, 'undeclared': undeclared}
+    return {'definitions': definitions, 'opaque': opaque}
 
 
 # ---------------------------------------------------------------------------
@@ -415,6 +409,42 @@ def _kind(path, config):
 def _is_code_path(path, config):
     """Return True for Python source in a walked or tracked code tree."""
     return path.endswith('.py') and _kind(path, config) in ('walked', 'code', 'plain', 'declared')
+
+
+def _is_declared_markdown(path, config):
+    """Return whether this tracked Markdown file owns selector declarations."""
+    return path.lower().endswith('.md') and _kind(path, config) == 'declared'
+
+
+def _has_source_bytes(path, config):
+    """Return whether comparison needs bytes alongside the unchanged snapshot ID."""
+    return _is_code_path(path, config) or _is_declared_markdown(path, config)
+
+
+def _source_blob_id(path, value, config):
+    """Resolve plain and typed IDs without treating an unreadable Markdown file as source."""
+    if _has_source_bytes(path, config) and not value.startswith('md-other:'):
+        return value.removeprefix('md-file:')
+    return None
+
+
+def _markdown_promises(raw):
+    """Read complete promise comments, with None for unverifiable source."""
+    if raw is None:
+        return ()
+    if len(raw) > _SIZE_LIMIT_BYTES or raw.startswith(b'\0'):
+        return None
+    try:
+        text = raw.decode('utf-8')
+    except UnicodeDecodeError:
+        return None
+    promises = []
+    for block in text.split('-->')[:-1]:
+        _, opening, body = block.rpartition('<!--')
+        name, separator, declaration = body.partition(':')
+        if opening and separator and name.strip().casefold() == 'promises':
+            promises.append(' '.join(declaration.split()))
+    return tuple(promises)
 
 
 def _is_test_file(path, config):
@@ -607,7 +637,7 @@ def _data_blob_id(pathFile):
         return _UNREADABLE_ID
 
 
-def _read_tracked(root, path, isCode, checked=None):
+def _read_tracked(root, path, readSource, checked=None):
     """Return ``(blob id, content or None)`` for a tracked file, or None if it is not a regular file here.
 
     ``path`` has passed the name checks of ``_list_tracked``. No part of the
@@ -615,13 +645,13 @@ def _read_tracked(root, path, isCode, checked=None):
     by ``lstat``, else None (a missing file, a folder, a device and a FIFO read
     as deleted). The file is opened once, and the handle must be the file
     ``lstat`` saw. Its id is the id git gives its content, hashed in full in
-    1 MiB chunks from that handle, with no size cap. For a ``.py`` file of a
-    code root (``isCode``) the first ``_SIZE_LIMIT_BYTES`` + 1 bytes are also
+    1 MiB chunks from that handle, with no size cap. For watched source
+    (``readSource``) the first ``_SIZE_LIMIT_BYTES`` + 1 bytes are also
     kept: more than that is opaque. A file that cannot be read gets the fixed
     unreadable id, and for a code ``.py`` a null-byte stand-in (opaque, as in the walk).
     ``checked`` (``{path: is a link}``) lets one read check each folder once.
     """
-    unreadable = (_UNREADABLE_ID, b'\0unreadable' if isCode else None)
+    unreadable = (_UNREADABLE_ID, b'\0unreadable' if readSource else None)
     checked = {} if checked is None else checked
     pathFile = root
     try:
@@ -647,13 +677,13 @@ def _read_tracked(root, path, isCode, checked=None):
             if (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino):
                 return unreadable
             digest = _blob_digest(after.st_size)
-            content = handle.read(_SIZE_LIMIT_BYTES + 1) if isCode else b''
+            content = handle.read(_SIZE_LIMIT_BYTES + 1) if readSource else b''
             digest.update(content)
             for chunk in iter(lambda: handle.read(1 << 20), b''):
                 digest.update(chunk)
     except (OSError, MemoryError):
         return unreadable
-    return digest.hexdigest(), content if isCode else None
+    return digest.hexdigest(), content if readSource else None
 
 
 def _list_tracked(root, config, err):
@@ -682,9 +712,9 @@ def _list_tracked(root, config, err):
         kind = _kind(path, config)
         if kind in (None, 'walked') or kind == 'root_file' and content is not None:
             continue
-        isCode = _is_code_path(path, config)
+        readSource = _has_source_bytes(path, config)
         if content is not None and content.startswith(b'\0symlink '):
-            entries[path] = (blobId, content if isCode or path.lower().endswith('.md') else None)
+            entries[path] = (blobId, content if readSource or path.lower().endswith('.md') else None)
             continue
         try:
             path.encode('utf-8')
@@ -698,9 +728,9 @@ def _list_tracked(root, config, err):
         if not valid:
             refused.append(path)
             refusedId = hashlib.sha1(b'refused path ' + blobId.encode('ascii'), usedforsecurity=False).hexdigest()
-            entries[path] = (refusedId, b'\0refused path' if isCode or path.lower().endswith('.md') else None)
+            entries[path] = (refusedId, b'\0refused path' if readSource or path.lower().endswith('.md') else None)
             continue
-        found = _read_tracked(root, path, isCode, checked)
+        found = _read_tracked(root, path, readSource, checked)
         if found is not None:
             entries[path] = found
     for path in sorted(refused):
@@ -767,7 +797,8 @@ def _data_value(path, blobId, content):
     raw = blobId.encode('ascii')
     if not path.lower().endswith('.md'):
         return raw
-    prefix = _MARKDOWN_FILE if content is None and blobId != _UNREADABLE_ID else _MARKDOWN_OTHER
+    regular = content is None or not content.startswith(b'\0')
+    prefix = _MARKDOWN_FILE if regular and blobId != _UNREADABLE_ID else _MARKDOWN_OTHER
     return prefix + raw
 
 
@@ -775,8 +806,8 @@ def read_worktree(root, config, err=None):
     """Return ``(tree, ids)`` for the working tree under every root of ``config``.
 
     ``tree`` is ``{path: bytes}`` as ``select_tests`` takes it: the content of
-    each ``.py`` file of a code root, and the blob id of any other file. Both
-    mappings include Markdown file type alongside its blob id.
+    each watched source file, and the blob ID of other files. The ID mapping
+    preserves Markdown file type alongside its Git blob ID.
     It reads only. The walked roots come from ``_list_worktree``'s walk, which
     never follows a symlink or junction; the others from ``HEAD``'s tracked
     files, opened only after the checks in ``_list_tracked``. ``err`` (default
@@ -784,12 +815,13 @@ def read_worktree(root, config, err=None):
     """
     entries = _list_worktree(root, config, err)
     tree = {
-        path: content if _is_code_path(path, config) else _data_value(path, blobId, content)
+        path: content if _has_source_bytes(path, config) else _data_value(path, blobId, content)
         for path, (blobId, content) in entries.items()
     }
     return tree, {
-        path: blobId if _is_code_path(path, config) else tree[path].decode('ascii')
-        for path, (blobId, _content) in entries.items()
+        path: (blobId if _is_code_path(path, config)
+               else _data_value(path, blobId, content).decode('ascii'))
+        for path, (blobId, content) in entries.items()
     }
 
 
@@ -813,20 +845,20 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
 
     needHead = [
         entry[0] for path, entry in headEntries.items()
-        if _is_code_path(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
+        if _has_source_bytes(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
     ]
     blobs = _read_blobs(root, needHead)
     newTree = {}
     for path, (blobId, content) in headEntries.items():
         if path in config['rootFiles'] and content is not None:
             continue
-        if _is_code_path(path, config):
+        if _has_source_bytes(path, config):
             newTree[path] = load_source(path, blobId, content, blobs)
         elif not worktreeUsed or _is_data(path, config):
             newTree[path] = _data_value(path, blobId, content)
     needBase = [
         entry[0] for path, entry in baseEntries.items()
-        if _is_code_path(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
+        if _has_source_bytes(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
         and (path not in headEntries or headEntries[path][0] != entry[0])
     ]
     blobs = _read_blobs(root, needBase)
@@ -834,8 +866,11 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     for path, (blobId, content) in baseEntries.items():
         if path in config['rootFiles'] and content is not None:
             continue
-        if _is_code_path(path, config):
-            if path in headEntries and headEntries[path][0] == blobId:
+        if _has_source_bytes(path, config):
+            same_blob = path in headEntries and headEntries[path][0] == blobId
+            same_type = not _is_declared_markdown(path, config) or (
+                same_blob and _data_value(path, blobId, content) == _data_value(path, *headEntries[path]))
+            if same_blob and same_type:
                 oldTree[path] = newTree[path]
             else:
                 oldTree[path] = load_source(path, blobId, content, blobs)
@@ -1683,8 +1718,8 @@ def _select_for_conftests(index, conftests, helpers, selected, unguarded, fallba
                 unguarded.append((path, ''))
 
 
-def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks, *, directoryOnly):
-    """Add guards for changed data and declared-root directory inputs.
+def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks):
+    """Add guards for changed data and changed declared-root promises.
 
     A module names a file if its strings (a docstring aside) hold the names
     ``_needle`` gives. A test that names it selects itself, a conftest the
@@ -1696,12 +1731,12 @@ def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks, *
     ``iterdir`` and the like) is selected by any change there; and a changed
     ``.py`` file under a ``plain`` root selects the tests that import its
     dotted name in any absolute form, or hold a string equal to it.
-    Declared roots keep only explicit guards. A Python file with a comparable
-    promise uses directory guards here and selects its promise guards separately.
+    Declared roots keep only explicit guards and enter here after a promise
+    change or an unverifiable declaration.
     """
     for path in paths:
         kind = _kind(path, index['config'])
-        guards = set() if path in directoryOnly else {path}
+        guards = {path}
         if kind == 'declared' or path.lower().endswith('.md'):
             parts = path.split('/')
             guards.update('/'.join(parts[:depth]) + '/' for depth in range(1, len(parts)))
@@ -1711,7 +1746,7 @@ def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks, *
         found = {name for name, test in index['tests'].items() if guards & test['fileGuards']}
         if kind == 'declared' or path in proseEdits:
             selected |= found
-            if not found and path not in directoryOnly:
+            if not found:
                 unguarded.append((path, ''))
             continue
         needle = _needle(path, index['config'])
@@ -1897,15 +1932,19 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     paths = sorted(set(oldTree) | set(newTree))
     changedPaths = [path for path in paths if oldTree.get(path) != newTree.get(path)]
     notAnalyzed = [path for path in changedPaths if not _is_code_path(path, config) and not _is_data(path, config)]
-    dataChanged = [path for path in changedPaths if _is_data(path, config)]
+    dataChanged = [path for path in changedPaths
+                   if _is_data(path, config) and _kind(path, config) != 'declared']
+    changedDeclarations = set()
+    for path in changedPaths:
+        if _is_declared_markdown(path, config):
+            before, after = _markdown_promises(oldTree.get(path)), _markdown_promises(newTree.get(path))
+            if before is None or after is None or before != after:
+                changedDeclarations.add(path)
     proseEdits = {path for path in dataChanged if oldTree.get(path, b'').startswith(_MARKDOWN_FILE)
                   and newTree.get(path, b'').startswith(_MARKDOWN_FILE)}
     oldCode = {path: raw for path, raw in oldTree.items() if _is_code_path(path, config)}
     newCode = {path: raw for path, raw in newTree.items() if _is_code_path(path, config)}
     report = _changed_definitions(oldCode, newCode, config)
-    declaredCode = [path for path in changedPaths
-                    if _kind(path, config) == 'declared' and _is_code_path(path, config)]
-    directoryOnly = set(declaredCode) - (oldCode.keys() ^ newCode.keys()) - set(report['undeclared'])
     edited = sorted(
         path for path in newCode
         if _is_test_file(path, config) and oldCode.get(path) != newCode[path]
@@ -1914,8 +1953,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     unguarded = []
     fallbacks = []
     # Nothing analyzed differs: nothing to select, so the HEAD tree is not parsed.
-    needles = {_needle(path, config) for path in dataChanged
-               if path not in proseEdits and _kind(path, config) != 'declared'}
+    needles = {_needle(path, config) for path in dataChanged if path not in proseEdits}
     testsPrefix = config['testsPrefix']
     definitions = report['definitions']
     changedBindings = {
@@ -1924,7 +1962,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         and name.startswith('@') and not name.startswith('@code:')
         and name != '@__promises__'
     }
-    needsIndex = bool(dataChanged or declaredCode or edited or report['opaque'] or changedBindings) or any(
+    needsIndex = bool(dataChanged or changedDeclarations or edited or report['opaque'] or changedBindings) or any(
         path.startswith(testsPrefix) or _is_promise_unit(name) for path, name, _status in definitions
     )
     productPaths = set()
@@ -2075,8 +2113,8 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                     affected |= {test for test in newCode if _is_test_file(test, config)}
             selected |= affected
     _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks)
-    _select_for_data(index, dataChanged + declaredCode, proseEdits, selected, unguarded, fallbacks,
-                     directoryOnly=directoryOnly)
+    changedDeclarations.update(path for path in productPaths if _kind(path, config) == 'declared')
+    _select_for_data(index, dataChanged + sorted(changedDeclarations), proseEdits, selected, unguarded, fallbacks)
     _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
     # Broad tests reach declared package behavior and watched data the import map cannot see.
     broad = tuple(config['testsPrefix'] + folder + '/' for folder in config['broad_folders'])
