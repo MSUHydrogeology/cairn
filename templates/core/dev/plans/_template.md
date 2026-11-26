@@ -7,7 +7,7 @@ External-repo paths: `docs/methodology/plans.md`, `docs/methodology/lifecycle.md
 
 # Plan template
 
-<!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, and issue closeout. -->
+<!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, issue closeout, and plan costs from Meter. -->
 Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
 
 A non-trivial accepted standard/heavy proposal opens a plan. Light has no plan,
@@ -407,8 +407,13 @@ service or authority must act, name that owner and the wait. Drain never
 performs remote writes; use the already authorized issue-closure route outside
 drain when available.
 
-Include a meter-derived cost table across the plan's steps (omitting times of
-day and raw run IDs; record `unknown` where Meter was not run or unavailable):
+**Plan costs.** At archive preparation, if Meter is installed and collection
+is enabled, run `python dev/tools/meter.py refresh --report --json` once from
+the configured checkout for the whole batch. Reuse a successful report that
+already covers the work. Fill the table using the matching plan and step rows
+in the sanitized report. Keep only the table fields, with no times of day or
+run IDs. Record `unknown` for unavailable figures, give the reason briefly,
+and continue archiving.
 
 | Step | Model | Tier | Replies | Weighted | Wait |
 |---|---|---|---|---|---|
