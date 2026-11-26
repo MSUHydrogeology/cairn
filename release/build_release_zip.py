@@ -16,6 +16,7 @@ from pathlib import Path, PureWindowsPath
 import posixpath
 import re
 import stat
+import struct
 import subprocess
 import sys
 import unicodedata
@@ -32,7 +33,10 @@ _ZIP_LIMIT = 64 << 20
 _FILE_LIMIT = 4096
 _HEX = re.compile(r"[0-9a-f]{40}\Z")
 _TAG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z")
-_OMITTED_ROOTS = {".git", ".github", ".agents", "bootstrap", "dev", "tests", "release"}
+_OMITTED_ROOTS = {".git", ".gitattributes", ".github", ".gitignore", ".gitmodules",
+                  ".agents", "bootstrap", "dev", "tests", "release"}
+_LOCAL_HEADER = struct.Struct("<4s5H3I2H")
+_ZIP_END = struct.Struct("<4s4H2IH")
 
 
 def _reserved(name: str) -> bool:
@@ -81,9 +85,9 @@ def _release_inputs(root: Path, tag: str, expected: str) -> tuple[list[str], dic
     top = os.fsdecode(_git(root, ["rev-parse", "--show-toplevel"], 4096).strip())
     if not Path(top).is_absolute() or Path(top).resolve() != root:
         raise CheckError("run from the exact release worktree root")
-    tagged = _git(root, ["rev-parse", "--verify", f"refs/tags/{tag}^{{tag}}"], 128).strip().decode("ascii")
-    if not _HEX.fullmatch(tagged) or _git(
-            root, ["rev-parse", "--verify", f"{tagged}^{{commit}}"], 128).strip() != expected.encode("ascii"):
+    tagged = _git(root, ["show-ref", "--verify", "--hash", f"refs/tags/{tag}"], 128).strip().decode("ascii")
+    if (not _HEX.fullmatch(tagged) or _git(root, ["cat-file", "-t", tagged], 128).strip() != b"tag"
+            or _git(root, ["rev-parse", "--verify", f"{tagged}^{{commit}}"], 128).strip() != expected.encode("ascii")):
         raise CheckError("local annotated tag does not identify the expected gate commit")
 
     tree = {}
@@ -167,6 +171,39 @@ def _check_references(path: str, raw: bytes, kept: set[str]) -> None:
                 raise CheckError(f"{path!r} links to an omitted release path: {target!r}")
 
 
+def _verify_local_records(data: bytes, archive: zipfile.ZipFile) -> None:
+    """Require a single contiguous ZIP whose local and indexed members agree."""
+    members = archive.infolist()
+    footer = len(data) - _ZIP_END.size - len(archive.comment)
+    if footer < 0:
+        raise CheckError("ZIP footer is incomplete")
+    signature, disk, index_disk, disk_count, total_count, size, start, comment_size = _ZIP_END.unpack_from(data, footer)
+    if (signature != b"PK\x05\x06" or disk != 0 or index_disk != 0 or disk_count != len(members)
+            or total_count != len(members) or start != archive.start_dir or start + size != footer
+            or comment_size != len(archive.comment)):
+        raise CheckError("ZIP does not have an exact single-disk index")
+
+    offset = 0
+    for member in sorted(members, key=lambda item: item.header_offset):
+        if member.header_offset != offset or offset + _LOCAL_HEADER.size > start:
+            raise CheckError("ZIP contains a missing, overlapping or unindexed local record")
+        (signature, _, flags, method, _, _, crc, compressed, uncompressed,
+         name_length, extra_length) = _LOCAL_HEADER.unpack_from(data, offset)
+        name_start = offset + _LOCAL_HEADER.size
+        name_end = name_start + name_length
+        offset = name_end + extra_length + compressed
+        name = data[name_start:name_end].decode("utf-8" if flags & 0x800 else "cp437")
+        if (signature != b"PK\x03\x04" or offset > start or flags & ~0x800
+                or method not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                or (name, flags, method, crc, compressed, uncompressed) !=
+                (member.orig_filename, member.flag_bits, member.compress_type, member.CRC,
+                 member.compress_size, member.file_size)
+                or (member.is_dir() and compressed)):
+            raise CheckError(f"ZIP local record disagrees with its index: {member.filename!r}")
+    if offset != start:
+        raise CheckError("ZIP contains bytes outside its indexed local records")
+
+
 def _verify_zip(data: bytes, tag: str, entries: dict[str, tuple[str, int]]) -> None:
     if len(data) > _ZIP_LIMIT:
         raise CheckError("ZIP exceeds the release byte limit")
@@ -178,6 +215,9 @@ def _verify_zip(data: bytes, tag: str, entries: dict[str, tuple[str, int]]) -> N
     files = set()
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            if len(archive.infolist()) > len(entries) + len(allowed_directories):
+                raise CheckError("ZIP has more records than the release permits")
+            _verify_local_records(data, archive)
             for member in archive.infolist():
                 name = member.filename
                 if (name in seen or name != member.orig_filename or not name.startswith(prefix)
@@ -193,8 +233,8 @@ def _verify_zip(data: bytes, tag: str, entries: dict[str, tuple[str, int]]) -> N
                 if path not in entries or mode not in (0, stat.S_IFREG):
                     raise CheckError(f"unexpected or nonregular ZIP member {name!r}")
                 oid, length = entries[path]
-                if member.file_size != length or member.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
-                    raise CheckError(f"ZIP member size or format differs: {name!r}")
+                if member.file_size != length:
+                    raise CheckError(f"ZIP member size differs: {name!r}")
                 raw = archive.read(member)
                 blob_id = hashlib.sha1(f"blob {length}\0".encode("ascii"), usedforsecurity=False)
                 blob_id.update(raw)

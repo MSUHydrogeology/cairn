@@ -603,7 +603,13 @@ def test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset(
     with zipfile.ZipFile(path) as archive:
         assert {entry.filename: archive.read(entry) for entry in archive.infolist() if not entry.is_dir()} == {
             prefix + name: content for name, content in tagged.items()}
+        local_directory = next(entry for entry in archive.infolist() if entry.filename == prefix + "docs/")
+        local_offset = local_directory.header_offset
     assert build_release_zip.main([*args[:3], "0" * 40, *args[4:]]) == 1
+    _git(["-c", "tag.gpgsign=false", "tag", "-a", f"refs/tags/{TAG}-other", commit,
+          "-m", "Only a similarly named tag"], cwd=repo)
+    assert build_release_zip.main(["--tag", TAG + "-other", *args[2:4], "--output",
+                                   str(tmp_path / "other.zip")]) == 1
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     asset = {"name": ARCHIVE_NAME, "digest": "sha256:" + digest, "state": "uploaded"}
     _stub_public_reads(monkeypatch, release=_release() | {"assets": [asset]},
@@ -612,6 +618,12 @@ def test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset(
                          "--expected-commit", commit, "--archive", str(path)]) == 0
 
     altered = tmp_path / "altered.zip"
+    local_name = local_offset + 30 + len(prefix)  # The fixed ZIP local header is 30 bytes.
+    raw = path.read_bytes()
+    altered.write_bytes(raw[:local_name] + b"d0cs" + raw[local_name + 4:])
+    with pytest.raises(build_release_zip.CheckError, match="local record disagrees"):
+        build_release_zip.verified_digest(repo, TAG, commit, altered)
+
     members = [(prefix + name, content) for name, content in tagged.items()]
     bad_archives = (members[1:], members + [(prefix + "extra.txt", b"extra")], members + members[:1],
                     members + [(prefix + "../unsafe.txt", b"unsafe")],
@@ -630,6 +642,12 @@ def test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset(
     assert build_release_zip.main(["--tag", TAG, "--expected-commit", broken,
                                    "--output", str(refused)]) == 1
     assert "omitted release path" in capsys.readouterr().err and not refused.exists()
+    (repo / ".gitattributes").write_text("*.md text\n", encoding="utf-8")
+    (repo / "release/keep.json").write_text('["README.md", ".gitattributes"]', encoding="utf-8")
+    metadata = commit_fixture()
+    assert build_release_zip.main(["--tag", TAG, "--expected-commit", metadata,
+                                   "--output", str(refused)]) == 1
+    assert "keep list includes a development path" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("case", ["missing", "malformed", "duplicate", "different"])
