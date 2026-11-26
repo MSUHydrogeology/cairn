@@ -179,3 +179,35 @@ or full suite ran. Elapsed and tokens unknown.
 tagged tree without its development workspace. Cost: seven targeted cases
 and one disposable installation. Remaining burden: one checked attachment
 per cut. Revisit if maintaining its keep list takes more than routine cut work.
+
+## Code review -- GPT-6.1 Terra -- 2026-11-26
+
+Reviewed commit: 704a01f615320d59d8e0d86f6d81157ebd2901a2
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: PASS
+
+The strongest case is a useful installer ZIP tied to the release tag, with
+its uploaded bytes checked separately from the signature on the source.
+
+1. **Should this happen as framed?** Yes. `release/keep.json` retains the
+   installer, templates, docs and examples. The builder verifies selected
+   members against the tagged tree; the cut guide records commands and evidence.
+2. **Best alternative.** I found no simpler adequate alternative. The change
+   extends the existing publication check and preserves its tag-only route.
+3. **What would show it wrong?** A missing installer input, an incorrect local
+   path in an extracted package, or a tag-only check that no longer works.
+   The implementation record reports an extracted manifest and fresh install;
+   the publication tests include exact membership and asset proof refusals.
+
+**Rules:** The edited template keeps its adopter-facing procedure and removes
+an unavailable Cairn development path. I found no weakened agent duty in the
+prose I inspected.
+
+**Coverage:** I read the reviewed plan, implementation evidence, keep list,
+builder, cut commands, changed documentation and publication checker and
+focused tests. I did not run tests, network or release actions, or independently
+inspect every retained file or platform. Security Review is separate. Elapsed
+time and tokens unknown.
