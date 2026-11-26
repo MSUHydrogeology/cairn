@@ -1,7 +1,7 @@
 # Help agents find an installed module when the work calls for it
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -149,3 +149,13 @@ and dispatch contract. I did not run an install, dispatcher or agent trial.
 ### Withdrawn / superseded commitments
 
 The separate developer-entry instruction is replaced by a link in the existing instruction. The task-time discovery outcome, security advice and one-time trial remain.
+
+## Decision -- Maintainer -- 2026-11-26
+
+**Tier**: light
+
+**ACCEPTED.**
+
+> This sounds like a light tier. I approve. Go ahead and implement
+
+Scribed by Codex. **Elapsed**: unknown. **Tokens**: unknown.
