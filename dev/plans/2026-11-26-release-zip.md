@@ -133,3 +133,22 @@ The strongest case is an installable release whose selected contents and uploade
 **Rules:** I found no weakened or removed rule in the planned prose changes. The reference checks retain the development-pointer exception and distinguish adopter targets.
 
 **Coverage:** I read the committed plan, accepted proposal, plan template and collaboration rules. I did not run tests, inspect the external issues, or check the implementation. Security Review is separate. Elapsed time and token use unknown.
+
+## Plan Security Review -- GPT-6.2 Sol -- 2026-11-26
+
+Reviewed commit: 5e4bf1383d4fcdfb40f515407c9b5b82cde07d5e
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+1. **Should this happen as framed?** Yes, once the plan makes both acceptance rules below explicit. The local tag and independently supplied commit establish the approved source, and a single validated ZIP snapshot supplies the digest checked by the isolated API worker.
+2. **What is the best alternative?** Read selected Git blobs directly into the ZIP. This avoids Git archive filtering and still requires verification against the same complete file list and committed blob bytes.
+3. **What would show it wrong?** Successful verification of a ZIP missing a selected file or of hosted metadata with two entries of the expected name, one uploaded and one in a different state.
+
+**Blocking:** Checking each ZIP member can still accept an archive missing a selected file, such as a file omitted by `export-ignore`. Replace “Verify regular members by size and Git blob ID of their uncompressed bytes.” with “Require every selected regular path exactly once and reject every unselected regular path. Verify each member by size and Git blob ID of its uncompressed bytes.” Add missing and extra members to C1's refusals.
+
+**Blocking:** Counting only uploaded assets can miss a second same-name asset in a different state. Replace “Require one matching uploaded asset and a strict digest.” with “Require exactly one asset whose name matches, then require its state to be `uploaded` and its digest to be a well-formed `sha256:` value matching the validated ZIP.” Add this mixed-state duplicate-name case to C2.
+
+**Coverage:** Read the committed plan, accepted proposal, collaboration rules and the existing publication checker's bounded, fixed-host response path. No implementation, tests, network or release operations. Elapsed time and token use unknown.
