@@ -1805,3 +1805,23 @@ Maintainer, chat, 2026-11-26:
 3. **What would show it wrong?** A real consumer omitted from the audit, an undeclared guarded Python edit leaving its exact guard current, or a changed protected template promise failing to select its dynamic consumer would defeat the amendment. The specified audit and positive selection check address these risks, subject to implementation.
 
 **Coverage and limits.** I read the added Scope, Acceptance criteria and Verification text, C2 and C3, and the prior ordinary and Security reviews. I ran no tests and did not inspect a VM or host graph. Elapsed and tokens: unknown.
+
+## Shipped-template guard migration Security Review -- GPT-6.2 Sol -- 2026-11-26
+
+**Reviewed commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
+**Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The scope now requires auditing real template consumers, including protected dynamic loaders, and adding their narrow explicit guards before inference is removed.
+2. **Best alternative.** Use explicit guards identified by the audit and retain the exact guard when neither revision declares a recognizable Python promise. Scope preserves the conservative rule for unreadable declarations.
+3. **What would show it wrong?** A change to a guarded promise for a real dynamic loader leaving `tests/test_security_stack.py` current, or the same change selecting an unrelated test, would defeat the named verification.
+
+**Findings.** The revised scope closes the prior planning blocker.
+
+**Rules weakened or lost?** None identified. The revision preserves protected refusal coverage and leaves the historical input proof, current receipt admission, and newer-failure rules intact.
+
+**Coverage.** Static read of the focused revision and the prior finding. The consumer audit and selection control are implementation work. No tests, host verdicts, or VM work. Elapsed and tokens unknown.
