@@ -1754,7 +1754,7 @@ Maintainer, chat, 2026-11-26:
 ## Plan change -- Codex -- 2026-11-26
 
 **Prior reviewed commit**: `834c59aa1613d286999d645a17e947b49551207a`
-**Replacement commit**: this commit
+**Replacement commit**: `bb6a6a204a2d2084c01aa3ead2f3b5140a9a6c2d`
 **Affected cells and dependencies**: Scope, Acceptance criteria, Verification, C2, C3
 **Change**: Carry over actual template dependencies, including dynamic loaders, and retain exact guards where no promise is declared.
 **Reason**: Close the Security Review finding about removing inference before declaring real inputs.
