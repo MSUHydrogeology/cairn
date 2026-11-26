@@ -1,7 +1,7 @@
 # Choose Cairn's initial Consumer must-stay rules
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: awaiting-review
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,9 +10,9 @@
 
 ## Decision summary
 
-Give the Consumer a short list of existing rules it must preserve.
+Protect Cairn’s framework anchors and four existing authority and security rules when the Consumer suggests cuts.
 
-Create one page with a direct reference to the authoritative section for each rule. Changing the list requires a Maintainer Decision and, for any security guard, a Security Review.
+Create one page with a direct reference to the Guide Star’s complete anchor index and to the authoritative section for each rule. Changing the list requires a Maintainer Decision and, for any security guard, a Security Review.
 
 ## Context
 
@@ -26,16 +26,17 @@ Approve these initial entries for Cairn's own protected list:
 2. The Maintainer alone chooses push targets, signs, re-anchors, merges and tags. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
 3. Operators stop and ask the Maintainer if required guidance, authority or a protected check cannot be verified. [OPERATOR.md · Stops](../../OPERATOR.md#stops)
 4. Keep credentials, keys, tokens and private data out of Git. If any are committed, stop and tell the Maintainer to revoke them. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
+5. Preserve all of Cairn’s framework anchors and the principles they express. The Consumer may suggest simpler ways to uphold them. Changing or retiring an anchor is a strategy decision for the Maintainer. [Guide Star · Framework anchors](../strategy/2026-05-14-claude-human-ai-team-development-framework.md#framework-anchors)
 
 The Consumer leaves the listed obligations intact across their installed equivalents. Existing protected-test rules and the four checks in the post-tag procedure apply. The first pass waits for the approved list and those checks.
 
 ## Rationale
 
-Direct references keep each rule in its governing file. The list protects authority, operator stops and secrets while leaving routine improvements available.
+Direct references keep the anchors in the Guide Star and each rule in its governing file. The anchors protect what gives Cairn its purpose, including durable records, independent scientific checks, and restraint. The list also protects authority, operator stops, and secrets.
 
 ## Alternatives considered
 
-Start with an empty list and rely on ordinary Security Review. That gives the Consumer more discretion over authority and credential rules. Listing every current protected test would freeze implementation choices already governed by Security Review and the public-promise check.
+Protect a shortlist of foundational practices. That leaves the other anchors outside the safeguard and creates a second list to maintain. Listing every current protected test would freeze implementation choices already governed by Security Review and the public-promise check.
 
 ## Documentation / doctrine surface
 
@@ -52,7 +53,7 @@ The list itself needs no wording pin. The accepted outcome D checks stay require
 
 ### Examples / smoke checks
 
-A Consumer can suggest combining two equivalent non-protected checks when the promise remains covered and required reviews pass. A proposal to remove the stop for missing authority cannot come from the Consumer.
+A Consumer can suggest combining two equivalent non-protected checks when the promise remains covered and required reviews pass. A proposal to remove an independent scientific check without preserving its purpose cannot come from the Consumer. The reviewer judges whether the change preserves the anchor.
 
 #### Security preflight
 
@@ -64,7 +65,7 @@ N/A. This changes the Consumer's authority, with no scientific computation or da
 
 ## Signals the change is wrong
 
-A Consumer pass can change a listed obligation, or the page freezes exact wording or test implementations that satisfy the same public promises.
+A Consumer pass can weaken an anchor or a listed obligation, or the page freezes exact wording or test implementations that satisfy the same public promises.
 
 ## Scope delta
 
