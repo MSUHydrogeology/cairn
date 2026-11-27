@@ -3909,7 +3909,7 @@ def test_stage_cli_hashes_run_rejects_bad_inputs_and_ignores_ca_agent(
     assert ok.returncode == 0, ok.stderr
     payload = json.loads(ok.stdout)
     assert set(payload) == {"event", "ts", "run", "plan", "step"}
-    assert payload["run"] == meter_mod._digest("run", "raw-claude-id")
+    assert payload["run"] == meter_mod._scoped_run_key("claude", "session", "raw-claude-id")
     assert "raw-claude-id" not in ok.stdout
     log = tmp_path / "dev" / "intents.jsonl"
     raw_lines = log.read_bytes().splitlines(keepends=True)
@@ -3927,6 +3927,23 @@ def test_stage_cli_hashes_run_rejects_bad_inputs_and_ignores_ca_agent(
     assert len(lines) == 2
     assert json.loads(lines[1])["run"] == meter_mod._digest("run", "explicit-sub-id")
     assert b"explicit-sub-id" not in lines[1]
+
+    delegated = _run_tool(
+        tool, ["stage", "--plan", "dev/plans/sample.md", "--step", "C3", "--json",
+               "--provider", "claude", "--run-kind", "agent", "--run", "native-agent",
+               "--parent-session", "native-parent"],
+        cwd=tmp_path, env=no_harness_env,
+    )
+    assert delegated.returncode == 0, delegated.stderr
+    assert json.loads(delegated.stdout)["run"] == meter_mod._scoped_run_key(
+        "claude", "agent", "native-agent", "native-parent")
+    assert "native-parent" not in delegated.stdout
+
+    trajectory = _run_tool(
+        tool, ["stage", "--plan", "dev/plans/sample.md", "--step", "C1"],
+        cwd=tmp_path, env=no_harness_env | {"ANTIGRAVITY_TRAJECTORY_ID": "not-a-conversation"},
+    )
+    assert trajectory.returncode != 0
 
     before_bad = log.read_bytes()
     for bad_run in ("", "   ", "r" * 4097, "bad\x9brun"):

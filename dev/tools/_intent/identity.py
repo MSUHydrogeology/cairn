@@ -161,13 +161,7 @@ def _has_control_chars(value: str) -> bool:
     return any(ord(ch) < 32 or 127 <= ord(ch) <= 159 for ch in value)
 
 
-def run_fingerprint(raw_run_id: str) -> str:
-    """Return the full 64-hex sha256 run fingerprint matching ``meter._digest``.
-
-    Validates that *raw_run_id* is a non-empty string after stripping, bounded
-    at :data:`MAX_RUN_ID_CHARS`, and free of C0/DEL/C1 control characters.
-    Never returns or logs the raw identifier.
-    """
+def _clean_run_id(raw_run_id: str) -> str:
     if not isinstance(raw_run_id, str):
         raise ValueError("run id must be a string")
     cleaned = raw_run_id.strip()
@@ -177,7 +171,52 @@ def run_fingerprint(raw_run_id: str) -> str:
         raise ValueError(f"run id exceeds {MAX_RUN_ID_CHARS} characters")
     if _has_control_chars(cleaned):
         raise ValueError("run id contains control characters")
-    payload = json.dumps(["run", cleaned], ensure_ascii=True).encode("utf-8")
+    return cleaned
+
+
+def run_fingerprint(raw_run_id: str) -> str:
+    """Return the legacy Meter fingerprint without logging a native ID."""
+    payload = json.dumps(["run", _clean_run_id(raw_run_id)], ensure_ascii=True).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
+    """Bind a stage to one native provider and run identity."""
+    # vendor-ok: process environment names for the existing Meter adapters
+    variables = {
+        "codex": {"thread": "CODEX_THREAD_ID"},
+        "claude": {"session": "CLAUDE_CODE_SESSION_ID", "agent": "CLAUDE_CODE_AGENT_ID"},
+        "antigravity": {"conversation": "ANTIGRAVITY_CONVERSATION_ID"},
+    }
+    if provider is None and raw is not None and kind is None and parent is None:
+        return run_fingerprint(raw)
+    if provider is None:
+        found = [name for name, kinds in variables.items()
+                 if any(os.environ.get(variable, "").strip() for variable in kinds.values())]
+        if len(found) > 1:
+            raise ValueError("several provider identities are present; specify --provider")
+        if not found:
+            raise ValueError("no native provider identity is available for this stage")
+        provider, = found
+    choices = variables.get(provider, {})
+    if kind is None:
+        if provider == "claude":
+            kind = "agent" if os.environ.get(choices["agent"], "").strip() else "session"
+        else:
+            kind = next(iter(choices), None)
+    if kind not in choices:
+        raise ValueError("the run kind does not belong to this provider")
+    raw = raw if raw is not None else os.environ.get(choices[kind])
+    if raw is None:
+        raise ValueError("the native run ID is unavailable; supply --run with the provider's ID")
+    if provider == "claude" and kind == "agent":
+        parent = parent if parent is not None else os.environ.get(choices["session"])
+        if parent is None:
+            raise ValueError("a Claude agent stage requires its native parent session")
+        parent = _clean_run_id(parent)
+    elif parent is not None:
+        raise ValueError("--parent-session is only valid for a Claude agent")
+    payload = json.dumps(["run-v2", provider, kind, _clean_run_id(raw), parent], ensure_ascii=True).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
 

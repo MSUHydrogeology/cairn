@@ -45,9 +45,8 @@ from .identity import (
     _load_config,
     effective_harness_vars,
     resolve_agent_identity,
-    resolve_raw_harness_session_id,
     resolve_session_token,
-    run_fingerprint,
+    stage_fingerprint,
 )
 from .conflict import (
     _read_claim_ttl_hours,
@@ -146,19 +145,7 @@ def _cmd_stage(args) -> int:
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
     )
     try:
-        raw_id = (
-            args.run
-            if args.run is not None
-            else resolve_raw_harness_session_id()
-        )
-        if raw_id is None:
-            sys.stderr.write(
-                "intent: cannot resolve a harness session id for stage; set a "
-                "harness session env var or pass --run <id> (CAIRN_AGENT and "
-                "static agent.json are never used).\n"
-            )
-            return 2
-        run_hash = run_fingerprint(raw_id)
+        run_hash = stage_fingerprint(args.provider, args.run_kind, args.run, args.parent_session)
         record = write_stage(
             run=run_hash,
             plan=args.plan,
@@ -627,11 +614,13 @@ def _build_parser():
     )
     p_stage.add_argument(
         "--run", default=None,
-        help=(
-            "Raw run id to hash instead of resolving the current harness "
-            "session env var."
-        ),
+        help="Native run ID when the harness cannot supply it. Pair it with --provider.",
     )
+    p_stage.add_argument("--provider", choices=("codex", "claude", "antigravity"),
+                         help="Which provider supplied the native run ID.")
+    p_stage.add_argument("--run-kind", choices=("thread", "session", "agent", "conversation"),
+                         help="Native run kind. A delegated Claude run uses agent.")
+    p_stage.add_argument("--parent-session", help="Native parent session of a delegated Claude run.")
     p_stage.add_argument(
         "--json", action="store_true",
         help="Emit the hashed JSON stage record to stdout.",

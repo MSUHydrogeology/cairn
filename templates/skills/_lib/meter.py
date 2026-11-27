@@ -32,7 +32,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit, urlunsplit
 
 
-READER_VERSION = "cairn-source-readers/8"
+READER_VERSION = "cairn-source-readers/9"
 CODEX_CONTRACT = "49f0c6022596c361fe676a5c4738fb2be34e3a93"  # vendor-ok: pins reviewed input contract
 MAX_COUNTER = 2**63 - 1
 TOOLS = ("codex", "claude", "antigravity")  # vendor-ok: source adapters
@@ -61,7 +61,7 @@ def _load_shared_pulse():
 
 
 _PULSE = _load_shared_pulse()
-LEDGER_SCHEMA = "cairn-meter-ledger/8"
+LEDGER_SCHEMA = "cairn-meter-ledger/9"
 _OLD_LEDGER_SCHEMAS = frozenset({"cairn-meter-ledger/3", "cairn-meter-ledger/4",
                                  "cairn-meter-ledger/5"})
 READER_VERSION_LEGACY_6 = "cairn-source-readers/6"
@@ -1616,6 +1616,15 @@ def _run_key_from_raw(raw_id):
     return _digest("run", cleaned)
 
 
+def _scoped_run_key(provider, kind, native_id, parent_session=None):
+    """Use the stage command's namespaced digest without retaining any native ID."""
+    if (_run_key_from_raw(native_id) is None
+            or parent_session is not None and _run_key_from_raw(parent_session) is None):
+        return None
+    return _digest("run-v2", provider, kind, native_id.strip(),
+                   None if parent_session is None else parent_session.strip())
+
+
 def _parse_utc_instant(stamp):
     return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(timezone.utc)
 
@@ -1717,7 +1726,7 @@ def _build_stage_index(stages):
     return index
 
 
-def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index):
+def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index, *, scoped=False):
     """Determine (tie_status, plan, step) at UTC instant_dt under run tie rules."""
     if run_kind is None:
         return ("before_run_tracking", None, None)
@@ -1727,7 +1736,7 @@ def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index):
     if timeline is _MISSING_STAGE_RUN or timeline is None:
         return ("untied", None, None)
     if instant_dt < timeline[0][0]:
-        if run_kind == "subagent":
+        if run_kind == "subagent" and not scoped:
             return ("tied", timeline[0][1], timeline[0][2])
         return ("untied", None, None)
     chosen = timeline[0]
@@ -1739,6 +1748,17 @@ def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index):
     return ("tied", chosen[1], chosen[2])
 
 
+def _tie_record(project_alias, record, instant_dt, stage_index):
+    scope = record.get("run_scope")
+    return _tie_instant(project_alias, scope or record["run_key"], record["run_kind"],
+                        instant_dt, stage_index, scoped=scope is not None)
+
+
+def _scope_conflicts(prior, incoming):
+    left, right = prior.get("run_scope"), incoming.get("run_scope")
+    return left is not None and right is not None and left != right
+
+
 _LEGACY_V6_V7_EVENT_FIELDS = {
     "event_key", "source_aliases", "thread_key", "session_digest", "session_key",
     "turn_key", "root_turn_key", "observed_at", "time_coverage", "kinds",
@@ -1746,7 +1766,7 @@ _LEGACY_V6_V7_EVENT_FIELDS = {
     "model", "model_provenance", "effective_model", "account", "lineage_key",
     "reasons",
 }
-_LEDGER_EVENT_FIELDS = _LEGACY_V6_V7_EVENT_FIELDS | {"run_key", "run_kind"}
+_LEDGER_EVENT_FIELDS = _LEGACY_V6_V7_EVENT_FIELDS | {"run_key", "run_kind", "run_scope"}
 _CLAIM_FIELDS = {
     "claim_key", "project_alias", "tool", "session_digest", "claimed_at",
     "released_at", "targets", "confidence",
@@ -1782,7 +1802,7 @@ _LEGACY_V6_V7_WAIT_FIELDS = {
     "project_association", "ownership", "classification", "started_at_ms",
     "completed_at_ms", "model", "model_provenance", "reasons",
 }
-_WAIT_FIELDS = _LEGACY_V6_V7_WAIT_FIELDS | {"run_key", "run_kind"}
+_WAIT_FIELDS = _LEGACY_V6_V7_WAIT_FIELDS | {"run_key", "run_kind", "run_scope"}
 _WAIT_REASONS = {
     "ambiguous_time", "conflicting_binding", "conflicting_timing",
     "test_command_classification_unknown", "project_path_unapproved",
@@ -1849,6 +1869,10 @@ def _validate_run_fields(row, *, check_conflict=True):
         if not isinstance(run_key, str) or not re.fullmatch(r"[0-9a-f]{64}", run_key):
             raise ValueError
     elif run_key is not None:
+        raise ValueError
+    scope = row["run_scope"]
+    if scope is not None and (run_key is None or not isinstance(scope, str)
+                              or not re.fullmatch(r"[0-9a-f]{64}", scope)):
         raise ValueError
     if check_conflict and "conflicting_binding" in row["reasons"] and (
             run_key is not None or run_kind not in {"unknown", None}):
@@ -2346,7 +2370,8 @@ def _load_ledger(raw, now=None):
         expected_fields = _LEGACY_V6_V7_LEDGER_FIELDS if is_legacy else _LEDGER_FIELDS
         if set(ledger) != expected_fields:
             raise ValueError
-        if not is_legacy and pair != (LEDGER_SCHEMA, READER_VERSION):
+        is_v8 = pair == ("cairn-meter-ledger/8", "cairn-source-readers/8")
+        if not is_legacy and not is_v8 and pair != (LEDGER_SCHEMA, READER_VERSION):
             raise ValueError
         ratio_version = ledger["ratio_version"]
         ratio_index = ledger["ratio_index"]
@@ -2363,6 +2388,13 @@ def _load_ledger(raw, now=None):
                          "aggregates", "lineages", "waits", "starts", "daily")
         if any(not isinstance(ledger[key], list) for key in list_keys):
             raise ValueError
+        if is_v8:
+            for key, fields in (("events", _LEDGER_EVENT_FIELDS), ("waits", _WAIT_FIELDS)):
+                for row in ledger[key]:
+                    if not isinstance(row, dict) or set(row) != fields - {"run_scope"}:
+                        raise ValueError
+                    row["run_scope"] = None
+            ledger["schema"], ledger["reader_version"] = LEDGER_SCHEMA, READER_VERSION
         if not is_legacy:
             skipped_map = ledger["stage_skipped_lines"]
             if not isinstance(skipped_map, dict):
@@ -2509,11 +2541,11 @@ def _load_ledger(raw, now=None):
             _validate_aggregate_row(aggregate, legacy=is_legacy)
         if is_legacy:
             ledger["events"] = [
-                {**ev, "run_key": None, "run_kind": None}
+                {**ev, "run_key": None, "run_kind": None, "run_scope": None}
                 for ev in ledger["events"]
             ]
             ledger["waits"] = [
-                {**w, "run_key": None, "run_kind": None}
+                {**w, "run_key": None, "run_kind": None, "run_scope": None}
                 for w in ledger["waits"]
             ]
             ledger["aggregates"] = [
@@ -2592,7 +2624,7 @@ def _merge_retained_event(prior, incoming):
     lineage_conflict = (prior["lineage_key"] is not None
                         and incoming["lineage_key"] is not None
                         and prior["lineage_key"] != incoming["lineage_key"])
-    if lineage_conflict or run_conflict:
+    if lineage_conflict or run_conflict or _scope_conflicts(prior, incoming):
         reasons.add("conflicting_binding")
     model_conflict = (prior["model"] != incoming["model"]
                       or prior["effective_model"] != incoming["effective_model"]
@@ -2604,6 +2636,7 @@ def _merge_retained_event(prior, incoming):
                       "root_turn_key"):
             prior[field] = None
         prior["run_key"] = None
+        prior["run_scope"] = None
         prior["run_kind"] = "unknown"
         prior["project_alias"] = None
         prior["project_association"] = "unknown"
@@ -2628,6 +2661,7 @@ def _merge_retained_event(prior, incoming):
             if (incoming["project_association"] == "current_local_verified"
                     and prior["project_alias"] != incoming["project_alias"]):
                 prior["run_key"] = None
+                prior["run_scope"] = None
                 prior["run_kind"] = "unknown"
                 prior["project_alias"] = None
                 prior["project_association"] = "unknown"
@@ -2643,6 +2677,7 @@ def _merge_retained_event(prior, incoming):
         for field in ("thread_key", "session_digest", "session_key", "turn_key", "root_turn_key"):
             prior[field] = None
         prior["run_key"] = None
+        prior["run_scope"] = None
         prior["run_kind"] = "unknown"
         prior["project_alias"] = None
         prior["project_association"] = "unknown"
@@ -2701,13 +2736,14 @@ def _merge_wait_rows(retained, incoming):
                         and incoming_row["run_kind"] is not None
                         and (prior["run_key"] != incoming_row["run_key"]
                              or prior["run_kind"] != incoming_row["run_kind"]))
-        binding_conflict = run_conflict or any(
+        binding_conflict = run_conflict or _scope_conflicts(prior, incoming_row) or any(
             prior[field] != incoming_row[field] for field in binding)
         if binding_conflict or "conflicting_binding" in reasons:
             for field in ("thread_key", "session_key", "session_digest", "turn_key",
                           "root_turn_key", "lineage_key", "project_alias", "model"):
                 prior[field] = None
             prior["run_key"] = None
+            prior["run_scope"] = None
             prior["run_kind"] = "unknown"
             prior["project_association"] = "unknown"
             prior["ownership"] = "unknown"
@@ -2750,8 +2786,8 @@ def _recompute_aggregates(events, config, models_config=None, stages=()):
         if event["time_coverage"] == "known" and event["observed_at"] is not None:
             instant_dt = _parse_utc_instant(event["observed_at"])
             day = instant_dt.date().isoformat()
-        tie_status, plan, step = _tie_instant(
-            project, event["run_key"], event["run_kind"], instant_dt, stage_index,
+        tie_status, plan, step = _tie_record(
+            project, event, instant_dt, stage_index,
         )
         key = (project, day, tie_status, plan, step, tool, event["model"],
                event["model_provenance"], event["effective_model"])
@@ -3006,9 +3042,8 @@ def _wait_export(waits, stages, project_alias):
         full_intervals.append((start, end))
         total_execution += end - start
         completion_day = _wait_datetime(end).date().isoformat()
-        tie_status, plan, step = _tie_instant(
-            project_alias, wait["run_key"], wait["run_kind"],
-            _wait_datetime(start), stage_index,
+        tie_status, plan, step = _tie_record(
+            project_alias, wait, _wait_datetime(start), stage_index,
         )
         by_day.setdefault(completion_day, {"intervals": [], "executions": 0,
                                            "execution_ms": 0})["executions"] += 1
@@ -3116,8 +3151,8 @@ def _project_export(ledger, config, project_alias, models_config=None):
             day = observed_date.isoformat()
             iso = observed_date.isocalendar()
             week = f"{iso.year}-W{iso.week:02d}"
-        tie_status, plan, step = _tie_instant(
-            project_alias, event["run_key"], event["run_kind"], instant_dt, stage_index,
+        tie_status, plan, step = _tie_record(
+            project_alias, event, instant_dt, stage_index,
         )
         key = (week, day, tie_status, plan, step, tool, event["model"],
                event["model_provenance"], event["effective_model"])
@@ -3944,6 +3979,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 event["project_association"] = "unknown"
                 event["lineage_key"] = None
                 event["run_key"] = None
+                event["run_scope"] = None
                 event["run_kind"] = "unknown"
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
@@ -3988,6 +4024,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                               "root_turn_key", "project_alias", "model"):
                     row[field] = None
                 row["run_key"] = None
+                row["run_scope"] = None
                 row["run_kind"] = "unknown"
                 row["project_association"] = "unknown"
                 row["ownership"] = "unknown"
@@ -4021,6 +4058,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                                   "project_alias", "model"):
                         row[field] = None
                     row["run_key"] = None
+                    row["run_scope"] = None
                     row["run_kind"] = "unknown"
                     row["project_association"] = "unknown"
                     row["ownership"] = "unknown"
@@ -4131,6 +4169,7 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             event["project_association"] = "unknown"
             event["session_digest"] = None
             event["run_key"] = None
+            event["run_scope"] = None
             event["run_kind"] = "unknown"
             event["reasons"] = sorted(set(event["reasons"]) | {"conflicting_binding"})
     for event in events:
@@ -4144,6 +4183,7 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
                           "root_turn_key", "project_alias", "model"):
                 wait[field] = None
             wait["run_key"] = None
+            wait["run_scope"] = None
             wait["run_kind"] = "unknown"
             wait["project_association"] = "unknown"
             wait["ownership"] = "unknown"
@@ -4739,7 +4779,7 @@ def _event_record(*, tool, event_key, aliases, thread, session=None, turn=None,
                   project_alias=None, project_state="unknown", ownership="unknown",
                   model=None, model_provenance="unknown", effective_model=None,
                   cache_write_ttl=None, session_digest=None, reasons=(),
-                  run_key=None, run_kind="unknown"):
+                  run_key=None, run_kind="unknown", run_scope=None):
     reason_set = set(reasons)
     if ("conflicting_binding" in reason_set or run_key is None
             or run_kind not in {"session", "subagent"}):
@@ -4758,6 +4798,7 @@ def _event_record(*, tool, event_key, aliases, thread, session=None, turn=None,
         "root_turn_key": _digest(tool, session, root) if session and root else None,
         "run_key": resolved_run_key,
         "run_kind": resolved_run_kind,
+        "run_scope": run_scope if resolved_run_key is not None else None,
         "observed_at": timestamp,
         "time_coverage": "known" if time_known else "unknown",
         "kinds": dict(kinds) if kinds is not None else _unknown_kinds(),
@@ -4786,7 +4827,7 @@ def _merge_normalized_event(existing, incoming):
         existing["cache_write_ttl"] = {"five_minute": None, "one_hour": None}
         existing["reasons"] = sorted(set(existing["reasons"]) | {"conflicting_usage"})
     binding_fields = ("thread_key", "session_digest", "session_key", "turn_key", "root_turn_key",
-                      "run_key", "run_kind", "project_alias", "project_association",
+                      "run_key", "run_kind", "run_scope", "project_alias", "project_association",
                       "ownership", "model", "model_provenance", "effective_model")
     if any(existing[field] != incoming[field] for field in binding_fields):
         existing["thread_key"] = None
@@ -4795,6 +4836,7 @@ def _merge_normalized_event(existing, incoming):
         existing["turn_key"] = None
         existing["root_turn_key"] = None
         existing["run_key"] = None
+        existing["run_scope"] = None
         existing["run_kind"] = "unknown"
         existing["project_alias"] = None
         existing["project_association"] = "unknown"
@@ -4808,6 +4850,7 @@ def _merge_normalized_event(existing, incoming):
     elif (incoming["lineage_key"] is not None
           and existing["lineage_key"] != incoming["lineage_key"]):
         existing["run_key"] = None
+        existing["run_scope"] = None
         existing["run_kind"] = "unknown"
         existing["reasons"] = sorted(set(existing["reasons"]) | {"conflicting_binding"})
     if existing["observed_at"] != incoming["observed_at"]:
@@ -4821,12 +4864,7 @@ def _merge_event_batches(batches):
     merged = {}
     for batch in batches:
         for event in batch.get("events", ()):
-            if not isinstance(event, dict) or set(event) != {
-                    "event_key", "source_aliases", "thread_key", "session_digest", "session_key", "turn_key",
-                    "root_turn_key", "run_key", "run_kind", "observed_at", "time_coverage", "kinds", "project_alias",
-                    "cache_write_ttl", "project_association", "ownership", "model",
-                    "model_provenance", "effective_model", "account",
-                    "lineage_key", "reasons"}:
+            if not isinstance(event, dict) or set(event) != _LEDGER_EVENT_FIELDS:
                 raise ValueError("unsupported normalized event")
             key = event["event_key"]
             if key not in merged:
@@ -5478,6 +5516,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                                        if context is not None else None),
                     "run_key": _run_key_from_raw(thread),
                     "run_kind": ("session" if _run_key_from_raw(thread) is not None else "unknown"),
+                    "run_scope": None,
                     "lineage_key": (_digest("codex-lineage",
                                              _digest(tool, fork_metadata["child"]))
                                     if fork_metadata is not None and fork_marker is not None
@@ -5545,6 +5584,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             wait["turn_key"] = None
             wait["root_turn_key"] = None
             wait["run_key"] = None
+            wait["run_scope"] = None
             wait["run_kind"] = "unknown"
             wait["model"] = None
             wait["model_provenance"] = "unknown"
@@ -5552,6 +5592,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             wait["root_turn_key"] = _digest(tool, session, context["root"])
             if wait["_fork_child"]:
                 wait["run_key"] = None
+                wait["run_scope"] = None
                 wait["run_kind"] = "unknown"
                 reasons.add("conflicting_binding")  # scanner clears only after verified lineage
             if source_root_approved and context.get("cwd") is not None:
@@ -5602,6 +5643,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 event["turn_key"] = None
                 event["root_turn_key"] = None
                 event["run_key"] = None
+                event["run_scope"] = None
                 event["run_kind"] = "unknown"
                 event["project_alias"] = None
                 event["project_association"] = "unknown"
@@ -5630,6 +5672,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             if fork_child:
                 event["ownership"] = "unknown"
                 event["run_key"] = None
+                event["run_scope"] = None
                 event["run_kind"] = "unknown"
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
@@ -5685,6 +5728,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             merged[key]["turn_key"] = None
             merged[key]["root_turn_key"] = None
             merged[key]["run_key"] = None
+            merged[key]["run_scope"] = None
             merged[key]["run_kind"] = "unknown"
             merged[key]["project_alias"] = None
             merged[key]["project_association"] = "unknown"

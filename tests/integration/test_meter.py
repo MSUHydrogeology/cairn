@@ -2592,7 +2592,7 @@ def test_first_refresh_records_where_each_log_ends_and_counts_nothing(tmp_path, 
 
     ledger = ledger_of(home)
     assert result["status"] == "written" and result["events"] == 0
-    assert ledger["schema"] == "cairn-meter-ledger/8"
+    assert ledger["schema"] == meter.LEDGER_SCHEMA
     assert ledger["reader_version"] == "cairn-source-readers/8"
     assert ledger["events"] == [] and ledger["waits"] == []
     assert ledger["fold_horizon"] == "2026-10-22" and ledger["daily"] == []
@@ -2919,7 +2919,7 @@ def test_the_empty_ledger_has_the_new_fields():
     empty = meter._load_ledger(None)
     assert empty["starts"] == [] and empty["fold_horizon"] is None and empty["daily"] == []
     assert empty["stages"] == [] and empty["stage_skipped_lines"] == {}
-    assert empty["schema"] == "cairn-meter-ledger/8"
+    assert empty["schema"] == meter.LEDGER_SCHEMA
     assert meter._load_ledger(as_bytes(empty), CLOCK) == empty
 
 
@@ -5711,7 +5711,7 @@ def test_models_config_path_containment_unc_link_hardlink_and_schema_rejections(
     reject_mut(lambda d: d["tools"]["antigravity"].update(cache_read_field="usage"))
 
 
-def test_ledger_v6_and_v7_migrate_to_v8_in_place_and_reject_mismatched_pairs(
+def test_legacy_ledgers_keep_evidence_and_reject_mismatched_pairs(
         tmp_path, monkeypatch):
     at_clock(monkeypatch, CLOCK)
     home, log, config_path = claude_home_started(tmp_path, monkeypatch)
@@ -5722,13 +5722,13 @@ def test_ledger_v6_and_v7_migrate_to_v8_in_place_and_reject_mismatched_pairs(
     assert meter._refresh_ledger(home)["status"] == "written"
 
     ledger_path = home / ".cairn" / "meter" / "ledger.json"
-    v8_base = json.loads(ledger_path.read_bytes())
-    saved_total_events = len(v8_base["events"])
-    assert v8_base["daily"] and v8_base["daily"][0]["reference_tokens"]["total"] == "92.4"
+    current_base = json.loads(ledger_path.read_bytes())
+    saved_total_events = len(current_base["events"])
+    assert current_base["daily"] and current_base["daily"][0]["reference_tokens"]["total"] == "92.4"
 
     # Build authentic legacy v6 and v7 payloads matching legacy v6/v7 schemas.
     def make_legacy(ver):
-        raw_ledger = copy.deepcopy(v8_base)
+        raw_ledger = copy.deepcopy(current_base)
         raw_ledger["schema"] = f"cairn-meter-ledger/{ver}"
         raw_ledger["reader_version"] = f"cairn-source-readers/{ver}"
         raw_ledger.pop("stages", None)
@@ -5748,9 +5748,11 @@ def test_ledger_v6_and_v7_migrate_to_v8_in_place_and_reject_mismatched_pairs(
         for ev in raw_ledger["events"]:
             ev.pop("run_key", None)
             ev.pop("run_kind", None)
+            ev.pop("run_scope", None)
         for w in raw_ledger["waits"]:
             w.pop("run_key", None)
             w.pop("run_kind", None)
+            w.pop("run_scope", None)
         for col in ("aggregates", "daily"):
             for r in raw_ledger[col]:
                 for k in ("tie_status", "plan", "step", "first_at", "last_at"):
@@ -5760,8 +5762,8 @@ def test_ledger_v6_and_v7_migrate_to_v8_in_place_and_reject_mismatched_pairs(
     for legacy_ver in (6, 7):
         legacy = make_legacy(legacy_ver)
         migrated = meter._load_ledger(as_bytes(legacy), LATER)
-        assert migrated["schema"] == "cairn-meter-ledger/8"
-        assert migrated["reader_version"] == "cairn-source-readers/8"
+        assert migrated["schema"] == meter.LEDGER_SCHEMA
+        assert migrated["reader_version"] == meter.READER_VERSION
         assert "claims" not in migrated and "mappings" not in migrated
         assert migrated["stages"] == [] and migrated["stage_skipped_lines"] == {}
         assert len(migrated["events"]) == saved_total_events
@@ -5770,13 +5772,21 @@ def test_ledger_v6_and_v7_migrate_to_v8_in_place_and_reject_mismatched_pairs(
                    for r in migrated["daily"])
         assert migrated["daily"][0]["reference_tokens"]["total"] == "92.4"
 
-    # Incremental refresh on a saved v7 ledger migrates in place -> v8 and exports before_run_tracking.
+    saved_v8 = copy.deepcopy(current_base)
+    saved_v8["schema"] = "cairn-meter-ledger/8"
+    saved_v8["reader_version"] = "cairn-source-readers/8"
+    for key in ("events", "waits"):
+        for row in saved_v8[key]:
+            row.pop("run_scope")
+    assert meter._load_ledger(as_bytes(saved_v8), LATER) == current_base
+
+    # Incremental refresh on v7 preserves before_run_tracking.
     ledger_path.write_bytes(as_bytes(make_legacy(7)))
     grow(log, priced_lines("new-2", day_stamp(29, hour=14), model="claude-fable-5-2", cwd=project))
     assert meter._refresh_ledger(home)["status"] == "written"
     after = ledger_of(home)
-    assert after["schema"] == "cairn-meter-ledger/8"
-    assert after["reader_version"] == "cairn-source-readers/8"
+    assert after["schema"] == meter.LEDGER_SCHEMA
+    assert after["reader_version"] == meter.READER_VERSION
     assert after["daily"][0]["tie_status"] == "before_run_tracking"
     export = json.loads((Path(project) / "dev" / "measurement" / "meter.json").read_bytes())
     assert export["schema"] == "cairn-meter-project/4"
@@ -6228,6 +6238,7 @@ def test_migrated_v7_event_and_wait_merge_cleanly_with_v8_reread(
         for item in v7_ledger[col]:
             item.pop("run_key", None)
             item.pop("run_kind", None)
+            item.pop("run_scope", None)
     for col in ("aggregates", "daily"):
         for item in v7_ledger[col]:
             for k in ("tie_status", "plan", "step", "first_at", "last_at"):
