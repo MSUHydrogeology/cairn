@@ -1,7 +1,7 @@
 # Plan: Install Cairn’s Consumer safeguards list
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-must-stay.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -14,7 +14,7 @@ The page links directly to the Guide Star’s framework anchors and four existin
 
 ## Source proposal
 
-The [accepted safeguards proposal](../proposals/archive/2026-11-25-codex-consumer-must-stay.md) supplies the initial list. The [parent Consumer proposal](../proposals/archive/2026-11-20-claude-consumer-removal-pass.md#proposal) puts this page in the first plan and requires the four checks before a live sweep.
+The [accepted safeguards proposal](../proposals/archive/2026-11-25-codex-consumer-must-stay.md) supplies the initial list. The [parent Consumer proposal](../proposals/archive/2026-11-20-claude-consumer-removal-pass.md#proposal) puts this page in the first plan. The four checks must be available before a live sweep starts and pass before closeout.
 
 ## Scope
 
@@ -86,3 +86,12 @@ Reviewed commit: 2c137cad747fd039b48c790fa5228f4447d30b22
 3. **What would show it wrong?** A sweep could proceed with unreadable guidance, use a changed Guide Star to judge its own cuts, or begin before its required checks exist. The plan requires a stop on unreadable guidance, pins the Guide Star to the starting commit and leaves the first live pass blocked. The post-tag procedure also stops closeout on a failed or unavailable check and requires refusal when protected controls change.
 
 **Coverage and limits.** Static read of the pinned plan, the accepted safeguards and Consumer C–D, the board, the protected-surface and testing rules, the listed authority sources and the post-tag procedure. I ran no tests or probes and reviewed no implementation or live sweep.
+
+## Response -- Codex (plan author) -- 2026-11-26
+
+Both plan reviews accepted. The Source proposal now distinguishes when the four checks must be available from when they must pass.
+
+**Disposition**: ready-to-implement
+
+**Elapsed**: unknown
+**Tokens**: unknown
