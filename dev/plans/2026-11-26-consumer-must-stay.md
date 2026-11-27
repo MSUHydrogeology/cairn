@@ -1,7 +1,7 @@
 # Plan: Install Cairn’s Consumer safeguards list
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-must-stay.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -23,9 +23,6 @@ Create `dev/must-stay.md` with the five approved entries and one canonical secti
 Register the page as high risk in `dev/rules/protected-surfaces.md`. Keep the current rule-proposal path, eligible test authority and all four post-tag checks. The separate work to implement the remaining outcome D checks and the first live pass remain on the board with the parent proposal. The first pass stays blocked until its safeguards exist.
 
 **Reuse.** N/A: no code added. Reuse the existing [post-tag procedure](../../release/RELEASE_PROCESS.md#after-the-tag) and canonical sections named in the accepted list.
-
-Proposed paths:
-- `dev/must-stay.md`
 
 ### Documentation / doctrine surface
 

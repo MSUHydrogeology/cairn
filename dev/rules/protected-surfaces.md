@@ -1,5 +1,7 @@
 # Protected surfaces and trust operations
 
+<!-- promises: Names high-risk surfaces and their review requirements, including who may change the Consumer safeguards. -->
+
 What needs a proposal, which surfaces are high risk, and who re-anchors. Routed from the [developer rule index](README.md). The text below moved from `AGENTS.md` on 2026-11-10 unchanged.
 
 Doctrine or scaffold-engine changes need a proposal. A one-line engine change
@@ -23,6 +25,9 @@ heavy tier when it alters what a high-risk surface does or accepts, or adds a
 place where outside input meets the system; merely touching a surface does
 not. When in doubt, take the Security Review. A project rule that names its
 own Security Review still applies.
+
+The [Consumer safeguards list](../must-stay.md) is a high-risk surface.
+Its change authority is stated on that page.
 
 The installer uses a per-worktree binding in Git administration. The reader
 `templates/skills/_lib/session.py` is copied byte-for-byte to `dev/tools/session.py`;
