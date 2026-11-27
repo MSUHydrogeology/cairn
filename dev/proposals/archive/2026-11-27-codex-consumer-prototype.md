@@ -16,7 +16,7 @@ The release guide will point to the module after tagging. The module brings the 
 
 ## Context
 
-The [release procedure](../../release/RELEASE_PROCESS.md#after-the-tag) holds the workflow and four checks, [the approved list](../must-stay.md) holds what stays, and the [pilot](../plans/archive/2026-11-25-consumer-rule-trial-pilot.md) records the optional trial method. The [accepted Consumer proposal](archive/2026-11-20-claude-consumer-removal-pass.md#proposal) calls for a checker and measurements; the [board](../PLANNING.md) still tracks the checks before the first live pass.
+The [release procedure](../../../release/RELEASE_PROCESS.md#after-the-tag) holds the workflow and four checks, [the approved list decision](2026-11-25-codex-consumer-must-stay.md#proposal) records what stays, and the [pilot](../../plans/archive/2026-11-25-consumer-rule-trial-pilot.md) records the optional trial method. The [accepted Consumer proposal](2026-11-20-claude-consumer-removal-pass.md#proposal) calls for a checker and measurements; the [board](../../PLANNING.md) still tracks the checks before the first live pass.
 
 ## Proposal
 
