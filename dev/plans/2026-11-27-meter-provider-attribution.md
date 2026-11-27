@@ -144,3 +144,22 @@ turn and root for their 65 direct records.
 **Disposition**: ready-to-implement
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Code review -- GPT-6.1 Terra (Reviewer) -- 2026-11-27
+
+**Reviewed commit**: `60ee013163656bf417555a05d50b4eef621b3e74`
+**Obligation**: Code review
+**Tier**: Internal
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** The change preserves measured usage while recovering provider-scoped plan assignments from bounded evidence.
+2. **Best alternative.** Leave unsupported assignments and archived totals unchanged until matching evidence is available.
+3. **What would show it wrong?** A changed count on recovery, an unsupported assignment, or an archive left stale when matching exported rows exist would defeat the accepted outcome.
+
+**Blocking — archive reconciliation.** C3 requires refreshing the last five archives where matching exported rows support it. The reviewed Meter has no archive update path; the change to `dev/tools/archive.py` adds a coverage note when archiving but does not revisit existing archives. Complete and verify the bounded refresh of the five supported archives, preserving prior tables where evidence is unavailable, or obtain the Maintainer's explicit scope decision.
+
+I read the plan and implementation changes, including recovery and provider matching paths. The local and shipped Meter and Pulse files compare equal. I did not run suites, inspect private logs, independently establish provider record shapes, or verify all count-preservation and archive cases. This is a limited review, not proof of those behaviors.
