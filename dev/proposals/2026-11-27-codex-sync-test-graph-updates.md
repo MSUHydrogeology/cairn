@@ -1,7 +1,7 @@
 # Bring the latest test graph controls into Cairn
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -220,3 +220,14 @@ receipts, and focused checks cover a newer failure that leaves a release gap.
 ### Withdrawn / superseded commitments
 
 None.
+
+## Decision -- Maintainer -- 2026-11-27
+
+**Elapsed**: unknown
+**Tokens**: unknown
+**Tier**: heavy
+**ACCEPTED.**
+
+> Please accept both proposals. Do the test graph first. Then the meter
+
+Implement first.
