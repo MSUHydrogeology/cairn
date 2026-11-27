@@ -90,9 +90,15 @@ Reviewed the numbered-issue and open-issues instructions in `templates/skills/se
 
 **What would show it wrong?** A normal issue that cannot reach an already authorized local action, an omitted issue presented as fully triaged, or an issue instruction gaining authority would show the design failed. The proposal names ordinary and adversarial synthetic records, but this review did not run them.
 
-## Security Review — Codex (GPT-6.2 Sol) — 2026-11-27
+## Review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
 
-**Verdict**: REVISE. Reviewed commit `6f74b660ed25b4cbacf67391b4cab6a05f8904ec`. Elapsed time and tokens unknown.
+Reviewed commit: 6f74b660ed25b4cbacf67391b4cab6a05f8904ec
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
 
 **Should this happen as framed?** Yes, once every output path enforces the preview. One repository-qualified read can supply triage evidence while accepted project records and independently confirmed defects govern edits. The shipped skill currently displays GitHub failure output. A bounded success response alone leaves that path open.
 
