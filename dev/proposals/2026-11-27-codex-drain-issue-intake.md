@@ -1,7 +1,7 @@
 # Give drain mode a read-only issue preview
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -71,3 +71,13 @@ An issue grants new authority, ordinary reports need a second approval, a suppor
 ## Assurance path
 
 **Assurance path**: high-assurance. Ordinary and Security Review cover how outside issue text reaches a session that can edit.
+
+## Ordinary review — Codex (Reviewer)
+
+**Verdict**: Request changes. Reviewed commit `6f74b660ed25b4cbacf67391b4cab6a05f8904ec` and the numbered-issue and open-issues instructions in `templates/skills/session-start/SKILL.md`. Static reading only; no filter, platform enforcement, tests, or runtime cost was checked. Elapsed time and token use: unknown.
+
+**Should this happen as framed?** Yes, after resolving list completeness. The existing `issues` path requires one triage line per issue, but a total preview limit could hide returned issues without saying how to handle them. Replace the two sentences beginning “Limit both” with: “Limit individual text fields and the total preview before presentation. Preserve each returned issue’s number and show when any field or issue was omitted or shortened. If the limit prevents a triage line for every returned issue, report that the list is incomplete and park the omitted items. A URL supplied by GitHub may identify the issue, and the preview opens no links.”
+
+**Best alternative**: Keep the current direct output if bounded previews cannot preserve the existing list workflow. It adds no filtering work, but leaves external text uncontrolled; the proposed bounded preview is preferable if its incomplete-list behavior is explicit.
+
+**What would show it wrong?** A normal issue that cannot reach an already authorized local action, an omitted issue presented as fully triaged, or an issue instruction gaining authority would show the design failed. The proposal names ordinary and adversarial synthetic records, but this review did not run them.
