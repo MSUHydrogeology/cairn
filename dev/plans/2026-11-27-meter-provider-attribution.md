@@ -1,7 +1,7 @@
 # Plan: Count and attribute usage across all three Meter providers
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -49,6 +49,15 @@ Extend the current stage command, provider readers, single event and wait matche
 ## Verification
 
 Use focused tests in `tests/integration/test_meter.py`, `tests/test_meter_claude_usage.py` and `tests/test_intents_tool.py`, plus affected Pulse or archive cases. Cover all three native identity paths, intervening stage changes, ambiguous or wrong parent and project, actual token counts versus model weights, duplicate source copies, two recoveries of the same evidence, folded overlap and sanitized output. Verify older ledger, stage and report data remain usable. Use one bounded check of available consented records per provider and record gaps without exposing names, paths or transcript text. Run scoped prose gates. No whole-suite run or release operation.
+
+## Implementation record
+
+Focused checks exercised current Codex child records and copied older forks,
+Claude parent-scoped identities, Antigravity project ambiguity, v6–v8 ledger
+migration, repeated recovery, watermarks, folded totals, Pulse, and cost
+archival. Local and shipped tools match. The bounded provider samples
+confirmed direct counters in all three sources. They did not establish a
+parent launch for older Codex or Claude records lacking that witness.
 
 ## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-11-27
 
