@@ -70,6 +70,7 @@ Reviewed commit: ac3f5dada515e0e908aac11e94697e7103e18241
 
 I read the committed plan, accepted proposal, current plan template and testing rule. The plan does not propose removing an existing rule; the finding protects the new duty's authoritative home. The proposed focused public checks fit the permanent-test budget if existing checks are reused. I ran no tests and did not verify host behavior or the upstream implementation; Security Review is separate.
 
+
 ## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
 
 ```
@@ -120,3 +121,24 @@ with the reviews. No whole suite or certification ran.
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Code review -- GPT-6.1 Terra (Reviewer) -- 2026-11-27
+
+```
+Reviewed commit: ec80af67a0bd001d140f9b28ce5bcf8b2d1db81c
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: ACCEPT
+**Findings**: none
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The change makes coverage and ordinary runs inspectable while retaining the release boundary. I checked the shared preparation and the separately bound recipe in `dev/tools/test_graph_run.py`.
+2. **Best alternative.** Extending the existing runner and selector keeps the native release adapter and format-9 board; the new coverage and environment modules keep their distinct duties. I searched `dev/tools` for competing implementations of their entry points and found none.
+3. **What would show it wrong?** A preview that launches or writes, a resume accepted after its inputs change, or a passing ordinary result that replaces a newer applicable failure would break the accepted plan. The public checks in `tests/test_test_graph_port.py` exercise these boundaries.
+
+I read the committed plan, selector, coverage report, ordinary preparation and publication, plug-in, environment measurement, guide changes and focused checks. The implementer reported that the range coverage check had no incomplete comparisons or shared setup edits; its record remains to be added. I ran no tests and did not independently verify host behavior or every selector branch. Security Review is separate.
