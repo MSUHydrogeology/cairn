@@ -14,7 +14,8 @@ each test file's state and writes nothing, and ``run``, the only code that start
 It uses only the standard library.
 
   python test_graph_run.py status
-  python test_graph_run.py run [--full] [--retry] [--spot N [--seed S]] [-n N]
+  python test_graph_run.py run [--preview] [--full | --allow-whole-graph] [--retry] [-n N]
+  python test_graph_run.py run --resume [--files PATH ...]
   python test_graph_run.py certify
 
 Promises:
@@ -36,6 +37,9 @@ Promises:
   canaries and failure spread. A failure spreads through direct users once.
   A table or environment change can require a canary without losing passes.
   Cross-platform named runs apply the host roster to tests and canaries.
+- Preview and execution use the same preparation. Preview writes no evidence.
+  Ordinary whole-graph launches require approval in the current invocation.
+  Resume validates its saved evidence and any original named file list.
 - ``start_pytest`` uses an argument list, the configured settings, a scrubbed
   environment and verified paths under the tests folder. A result is recorded
   only after a usable import report, complete collection and outcomes, and an
@@ -52,6 +56,8 @@ Promises:
 
 import argparse
 import ast
+import copy
+import dataclasses
 import hashlib
 import io
 import json
@@ -59,6 +65,7 @@ import math
 import os
 import random
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -69,9 +76,10 @@ import tomllib
 from pathlib import Path
 
 if __package__:  # imported as part of a package: the selector is its sibling
-    from . import test_graph
+    from . import test_graph, test_graph_environment
 else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph
+    import test_graph_environment
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
 # a board this code writes. Formats 4 through 9 share ``promise-board-4/``. Each runner refuses to replace
@@ -101,6 +109,11 @@ _RESULT_KEYS = {
     'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'workerCollections', 'workerPlugins',
     'distribution', 'options', 'collected', 'collectErrors', 'collectSkips', 'outcomes', 'seconds'}
 _CODE_RESULT_KEYS = {'codeFiles', 'workerCodeFiles'}
+_ENVIRONMENT_RESULT_KEYS = {'environment', 'workerEnvironment'}
+_LAUNCH_REQUEST = 'CAIRN_GRAPH_LAUNCH_REQUEST'
+_PENDING_NAME = f'pending-{sys.platform}.json'
+_PENDING_KEYS = {'id', 'tree', 'environment', 'phase', 'options', 'launched', 'whole', 'triggers', 'spot', 'wanted', 'seq'}
+_PENDING_OPTIONS = {'retry', 'spot', 'seed', 'workers'}
 _CERTIFICATION_KEY = 'certification'
 _RESULT_OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
 _DROPPED_VARIABLES = ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS')
@@ -659,7 +672,7 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
     return name
 
 
-def write_board(pathStore, pytestHash, change, err=None, *, config):
+def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None, published=None):
     """Re-read the board, apply ``change`` to what was read, and replace the file.
 
     A store-wide lock serializes the fresh board read, blob writes, board
@@ -714,7 +727,8 @@ def write_board(pathStore, pytestHash, change, err=None, *, config):
         pathTemp = Path(nameTemp)
         with os.fdopen(handleId, 'wb') as handle:
             board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
-            change(board)
+            if change(board) is False:
+                return False
             board['format'] = FORMAT
             board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
             if not _valid_board(board, config=config):
@@ -727,6 +741,9 @@ def write_board(pathStore, pytestHash, change, err=None, *, config):
         if os.path.isdir(pathBoard):
             print(f'nothing recorded: a folder is at the board file name {test_graph._safe(str(pathBoard))}', file=err)
             return False
+        _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
+        if prepare is not None:
+            prepare()
         for attempt in range(_REPLACE_RETRIES + 1):
             _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
             try:
@@ -737,6 +754,8 @@ def write_board(pathStore, pytestHash, change, err=None, *, config):
                     print('nothing recorded: the board file is in use', file=err)
                     return False
                 time.sleep(_REPLACE_PAUSE)
+        if published is not None:
+            published()
         if _store_is_plain(pathStore):
             named = {blobId.removeprefix('md-file:') for snapshot in board['snapshots'].values()
                      for blobId in snapshot['paths'].values()}
@@ -773,8 +792,8 @@ def _older_board_note(pathStore, config):
     return ''
 
 
-def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
-    """Import the format 3 board of the old store folder once; return the new board, or None.
+def _read_old_board(pathStore, err, *, config):
+    """Validate an older package-mode board without creating a store.
 
     Called only by ``run`` when the new store holds no board file. The old folder
     (``promise-board/``, beside this one in the git common directory) is only read, never
@@ -809,18 +828,33 @@ def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
     if not valid:
         print('old board not imported: it did not pass the format 3 checks', file=err)
         return None
+    if any(read_blob(pathOld / 'blobs', blobId).startswith(b'\0missing ')
+           for blobId in _old_blob_ids(old, config)):
+        print('old board not imported: a blob is missing or does not match its name', file=err)
+        return None
+    return old
+
+
+def _old_blob_ids(board, config):
+    return {blobId for snapshot in board['snapshots'].values() for path, blobId in snapshot['paths'].items()
+            if test_graph._is_code_path(path, config)}
+
+
+def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
+    """Import a validated format-3 board under the shared writer lock."""
+    old = _read_old_board(pathStore, err, config=config)
+    if old is None:
+        return None
+    pathOld = Path(pathStore).parent / _OLD_STORE_NAME
     pathMade = find_store(root, create=True)
     if pathMade is None:
         print('old board not imported: no usable store for this repository', file=err)
         return None
-    blobIds = {
-        blobId for snapshot in old['snapshots'].values() for path, blobId in snapshot['paths'].items()
-        if test_graph._is_code_path(path, config)}
     applied = []
 
     def change(board):
         if not board['snapshots']:  # another run may have written a board meanwhile: never replace it
-            for blobId in sorted(blobIds):
+            for blobId in sorted(_old_blob_ids(old, config)):
                 if not write_blob(pathMade / 'blobs', blobId, read_blob(pathOld / 'blobs', blobId)):
                     raise OSError('an old blob is missing or does not match its name')
             board.update(old, format=FORMAT)
@@ -1301,7 +1335,7 @@ def environment_fingerprint(root, *, config):
         'python': f'{sys.version_info.major}.{sys.version_info.minor}',
         'programs': json.dumps(programs, sort_keys=True),
         'pytestIni': pytest_hash(root, config=config),
-        'config': config['hash'],
+        'config': config.get('nativeHash', config['hash']),
     }
 
 
@@ -1464,7 +1498,9 @@ def _load_results(pathResults):
             elif isinstance(item, list):
                 stack.extend(item)
         if not (isinstance(data, dict)
-                and set(data) - {'certificate'} in (_RESULT_KEYS, _RESULT_KEYS | _CODE_RESULT_KEYS)
+                and set(data) - {'certificate'} - _CODE_RESULT_KEYS - _ENVIRONMENT_RESULT_KEYS == _RESULT_KEYS
+                and all(not set(data) & keys or keys <= set(data)
+                        for keys in (_CODE_RESULT_KEYS, _ENVIRONMENT_RESULT_KEYS))
                 and ('certificate' not in data or isinstance(data['certificate'], dict))
                 and isinstance(data['plugin'], str)
                 and (data['packageFile'] is None or isinstance(data['packageFile'], str))
@@ -1568,6 +1604,9 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         args += ['--graph-certification', '--disable-plugin-autoload', '-p', 'no:cacheprovider']
         if collect_only:
             args.append('--collect-only')
+    if not certificate:
+        args += [arg for name in config.get('watched_distributions', ())
+                 for arg in ('--graph-watched-distribution', name)]
     args += ['--', *paths]
     if certificate:
         env = _release_support().execution_environment(root)
@@ -1577,6 +1616,10 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         env = {key: value for key, value in os.environ.items() if key not in _DROPPED_VARIABLES}
         inherited = env.get('PYTHONPATH')
         env['PYTHONPATH'] = str(root) + (os.pathsep + inherited if inherited else '')
+        plugin = root / config['toolFolder'] / (_PLUGIN_NAME + '.py')
+        env[_LAUNCH_REQUEST] = json.dumps((_binding(paths), workers, str(plugin.resolve())))
+    if certificate:
+        env.pop(_LAUNCH_REQUEST, None)
     try:
         done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL)
         return done.returncode, _load_results(pathResults)
@@ -1616,7 +1659,7 @@ def _check_code_reports(root, results, workers, config):
     return ''
 
 
-def fold_results(root, paths, status, results, workers=None, markExpr=None, *, config):
+def fold_results(root, paths, status, results, workers=None, markExpr=None, *, config, measured=None):
     """Return ``({path: {'outcome', 'skipped', 'seconds'}}, '')``, or ``(None, why)`` to record nothing.
 
     Nothing is recorded unless the exit status is 0 or 1; the results file exists; the plugin
@@ -1644,8 +1687,9 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
     markExpr = _mark_expr(config) if markExpr is None else markExpr
     if isinstance(status, bool) or status not in (0, 1, 5):
         return None, f'pytest exited with status {status}'
-    if status == 5 and not (results is not None and not results['collected'] and paths and all(
-            path in results['collectSkips'] for path in paths)):
+    marked_empty = measured is not None and markExpr != _mark_expr(config)
+    if status == 5 and not (results is not None and not results['collected'] and paths and (
+            marked_empty or all(path in results['collectSkips'] for path in paths))):
         return None, f'pytest exited with status {status}'  # status 5 only when every file skipped itself
     if results is None:
         return None, 'the plugin wrote no usable results'
@@ -1674,6 +1718,10 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
         if any(not Path(origin).is_absolute() or Path(origin).resolve() != pathPlugin
                for origin in workerPlugins.values()):
             return None, 'an xdist worker did not load the plugin from this root'
+        if measured is not None:
+            why = _check_environment_reports(results, workers, pathPlugin, measured)
+            if why:
+                return None, why
         if config['packagePrefix']:
             pathPackage = root.joinpath(*config['packagePrefix'].split('/')[:-1]).resolve()
             if results['packageFile'] is not None and not (
@@ -2238,6 +2286,829 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     return 1 if failedFiles else 0
 
 
+def _binding(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode('utf-8')).hexdigest()
+
+
+def _ordinary_fingerprint(root, *, config, measured=None):
+    """Add installed-package evidence without changing the board's digest fields."""
+    fingerprint = environment_fingerprint(root, config=config)
+    if config.get('watched_distributions'):
+        measured = _measure_environment(config) if measured is None else measured
+        fingerprint['config'] = _binding([config['hash'], test_graph_environment.identity(measured)])
+    return fingerprint
+
+
+def _ordinary_roster(tree, config, named):
+    roster = {path for path in tree if _is_listed(path, config=config)}
+    release_only = config.get('ordinaryReleaseOnly', frozenset())
+    platform = config.get('ordinaryPlatform')
+    if platform is not None:
+        return roster & platform - release_only
+    return roster - (release_only - set(named or ()))
+
+
+def _ordinary_paths(root, tree, config, named):
+    roster = _ordinary_roster(tree, config, named)
+    wanted = {path for path in roster & _tracked_tests(root, config) if _valid_path(path, config=config)}
+    return set(_test_paths(root, tree, wanted, config=config))
+
+
+def _named_paths(root, tree, names, *, config):
+    """Check the original tracked file list before applying host exclusions."""
+    if (not names or len(names) != len(set(names)) or len(names) > _MAX_PATHS
+            or any(not _valid_path(path, config=config) for path in names)):
+        raise ValueError('--files requires unique repository-relative test files')
+    if set(names) != set(_test_paths(root, tree, _tracked_tests(root, config) & set(names), config=config)):
+        raise ValueError('--files requires tracked, regular test files under the tests root')
+    return tuple(sorted(names))
+
+
+def _valid_pending(pending, seq, *, config, namedAllowed=True):
+    keys = (_PENDING_KEYS, _PENDING_KEYS | {'named'}) if namedAllowed else (_PENDING_KEYS,)
+    if not (isinstance(pending, dict) and set(pending) in keys
+            and all(isinstance(pending[key], str) and _SNAPSHOT_NAME.fullmatch(pending[key])
+                    for key in ('id', 'tree', 'environment'))
+            and pending['phase'] in ('selection', 'spread')
+            and _is_count(pending['seq']) and 0 < pending['seq'] <= seq):
+        return False
+    options = pending['options']
+    if not (isinstance(options, dict) and set(options) == _PENDING_OPTIONS and isinstance(options['retry'], bool)
+            and (options['workers'] is None or _is_count(options['workers']) and 1 <= options['workers'] <= 64)
+            and (options['spot'] is None and options['seed'] is None or
+                 _is_count(options['spot']) and 1 <= options['spot'] <= _MAX_SPOT
+                 and _is_count(options['seed']) and options['seed'] < _MAX_SEED)):
+        return False
+    for key in ('launched', 'whole', 'spot', 'wanted'):
+        paths = pending[key]
+        if not (isinstance(paths, dict) and len(paths) <= _MAX_PATHS
+                and all(_valid_path(path, ('',), config=config) and isinstance(blobId, str)
+                        and _BLOB_ID.fullmatch(blobId) for path, blobId in paths.items())):
+            return False
+    if 'named' in pending:
+        named = pending['named']
+        if (not isinstance(named, list) or not 0 < len(named) <= _MAX_PATHS
+                or not all(_valid_path(path, ('',), config=config) and ':' not in path for path in named)
+                or named != sorted(set(named)) or options['spot'] is not None
+                or any(not pending[key].keys() <= set(named) for key in ('launched', 'whole', 'wanted'))):
+            return False
+    if (not pending['whole'].items() <= pending['launched'].items()
+            or len(pending['spot']) > (options['spot'] or 0)):
+        return False
+    triggers = pending['triggers']
+    outcomes = ('fail',) if pending['phase'] == 'spread' else ('pass', 'skip')
+    if not isinstance(triggers, dict) or not triggers or len(triggers) > _MAX_PATHS:
+        return False
+    for path, trigger in triggers.items():
+        if not (isinstance(trigger, dict) and set(trigger) == {'blob', 'outcome', 'seq'}
+                and isinstance(trigger['blob'], str) and pending['launched'].get(path) == trigger['blob']
+                and trigger['outcome'] in outcomes and _is_count(trigger['seq'])
+                and 0 < trigger['seq'] <= pending['seq']):
+            return False
+    return pending['id'] == _binding({key: value for key, value in pending.items() if key != 'id'})
+
+
+def _read_recipe(store, board, config):
+    """Admit a compatible recipe as data, tied to a validated board sequence."""
+    recipe = _read_json(store / _PENDING_NAME, _BOARD_LIMIT) if _store_is_plain(store) else None
+    try:
+        if _valid_pending(recipe, board['seq'], config=config):
+            return recipe
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
+def _write_recipe(store, recipe):
+    """Replace a recipe while the board writer lock is held."""
+    target = store / _PENDING_NAME
+    if not _store_is_plain(store) or not _is_plain(target, store):
+        raise OSError('the resume recipe path is not plain')
+    if recipe is None:
+        target.unlink(missing_ok=True)
+        return
+    data = json.dumps(recipe, sort_keys=True, allow_nan=False).encode('utf-8')
+    if len(data) > _BOARD_LIMIT:
+        raise OSError('the resume recipe exceeds the store limit')
+    handle, temporary = tempfile.mkstemp(dir=store, suffix='.tmp')
+    try:
+        with os.fdopen(handle, 'wb') as output:
+            output.write(data)
+        if not _store_is_plain(store) or not _is_plain(target, store):
+            raise OSError('the resume recipe path changed')
+        os.replace(temporary, target)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def _pytest_settings(path):
+    """Read the supported pytest settings without importing checkout code."""
+    raw = _read_capped(path)
+    if raw == 'absent':
+        return {}
+    if not isinstance(raw, bytes):
+        raise ValueError('pytest settings could not be read')
+    source = raw.decode('utf-8')
+    if path.suffix == '.toml':
+        data = tomllib.loads(source)
+        if path.name in ('pytest.toml', '.pytest.toml'):
+            return data.get('pytest', {})
+        settings = data.get('tool', {}).get('pytest', {})
+        if path.name != 'pyproject.toml' and 'pytest' in data:
+            if settings:
+                raise ValueError('ambiguous pytest settings')
+            return data['pytest']
+        if 'ini_options' in settings:
+            if len(settings) != 1:
+                raise ValueError('ambiguous pytest settings')
+            settings = settings['ini_options']
+        return settings
+    if path.suffix in ('.ini', '.cfg'):
+        try:
+            import iniconfig
+        except ImportError as error:
+            raise ValueError('the pytest INI parser is unavailable') from error
+        section = 'tool:pytest' if path.suffix == '.cfg' else 'pytest'
+        try:
+            return iniconfig.IniConfig(path, data=source).sections.get(section, {})
+        except iniconfig.ParseError as error:
+            raise ValueError('invalid pytest INI settings') from error
+    raise ValueError('unsupported pytest settings')
+
+
+def _setting_args(settings, name):
+    value = settings.get(name, '')
+    args = shlex.split(value) if isinstance(value, str) else value
+    if not isinstance(args, list) or any(not isinstance(arg, str) for arg in args):
+        raise ValueError(f'invalid pytest {name} setting')
+    return args
+
+
+def _measure_environment(config):
+    observation = test_graph_environment.observe(config.get('watched_distributions', ()))
+    if observation is None:
+        raise ValueError('watched distribution metadata could not be verified')
+    measured = observation['measurement']
+    reason = test_graph_environment.check_observation(observation, measured)
+    if reason:
+        raise ValueError(reason)
+    return measured
+
+
+def _is_admitted(board, fingerprint):
+    return board['format'] >= 8 and any(
+        {key: value for key, value in entry.items() if key != 'seq'} == fingerprint for entry in board['fingerprints'])
+
+
+def _startup_refusal(root, config):
+    """Recognize settings that could redirect or remove the launch guard before pytest calls it."""
+    path = root / config['pytest_config']
+    disabled = 'no:' + _plugin_module(config)
+    try:
+        settings = _pytest_settings(path)
+        if any((path.parent / entry).resolve() != root.resolve() for entry in _setting_args(settings, 'pythonpath')):
+            return 'pytest pythonpath may only name the checkout root'
+        args = _setting_args(settings, 'addopts')
+        if any(arg.startswith(('-o', '--override-ini')) or arg.removeprefix('-p').strip() == disabled
+               for arg in args):
+            return 'pytest settings may not override configuration or disable the graph plugin'
+    except (AttributeError, TypeError, ValueError, OSError, RecursionError, MemoryError):
+        return 'pytest startup settings could not be verified'
+    return ''
+
+
+def _check_environment_reports(results, workers, pathPlugin, measured):
+    reports = results.get('workerEnvironment')
+    if (not isinstance(reports, list) or len(reports) != len(results['workerFiles'])
+            or results['workersMissing'] or workers is not None and len(reports) < workers):
+        return 'an xdist worker did not report its plugin and environment'
+    reason = test_graph_environment.check_observation(results.get('environment'), measured)
+    if reason:
+        return f'controller: {reason}'
+    for report in reports:
+        if not (isinstance(report, dict) and set(report) == {'plugin', 'environment'}
+                and isinstance(report['plugin'], str) and Path(report['plugin']).is_absolute()
+                and Path(report['plugin']).resolve() == pathPlugin):
+            return "a worker's plugin file is not this root's"
+        reason = test_graph_environment.check_observation(report['environment'], measured)
+        if reason:
+            return f'worker: {reason}'
+    return ''
+
+
+@dataclasses.dataclass
+class RunBatch:
+    label: str
+    mark: str
+    paths: list
+    wanted: dict
+
+
+@dataclasses.dataclass
+class RunPreparation:
+    store: Path
+    blobs: Path
+    board: dict
+    tree: dict
+    ids: dict
+    measured: dict
+    fingerprint: dict
+    report: dict
+    applicable: set
+    admitted: bool
+    options: dict
+    spotPaths: set
+    wanted: dict
+    canaries: list
+    initial: list
+    pending: dict | None
+    named: tuple | None = None
+    saved: dict | None = None
+
+
+def _refresh_selection(files, options, spotPaths=None):
+    """Pick regular refresh paths and give each path its reason."""
+    wanted = {
+        path: (info['reason'] if info['state'] == 'stale' else f"retry: {info['state']}")
+        for path, info in files.items()
+        if info['state'] == 'stale' or options['retry'] and info['state'] in ('failed', 'skipped')
+    }
+    if spotPaths is None:
+        spotPaths = set()
+        if options['spot'] is not None:
+            greens = sorted(path for path, info in files.items() if info['state'] == 'green')
+            spotPaths.update(random.Random(options['seed']).sample(greens, min(options['spot'], len(greens))))
+    wanted.update(dict.fromkeys(spotPaths, 'spot check'))
+    return wanted, spotPaths
+
+
+def _recipe_matches(pending, ids, applicable, files, fingerprint):
+    if pending['tree'] != _binding(ids) or pending['environment'] != _binding(fingerprint):
+        return False
+    if 'named' in pending:
+        applicable = applicable.intersection(pending['named'])
+    if any(path not in applicable or ids.get(path) != blobId
+           for key in ('launched', 'whole', 'spot', 'wanted') for path, blobId in pending[key].items()):
+        return False
+    for path, evidence in pending['triggers'].items():
+        info = files[path]
+        state = {'pass': 'green', 'fail': 'failed', 'skip': 'skipped'}[evidence['outcome']]
+        if info['state'] != state or info['record']['seq'] != evidence['seq']:
+            return False
+    return True
+
+
+def _spread_batch(tree, failed, whole, applicable, general, config):
+    wanted = dict.fromkeys(test_graph.failure_spread(tree, failed, config), 'failure spread')
+    paths = sorted((set(wanted) - whole) & applicable)
+    return RunBatch('failure spread', general, paths, wanted)
+
+
+def _selection_batch(wanted, whole, applicable, general, label='refresh'):
+    wanted = {path: reason for path, reason in wanted.items() if path not in whole}
+    return RunBatch(label, general, sorted(set(wanted) & applicable), wanted)
+
+
+def _canary_batch(label, mark, paths, applicable, roster, named, config):
+    paths = paths & roster
+    if not paths and mark == _mark_expr(config) and config.get('ordinaryPlatform') is not None:
+        scoped = applicable if named is None else applicable.intersection(named)
+        if scoped:
+            paths = {min(scoped)}
+    if named is not None:
+        applicable = applicable.intersection(named)
+    return RunBatch(label, mark, sorted(paths & applicable), dict.fromkeys(paths, label))
+
+
+def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
+    """Use one read-only plan for previews and launches, including older receipts."""
+    why = _startup_refusal(Path(root), config)
+    if why:
+        print(f'nothing recorded: {why}', file=err)
+        return None, 4
+    pathStore = find_store(root)
+    if pathStore is None:
+        print('nothing recorded: no usable store for this repository', file=err)
+        return None, 4
+    pytestHash = pytest_hash(root, config=config)
+    try:
+        board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+    except _NewerBoardError as error:
+        print(f'nothing recorded: {error}', file=err)
+        return None, 4
+    pathBlobs = pathStore / 'blobs'
+    if not os.path.lexists(pathStore / _BOARD_NAME) and config['packagePrefix']:
+        old = _read_old_board(pathStore, err, config=config)
+        if old is not None:
+            board = old
+            pathBlobs = pathStore.parent / _OLD_STORE_NAME / 'blobs'
+    if named is None:
+        status = environment_gate(board, full, err)
+        if status is not None:
+            return None, status
+    try:
+        measured = _measure_environment(config)
+        fingerprint = _ordinary_fingerprint(root, config=config, measured=measured)
+    except (ValueError, OSError, RuntimeError) as error:
+        print(f'environment not accepted: {test_graph._safe(str(error))}', file=err)
+        return None, 4
+    admitted = _is_admitted(board, fingerprint)
+    tree, ids = test_graph.read_worktree(root, config, err)
+    eligible = _ordinary_paths(root, tree, config, named)
+    applicable = eligible
+    report = board_report(board, pathBlobs, tree, ids, config=config)
+    files = report['files']
+    roster = _ordinary_roster(tree, config, named)
+    if named is not None:
+        try:
+            named = _named_paths(root, tree, named, config=config)
+        except (ValueError, OSError) as error:
+            print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+            return None, 4
+        applicable = applicable.intersection(named)
+        deselected = set(named) - applicable
+        if deselected:
+            print(f'{len(deselected)} test file(s) deselected by the host roster', file=out)
+    saved = _read_recipe(pathStore, board, config)
+    pending = saved if resume else None
+    if resume:
+        savedNames = (pending or {}).get('named')
+        if ((savedNames is not None and named is None)
+                or named is not None and savedNames != list(named)):
+            print('named resume requires the original list and its saved recipe; start a fresh run --files', file=err)
+            return None, 4
+        if pending is not None:
+            options = dict(pending['options'])
+        if not (pending and admitted and _recipe_matches(pending, ids, applicable, files, fingerprint)):
+            if named is not None:
+                print('named resume inputs changed; start a fresh run --files', file=err)
+                return None, 4
+            print('pending run has changed; planning a fresh refresh' if pending else
+                  'no pending run; planning a fresh refresh', file=out)
+            pending = None
+    if options['spot'] is not None and options['seed'] is None:
+        options = dict(options, seed=random.SystemRandom().randrange(_MAX_SEED))
+
+    general = _mark_expr(config)
+    canaries = []
+    if full:
+        wanted, spotPaths = dict.fromkeys(applicable, 'full run'), set()
+        initial = [_selection_batch(wanted, set(), applicable, general, 'full')]
+    elif pending:
+        whole = set(pending['whole'])
+        # A later comparable receipt may already cover a path owed by this recipe.
+        whole.update(path for path in applicable if files[path]['record'] is not None
+                     and files[path]['record']['seq'] > pending['seq'])
+        if pending['phase'] == 'spread':
+            wanted, spotPaths = {}, set()
+            initial = [_spread_batch(tree, pending['triggers'], whole, applicable, general, config)]
+        else:
+            wanted, spotPaths = _refresh_selection({path: files[path] for path in applicable}, options, set(pending['spot']))
+            wanted.update({path: 'standing skip after marked canary' for path, evidence in pending['triggers'].items()
+                           if evidence['outcome'] == 'skip'})
+            wanted = {path: reason for path, reason in wanted.items() if path in pending['wanted']}
+            initial = [_selection_batch(wanted, whole, applicable, general, 'resumed refresh')]
+    else:
+        considered = {path: files[path] for path in applicable}
+        wanted, spotPaths = _refresh_selection(considered, options)
+        if not admitted and (named is None or applicable):
+            for mark, paths in _canary_plan(board, fingerprint, tree, config=config):
+                label = 'general canary' if mark == general else f'marked canary ({mark})'
+                canaries.append(_canary_batch(label, mark, paths, eligible, roster, named, config))
+        whole = {path for batch in canaries if batch.mark == general for path in batch.paths}
+        initial = [*canaries, _selection_batch(wanted, whole, applicable, general)]
+    return RunPreparation(pathStore, pathBlobs, board, tree, ids, measured, fingerprint, report, eligible,
+                          admitted, options, spotPaths, wanted, canaries, initial, pending, named, saved), 0
+
+
+def _prior_launches(plan):
+    return set(plan.pending['launched']) if plan.pending else set()
+
+
+def _whole_graph(plan, launches):
+    return bool(plan.applicable) and plan.applicable <= launches
+
+
+def _print_preview(plan, allowWhole, out, config):
+    files = plan.report['files']
+    initial = {path for batch in plan.initial for path in batch.paths}
+    counted = initial | _prior_launches(plan)
+    print(f'preview: {len(initial)} initial test file(s) of {len(plan.applicable)} applicable', file=out)
+    if plan.board['format'] == _OLD_FORMAT:
+        print(f'older board: validated receipts in {_OLD_STORE_NAME}/ will carry forward after admission', file=out)
+    if plan.pending:
+        print(f"resume: {plan.pending['phase']}; {len(counted)} file(s) including earlier launches", file=out)
+    if _whole_graph(plan, counted) and not allowWhole:
+        print('initial launches require --allow-whole-graph', file=out)
+    for batch in plan.initial:
+        print(f'  {batch.label}: {len(batch.paths)} file(s)', file=out)
+        for path in batch.paths:
+            entry = plan.board['files'].get(path, {})
+            latest = max((record for records in entry.values() for record in records),
+                         key=lambda record: record['seq'], default=None)
+            duration = f"; prior {latest['seconds']:.3g}s" if latest is not None else ''
+            print(f'    {test_graph._safe(path)}  {batch.wanted[path]}{duration}', file=out)
+        refused = len(set(batch.wanted) - set(batch.paths))
+        if refused:
+            if plan.named is not None and batch in plan.canaries:
+                _print_missing_canary(batch, out)
+            else:
+                print(f'    {refused} file(s) failed the path checks', file=out)
+    if any(batch.label.startswith('marked canary') for batch in plan.canaries):
+        print('conditional: general canary fallback after verified empty marked collection; '
+              'standing skips may join the refresh after admission', file=out)
+        if plan.named is not None and not any(batch.mark == _mark_expr(config) for batch in plan.canaries):
+            fallback = _canary_batch('conditional general canary', _mark_expr(config),
+                                     _general_files(plan.tree, config=config), plan.applicable,
+                                     _ordinary_roster(plan.tree, config, plan.named), plan.named, config)
+            _print_missing_canary(fallback, out)
+    if not (plan.initial[0].label == 'full' or plan.pending and plan.pending['phase'] == 'spread'):
+        detail = ' within the named list; other direct users are suggestions' if plan.named is not None else ''
+        print(f'conditional: a failure may spread to direct users once{detail}', file=out)
+    for path, info in files.items():
+        if info['state'] in ('failed', 'skipped'):
+            print(f"  standing {info['state']}: {test_graph._safe(path)}", file=out)
+
+
+def _print_missing_canary(batch, out):
+    for path in sorted(batch.wanted.keys() - set(batch.paths)):
+        print(f'  {batch.label} requires {test_graph._safe(path)}', file=out)
+
+
+def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched=()):
+    """Check the same selection tree and environment before folding or publishing."""
+    tree, after = test_graph.read_worktree(root, config, io.StringIO())
+    changed = sorted(path for path in ids.keys() | after.keys() if ids.get(path) != after.get(path))
+    if changed:
+        shown = ', '.join(test_graph._safe(path) for path in changed[:_SHOWN_CHANGED])
+        more = f' and {len(changed) - _SHOWN_CHANGED} more' if len(changed) > _SHOWN_CHANGED else ''
+        return f'the worktree changed during the run: {shown}{more}'
+    if named is not None:
+        try:
+            _named_paths(root, tree, named, config=config)
+        except (ValueError, OSError):
+            return 'the tracked test list changed during the named run'
+    if not set(launched) <= _tracked_tests(root, config):
+        return 'a launched test is no longer tracked'
+    try:
+        if test_graph.load_config(root / config['toolFolder'])['hash'] != config['hash']:
+            return 'the graph table changed during the run'
+        current = _ordinary_fingerprint(root, config=config)
+    except (ValueError, OSError, RuntimeError):
+        return 'the test environment could not be verified after launch'
+    if current != fingerprint:
+        return 'the test environment changed during the run'
+    return ''
+
+
+def _trigger_evidence(triggers, ids, seq):
+    return {path: {'blob': ids[path], 'outcome': outcome, 'seq': seq if record is None else record['seq']}
+            for path, (outcome, record) in triggers.items()}
+
+
+def _recipe_still_applies(board, recipe, plan, resultPaths, pathBlobs, config):
+    """Check another recipe after saving actual results, using its binding where available."""
+    fingerprints = ({key: value for key, value in entry.items() if key != 'seq'} for entry in board['fingerprints'])
+    fingerprint = next((entry for entry in fingerprints if _binding(entry) == recipe['environment']), None)
+    if fingerprint is None:
+        return False
+    if recipe['tree'] == _binding(plan.ids) and fingerprint.get('config') == plan.fingerprint['config']:
+        files = board_report(board, pathBlobs, plan.tree, plan.ids, config=config)['files']
+        return _recipe_matches(recipe, plan.ids, plan.applicable, files, fingerprint)
+    # An overlapping result may supersede a trigger in a different worktree. A new
+    # preparation can assess that result against the other tree before any launch.
+    return not resultPaths & recipe['triggers'].keys() and all(
+        any(record['seq'] == evidence['seq']
+            for record in board['files'].get(path, {}).get(evidence['outcome'], ()))
+        for path, evidence in recipe['triggers'].items())
+
+
+def _verdict_identity(info):
+    record = info['record']
+    return info['state'], record['seq'] if record is not None else None, info['skipped']
+
+
+def _save_run(root, plan, results, moves, pending, launched, whole, out, err, config, *, cutoffs):
+    """Commit ordinary outcomes without changing a concurrent verdict or release receipt."""
+    store = find_store(root, create=True)
+    if store is None:
+        return False, False
+    pathBlobs = store / 'blobs'
+    stored = {path: oid for path, oid in plan.ids.items() if _valid_path(path, config=config)}
+    name = test_graph._safe(Path(root).name)[:200]
+    misses = find_misses(plan.report, plan.board, plan.blobs, plan.tree, plan.ids, results, name, config=config)
+    next_recipe = None
+    update_recipe = False
+    installed = False
+    imported = False
+
+    unverified = ()
+    if any(test_graph._is_declared_source(path, config) and test_graph._refused_source(raw)
+           for path, raw in plan.tree.items()):
+        unverified = test_graph.select_tests(plan.tree, plan.tree, config)['unverified']
+
+    def change(board):
+        nonlocal next_recipe, update_recipe, imported
+        why = _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
+                                   named=plan.named, launched=launched)
+        if why:
+            print(f'nothing recorded: {why}', file=err)
+            return False
+        incumbent = _read_recipe(store, board, config)
+        imported = not board['snapshots'] and plan.board['format'] == _OLD_FORMAT
+        sourceBlobs = plan.blobs if imported else pathBlobs
+        if imported:
+            board.update(copy.deepcopy(plan.board), format=FORMAT)
+        current = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config)['files']
+        unchanged_recipe = incumbent == plan.saved
+        if plan.pending and not (unchanged_recipe and incumbent
+                                and _recipe_matches(incumbent, plan.ids, plan.applicable,
+                                                    current, plan.fingerprint)):
+            print('nothing recorded: resume inputs changed before publication', file=err)
+            return False
+        for path, result in list(results.items()):
+            info = current[path]
+            if (result['outcome'] == 'pass' and info['state'] == 'failed'
+                    and info['record']['seq'] > cutoffs.get(path, -1)):
+                del results[path]
+                print(f'kept newer applicable failure: {test_graph._safe(path)}', file=err)
+            elif result['outcome'] == 'pass' and path in unverified:
+                if not plan.admitted:
+                    print('nothing recorded: unverified declarations affect environment admission', file=err)
+                    return False
+                del results[path]
+                print(f'pass withheld for an unverified promise: {test_graph._safe(path)}', file=err)
+        misses[:] = [miss for miss in misses if miss['path'] in results]
+        protected = {path: _verdict_identity(info) for path, info in current.items() if path not in results}
+        carry = {path: info['record'] for path, info in current.items()
+                 if (info['record'] is not None and path not in results
+                     and path not in (incumbent or {}).get('triggers', ()))}
+        # Carry a still-applicable result to the new snapshot to keep it through pruning.
+        receipts = json.dumps([board.get(_CERTIFICATION_KEY), board.get(_CERTIFICATION_BASE_KEY)], sort_keys=True)
+        merge_run(board, stored, results, carry, name, misses)
+        after = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config)['files']
+        if (any(_verdict_identity(after[path]) != old for path, old in protected.items())
+                or json.dumps([board.get(_CERTIFICATION_KEY), board.get(_CERTIFICATION_BASE_KEY)],
+                              sort_keys=True) != receipts):
+            print('nothing recorded: this run would change evidence it must preserve', file=err)
+            return False
+        _stamp_environment(board, plan.fingerprint)
+        if pending and unchanged_recipe:
+            phase, triggers = pending
+            if triggers:
+                bound = {
+                    'phase': phase, 'tree': _binding(plan.ids), 'environment': _binding(plan.fingerprint),
+                    'options': plan.options, 'seq': board['seq'],
+                    'launched': {path: plan.ids[path] for path in launched},
+                    'whole': {path: plan.ids[path] for path in whole},
+                    'spot': {path: plan.ids[path] for path in plan.spotPaths & plan.applicable},
+                    'wanted': {path: plan.ids[path] for path in (plan.wanted.keys() | triggers.keys())
+                               & plan.applicable if plan.named is None or path in plan.named},
+                    'triggers': _trigger_evidence(triggers, plan.ids, board['seq']),
+                }
+                if plan.named is not None:
+                    bound['named'] = list(plan.named)
+                recipe = dict(bound, id=_binding(bound))
+                if (_valid_pending(recipe, board['seq'], config=config)
+                        and _recipe_matches(recipe, plan.ids, plan.applicable, after, plan.fingerprint)):
+                    next_recipe, update_recipe = recipe, True
+        if incumbent and not update_recipe and (plan.pending or not _recipe_still_applies(
+                board, incumbent, plan, results.keys(), pathBlobs, config)):
+            update_recipe = True
+        return True
+
+    def prepare():
+        if imported:
+            for oid in sorted(_old_blob_ids(plan.board, config)):
+                if not write_blob(pathBlobs, oid, read_blob(plan.blobs, oid)):
+                    raise OSError('an old blob is missing or does not match its name')
+        for path, identity in stored.items():
+            oid = test_graph._source_blob_id(path, identity, config)
+            if oid is not None:
+                write_blob(pathBlobs, oid, plan.tree[path])
+
+    def published():
+        nonlocal installed
+        if update_recipe:
+            try:
+                _write_recipe(store, next_recipe)
+            except OSError:
+                print('results saved; the continuation could not be updated', file=err)
+            else:
+                installed = next_recipe is not None
+
+    if not write_board(store, plan.fingerprint['pytestIni'], change, err, config=config,
+                       prepare=prepare, published=published):
+        return False, False
+    _print_misses(misses, out)
+    return True, installed
+
+
+def _print_run_results(plan, results, accepted, out):
+    outcomes = [result['outcome'] for result in results.values()]
+    failed = sorted(path for path, result in results.items() if result['outcome'] == 'fail')
+    print(f"ran {len(results)} test file(s): {outcomes.count('pass')} passed, "
+          f"{outcomes.count('skip')} skipped, {len(failed)} failed", file=out)
+    for path in failed:
+        print(f'  failed: {test_graph._safe(path)}', file=out)
+    for state in ('failed', 'skipped'):
+        standing = sorted(path for path, info in plan.report['files'].items()
+                          if info['state'] == state and path not in results)
+        if standing:
+            shown = ', '.join(test_graph._safe(path) for path in standing[:_SHOWN_STANDING])
+            more = f' and {len(standing) - _SHOWN_STANDING} more' if len(standing) > _SHOWN_STANDING else ''
+            desc = 'file(s) still failed' if state == 'failed' else 'skipped file(s)'
+            print(f'{len(standing)} {desc} at this content, not rerun (use --retry): {shown}{more}', file=out)
+    if accepted:
+        print('environment accepted', file=out)
+    _print_unguarded(plan.report['unguarded'], out)
+    return 1 if failed else 0
+
+
+def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=None, *,
+                config, preview=False, allowWhole=False, resume=False, named=None):
+    """Preview the initial launches, or run them and publish admitted evidence."""
+    if named is not None and (full or spot is not None):
+        print('usage: --files excludes --full and --spot', file=err)
+        return 2
+    options = {'retry': retry, 'spot': spot, 'seed': seed, 'workers': workers}
+    plan, refusal = _prepare_run(root, full, options, resume, out, err, config, named=named)
+    if plan is None:
+        return refusal
+    allowWhole = full or allowWhole
+    if plan.options['spot'] is not None:
+        print(f"spot check: {len(plan.spotPaths)} green file(s), seed {plan.options['seed']}", file=out)
+    if preview:
+        _print_preview(plan, allowWhole, out, config)
+        return 0
+    incompleteCanaries = [batch for batch in plan.canaries if set(batch.paths) != batch.wanted.keys()]
+    if incompleteCanaries:
+        for batch in incompleteCanaries:
+            _print_missing_canary(batch, err)
+        print('environment not accepted; include all required canary files or run the usual admission check',
+              file=err)
+        return 4
+    launched = _prior_launches(plan)
+    if not allowWhole and _whole_graph(plan, launched | {path for batch in plan.initial for path in batch.paths}):
+        print('refused before launch: initial batches cover the whole graph; use --allow-whole-graph', file=err)
+        return 4
+
+    whole = set(plan.pending['whole']) if plan.pending else set()
+    results, skipAdditions, fallbackPasses = {}, {}, {}
+    general = _mark_expr(config)
+    workers = plan.options['workers']
+    scope = plan.applicable if plan.named is None else plan.applicable.intersection(plan.named)
+    cutoffs = {}
+
+    def blocked(batch):
+        return not allowWhole and _whole_graph(plan, launched | set(batch.paths))
+
+    def start(batch):
+        if not batch.paths:
+            print(f'nothing recorded: no eligible file for {batch.label}', file=err)
+            return None, None
+        if (not set(batch.paths) <= scope
+                or not set(batch.paths) <= _tracked_tests(root, config)
+                or batch.paths != _test_paths(root, plan.tree, set(batch.paths), config=config)):
+            print(f'nothing recorded: path checks changed before {batch.label}', file=err)
+            return None, None
+        if plan.named is not None:
+            try:
+                _named_paths(root, plan.tree, plan.named, config=config)
+            except (ValueError, OSError):
+                print(f'nothing recorded: the tracked test list changed before {batch.label}', file=err)
+                return None, None
+        latest = read_board(plan.store, plan.fingerprint['pytestIni'], config=config, refuse_newer=True)
+        cutoffs.update(dict.fromkeys(batch.paths, latest['seq']))
+        launched.update(batch.paths)
+        code, found = start_pytest(root, batch.paths, workers, batch.mark, config=config)
+        folded, why = fold_results(root, batch.paths, code, found, workers, batch.mark,
+                                   config=config, measured=plan.measured)
+        if folded is not None:
+            why = _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
+                                       named=plan.named, launched=batch.paths)
+        if why:
+            print(f'nothing recorded: {why}', file=err)
+            return code, None
+        if batch.mark == general:
+            whole.update(batch.paths)
+        return code, folded
+
+    def save(pending=None):
+        if plan.named is not None and not (results or pending or plan.pending):
+            return True, False
+        moves = {path: info['record'] for path, info in plan.report['files'].items()
+                 if path in scope and info['record'] is not None and not info.get('unverified')
+                 and path not in results} if not full else {}
+        shouldSave = results or moves or pending or plan.pending or plan.canaries
+        if not shouldSave:
+            return True, False
+        return _save_run(root, plan, results, moves, pending, launched, whole, out, err, config, cutoffs=cutoffs)
+
+    def spread(failed):
+        batch = _spread_batch(plan.tree, failed, whole, scope, general, config)
+        if plan.named is not None:
+            for path in sorted((batch.wanted.keys() & plan.applicable) - scope):
+                print(f'suggested follow-up outside --files: {test_graph._safe(path)}', file=out)
+        return batch
+
+    def incomplete(batch, pending=None):
+        print(f'incomplete: {batch.label} would cover the whole graph', file=err)
+        if pending is None:
+            if results:
+                _print_run_results(plan, results, False, out)
+            print('environment not accepted; run a fresh refresh with --allow-whole-graph', file=err)
+        else:
+            saved, installed = save(pending)
+            if saved:
+                _print_run_results(plan, results, bool(plan.canaries), out)
+            if installed:
+                names = ' --files with the original list' if plan.named is not None else ''
+                print(f'resume the outstanding work with run --resume --allow-whole-graph{names}', file=err)
+        return 4
+
+    queue = list(plan.canaries)
+    for batch in queue:
+        if blocked(batch):
+            return incomplete(batch)
+        code, folded = start(batch)
+        if folded is None:
+            return 4
+        marked = batch.mark != general
+        if code == 5 and marked:
+            if set(batch.paths) != set(batch.wanted):
+                print('environment not accepted: marked canary paths were refused', file=err)
+                return 4
+            if not any(part.mark == general for part in queue):
+                label = 'general canary fallback'
+                paths = _general_files(plan.tree, config=config)
+                batch = _canary_batch(label, general, paths, plan.applicable,
+                                      _ordinary_roster(plan.tree, config, plan.named), plan.named, config)
+                if set(batch.paths) != batch.wanted.keys():
+                    _print_missing_canary(batch, err)
+                    print('environment not accepted: fallback exceeds the safe named scope', file=err)
+                    return 4
+                queue.append(batch)
+            continue
+        kept = {path: outcome for path, outcome in folded.items() if not marked or outcome['outcome'] == 'fail'}
+        results.update(kept)
+        failed = [path for path, outcome in kept.items() if outcome['outcome'] == 'fail']
+        if code == 0 and not failed and any(outcome['outcome'] == 'pass' for outcome in folded.values()):
+            if marked:
+                skipAdditions.update({path: plan.report['files'][path]['record'] for path in batch.paths
+                                      if plan.report['files'][path]['state'] == 'skipped'})
+            if batch.label == 'general canary fallback':
+                fallbackPasses.update({path: ('pass', None) for path, outcome in kept.items()
+                                       if outcome['outcome'] == 'pass'})
+            continue
+        batchSpread = spread(failed)
+        if batchSpread.paths:
+            if blocked(batchSpread):
+                return incomplete(batchSpread)
+            _code, foldedSpread = start(batchSpread)
+            if foldedSpread is None:
+                return 4
+            results.update(foldedSpread)
+        _print_misses(find_misses(plan.report, plan.board, plan.blobs, plan.tree, plan.ids, results,
+                                test_graph._safe(Path(root).name)[:200], config=config), out)
+        _print_run_results(plan, results, False, out)
+        print(f'environment not accepted: {batch.label} did not pass; nothing recorded', file=err)
+        return 4
+
+    if plan.pending:
+        batch = plan.initial[0]
+    else:
+        wanted = {**plan.wanted, **dict.fromkeys(skipAdditions, 'standing skip after marked canary')}
+        batch = _selection_batch(wanted, whole, scope, general, 'full' if full else 'refresh')
+    if batch.label != 'failure spread':
+        refused = len(set(batch.wanted) - set(batch.paths))
+        if refused:
+            print(f'not started: {refused} file(s) failed the path checks', file=err)
+    if batch.paths:
+        if blocked(batch):
+            triggers = {**fallbackPasses, **{path: ('skip', record) for path, record in skipAdditions.items()
+                                             if path not in whole}}
+            return incomplete(batch, ('selection', triggers))
+        _code, folded = start(batch)
+        if folded is None:
+            return 4
+        results.update(folded)
+        failed = [path for path, outcome in folded.items() if outcome['outcome'] == 'fail']
+        if failed and not (full or plan.pending and plan.pending['phase'] == 'spread'):
+            follow = spread(failed)
+            if blocked(follow):
+                return incomplete(follow, ('spread', dict.fromkeys(failed, ('fail', None))))
+            if follow.paths:
+                _code, spreadResults = start(follow)
+                if spreadResults is None:
+                    return 4
+                results.update(spreadResults)
+    saved, _installed = save()
+    if not saved:
+        return 4
+    return _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out)
+
+
 def _read_accepted(root, *, config):
     """Return ``{test path: reason}`` for this platform from ``board_accepted.txt`` in the tests root.
 
@@ -2307,9 +3178,10 @@ def certify_command(root, board, pathStore, out, err, *, config):
         return 3
     tree, ids = test_graph.read_worktree(root, config)
     files = board_report(board, pathStore / 'blobs', tree, ids, config=config)['files']
-    fingerprint = environment_fingerprint(root, config=config)
-    environment = any(
-        {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
+    try:
+        environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
+    except (OSError, RuntimeError, ValueError):
+        environment = False
     rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)
     projection = _certify_core().project(
         board, files,
@@ -2438,6 +3310,10 @@ def main(argv=None, out=None, err=None, start=None):
     selection.add_argument('--files', nargs='+', metavar='PATH',
                            help='run only these tracked tests (root-relative paths with /) and required canaries')
     parserRun.add_argument('--retry', action='store_true', help='also rerun the files that failed or skipped at this content')
+    parserRun.add_argument('--preview', action='store_true', help='show the launch preparation without running or writing')
+    parserRun.add_argument('--resume', action='store_true', help='validate and resume previously saved ordinary work')
+    parserRun.add_argument('--allow-whole-graph', action='store_true',
+                           help='approve a whole-graph launch for this invocation')
     parserRun.add_argument('-n', dest='workers', type=int, default=None, help='xdist workers, 1 to 64')
     parserRun.add_argument('--spot', type=int, default=None, help='also rerun N green files chosen at random, 1 to 50')
     parserRun.add_argument('--seed', type=int, default=None, help='the seed of a spot check, to repeat its choice')
@@ -2468,6 +3344,12 @@ def main(argv=None, out=None, err=None, start=None):
         return 2
     root = config['root']
     if args.verb == 'run':
+        if args.certification and (args.preview or args.resume or args.allow_whole_graph):
+            print('usage: ordinary preview, resume and approval options cannot be used for certification', file=err)
+            return 2
+        if args.resume and (args.full or args.retry or args.spot is not None or args.workers is not None):
+            print('usage: --resume uses the saved run options', file=err)
+            return 2
         if args.workers is not None and not 1 <= args.workers <= 64:
             print('usage: -n must be from 1 to 64', file=err)
             return 2
@@ -2493,11 +3375,15 @@ def main(argv=None, out=None, err=None, start=None):
             print(f'usage: --seed goes with --spot and is from 0 to {_MAX_SEED - 1}', file=err)
             return 2
         try:
-            return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
-                               config=config, named=args.files, candidate=candidate,
-                               collect_roster=args.collect_roster,
-                               platform_files=_platform_files(root) if args.cross_platform else None,
-                               release_only=frozenset() if candidate is not None else _release_only_files(root))
+            if candidate is not None:
+                return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
+                                   config=config, named=args.files, candidate=candidate,
+                                   collect_roster=args.collect_roster)
+            ordinary = dict(config, ordinaryPlatform=_platform_files(root) if args.cross_platform else None,
+                            ordinaryReleaseOnly=_release_only_files(root))
+            return _run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
+                                 config=ordinary, named=args.files, preview=args.preview,
+                                 allowWhole=args.allow_whole_graph, resume=args.resume)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             reason = test_graph._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
             print(f'run failed: {reason}', file=err)

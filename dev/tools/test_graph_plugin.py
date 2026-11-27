@@ -28,6 +28,7 @@ Promises:
 - Certification records pytest, collector, callable and loaded plug-in code
   origins where inspect can identify them; unknown test sources remain null.
 """
+import hashlib
 import json
 import inspect
 import os
@@ -37,8 +38,14 @@ from pathlib import Path
 import pytest
 from _pytest import skipping as _pytest_skipping
 
+if __package__:
+    from . import test_graph_environment
+else:
+    import test_graph_environment
+
 _ACTIVE = {}  # the one session's state; empty in an xdist worker or when no results file was asked for
 _OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
+_LAUNCH_REQUEST = 'CAIRN_GRAPH_LAUNCH_REQUEST'
 
 
 def pytest_addoption(parser):
@@ -59,18 +66,49 @@ def pytest_addoption(parser):
     parser.getgroup('graph').addoption(
         '--graph-workers', type=int, default=0,
         help='worker count requested by the graph runner')
+    parser.getgroup('graph').addoption(
+        '--graph-watched-distribution', action='append', default=[], dest='graph_watched_distributions',
+        help='installed distribution whose identity the graph reports')
+
+
+def _check_launch_targets(args, options):
+    """Check pytest's parsed file arguments against the attached launch request."""
+    raw = os.environ.get(_LAUNCH_REQUEST)
+    if raw is None:
+        return None
+    expected, workers, plugin = json.loads(raw)
+    actual = hashlib.sha256(json.dumps(list(args), sort_keys=True).encode('utf-8')).hexdigest()
+    if (actual != expected or options.pyargs or not options.graph_results
+            or str(Path(__file__).resolve()) != plugin):
+        raise pytest.UsageError('pytest targets or graph plugin did not match the graph request')
+    return workers or 0
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_load_initial_conftests(early_config):
+    """Check file arguments before importing setup files."""
+    options = early_config.known_args_namespace
+    _check_launch_targets(options.file_or_dir, options)
+    return (yield)
 
 
 @pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_cmdline_main(config):
     """Refuse unrequested worker modes before xdist can launch them."""
+    options = config.option
+    bound_workers = _check_launch_targets(config.args, options)
     if config.getoption('graph_results') and not hasattr(config, 'workerinput'):
-        options = config.option
         count = getattr(options, 'numprocesses', None)
         dist = 'load' if getattr(options, 'distload', False) else getattr(options, 'dist', 'no')
         requested = config.getoption('graph_workers')
         distributed = count not in (None, 0) or (count is None and dist != 'no'
                                                    and bool(getattr(options, 'tx', None)))
+        if bound_workers is not None:
+            cap = getattr(options, 'maxprocesses', None)
+            if (bound_workers != requested or getattr(options, 'tx', None) or getattr(options, 'px', None)
+                    or getattr(options, 'distload', False) or cap not in (None, 0) and cap < requested
+                    or (not requested and (count not in (None, 0) or dist != 'no'))):
+                raise pytest.UsageError('pytest worker mode did not match the graph request')
         if (getattr(options, 'looponfail', False)
                 or (requested == 0 and distributed)
                 or (requested != 0 and (count != requested or dist != 'load'))):
@@ -85,7 +123,7 @@ def pytest_configure(config):
     _ACTIVE['state'] = {
         'collected': set(), 'errors': set(), 'skips': set(), 'tests': {},
         'workerFiles': [], 'workerCodeFiles': [], 'workersMissing': 0,
-        'workerCollections': {}, 'workerPlugins': {}}
+        'workerCollections': {}, 'workerPlugins': {}, 'workerEnvironment': []}
     if config.getoption('graph_certification'):
         _ACTIVE['state']['certificate'] = {
             'initial': [], 'deselected': [], 'phases': {}}
@@ -152,6 +190,7 @@ def pytest_testnodedown(node, error):
     if error is None and 'boardPackageFile' in output and 'boardPlugin' in output:
         state['workerPlugins'][str(node.gateway.id)] = output['boardPlugin']
         state['workerFiles'].append(output['boardPackageFile'])
+        state['workerEnvironment'].append(output.get('boardEnvironment'))
         if 'boardCodeFiles' in output:
             state['workerCodeFiles'].append(output['boardCodeFiles'])
     else:
@@ -306,11 +345,15 @@ def pytest_sessionfinish(session):
     """Write the results file, or send the import report to the controller from a worker."""
     config = session.config
     namePackage = config.getoption('graph_package')
+    ordinary = _LAUNCH_REQUEST in os.environ
+    observation = test_graph_environment.observe(config.getoption('graph_watched_distributions')) if ordinary else None
     if hasattr(config, 'workerinput'):
         output = getattr(config, 'workeroutput', None)
         if output is not None:
             output['boardPlugin'] = str(__file__)
             output['boardPackageFile'] = _origin(namePackage)
+            if ordinary:
+                output['boardEnvironment'] = {'plugin': str(__file__), 'environment': observation}
             if not namePackage:
                 output['boardCodeFiles'] = _code_origins(config.getoption('graph_code_roots'))
         return
@@ -342,6 +385,9 @@ def pytest_sessionfinish(session):
         'outcomes': outcomes,
         'seconds': seconds,
     }
+    if ordinary:
+        results['environment'] = observation
+        results['workerEnvironment'] = state['workerEnvironment']
     certificate = state.get('certificate')
     if certificate is not None:
         items = getattr(session, 'items', ())

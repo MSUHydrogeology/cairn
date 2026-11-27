@@ -1,5 +1,21 @@
 # Cairn test maintenance
 
+<!-- promises: Explains Cairn's local test graph behavior and host applicability. -->
+
+## Preview or resume a focused graph run
+
+Add `--preview` to a `dev/tools/test_graph_run.py run --files` command to
+see what it would start without running tests or writing evidence. A named
+run may start only the requested tracked files. If the environment needs an
+admission check, include every applicable check file shown in the preview.
+The runner checks the installed packages Cairn watches and requires the
+controller and workers to agree before recording results.
+
+When the runner saves unfinished work, use `run --resume`. For a named run,
+also supply `--files` with the original file list. If a launch or continuation
+would cover the whole ordinary graph, it requires approval for that invocation
+with `--allow-whole-graph`. Release checks use the native release procedure.
+
 ## Which test files run on each host
 
 *This section is for Cairn's own maintainers. It is not installed in your project.*
@@ -39,7 +55,7 @@ The registry supports two entry types:
 
 Worked example (the number and its comment share one line):
 
-> Cairn's `claim_check` watch file is currently 1716 lines `<!-- verify: claim_check_watch_file_lines -->`.
+> Cairn's `claim_check` watch file is currently 1726 lines `<!-- verify: claim_check_watch_file_lines -->`.
 
 `verify_counts.py` re-measures that file and flags the line above if the line
 count changes.

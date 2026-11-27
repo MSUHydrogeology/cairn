@@ -2591,6 +2591,9 @@ def load_config(start):
         if toolCase[:prefix.count('/')] == [part.casefold() for part in prefix.split('/')[:-1]]:
             raise ValueError('roots: the tool folder may not be at or under the tests or package root')
     config['hash'] = hashlib.sha256(json.dumps(table, sort_keys=True).encode('utf-8')).hexdigest()
+    if 'watched_distributions' in table:
+        native = {key: value for key, value in table.items() if key != 'watched_distributions'}
+        config['nativeHash'] = hashlib.sha256(json.dumps(native, sort_keys=True).encode('utf-8')).hexdigest()
     for entry in table['roots']:
         _exact_entry(folder, entry['path'].split('/'), 'roots')
     if config['packagePrefix']:
