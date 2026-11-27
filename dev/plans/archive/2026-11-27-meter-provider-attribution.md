@@ -238,8 +238,9 @@ still proves them. Routine runtime change was not measured.
 
 ## Plan costs
 
-Saved Meter report age 1 min. Overall coverage is unknown. Recent attribution recovery was partial. 1906 project replies have no plan assignment. No measured rows match this plan.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 1949 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Wait |
 |---|---|---|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown |
+| C3 | gpt-6.2-sol | high | 62 | 1343553.2 | unknown |
+| C2 | gpt-6.2-sol | high | 26 | 1695350.8 | unknown |
