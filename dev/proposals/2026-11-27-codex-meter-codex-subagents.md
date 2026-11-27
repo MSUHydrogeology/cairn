@@ -1,7 +1,7 @@
 # Count Codex reviewer usage in Meter
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -25,27 +25,35 @@ also used collaboration names where the meter expects the provider's run ID.
 A correct stage declaration on one Terra review still produced no Terra row.
 These are source-record counts, before validation or weighting.
 
+Consent-based spot checks matched a Claude subagent and an Antigravity
+session to their stored counts and models. The saved Cairn report ties no
+Claude records to a plan and ties 73 Antigravity records. These checks
+establish narrower coverage than a complete project or plan history.
+
 ## Proposal
 
 Extend the existing Meter reader to validate the current Codex subagent log
 format and count direct usage from the verified child run once. Use the model
-selected in the child's turn. Count earlier replies in a verified child run
-under its first valid stage, then use its later stages as the work changes.
-Use the same rule for supported waits.
+selected in the child's turn. Use the stage that applies when the usage
+occurred. Assign work before the first declaration only when independent
+evidence places it in that stage. Apply the same rule to supported waits.
 
-Resolve the provider's run ID automatically when the harness exposes it. Where
-only the parent can establish the child's stage, use an explicit verified
-parent-to-child record with an unambiguous stage. If neither source proves
-plan ownership, show verified project usage as unassigned. Update the stage
-instructions where agents see them so a collaboration name is never offered
-as a substitute for a provider ID. Keep existing consent, bounds, and privacy.
+Resolve the provider's run ID automatically when the harness exposes it. Use a
+parent declaration only when a provider spawn record in an independently
+verified parent run identifies the same child, the child names that parent,
+and both runs independently resolve to the same Cairn project. That record
+must establish one plan and stage for the work. Otherwise show verified
+project usage as unassigned. Update the existing stage help and instructions
+so agents recognize when the provider ID is unavailable. Keep existing consent,
+bounds and privacy.
 
-Show when related usage could not be attributed in the existing report and
-archive cost display. Make recorded totals visibly partial in that case.
-Use a bounded reread of the already consented recent sources to repair the
-affected retained evidence without double counting. Recover the last five
-archived cost tables where supported by the logs and identify what remains
-unavailable. No new service, periodic scan, or repeated closeout refresh.
+Show known gaps in the existing report and archive cost display. Use one
+bounded reread within existing consent and scan limits. Reconcile usage and
+waits by stable provider record identity across log copies and reader
+versions before replacing retained evidence. Keep prior totals when overlap
+cannot be resolved, including folded history, and report the gap. Update the
+last five archived cost tables only from successfully reconciled and exported
+aggregates. Export counts and coverage status while keeping private data local.
 
 ## Rationale
 
@@ -70,17 +78,19 @@ recent cost tables through the existing archive/report workflow.
 ### Tests required
 
 Exercise the existing reader and export with a parent and child using different
-models, an explicit stage and a later stage, work before the first child
-declaration, copied records, a missing or conflicting child binding, and a
-repeat recovery. Check raw counts, weighted totals, plan assignment, and
-visibility of unassigned work. Preserve existing privacy and legacy checks.
+models, a stage change before the first child declaration, copied records, and
+missing, conflicting or cross-project bindings. Repeat recovery with retained
+and folded records. Check counts, weighting, assignment and visible gaps.
+Preserve existing privacy and legacy checks.
 
 ### Examples / smoke checks
 
-Verify one ordinary and one Security Review against direct counts in an
-already consented local sample, without exposing log text or identifiers.
-Confirm what the same recovery can substantiate for the last five archives.
-Run the scoped prose checks.
+Compare a bounded, already consented sample of direct counts, model names and
+assignment for each supported source. Use ordinary and Security Review runs
+for Codex, a verified transcript for Claude and a project-associated
+conversation for Antigravity. Check that an unverified assignment stays visible
+on each path. Confirm which of the last five archives can be repaired. Run the
+scoped prose checks.
 
 #### Security preflight
 
@@ -88,16 +98,17 @@ S1. The existing consent file defines readable roots. Provider records supply
 run identities and counts. Project and stage evidence comes from Cairn's
 existing verification and stage records.
 
-S2. Alter the child's parent identity or introduce a conflicting stage in the
-fixture. Neither can assign the child's usage to that plan. The matched
-fixture must still count the child once.
+S2. Remove the provider spawn record, make the projects disagree, or introduce
+a conflicting stage. Each must prevent that assignment. A matched child still
+counts once across source copies and a repeated recovery.
 
 S3. The existing Meter refresh reads only configured sources. Its help will
 say, “Meter assigns reviewer usage only when it can verify the run and its
 plan.” Focused reader and export tests exercise that promise.
 
-S4. Ambiguous identity or stage leaves work unassigned or unverified. The
-report marks any known gap, and a failed repair preserves the prior ledger.
+S4. Ambiguous identity or stage leaves work unassigned or unverified. An
+unreconciled repair keeps the prior ledger, and an export failure leaves
+archive tables untouched.
 
 S5. Someone who can rewrite consistent metadata in the consented logs and
 local stage records could alter measured figures. These figures remain local
@@ -194,3 +205,15 @@ The proposed guidance preserves the consent rule. Read the committed
 proposal and the shipped reader's header, merge, folding and publication
 paths. Private logs, actual provider record availability, and runtime
 behavior were outside this pass. No tests ran.
+
+## Response -- Codex (proposal author) -- 2026-11-27
+
+Accepted both attribution findings. Earlier work needs evidence of the
+stage, and any parent declaration needs a matching provider spawn record
+and an independently verified common project. Recovery preserves prior
+evidence if overlap cannot be reconciled and updates archives only after a
+successful export. Verification now includes comparable checks of all three
+providers and visible gaps.
+
+**Elapsed**: unknown
+**Tokens**: unknown
