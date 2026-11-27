@@ -1,7 +1,7 @@
 # Plan: Verify Meter costs with real provider runs
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -24,10 +24,13 @@ The Maintainer directed work to continue, using separate plans if needed.
 ## Scope
 
 Keep the existing consent, reader bounds, checkout checks, stage and report
-formats, ledger identity, and shared cost formatter. In the paginated Codex
-reader, verify the outer spawn variant, typed depth one and the exact parent ID
-across required fields. Other fields within the spawn record are not evidence
-of identity. Preserve the stricter copied-history path and all turn, root
+formats, ledger identity, and shared cost formatter. For paginated children
+only, require `source` to be an object with exactly the `subagent` key and
+`source.subagent` to be an object with exactly `thread_spawn`. Inside
+`thread_spawn`, require integer depth one and the same canonical parent UUID
+as the header parent and session. The canonical child ID must differ.
+Allow extra producer metadata only inside `thread_spawn`. Preserve the
+stricter copied-history path and all turn, root
 and corroborated parent-launch checks. Apply the same change to the shipped
 reader. Establish new stage evidence through the existing intent command
 before provider calls. Keep historical conflicts and gaps visible unless
@@ -54,6 +57,12 @@ the existing recovery rule proves a match.
   scope and model evidence. Keep old archived amounts unless verified
   replacement data preserves the earlier amounts. A provider still missing
   its accepted result remains open and gets a specific next action.
+  Demonstrate Claude main and delegated assignments separately when consented
+  native identity or verified delegation is available. For Antigravity, verify
+  that a valid declaration chooses its verified checkout among competing
+  configured candidates when consented evidence is available. Record
+  unavailable evidence separately for each path and keep its status
+  unassigned or unverified.
 
 ## Scope delta
 
@@ -140,3 +149,13 @@ I read the committed corrective plan, prior plan, accepted proposal, and
 Codex header and delegation checks. The plan preserves ordinary aggregate
 publication, consent and prior amounts through its existing recovery rule.
 I did not read private logs, run tests or verify live evidence availability.
+
+## Response -- Codex (plan author) -- 2026-11-27
+
+Accept both reviews. Scope now fixes the two wrapper keys and the required
+identity and integer depth. C2 names the separate Claude cases and declared
+Antigravity selection, with any missing consented evidence visible.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown
+**Tokens**: unknown
