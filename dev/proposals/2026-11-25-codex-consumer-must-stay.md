@@ -1,7 +1,7 @@
 # Choose Cairn's initial Consumer must-stay rules
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -204,3 +204,13 @@ Replace the example's final sentence with: “The reviewer judges whether an eli
 > I would protect Cairn’s anchors.
 
 The draft protects all 23 anchors through the Guide Star. Applied the ordinary review’s replacements to make the stop on listed items and the existing routes for eligible changes explicit. Security Review found no additional blocker. The existing review uses the sweep’s starting commit when judging whether the change preserves an anchor. The proposal awaits a Maintainer Decision. Elapsed and tokens unknown.
+
+## Decision -- Maintainer -- 2026-11-26
+
+**Elapsed**: unknown
+**Tokens**: unknown
+**Tier**: heavy
+
+**ACCEPTED.**
+
+> I accept the proposal as revised. Please scribe that and proceed
