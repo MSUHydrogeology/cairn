@@ -57,7 +57,7 @@ EVENT_FIELDS = {"event_key", "source_aliases", "thread_key", "session_key", "tur
                 "observed_at", "time_coverage", "kinds",
                 "cache_write_ttl", "project_alias", "project_association", "ownership",
                 "model", "model_provenance", "effective_model", "account", "lineage_key",
-                "reasons"}
+                "reasons", "run_scope", "delegation"}
 
 
 def encoded(records):
@@ -321,6 +321,49 @@ def c2_bound_records(project, owner, turn, input_count, waits):
     return records
 
 
+def paginated_child_fixture(project):
+    parent_rows, copied_rows, parent, child = codex_fork_fixture(project)
+    header, context, usage = copied_rows[0], copied_rows[-2], copied_rows[-1]
+    header["payload"].pop("forked_from_id")
+    header["payload"]["history_mode"] = "paginated"
+    launch = row("event_msg", {"type": "collab_agent_spawn_end",
+                               "sender_thread_id": parent, "new_agent_thread_id": child,
+                               "turn_id": "turn-parent"})
+    return [*parent_rows, launch], [header, context, usage], parent, child
+
+
+def test_paginated_child_requires_matching_root_and_corroborated_launch(tmp_path):
+    _home, source, project, cfg = c2_home(tmp_path)
+    config = meter.validate_config_bytes(cfg.read_bytes())
+    parent_rows, child_rows, parent, child = paginated_child_fixture(project)
+
+    def read(records):
+        return {**meter.read_records("codex", encoded(records), config=config,
+                                     source_aliases=["codex-source"], source_root=str(source)),
+                "source_alias": "codex-source"}
+
+    parent_batch, child_batch = read(parent_rows), read(child_rows)
+    event, = child_batch["events"]
+    assert event["ownership"] == "proven" and event["project_alias"] == "sample"
+    assert event["model"] == "gpt-5.3-codex"
+    assert event["kinds"]["fresh_input"] == 30
+    assert event["run_scope"] == meter._scoped_run_key("codex", "thread", child)
+    assert event["delegation"] is None
+    meter._attach_delegations([parent_batch, child_batch])
+    parent_scope = meter._scoped_run_key("codex", "thread", parent)
+    assert event["delegation"]["parent_scope"] == parent_scope
+    instant = meter._parse_utc_instant("2026-11-05T12:01:00Z")
+    timeline = {(event["project_alias"], parent_scope): [
+        (meter._parse_utc_instant("2026-11-05T11:00:00Z"), "dev/plans/example.md", "C1")]}
+    assert meter._tie_record("sample", event, instant, timeline)[0] == "tied"
+    timeline["sample", parent_scope].append(
+        (meter._parse_utc_instant("2026-11-05T12:00:30Z"), "dev/plans/example.md", "C2"))
+    assert meter._tie_record("sample", event, instant, timeline)[0] == "untied"
+    child_rows[-1]["payload"]["root_turn_id"] = "another-root"
+    wrong, = read(child_rows)["events"]
+    assert wrong["ownership"] == "unknown" and wrong["run_scope"] is None
+
+
 def c2_claim_records(owner):
     claim_id = "synthetic-claim-identifier"
     agent = "codex-" + meter._short_session_digest(owner)
@@ -334,11 +377,12 @@ def c2_claim_records(owner):
 
 
 def c2_stage_records(owner, *, plan="dev/plans/sample-plan.md", step="C1",
-                     ts="2026-11-05T11:00:00Z"):
+                     ts="2026-11-05T11:00:00Z", legacy=False):
     return [{
         "event": "stage",
         "ts": ts,
-        "run": meter._digest("run", owner),
+        "run": meter._digest("run", owner) if legacy else meter._scoped_run_key(
+            "codex", "thread", owner),
         "plan": plan,
         "step": step,
     }]
@@ -1721,7 +1765,7 @@ def test_session_digest_matches_existing_intent_identity_rule():
 def test_stage_snapshot_retains_only_hashed_stage_and_skips_invalid_lines():
     owner = "synthetic-owner"
     run_key = meter._digest("run", owner)
-    valid = c2_stage_records(owner)
+    valid = c2_stage_records(owner, legacy=True)
     _cid, claim_rows = c2_claim_records(owner)
     hostile = [
         b"\n",
@@ -1796,7 +1840,7 @@ def test_refresh_persists_normalized_history_and_stages_without_raw_inputs(
     assert event["project_alias"] == "sample"
     assert event["kinds"] == {"fresh_input": 12, "cache_read": 8,
                               "cache_write": 0, "output": 4}
-    assert stage["run_key"] == meter._digest("run", owner)
+    assert stage["run_key"] == meter._scoped_run_key("codex", "thread", owner)
     assert stage["plan"] == "dev/plans/sample-plan.md"
     assert stage["step"] == "C1"
     agg, = ledger["aggregates"]
@@ -1959,7 +2003,7 @@ def test_public_refresh_ties_many_stages_without_pairwise_wait_work(
         tmp_path, monkeypatch, capsys):
     home, source, project, _config_path = c2_home(tmp_path)
     owner = "019a0000-0000-7000-8000-000000000011"
-    run_key = meter._digest("run", owner)
+    run_key = meter._scoped_run_key("codex", "thread", owner)
     records = c2_bound_records(project, owner, "turn-sweep", 10,
                                [("wait-one", 1000), ("wait-two", 1000)])
     start = datetime(2026, 11, 5, 12, 0, tzinfo=timezone.utc)
@@ -5030,6 +5074,24 @@ def test_an_antigravity_conversation_is_attributed_only_to_the_one_listed_projec
     assert used <= meter.MAX_ATTRIBUTION_BYTES and listed <= meter.MAX_ATTRIBUTION_ENTRIES + 1
 
 
+def test_antigravity_scoped_declaration_requires_one_listed_project(tmp_path):
+    foreign = tmp_path / "another-checkout"
+    _home, root, _claude, project, config_path = antigravity_home(
+        tmp_path, extra_projects=[foreign])
+    notes = root / "brain" / AG_CONVERSATION / "notes.md"
+    notes.parent.mkdir(parents=True, exist_ok=True)
+    notes.write_text(f"{project}\n{foreign}\n", encoding="utf-8")
+    projects = json.loads(config_path.read_text())["projects"]
+
+    def choose(declarations):
+        return meter._conversation_project(
+            str(root), AG_CONVERSATION, projects, declared_projects=declarations)[:2]
+
+    assert choose({"sample"}) == ("sample", None)
+    for invalid in ({"sample", "other"}, {"unrelated"}):
+        assert choose(invalid) == (None, "antigravity_stage_project_unverified")
+
+
 def test_an_antigravity_refresh_reads_only_conversation_logs_and_counts_each_reply_once(
         tmp_path, monkeypatch):
     home, ag_root, claude_root, project, _config_path = antigravity_home(tmp_path, claude=True)
@@ -5749,10 +5811,12 @@ def test_legacy_ledgers_keep_evidence_and_reject_mismatched_pairs(
             ev.pop("run_key", None)
             ev.pop("run_kind", None)
             ev.pop("run_scope", None)
+            ev.pop("delegation", None)
         for w in raw_ledger["waits"]:
             w.pop("run_key", None)
             w.pop("run_kind", None)
             w.pop("run_scope", None)
+            w.pop("delegation", None)
         for col in ("aggregates", "daily"):
             for r in raw_ledger[col]:
                 for k in ("tie_status", "plan", "step", "first_at", "last_at"):
@@ -5778,7 +5842,12 @@ def test_legacy_ledgers_keep_evidence_and_reject_mismatched_pairs(
     for key in ("events", "waits"):
         for row in saved_v8[key]:
             row.pop("run_scope")
-    assert meter._load_ledger(as_bytes(saved_v8), LATER) == current_base
+            row.pop("delegation")
+    expected = copy.deepcopy(current_base)
+    for key in ("events", "waits"):
+        for row in expected[key]:
+            row.update(run_scope=None, delegation=None)
+    assert meter._load_ledger(as_bytes(saved_v8), LATER) == expected
 
     # Incremental refresh on v7 preserves before_run_tracking.
     ledger_path.write_bytes(as_bytes(make_legacy(7)))
@@ -6239,6 +6308,7 @@ def test_migrated_v7_event_and_wait_merge_cleanly_with_v8_reread(
             item.pop("run_key", None)
             item.pop("run_kind", None)
             item.pop("run_scope", None)
+            item.pop("delegation", None)
     for col in ("aggregates", "daily"):
         for item in v7_ledger[col]:
             for k in ("tie_status", "plan", "step", "first_at", "last_at"):

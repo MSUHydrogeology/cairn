@@ -890,7 +890,8 @@ def _open_search_folder(target, parent=None, identity=None):
 
 
 def _conversation_project(source_root, conversation, projects, *,
-                          lead_factor=None, max_bytes=None, max_entries=None):  # vendor-ok: the saved files of one conversation
+                          lead_factor=None, max_bytes=None, max_entries=None,
+                          declared_projects=()):  # vendor-ok: the saved files of one conversation
     """Which one listed project do a conversation's saved files name most? (plan rule 5)
 
     Searches the regular files under `brain/<conversation>/` (links skipped, any folder
@@ -1005,6 +1006,12 @@ def _conversation_project(source_root, conversation, projects, *,
         walk(os.path.join(source_root, "brain", conversation), 0)
     if incomplete:
         return None, "antigravity_search_incomplete", used, entries
+    if declared_projects:
+        if len(declared_projects) == 1:
+            declared, = declared_projects
+            if declared in counts:
+                return declared, None, used, entries
+        return None, "antigravity_stage_project_unverified", used, entries
     if not counts:
         return None, "antigravity_project_not_named", used, entries
     ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
@@ -1019,7 +1026,7 @@ def _capture_project_stages(project):
     dev = Path(project["path"]) / "dev"
     target = dev / "intents.jsonl"
     try:
-        for item in (dev, target):
+        for item in (dev.parent, dev, target):
             try:
                 info = os.lstat(item)
             except FileNotFoundError:
@@ -1750,13 +1757,38 @@ def _tie_instant(project_alias, run_key, run_kind, instant_dt, stage_index, *, s
 
 def _tie_record(project_alias, record, instant_dt, stage_index):
     scope = record.get("run_scope")
-    return _tie_instant(project_alias, scope or record["run_key"], record["run_kind"],
-                        instant_dt, stage_index, scoped=scope is not None)
+    direct = _tie_instant(project_alias, scope or record["run_key"], record["run_kind"],
+                          instant_dt, stage_index, scoped=scope is not None)
+    link = record.get("delegation")
+    if direct[0] == "tied" or link is None or instant_dt is None or project_alias is None:
+        return direct
+    if stage_index.get((project_alias, scope), _MISSING_STAGE_RUN) is None:
+        return direct
+    start = _parse_utc_instant(link["started_at"])
+    timeline = stage_index.get((project_alias, link["parent_scope"]))
+    if not timeline or instant_dt < start:
+        return direct
+    _, plan, step = _tie_instant(project_alias, link["parent_scope"], "session", start,
+                                 stage_index, scoped=True)
+    if plan is None or any((other_plan, other_step) != (plan, step)
+                           for stamp, other_plan, other_step in timeline if start < stamp <= instant_dt):
+        return direct
+    return "tied", plan, step
 
 
 def _scope_conflicts(prior, incoming):
     left, right = prior.get("run_scope"), incoming.get("run_scope")
     return left is not None and right is not None and left != right
+
+
+def _merge_delegation(prior, incoming, reasons):
+    before, found = prior.get("delegation"), incoming.get("delegation")
+    if before is not None and found is not None and before != found:
+        reasons.add("delegation_conflict")
+    if "delegation_conflict" in reasons:
+        prior["delegation"] = None
+    elif prior.get("run_scope") == incoming.get("run_scope") and before is None and found is not None:
+        prior["delegation"] = found.copy()
 
 
 _LEGACY_V6_V7_EVENT_FIELDS = {
@@ -1766,7 +1798,8 @@ _LEGACY_V6_V7_EVENT_FIELDS = {
     "model", "model_provenance", "effective_model", "account", "lineage_key",
     "reasons",
 }
-_LEDGER_EVENT_FIELDS = _LEGACY_V6_V7_EVENT_FIELDS | {"run_key", "run_kind", "run_scope"}
+_SCOPED_EVIDENCE_FIELDS = {"run_scope", "delegation"}
+_LEDGER_EVENT_FIELDS = _LEGACY_V6_V7_EVENT_FIELDS | {"run_key", "run_kind"} | _SCOPED_EVIDENCE_FIELDS
 _CLAIM_FIELDS = {
     "claim_key", "project_alias", "tool", "session_digest", "claimed_at",
     "released_at", "targets", "confidence",
@@ -1802,9 +1835,10 @@ _LEGACY_V6_V7_WAIT_FIELDS = {
     "project_association", "ownership", "classification", "started_at_ms",
     "completed_at_ms", "model", "model_provenance", "reasons",
 }
-_WAIT_FIELDS = _LEGACY_V6_V7_WAIT_FIELDS | {"run_key", "run_kind", "run_scope"}
+_WAIT_FIELDS = _LEGACY_V6_V7_WAIT_FIELDS | {"run_key", "run_kind"} | _SCOPED_EVIDENCE_FIELDS
 _WAIT_REASONS = {
     "ambiguous_time", "conflicting_binding", "conflicting_timing",
+    "delegation_conflict",
     "test_command_classification_unknown", "project_path_unapproved",
     "project_remote_mismatch", "project_remote_unavailable",
     "project_layout_unsupported", "source_changed", "git_unavailable",
@@ -1874,6 +1908,15 @@ def _validate_run_fields(row, *, check_conflict=True):
     if scope is not None and (run_key is None or not isinstance(scope, str)
                               or not re.fullmatch(r"[0-9a-f]{64}", scope)):
         raise ValueError
+    link = row["delegation"]
+    if link is not None:
+        if (scope is None or run_kind != "subagent" or not isinstance(link, dict)
+                or set(link) != {"parent_scope", "started_at"}
+                or not isinstance(link["parent_scope"], str)
+                or not re.fullmatch(r"[0-9a-f]{64}", link["parent_scope"])
+                or link["parent_scope"] == scope
+                or _utc_stamp(link["started_at"]) != link["started_at"]):
+            raise ValueError
     if check_conflict and "conflicting_binding" in row["reasons"] and (
             run_key is not None or run_kind not in {"unknown", None}):
         raise ValueError
@@ -2391,9 +2434,10 @@ def _load_ledger(raw, now=None):
         if is_v8:
             for key, fields in (("events", _LEDGER_EVENT_FIELDS), ("waits", _WAIT_FIELDS)):
                 for row in ledger[key]:
-                    if not isinstance(row, dict) or set(row) != fields - {"run_scope"}:
+                    if not isinstance(row, dict) or set(row) != fields - _SCOPED_EVIDENCE_FIELDS:
                         raise ValueError
                     row["run_scope"] = None
+                    row["delegation"] = None
             ledger["schema"], ledger["reader_version"] = LEDGER_SCHEMA, READER_VERSION
         if not is_legacy:
             skipped_map = ledger["stage_skipped_lines"]
@@ -2541,11 +2585,11 @@ def _load_ledger(raw, now=None):
             _validate_aggregate_row(aggregate, legacy=is_legacy)
         if is_legacy:
             ledger["events"] = [
-                {**ev, "run_key": None, "run_kind": None, "run_scope": None}
+                {**ev, "run_key": None, "run_kind": None, "run_scope": None, "delegation": None}
                 for ev in ledger["events"]
             ]
             ledger["waits"] = [
-                {**w, "run_key": None, "run_kind": None, "run_scope": None}
+                {**w, "run_key": None, "run_kind": None, "run_scope": None, "delegation": None}
                 for w in ledger["waits"]
             ]
             ledger["aggregates"] = [
@@ -2637,6 +2681,7 @@ def _merge_retained_event(prior, incoming):
             prior[field] = None
         prior["run_key"] = None
         prior["run_scope"] = None
+        prior["delegation"] = None
         prior["run_kind"] = "unknown"
         prior["project_alias"] = None
         prior["project_association"] = "unknown"
@@ -2662,6 +2707,7 @@ def _merge_retained_event(prior, incoming):
                     and prior["project_alias"] != incoming["project_alias"]):
                 prior["run_key"] = None
                 prior["run_scope"] = None
+                prior["delegation"] = None
                 prior["run_kind"] = "unknown"
                 prior["project_alias"] = None
                 prior["project_association"] = "unknown"
@@ -2678,6 +2724,7 @@ def _merge_retained_event(prior, incoming):
             prior[field] = None
         prior["run_key"] = None
         prior["run_scope"] = None
+        prior["delegation"] = None
         prior["run_kind"] = "unknown"
         prior["project_alias"] = None
         prior["project_association"] = "unknown"
@@ -2688,6 +2735,8 @@ def _merge_retained_event(prior, incoming):
     if "project_remote_mismatch" in reasons:
         prior["project_alias"] = None
         prior["project_association"] = "unknown"
+    if "conflicting_binding" not in reasons:
+        _merge_delegation(prior, incoming, reasons)
     prior["reasons"] = sorted(reasons)
 
 
@@ -2744,6 +2793,7 @@ def _merge_wait_rows(retained, incoming):
                 prior[field] = None
             prior["run_key"] = None
             prior["run_scope"] = None
+            prior["delegation"] = None
             prior["run_kind"] = "unknown"
             prior["project_association"] = "unknown"
             prior["ownership"] = "unknown"
@@ -2758,6 +2808,8 @@ def _merge_wait_rows(retained, incoming):
                 or "ambiguous_time" in reasons):
             prior["started_at_ms"] = prior["completed_at_ms"] = None
             reasons.add("ambiguous_time")
+        if "conflicting_binding" not in reasons:
+            _merge_delegation(prior, incoming_row, reasons)
         prior["reasons"] = sorted(reasons)
     if len(by_key) > MAX_RETAINED_WAITS or sum(
             len(row["occurrences"]) for row in by_key.values()) > MAX_WAIT_OCCURRENCES:
@@ -3710,7 +3762,7 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
 
 
 def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=None,
-                           agent_runs=None, models_config=None):
+                           agent_runs=None, models_config=None, stages=()):
     ag_cfg = ((models_config or {}).get("tools", {}).get("antigravity", {})  # vendor-ok: source adapter settings
               if isinstance(models_config, dict) else {})
     ag_log_filename = ag_cfg.get("log_filename", "transcript.jsonl")
@@ -3719,6 +3771,9 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
     ag_max_bytes = ag_cfg.get("max_bytes", MAX_ATTRIBUTION_BYTES)
     ag_max_entries = ag_cfg.get("max_entries", MAX_ATTRIBUTION_ENTRIES)
     previous = {cursor["file_key"]: cursor for cursor in prior_cursors}
+    declared_projects = {}
+    for stage in stages:
+        declared_projects.setdefault(stage["run_key"], set()).add(stage["project_alias"])
     start_rows = {row["source_alias"]: row["started_at"] for row in starts}
     had_start = set(start_rows)
     now_stamp = _start_stamp(now)
@@ -3865,7 +3920,9 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                                 source["root"], conversation, config["projects"],
                                 lead_factor=ag_lead_factor,
                                 max_bytes=ag_max_bytes,
-                                max_entries=ag_max_entries)
+                                max_entries=ag_max_entries,
+                                declared_projects=declared_projects.get(
+                                    _scoped_run_key("antigravity", "conversation", conversation), ()))
                             attribution_bytes += searched
                             total_bytes += searched
                             attribution_entries += listed
@@ -3980,9 +4037,11 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 event["lineage_key"] = None
                 event["run_key"] = None
                 event["run_scope"] = None
+                event["delegation"] = None
                 event["run_kind"] = "unknown"
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
+    _attach_delegations(batches + context_batches)
     for batch in batches:
         # Counting is decided only now, after every fork was verified on whole batches.
         kept = _kept_events(batch)
@@ -4025,6 +4084,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     row[field] = None
                 row["run_key"] = None
                 row["run_scope"] = None
+                row["delegation"] = None
                 row["run_kind"] = "unknown"
                 row["project_association"] = "unknown"
                 row["ownership"] = "unknown"
@@ -4059,6 +4119,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                         row[field] = None
                     row["run_key"] = None
                     row["run_scope"] = None
+                    row["delegation"] = None
                     row["run_kind"] = "unknown"
                     row["project_association"] = "unknown"
                     row["ownership"] = "unknown"
@@ -4170,6 +4231,7 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             event["session_digest"] = None
             event["run_key"] = None
             event["run_scope"] = None
+            event["delegation"] = None
             event["run_kind"] = "unknown"
             event["reasons"] = sorted(set(event["reasons"]) | {"conflicting_binding"})
     for event in events:
@@ -4184,6 +4246,7 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
                 wait[field] = None
             wait["run_key"] = None
             wait["run_scope"] = None
+            wait["delegation"] = None
             wait["run_kind"] = "unknown"
             wait["project_association"] = "unknown"
             wait["ownership"] = "unknown"
@@ -4245,14 +4308,18 @@ def _refresh_ledger(home, *, report_current_directory=None):
                    if ledger_path.exists() else None)
         now = _now_utc()
         prior = _load_ledger(old_raw, now)
+        (incoming_stages, project_remotes, capture_status,
+         stage_skipped_by_alias) = _capture_all_stages(config)
+        old_remotes = {row["alias"]: row["remote"] for row in prior["project_remotes"]}
+        new_remotes = {row["alias"]: row["remote"] for row in project_remotes}
+        changed_remotes = {alias for alias in old_remotes if old_remotes[alias] != new_remotes.get(alias)}
+        scan_stages = _merge_stage_history(prior["stages"], incoming_stages, set(new_remotes), changed_remotes)
         runs = {"transcripts": set(), "summaries": set(), "unclassified": 0}
         (incoming_events, cursors, scan_reasons, verified_forks, fork_conflicts,
          incoming_waits, starts) = _scan_approved_sources(
             config, prior["cursors"], starts=prior["starts"], now=now,
             fold_horizon=prior["fold_horizon"], agent_runs=runs,
-            models_config=models_config)
-        (incoming_stages, project_remotes, capture_status,
-         stage_skipped_by_alias) = _capture_all_stages(config)
+            models_config=models_config, stages=scan_stages)
         candidate = _new_ledger(prior, config, incoming_events, incoming_waits, cursors,
                                 incoming_stages, project_remotes,
                                 capture_status, scan_reasons, verified_forks,
@@ -4462,18 +4529,22 @@ def _codex_header(payload):  # vendor-ok: validate the supported input protocol
             "subagent_history_start_ordinal")):
         raise ValueError
     if forked:
-        parent = _codex_uuid(payload["forked_from_id"])
-        if (parent != _codex_uuid(payload["parent_thread_id"])
-                or session != parent or thread == parent
-                or payload.get("thread_source") != "subagent"
-                or payload.get("history_mode") != "legacy"):
+        parent = _codex_uuid(payload["parent_thread_id"])
+        if session != parent or thread == parent or payload.get("thread_source") != "subagent":
             raise ValueError
         source = payload.get("source")
         if source != {"subagent": {"thread_spawn": {
                 "parent_thread_id": parent, "depth": 1}}}:
             raise ValueError
+        mode = payload.get("history_mode")
+        if mode == "paginated" and payload.get("forked_from_id") is None:
+            kind = "paginated_subagent"
+        elif mode == "legacy" and _codex_uuid(payload["forked_from_id"]) == parent:
+            kind = "copied_legacy_subagent"
+        else:
+            raise ValueError
         return (thread, session), {
-            "kind": "copied_legacy_subagent", "child": thread, "parent": parent,
+            "kind": kind, "child": thread, "parent": parent,
             "session": session,
         }
     if (payload["source"] not in {"cli", "vscode", "exec", "mcp"}
@@ -4799,6 +4870,7 @@ def _event_record(*, tool, event_key, aliases, thread, session=None, turn=None,
         "run_key": resolved_run_key,
         "run_kind": resolved_run_kind,
         "run_scope": run_scope if resolved_run_key is not None else None,
+        "delegation": None,
         "observed_at": timestamp,
         "time_coverage": "known" if time_known else "unknown",
         "kinds": dict(kinds) if kinds is not None else _unknown_kinds(),
@@ -4837,6 +4909,7 @@ def _merge_normalized_event(existing, incoming):
         existing["root_turn_key"] = None
         existing["run_key"] = None
         existing["run_scope"] = None
+        existing["delegation"] = None
         existing["run_kind"] = "unknown"
         existing["project_alias"] = None
         existing["project_association"] = "unknown"
@@ -4851,12 +4924,17 @@ def _merge_normalized_event(existing, incoming):
           and existing["lineage_key"] != incoming["lineage_key"]):
         existing["run_key"] = None
         existing["run_scope"] = None
+        existing["delegation"] = None
         existing["run_kind"] = "unknown"
         existing["reasons"] = sorted(set(existing["reasons"]) | {"conflicting_binding"})
     if existing["observed_at"] != incoming["observed_at"]:
         existing["observed_at"] = None
         existing["time_coverage"] = "unknown"
         existing["reasons"] = sorted(set(existing["reasons"]) | {"ambiguous_time"})
+    reasons = set(existing["reasons"])
+    if "conflicting_binding" not in reasons:
+        _merge_delegation(existing, incoming, reasons)
+    existing["reasons"] = sorted(reasons)
 
 
 def _merge_event_batches(batches):
@@ -4969,6 +5047,74 @@ def _summary_run(record):
     return _digest("agent-id", next(iter(found)))
 
 
+def _claude_delegation(record, projects, requests, links):
+    """Recognize a native Agent tool request and its matching successful result."""
+    if record.get("isSidechain") is True or record.get("type") not in {"assistant", "user"}:
+        return
+    project = _project_for_folder(record.get("cwd"), projects)
+    message = record.get("message")
+    entries = message.get("content") if isinstance(message, dict) else None
+    if project is None or not isinstance(entries, list):
+        return
+    session = _text(record["sessionId"])
+    parent = _scoped_run_key("claude", "session", session)
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        if (record["type"] == "assistant" and item.get("type") == "tool_use"
+                and item.get("name") in {"Agent", "Task"}):
+            request = (parent, _text(item["id"]))
+            proof = (_text(record["uuid"]), project["alias"], _utc_stamp(record["timestamp"]))
+            requests.setdefault(request, set()).add(proof)
+        result = record.get("toolUseResult")
+        if (record["type"] == "user" and item.get("type") == "tool_result"
+                and item.get("is_error", False) is False and isinstance(result, dict)
+                and "agentId" in result):
+            matches = requests.get((parent, _text(item["tool_use_id"])), ())
+            if len(matches) != 1:
+                continue
+            (source_id, alias, started), = matches
+            if (record.get("sourceToolAssistantUUID") == source_id and alias == project["alias"]
+                    and _parse_utc_instant(_utc_stamp(record["timestamp"])) >= _parse_utc_instant(started)):
+                child = _scoped_run_key("claude", "agent", result["agentId"], session)
+                if child is not None and parent is not None:
+                    links.add((child, parent, alias, started))
+
+
+def _codex_delegation(record, owner, contexts, projects, creation_remote):
+    """Accept a provider spawn only in its own parent thread and turn context."""
+    payload = record["payload"]
+    parent = _codex_uuid(payload["sender_thread_id"])
+    child = _codex_uuid(payload["new_agent_thread_id"])
+    turn = _text(payload["turn_id"])
+    entry = contexts.get((owner, turn))
+    if child == parent or owner != (parent, parent) or not entry or entry[1]["root"] != turn:
+        return None
+    matches = [item for item in projects if item["path"] == entry[1].get("cwd")]
+    if len(matches) == 1 and (creation_remote is None or creation_remote == matches[0]["remote"]):
+        return (_scoped_run_key("codex", "thread", child), _scoped_run_key("codex", "thread", parent),
+                matches[0]["alias"], _utc_stamp(record["timestamp"]))
+    return None
+
+
+def _attach_delegations(batches):
+    """Join agreeing native parent and child records in the same approved source."""
+    candidates = {}
+    for batch in batches:
+        for child, parent, project, started in batch.get("native_spawns", ()):
+            candidates.setdefault((batch["source_alias"], child), set()).add((parent, project, started))
+    for batch in batches:
+        children = batch.get("native_parents", {})
+        for row in (*batch.get("events", ()), *batch.get("wait_candidates", ())):
+            child = row.get("run_scope")
+            found = candidates.get((batch["source_alias"], child), ())
+            if child not in children or len(found) != 1 or row["ownership"] != "proven":
+                continue
+            (parent, project, started), = found
+            if children[child] == parent and row["project_alias"] == project:
+                row["delegation"] = {"parent_scope": parent, "started_at": started}
+
+
 def read_records(tool, lines, *, config=None, source_aliases=(), source_root=None,
                  conversation=None, attribution=None, cache_read_field=None):
     """Normalize a bounded source batch without exposing raw IDs or paths.
@@ -4989,6 +5135,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     timing_observations = []
     timing_candidates = []
     agent_transcripts, agent_summaries, agent_unclassified = set(), set(), 0
+    native_spawns, native_parents, claude_requests = set(), {}, {}
     config_supplied = config is not None
 
     def verify_project(project, excluded_roots):
@@ -4999,6 +5146,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     source_header_key = None
     parent_header_key = None
     fork_metadata = None
+    native_parent = None
     fork_marker = None
     fork_parent_header = False
     fork_invalid = False
@@ -5079,6 +5227,11 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             if not isinstance(record, dict):
                 raise ValueError
             kind = record.get("type")
+            if tool == "claude" and source_root_approved and not account_filter_requested:
+                try:
+                    _claude_delegation(record, projects, claude_requests, native_spawns)
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    issues.add("delegation_proof_unavailable")
             if tool == "antigravity":  # vendor-ok: producer token-record shape
                 # A reply is a complete token record with a zone-aware time; a
                 # line with neither token field is skipped (a `usage` key shows
@@ -5159,7 +5312,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     project_state="current_local_verified" if bound else "unknown",
                     ownership="proven" if bound else "unknown",
                     run_key=ag_run_key,
-                    run_kind=("session" if ag_run_key is not None else "unknown"))
+                    run_kind=("session" if ag_run_key is not None else "unknown"),
+                    run_scope=_scoped_run_key("antigravity", "conversation", antigravity_id))
                 candidates.append((candidate, tuple(candidate["kinds"].items()),
                                    (antigravity_id, None, None, None), None, line_ordinal))
                 continue
@@ -5185,6 +5339,9 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 if record.get("isSidechain") is True:
                     claude_run_key = _run_key_from_raw(record.get("agentId"))
                     claude_run_kind = ("subagent" if claude_run_key is not None else "unknown")
+                    claude_scope = _scoped_run_key("claude", "agent", record.get("agentId"), session)
+                    if claude_scope is not None:
+                        native_parents[claude_scope] = _scoped_run_key("claude", "session", session)
                     try:
                         agent_key = _digest("agent-id", _text(record["agentId"]))
                     except (KeyError, ValueError):
@@ -5194,6 +5351,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 else:
                     claude_run_key = _run_key_from_raw(session)
                     claude_run_kind = ("session" if claude_run_key is not None else "unknown")
+                    claude_scope = _scoped_run_key("claude", "session", session)
                 message_id = _text(message["id"])
                 request = record.get("requestId")
                 response = _text(request) if request is not None else message_id
@@ -5259,7 +5417,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     project_alias=bound["alias"] if bound else None,
                     project_state="current_local_verified" if bound else "unknown",
                     ownership="proven" if bound else "unknown",
-                    run_key=claude_run_key, run_kind=claude_run_kind)
+                    run_key=claude_run_key, run_kind=claude_run_kind, run_scope=claude_scope)
                 candidates.append((candidate, tuple(candidate["kinds"].items()),
                                    (session, None, None, None), None, line_ordinal))
                 continue
@@ -5274,13 +5432,18 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     issues.add("unsupported_or_invalid_session_metadata")
                     continue
                 candidate_header_key = _codex_header_key(candidate_owner, payload)
+                candidate_parent = None
+                if candidate_fork is not None and candidate_fork["kind"] == "paginated_subagent":
+                    candidate_parent = candidate_fork["parent"]
+                    candidate_fork = None
                 if owner is None:
                     owner = candidate_owner
                     active_owner = owner
                     fork_metadata = candidate_fork
+                    native_parent = candidate_parent
                     source_header_key = candidate_header_key
                 elif candidate_owner == owner:
-                    if (candidate_fork != fork_metadata
+                    if (candidate_fork != fork_metadata or candidate_parent != native_parent
                             or candidate_header_key != source_header_key):
                         owner_conflict = True
                         fork_invalid = fork_invalid or fork_metadata is not None
@@ -5350,6 +5513,12 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     except (ValueError, TypeError, KeyError):
                         fork_invalid = True
                         issues.add("unsupported_fork_boundary")
+            elif (kind == "event_msg" and isinstance(payload, dict)
+                  and payload.get("type") == "collab_agent_spawn_end"
+                  and source_root_approved and not account_filter_requested):
+                link = _codex_delegation(record, owner, contexts, projects, creation_remote)
+                if link is not None:
+                    native_spawns.add(link)
             elif kind == "token_usage_record":
                 direct_record_count += 1
                 thread, session, turn, root, response = _codex_identity(payload)
@@ -5386,8 +5555,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     fork_metadata is None and not owner_conflict and header_eligible
                     and owner == (thread, session) and context is not None
                     and context.get("owner") == (thread, session)
-                    and context.get("turn") == turn and context.get("root") == turn
-                    and root == turn)
+                    and context.get("turn") == turn and context.get("root") == root
+                    and (native_parent is not None or root == turn))
                 parent_pair = (fork_metadata["parent"], fork_metadata["parent"]) \
                     if fork_metadata is not None else None
                 child_pair = (fork_metadata["child"], fork_metadata["session"]) \
@@ -5431,7 +5600,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 if not binding_proven:
                     reasons.add("conflicting_binding")
                 codex_run_key = _run_key_from_raw(thread) if binding_proven else None
-                codex_run_kind = ("session" if codex_run_key is not None else "unknown")
+                codex_run_kind = ("unknown" if codex_run_key is None else
+                                  "subagent" if native_parent is not None else "session")
                 candidate = _event_record(
                     tool=tool, event_key=event_key, aliases=aliases, thread=thread,
                     session=session, turn=turn, root=root,
@@ -5441,7 +5611,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     effective_model=None, cache_write_ttl=cache_write_ttl,
                     session_digest=(_short_session_digest(thread) if binding_proven else None),
                     reasons=reasons,
-                    run_key=codex_run_key, run_kind=codex_run_kind)
+                    run_key=codex_run_key, run_kind=codex_run_kind,
+                    run_scope=_scoped_run_key("codex", "thread", thread) if valid_normal else None)
                 candidates.append((candidate, None, None,
                                    (turn, context, project, binding_proven, fork_child,
                                     copied_parent), line_ordinal))
@@ -5517,6 +5688,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     "run_key": _run_key_from_raw(thread),
                     "run_kind": ("session" if _run_key_from_raw(thread) is not None else "unknown"),
                     "run_scope": None,
+                    "delegation": None,
                     "lineage_key": (_digest("codex-lineage",
                                              _digest(tool, fork_metadata["child"]))
                                     if fork_metadata is not None and fork_marker is not None
@@ -5553,6 +5725,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         timing_candidates.clear()
         agent_transcripts.clear()
         agent_summaries.clear()
+        native_spawns.clear()
+        native_parents.clear()
         agent_unclassified = 0
         issues.add(lines.terminal_reason)
     if len(candidates) > MAX_NORMALIZED_EVENTS:
@@ -5560,6 +5734,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         timing_candidates.clear()
         agent_transcripts.clear()
         agent_summaries.clear()
+        native_spawns.clear()
+        native_parents.clear()
         agent_unclassified = 0
         issues.add("source_budget_exceeded")
 
@@ -5572,7 +5748,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         binding_proven = bool(
             context is not None and context.get("owner") == (thread, session)
             and context.get("turn") == turn
-            and (context.get("root") == turn or wait["_fork_child"])
+            and (context.get("root") == turn or wait["_fork_child"] or native_parent is not None)
             and not owner_conflict and header_eligible
             and ((fork_metadata is None and owner == (thread, session))
                  or wait["_fork_child"])
@@ -5585,14 +5761,20 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             wait["root_turn_key"] = None
             wait["run_key"] = None
             wait["run_scope"] = None
+            wait["delegation"] = None
             wait["run_kind"] = "unknown"
             wait["model"] = None
             wait["model_provenance"] = "unknown"
         else:
             wait["root_turn_key"] = _digest(tool, session, context["root"])
+            if not wait["_fork_child"]:
+                wait["run_scope"] = _scoped_run_key("codex", "thread", thread)
+                if native_parent is not None:
+                    wait["run_kind"] = "subagent"
             if wait["_fork_child"]:
                 wait["run_key"] = None
                 wait["run_scope"] = None
+                wait["delegation"] = None
                 wait["run_kind"] = "unknown"
                 reasons.add("conflicting_binding")  # scanner clears only after verified lineage
             if source_root_approved and context.get("cwd") is not None:
@@ -5644,6 +5826,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 event["root_turn_key"] = None
                 event["run_key"] = None
                 event["run_scope"] = None
+                event["delegation"] = None
                 event["run_kind"] = "unknown"
                 event["project_alias"] = None
                 event["project_association"] = "unknown"
@@ -5673,6 +5856,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 event["ownership"] = "unknown"
                 event["run_key"] = None
                 event["run_scope"] = None
+                event["delegation"] = None
                 event["run_kind"] = "unknown"
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
@@ -5729,6 +5913,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             merged[key]["root_turn_key"] = None
             merged[key]["run_key"] = None
             merged[key]["run_scope"] = None
+            merged[key]["delegation"] = None
             merged[key]["run_kind"] = "unknown"
             merged[key]["project_alias"] = None
             merged[key]["project_association"] = "unknown"
@@ -5767,6 +5952,12 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             "parent_prefix": parent_prefix,
             "child_sequence": child_sequence,
         }
+    if tool == "codex":
+        if not header_eligible or owner_conflict or creation_remote_conflict:
+            native_spawns.clear()
+        if native_parent is not None and owner is not None and header_eligible and not owner_conflict:
+            native_parents[_scoped_run_key("codex", "thread", owner[0])] = _scoped_run_key(
+                "codex", "thread", native_parent)
     return {"schema": READER_VERSION, "tool": tool,
             "events": normalized, "event_last_line": event_last_line,
             "checkpoint_sequence": checkpoint_sequence,
@@ -5778,6 +5969,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             "source_header_valid": bool(owner is not None and header_eligible
                                         and not owner_conflict),
             "timing_observations": timing_observations,
+            "native_spawns": sorted(native_spawns),
+            "native_parents": native_parents,
             "wait_candidates": normalized_waits, "timing_coverage": "unknown",
             "coverage": "unknown", "identity_coverage": "unknown",
             "ownership_coverage": "unknown", "issues": sorted(issues),

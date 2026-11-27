@@ -211,6 +211,7 @@ def test_claude_run_key_and_run_kind_distinguish_session_sidechain_and_missing()
     main_ev, = read([rec(sessionId="sess-main")])["events"]
     assert main_ev["run_kind"] == "session"
     assert main_ev["run_key"] == meter._digest("run", "sess-main")
+    assert main_ev["run_scope"] == meter._scoped_run_key("claude", "session", "sess-main")
 
     sub_rec = rec(sessionId="sess-main")
     sub_rec["isSidechain"] = True
@@ -218,12 +219,18 @@ def test_claude_run_key_and_run_kind_distinguish_session_sidechain_and_missing()
     sub_ev, = read([sub_rec])["events"]
     assert sub_ev["run_kind"] == "subagent"
     assert sub_ev["run_key"] == meter._digest("run", "agent-sub-1")
+    assert sub_ev["run_scope"] == meter._scoped_run_key(
+        "claude", "agent", "agent-sub-1", "sess-main")
+    sub_rec["sessionId"] = "different-parent"
+    other_ev, = read([sub_rec])["events"]
+    assert other_ev["run_scope"] != sub_ev["run_scope"]
 
     missing_sub = rec(sessionId="sess-main")
     missing_sub["isSidechain"] = True
     missing_ev, = read([missing_sub])["events"]
     assert missing_ev["run_kind"] == "unknown"
     assert missing_ev["run_key"] is None
+    assert missing_ev["run_scope"] is None
 
 
 # Arc C2: summaries of finished sub-agents and transcripts, read at read time.
