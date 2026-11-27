@@ -61,3 +61,56 @@ Reviewed commit: d397f294f24a0f02df4a5e426097a8ff2858dcf3
 **Blocking — missing implementation design.** C1–C3 state outcomes but leave the native identity discovery and explicit stage command contract, proof of a prior stage and parent spawn, cross-reader record identity, folded-overlap treatment, and archive matching and publication decisions to the implementer. The existing stage parser accepts an exact five-field record and the index uses project and run hash (`dev/tools/meter.py:1648`, `1702–1708`), so those changes are not already specified by reuse. Specify the formats, evidence, ambiguity and failure rules, and recovery algorithm, with provider examples sufficient to implement and test each chunk at its assigned tier.
 
 I read the committed plan, accepted proposal and relevant stage parser and index. I did not inspect private sources or run tests. I did not verify every provider record shape or recovery path. Agent-facing guidance must remain in its installed authoritative home.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+**Reviewed commit**: `d397f294f24a0f02df4a5e426097a8ff2858dcf3`
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Use the provider-scoped stage matcher and
+   bounded recovery after carrying the accepted proof and publication rules
+   into C2 and C3.
+2. **Best alternative.** Keep the measured usage and show an assignment or
+   recovery gap whenever identity or overlap is unresolved. The accepted
+   proposal already calls for that fallback.
+3. **What would show it wrong?** A child's claim without a matching parent
+   spawn record, a repeated read that increases the totals, or a project
+   export that exposes a native run ID would defeat the accepted safeguards.
+
+**Blocking — parent proof.** Meter's `_codex_header` validates a child claim's
+shape. C2 would permit a generic parent record to stand for proof of the spawn.
+Replace “Use a native parent record and corroborating child evidence before
+inheriting a parent's stage.” with:
+
+> Inherit a parent’s stage only when a provider-generated spawn record in the
+> independently verified parent run identifies that exact child, the child
+> record corroborates the parent, both runs independently resolve to the same
+> verified project, and exactly one parent plan and stage applies at the time
+> of the usage or wait.
+
+**Blocking — recovery and publication.** Meter's `_fold_events` drops individual
+event identities when rolling them into daily totals. `_refresh_ledger`
+commits the ledger before project export can succeed. The plan needs the
+accepted identity, preservation and aggregate-only publication rules. In C3
+replace “Only replace the attribution of an existing retained provider record
+when identity and direct counts agree and the new input proves a compatible
+assignment. Deduplicate copies and leave folded or unmatched records intact.”
+with:
+
+> Reconcile retained usage and waits by unambiguous, stable provider record
+> identity across source copies, scan positions and reader versions. Change
+> only attribution where the source proves a compatible assignment and
+> recorded usage counts, model provenance, weights and wait evidence are
+> preserved. Leave unmatched evidence, folded totals and unresolved overlap
+> intact and report partial coverage. Publish only aggregate counts and
+> coverage status in project exports, Pulse and archive costs, keeping source
+> paths, transcript content and provider identifiers local.
+
+Read the committed plan, accepted proposal and Meter's Codex header, contained
+reader, retained merge, fold and publication paths. Private logs and runtime
+behavior were outside this pass. No tests ran.
