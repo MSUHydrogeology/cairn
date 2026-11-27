@@ -77,3 +77,29 @@ The plan brings the approved Consumer workflow into one local module, with a rep
 **Blocking.** Check 2 can pass with a live guard still naming a removed test. The planned search covers only policy Markdown and `tests/` guides and matches explicit paths and node IDs. `dev/tools/session.py:126` names `tests/test_session_kernel.py` as a drift guard outside those surfaces. `install/_scaffold/SECURITY_MUTATIONS.md:113` names `test_init_lock_refuses_*` nodes in a test file, so other remaining nodes in that file can hide removal of the guarded nodes. Accepted Consumer D requires that nothing still names a removed item as its guard. Specify a bounded, auditable inventory of live guard reference forms and surfaces, including explicit and bare node references and source-code guard references. Require the command to refuse unresolved references or stop for independent adjudication of forms it cannot resolve. Add positive and planted-removal checks for these examples.
 
 **Coverage and limits.** I read the committed plan, accepted Consumer decisions, release procedure, safeguards, protected-surface and testing rules, and existing collection and Git readers. I ran no tests or live pass; Security Review is separate.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+**Reviewed commit**: `571adf26a779f3db195787c303b6e99b9f6965bc`
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes, with explicit evidence binding. The accepted prototype's S1 and parent C–D reserve validation and eligibility to the independent reviewer.
+
+**Best alternative.** Keep the checker read-only and use the existing graph and named runs for behavioral evidence. The release procedure already separates those duties.
+
+**What would show it wrong?** A truncated roster, an unrecorded cut, a guard lost on one applicable host, or an unverified fault result could close the sweep.
+
+**Blocking.** Add after Scope’s C2 collection paragraph:
+
+> The independent reviewer fixes the clean start and result commits and verifies complete matched collections from those commits with the approved pre-sweep checker. Cover every affected test's applicable hosts and match collection settings within each pair. Require full commit IDs and a result descended from the start. Compare computed removals with the result commit's progress record.
+
+Add after Scope’s guard and controls paragraph:
+
+> Resolve surviving guard references in each matched cohort that contained their baseline target. Include `install/_scaffold/SECURITY_MUTATIONS.md`. Refuse missing or changed tree entries for the module, checker, security manifest, gate manifest and scaffold AST baseline. Compare the structured tier `security` entry and refuse missing or duplicate keys. The reviewer verifies each saved pass or focused run against its commit, promise, guarded inputs and environment. For the predeclared benign fault, both old and retained checks must detect it and both clean controls must pass. Missing or unverified evidence keeps closeout open.
+
+**Coverage.** Read the committed plan, accepted S1 and C–D, release procedure, safeguards, protected-surface rule and Git reader. No tests or probes.
