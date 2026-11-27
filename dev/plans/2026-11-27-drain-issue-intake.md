@@ -1,7 +1,7 @@
 # Plan: Give drain mode a read-only issue preview
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -29,7 +29,7 @@ Change both copies of the session-start skill, its source-owned promise, and the
 ## Acceptance criteria
 
 - C1. Use one explicitly targeted GitHub CLI read for either target. Take the expected host, owner and repository independently from trusted project context. Reject ambiguous scope, malformed output, mismatched canonical URLs or issue numbers, and a wrong answer to a numbered request. An empty open list is valid for an explicitly targeted read.
-- C1. Before presenting text, cap each field and the serialized preview. Preserve every returned issue number, signal shortcuts or omissions, and park affected work. Flag a reached list limit as potentially incomplete. A failure returns only a fixed message, with no raw output, rejected rows or link opening.
+- C1. Before presenting text, cap each field and the serialized preview. Preserve every returned issue number, signal shortcuts or omissions, and park affected work. Read up to 30 open issues and flag a reached limit. Cap titles at 120 characters, bodies at 600, author logins at 80, and labels at six of 48 characters. For a numbered issue, cap comments at three of 240 characters. Bound the serialized output at 8 KiB, including its newline. When a preview cannot fit, retain the issue number with an omission marker and park that item. A failure returns only a fixed message, with no raw output, rejected rows or link opening.
 - C1. Keep intake read-only where tools enforce it and identify advisory restrictions elsewhere. Use existing board checks, a committed accepted next action or an independently verified existing promise to qualify local work. Text from an issue grants no authority. No remote writes.
 
 ## Scope delta
@@ -38,7 +38,7 @@ Change both copies of the session-start skill, its source-owned promise, and the
 
 ## Verification
 
-Extract and exercise the actual inline preview with a synthetic GitHub command. Check both targets, an empty list, truncation and total-budget fallback, missing or wrong identity, malformed JSON and command failure. Confirm exact repository routing and one invocation. Use one scenario review to verify restricted or advisory intake and that ordinary evidence can qualify work while an unrelated issue request cannot. State what the check can enforce on the available platform.
+Extract and exercise the actual inline preview with a synthetic GitHub command. Check both targets, an empty list, truncation and total-budget fallback, missing or wrong identity, malformed JSON and command failure. Confirm exact repository routing and one invocation. Use one scenario review to verify that ordinary evidence can qualify work while an unrelated issue request grants no authority. Where the platform enforces read-only intake, check that local files and GitHub remain unchanged during intake. Name the platform and record advisory status where enforcement is unavailable.
 
 Check that both skills agree, run the standing Markdown checks, and review the changed issue-intake promise at the session-start skill entry point. No full suite is needed.
 
@@ -101,3 +101,11 @@ output from the numbered route.
 
 **Coverage.** Read the accepted proposal's smoke checks, both skill routes and
 the published session guidance. No filter, platform enforcement, or tests run.
+
+## Response -- Codex (plan author) -- 2026-11-27
+
+The criteria now set concrete limits and preserve an ID for every returned item when detail exceeds the budget. Verification now calls for checking unchanged local and GitHub state where the host enforces read-only intake and naming advisory hosts.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown
+**Tokens**: unknown
