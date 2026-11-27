@@ -1,7 +1,7 @@
 # Bring the latest test graph controls into Cairn
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -12,8 +12,9 @@
 
 Bring modflow_tools' latest test graph updates into Cairn's own checkout.
 Preview work before it runs, resume interrupted runs, and see which tests
-explicitly guard a promise. Tighten named runs so pytest can execute only
-the requested files and older results cannot overwrite newer failures.
+explicitly guard a promise. Keep named runs inside the requested files and
+preserve newer failures. Check that the process and its workers use the
+same versions and locations for the installed packages Cairn watches.
 
 ## Context
 
@@ -44,22 +45,27 @@ and bring across any gap.
   and transport. Recheck tracked paths before launching and publishing.
   Under the existing writer lock, preserve newer applicable failures and
   unrelated verdicts, including across worktrees.
-- **Check the environment.** Use Cairn's own declared distribution list to
-  compare the launching process and workers. Require the complete applicable
-  environment check when admission is due. An environment change can require
-  that check while saved passes remain reusable under Cairn's promise rules.
+- **Check the environment.** Measure the watched installed packages in Cairn's
+  own configuration and compare the controller and worker reports. A changed
+  measurement requires the complete applicable environment check. Missing or
+  mismatched reports withhold new evidence. An environment check can be due
+  while saved passes remain reusable under Cairn's promise rules.
 - **Show what guards a promise.** Add read-only `coverage` and `lookup`
   commands to the existing selector for committed and current work. Show
   candidate tests separately from explicit guards and flag ambiguity.
-  Surface shared setup edits for a named verification decision where their
-  impact is unclear. Follow explicit test, fixture and prose inputs, and
-  preserve passes when only implementation or template wording changes and
-  the promises stay the same.
+  Follow explicit test, fixture and prose inputs. At implementation handoff
+  for edits to graph inputs, read coverage for the change, resolve incomplete
+  comparisons, and record the justified named checks for unclear shared setup
+  edits. Preserve passes when implementation or template wording changes
+  leave the promises and relevant test inputs intact.
 
 Port the missing behavior through the existing runner, selector and plug-in.
 Keep Cairn's format-9 store, the shared certifier, the native release adapter,
-per-platform roster and exact receipt eligibility. Integrate in Cairn's own
-development tools. Adopter shipment remains separate.
+per-platform roster and exact receipt eligibility. Ordinary runs update
+development evidence, and newer applicable ordinary failures can leave
+release gaps. Only native certification can establish or replace release
+receipts after the existing candidate, exact-case and environment checks.
+Integrate in Cairn's own development tools. Adopter shipment remains separate.
 
 ## Rationale
 
@@ -83,8 +89,13 @@ test guide for the new commands and any changed verification steps.
 
 Use focused checks of the public graph promises. Verify a preview leaves
 the store unchanged and predicts the launch. Check whole-graph approval,
-exact named resume, refusal before unrelated setup runs, local worker
-validation, environment admission and locked preservation of newer failures.
+exact named resume, refusal before unrelated setup runs and local worker
+validation. Check a changed watched package and a missing or mismatched
+worker report. Verify the named handoff for unclear setup changes.
+Exercise an ordinary pass and a newer applicable ordinary failure against
+a retained release receipt. The pass creates no release receipt or base.
+The failure stays visible as a release gap until eligible evidence resolves it.
+Preserve newer failures under the writer lock.
 Compare old and new selection for one unchanged promise and one changed
 promise. Preserve a failure through malformed, unreadable and restored
 template input until valid verification replaces it. Check that release
@@ -195,3 +206,17 @@ Add to “Tests required.”
 I read the committed proposal, the native merge and gap checks, and the
 certifying-run rules. I ran no tests and did not verify the upstream
 implementation or any host behavior.
+
+## Response -- Codex (proposal author) -- 2026-11-27
+
+The proposal now names installed-package changes and mismatched worker
+reports, and specifies the coverage check at implementation handoff. The
+release boundary is explicit. Ordinary passes cannot establish release
+receipts, and focused checks cover a newer failure that leaves a release gap.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+None.
