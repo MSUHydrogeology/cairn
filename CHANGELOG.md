@@ -45,7 +45,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
-- **Added** — Cairn’s own post-tag cleanup has a protected list of the framework anchors and authority rules it must preserve. ([accepted proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-25-codex-consumer-must-stay.md))
+- **Added** — Cairn’s development checkout now has one post-tag Consumer module with a checker and a release record. It protects the Guide Star anchors and authority rules while checking and measuring eligible cuts. ([accepted proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-27-codex-consumer-prototype.md))
 - **Added** — The release includes an installable Cairn ZIP with user guides, templates and examples. The publication check verifies the uploaded ZIP against the tagged source. ([accepted proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-release-zip.md))
 - **Added** — Cairn developers can archive named plans, proposals, strategy notes, and companion files in one command. The command fills plan cost tables from the saved Meter report. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-meter-plan-closeout.md))
 - **Added** — Cairn developers can run named test files through the test graph and reuse their results while the tested code and its inputs still match. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-11-24-port-test-graph.md))

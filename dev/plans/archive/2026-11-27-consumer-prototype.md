@@ -1,7 +1,7 @@
 # Plan: Build Cairn’s local Consumer prototype
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-consumer-prototype.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -14,7 +14,7 @@ The release procedure links to the module. The tool compares recorded cuts with 
 
 ## Source proposal
 
-The [accepted prototype proposal](../proposals/archive/2026-11-27-codex-consumer-prototype.md) consolidates the [original Consumer decision](../proposals/archive/2026-11-20-claude-consumer-removal-pass.md) for Cairn’s own v0.9 checkout. Adopter shipping remains a v0.10 decision after the pilot.
+The [accepted prototype proposal](../../proposals/archive/2026-11-27-codex-consumer-prototype.md) consolidates the [original Consumer decision](../../proposals/archive/2026-11-20-claude-consumer-removal-pass.md) for Cairn’s own v0.9 checkout. Adopter shipping remains a v0.10 decision after the pilot.
 
 ## Scope
 
@@ -173,7 +173,9 @@ Dispositions: `accept` — local module, checker and progress record delivered. 
 **Elapsed**: unknown
 **Tokens**: unknown
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | unknown | unknown | unknown | unknown | unknown |
-| C2 | unknown | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| C2 | gpt-6.2-sol | high | 28 | 948174 | unknown |
+| C1 | gpt-6.2-sol | high | 6 | 245789.2 | unknown |
