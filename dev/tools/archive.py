@@ -4,7 +4,7 @@
 
 Promises:
 - Move only eligible, explicitly named documents and owned companion files.
-- Record plan costs from the saved project report or mark them unknown.
+- Record plan costs from the saved project report or warn and mark them unknown.
 - Preserve sources on a refused move and never overwrite an archive file.
 """
 from __future__ import annotations
@@ -184,7 +184,7 @@ def _cost_table(text, path, report, note):
             if row["plan"] == path:
                 waits[row["step"]] += row["wall_wait_ms"]
         for row in report["by_plan_step"]:
-            if row["plan"] == path:
+            if row["plan"] == path and row["events"] > 0:
                 step = row["step"]
                 wait = waits.pop(step, None)
                 fields = (step, row["model"], row["tier"], row["events"],
@@ -192,11 +192,15 @@ def _cost_table(text, path, report, note):
                           f"{wait / 1000:g} s" if wait is not None else None)
                 lines.append("| " + " | ".join(map(_literal, fields)) + " |")
     if len(lines) == 2:
-        if matches and re.search(r"\| \d+ \| [^\n]+\|", matches[0][0]):
+        if matches and re.search(r"(?m)^\|[^|\n]*\|[^|\n]*\|[^|\n]*\| [1-9]\d* \|", matches[0][0]):
             return text
         lines.append("| Plan total | unknown | unknown | unknown | unknown | unknown |")
         if report:
             note += " No measured rows match this plan."
+            print(f"archive: warning: costs unknown for {path}. "
+                  "Refresh Meter and check the plan's stage declarations.", file=sys.stderr)
+        else:
+            print(f"archive: warning: costs unknown for {path}. {note}.", file=sys.stderr)
     table = note + "\n\n" + "\n".join(lines) + "\n"
     if matches:
         span = matches[0]

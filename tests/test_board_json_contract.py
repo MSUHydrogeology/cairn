@@ -235,7 +235,7 @@ def archive_checkout(tmp_path, monkeypatch):
     return archiver, meter, config, git
 
 
-@pytest.mark.parametrize("meter_case", ["saved", "malformed", "disabled", "foreign"])
+@pytest.mark.parametrize("meter_case", ["saved", "unmatched", "malformed", "disabled", "foreign"])
 def test_archive_moves_only_listed_documents_and_records_plan_costs(
         archive_checkout, tmp_path, meter_case, capsys):
     archiver, meter, config, git = archive_checkout
@@ -262,12 +262,13 @@ def test_archive_moves_only_listed_documents_and_records_plan_costs(
     git("add", "--", "dev")
     git("commit", "-qm", "ready work")
     export = _write(root, "dev/measurement/meter.json", "{ invalid export\n")
-    if meter_case == "saved":
+    if meter_case in {"saved", "unmatched"}:
         now = meter._now_utc()
         run = meter._digest("run", "synthetic")
+        reported_plan = plan if meter_case == "saved" else "dev/plans/2026-01-02-another.md"
         stages, skipped = meter._stage_snapshot("sample", [
             (json.dumps({"event": "stage", "ts": meter._format_utc_z(now - timedelta(seconds=1)),
-                         "run": run, "plan": plan, "step": "C1"}) + "\n").encode()])
+                         "run": run, "plan": reported_plan, "step": "C1"}) + "\n").encode()])
         assert skipped == 0
         event = meter._event_record(
             tool="codex", event_key=meter._digest("sample reply"), aliases=["codex-test"],
@@ -296,7 +297,7 @@ def test_archive_moves_only_listed_documents_and_records_plan_costs(
     report_bytes = export.read_bytes()
 
     assert archiver.main(list(names)) == 0, capsys.readouterr().err
-    output = capsys.readouterr().out
+    output, diagnostic = capsys.readouterr()
     for name in names:
         kind, tail = name.removeprefix("dev/").split("/", 1)
         archived = f"dev/{kind}/archive/{tail}"
@@ -308,10 +309,15 @@ def test_archive_moves_only_listed_documents_and_records_plan_costs(
     assert "**Status**: archived" in result and "Keep this note." in result
     assert example in result and result.count("| Step | Model") == 2
     if meter_case == "saved":
+        assert diagnostic == ""
         assert "| C1 | sample-model | low | 1 | 5 | unknown |" in result
         assert archiver._cost_table(result, plan, None, "Meter unavailable") == result
     else:
+        assert "warning:" in diagnostic and plan in diagnostic
         assert "| Plan total | unknown |" in result
+        if meter_case == "unmatched":
+            assert "Refresh Meter" in diagnostic
+            assert "No measured rows match this plan." in result
         if meter_case == "disabled":
             assert "Meter collection is disabled" in result
         if meter_case == "foreign":
