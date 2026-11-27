@@ -1,0 +1,134 @@
+# Bring the latest test graph controls into Cairn
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-27
+**Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
+
+## Decision summary
+
+Bring modflow_tools' latest test graph updates into Cairn's own checkout.
+Preview work before it runs, resume interrupted runs, and see which tests
+explicitly guard a promise. Tighten named runs so pytest can execute only
+the requested files and older results cannot overwrite newer failures.
+
+## Context
+
+Cairn's [existing port](../plans/archive/2026-11-24-port-test-graph.md)
+already supports named runs and pass reuse. The
+[release graph plan](../plans/2026-11-24-graph-release-certification.md)
+owns the per-platform roster and release receipts.
+
+The modflow_tools handoff identifies its archived plan at `74606320` and
+the named-run implementation at `6633a51b`, `cb16345f`, and `4f42e44a`.
+It also identifies the earlier preview, resume and environment work
+(`d794dbea`, `50ec70d1`, `af93d11d`) and the promise coverage and
+selection updates (`224b760b`, `47aa66dd`, `f9e5b690`, `4c47a3e0`).
+Cairn already has an unreadable-template failure safeguard at `0db8abf1`.
+Compare behavior with the source corrections at `dff73e3f` and `c863c5d0`
+and bring across any gap.
+
+## Proposal
+
+- **Preview and resume.** Have the preview and ordinary execution use the
+  same launch preparation. Preview runs no tests and writes no graph data.
+  Require approval for any ordinary whole-graph launch in that invocation,
+  including fallback and resume. Resume a named run only with the original
+  tracked file list and applicable environment evidence. Keep older
+  compatible graph data readable.
+- **Bound named runs.** Reuse Cairn's `run --files` and the upstream early
+  and final pytest argument checks. Verify the requested local worker count
+  and transport. Recheck tracked paths before launching and publishing.
+  Under the existing writer lock, preserve newer applicable failures and
+  unrelated verdicts, including across worktrees.
+- **Check the environment.** Use Cairn's own declared distribution list to
+  compare the launching process and workers. Require the complete applicable
+  environment check when admission is due. An environment change can require
+  that check while saved passes remain reusable under Cairn's promise rules.
+- **Show what guards a promise.** Add read-only `coverage` and `lookup`
+  commands to the existing selector for committed and current work. Show
+  candidate tests separately from explicit guards and flag ambiguity.
+  Surface shared setup edits for a named verification decision where their
+  impact is unclear. Follow explicit test, fixture and prose inputs, and
+  preserve passes when only implementation or template wording changes and
+  the promises stay the same.
+
+Port the missing behavior through the existing runner, selector and plug-in.
+Keep Cairn's format-9 store, the shared certifier, the native release adapter,
+per-platform roster and exact receipt eligibility. Integrate in Cairn's own
+development tools. Adopter shipment remains separate.
+
+## Rationale
+
+The projects already share the core graph behavior. Taking the reviewed
+improvements together gives Cairn a consistent path from preview to saved
+evidence while keeping the release path and evidence usable.
+
+## Alternatives considered
+
+Copy the whole upstream runner. It would be quicker to import, but would
+replace Cairn's release adapter and host-specific receipt rules.
+
+## Documentation / doctrine surface
+
+Update the [testing rules](../rules/testing.md) and existing graph help and
+test guide for the new commands and any changed verification steps.
+
+## Evidence / verification plan
+
+### Tests required
+
+Use focused checks of the public graph promises. Verify a preview leaves
+the store unchanged and predicts the launch. Check whole-graph approval,
+exact named resume, refusal before unrelated setup runs, local worker
+validation, environment admission and locked preservation of newer failures.
+Compare old and new selection for one unchanged promise and one changed
+promise. Preserve a failure through malformed, unreadable and restored
+template input until valid verification replaces it. Check that release
+roster and receipt eligibility still work with existing evidence.
+
+### Examples / smoke checks
+
+Run one read-only preview in Cairn. Use small named platform checks for the
+changed launch behavior on Mac, Linux and Windows. Run scoped prose checks.
+
+#### Security preflight
+
+S1. The operator supplies named paths and whole-graph approval. Git and the
+checkout supply tracked paths. The process and workers report execution
+details. The graph store supplies prior evidence.
+
+S2. A harmless extra setup path, mismatched worker report, or newer
+compatible failure must prevent the corresponding launch or write. The
+matching request still works.
+
+S3. Focused CLI checks exercise `run --files`, `run --preview`, and
+`run --resume`. The testing guide will say, “Named runs launch only the
+requested tracked files, and preview launches nothing.”
+
+S4. Unverified scope or environment stops launch or publication.
+Unresolved coverage stays visible. Existing applicable evidence remains.
+
+S5. A malicious test inside the approved selection still runs as test code.
+The change limits selection and attribution within that existing trust model.
+
+### Independent scientific check
+
+N/A. No scientific result or assumption changes.
+
+## Signals the change is wrong
+
+Preview starts a test, an unlisted test runs, a repeated run erases a newer
+failure, or unchanged promises trigger routine reruns.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Assurance path
+
+**Assurance path**: high-assurance. The change affects executable test
+selection, subprocess controls and evidence used at release.
