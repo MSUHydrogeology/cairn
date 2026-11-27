@@ -69,3 +69,22 @@ read-only provider calls and existing stage capture. Publish one ordinary
 refresh after the calls and read only matching aggregate rows. Keep raw
 identifiers, local source paths and contents private. Record gaps and any
 provider-specific correction separately. Use scoped checks only.
+
+## Plan review -- Codex (Reviewer) -- 2026-11-27
+
+**Reviewed commit**: `a6a65324e632c7e4d2afe3efd2077f81f4421605`
+**Obligation**: Plan review
+**Tier**: Internal
+**Verdict**: PASS
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Fix the native Codex child header and demonstrate real attribution across all three providers while preserving prior evidence. The build summary states this clearly.
+2. **Best alternative.** Keep usage unassigned and report the gap where provider identity or corroboration is unavailable. C2 already preserves that fallback.
+3. **What would show it wrong?** A conflicting child header accepted, or a real provider row assigned without the required evidence, would defeat the intended result. C1 and C2 specify those checks.
+
+**Findings**: None.
+
+I read the committed corrective plan, the accepted proposal and the previous plan. I did not inspect private logs or run tests. I cannot establish that live evidence is available for every provider; the plan requires a named gap and next action if it is missing. The accepted proposal makes live demonstrations conditional on available evidence and retains focused positive controls for supported paths.
