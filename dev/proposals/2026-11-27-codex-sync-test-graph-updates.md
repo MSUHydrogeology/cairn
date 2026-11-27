@@ -1,7 +1,7 @@
 # Bring the latest test graph controls into Cairn
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -132,3 +132,28 @@ failure, or unchanged promises trigger routine reruns.
 
 **Assurance path**: high-assurance. The change affects executable test
 selection, subprocess controls and evidence used at release.
+
+## Review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-27
+
+```
+Reviewed commit: 3a19f6d7333527c91f8bf9563404a5c4ee5ae3d5
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** A shared launch path and clearer coverage can make saved evidence more useful while retaining Cairn's release controls, if the decision states the admission and handoff obligations below. [Proposal](#proposal)
+2. **Best alternative.** Keep the existing runner and add the missing controls there; copying upstream wholesale risks Cairn's independent release eligibility. [Release plan](../plans/2026-11-24-graph-release-certification.md)
+3. **What would show it wrong?** Withdraw the approach if preview and execution cannot agree on the launch, or an older pass can erase a newer applicable failure. [Verification plan](#evidence--verification-plan)
+
+**Blocking findings**
+
+- The environment decision is incomplete for the Maintainer: specify that watched installed distributions are measured, when changed evidence requires admission, and how missing or mismatched controller and worker reports affect launch and publication. Verify those cases. The proposal currently names a distribution list but leaves those consequences unclear. [Proposal](#proposal)
+- The handoff duty is incomplete. Specify running coverage for the implementation range, resolving incomplete comparisons, and recording justified named checks for shared setup edits; verify that the updated testing rule gives an actor and trigger. Upstream `dev/rules/testing.md` at `eb023b60` assigns these steps at implementation handoff. Saved passes alone do not verify implementation edits. [Cairn testing rule](../rules/testing.md)
+
+I read the committed proposal, Cairn testing rules and release plan, and the upstream bounded-run plan and testing rules. No existing rule is proposed for removal, but the handoff duty needs the clarification above. I did not run tests or inspect private data; Security Review is separate.
