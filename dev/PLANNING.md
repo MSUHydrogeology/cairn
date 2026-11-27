@@ -84,6 +84,8 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 
 - Find the repository root by a marker ([#90](https://github.com/MSUHydrogeology/cairn/issues/90)) and repoint live links when archiving ([#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3). [Release decision](proposals/archive/2026-11-20-claude-v09-defect-arc.md).
 - A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md).
+- Turn architecture findings into verified improvements. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#architecture-improvement).
+- Clarify what Cairn adds, what it installs, and how to try it. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#adopter-documentation).
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
 - A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
