@@ -26,8 +26,8 @@ place where outside input meets the system; merely touching a surface does
 not. When in doubt, take the Security Review. A project rule that names its
 own Security Review still applies.
 
-The [Consumer safeguards list](../must-stay.md) is a high-risk surface.
-Its change authority is stated on that page.
+The [Consumer safeguards](../modules/consumer.md#safeguards) are a high-risk
+surface. The module states their change authority.
 
 The installer uses a per-worktree binding in Git administration. The reader
 `templates/skills/_lib/session.py` is copied byte-for-byte to `dev/tools/session.py`;

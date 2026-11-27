@@ -1,5 +1,5 @@
 # Cairn's release process
-<!-- promises: Defines the release process, including the checkout link gate, the candidate-bound portable sweep, the guarded post-tag removal pass, and its evidence requirements. -->
+<!-- promises: Defines the release process, including the checkout link gate, the candidate-bound portable sweep, and the trigger and authoritative route for the guarded post-tag removal pass. -->
 
 **What this is.** The procedure Cairn follows before and during a version cut.
 It is version-independent: the roster, the method, and the cut steps below are
@@ -402,67 +402,11 @@ triaged: in-scope items fixed, deferrals homed. Sweep F is the final pre-flight.
 
 ## After the tag
 
-An agent in the Implementation role runs this pass first after each release
-tag, outside the release gate, on a clean committed tree. It does not perform the cut or change behavior. It may
-remove or combine tests, or move a test between tiers that the certifying run
-still runs. It may remove or combine a rule only through a proposal when the
-rule is in `AGENTS.md`, `RULES.md`, `dev/rules/`,
-`dev/agent_collaboration.md` or a shipped template. It adds no rule.
-
-Start only when the Maintainer-approved must-stay page and its required
-checks exist. If either is missing, stop. Stop before touching a failing test,
-a file an open plan is changing, the approved must-stay page, or anything
-listed on it.
-The agent decides each eligible removal and records one dated line in the
-existing Consumer record, naming the item, evidence and what would show the
-decision was mistaken. A restoration gets its own dated line naming the
-evidence. An independent reviewer compares Git's changes from the starting
-commit with the record; the reviewer did not run the pass.
-
-Removal, combination, rename or move of any other test or rule covered by
-`dev/rules/protected-surfaces.md` requires its existing Security Review. This
-includes test functions in `tests/security_manifest.py` files and files
-matched by `security` patterns in `tests/test_tiers.json`. A must-stay item
-remains off limits to the Consumer, even after Security Review. Moving a test
-to a later stage waits for the approved test ladder. Keep the pre-cut sweep
-in effect while the Consumer is unavailable and preserve the sweep's other jobs.
-
-After each live sweep, require all four approved D checks:
-
-1. Every promise retains a passing public check, and every decision retains
-   its decision sentence.
-2. No removed item remains named as a guard.
-3. Compare Git with the starting commit and account for every collected test
-   ID and removed rule line in the record. Refuse changes to
-   the must-stay page, `tests/security_manifest.py`, the `security` entry in
-   `tests/test_tiers.json`, `tests/fixtures/gate_manifest.json` or the AST
-   baseline.
-4. Run the bounded seeded-fault comparison to check that retained tests still
-   detect the faults the old tests detected.
-
-A failed or unavailable check stops closeout; do not report the pass complete.
-
-When existing evidence does not settle whether a discretionary workflow rule
-still helps, an optional paired comparison may inform the recommendation.
-Choose one representative, reversible task and the current model that normally
-uses the rule. Use two fresh sessions of that model and harness on disposable copies of the
-same starting state, with the same task, tools and budget and public or
-synthetic material. Set observable expected output before the runs. Keep
-authority, safety, privacy and required review instructions fixed in both.
-Record the effective instructions and their sources, and establish that the
-discretionary rule is present in one session and absent from the other. If
-that difference cannot be established within those limits, stop, report the
-comparison as inconclusive and retain the rule. An independent reader compares
-both outputs against the predeclared criteria. Record the task, model version,
-results, cost and limits in the existing record. Missing or conflicting
-evidence retains the rule. Run a second pair only for a material second model
-or a named question the inconclusive first pair can settle. Reuse the archived
-pilot's lessons. A comparison supports a recommendation; it does not replace
-the existing proposal, review or approval process.
-
-The Maintainer accepted the Consumer removal pass on 2026-11-21 and the optional
-rule comparison on 2026-11-25. The development planning board tracks the
-outstanding safeguards and first live pass.
+An Implementation agent runs the [Consumer module](../dev/modules/consumer.md)
+first after each release tag, outside the release gate. The module owns the
+start conditions, safeguards, checks, and release record. Keep the pre-cut
+sweep in effect while the Consumer is unavailable and preserve the sweep's
+other jobs.
 
 ## Adding a sweep type
 

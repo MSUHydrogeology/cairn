@@ -62,6 +62,7 @@
         "test_lockfile_provenance",
         "test_test_tiers",
         "test_test_graph_port",
+        "test_consumer",
         "test_board_closeout_warning"
       ]
     },

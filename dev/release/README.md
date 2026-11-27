@@ -1,12 +1,13 @@
 # Cairn release evidence
 
-<!-- promises: Indexes Cairn's retained release evidence, its release scan policy, and the exact Git snapshot for historical measurement records. -->
+<!-- promises: Indexes Cairn's retained release evidence, its Consumer results and release scan policy, and the exact Git snapshot for historical measurement records. -->
 
 This directory holds the release evidence and active records that a release
 reader still needs. Keep their bytes unchanged when moving them.
 
 ## Retained records
 
+- [Consumer release record](consumer.md) keeps the post-tag decisions and progress across releases.
 - `certification-evidence/` contains the platform run reports and index used
   by release certification.
 - `certification-run-2026-11-12-per-file.csv` and its note, plus

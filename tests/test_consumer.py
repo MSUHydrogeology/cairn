@@ -1,0 +1,125 @@
+"""Exercise Cairn's read-only Consumer command against committed sweep evidence.
+
+Guards:
+- dev/tools/consumer.py
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from tests._repo_root import repository_root
+
+
+TOOL = repository_root(Path(__file__)) / "dev/tools/consumer.py"
+AGED = "tests/test_sample.py::test_legacy_behavior"
+KEPT = "tests/test_sample.py::test_kept"
+REMOVED_FILE = "tests/test_retired.py::test_retired"
+RULE = "dev/rules/example.md:3"
+RECORD = "dev/release/consumer.md"
+
+
+def _git(root, *args):
+    return subprocess.check_output(
+        ["git", "-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}",
+         "-c", "user.name=Consumer Fixture", "-c", "user.email=consumer@example.test",
+         "-c", "commit.gpgsign=false", *args], cwd=root, text=True,
+    ).strip()
+
+
+def _put(root, name, text):
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def _commit(root):
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "Consumer fixture")
+    return _git(root, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def sweep(tmp_path):
+    _git(tmp_path, "init", "-q")
+    files = {
+        RECORD: "# Consumer record\n",
+        "dev/modules/consumer.md": "# Protected module\n",
+        "dev/tools/consumer.py": TOOL.read_text(encoding="utf-8"),
+        "tests/security_manifest.py": "# Protected manifest\n",
+        "tests/fixtures/gate_manifest.json": "{}\n",
+        "tests/fixtures/scaffold_ast_baseline.json": "{}\n",
+        "tests/test_tiers.json": json.dumps({"tiers": [{"name": "security", "patterns": ["test_gate"]}]}),
+        "tests/test_sample.py": "def test_legacy_behavior(): pass\ndef test_kept(): pass\n",
+        "tests/test_retired.py": "def test_retired(): pass\n",
+        "dev/rules/example.md": "## Example\n\nUse the legacy procedure.\n",
+    }
+    for path, text in files.items():
+        _put(tmp_path, path, text)
+    base = _commit(tmp_path)
+    _put(tmp_path, "tests/test_sample.py", "def test_kept(): pass\n")
+    (tmp_path / "tests/test_retired.py").unlink()
+    _put(tmp_path, "dev/rules/example.md", "## Example\n")
+    return tmp_path, base
+
+
+@pytest.mark.parametrize(("case", "message"), [
+    ("valid", None),
+    ("unrecorded-test", "1 unrecorded"),
+    ("unrecorded-rule", "1 unrecorded"),
+    ("source-guard", "removed guard on mac: dev/tools/helper.py"),
+    ("host-family", "removed guard on windows: install/_scaffold/SECURITY_MUTATIONS.md"),
+    ("control", "protected control changed"),
+    ("bad-tier", "duplicate JSON key"),
+])
+def test_consumer_checks_committed_cuts(sweep, case, message):
+    root, base = sweep
+    entries = [AGED, REMOVED_FILE, RULE]
+    if case == "unrecorded-test":
+        entries.remove(AGED)
+    if case == "unrecorded-rule":
+        entries.remove(RULE)
+    if case == "source-guard":
+        _put(root, "dev/tools/helper.py", "# Drift guard: `tests/test_retired.py`\n")
+    if case == "host-family":
+        _put(root, "install/_scaffold/SECURITY_MUTATIONS.md",
+             "Pinned by the `test_legacy_*` nodes of `tests/test_sample.py`.\n")
+    if case == "valid":
+        _put(root, "tests/README.md", "Keep [the guard](test_sample.py::test_kept).\n")
+    if case == "control":
+        _put(root, "tests/fixtures/gate_manifest.json", '{"changed": true}\n')
+    if case == "bad-tier":
+        _put(root, "tests/test_tiers.json", '{"tiers": [], "tiers": []}\n')
+    lines = "".join(f"- 2026-11-27 | remove | {entry} | checked | promise fails\n" for entry in entries)
+    _put(root, RECORD, f"# Consumer record\n\n## Sweep {base}\n\n{lines}")
+    head = _commit(root)
+    old = [AGED, KEPT, REMOVED_FILE]
+
+    def pair(host, new):
+        return {"host": host, "settings": "matched fixture", "before": {"commit": base, "ids": old},
+                "after": {"commit": head, "ids": new}}
+
+    collections = [pair("mac", [KEPT])]
+    if case == "host-family":
+        collections = [pair("mac", [AGED, KEPT]), pair("windows", [KEPT])]
+    _put(root, "collections.json", json.dumps({"collections": collections}))
+    command = [sys.executable, "-B", str(TOOL), "check", "--base", base, "--head", head,
+               "--evidence", "collections.json"]
+    status = _git(root, "status", "--porcelain")
+    run = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=30)
+    assert _git(root, "status", "--porcelain") == status
+    if message is not None:
+        assert run.returncode == 2, run.stdout + run.stderr
+        assert message in run.stderr
+        return
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout) == {
+        "base": base, "head": head, "hosts": ["mac"], "checks_passed": [2, 3],
+        "removed_rule_lines": 1, "removed_test_ids": 2,
+    }

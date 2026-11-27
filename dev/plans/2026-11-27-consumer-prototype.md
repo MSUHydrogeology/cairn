@@ -1,7 +1,7 @@
 # Plan: Build Cairn’s local Consumer prototype
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-consumer-prototype.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -31,12 +31,6 @@ Refuse missing or changed Git tree entries for the module, checker, security man
 C1 initializes `dev/release/consumer.md` as the short dated removal, restoration and optional-trial record, with a per-pass summary covering exact commits, counts, comparable gate minutes, next-window restores and verdict. Retain approved first-pass failure signals. Keep generated evidence in ignored `dev/measurement/`. Use a disposable prototype exercise; the first live pass retains its post-tag trigger. Classify the public command tests in the existing contract tier without changing the security tier.
 
 **Reuse.** `dev/tools/git_read.py` owns offline Git and bounded file reads. The graph runner owns reusable passing evidence and `tests/tier_inventory.py` owns test rosters. Searches for `Consumer`, `consumer.py` and `collect_roster` found the accepted workflow, no dedicated checker, and existing collection machinery. Reuse independently verified inventories or collect IDs without running cases.
-
-Proposed paths:
-- `dev/modules/consumer.md`
-- `dev/tools/consumer.py`
-- `dev/release/consumer.md`
-- `tests/test_consumer.py`
 
 ### Documentation / doctrine surface
 
