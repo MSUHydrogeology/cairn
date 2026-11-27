@@ -16,7 +16,7 @@ Reuse the existing GitHub read and board checks. Use read-only intake on platfor
 
 ## Context
 
-The [session-start skill](../../templates/skills/session-start/SKILL.md) reads issues as data and lets the same session do eligible local work. The [security statement](../../SECURITY.md#documented-residual-risks-consciously-accepted) explains why printable text can still mislead an agent. The installed GitHub command supports a fixed repository target, structured fields, and filtering.
+The [session-start skill](../../../templates/skills/session-start/SKILL.md) reads issues as data and lets the same session do eligible local work. The [security statement](../../../SECURITY.md#documented-residual-risks-consciously-accepted) explains why printable text can still mislead an agent. The installed GitHub command supports a fixed repository target, structured fields, and filtering.
 
 ## Proposal
 
@@ -38,7 +38,7 @@ Keep showing the GitHub result directly and rely on guidance to the agent. Patte
 
 ## Documentation / doctrine surface
 
-The shipped [session-start skill](../../templates/skills/session-start/SKILL.md) and its tracked Cairn copy own the intake and handoff. Keep their applicable instructions aligned. Update the published [session routines](../../docs/methodology/session-routines.md) if their description of drain would otherwise be inaccurate. Reuse GitHub’s structured output and the existing board commands. The first version adds no script, module, or configuration file.
+The shipped [session-start skill](../../../templates/skills/session-start/SKILL.md) and its tracked Cairn copy own the intake and handoff. Keep their applicable instructions aligned. Update the published [session routines](../../../docs/methodology/session-routines.md) if their description of drain would otherwise be inaccurate. Reuse GitHub’s structured output and the existing board commands. The first version adds no script, module, or configuration file.
 
 ## Evidence / verification plan
 
