@@ -1,7 +1,7 @@
 # Plan: Count and attribute usage across all three Meter providers
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -12,7 +12,7 @@ Give Codex, Claude, and Antigravity one reliable way to tie recorded usage to a 
 
 ## Source proposal
 
-The [accepted proposal](../proposals/archive/2026-11-27-codex-meter-codex-subagents.md) follows the completed [test graph work](archive/2026-11-27-sync-test-graph-updates.md). It extends the [v0.9 cost-per-plan path](archive/2026-11-23-cost-per-plan.md).
+The [accepted proposal](../../proposals/archive/2026-11-27-codex-meter-codex-subagents.md) follows the completed [test graph work](2026-11-27-sync-test-graph-updates.md). It extends the [v0.9 cost-per-plan path](2026-11-23-cost-per-plan.md).
 
 ## Scope
 
@@ -235,3 +235,11 @@ still proves them. Routine runtime change was not measured.
 **Disposition**: ready-to-archive
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Plan costs
+
+Saved Meter report age 1 min. Overall coverage is unknown. Recent attribution recovery was partial. 1906 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
