@@ -68,6 +68,7 @@ import xml.etree.ElementTree
 from pathlib import Path
 
 _SIZE_LIMIT_BYTES = 2 * 1024 * 1024
+_MODULE_PROMISE_UNIT = '@__promises__'
 _DEFINITION_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 _BLOCK_TYPES = (ast.stmt, ast.excepthandler, ast.match_case)
 _OPAQUE_ERRORS = (
@@ -224,6 +225,18 @@ def _assigned(node):
     ]
 
 
+def _promise_texts(tree, definitions):
+    """Return normalized promise text by declaration, including module promises."""
+    sections = [(_MODULE_PROMISE_UNIT, tree)]
+    sections.extend((name + _PROMISE_SUFFIX, node) for name, node in definitions)
+    texts = {}
+    for key, node in sections:
+        block = _doc_section(node, 'Promises')
+        if block is not None:
+            texts.setdefault(key, []).append(' '.join(' '.join(block).split()))
+    return texts
+
+
 def _module_units(tree, docText):
     """Return ``{key: [text]}`` for the module code outside definitions.
 
@@ -253,7 +266,9 @@ def _module_units(tree, docText):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             if names:
                 for name in names:
-                    if len(names) == 1 and isinstance(value, ast.Dict):
+                    if name == 'pytest_plugins':
+                        add('@' + name, ast.dump(node))
+                    elif len(names) == 1 and isinstance(value, ast.Dict):
                         add('@' + name, 'Dict')
                         for key, item in zip(value.keys, value.values):
                             label = _label(key) if key is not None else '**' + _label(item)
@@ -309,14 +324,7 @@ def _module_definitions(rawBytes, *, promises):
             tree = ast.parse(_normalize_newlines(rawBytes))
             docText = ast.get_docstring(tree, clean=False) if b'__doc__' in rawBytes else None
             definitions = _collect_definitions(tree.body, '', [])
-            texts = {}
-            if promises:
-                sections = [('@__promises__', tree)]
-                sections.extend((name + _PROMISE_SUFFIX, node) for name, node in definitions)
-                for key, node in sections:
-                    block = _doc_section(node, 'Promises')
-                    if block is not None:
-                        texts.setdefault(key, []).append(' '.join(' '.join(block).split()))
+            texts = _promise_texts(tree, definitions) if promises else {}
             _strip_docstrings(tree)
             ast.dump(tree)
             for qualName, node in definitions:
@@ -412,6 +420,66 @@ def _is_code_path(path, config):
     return path.endswith('.py') and _kind(path, config) in ('walked', 'code', 'plain', 'declared')
 
 
+def _is_declared_source(path, config):
+    """Identify tracked source whose declaration is compared by the selector."""
+    return _is_declared_markdown(path, config) or (_is_code_path(path, config) and _kind(path, config) == 'declared')
+
+
+def _is_declaration_document(path, config):
+    """Identify readable document promise owners for coverage inspection."""
+    return path.lower().endswith(('.md', '.ipynb')) and _is_data(path, config)
+
+
+def _read_document(raw, *, notebook):
+    """Read a promise comment and distinguish an absent declaration from a refusal."""
+    if raw is None or len(raw) > _SIZE_LIMIT_BYTES or b'\0' in raw:
+        raise ValueError('unreadable document')
+    source = raw.decode('utf-8')
+    if notebook:
+        document = json.loads(source)
+        cells = document.get('cells') if isinstance(document, dict) else None
+        if not isinstance(cells, list) or any(not isinstance(cell, dict) for cell in cells):
+            raise ValueError('invalid notebook cells')
+        cell = next((cell for cell in cells if cell.get('cell_type') == 'markdown'), None)
+        if cell is None:
+            return None
+        source = cell.get('source')
+        if isinstance(source, list) and all(isinstance(line, str) for line in source):
+            source = ''.join(source)
+        if not isinstance(source, str) or '\0' in source:
+            raise ValueError('invalid notebook source')
+    starts = list(re.finditer(r'<!--\s*promises\s*:', source, re.IGNORECASE))
+    if not starts:
+        return None
+    block, stop, _ = source[starts[0].end():].partition('-->')
+    if not stop or len(starts) != 1 or not block.strip():
+        raise ValueError('invalid promise block')
+    return (' '.join(block.split()),)
+
+
+def _declared_input(path, raw, blobId):
+    """Turn unverifiable input into a marker while retaining its recorded digest."""
+    if len(raw) <= _SIZE_LIMIT_BYTES and b'\0' not in raw:
+        try:
+            if path.endswith('.py'):
+                raw.decode('utf-8')
+                tree = ast.parse(_normalize_newlines(raw))
+                definitions = _collect_definitions(tree.body, '', [])
+                if not all(all(parts) for parts in _promise_texts(tree, definitions).values()):
+                    raise ValueError('empty Python promise declaration')
+            else:
+                _read_document(raw, notebook=path.endswith('.ipynb'))
+            return raw
+        except _OPAQUE_ERRORS:
+            pass
+    return b'\0unverified ' + blobId.encode('ascii')
+
+
+def _refused_source(content):
+    """Separate read refusals from regular source when both listings have its blob ID."""
+    return content is not None and content.startswith(b'\0')
+
+
 def _is_declared_markdown(path, config):
     """Return whether this tracked Markdown file owns selector declarations."""
     return path.lower().endswith('.md') and _kind(path, config) == 'declared'
@@ -427,25 +495,6 @@ def _source_blob_id(path, value, config):
     if _has_source_bytes(path, config) and not value.startswith('md-other:'):
         return value.removeprefix('md-file:')
     return None
-
-
-def _markdown_promises(raw):
-    """Read complete promise comments, with None for unverifiable source."""
-    if raw is None:
-        return ()
-    if len(raw) > _SIZE_LIMIT_BYTES or b'\0' in raw:
-        return None
-    try:
-        text = raw.decode('utf-8')
-    except UnicodeDecodeError:
-        return None
-    promises = []
-    for block in text.split('-->')[:-1]:
-        _, opening, body = block.rpartition('<!--')
-        name, separator, declaration = body.partition(':')
-        if opening and separator and name.strip().casefold() == 'promises':
-            promises.append(' '.join(declaration.split()))
-    return tuple(promises)
 
 
 def _is_test_file(path, config):
@@ -638,7 +687,7 @@ def _data_blob_id(pathFile):
         return _UNREADABLE_ID
 
 
-def _read_tracked(root, path, readSource, checked=None):
+def _read_tracked(root, path, readSource, checked=None, *, reportRefusal=False):
     """Return ``(blob id, content or None)`` for a tracked file, or None if it is not a regular file here.
 
     ``path`` has passed the name checks of ``_list_tracked``. No part of the
@@ -661,7 +710,7 @@ def _read_tracked(root, path, readSource, checked=None):
             if pathFile not in checked:
                 checked[pathFile] = pathFile.is_symlink() or pathFile.is_junction()
             if checked[pathFile]:
-                return None
+                return unreadable if reportRefusal else None
     except OSError:  # a name over the file system's limit, in a folder that exists
         return unreadable
     try:
@@ -671,7 +720,7 @@ def _read_tracked(root, path, readSource, checked=None):
     except OSError:
         return unreadable
     if not stat.S_ISREG(before.st_mode):
-        return None
+        return unreadable if reportRefusal else None
     try:
         with pathFile.open('rb') as handle:
             after = os.fstat(handle.fileno())
@@ -687,7 +736,7 @@ def _read_tracked(root, path, readSource, checked=None):
     return digest.hexdigest(), content if readSource else None
 
 
-def _list_tracked(root, config, err):
+def _list_tracked(root, config, err, *, declarations=False):
     """Return ``{path: (blob id, content or None)}`` for the tracked files of the roots that are not walked.
 
     ``HEAD`` is resolved once and only that id is listed, so untracked and
@@ -713,7 +762,8 @@ def _list_tracked(root, config, err):
         kind = _kind(path, config)
         if kind in (None, 'walked') or kind == 'root_file' and content is not None:
             continue
-        readSource = _has_source_bytes(path, config)
+        readDocument = declarations and _is_declaration_document(path, config)
+        readSource = _has_source_bytes(path, config) or readDocument
         if content is not None and content.startswith(b'\0symlink '):
             entries[path] = (blobId, content if readSource or path.lower().endswith('.md') else None)
             continue
@@ -731,10 +781,11 @@ def _list_tracked(root, config, err):
             refusedId = hashlib.sha1(b'refused path ' + blobId.encode('ascii'), usedforsecurity=False).hexdigest()
             entries[path] = (refusedId, b'\0refused path' if readSource or path.lower().endswith('.md') else None)
             continue
-        found = _read_tracked(root, path, readSource, checked)
+        found = _read_tracked(root, path, readSource, checked,
+                              reportRefusal=readDocument or _is_declared_source(path, config))
         if found is not None:
             oid, payload = found
-            if _is_declared_markdown(path, config) and oid != _UNREADABLE_ID:
+            if path.lower().endswith('.md') and payload is not None and oid != _UNREADABLE_ID:
                 found = (oid, _TRACKED_MARKDOWN + payload)
             entries[path] = found
     for path in sorted(refused):
@@ -742,7 +793,7 @@ def _list_tracked(root, config, err):
     return entries
 
 
-def _list_worktree(root, config, err=None):
+def _list_worktree(root, config, err=None, *, declarations=False):
     """Return ``{path: (blob id, content)}`` for the files of every root.
 
     Under the walked roots a ``.py`` file is read; any other file (a data file)
@@ -777,9 +828,13 @@ def _list_worktree(root, config, err=None):
                         stack.append(pathChild)
                 elif pathChild.is_file() and pathChild.suffix != '.py':
                     relative = pathChild.relative_to(root).as_posix()
-                    if pathChild.suffix.lower() == '.md':
-                        found = _read_tracked(root, relative, False, checked)
+                    if pathChild.suffix.lower() == '.md' or declarations and pathChild.suffix == '.ipynb':
+                        found = _read_tracked(root, relative, declarations, checked,
+                                              reportRefusal=declarations)
                         if found is not None:
+                            oid, payload = found
+                            if payload is not None and pathChild.suffix.lower() == '.md' and oid != _UNREADABLE_ID:
+                                found = (oid, _TRACKED_MARKDOWN + payload)
                             entries[relative] = found
                     else:
                         entries[relative] = (_data_blob_id(pathChild), None)
@@ -792,7 +847,8 @@ def _list_worktree(root, config, err=None):
                     digest = _blob_digest(len(data))
                     digest.update(data)
                     entries[pathChild.relative_to(root).as_posix()] = (digest.hexdigest(), data)
-    entries.update(_list_tracked(root, config, sys.stderr if err is None else err))
+    entries.update(_list_tracked(root, config, sys.stderr if err is None else err,
+                                 declarations=declarations))
     return entries
 
 
@@ -821,12 +877,13 @@ def read_worktree(root, config, err=None):
     tree, ids = {}, {}
     for path, (blobId, content) in entries.items():
         if _is_code_path(path, config):
-            tree[path], ids[path] = content, blobId
+            tree[path] = _declared_input(path, content, blobId) if _is_declared_source(path, config) else content
+            ids[path] = blobId
             continue
         value = _data_value(path, blobId, content)
         ids[path] = value.decode('ascii')
         if _is_declared_markdown(path, config):
-            tree[path] = content.removeprefix(_TRACKED_MARKDOWN)
+            tree[path] = _declared_input(path, content.removeprefix(_TRACKED_MARKDOWN), blobId)
         else:
             tree[path] = value
     return tree, ids
@@ -843,14 +900,15 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     when a side is ``WORKTREE``, which is not read there.
     """
     def load_source(path, blobId, content, blobs):
-        if content is not None:
-            if _is_declared_markdown(path, config):
-                return content.removeprefix(_TRACKED_MARKDOWN)
-            return content
-        if _kind(path, config) in ('plain', 'declared'):
-            data = _read_local_blob(root, blobId)
-            return data if data is not None else b'\0missing ' + blobId.encode('ascii')
-        return blobs[blobId]
+        if content is None:
+            if _kind(path, config) in ('plain', 'declared'):
+                recovered = _read_local_blob(root, blobId)
+                content = recovered if recovered is not None else b'\0missing ' + blobId.encode('ascii')
+            else:
+                content = blobs[blobId]
+        if _is_declared_source(path, config):
+            return _declared_input(path, content.removeprefix(_TRACKED_MARKDOWN), blobId)
+        return content
 
     needHead = [
         entry[0] for path, entry in headEntries.items()
@@ -859,7 +917,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     blobs = _read_blobs(root, needHead)
     newTree = {}
     for path, (blobId, content) in headEntries.items():
-        if path in config['rootFiles'] and content is not None:
+        if path in config['rootFiles'] and _refused_source(content) and not content.startswith(_TRACKED_MARKDOWN):
             continue
         if _has_source_bytes(path, config):
             newTree[path] = load_source(path, blobId, content, blobs)
@@ -873,7 +931,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
     blobs = _read_blobs(root, needBase)
     oldTree = {}
     for path, (blobId, content) in baseEntries.items():
-        if path in config['rootFiles'] and content is not None:
+        if path in config['rootFiles'] and _refused_source(content) and not content.startswith(_TRACKED_MARKDOWN):
             continue
         if _has_source_bytes(path, config):
             same_blob = path in headEntries and headEntries[path][0] == blobId
@@ -995,40 +1053,48 @@ def _attribute_chains(nodes):
     return chains
 
 
-def _promised_names(tree):
-    """Return the names in the module docstring's ``Promises:`` list."""
-    text = ast.get_docstring(tree, clean=False) or ''
-    if 'Promises:' not in text:
-        return set()
-    return set(re.findall(_PROMISE_NAME, text.split('Promises:', 1)[1]))
-
-
-def _test_guards(tree, config):
-    """Return the symbol and data guards a test declares, using legacy names during migration."""
+def _test_guards(tree, config, issues=None):
+    """Return the symbol and file guards a test declares."""
     section = _doc_section(tree, 'Guards')
-    if section is None:
-        return _promised_names(tree), set()
+    if section is None or issues is not None and not any(line.strip() for line in section):
+        if issues is not None:
+            issues.add('')
+        return set(), set()
     symbols, files = set(), set()
+    afterList = False
     for line in section:
-        if not line.strip().startswith('- '):
+        line = line.strip()
+        if not line:
+            afterList = afterList or bool(symbols or files)
             continue
-        entry = line.strip()[2:].strip().strip('`')
+        if not line.startswith('- '):
+            if issues is not None and (not afterList or line.startswith(('* ', '+ '))):
+                issues.add(line)
+            continue
+        raw = line[2:].strip()
+        entry = raw.strip('`')
+        if not entry or raw not in (entry, f'`{entry}`'):
+            if issues is not None:
+                issues.add(line)
+            continue
         if '/' in entry or entry in config['rootFiles']:
             files.add(entry)
         elif re.fullmatch(_GUARD_NAME, entry):
             symbols.add(entry)
+        elif issues is not None:
+            issues.add(line)
     return symbols, files
 
 
 def _needle(path, config):
     """Return the names a module must hold, each in some string, to name a changed file.
 
-    A file under a walked root is named by its file name alone. A file under
-    any other root needs its file name and its parent folder's name, in one
-    string or in two (an empty name is always found).
+    Root files and Markdown under the tests root need the complete path.
+    Other walked data uses its basename. Tracked data uses its basename and
+    parent folder name, even when they occur in separate strings.
     """
     parts = path.rsplit('/', 2)
-    if len(parts) == 1:
+    if len(parts) == 1 or (path.startswith(config['testsPrefix']) and path.endswith('.md')):
         return (path,)
     return (parts[-1], '' if _kind(path, config) == 'walked' else parts[-2])
 
@@ -1065,9 +1131,8 @@ def _data_names(nodes, needles):
 
 
 def _fixture_args(tree):
-    """Return ``({fixture name: argument names}, autouse names)`` for a conftest's top-level fixtures."""
+    """Return argument names for each top-level fixture."""
     found = {}
-    autouse = set()
     for node in tree.body:
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
@@ -1080,12 +1145,7 @@ def _fixture_args(tree):
                 found[node.name] = {
                     arg.arg for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)
                 }
-                if call and any(
-                    key.arg == 'autouse' and not (isinstance(key.value, ast.Constant) and key.value.value is False)
-                    for key in call.keywords
-                ):
-                    autouse.add(node.name)
-    return found, autouse
+    return found
 
 
 def _plugin_names(tree):
@@ -1125,7 +1185,7 @@ def _commands(tree):
     return found
 
 
-def _summarize(path, rawBytes, config, needles=()):
+def _summarize(path, rawBytes, config, needles=(), *, declarations=False):
     """Return what the guard map needs to know about one module, or None if opaque."""
     if len(rawBytes) > _SIZE_LIMIT_BYTES:
         return None
@@ -1136,13 +1196,16 @@ def _summarize(path, rawBytes, config, needles=()):
             warnings.simplefilter('ignore')
             tree = ast.parse(_normalize_newlines(rawBytes))
             summary = {'path': path, 'kinds': {}, 'topDefs': set(), 'refs': {}}
-            for qualName, node in _collect_definitions(tree.body, '', []):
+            definitions = _collect_definitions(tree.body, '', [])
+            for qualName, node in definitions:
                 kind = 'class' if isinstance(node, ast.ClassDef) else 'function'
                 summary['kinds'].setdefault(qualName, kind)
                 if '.' not in qualName:
                     summary['topDefs'].add(qualName)
                 if not isTest:
                     summary['refs'].setdefault(qualName, set()).update(_refs(node))
+            if declarations:
+                summary['declarations'] = _promise_texts(tree, definitions) if not isTest else {}
             statements = list(_walk_statements(tree.body))
             summary['imports'] = {
                 bound: (target, member)
@@ -1167,7 +1230,7 @@ def _summarize(path, rawBytes, config, needles=()):
             summary['dataNames'] = _data_names(nodes, needles) if needles else set()
             summary['commands'] = _commands(tree)
             if path.startswith(config['testsPrefix']) and not isTest:
-                summary['fixtureArgs'], summary['autouse'] = _fixture_args(tree)
+                summary['fixtureArgs'] = _fixture_args(tree)
             if _is_conftest(path, config):
                 summary['plugins'] = _plugin_names(tree)
             if isTest:
@@ -1199,7 +1262,10 @@ def _summarize(path, rawBytes, config, needles=()):
                     rawModules.add(target)
                     if member is not None:
                         rawModules.add(target + '.' + member)
-                promises, fileGuards = _test_guards(tree, config)
+                issues = set() if declarations else None
+                promises, fileGuards = _test_guards(tree, config, issues)
+                if declarations:
+                    summary['guardIssues'] = issues
                 summary.update(
                     names=names, rawModules=rawModules, fixtureNames=fixtureNames,
                     promises=promises, fileGuards=fileGuards,
@@ -1208,6 +1274,8 @@ def _summarize(path, rawBytes, config, needles=()):
                         prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'listed'
                     } & fixtureNames if listsFolders else set(),
                 )
+                if declarations:
+                    summary['absoluteImports'] = dotted
     except _OPAQUE_ERRORS:
         return None
     return summary
@@ -1265,7 +1333,29 @@ def _record_importer(index, entity, pathTest):
         index['importers'].setdefault((entity[1], ''), set()).add(pathTest)
 
 
-def _build_index(codeTree, config, needles=(), *, removedImports=None):
+def _test_import_entities(index, summary):
+    """Resolve the modules and definitions named by a test's import expressions."""
+    aliases = {}
+    for bound, target, member in summary['allImports']:
+        if target not in index['packages']:
+            continue
+        entity = ('module', target) if member is None else _resolve_member(index, target, member, set())
+        if entity is None:
+            continue
+        yield entity
+        if entity[0] == 'module':
+            aliases[bound] = entity
+    for chain in summary['chains']:
+        entity = aliases.get(chain[0])
+        for part in chain[1:]:
+            if entity is None or entity[0] != 'module':
+                break
+            entity = _resolve_member(index, entity[1], part, set())
+            if entity is not None:
+                yield entity
+
+
+def _build_index(codeTree, config, needles=(), *, removedImports=None, summaries=None, infer=True):
     """Parse every module of the HEAD tree and map what each test reaches.
 
     ``needles`` are data file names; each module records which of them appear
@@ -1275,7 +1365,7 @@ def _build_index(codeTree, config, needles=(), *, removedImports=None):
     index = {
         'modules': {}, 'opaque': {}, 'packages': set(),
         'tests': {}, 'importers': {}, 'promised': {}, 'conftests': {}, 'plugins': {}, 'added': set(),
-        'config': config, 'removedImports': removedImports or {},
+        'config': config, 'removedImports': removedImports or {}, 'setupRoots': {}, 'guardImports': {},
     }
     for dotted in index['removedImports']:
         parts = dotted.split('.')
@@ -1283,11 +1373,13 @@ def _build_index(codeTree, config, needles=(), *, removedImports=None):
     for path in sorted(codeTree):
         if not _is_code_path(path, config):
             continue
+        if _is_conftest(path, config):
+            index['setupRoots'][path] = {path}
         dotted = _dotted_name(path, config)
         parts = dotted.split('.')
         for end in range(1, len(parts) + 1):
             index['packages'].add('.'.join(parts[:end]))
-        summary = _summarize(path, codeTree[path], config, needles)
+        summary = summaries[path] if summaries is not None else _summarize(path, codeTree[path], config, needles)
         if summary is None:
             index['opaque'][dotted] = path
             continue
@@ -1312,39 +1404,28 @@ def _build_index(codeTree, config, needles=(), *, removedImports=None):
             for candidate in (f'{folder}/{rel}.py', f'{folder}/{rel}/__init__.py', f'{rel}.py', f'{rel}/__init__.py'):
                 if candidate in codeTree and candidate.startswith(config['testsPrefix']):
                     index['plugins'].setdefault(candidate, pathConftest)
+                    index['setupRoots'].setdefault(candidate, set()).add(pathConftest)
     index['fixtureModules'] = [
         *index['conftests'].values(),
         *(index['modules'][_dotted_name(path, config)] for path in index['plugins'] if _dotted_name(path, config) in index['modules']),
     ]
+    if not infer:
+        return index
     for pathTest, summary in index['tests'].items():
-        aliases = {}
-        for bound, target, member in summary['allImports']:
-            if member is None:
-                entity = ('module', target) if target in index['packages'] else None
-            elif target in index['packages']:
-                entity = _resolve_member(index, target, member, set())
-            else:
-                entity = None
-            if entity is None:
-                continue
+        for entity in _test_import_entities(index, summary):
             _record_importer(index, entity, pathTest)
-            if entity[0] == 'module':
-                aliases[bound] = entity
-        for chain in summary['chains']:
-            entity = aliases.get(chain[0])
-            for part in chain[1:]:
-                if entity is None or entity[0] != 'module':
-                    break
-                entity = _resolve_member(index, entity[1], part, set())
-                if entity is not None:
-                    _record_importer(index, entity, pathTest)
         for name in summary['promises']:
             index['promised'].setdefault(name.rsplit('.', 1)[-1], []).append((name, pathTest))
+        for bound, module, member in summary['allImports']:
+            if bound in summary['promises'] and member is not None:
+                owner = _resolve_member(index, module, member, set())
+                if owner is not None and owner[0] == 'def':
+                    index['guardImports'].setdefault((pathTest, bound), set()).add(owner[1:])
     return index
 
 
 def _name_matches(path, qualName, promised, config):
-    """Return True if a ``Promises:`` name stands for a qualified definition name.
+    """Return True if a ``Guards:`` name stands for a qualified definition name.
 
     A name matches the definition's qualified name, or ends it (``method`` for
     ``Class.method``). A top-level function also matches a dotted module path
@@ -1382,9 +1463,10 @@ def _guards(index, path, qualName, promises=True):
     A function or class is guarded by the tests that reach it by an exact
     import; a method by the tests that reach its class and name the method (a
     special method such as ``__init__`` by every test that reaches the class);
-    and any definition by the tests whose ``Promises:`` list names it (unless
+    and any definition by the tests whose ``Guards:`` list names it (unless
     ``promises`` is False: a name that is only an import in its file is no
-    definition for a promise to name).
+    definition for a promise to name). A bare guard with one directly imported
+    binding uses that precise owner.
     """
     top = qualName.split('.')[0]
     tests = set(index['importers'].get((path, top), ()))
@@ -1394,7 +1476,10 @@ def _guards(index, path, qualName, promises=True):
     tests |= _command_guards(index, path, qualName)
     if promises and path not in index['added']:  # a file new in the newer tree was promised by no test
         for promised, pathTest in index['promised'].get(last, ()):
-            if _name_matches(path, qualName, promised, index['config']):
+            imported = index['guardImports'].get((pathTest, promised), ())
+            if (len(imported) != 1 or (path, qualName) in imported) and _name_matches(
+                path, qualName, promised, index['config'],
+            ):
                 tests.add(pathTest)
     return tests
 
@@ -1637,8 +1722,12 @@ def _unit_guards(index, path, key, status):
                       if path in found['fileGuards'] or home in found['imported']}
             return tests, False, []
         return _deleted_guards(index, path, base), False, []
-    if key == '@__promises__':
-        return _module_guards(index, path), False, []
+    if key == _MODULE_PROMISE_UNIT:
+        tests = _module_guards(index, path)
+        if path == summary['path'] and path in index['retainedModules']:
+            tests |= {test for test, testSummary in index['tests'].items()
+                      if path in testSummary['fileGuards']}
+        return tests, False, []
     tests = set()
     broad = False
     silent = []
@@ -1657,7 +1746,6 @@ def _unit_guards(index, path, key, status):
         tests |= found
         if base == '__all__' or base in summary['imports']:
             exported = name[len('__all__['):-1].strip('\'"') if base == '__all__' else base
-            home = _dotted_name(path, index['config'])
             config = index['config']
             packages = {home, config['packageName']} if (
                 config['reexport_module'] and home == config['packageName'] + '.' + config['reexport_module']) else {home}
@@ -1673,7 +1761,7 @@ def _unit_guards(index, path, key, status):
 
 
 def _definitions_named(index, promised):
-    """Return ``[(path, qualified name)]`` of the definitions a ``Promises:`` name stands for."""
+    """Return ``[(path, qualified name)]`` of the definitions a ``Guards:`` name stands for."""
     if 'byLast' not in index:
         byLast = {}
         for summary in index['modules'].values():
@@ -1692,39 +1780,6 @@ def _definitions_named(index, promised):
 # ---------------------------------------------------------------------------
 # The public entry points
 # ---------------------------------------------------------------------------
-
-
-def _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks):
-    """Add the tests a changed conftest or plugin module selects.
-
-    ``conftests`` maps a conftest path, or the path of a module it registers
-    in ``pytest_plugins``, to the set of its changed fixtures, or to None when
-    anything else in it changed (hooks, module code, or a file that is added,
-    deleted or unparseable). A changed fixture selects the tests below the
-    conftest that ask for it, or for a fixture that asks for it; None selects
-    every test below, a fallback. ``helpers`` holds the plugin modules whose
-    non-fixture code changed: they also select the tests that ask for any
-    fixture of the module, a fallback.
-    """
-    for path, names in sorted(conftests.items()):
-        below = _tests_below(index, index['plugins'].get(path, path))
-        if names is None:
-            selected |= below
-            fallbacks.append((path, ''))
-            if not below:
-                unguarded.append((path, ''))
-            continue
-        asked = set(names)
-        if path in helpers:
-            asked |= set(index['modules'][_dotted_name(path, index['config'])]['fixtureArgs'])
-            fallbacks.append((path, ''))
-        closure = _fixture_closure(index, asked)
-        used = {test for test in below if index['tests'][test]['fixtureNames'] & closure}
-        selected |= used
-        if not used:
-            unguarded.extend((path, name) for name in sorted(names))
-            if path in helpers:
-                unguarded.append((path, ''))
 
 
 def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks):
@@ -1782,7 +1837,7 @@ def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks):
 
 
 def _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks):
-    """Spread one level from a ``Promises:`` list that gained or lost a name.
+    """Spread one level from a ``Guards:`` list that gained or lost a name.
 
     The tests guarding the definitions that directly use the promised
     definition go stale (see ``_spread_guards``). A test file new in the
@@ -1814,7 +1869,7 @@ def _declared_guards(index, path, name):
     """Return the tests connected to one declared source promise."""
     tests = {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
     summary = index['modules'].get(_dotted_name(path, index['config']))
-    if name == '@__promises__':
+    if name == _MODULE_PROMISE_UNIT:
         tests |= _opaque_guards(index, path)
         fallback, unguarded = False, []
         if summary is not None:
@@ -1833,7 +1888,7 @@ def _declared_guards(index, path, name):
 
 
 def _is_promise_unit(name):
-    return name == '@__promises__' or name.endswith(_PROMISE_SUFFIX)
+    return name == _MODULE_PROMISE_UNIT or name.endswith(_PROMISE_SUFFIX)
 
 
 def _changed_exports(oldIndex, index, paths, declarations):
@@ -1905,8 +1960,77 @@ def _changed_exports(oldIndex, index, paths, declarations):
                 yield path, direct | callers
 
 
+def _coverage_module():
+    if __package__:
+        from . import test_graph_coverage
+    else:
+        import test_graph_coverage
+    return test_graph_coverage
+
+
+def _select_setup_promises(index, previous, oldTree, newTree, changes, opaque, selected, unguarded, fallbacks):
+    """Apply written setup guards and protect against unreadable declarations."""
+    if not (changes or opaque):
+        return
+    coverage = _coverage_module()
+    sides = ((previous, oldTree), (index, newTree))
+    edges = [coverage._index_guards(side, tree, coverage._owner_names(side))[0]
+             for side, tree in sides] if changes else []
+    testPaths = {path for path in newTree if _is_test_file(path, index['config'])}
+    for path, unit in sorted(changes):
+        name = '' if unit == _MODULE_PROMISE_UNIT else unit.removesuffix(_PROMISE_SUFFIX)
+        guards = set()
+        for mapping in edges:
+            guards |= coverage._explicit(mapping, (path, name))
+        selected |= guards & testPaths
+        if not guards:
+            unguarded.append((path, name))
+    for path in sorted(opaque):
+        roots = previous['setupRoots'].get(path, set()) | index['setupRoots'].get(path, set())
+        folders = tuple(root.rsplit('/', 1)[0] + '/' for root in roots)
+        possible = {test for side, _tree in sides for test, summary in side['tests'].items()
+                    if summary['promises'] or path in summary['fileGuards']}
+        possible.update(path for side, _tree in sides for path in side['opaque'].values())
+        selected |= {test for test in testPaths if not folders or test.startswith(folders) or test in possible}
+        fallbacks.append((path, ''))
+
+
+def _declared_path_guards(index, path):
+    """Return guards naming the source or one of its enclosing directories."""
+    parts = path.split('/')
+    names = {path} | {'/'.join(parts[:depth]) + '/' for depth in range(1, len(parts))}
+    return {test for test, summary in index['tests'].items() if names & summary['fileGuards']}
+
+
+def _declared_changes(paths, oldTree, newTree, config):
+    """Find changed path membership, changed document promises and unknown documents."""
+    changed, unknown = set(), set()
+    for path in paths:
+        if _kind(path, config) != 'declared':
+            continue
+        if (path in oldTree) != (path in newTree):
+            changed.add(path)
+        if not _is_declared_source(path, config) or path.endswith('.py'):
+            continue
+        old, new = oldTree.get(path), newTree.get(path)
+        try:
+            notebook = path.endswith('.ipynb')
+            before = _read_document(old, notebook=notebook) if old is not None else None
+            after = _read_document(new, notebook=notebook) if new is not None else None
+        except _OPAQUE_ERRORS:
+            unknown.add(path)
+        else:
+            if before != after:
+                changed.add(path)
+    return changed, unknown
+
+
 def select_tests(oldTree, newTree, config, worktreeLimited=False):
     """Name the test files to rerun for the difference between two trees.
+
+    Promises:
+    - Shared setup edits surface for a verification decision. A readable
+      setup declaration affects saved passes through its explicit guards.
 
     Parameters
     ----------
@@ -1932,7 +2056,6 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         ``(path, name)``; the name is empty for a whole opaque module, a
         conftest or a data file. ``notAnalyzed``: changed paths outside every
         root, which select nothing here.
-        ``unverified``: tests whose Markdown declarations could not be compared.
         ``notPrinted``: selected paths that are not safe to print.
         ``opaque``: every ``.py`` file of the newer tree that cannot
         be parsed safely, changed or not; listed only when something changed.
@@ -1940,19 +2063,14 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         outside the roots were not checked.
     """
     paths = sorted(set(oldTree) | set(newTree))
-    changedPaths = [path for path in paths if oldTree.get(path) != newTree.get(path)]
+    changedPaths = [
+        path for path in paths
+        if oldTree.get(path) != newTree.get(path)
+        or (_is_declared_source(path, config) and _refused_source(newTree.get(path)))
+    ]
     notAnalyzed = [path for path in changedPaths if not _is_code_path(path, config) and not _is_data(path, config)]
-    dataChanged = [path for path in changedPaths
-                   if _is_data(path, config) and _kind(path, config) != 'declared']
-    changedDeclarations = set()
-    unreadableDeclarations = set()
-    for path in changedPaths:
-        if _is_declared_markdown(path, config):
-            before, after = _markdown_promises(oldTree.get(path)), _markdown_promises(newTree.get(path))
-            if before is None or after is None:
-                unreadableDeclarations.add(path)
-            elif before != after:
-                changedDeclarations.add(path)
+    dataChanged = [path for path in changedPaths if _is_data(path, config) and _kind(path, config) != 'declared']
+    declaredChanges, unknownDocuments = _declared_changes(changedPaths, oldTree, newTree, config)
     proseEdits = {path for path in dataChanged if oldTree.get(path, b'').startswith(_MARKDOWN_FILE)
                   and newTree.get(path, b'').startswith(_MARKDOWN_FILE)}
     oldCode = {path: raw for path, raw in oldTree.items() if _is_code_path(path, config)}
@@ -1973,9 +2091,11 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         path for path, name, status in definitions
         if not path.startswith(testsPrefix) and status != 'added'
         and name.startswith('@') and not name.startswith('@code:')
-        and name != '@__promises__'
+        and name != _MODULE_PROMISE_UNIT
     }
-    needsIndex = bool(dataChanged or changedDeclarations or unreadableDeclarations
+    unknownPython = {path for path in changedPaths if path.endswith('.py') and _is_declared_source(path, config)
+                     and (_refused_source(oldTree.get(path)) or _refused_source(newTree.get(path)))}
+    needsIndex = bool(dataChanged or declaredChanges or unknownDocuments or unknownPython
                       or edited or report['opaque'] or changedBindings) or any(
         path.startswith(testsPrefix) or _is_promise_unit(name) for path, name, _status in definitions
     )
@@ -2017,8 +2137,16 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             if name.endswith(_PROMISE_SUFFIX) and (name == qualName + _PROMISE_SUFFIX or name.startswith(qualName + '.'))
         }
 
-    conftests = {}
-    helpers = set()
+    setupPaths = set(index['setupRoots']) if index is not None else set()
+    registrationChanged = any(
+        _is_conftest(path, config) and name.split('[', 1)[0] == '@pytest_plugins'
+        for path, name, _status in definitions
+    ) or any(_is_conftest(path, config) for path in report['opaque'])
+    lostHelper = any(path.startswith(testsPrefix) and not _is_test_file(path, config)
+                     for path in oldCode.keys() - newCode.keys())
+    if index is not None and (registrationChanged or lostHelper):
+        setupPaths.update(previous_index()['setupRoots'])
+    setupPromises, setupReview = set(), set()
     for path, qualName, status in definitions:
         if not path.startswith(testsPrefix):
             if not _is_promise_unit(qualName):
@@ -2037,45 +2165,15 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             if not tests:
                 unguarded.append((path, qualName.removesuffix(_PROMISE_SUFFIX)))
             continue
-        if path in index['plugins']:
-            # A module a conftest registers in ``pytest_plugins``: a fixture, or other code.
-            summary = index['modules'].get(_dotted_name(path, config))
-            top = qualName.split('.')[0]
-            fixtures = summary['fixtureArgs'] if summary is not None else {}
-            if summary is None or top in summary['autouse']:
-                conftests[path] = None
-            elif not qualName.startswith('@') and (top in fixtures or (
-                status == 'deleted' and any(top in found['fixtureNames'] for found in index['tests'].values())
-            )):
-                if conftests.setdefault(path, set()) is not None:
-                    conftests[path].add(top)
-            else:
-                helpers.add(path)
-                conftests.setdefault(path, set())
-                tests, fallback, silent = (
-                    _unit_guards(index, path, qualName, status) if qualName.startswith('@')
-                    else _definition_guards(index, path, qualName, status) + ([],)
-                )
-                selected |= tests
-                unguarded.extend(silent)
-                if fallback:
-                    fallbacks.append((path, qualName))
-            continue
-        if _is_conftest(path, config):
-            summary = index['conftests'].get(path)
-            top = qualName.split('.')[0]
-            if summary is not None and not qualName.startswith('@') and (
-                top in summary['fixtureArgs'] and top not in summary['autouse']
-            ):
-                fixtures = conftests.setdefault(path, set())
-                if fixtures is not None:
-                    fixtures.add(top)
-            else:
-                conftests[path] = None
-            continue
         if _is_test_file(path, config):
             if path in newCode:
                 selected.add(path)
+            continue
+        if path in setupPaths:
+            if _is_promise_unit(qualName):
+                setupPromises.add((path, qualName))
+            else:
+                setupReview.add((path, qualName))
             continue
         summary = index['modules'].get(_dotted_name(path, config))
         parts = qualName.split('.')
@@ -2098,9 +2196,12 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         for path, affected in _changed_exports(previous_index(), index, changedBindings, declarations):
             productPaths.add(path)
             selected |= affected
-    for path in report['opaque']:
-        if _is_conftest(path, config) or path in index['plugins']:
-            conftests[path] = None
+    opaquePaths = set(report['opaque']) | unknownPython
+    opaqueSetup = opaquePaths & setupPaths
+    unverified = set()
+    for path in sorted(opaquePaths):
+        if path in opaqueSetup:
+            setupReview.add((path, ''))
         elif _is_test_file(path, config):
             if path in newCode:
                 selected.add(path)
@@ -2110,7 +2211,10 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             affected |= {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
             if not path.startswith(testsPrefix):
                 productPaths.add(path)
+                declared = _is_declared_source(path, config)
                 for side in (previous_index(), index):
+                    if declared:
+                        affected.update(_declared_path_guards(side, path))
                     summary = side['modules'].get(_dotted_name(path, config))
                     if summary is not None:
                         for name in summary['kinds']:
@@ -2126,18 +2230,22 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                 if not affected:
                     affected |= {test for test in newCode if _is_test_file(test, config)}
             selected |= affected
-    _select_for_conftests(index, conftests, helpers, selected, unguarded, fallbacks)
-    changedDeclarations.update(path for path in productPaths if _kind(path, config) == 'declared')
-    _select_for_data(index, dataChanged + sorted(changedDeclarations), proseEdits, selected, unguarded, fallbacks)
-    unverified = set()
-    for path in sorted(unreadableDeclarations):
-        guarded = set()
-        for side in (previous_index(), index):
-            _select_for_data(side, [path], (), guarded, [], [])
-        guarded.intersection_update(newCode)
-        unverified.update(guarded or (name for name in newCode if _is_test_file(name, config)))
-        fallbacks.append((path, ''))
-    selected |= unverified
+            if _is_declared_source(path, config):
+                unverified.update(affected)
+    if setupPromises or opaqueSetup:
+        _select_setup_promises(index, previous_index(), oldTree, newTree, setupPromises, opaqueSetup,
+                               selected, unguarded, fallbacks)
+    _select_for_data(index, dataChanged, proseEdits, selected, unguarded, fallbacks)
+    declaredChanges.update(path for path in productPaths if _kind(path, config) == 'declared')
+    for path in sorted(declaredChanges | unknownDocuments):
+        guards = _declared_path_guards(index, path) | _declared_path_guards(previous_index(), path)
+        if path in unknownDocuments:
+            unverified.update(guards or {test for test in newCode if _is_test_file(test, config)})
+            fallbacks.append((path, ''))
+        elif not guards:
+            unguarded.append((path, ''))
+        selected.update(guards)
+    selected.update(unverified)
     _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
     # Broad tests reach declared package behavior and watched data the import map cannot see.
     broad = tuple(config['testsPrefix'] + folder + '/' for folder in config['broad_folders'])
@@ -2158,12 +2266,13 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     printable = sorted(path for path in selected if _is_test_file(path, config) and path.isprintable())
     return {
         'selected': printable,
+        'unverified': sorted(unverified & set(printable)),
         'edited': edited,
         'changed': report['definitions'],
         'unguarded': sorted(set(unguarded)),
         'fallbacks': sorted(set(fallbacks)),
+        'setupReview': sorted(setupReview),
         'notAnalyzed': notAnalyzed,
-        'unverified': sorted(unverified),
         'notPrinted': sorted(selected - set(printable)),
         'opaque': sorted(index['opaque'].values()) if index else [],
         'worktreeLimited': bool(worktreeLimited),
@@ -2221,6 +2330,7 @@ _CONFIG_STRING = 100
 _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
+_OPTIONAL_CONFIG_KEYS = {'watched_distributions'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -2294,13 +2404,21 @@ def _validate_table(table):
     if not isinstance(table, dict):
         raise ValueError('[tool.test_graph] must be a table')
     for key in table:
-        if key not in _CONFIG_KEYS:
+        if key not in _CONFIG_KEYS and key not in _OPTIONAL_CONFIG_KEYS:
             raise ValueError(f'unknown key {_safe(str(key))[:60]!r}')
     for key, kind in _CONFIG_KEYS.items():
         if key not in table:
             raise ValueError(f'{key}: the key is absent')
         if not isinstance(table[key], kind) or isinstance(table[key], bool):
             raise ValueError(f'{key}: must be {"text" if kind is str else "a list"}')
+    key = 'watched_distributions'
+    watched = table.get(key, [])
+    if not isinstance(watched, list) or len(watched) > _CONFIG_LIST:
+        raise ValueError(f'{key}: must be a list of at most {_CONFIG_LIST} names')
+    for value in watched:
+        _config_text(value, key, r'[a-z][a-z0-9_]*')
+    if len(set(watched)) != len(watched):
+        raise ValueError(f'{key}: names must be unique')
     for key in ('root_files', 'canary_folders', 'broad_folders', 'program_folders', 'home_files', 'deps_skip_extras',
                 'deps_skip_packages'):
         if len(table[key]) > _CONFIG_LIST:
@@ -2511,6 +2629,15 @@ def main(argv=None, out=None, err=None, start=None):
     command first reads the ``[tool.test_graph]`` table (``load_config``, from
     ``start``, default this file's folder); a missing or bad table is status 2.
     The repository it reads is the one that holds the table.
+
+    Promises:
+    - ``coverage`` reports candidate tests for implementation changes and
+      diagnoses gaps in explicit guards. An incomplete comparison exits 2.
+    - ``lookup`` explains each candidate test's explicit guard, resolved import
+      or direct caller relationship. An ambiguous owner lists its candidates.
+    - Both commands read source without starting pytest or writing evidence.
+    - The handoff report identifies shared setup edits for a decision about
+      which named tests to run.
     """
     out = sys.stdout if out is None else out
     err = sys.stderr if err is None else err
@@ -2519,6 +2646,12 @@ def main(argv=None, out=None, err=None, start=None):
     select = sub.add_parser('select', help='name the test files that guard a change')
     select.add_argument('base', nargs='?', default='HEAD')
     select.add_argument('head', nargs='?', default=_WORKTREE)
+    coverage = sub.add_parser('coverage', help='name tests and check explicit promise coverage')
+    coverage.add_argument('base', nargs='?')
+    coverage.add_argument('head', nargs='?')
+    coverage.add_argument('--current', action='store_true', help='report current gaps without comparing a base')
+    lookup = sub.add_parser('lookup', help='find tests for a source owner')
+    lookup.add_argument('owner')
     replay = sub.add_parser('replay', help='measure select over a list of commits')
     replay.add_argument('--commits', required=True, help='file with one revision per line')
     replay.add_argument('--junit', help='junit XML report, for the seconds of each selection')
@@ -2534,7 +2667,15 @@ def main(argv=None, out=None, err=None, start=None):
     root = config['root']
     if args.verb == 'replay':
         return _replay(root, args.commits, args.junit, out, err, config)
-    sides = [args.base, args.head]
+    if args.verb == 'coverage' and args.current and args.base is not None:
+        print('refused: --current does not take a revision range', file=err)
+        return 2
+    declarations = args.verb in ('coverage', 'lookup')
+    current = args.verb == 'lookup' or args.verb == 'coverage' and args.current
+    sides = [_WORKTREE] if current else [
+        'HEAD' if args.base is None else args.base,
+        _WORKTREE if args.head is None else args.head,
+    ]
     if any(side != _WORKTREE and (not side or side.startswith('-')) for side in sides):
         print('refused: a revision may not start with "-"', file=err)
         return 2
@@ -2547,14 +2688,21 @@ def main(argv=None, out=None, err=None, start=None):
         shas.append(sha)
     try:
         listings = [
-            _list_worktree(root, config, err) if sha is None else _list_revision(root, sha)
+            (_list_worktree(root, config, err, declarations=True) if declarations else _list_worktree(root, config, err))
+            if sha is None else _list_revision(root, sha)
             for sha in shas
         ]
-        oldTree, newTree = _build_trees(root, listings[0], listings[1], None in shas, config)
+        oldListings = {} if current else listings[0]
+        oldTree, newTree = _build_trees(root, oldListings, listings[-1], None in shas, config)
     except (OSError, RuntimeError, ValueError, MemoryError) as error:
         print(f'git failed: {error}', file=err)
         return 2
     try:
+        if declarations:
+            return _coverage_module().report(
+                config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
+                current=current, owner=args.owner if args.verb == 'lookup' else None,
+            )
         return _print_selection(select_tests(oldTree, newTree, config, None in shas), out, err, config)
     except Exception as error:  # a crash must never look like "nothing to run"
         print(f'internal error: {type(error).__name__}', file=err)
@@ -2668,6 +2816,8 @@ def _print_selection(result, out, err, config):
         print(f'unguarded: {_safe(path)} {name}'.rstrip(), file=err)
     for path, name in result['fallbacks']:
         print(f'fallback: {_safe(path)} {name}'.rstrip(), file=err)
+    for path, name in result['setupReview']:
+        print(f'setup review: {_safe(path)} {_safe(name)}'.rstrip(), file=err)
     for path in result['notAnalyzed']:
         print(f'not analyzed: {_safe(path)}', file=err)
     for path in result['notPrinted']:

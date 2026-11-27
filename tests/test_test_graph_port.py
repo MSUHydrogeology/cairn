@@ -39,7 +39,7 @@ def _git(root, *args):
 
 
 def _graph(root, *args, status=0):
-    tool = "test_graph" if args[0] in {"select", "replay"} else "test_graph_run"
+    tool = "test_graph" if args[0] in {"select", "replay", "coverage", "lookup"} else "test_graph_run"
     result = subprocess.run([sys.executable, f"dev/tools/{tool}.py", *args], cwd=root,
                             capture_output=True, text=True, timeout=45, check=False)
     assert result.returncode == status, result.stdout + result.stderr
@@ -71,7 +71,7 @@ def graph_root(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(isolated))
     (tmp_path / "dev/tools").mkdir(parents=True)
     (tmp_path / "tests/unit").mkdir(parents=True)
-    for name in ("test_graph", "test_graph_run", "test_graph_plugin", "test_graph_certify"):
+    for name in ("test_graph", "test_graph_run", "test_graph_plugin", "test_graph_certify", "test_graph_coverage"):
         path = f"dev/tools/{name}.py"
         shutil.copyfile(ROOT / path, tmp_path / path)
     config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -654,6 +654,27 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
          "commit", "-qm", "Change guarded input")
     (root / "commits").write_text("HEAD\n", encoding="utf-8")
     assert f"selected {TARGET}" in _graph(root, "replay", "--commits", "commits").stdout
+
+
+def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph_root):
+    candidate = graph_root / NEIGHBOR
+    candidate.write_text(
+        "from dev.component import result\n\ndef test_value():\n    assert result() == 1\n",
+        encoding="utf-8",
+    )
+    component = graph_root / "dev/component.py"
+    component.write_text(
+        'def result():\n    """Promises:\n    - Return the fixture value.\n    """\n    return 1\n',
+        encoding="utf-8",
+    )
+    listing = dict(line.split("\t") for line in _graph(graph_root, "lookup", "dev/component.py")
+                   .stdout.splitlines())
+    assert "guard" in listing[TARGET].split(",")
+    assert "import" in listing[NEIGHBOR].split(",")
+    assert "guard" not in listing[NEIGHBOR].split(",")
+    _graph(graph_root, "coverage", "--current")
+    assert not (graph_root / ".git/promise-board-4").exists()
+    assert not (graph_root / "target-ran").exists()
 
 
 def test_lost_public_promise_and_changed_test_helper_select_their_readers(graph_root):

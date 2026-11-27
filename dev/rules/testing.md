@@ -1,6 +1,6 @@
 # Testing promises in Cairn
 
-<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. -->
+<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. Gives the implementing agent a read-only coverage check and a named verification decision for unclear setup changes at handoff. -->
 
 Run the fewest checks that show a change is right, once. The
 [verification rules](../agent_collaboration.md#verification) govern run scope.
@@ -12,7 +12,11 @@ Serial graph runs refuse worker settings inherited from pytest. Release receipts
 and strict native reports require serial evidence.
 
 Saved passes stay current across implementation edits when the declared
-promises and test inputs stay the same. Before code review, run the named
+promises and test inputs stay the same. At implementation handoff for graph
+inputs, run `python -B dev/tools/test_graph.py coverage BASE HEAD` once for
+the committed change. Resolve incomplete comparisons and record the named
+checks and why they apply when shared setup impact is unclear.
+Before code review, run the named
 check for any edit that could affect a guarded outcome, including a refusal.
 If the graph would keep an old pass, use `python -B -m pytest` with the
 affected test file or case. Keep the existing security and release checks.
