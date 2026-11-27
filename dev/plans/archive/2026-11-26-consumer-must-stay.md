@@ -1,7 +1,7 @@
 # Plan: Install Cairn’s Consumer safeguards list
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-must-stay.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -14,7 +14,7 @@ The page links directly to the Guide Star’s framework anchors and four existin
 
 ## Source proposal
 
-The [accepted safeguards proposal](../proposals/archive/2026-11-25-codex-consumer-must-stay.md) supplies the initial list. The [parent Consumer proposal](../proposals/archive/2026-11-20-claude-consumer-removal-pass.md#proposal) puts this page in the first plan. The four checks must be available before a live sweep starts and pass before closeout.
+The [accepted safeguards proposal](../../proposals/archive/2026-11-25-codex-consumer-must-stay.md) supplies the initial list. The [parent Consumer proposal](../../proposals/archive/2026-11-20-claude-consumer-removal-pass.md#proposal) puts this page in the first plan. The four checks must be available before a live sweep starts and pass before closeout.
 
 ## Scope
 
@@ -22,7 +22,7 @@ Create `dev/must-stay.md` with the five approved entries and one canonical secti
 
 Register the page as high risk in `dev/rules/protected-surfaces.md`. Keep the current rule-proposal path, eligible test authority and all four post-tag checks. The separate work to implement the remaining outcome D checks and the first live pass remain on the board with the parent proposal. The first pass stays blocked until its safeguards exist.
 
-**Reuse.** N/A: no code added. Reuse the existing [post-tag procedure](../../release/RELEASE_PROCESS.md#after-the-tag) and canonical sections named in the accepted list.
+**Reuse.** N/A: no code added. Reuse the existing [post-tag procedure](../../../release/RELEASE_PROCESS.md#after-the-tag) and canonical sections named in the accepted list.
 
 ### Documentation / doctrine surface
 
@@ -142,6 +142,9 @@ Dispositions: `accept` — safeguards list and high-risk registration delivered 
 **Elapsed**: unknown
 **Tokens**: unknown
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | unknown | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| C1 | gpt-6.2-sol | high | 25 | 406816.4 | unknown |
+| plan-review | gpt-6.2-sol | high | 15 | 234144 | unknown |
