@@ -1,7 +1,7 @@
 # Plan: Bring the latest test graph controls into Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-sync-test-graph-updates.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -12,7 +12,7 @@ Add preview, resume, and promise coverage to Cairn's test graph. Verify named la
 
 ## Source proposal
 
-The [accepted proposal](../proposals/archive/2026-11-27-codex-sync-test-graph-updates.md) brings over the missing modflow_tools behavior for Cairn's development checkout. Complete it before the accepted Meter work.
+The [accepted proposal](../../proposals/archive/2026-11-27-codex-sync-test-graph-updates.md) brings over the missing modflow_tools behavior for Cairn's development checkout. Complete it before the accepted Meter work.
 
 ## Scope
 
@@ -191,3 +191,12 @@ within the existing runner and store. Runtime impact was not measured.
 **Disposition**: ready-to-archive
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| C2 | gpt-6.2-sol | high | 77 | 6369418 | unknown |
+| C1 | gpt-6.2-sol | high | 21 | 1220983.2 | unknown |
