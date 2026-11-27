@@ -1,7 +1,7 @@
 # Plan: Give drain mode a read-only issue preview
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
