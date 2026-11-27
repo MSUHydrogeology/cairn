@@ -142,3 +142,27 @@ Reviewed commit: ec80af67a0bd001d140f9b28ce5bcf8b2d1db81c
 3. **What would show it wrong?** A preview that launches or writes, a resume accepted after its inputs change, or a passing ordinary result that replaces a newer applicable failure would break the accepted plan. The public checks in `tests/test_test_graph_port.py` exercise these boundaries.
 
 I read the committed plan, selector, coverage report, ordinary preparation and publication, plug-in, environment measurement, guide changes and focused checks. The implementer reported that the range coverage check had no incomplete comparisons or shared setup edits; its record remains to be added. I ran no tests and did not independently verify host behavior or every selector branch. Security Review is separate.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+**Reviewed commit**: `ec80af67a0bd001d140f9b28ce5bcf8b2d1db81c` (range `c0cb1c19..ec80af67`)
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+**Findings**: raised
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Adopt the launch and publication controls after enforcing worker topology before pytest setup and making interrupted recipe replacement fail closed. The ordinary writer checks current inputs and sequence cutoffs under the common lock, and compares release receipts and bases before publication.
+
+**Best alternative.** Keep the shared ordinary preparation and native release adapter. Reuse the worker validation at both pytest entry hooks, and clear a superseded recipe under the existing lock before publishing its replacement board.
+
+**What would show it wrong?** Setup loading with an invalid bound worker mode, an interrupted publication that leaves a consumed recipe resumable, or an ordinary result changing a release receipt or base would break the accepted boundaries.
+
+**Blocking.** `dev/tools/test_graph_plugin.py` lines 87–116 check worker topology in `pytest_cmdline_main`, which follows the initial setup hook. Extract the worker check and call it from `pytest_load_initial_conftests` on the early parsed arguments before yielding. Keep the final check on the parsed configuration.
+
+**Blocking.** `dev/tools/test_graph_run.py` lines 2327–2334 and 2868–2902 permit an older recipe sequence and update or remove the recipe after replacing the board. If publication stops before the recipe update, a superseded recipe with surviving triggers can still be accepted. When `update_recipe` is true, clear the obsolete recipe under the writer lock before board replacement and stop publication if clearing fails. Publish any successor after board replacement. Preserve compatible recipes across unrelated writes.
+
+**Rule alignment.** `dev/rules/certifying-runs.md` says function body edits select their guards. Replace that sentence with “A function body edit leaves saved results intact when its declared promise and tracked test inputs are unchanged.” This brings the release procedure into line with C1 and the Maintainer’s promise-only rule.
+
+I read the committed plan and changed launch, environment, resume and publication paths, including the native release entry and receipt preservation check. I ran no tests and did not verify host behavior or the complete selector.
