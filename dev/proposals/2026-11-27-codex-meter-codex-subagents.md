@@ -261,3 +261,41 @@ Reviewed commit: d09061e1559a5ca935ff21fc3203db28867ea69c
 **Blocking — deliverability.** The Claude and Antigravity spot checks establish counts and models, not the availability of delegation links, native IDs, or a usable ambiguous conversation within consent and scan limits. Yet the proposal asserts the records can join and requires demonstrations. Add verified, non-private evidence for those inputs, or make demonstrations dependent on available evidence and specify a visible unassigned gap when they are unavailable. Keep implementation and focused positive controls for supported future cases required; distinguish native-ID availability and historical recovery from those cases.
 
 I read the committed added scope and first ordinary review. I did not inspect private logs or run tests. Agent-facing stage instructions must remain in their installed authoritative home. I cannot establish provider record availability from this brief.
+
+## Review of added scope -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+Reviewed commit: d09061e1559a5ca935ff21fc3203db28867ea69c
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Use provider-verified identities to recover Claude main and delegated costs and settle ambiguous Antigravity references, once the declaration's scope is verified.
+2. **Best alternative.** Keep verified usage visible and leave assignment unresolved when the provider or project evidence is incomplete, as S4 proposes.
+3. **What would show it wrong?** If the same identifier from a different provider, run type, or parent session can assign a plan or redirect a conversation, the join is unsafe.
+
+**Blocking — stage scope.** The stage command hashes the raw ID, and Meter
+indexes stages by project and hash. A matching hash and a checkout check
+cannot establish which provider run the declaration covers. Replace
+“Resolve native IDs automatically where the harness supplies them” with:
+
+> Resolve native IDs automatically where the harness supplies them. Match
+> each stage declaration to provider-verified identity scoped by provider
+> and run kind. Include the parent session where the provider scopes child
+> IDs to it. A raw ID or an unscoped legacy declaration cannot override
+> project attribution. For Antigravity, require a contained native
+> conversation and a declared checkout among its verified configured
+> project candidates.
+
+Add to S2: “Reject a reused identifier in another provider, run kind or
+parent session, and reject an override from a checkout outside the
+conversation's verified candidates.”
+
+I read the added scope, the stage command and index, both provider readers,
+and the merge and export paths. The proposal preserves bounded reconciliation
+and aggregate-only export. Private logs and runtime behavior were outside
+this review. No tests ran.
