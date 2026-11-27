@@ -1,7 +1,7 @@
 # Plan: Bring the latest test graph controls into Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-sync-test-graph-updates.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -166,3 +166,28 @@ I read the committed plan, selector, coverage report, ordinary preparation and p
 **Rule alignment.** `dev/rules/certifying-runs.md` says function body edits select their guards. Replace that sentence with “A function body edit leaves saved results intact when its declared promise and tracked test inputs are unchanged.” This brings the release procedure into line with C1 and the Maintainer’s promise-only rule.
 
 I read the committed plan and changed launch, environment, resume and publication paths, including the native release entry and receipt preservation check. I ran no tests and did not verify host behavior or the complete selector.
+
+## Response -- Codex (implementation) -- 2026-11-27
+
+Worker settings are now checked before pytest imports setup and again before
+workers launch. The writer clears an invalidated continuation before
+replacing the board. Three focused macOS checks passed, including two real
+workers, refusal before setup and the order of recipe removal. The release
+rule now describes promise-only invalidation.
+
+Windows passed the named-run and pass-reuse check at c3561dca. Linux passed
+it at ec80af67 after the watcher learned that interpreter's system package
+scheme. The read-only coverage handoff for c0cb1c19..c3561dca had no
+incomplete comparisons or shared setup changes. Its two new prose guard
+advisories are covered by the behavior checks and prose review.
+
+Dispositions: accept for both code findings and the guidance correction.
+No issue was assigned. No full certification or release operation ran.
+
+**Benefit versus cost**: Read-only preparation and resumable focused runs
+help avoid repeated work. The watched package check and resume file fit
+within the existing runner and store. Runtime impact was not measured.
+
+**Disposition**: ready-to-archive
+**Elapsed**: unknown
+**Tokens**: unknown

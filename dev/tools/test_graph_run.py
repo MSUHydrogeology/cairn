@@ -2886,16 +2886,19 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
             oid = test_graph._source_blob_id(path, identity, config)
             if oid is not None:
                 write_blob(pathBlobs, oid, plan.tree[path])
+        if update_recipe:
+            # Interruption after the board write must not leave the old recipe usable.
+            _write_recipe(store, None)
 
     def published():
         nonlocal installed
-        if update_recipe:
+        if next_recipe is not None:
             try:
                 _write_recipe(store, next_recipe)
             except OSError:
                 print('results saved; the continuation could not be updated', file=err)
             else:
-                installed = next_recipe is not None
+                installed = True
 
     if not write_board(store, plan.fingerprint['pytestIni'], change, err, config=config,
                        prepare=prepare, published=published):

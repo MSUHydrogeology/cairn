@@ -41,7 +41,8 @@ any prior evidence remains available. Otherwise, run the named gaps.
 
 Keep an earlier receipt with its original commit, host, interpreter and
 collection when the same selector used for development leaves the test
-unselected. Function body edits select their own guards. A changed promise
+unselected. A function body edit leaves saved results intact when its declared
+promise and tracked test inputs are unchanged. A changed promise
 also selects direct callers’ guards. Test edits and declared input or fixture
 changes use the same selection rules. A relevant environment change calls
 for the graph’s canary and keeps eligible green results. A newer failure

@@ -84,11 +84,32 @@ def _check_launch_targets(args, options):
     return workers or 0
 
 
+def _check_controller_topology(options, requested, *, bound):
+    """Check the controller before setup and again before worker launch."""
+    count = getattr(options, 'numprocesses', None)
+    old_load = getattr(options, 'distload', False)
+    dist = 'load' if old_load else getattr(options, 'dist', 'no')
+    transports = getattr(options, 'tx', None)
+    distributed = count not in (None, 0) or (count is None and dist != 'no' and bool(transports))
+    if bound:
+        cap = getattr(options, 'maxprocesses', None)
+        if (transports or getattr(options, 'px', None) or old_load
+                or cap not in (None, 0) and cap < requested
+                or (not requested and (count not in (None, 0) or dist != 'no'))):
+            raise pytest.UsageError('pytest worker mode did not match the graph request')
+    if (getattr(options, 'looponfail', False)
+            or (requested == 0 and distributed)
+            or (requested != 0 and (count != requested or dist != 'load'))):
+        raise pytest.UsageError('pytest worker mode did not match the graph request')
+
+
 @pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_load_initial_conftests(early_config):
-    """Check file arguments before importing setup files."""
+    """Check file arguments and requested topology before importing setup."""
     options = early_config.known_args_namespace
-    _check_launch_targets(options.file_or_dir, options)
+    workers = _check_launch_targets(options.file_or_dir, options)
+    if workers is not None and not hasattr(early_config, 'workerinput'):
+        _check_controller_topology(options, workers, bound=True)
     return (yield)
 
 
@@ -98,21 +119,10 @@ def pytest_cmdline_main(config):
     options = config.option
     bound_workers = _check_launch_targets(config.args, options)
     if config.getoption('graph_results') and not hasattr(config, 'workerinput'):
-        count = getattr(options, 'numprocesses', None)
-        dist = 'load' if getattr(options, 'distload', False) else getattr(options, 'dist', 'no')
         requested = config.getoption('graph_workers')
-        distributed = count not in (None, 0) or (count is None and dist != 'no'
-                                                   and bool(getattr(options, 'tx', None)))
-        if bound_workers is not None:
-            cap = getattr(options, 'maxprocesses', None)
-            if (bound_workers != requested or getattr(options, 'tx', None) or getattr(options, 'px', None)
-                    or getattr(options, 'distload', False) or cap not in (None, 0) and cap < requested
-                    or (not requested and (count not in (None, 0) or dist != 'no'))):
-                raise pytest.UsageError('pytest worker mode did not match the graph request')
-        if (getattr(options, 'looponfail', False)
-                or (requested == 0 and distributed)
-                or (requested != 0 and (count != requested or dist != 'load'))):
+        if bound_workers is not None and bound_workers != requested:
             raise pytest.UsageError('pytest worker mode did not match the graph request')
+        _check_controller_topology(options, requested, bound=bound_workers is not None)
     return (yield)
 
 

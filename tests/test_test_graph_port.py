@@ -125,8 +125,11 @@ def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root
     assert "[tool.pytest.ini_options]" not in text
     text += '\n[tool.pytest.ini_options]\naddopts = "-n 2"\n'
     path.write_text(text, encoding="utf-8")
+    (graph_root / "tests/conftest.py").write_text(
+        'from pathlib import Path\nPath("setup-ran").touch()\n', encoding="utf-8")
     result = _graph(graph_root, "run", "--files", CANARY, TARGET, status=4)
     assert "pytest worker mode did not match the graph request" in result.stderr
+    assert not (graph_root / "setup-ran").exists()
     assert not (graph_root / "canary-ran").exists() and not (graph_root / "target-ran").exists()
 
 
@@ -960,8 +963,8 @@ def test_extra_pytest_target_is_refused_before_its_setup_runs(graph_root):
     assert not (graph_root / ".git/promise-board-4").exists()
 
 
-def test_named_resume_validates_recipe_without_changing_the_board_format(graph_root):
-    from dev.tools import test_graph_run as runner
+def test_named_resume_validates_recipe_without_changing_the_board_format(graph_root, monkeypatch):
+    from dev.tools import test_graph, test_graph_run as runner
 
     names = sorted([CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL])
     (graph_root / "dev/caller.py").write_text(
@@ -985,10 +988,21 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     assert not (graph_root / "neighbor-ran").exists()
     assert recipe.is_file()
     _graph(graph_root, "run", "--resume", "--files", *names, status=4)
-    _graph(graph_root, "run", "--resume", "--allow-whole-graph", "--files", *names)
+    replace = os.replace
+    board_path = store / runner._BOARD_NAME
+
+    def check_publication(source, destination):
+        if Path(destination) == board_path:
+            assert not recipe.exists()
+        return replace(source, destination)
+
+    config = test_graph.load_config(graph_root / "dev/tools")
+    monkeypatch.setattr(runner.os, "replace", check_publication)
+    assert runner._run_ordinary(graph_root, False, None, io.StringIO(), io.StringIO(),
+                                config=config, resume=True, allowWhole=True, named=names) == 0
     assert (graph_root / "neighbor-ran").is_file()
     assert not recipe.exists()
-    board = json.loads((store / runner._BOARD_NAME).read_text(encoding="utf-8"))
+    board = json.loads(board_path.read_text(encoding="utf-8"))
     assert board["format"] == 9 and "pending" not in board
 
 
