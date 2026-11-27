@@ -18,8 +18,6 @@ The work left, in order, and where each item's record lives. One line or one row
 
 A tightening release: the carried defects first, then the cost of testing (it saves time for everything after), the rules and the security tooling, with a signing after step 2 and another at the end for every change to a frozen file. Listing an item authorizes no work; each needs its proposal or plan.
 
-**v0.9 exit.** Resolve required work and follow-ups. Certify from Mac, Linux, and Windows graph results, filling required evidence gaps. Complete security checks and signing, then tag, publish, and verify the ZIP. [Release procedure](../release/RELEASE_PROCESS.md)
-
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | ~~#34: drain mode follows the project's own roadmap~~ | done | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [archived plan](plans/archive/2026-11-24-drain-project-roadmap.md), [proposal](proposals/archive/2026-11-23-argon-drain-project-roadmap.md) |
@@ -64,10 +62,9 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 5 | Move the committed signing record | resolve changed-driver signing, then obtain separate approval for the fixed-path switch | [accepted proposal](proposals/archive/2026-11-26-codex-simplify-signing.md), [move decision](proposals/archive/2026-11-24-codex-local-measurements.md) |
 | 6 | Add a short pre-cut step, "Consolidate `## Unreleased` for human readers": collapse multi-plan arcs, drop superseded bullets, keep internal test and ceremony changes out of adopter bullets (or in one brief maintainer note), check Major/Minor and Added/Changed/Fixed order | before the v0.9 cut; found at the 0.8.1 cut | `release/RELEASE_PROCESS.md`, `CHANGELOG.md` |
 | 6 | A second signing, for every frozen-file change in steps 3 to 5 | refresh the native-test roster and clear whole-tree integrity | `release/REANCHOR_RUNBOOK.md` |
-| 6 | Certify the cut on Mac, Linux and Windows | at the cut | `dev/rules/certifying-runs.md` |
 | 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
 | 6 | ~~Build and verify a Cairn ZIP without its `dev/` workspace~~ | done | [archived plan](plans/archive/2026-11-26-release-zip.md), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
-| 6 | Attach the verified ZIP and check publication | Maintainer at the cut, after certification | `release/RELEASE_PROCESS.md`, [#94](https://github.com/MSUHydrogeology/cairn/issues/94) |
+| 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
 | 6 | The strict release records, their join and the history freeze: keep or retire | decide in the tightening | `release/RELEASE_PROCESS.md` |
 | 6 | Check the published v0.8.0 tag through both routes in Windows Git Bash | any time | `install/PROVENANCE.md` |
 | 6 | Recount review passes under the one-round rule | at the end | [proposal](proposals/archive/2026-11-20-claude-one-round-reviews.md) |
