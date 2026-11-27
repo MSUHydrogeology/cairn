@@ -261,7 +261,7 @@ def test_ledger_cursor_preserves_full_unsigned_windows_file_identity():
               "dev": (1 << 32) - 1, "ino": (1 << 64) - 1,
               "generation": 1, "offset": 0, "line": 0,
               "size": 0, "mtime_ns": 0, "ctime_ns": 0,
-              "digest": None, "owner_key": None}
+              "digest": None, "owner_key": None, "event_anchor": None}
     ledger = meter._new_ledger(meter._load_ledger(None), config, [], [], [cursor],
                                [], [], {"captured"}, set(), [], set())
     encoded_ledger = (json.dumps(ledger, sort_keys=True, separators=(",", ":")) + "\n").encode()
@@ -359,20 +359,30 @@ def test_paginated_child_requires_matching_root_and_corroborated_launch(tmp_path
     timeline["sample", parent_scope].append(
         (meter._parse_utc_instant("2026-11-05T12:00:30Z"), "dev/plans/example.md", "C2"))
     assert meter._tie_record("sample", event, instant, timeline)[0] == "untied"
+    contradictory = copy.deepcopy(parent_rows[1])
+    contradictory["payload"]["model"] = "different-model"
+    observed, = read(child_rows)["events"]
+    disagrees = read([*parent_rows, contradictory])
+    assert disagrees["native_spawns"] == []
+    assert observed["delegation"] is None
     child_rows[-1]["payload"]["root_turn_id"] = "another-root"
     wrong, = read(child_rows)["events"]
     assert wrong["ownership"] == "unknown" and wrong["run_scope"] is None
 
 
-def test_retained_recovery_is_idempotent_and_never_counts_bookmarked_usage(tmp_path):
+def test_retained_recovery_is_idempotent_and_never_counts_bookmarked_usage(
+        tmp_path, monkeypatch):
     owner = "019a0000-0000-7000-8000-000000000077"
     home, source, project, _cfg = c2_home(tmp_path, claims=c2_stage_records(owner))
     log = source / "session.jsonl"
     bookmark = c2_bound_records(project, owner, "before-consent", 99, [])
     log.write_bytes(b"".join(encoded(bookmark)))
+    quiet = source / "uncounted.jsonl"
+    quiet.write_bytes(b"".join(encoded(bookmark)))
     assert meter._refresh_ledger(home)["events"] == 0
     counted = c2_bound_records(project, owner, "retained", 20, [("wait", 1000)])
     grow(log, b"".join(encoded(counted[1:])))
+    grow(quiet, b'{"type":"response_item"}\n')
     assert meter._refresh_ledger(home)["events"] == 1
     upgraded = ledger_of(home)
     upgraded["events"][0]["run_scope"] = None
@@ -381,7 +391,14 @@ def test_retained_recovery_is_idempotent_and_never_counts_bookmarked_usage(tmp_p
     target.write_bytes(as_bytes(upgraded))
     before = {key: upgraded[key] for key in ("cursors", "daily")}
     counted_kinds = upgraded["events"][0]["kinds"]
+    reads = set()
+    read_log = meter._read_codex_log
 
+    def track_read(source, relative, *args, **kwargs):
+        reads.add(relative)
+        return read_log(source, relative, *args, **kwargs)
+
+    monkeypatch.setattr(meter, "_read_codex_log", track_read)
     for _ in range(2):
         result = meter._refresh_ledger(home, recover_recent=True,
                                       report_current_directory=project)
@@ -394,6 +411,7 @@ def test_retained_recovery_is_idempotent_and_never_counts_bookmarked_usage(tmp_p
         assert len(retained["events"]) == 1
         assert retained["events"][0]["run_scope"] == meter._scoped_run_key("codex", "thread", owner)
         assert {key: retained[key] for key in before} == before
+    assert reads == {"session.jsonl"}
 
 
 def test_recovery_preserves_folded_conflicting_and_unmatched_usage(tmp_path):
@@ -411,6 +429,33 @@ def test_recovery_preserves_folded_conflicting_and_unmatched_usage(tmp_path):
                 "waits": []}, [], set())
     assert partial
     assert recovered == prior
+
+
+def test_claude_delegation_uses_corroborated_native_result(tmp_path, monkeypatch):
+    _home, source, _codex, project, cfg = c1_home(tmp_path, monkeypatch)
+    session, child_id = "native-parent", "native-child"
+    kickoff = {"type": "assistant", "sessionId": session, "cwd": str(project),
+               "timestamp": STAMP, "uuid": "launch-uuid",
+               "message": {"content": [{"type": "tool_use", "name": "Agent", "id": "launch"}]}}
+    done = {"type": "user", "sessionId": session, "cwd": str(project),
+            "timestamp": "2026-11-05T12:07:00Z", "sourceToolAssistantUUID": "launch-uuid",
+            "message": {"content": [{"type": "tool_result", "tool_use_id": "launch"}]},
+            "toolUseResult": {"agentId": child_id}}
+    child = {**claude_record("child-reply", "2026-11-05T12:04:00Z", session),
+             "cwd": str(project), "isSidechain": True, "agentId": child_id}
+    config = meter.validate_config_bytes(cfg.read_bytes())
+
+    def read(rows):
+        return {**meter.read_records("claude", encoded(rows), config=config,
+                                     source_aliases=["claude-source"], source_root=str(source)),
+                "source_alias": "claude-source"}
+
+    child_batch = read([child])
+    event, = child_batch["events"]
+    meter._attach_delegations([read([kickoff, done]), child_batch])
+    assert event["delegation"]["parent_scope"] == meter._scoped_run_key("claude", "session", session)
+    conflicting = {**done, "toolUseResult": {"agentId": "different-child"}}
+    assert read([kickoff, done, conflicting])["native_spawns"] == []
 
 
 def c2_claim_records(owner):
@@ -5856,6 +5901,8 @@ def test_legacy_ledgers_keep_evidence_and_reject_mismatched_pairs(
             "claim_key": raw_ledger["claims"][0]["claim_key"],
             "artifact": "old/file.md", "confidence": "reliable",
         }]
+        for cursor in raw_ledger["cursors"]:
+            cursor.pop("event_anchor")
         for ev in raw_ledger["events"]:
             ev.pop("run_key", None)
             ev.pop("run_kind", None)
@@ -5892,10 +5939,14 @@ def test_legacy_ledgers_keep_evidence_and_reject_mismatched_pairs(
         for row in saved_v8[key]:
             row.pop("run_scope")
             row.pop("delegation")
+    for cursor in saved_v8["cursors"]:
+        cursor.pop("event_anchor")
     expected = copy.deepcopy(current_base)
     for key in ("events", "waits"):
         for row in expected[key]:
             row.update(run_scope=None, delegation=None)
+    for cursor in expected["cursors"]:
+        cursor["event_anchor"] = None
     assert meter._load_ledger(as_bytes(saved_v8), LATER) == expected
 
     # Incremental refresh on v7 preserves before_run_tracking.
@@ -6352,6 +6403,8 @@ def test_migrated_v7_event_and_wait_merge_cleanly_with_v8_reread(
     v7_ledger.pop("stage_skipped_lines", None)
     v7_ledger["claims"] = []
     v7_ledger["mappings"] = []
+    for cursor in v7_ledger["cursors"]:
+        cursor.pop("event_anchor")
     for col in ("events", "waits"):
         for item in v7_ledger[col]:
             item.pop("run_key", None)

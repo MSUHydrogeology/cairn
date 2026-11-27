@@ -309,6 +309,7 @@ def test_archive_moves_only_listed_documents_and_records_plan_costs(
     assert example in result and result.count("| Step | Model") == 2
     if meter_case == "saved":
         assert "| C1 | sample-model | low | 1 | 5 | unknown |" in result
+        assert archiver._cost_table(result, plan, None, "Meter unavailable") == result
     else:
         assert "| Plan total | unknown |" in result
         if meter_case == "disabled":

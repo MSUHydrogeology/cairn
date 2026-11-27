@@ -192,13 +192,20 @@ def _cost_table(text, path, report, note):
                           f"{wait / 1000:g} s" if wait is not None else None)
                 lines.append("| " + " | ".join(map(_literal, fields)) + " |")
     if len(lines) == 2:
+        if matches and re.search(r"\| \d+ \| [^\n]+\|", matches[0][0]):
+            return text
         lines.append("| Plan total | unknown | unknown | unknown | unknown | unknown |")
         if report:
             note += " No measured rows match this plan."
     table = note + "\n\n" + "\n".join(lines) + "\n"
     if matches:
         span = matches[0]
-        return text[:span.start()] + table + text[span.end():]
+        prefix = text[:span.start()]
+        saved_note = re.search(r"(?m)^Saved Meter report age \d+ min\. Overall coverage is unknown\.[^\n]*\n\n\Z",
+                               prefix)
+        if saved_note:
+            prefix = prefix[:saved_note.start()]
+        return prefix + table + text[span.end():]
     separator = "\n" if text.endswith("\n") else "\n\n"
     return text + separator + "## Plan costs\n\n" + table
 

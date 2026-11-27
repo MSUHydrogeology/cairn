@@ -1809,7 +1809,7 @@ _STAGE_FIELDS = {
 }
 _CURSOR_FIELDS = {
     "source_alias", "file_key", "dev", "ino", "generation", "offset", "line",
-    "size", "mtime_ns", "ctime_ns", "digest", "owner_key",
+    "size", "mtime_ns", "ctime_ns", "digest", "owner_key", "event_anchor",
 }
 _START_FIELDS = {"source_alias", "started_at"}
 _START_STAMP = "%Y-%m-%dT%H:%M:%SZ"
@@ -2524,6 +2524,10 @@ def _load_ledger(raw, now=None):
                     raise ValueError
                 stage_keys.add(stage["stage_key"])
         for cursor in ledger["cursors"]:
+            if (is_v8 or is_legacy) and isinstance(cursor, dict):
+                if set(cursor) != _CURSOR_FIELDS - {"event_anchor"}:
+                    raise ValueError
+                cursor["event_anchor"] = None
             if not isinstance(cursor, dict) or set(cursor) != _CURSOR_FIELDS:
                 raise ValueError
             _safe_alias(cursor["source_alias"])
@@ -2534,7 +2538,7 @@ def _load_ledger(raw, now=None):
                 _unsigned64(cursor[field])
             for field in ("generation", "offset", "line", "size", "mtime_ns", "ctime_ns"):
                 _counter(cursor[field])
-            for field in ("digest", "owner_key"):
+            for field in ("digest", "owner_key", "event_anchor"):
                 if cursor[field] is not None and (
                         not isinstance(cursor[field], str)
                         or not re.fullmatch(r"[0-9a-f]{64}", cursor[field])):
@@ -3617,7 +3621,7 @@ def _start_bookmark(source, relative, enumerated, file_key):
         "size": tail.open_identity["size"],
         "mtime_ns": tail.open_identity["mtime_ns"],
         "ctime_ns": tail.open_identity["ctime_ns"],
-        "digest": tail.tail_digest, "owner_key": owner_key,
+        "digest": tail.tail_digest, "owner_key": owner_key, "event_anchor": None,
     }, used
 
 
@@ -3657,6 +3661,7 @@ def _piece_cursor(source, file_key, stream, old, resumed, *, whole_log=False,
         "size": stream.end_offset if stream.limit_stop else identity["size"],
         "mtime_ns": identity["mtime_ns"], "ctime_ns": identity["ctime_ns"],
         "digest": digest, "owner_key": owner_key,
+        "event_anchor": old.get("event_anchor") if resumed else None,
     }
 
 
@@ -3820,8 +3825,10 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             unchanged = old is not None and all(
                     old[name] == enumerated[name]
                     for name in ("dev", "ino", "size", "mtime_ns", "ctime_ns"))
-            replay = (recovery is not None and source["alias"] in recovery["aliases"]
-                      and old is not None and old["line"] > 0
+            replay = (recovery is not None and old is not None and old["line"] > 0
+                      and (old.get("event_anchor") in recovery["event_keys"]
+                           or (source["tool"] == "codex"
+                               and (file_key, old["generation"]) in recovery["wait_files"]))
                       and enumerated["mtime_ns"] >= recovery_since)
             if replay and not unchanged:
                 # Use the ordinary updater for an append, replacement or unfinished log.
@@ -3999,6 +4006,9 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     reasons.add("retained_recovery_partial")
                     continue
                 batch["replay"] = True
+            elif source["tool"] == "codex" or not resumed or old["offset"] == 0:
+                # These readers already admitted this file from byte zero.
+                batch["can_anchor"] = True
             run_events += len(_kept_events(batch))
             batch["source_alias"] = source["alias"]
             batch["file_key"] = file_key
@@ -4067,6 +4077,10 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
         if "started_at" in batch:
             kept = [event for event in kept
                     if _counts_after_start(event, batch["started_at"], horizon_day)]
+        if batch.get("can_anchor") and kept:
+            # Keep the latest known retained event as proof that recovery may reopen this file.
+            key = max(kept, key=lambda row: row["observed_at"] or "")["event_key"]
+            cursors[batch["file_key"]]["event_anchor"] = key
         batch["events"] = kept
     wait_rows, replay_waits = [], []
     independently_owned_waits = {
@@ -4402,10 +4416,10 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         recovery = None
         if recover_recent:
             recovery = {
-                "aliases": {alias for group in ("events", "waits") for row in prior[group]
-                            for alias in row["source_aliases"]},
                 "event_keys": {row["event_key"] for row in prior["events"]},
                 "wait_keys": {row["wait_key"] for row in prior["waits"]},
+                "wait_files": {(item["file_key"], item["generation"])
+                               for row in prior["waits"] for item in row["occurrences"]},
             }
         runs = {"transcripts": set(), "summaries": set(), "unclassified": 0}
         (incoming_events, cursors, scan_reasons, verified_forks, fork_conflicts,
@@ -5147,7 +5161,7 @@ def _summary_run(record):
     return _digest("agent-id", next(iter(found)))
 
 
-def _claude_delegation(record, projects, requests, links):
+def _claude_delegation(record, projects, requests, results):
     """Recognize a native Agent tool request and its matching successful result."""
     if record.get("isSidechain") is True or record.get("type") not in {"assistant", "user"}:
         return
@@ -5170,7 +5184,8 @@ def _claude_delegation(record, projects, requests, links):
         if (record["type"] == "user" and item.get("type") == "tool_result"
                 and item.get("is_error", False) is False and isinstance(result, dict)
                 and "agentId" in result):
-            matches = requests.get((parent, _text(item["tool_use_id"])), ())
+            request = (parent, _text(item["tool_use_id"]))
+            matches = requests.get(request, ())
             if len(matches) != 1:
                 continue
             (source_id, alias, started), = matches
@@ -5178,7 +5193,7 @@ def _claude_delegation(record, projects, requests, links):
                     and _parse_utc_instant(_utc_stamp(record["timestamp"])) >= _parse_utc_instant(started)):
                 child = _scoped_run_key("claude", "agent", result["agentId"], session)
                 if child is not None and parent is not None:
-                    links.add((child, parent, alias, started))
+                    results.setdefault(request, set()).add((child, parent, source_id, alias, started))
 
 
 def _codex_delegation(record, owner, contexts, projects, creation_remote):
@@ -5192,8 +5207,10 @@ def _codex_delegation(record, owner, contexts, projects, creation_remote):
         return None
     matches = [item for item in projects if item["path"] == entry[1].get("cwd")]
     if len(matches) == 1 and (creation_remote is None or creation_remote == matches[0]["remote"]):
-        return (_scoped_run_key("codex", "thread", child), _scoped_run_key("codex", "thread", parent),
-                matches[0]["alias"], _utc_stamp(record["timestamp"]))
+        proof = (_scoped_run_key("codex", "thread", child),
+                 _scoped_run_key("codex", "thread", parent),
+                 matches[0]["alias"], _utc_stamp(record["timestamp"]))
+        return proof, (owner, turn)
     return None
 
 
@@ -5236,6 +5253,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     timing_candidates = []
     agent_transcripts, agent_summaries, agent_unclassified = set(), set(), 0
     native_spawns, native_parents, claude_requests = set(), {}, {}
+    codex_spawns, claude_results = set(), {}
     config_supplied = config is not None
 
     def verify_project(project, excluded_roots):
@@ -5329,7 +5347,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             kind = record.get("type")
             if tool == "claude" and source_root_approved and not account_filter_requested:
                 try:
-                    _claude_delegation(record, projects, claude_requests, native_spawns)
+                    _claude_delegation(record, projects, claude_requests, claude_results)
                 except (KeyError, TypeError, ValueError, OverflowError):
                     issues.add("delegation_proof_unavailable")
             if tool == "antigravity":  # vendor-ok: producer token-record shape
@@ -5618,7 +5636,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                   and source_root_approved and not account_filter_requested):
                 link = _codex_delegation(record, owner, contexts, projects, creation_remote)
                 if link is not None:
-                    native_spawns.add(link)
+                    codex_spawns.add(link)
             elif kind == "token_usage_record":
                 direct_record_count += 1
                 thread, session, turn, root, response = _codex_identity(payload)
@@ -5827,6 +5845,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         agent_summaries.clear()
         native_spawns.clear()
         native_parents.clear()
+        codex_spawns.clear()
+        claude_results.clear()
         agent_unclassified = 0
         issues.add(lines.terminal_reason)
     if len(candidates) > MAX_NORMALIZED_EVENTS:
@@ -5836,6 +5856,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         agent_summaries.clear()
         native_spawns.clear()
         native_parents.clear()
+        codex_spawns.clear()
+        claude_results.clear()
         agent_unclassified = 0
         issues.add("source_budget_exceeded")
 
@@ -6052,9 +6074,21 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             "parent_prefix": parent_prefix,
             "child_sequence": child_sequence,
         }
+    if tool == "claude":
+        for request, results in claude_results.items():
+            if len(results) == 1:
+                (child, parent, source_id, alias, started), = results
+                if claude_requests[request] == {(source_id, alias, started)}:
+                    native_spawns.add((child, parent, alias, started))
     if tool == "codex":
-        if not header_eligible or owner_conflict or creation_remote_conflict:
-            native_spawns.clear()
+        if header_eligible and not owner_conflict and not creation_remote_conflict:
+            for proof, turn_key in codex_spawns:
+                context = contexts.get(turn_key)
+                project = next((item for item in projects if item["alias"] == proof[2]), None)
+                if (context is not None and project is not None
+                        and (creation_remote is None or creation_remote == project["remote"])
+                        and context[1].get("cwd") == project["path"]):
+                    native_spawns.add(proof)
         if native_parent is not None and owner is not None and header_eligible and not owner_conflict:
             native_parents[_scoped_run_key("codex", "thread", owner[0])] = _scoped_run_key(
                 "codex", "thread", native_parent)
