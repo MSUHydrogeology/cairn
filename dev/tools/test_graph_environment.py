@@ -51,11 +51,16 @@ def measure(watched):
     if not versions:
         return {'roots': [], 'versions': versions}
     try:
-        for key in ('purelib', 'platlib'):
-            pathRoot = Path(sysconfig.get_path(key))
-            if not pathRoot.is_absolute():
-                raise ValueError('non-absolute interpreter installation path')
-            roots.add(pathRoot.resolve())
+        schemes = [sysconfig.get_default_scheme()]
+        if sys.prefix == sys.base_prefix and 'deb_system' in sysconfig.get_scheme_names():
+            # Debian system Python can load distribution-managed packages beside local installs.
+            schemes.append('deb_system')
+        for scheme in schemes:
+            for key in ('purelib', 'platlib'):
+                pathRoot = Path(sysconfig.get_path(key, scheme=scheme))
+                if not pathRoot.is_absolute():
+                    raise ValueError('non-absolute interpreter installation path')
+                roots.add(pathRoot.resolve())
         for pathRoot in sorted(roots):
             try:
                 entries = list(pathRoot.iterdir())
