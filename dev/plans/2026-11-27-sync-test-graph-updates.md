@@ -68,3 +68,26 @@ Reviewed commit: ac3f5dada515e0e908aac11e94697e7103e18241
 **Blocking.** Add `dev/rules/testing.md` to Scope as the authoritative rule to update. In C1 acceptance and Verification, specify that the implementer reads coverage for the implementation range at handoff, resolves incomplete comparisons, and records justified named checks for unclear shared setup edits. The accepted proposal requires these steps; the current plan only says to identify checks. The added rule and checks close this finding.
 
 I read the committed plan, accepted proposal, current plan template and testing rule. The plan does not propose removing an existing rule; the finding protects the new duty's authoritative home. The proposed focused public checks fit the permanent-test budget if existing checks are reused. I ran no tests and did not verify host behavior or the upstream implementation; Security Review is separate.
+
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+```
+Reviewed commit: ac3f5dada515e0e908aac11e94697e7103e18241
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+**Findings**: raised
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Adopt the ordinary-run controls once the plan specifies how the ordinary writer preserves newer failures. The existing native adapter independently verifies candidate inputs, exact collection and receipt eligibility. [Acceptance criteria](#acceptance-criteria)
+2. **Best alternative.** Keep the native entry and merge in place, and use shared read-only preparation for ordinary preview and launch. Apply the source's named-run protection to unnamed ordinary launches too. The source at `74606320` checks launch sequence cutoffs and protects saved verdicts only on the named route.
+3. **What would show it wrong?** A refused preview that launches or writes, a resume that inherits whole-graph approval, an ordinary pass that supersedes a newer applicable failure, or an ordinary result that establishes a release receipt would break the plan's trust boundaries. [Accepted proposal](../proposals/archive/2026-11-27-codex-sync-test-graph-updates.md)
+
+**Blocking.** Add to C2 acceptance: “Before every ordinary launch batch, capture per-file sequence cutoffs from a current board read. Under the common writer lock, compare the fresh board against the invocation’s current inputs and discard any passing result and associated miss that would replace a newer applicable failure. Preserve unrelated verdicts when moving historical outcomes or pruning snapshots. Refuse an unsupported newer store format in shared preview and execution preparation before any launch, and retain the locked refusal at write time.” The source preparation treats an unsupported board as empty. Cairn currently refuses it before launch. Add to Verification: “Exercise a newer applicable failure arriving during an unnamed ordinary launch, and exercise both preview and execution against a newer store format with no launch or store changes.”
+
+I read the committed plan and proposal, Cairn’s runner, certifier and release gap checks, the source runner’s preparation, admission and publication, and the protected-surface and certifying-run rules. I ran no tests and did not verify host behavior or review future implementation.
