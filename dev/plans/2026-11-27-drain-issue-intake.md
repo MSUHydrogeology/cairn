@@ -1,7 +1,7 @@
 # Plan: Give drain mode a read-only issue preview
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -137,3 +137,46 @@ Reviewed commit: 546e7de6ad76580dadbae346797770062f8fc0af
 **Rule and audience check.** The agent-directed intake and eligibility duties remain in the installed skill and its local copy; they require no person-level decision during intake. The skill labels intake advisory where the platform cannot enforce per-phase read-only access.
 
 **Coverage.** I read the plan, committed skill instructions and applicable rules; I did not rerun tests or contact GitHub. The implementation closeout reports a macOS substitute and an unchanged fixture, not a live GitHub check. I did not verify per-phase enforcement on this Mac; where unavailable, the skill requires the advisory label.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+Reviewed commit: 546e7de6ad76580dadbae346797770062f8fc0af
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes. A single read with an explicit repository
+target confirms the canonical URL and issue number before displaying text.
+Committed scope or an independently established broken promise still governs
+edits. The existing claim checks, stop rules and publication ban remain.
+
+**Best alternative.** Keep the inline filter shared by both routes. Capturing
+the command's output and suppressing its errors protects the preview before
+the agent sees it. The serialized limit counts escaped text and reserves a
+place for every returned issue number.
+
+**What would show it wrong?** A malformed response must produce the fixed
+diagnostic. In both copies, a seventh label lacking a string name currently
+produces a shortened success. The same holds for a fourth comment lacking a
+string body.
+
+**Blocking.** In both copies, replace
+`return [clip(field, value[key], width) for value in values[:limit]]` with
+the following lines at the same indentation.
+
+```python
+values = [value[key] for value in values]
+if any(not isinstance(value, str) for value in values):
+    raise ValueError
+return [clip(field, value, width) for value in values[:limit]]
+```
+
+**Coverage.** Read the committed skills, plan and accepted proposal. The
+implementer confirmed that macOS intake restrictions were advisory in this
+session. The synthetic command left the local fixture unchanged. Record the
+advisory status in closeout. This review ran no tests, live issue reads or
+enforcement checks.
