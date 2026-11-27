@@ -1,7 +1,7 @@
 # Bring Cairn’s Consumer into one prototype module
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -23,7 +23,7 @@ The [release procedure](../../release/RELEASE_PROCESS.md#after-the-tag) holds th
 - **One local module for v0.9.** Make `dev/modules/consumer.md` the source for the workflow, the four checks, the approved safeguards and the optional paired trial of a rule on current agents. Move the safeguards there, preserve their change authority and links to the governing rules and Guide Star, and repoint live links and the high-risk registration. Keep the release guide’s post-tag trigger, with a direct pointer to the module. Preserve the existing pre-cut sweep while the Consumer is unavailable and its other duties once the Consumer starts.
 - **One checking tool.** Use `dev/tools/consumer.py`, with focused tests under `tests/`. The tool checks and reports. The agent still decides and records eligible test removals, covered rule cuts still require a Maintainer-approved proposal, and an independent reviewer checks the result. Keep all existing stops and Security Review triggers. Start only with the approved safeguards and every check available. Close only when all four pass.
 - **Verify functionality on both sides.** Reuse the test graph’s saved passing evidence and focused runs for gaps. For the bounded comparison already approved, match the old and new tests’ platform, promises, and deliberate faults in disposable checkouts. Check that retained tests catch the same faults and pass on the unchanged behavior. Keep the decision-sentence check. The tool combines the existing duties to reject broken guard references and account for removed collected cases and rule lines against Git. It refuses changes to the relocated safeguards and the other protected controls already named in the accepted proposal.
-- **Track progress.** Keep generated evidence under ignored `dev/measurement/`. Put the dated removal and restoration entries, any optional trial result, and one compact summary per pass in `dev/release/consumer.md`. Include the baseline and result commits, test-function and guidance-word counts, comparable gate minutes, removals, restorations, and the check verdict. Reuse ordinary gate timings; mark missing or incomparable values unknown. Keep raw diffs, transcripts, and private inputs out of the committed record.
+- **Track progress.** Keep generated evidence in ignored `dev/measurement/`. Use `dev/release/consumer.md` for dated removal and restoration entries, optional trial results, and one summary per pass. Record the compared commits, test-function and guidance-word counts, comparable gate minutes, removals, next-window restorations, and check verdict. Keep the approved first-pass failure criteria. Reuse ordinary gate timings and mark unavailable comparisons unknown. Commit only the short record.
 
 The v0.10 board item will pair the existing end-to-end pilot with a decision on offering the module to adopters. The local prototype adds no install or upgrade changes.
 
@@ -56,7 +56,7 @@ Trace one eligible redundant test from the release pointer through review, focus
 
 #### Security preflight
 
-- S1. The reviewer identifies the clean starting and final commits. The sweep author supplies its record and named local evidence; Git establishes what changed independently.
+- S1. The independent reviewer fixes the clean start and result commits and uses the approved pre-sweep checker. Derive removed rule lines from Git and removed test IDs from complete collections of both commits under matched platform and collection settings. Reuse independently verified collections when available. Verify that each saved pass or focused run applies to the named commit, promise, guarded inputs and environment. For each predeclared fault, confirm both old and retained checks detect it and both clean controls pass. Incomplete, mismatched or unverified evidence leaves closeout open.
 - S2. Use the focused refusal cases above and a positive control.
 - S3. At closeout, `python dev/tools/consumer.py check` compares the named commits, record and evidence using existing local readers. The module names the separate promise, decision and fault checks it relies on.
 - S4. Missing, inconsistent or unreadable inputs halt closeout. The checker reports and never edits project files or grants approval.
@@ -124,3 +124,14 @@ Reviewed commit: f247a3a64b239322f8cb48c62871201f32fea783
 **Rules and audience.** The move can preserve the absolute stop, Maintainer authority and release triggers. The existing trial retains the rule when the result is inconclusive or missing.
 
 **Coverage.** I read the committed proposal, accepted C–D, safeguard list and registration, release procedure, and optional-trial decision and pilot. I ran no tests, probes or live pass.
+
+## Response -- Codex (proposal author) -- 2026-11-27
+
+Applied the Security Review replacement in S1. Existing eligible graph evidence and verified collections can be reused. Applied the ordinary review’s advice in Track progress, keeping first-pass failure criteria and next-window restorations. The release guide points to the module at the post-tag step. The proposal awaits a Maintainer Decision.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+None.
