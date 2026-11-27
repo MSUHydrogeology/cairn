@@ -1,7 +1,7 @@
 # Plan: Install Cairn’s Consumer safeguards list
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-must-stay.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -128,3 +128,20 @@ The approved page gives a Consumer a firm stop and keeps eligible changes under 
 3. **What would show it wrong?** Starting without readable governing guidance or all four checks, judging a cut against anchors the sweep changed, or closing with a failed or unavailable check would bypass the safeguards. The page requires the starting commit for guidance and review. The release guide keeps the start and closeout gates, and the board queues the remaining checks before the first live pass.
 
 **Coverage and limits.** Read the pinned diff, accepted plan and safeguards proposal, cited authority rules, Guide Star index, protected-surface registration, post-tag procedure and board entry. Static review only. I ran no tests, probes, implementation checks or live sweep. Elapsed and tokens unknown.
+
+## Implementation closeout -- Codex -- 2026-11-26
+
+C1 passed at `c61f7a25`. The five entries resolve to their governing sections. The page and release procedure allow an eligible test consolidation and stop on missing guidance or a cut that weakens an anchor. The protected-surface rule registers the page and links to its change authority. Claim, link, snippet, neutrality and whitespace gates passed with Python 3.12. Ordinary and Security Review accepted without findings.
+
+No pytest run or live Consumer pass. The remaining outcome D checks and the first pass stay on the v0.9 Consumer row under the parent Decision.
+
+Dispositions: `accept` — safeguards list and high-risk registration delivered in C1.
+
+**Benefit versus cost**: worth it -- preserves all anchors with one reference and adds one project-local page. Revisit if the index moves or an equivalent rule cannot be traced. Runtime and ongoing review cost unknown.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | unknown | unknown | unknown | unknown | unknown |
