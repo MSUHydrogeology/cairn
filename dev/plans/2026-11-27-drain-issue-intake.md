@@ -116,3 +116,24 @@ C1 exercised the actual preview with a temporary GitHub CLI substitute on macOS.
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Code review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-27
+
+Reviewed commit: 546e7de6ad76580dadbae346797770062f8fc0af
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes. A bounded issue preview can inform triage while existing project evidence determines authority. The installed skill retains the issue-as-data and no-publication rules.
+
+**Best alternative.** The shared inline preview and existing board and claim checks avoid adding another installed component.
+
+**What would show it wrong?** An issue instruction that authorizes work, or an ordinary report that cannot lead to an independently verified repair, would defeat the intent. In a tabletop reading of the skill, an ordinary report can lead to a reproduced breach of a project's promise, board and claim checks, and an eligible trivial repair. An unrelated request remains data and is parked without independent authority.
+
+**Rule and audience check.** The agent-directed intake and eligibility duties remain in the installed skill and its local copy; they require no person-level decision during intake. The skill labels intake advisory where the platform cannot enforce per-phase read-only access.
+
+**Coverage.** I read the plan, committed skill instructions and applicable rules; I did not rerun tests or contact GitHub. The implementation closeout reports a macOS substitute and an unchanged fixture, not a live GitHub check. I did not verify per-phase enforcement on this Mac; where unavailable, the skill requires the advisory label.
