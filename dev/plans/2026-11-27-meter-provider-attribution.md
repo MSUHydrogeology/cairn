@@ -41,3 +41,23 @@ Extend the current stage command, provider readers, single event and wait matche
 ## Verification
 
 Use focused tests in `tests/integration/test_meter.py`, `tests/test_meter_claude_usage.py` and `tests/test_intents_tool.py`, plus affected Pulse or archive cases. Cover all three native identity paths, intervening stage changes, ambiguous or wrong parent and project, actual token counts versus model weights, duplicate source copies, two recoveries of the same evidence, folded overlap and sanitized output. Verify older ledger, stage and report data remain usable. Use one bounded check of available consented records per provider and record gaps without exposing names, paths or transcript text. Run scoped prose gates. No whole-suite run or release operation.
+
+## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-11-27
+
+Reviewed commit: d397f294f24a0f02df4a5e426097a8ff2858dcf3
+
+**Obligation**: Plan review
+**Tier**: Internal
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** The plan aims to attribute verified usage for all three providers through the existing workflow, preserving earlier evidence and exposing gaps. Its summary states that aim clearly.
+2. **Best alternative.** Keep unsupported assignments unassigned and retain existing totals until the evidence supports reconciliation. This preserves the accepted outcome without guessing.
+3. **What would show it wrong?** A wrong assignment or a replay that changes a count would falsify the design; the planned ambiguity and repeat-recovery checks address those risks once the matching rules are specified.
+
+**Blocking — missing implementation design.** C1–C3 state outcomes but leave the native identity discovery and explicit stage command contract, proof of a prior stage and parent spawn, cross-reader record identity, folded-overlap treatment, and archive matching and publication decisions to the implementer. The existing stage parser accepts an exact five-field record and the index uses project and run hash (`dev/tools/meter.py:1648`, `1702–1708`), so those changes are not already specified by reuse. Specify the formats, evidence, ambiguity and failure rules, and recovery algorithm, with provider examples sufficient to implement and test each chunk at its assigned tier.
+
+I read the committed plan, accepted proposal and relevant stage parser and index. I did not inspect private sources or run tests. I did not verify every provider record shape or recovery path. Agent-facing guidance must remain in its installed authoritative home.
