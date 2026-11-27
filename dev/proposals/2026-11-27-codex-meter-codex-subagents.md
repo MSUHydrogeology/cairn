@@ -1,0 +1,122 @@
+# Count Codex reviewer usage in Meter
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-27
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+
+## Decision summary
+
+Meter misses Codex subagent reviews even though their logs record token use.
+Update the existing reader so verified reviewer usage reaches the right plan.
+Show when evidence is missing and recover the recent costs the logs can prove.
+The change uses the current Meter refresh and archive workflow.
+
+## Context
+
+The [drain intake archive](../plans/archive/2026-11-27-drain-issue-intake.md)
+shows 32 Sol replies and no Terra usage. In the consented logs for its review
+window, the two Terra and two Sol review logs held 65 direct usage records.
+Meter's reader rejects their current subagent header. Two stage declarations
+also used collaboration names where the meter expects the provider's run ID.
+A correct stage declaration on one Terra review still produced no Terra row.
+These are source-record counts, before validation or weighting.
+
+## Proposal
+
+Extend the existing Meter reader to validate the current Codex subagent log
+format and count direct usage from the verified child run once. Use the model
+selected in the child's turn. Count earlier replies in a verified child run
+under its first valid stage, then use its later stages as the work changes.
+Use the same rule for supported waits.
+
+Resolve the provider's run ID automatically when the harness exposes it. Where
+only the parent can establish the child's stage, use an explicit verified
+parent-to-child record with an unambiguous stage. If neither source proves
+plan ownership, show verified project usage as unassigned. Update the stage
+instructions where agents see them so a collaboration name is never offered
+as a substitute for a provider ID. Keep existing consent, bounds, and privacy.
+
+Show when related usage could not be attributed in the existing report and
+archive cost display. Make recorded totals visibly partial in that case.
+Use a bounded reread of the already consented recent sources to repair the
+affected retained evidence without double counting. Recover the last five
+archived cost tables where supported by the logs and identify what remains
+unavailable. No new service, periodic scan, or repeated closeout refresh.
+
+## Rationale
+
+The code already has the direct counts, model context and stage mechanism. It
+needs to validate how the current provider links these records. This corrects
+the small set of inputs at fault and avoids an additional step for each review.
+
+## Alternatives considered
+
+Require every coordinator to pass a run identifier by hand. This would still
+leave the reader rejecting valid logs. Guessing from model names or time
+overlap could charge the wrong plan when work overlaps.
+
+## Documentation / doctrine surface
+
+Update the Meter reader and its shipped twin, plus the existing stage help and
+Meter guidance where needed. Update the archive cost display and affected
+recent cost tables through the existing archive/report workflow.
+
+## Evidence / verification plan
+
+### Tests required
+
+Exercise the existing reader and export with a parent and child using different
+models, an explicit stage and a later stage, work before the first child
+declaration, copied records, a missing or conflicting child binding, and a
+repeat recovery. Check raw counts, weighted totals, plan assignment, and
+visibility of unassigned work. Preserve existing privacy and legacy checks.
+
+### Examples / smoke checks
+
+Verify one ordinary and one Security Review against direct counts in an
+already consented local sample, without exposing log text or identifiers.
+Confirm what the same recovery can substantiate for the last five archives.
+Run the scoped prose checks.
+
+#### Security preflight
+
+S1. The existing consent file defines readable roots. Provider records supply
+run identities and counts. Project and stage evidence comes from Cairn's
+existing verification and stage records.
+
+S2. Alter the child's parent identity or introduce a conflicting stage in the
+fixture. Neither can assign the child's usage to that plan. The matched
+fixture must still count the child once.
+
+S3. The existing Meter refresh reads only configured sources. Its help will
+say, “Meter assigns reviewer usage only when it can verify the run and its
+plan.” Focused reader and export tests exercise that promise.
+
+S4. Ambiguous identity or stage leaves work unassigned or unverified. The
+report marks any known gap, and a failed repair preserves the prior ledger.
+
+S5. Someone who can rewrite consistent metadata in the consented logs and
+local stage records could alter measured figures. These figures remain local
+estimates of weighted cost and grant no authority.
+
+### Independent scientific check
+
+N/A. No scientific claim changes.
+
+## Signals the change is wrong
+
+A recorded Terra review disappears from a plan, a child is charged for its
+parent's work, or repeating recovery adds the same usage again.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Assurance path
+
+**Assurance path**: high-assurance. The reader admits a new shape of provider
+metadata and repairs previously stored attribution.
