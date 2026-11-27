@@ -1,7 +1,7 @@
 # Plan: Count and attribute usage across all three Meter providers
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -209,3 +209,29 @@ exports for the last five archives.
 I read the accepted proposal, reviewed plan, provider proof and replay code,
 and aggregate publication paths. No functional-prose weakening was identified
 in this pass. No private sources, runtime checks, or release operations.
+
+
+## Response -- Codex (implementation) -- 2026-11-27
+
+Accept both review dispositions. Recovery now requires a retained reply
+linked to that file, or a retained Codex wait in the exact cursor generation.
+It only reopens a whole file that the ordinary reader already admitted.
+Delegation requires the final verified Codex turn or one consistent Claude
+tool result. Cost writing keeps existing measurements when the file has
+no supported replacement. Six focused correction cases passed at b6b36a7e.
+
+One consented live refresh published a partial report. The five archived
+plans had matching rows with 747 replies, 565 more than their previous
+tables. The updated tables preserve prior measured rows. The report had
+1,906 Cairn replies without a proved plan and no collapsed plan rows
+(f1b0260f). Missing or contradictory source evidence, older logs with no
+file-level proof, and folded history leave recovery partial. No issue was
+assigned. No whole-suite run or release operation ran.
+
+**Benefit versus cost**: The ordinary refresh remains incremental. A
+separate, bounded recovery can update older measurements when the source
+still proves them. Routine runtime change was not measured.
+
+**Disposition**: ready-to-archive
+**Elapsed**: unknown
+**Tokens**: unknown
