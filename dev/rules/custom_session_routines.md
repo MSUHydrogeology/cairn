@@ -37,7 +37,7 @@ test, fixture, commit, report, chat reply or agent prompt except counts, the
 meter's own sanitized output, and names on the list kept in this file; any
 other name is counted, never shown. The full-handoff pre-prune refresh remains a separate
 locked step and still fails closed. To attribute replies and test waits to a
-plan step, declare active work with `python dev/tools/intent.py stage --plan <plan> --step <step>` (passing `--run <id>` for a spawned sub-agent); never
+plan step, declare active work with `python dev/tools/intent.py stage --plan <plan> --step <step>` from the agent executing it. See the [Meter instructions](../measurement/README.md) if the runtime does not supply its ID. Never
 record raw run IDs or `run_key` digests in plans, reports, or commits.
 
 Slow tests remain due at release and whenever an accepted plan, safety or

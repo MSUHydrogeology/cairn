@@ -143,7 +143,12 @@ def _saved_costs(root):
         age = (time.time_ns() - info[4]) // 60_000_000_000
         if age < 0:
             return None, "saved report has an invalid modification time"
-        return report, f"Saved Meter report age {age} min. Overall coverage is unknown."
+        note = f"Saved Meter report age {age} min. Overall coverage is unknown."
+        if "retained_recovery_partial" in report["coverage"]["reasons"]:
+            note += " Recent attribution recovery was partial."
+        if report["untied"]:
+            note += f" {report['untied']['events']} project replies have no plan assignment."
+        return report, note
     except (meter.Unavailable, git_read.GitReadError, ValueError, OSError):
         return None, "saved Meter report is absent or could not be verified"
 

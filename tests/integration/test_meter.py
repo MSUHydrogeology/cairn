@@ -364,6 +364,55 @@ def test_paginated_child_requires_matching_root_and_corroborated_launch(tmp_path
     assert wrong["ownership"] == "unknown" and wrong["run_scope"] is None
 
 
+def test_retained_recovery_is_idempotent_and_never_counts_bookmarked_usage(tmp_path):
+    owner = "019a0000-0000-7000-8000-000000000077"
+    home, source, project, _cfg = c2_home(tmp_path, claims=c2_stage_records(owner))
+    log = source / "session.jsonl"
+    bookmark = c2_bound_records(project, owner, "before-consent", 99, [])
+    log.write_bytes(b"".join(encoded(bookmark)))
+    assert meter._refresh_ledger(home)["events"] == 0
+    counted = c2_bound_records(project, owner, "retained", 20, [("wait", 1000)])
+    grow(log, b"".join(encoded(counted[1:])))
+    assert meter._refresh_ledger(home)["events"] == 1
+    upgraded = ledger_of(home)
+    upgraded["events"][0]["run_scope"] = None
+    upgraded["waits"][0]["run_scope"] = None
+    target = home / ".cairn" / "meter" / "ledger.json"
+    target.write_bytes(as_bytes(upgraded))
+    before = {key: upgraded[key] for key in ("cursors", "daily")}
+    counted_kinds = upgraded["events"][0]["kinds"]
+
+    for _ in range(2):
+        result = meter._refresh_ledger(home, recover_recent=True,
+                                      report_current_directory=project)
+        assert result["status"] == "written", result
+        report = meter._PULSE._parse_meter_aggregate(result["current_project_aggregate"])
+        assert report["by_plan_step"][0]["kinds"] == counted_kinds
+        assert report["wait"]["by_plan_step"][0]["execution_ms"] == 1000
+        assert owner.encode() not in result["current_project_aggregate"]
+        retained = ledger_of(home)
+        assert len(retained["events"]) == 1
+        assert retained["events"][0]["run_scope"] == meter._scoped_run_key("codex", "thread", owner)
+        assert {key: retained[key] for key in before} == before
+
+
+def test_recovery_preserves_folded_conflicting_and_unmatched_usage(tmp_path):
+    _home, source, project, cfg = c2_home(tmp_path)
+    _parent, rows, _parent_id, _child_id = paginated_child_fixture(project)
+    record, = meter.read_records(
+        "codex", encoded(rows), source_aliases=["codex-source"], source_root=str(source),
+        config=meter.validate_config_bytes(cfg.read_bytes()))["events"]
+    damaged = {**record, "run_scope": None,
+               "kinds": {**record["kinds"], "fresh_input": 22}}
+    residue = {"tie_status": "untied", "events": 19}
+    prior = {"events": [damaged], "waits": [], "daily": [residue]}
+    recovered, partial = meter._recover_retained(
+        prior, {"events": [record, {**record, "event_key": meter._digest("other")}],
+                "waits": []}, [], set())
+    assert partial
+    assert recovered == prior
+
+
 def c2_claim_records(owner):
     claim_id = "synthetic-claim-identifier"
     agent = "codex-" + meter._short_session_digest(owner)
@@ -6080,7 +6129,7 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
     claude_bytes += claude_msg("m-pre", "2026-11-05T09:00:00Z", session_main, fresh=3)
     claude_bytes += claude_msg("m-c1", "2026-11-05T10:30:00Z", session_main, fresh=10)
     claude_bytes += claude_msg("m-c1-resumed", "2026-11-06T09:30:00Z", session_main, fresh=20)
-    # Concurrent sub-agent: pre-declaration reply ties to first declaration (p2, C1).
+    # Concurrent sub-agent: only the reply after the child's own declaration ties.
     claude_bytes += claude_msg(
         "s-pre", "2026-11-05T09:30:00Z", session_main,
         sidechain=True, agent_id=agent_sub, fresh=5)
@@ -6102,7 +6151,7 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
         step_name = f"B{idx:03d}"
         bulk_stages.append({
             "event": "stage", "ts": when,
-            "run": meter._digest("run", bulk_session),
+            "run": meter._scoped_run_key("claude", "session", bulk_session),
             "plan": "dev/plans/bulk.md", "step": step_name,
         })
         claude_bytes += claude_msg(f"bulk-{idx}", when, bulk_session, fresh=1, output=1, cache_read=0)
@@ -6123,21 +6172,21 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
          "agent": "codex-a1b2c3d4", "files": ["a.py"], "action": "edit"},
         {"event": "release", "id": "ignored-c", "ts": "2026-11-05T08:05:00Z", "commit": "abc"},
         {"event": "stage", "ts": "2026-11-05T10:00:00Z",
-         "run": meter._digest("run", session_main), "plan": "dev/plans/p1.md", "step": "C1"},
+         "run": meter._scoped_run_key("claude", "session", session_main), "plan": "dev/plans/p1.md", "step": "C1"},
         {"event": "stage", "ts": "2026-11-05T12:00:00Z",
-         "run": meter._digest("run", session_main), "plan": "dev/plans/p1.md", "step": "C2"},
+         "run": meter._scoped_run_key("claude", "session", session_main), "plan": "dev/plans/p1.md", "step": "C2"},
         {"event": "stage", "ts": "2026-11-06T09:00:00Z",
-         "run": meter._digest("run", session_main), "plan": "dev/plans/p1.md", "step": "C1"},
+         "run": meter._scoped_run_key("claude", "session", session_main), "plan": "dev/plans/p1.md", "step": "C1"},
         {"event": "stage", "ts": "2026-11-05T10:15:00Z",
-         "run": meter._digest("run", agent_sub), "plan": "dev/plans/p2.md", "step": "C1"},
+         "run": meter._scoped_run_key("claude", "agent", agent_sub, session_main), "plan": "dev/plans/p2.md", "step": "C1"},
         {"event": "stage", "ts": "2026-11-05T11:00:00Z",
-         "run": meter._digest("run", wait_codex), "plan": "dev/plans/p3.md", "step": "C1"},
+         "run": meter._scoped_run_key("codex", "thread", wait_codex), "plan": "dev/plans/p3.md", "step": "C1"},
         {"event": "stage", "ts": "2026-11-05T11:00:10Z",
-         "run": meter._digest("run", wait_codex), "plan": "dev/plans/p3.md", "step": "C2"},
+         "run": meter._scoped_run_key("codex", "thread", wait_codex), "plan": "dev/plans/p3.md", "step": "C2"},
         {"event": "stage", "ts": "2026-11-05T13:00:00Z",
-         "run": meter._digest("run", coll_run), "plan": "dev/plans/p1.md", "step": "C1"},
+         "run": meter._scoped_run_key("claude", "session", coll_run), "plan": "dev/plans/p1.md", "step": "C1"},
         {"event": "stage", "ts": "2026-11-05T13:00:00+00:00",
-         "run": meter._digest("run", coll_run), "plan": "dev/plans/p1.md", "step": "C2"},
+         "run": meter._scoped_run_key("claude", "session", coll_run), "plan": "dev/plans/p1.md", "step": "C2"},
         *bulk_stages,
     ]
     hostile_tail = (
@@ -6146,15 +6195,15 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
         + b"\xff\xfe\n"
         + b'{"event":"mystery","ts":"2026-11-05T10:00:00Z"}\n'
         + b'{"event":"stage","ts":"2026-11-05T10:00:00Z","run":"'
-        + meter._digest("run", session_main).encode()
+        + meter._scoped_run_key("claude", "session", session_main).encode()
         + b'","plan":"' + (b"x" * meter.MAX_CLAIM_LINE) + b'","step":"C1"}\n'
         + json.dumps({
             "event": "stage", "ts": "2026-11-05T10:00:00Z",
-            "run": meter._digest("run", session_main),
+            "run": meter._scoped_run_key("claude", "session", session_main),
             "plan": "dev/plans/p\x9b.md", "step": "C1"}).encode() + b"\n"
         + json.dumps({
             "event": "stage", "ts": "2026-11-05T10:00:00Z",
-            "run": meter._digest("run", session_main),
+            "run": meter._scoped_run_key("claude", "session", session_main),
             "plan": "before_run_tracking", "step": "C1"}).encode() + b"\n"
         + b'{"event":"stage"'
     )
@@ -6163,7 +6212,7 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
     # Foreign project stage for undecl_codex must never attribute to sample.
     (foreign / "dev" / "intents.jsonl").write_bytes(b"".join(encoded([{
         "event": "stage", "ts": "2026-11-05T09:00:00Z",
-        "run": meter._digest("run", undecl_codex), "plan": "dev/plans/foreign.md", "step": "F1",
+        "run": meter._scoped_run_key("codex", "thread", undecl_codex), "plan": "dev/plans/foreign.md", "step": "F1",
     }])))
 
     res = meter._refresh_ledger(home)
@@ -6173,7 +6222,7 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
     by_event = {(ev["plan"], ev["step"], ev["tie_status"]): ev for ev in ledger["aggregates"]}
     assert ("dev/plans/p1.md", "C1", "tied") in by_event
     assert ("dev/plans/p2.md", "C1", "tied") in by_event
-    assert by_event[("dev/plans/p2.md", "C1", "tied")]["events"] == 2
+    assert by_event[("dev/plans/p2.md", "C1", "tied")]["events"] == 1
     assert ("dev/plans/foreign.md", "F1", "tied") not in by_event
     no_agent_ev = next(
         ev for ev in ledger["events"]
@@ -6186,9 +6235,9 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
     export = json.loads(export_bytes)
     assert export["stage_skipped_lines"] == 7
     assert export["before_run_tracking"] is None
-    # Untied = m-pre (3) + s-no-agent (11) + c-coll (13) + undecl_codex (15) = 42 fresh_input.
-    assert export["untied"]["events"] == 4
-    assert export["untied"]["kinds"]["fresh_input"] == 42
+    # Untied = m-pre (3) + s-pre (5) + s-no-agent (11) + c-coll (13) + undecl (15).
+    assert export["untied"]["events"] == 5
+    assert export["untied"]["kinds"]["fresh_input"] == 47
     # Wait w1 overlaps before C2 stage -> waits attribute by started_at_ms to (p3, C1).
     assert export["wait"]["by_plan_step"] == [{
         "day": "2026-11-05", "plan": "dev/plans/p3.md", "step": "C1",
@@ -6202,12 +6251,12 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
     assert overflow["first_at"] <= overflow["last_at"]
     plans_map = {row["plan"]: row for row in export["by_plan"]}
     assert plans_map["dev/plans/p1.md"]["events"] == 2
-    assert plans_map["dev/plans/p2.md"]["events"] == 2
+    assert plans_map["dev/plans/p2.md"]["events"] == 1
     assert "dev/plans/foreign.md" not in plans_map
 
     serialized = export_bytes.decode("ascii")
     for raw_id in (session_main, agent_sub, coll_run, bulk_session, undecl_codex, wait_codex,
-                   meter._digest("run", session_main), meter._digest("run", agent_sub), "run_key"):
+                   meter._scoped_run_key("claude", "session", session_main), meter._scoped_run_key("claude", "agent", agent_sub, session_main), "run_key"):
         assert raw_id not in serialized
 
     # Cross-validate through pulse._parse_meter_aggregate and pulse CLI render.
@@ -6223,7 +6272,7 @@ def test_cost_per_plan_end_to_end_concurrent_runs_resumes_skips_overflow_and_pul
     out = capsys.readouterr().out
     assert "plan=other step=other" in out
     assert "stage skipped-lines=7" in out
-    assert meter._digest("run", session_main) not in out
+    assert meter._scoped_run_key("claude", "session", session_main) not in out
 
     # Fold past 14-day horizon keeps daily ties, then remote change drops sample stages and clears daily tie.
     at_clock(monkeypatch, LATER)

@@ -3762,7 +3762,7 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
 
 
 def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=None,
-                           agent_runs=None, models_config=None, stages=()):
+                           agent_runs=None, models_config=None, stages=(), recovery=None):
     ag_cfg = ((models_config or {}).get("tools", {}).get("antigravity", {})  # vendor-ok: source adapter settings
               if isinstance(models_config, dict) else {})
     ag_log_filename = ag_cfg.get("log_filename", "transcript.jsonl")
@@ -3784,6 +3784,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
     horizon_day = now.astimezone(timezone.utc).date() - timedelta(days=FOLD_AFTER_DAYS)
     if fold_horizon is not None:
         horizon_day = max(horizon_day, _parse_fold_day(fold_horizon))
+    recovery_since = int(datetime.combine(horizon_day, datetime.min.time(),
+                                          tzinfo=timezone.utc).timestamp()) * 1_000_000_000
     aliases_seen = set()
     excluded = [source["root"] for source in config["sources"]]
     excluded.extend(project["path"] for project in config["projects"])
@@ -3815,9 +3817,17 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 raise Unavailable
             file_key = _digest("cursor", source["alias"], relative)
             old = previous.get(file_key)
-            if old is not None and all(
+            unchanged = old is not None and all(
                     old[name] == enumerated[name]
-                    for name in ("dev", "ino", "size", "mtime_ns", "ctime_ns")):
+                    for name in ("dev", "ino", "size", "mtime_ns", "ctime_ns"))
+            replay = (recovery is not None and source["alias"] in recovery["aliases"]
+                      and old is not None and old["line"] > 0
+                      and enumerated["mtime_ns"] >= recovery_since)
+            if replay and not unchanged:
+                # Use the ordinary updater for an append, replacement or unfinished log.
+                reasons.add("retained_recovery_partial")
+                replay = False
+            if unchanged and not replay:
                 cursors[file_key] = dict(old)
                 continue
             remaining = MAX_RUN_READ_BYTES - total_bytes
@@ -3861,8 +3871,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     if old is not None:
                         cursors[file_key] = dict(old)
                     continue
-                resumed = old is not None
-                resume = None if old is None else {
+                resumed = old is not None and not replay
+                resume = None if not resumed else {
                     "dev": old["dev"], "ino": old["ino"],
                     "offset": old["offset"], "digest": old["digest"]}
                 while True:
@@ -3934,8 +3944,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                             cursors[file_key] = dict(old)
                         continue
                     attribution = {conversation: decided}
-                resumed = old is not None
-                resume = None if old is None else {
+                resumed = old is not None and not replay
+                resume = None if not resumed else {
                     "dev": old["dev"], "ino": old["ino"],
                     "offset": old["offset"], "digest": old["digest"]}
                 while True:
@@ -3980,6 +3990,15 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     source, file_key, stream, old, resumed)
                 if stream.limit_stop:
                     reasons.add("catching_up")
+            if replay:
+                replay_cursor = cursors[file_key]
+                cursors[file_key] = dict(old)
+                # Replays never advance a bookmark or publish a prefix from a changed file.
+                if any(replay_cursor[key] != old[key] for key in
+                       ("dev", "ino", "offset", "digest", "line", "size", "mtime_ns", "ctime_ns")):
+                    reasons.add("retained_recovery_partial")
+                    continue
+                batch["replay"] = True
             run_events += len(_kept_events(batch))
             batch["source_alias"] = source["alias"]
             batch["file_key"] = file_key
@@ -3987,7 +4006,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             if not resumed or source["tool"] == "antigravity":  # vendor-ok: copies keep their original time
                 batch["started_at"] = started_at
             batches.append(batch)
-            if agent_runs is not None:
+            if agent_runs is not None and not replay:
                 _gather_agent_runs(agent_runs, batch)
         if source["tool"] == "codex":
             parents, dropped, used = _read_fork_parents(
@@ -4049,7 +4068,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             kept = [event for event in kept
                     if _counts_after_start(event, batch["started_at"], horizon_day)]
         batch["events"] = kept
-    wait_rows = []
+    wait_rows, replay_waits = [], []
     independently_owned_waits = {
         candidate["wait_key"]
         for batch in batches + context_batches
@@ -4126,11 +4145,19 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     row["model_provenance"] = "unknown"
                     row["reasons"] = sorted(set(row["reasons"])
                                              | {"conflicting_binding"})
-            wait_rows.append(row)
+            if not batch.get("replay"):
+                wait_rows.append(row)
+            elif row["wait_key"] in recovery["wait_keys"]:
+                replay_waits.append(row)
     if len(wait_rows) > MAX_NORMALIZED_EVENTS:
         raise Unavailable("source_budget_exceeded")
     wait_rows = _merge_wait_rows([], wait_rows)
-    incoming = _merge_event_batches(batches)
+    incoming = _merge_event_batches(batch for batch in batches if not batch.get("replay"))
+    if recovery is not None:
+        recovery["events"] = _merge_event_batches(
+            {"events": [row for row in batch["events"] if row["event_key"] in recovery["event_keys"]]}
+            for batch in batches if batch.get("replay"))
+        recovery["waits"] = _merge_wait_rows([], replay_waits)
     if len(incoming) > MAX_RUN_EVENTS + MAX_NORMALIZED_EVENTS:
         raise Unavailable
     return (incoming, sorted(cursors.values(), key=lambda item: item["file_key"]),
@@ -4289,7 +4316,65 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
     }
 
 
-def _refresh_ledger(home, *, report_current_directory=None):
+def _recover_retained(prior, recovery, stages, changed_projects):
+    """Reconcile only already counted rows without erasing a proven association."""
+    stage_index = _build_stage_index(stages)
+    blocking = {"conflicting_binding", "conflicting_usage", "conflicting_timing",
+                "delegation_conflict", "ambiguous_time", "project_remote_mismatch"}
+    identity = ("thread_key", "session_key", "session_digest", "turn_key",
+                "root_turn_key", "lineage_key")
+    fields = (*identity, "project_alias", "project_association", "ownership",
+              "run_key", "run_kind", "run_scope", "delegation")
+    known_attribution = (*identity, "model", "effective_model", "project_alias",
+                         "run_scope", "delegation", "account")
+    partial = any(row["tie_status"] != "tied" for row in prior["daily"])
+    result = {**prior}
+    for name in ("events", "waits"):
+        key = "event_key" if name == "events" else "wait_key"
+        counts = (("kinds", "cache_write_ttl", "observed_at", "time_coverage")
+                  if name == "events" else ("classification", "started_at_ms", "completed_at_ms"))
+        available = {row[key]: row for row in recovery[name]}
+        retained = []
+        for saved in prior[name]:
+            retained.append(saved)
+            observed = (saved["observed_at"] if name == "events"
+                        else _wait_datetime(saved["started_at_ms"]).isoformat()
+                        if saved["started_at_ms"] is not None else None)
+            instant = _parse_utc_instant(_utc_stamp(observed)) if observed is not None else None
+            before = _tie_record(saved["project_alias"], saved, instant, stage_index)
+            if before[0] == "tied" and saved["model"] is not None:
+                continue
+            if instant is None:
+                partial = True
+                continue
+            found = available.get(saved[key])
+            if (found is None or found["ownership"] != "proven"
+                    or found["project_alias"] is None or found["run_scope"] is None
+                    or found["project_alias"] in changed_projects
+                    or saved["source_aliases"] != found["source_aliases"]
+                    or blocking.intersection(saved["reasons"] + found["reasons"])
+                    or any(saved[f] != found[f] for f in counts)
+                    or any(saved.get(f) is not None and found.get(f) is not None
+                           and saved[f] != found[f] for f in known_attribution)):
+                partial = True
+                continue
+            revised = {**saved, **{f: found[f] for f in fields if found[f] is not None}}
+            if saved["model"] is None and found["model"] is not None:
+                revised["model"] = found["model"]
+                revised["model_provenance"] = found["model_provenance"]
+                if name == "events" and saved["effective_model"] is None:
+                    revised["effective_model"] = found["effective_model"]
+            after = _tie_record(revised["project_alias"], revised, instant, stage_index)
+            if before[0] == "tied" and after != before:
+                partial = True
+                continue
+            partial |= after[0] != "tied" or revised["model"] is None
+            retained[-1] = revised
+        result[name] = retained
+    return result, partial
+
+
+def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False):
     """Run one explicit refresh, optionally returning fresh usage bytes in memory."""
     area = token = None
     try:
@@ -4314,12 +4399,26 @@ def _refresh_ledger(home, *, report_current_directory=None):
         new_remotes = {row["alias"]: row["remote"] for row in project_remotes}
         changed_remotes = {alias for alias in old_remotes if old_remotes[alias] != new_remotes.get(alias)}
         scan_stages = _merge_stage_history(prior["stages"], incoming_stages, set(new_remotes), changed_remotes)
+        recovery = None
+        if recover_recent:
+            recovery = {
+                "aliases": {alias for group in ("events", "waits") for row in prior[group]
+                            for alias in row["source_aliases"]},
+                "event_keys": {row["event_key"] for row in prior["events"]},
+                "wait_keys": {row["wait_key"] for row in prior["waits"]},
+            }
         runs = {"transcripts": set(), "summaries": set(), "unclassified": 0}
         (incoming_events, cursors, scan_reasons, verified_forks, fork_conflicts,
          incoming_waits, starts) = _scan_approved_sources(
             config, prior["cursors"], starts=prior["starts"], now=now,
             fold_horizon=prior["fold_horizon"], agent_runs=runs,
-            models_config=models_config, stages=scan_stages)
+            models_config=models_config, stages=scan_stages, recovery=recovery)
+        if recovery is not None:
+            prior, incomplete = _recover_retained(prior, recovery, scan_stages, changed_remotes)
+            if incomplete:
+                scan_reasons.add("retained_recovery_partial")
+        elif "retained_recovery_partial" in prior["coverage"]["reasons"]:
+            scan_reasons.add("retained_recovery_partial")
         candidate = _new_ledger(prior, config, incoming_events, incoming_waits, cursors,
                                 incoming_stages, project_remotes,
                                 capture_status, scan_reasons, verified_forks,
@@ -4341,9 +4440,10 @@ def _refresh_ledger(home, *, report_current_directory=None):
                 current_aggregate = _project_export_bytes(candidate, config,
                                                           project["alias"],
                                                           models_config)
-        partial_reason = ("catching_up" if "catching_up" in candidate["coverage"]["reasons"]
-                          else "source_too_large" if "source_too_large" in
-                          candidate["coverage"]["reasons"] else None)
+        partial_reason = next((name for name in ("catching_up", "source_too_large",
+                                                 "retained_recovery_partial")
+                               if name in candidate["coverage"]["reasons"]
+                               and (name != "retained_recovery_partial" or recover_recent)), None)
         output = {"status": "partial" if partial_reason else result,
                   "reason": partial_reason or "none", "events": len(candidate["events"]),
                   "stages": len(candidate["stages"]), "coverage": "unknown"}
@@ -5992,7 +6092,7 @@ _REFRESH_REASONS = frozenset({
     "project_remote_unavailable", "project_export_unavailable",
     "job_unavailable",
     "source_budget_exceeded", "source_changed", "source_read_unavailable",
-    "catching_up", "source_too_large",
+    "catching_up", "source_too_large", "retained_recovery_partial",
     "account_filter_unproven", "partial_tail", "conflicting_usage",
     "conflicting_binding", "snapshot_conflict", "unavailable",
 })
@@ -6010,7 +6110,7 @@ def _closed_refresh_receipt(result):
         else:
             status, reason = "ok", "none"
     elif status == "partial":
-        if reason not in {"catching_up", "source_too_large"}:
+        if reason not in {"catching_up", "source_too_large", "retained_recovery_partial"}:
             status, reason = "unavailable", "unavailable"
     elif status == "disabled":
         if reason not in {"config_missing", "disabled"}:
@@ -6024,12 +6124,13 @@ def _closed_refresh_receipt(result):
             "reason": reason, "coverage": "unknown"}
 
 
-def _run_explicit_refresh(*, report=False):
+def _run_explicit_refresh(*, report=False, recover_recent=False):
     try:
         home = _fixed_user_home()
         if report:
-            return _refresh_ledger(home, report_current_directory=os.getcwd())
-        result = _refresh_ledger(home)
+            return _refresh_ledger(home, report_current_directory=os.getcwd(),
+                                   recover_recent=recover_recent)
+        result = _refresh_ledger(home, recover_recent=recover_recent)
     except Unavailable:
         result = {"status": "unavailable", "reason": "config_home_unavailable"}
     return result if report else _closed_refresh_receipt(result)
@@ -6089,6 +6190,8 @@ def _main():
         if command == "refresh":
             child.add_argument("--report", action="store_true",
                                help="refresh and print the complete public pulse")
+            child.add_argument("--recover-recent", action="store_true",
+                               help="recheck attribution of retained evidence")
             _PULSE.register_arguments(child, include_json=False)
     args = parser.parse_args()
     if args.command is not None:
@@ -6101,9 +6204,11 @@ def _main():
                 parser.error("pulse inputs require --report")
             if args.report:
                 args.json = emit_json
-                result = _run_explicit_refresh(report=True)
+                result = _run_explicit_refresh(report=True, recover_recent=args.recover_recent)
                 receipt = _closed_refresh_receipt(result)
                 should_render = (receipt["status"] == "ok"
+                                 or (receipt["reason"] == "retained_recovery_partial"
+                                     and result.get("current_project_aggregate") is not None)
                                  or (receipt["status"] == "disabled" and pulse_inputs))
                 if should_render:
                     aggregate = result.get("current_project_aggregate")
@@ -6115,7 +6220,7 @@ def _main():
                 else:
                     print(f"meter {receipt['status']}: {receipt['reason']}")
                 return code
-        receipt = _run_explicit_refresh()
+        receipt = _run_explicit_refresh(recover_recent=getattr(args, "recover_recent", False))
         code = 0 if receipt["status"] in {"ok", "disabled"} else 5
         if emit_json:
             print(json.dumps(receipt, sort_keys=True, separators=(",", ":")))

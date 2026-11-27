@@ -267,7 +267,7 @@ Missing checks, defects and functional or scientific evidence stay in the
 implementation. Archive is not permission to activate or release; an issue
 closes at its fixing commit, not at release. Where `dev/tools/intent.py` and
 Meter are installed, declare each active step with `python dev/tools/intent.py stage --plan <plan> --step <step>`
-(passing `--run <id>` when starting a sub-agent).
+from the agent executing it, using the [Meter instructions](../measurement/README.md) if the runtime does not supply its ID.
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|

@@ -1363,6 +1363,8 @@ def render_text(pulse):
             lines.append(
                 f"gauge: stage skipped-lines={meter_usage['stage_skipped_lines']}"
             )
+        if "retained_recovery_partial" in meter_usage.get("incomplete_reasons", ()):
+            lines.append("gauge: recent attribution recovery is partial")
         wait = meter_usage["wait"]
         if "observed" not in wait or wait["observed"] is None:
             lines.append("gauge: test waits observed=unknown; coverage=unknown")
