@@ -88,3 +88,55 @@ provider-specific correction separately. Use scoped checks only.
 **Findings**: None.
 
 I read the committed corrective plan, the accepted proposal and the previous plan. I did not inspect private logs or run tests. I cannot establish that live evidence is available for every provider; the plan requires a named gap and next action if it is missing. The accepted proposal makes live demonstrations conditional on available evidence and retains focused positive controls for supported paths.
+
+## Plan review -- Codex (Security Review) -- 2026-11-27
+
+**Reviewed commit**: `a6a65324e632c7e4d2afe3efd2077f81f4421605`
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Admit the real Codex producer metadata
+   after specifying the exact boundary of the paginated header change and
+   the accepted live assignment paths. The existing reader pins both variant
+   wrappers, and the accepted proposal names the live provider paths.
+2. **Best alternative.** Keep counted usage unassigned wherever the native
+   link cannot be proved. The existing bounded reader and ordinary report
+   already support this fallback and preserve prior evidence.
+3. **What would show it wrong?** Accepting a second variant beside
+   `thread_spawn`, accepting boolean depth, or assigning a parent's stage
+   from the child claim alone would violate the retained checks.
+
+**Blocking — paginated spawn boundary.** Replace the scope sentences
+beginning “In the paginated Codex reader” and “Other fields” with:
+
+> For paginated children only, require `source` to be an object with exactly
+> the `subagent` key and `source.subagent` to be an object with exactly the
+> `thread_spawn` key. Require `thread_spawn` to be an object whose
+> `parent_thread_id` equals the canonical parent UUID in the header and
+> session, and whose depth is an integer equal to 1. The canonical child
+> UUID must differ from the parent's. Allow additional producer metadata
+> only inside `thread_spawn`.
+
+Extend the verification sentence ending “a mismatched parent” to require
+refusal of a sibling variant and a boolean depth.
+
+**Blocking — live assignment paths.** A single Claude session and an
+Antigravity conversation with one inferred project would satisfy C2 while
+leaving the accepted delegation and competing-project paths unverified.
+Add to C2:
+
+> For Claude, demonstrate main and delegated assignments separately where
+> consented native identity or verified delegation is available. For
+> Antigravity, demonstrate a valid declaration choosing its verified
+> checkout among competing configured candidates where consented evidence
+> is available. Record missing evidence separately for each path and keep
+> its usage unassigned or unverified as applicable.
+
+I read the committed corrective plan, prior plan, accepted proposal, and
+Codex header and delegation checks. The plan preserves ordinary aggregate
+publication, consent and prior amounts through its existing recovery rule.
+I did not read private logs, run tests or verify live evidence availability.
