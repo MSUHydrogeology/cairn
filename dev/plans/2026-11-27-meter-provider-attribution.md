@@ -1,0 +1,43 @@
+# Plan: Count and attribute usage across all three Meter providers
+
+**Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-27
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+
+## Build summary
+
+Give Codex, Claude, and Antigravity one reliable way to tie recorded usage to a plan. Use the existing stage and refresh commands to show missing evidence and recover recent totals where the source still proves them.
+
+## Source proposal
+
+The [accepted proposal](../proposals/archive/2026-11-27-codex-meter-codex-subagents.md) follows the completed [test graph work](archive/2026-11-27-sync-test-graph-updates.md). It extends the [v0.9 cost-per-plan path](archive/2026-11-23-cost-per-plan.md).
+
+## Scope
+
+Extend the current stage command, provider readers, single event and wait matcher, project export, Pulse and archive cost display. Preserve exact direct counts, model provenance, consent, source bounds and local privacy. Preserve previously proved associations and folded totals. Update self-hosted and shipped copies together. Use one bounded recovery path through the current refresh, under its lock.
+
+**Reuse.** Use the existing stage fingerprints and project log, provider parsing and merge paths in `dev/tools/meter.py`, formatting and validation in the current Pulse, and cost-table code in `dev/tools/archive.py`. The v0.9 cost-per-plan plan and today’s archives already establish the scope of the readers and the saved cost table.
+
+## Sequence
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Record and match provider-scoped stage identity | Focused known and missing identity checks | Existing intent and Meter commands |
+| C2 | Connect each provider to the shared matcher | Actual record shapes and scoped controls | Existing provider readers and shipped Meter |
+| C3 | Show gaps and reconcile retained evidence | Idempotent recovery and current project export | Existing Meter, Pulse and archive |
+
+## Acceptance criteria
+
+- C1. Use the existing stage record with a namespace-qualified fingerprint for new declarations. Match provider, run type and native ID, with Claude child IDs scoped to their native parent session. Prefer native environment identity and accept an explicit native identity when unavailable. Distinguish independent proof of a prior applicable stage from a later declaration. Reuse one matcher for replies and waits. Older declarations keep their established project assignments and cannot establish new authority for a child or competing project.
+- C2. Accept the contained Codex paginated child shape from the real sample, with canonical child and parent identities, matching turn context and verified project. Keep copied legacy fork reconciliation. Use a native parent record and corroborating child evidence before inheriting a parent's stage. Claude main work uses its session ID and delegated work uses its parent-scoped agent ID. Antigravity uses the native conversation ID and one verified declared checkout among its existing bounded candidates. Multiple declarations or an unrelated checkout leave it unassigned. Text-only inference retains its current label.
+- C3. Extend the current refresh with one explicit retained-evidence recovery. Reopen only eligible, consented files that have retained evidence, within the current horizon and read limits. Only replace the attribution of an existing retained provider record when identity and direct counts agree and the new input proves a compatible assignment. Deduplicate copies and leave folded or unmatched records intact. Use the existing lock and replacement. Keep prior archived tables if reconciliation or export cannot establish updated numbers. Report missing sources, unknown models or declarations and incomplete recovery distinctly from measured counts. Refresh the last five archives where supported by matching exported rows.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Verification
+
+Use focused tests in `tests/integration/test_meter.py`, `tests/test_meter_claude_usage.py` and `tests/test_intents_tool.py`, plus affected Pulse or archive cases. Cover all three native identity paths, intervening stage changes, ambiguous or wrong parent and project, actual token counts versus model weights, duplicate source copies, two recoveries of the same evidence, folded overlap and sanitized output. Verify older ledger, stage and report data remain usable. Use one bounded check of available consented records per provider and record gaps without exposing names, paths or transcript text. Run scoped prose gates. No whole-suite run or release operation.

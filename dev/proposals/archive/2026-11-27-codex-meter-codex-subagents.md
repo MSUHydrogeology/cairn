@@ -17,11 +17,11 @@ workflow and recover recent costs where the logs support it.
 
 ## Context
 
-The v0.9 branch already has [run-based cost attribution](../plans/archive/2026-11-23-cost-per-plan.md)
-and [archive cost capture](../plans/archive/2026-11-26-explicit-file-archive.md).
-They build on the [provider and model adapters](../plans/archive/2026-11-22-config-driven-meter-tiers-and-antigravity.md).
+The v0.9 branch already has [run-based cost attribution](../../plans/archive/2026-11-23-cost-per-plan.md)
+and [archive cost capture](../../plans/archive/2026-11-26-explicit-file-archive.md).
+They build on the [provider and model adapters](../../plans/archive/2026-11-22-config-driven-meter-tiers-and-antigravity.md).
 
-The [drain intake archive](../plans/archive/2026-11-27-drain-issue-intake.md)
+The [drain intake archive](../../plans/archive/2026-11-27-drain-issue-intake.md)
 shows 32 Sol replies and no Terra usage. In the consented logs for its review
 window, the two Terra and two Sol review logs held 65 direct usage records.
 Meter's reader rejects their current subagent header. Two stage declarations
