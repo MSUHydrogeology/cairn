@@ -1,7 +1,7 @@
 # Plan: Count and attribute usage across all three Meter providers
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
