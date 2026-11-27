@@ -1,7 +1,7 @@
 # Bring Cairn’s Consumer into one prototype module
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -135,3 +135,13 @@ Applied the Security Review replacement in S1. Existing eligible graph evidence 
 ### Withdrawn / superseded commitments
 
 None.
+
+## Decision -- Maintainer -- 2026-11-27
+
+**Elapsed**: unknown
+**Tokens**: unknown
+**Tier**: heavy
+
+**ACCEPTED.**
+
+> Okay this sounds good. Please proceed!
