@@ -1,7 +1,7 @@
 # Plan: Build Cairn’s local Consumer prototype
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-consumer-prototype.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -57,3 +57,23 @@ Local module, release procedure, protected-surfaces rule, and release evidence i
 ## Verification
 
 Run standing prose gates and focused `tests/test_consumer.py` contract checks. Compare a tiny graph or pytest example at matched inputs once, using predeclared clean and fault outcomes. Reuse existing evidence and exercise only the named cases. Check the progress row and all preserved routes directly. No full suite, timing rerun, adopter install, or live Consumer pass belongs to prototype verification.
+
+## Plan review -- Codex Terra -- 2026-11-27
+
+**Reviewed commit**: `571adf26a779f3db195787c303b6e99b9f6965bc`
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The plan brings the approved Consumer workflow into one local module, with a reporting tool and a durable record. Its summary states that outcome.
+
+**Should this happen as framed?** The plan carries the safeguards, four checks, independent decisions, first-pass trigger and measurements. Check 2 needs the correction below to deliver the accepted decision.
+
+**Best alternative.** Retain the release-guide workflow and add the checker alone. That leaves the safeguards and procedure in separate homes. I found existing collection machinery in `dev/tools/graph_release.py` and `dev/tools/test_graph_run.py`, but no simpler complete checker to reuse.
+
+**What would show it wrong?** A removed guard target still named in a live source, or a fault caught before a cut and missed after it, would defeat the outcome.
+
+**Blocking.** Check 2 can pass with a live guard still naming a removed test. The planned search covers only policy Markdown and `tests/` guides and matches explicit paths and node IDs. `dev/tools/session.py:126` names `tests/test_session_kernel.py` as a drift guard outside those surfaces. `install/_scaffold/SECURITY_MUTATIONS.md:113` names `test_init_lock_refuses_*` nodes in a test file, so other remaining nodes in that file can hide removal of the guarded nodes. Accepted Consumer D requires that nothing still names a removed item as its guard. Specify a bounded, auditable inventory of live guard reference forms and surfaces, including explicit and bare node references and source-code guard references. Require the command to refuse unresolved references or stop for independent adjudication of forms it cannot resolve. Add positive and planted-removal checks for these examples.
+
+**Coverage and limits.** I read the committed plan, accepted Consumer decisions, release procedure, safeguards, protected-surface and testing rules, and existing collection and Git readers. I ran no tests or live pass; Security Review is separate.
