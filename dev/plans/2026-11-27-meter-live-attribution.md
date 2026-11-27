@@ -166,3 +166,18 @@ The scoped reader and copied-fork checks passed. A contained read of the four
 original reviewer logs recognized all 85 usage records and their projects at
 a30c662f. This proves reader recognition. Historical plan attribution still
 requires a stage declaration or corroborated launch.
+
+## Code review -- Codex (Reviewer) -- 2026-11-27
+
+**Reviewed commit**: `a30c662ff106354db6196363d044e40f553b0efd`
+**Obligation**: Code review
+**Tier**: Internal
+**Verdict**: PASS
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes. Recognizing producer metadata inside a validated paginated spawn recovers real reviewer records while preserving the identity and corroboration checks.
+2. **Best alternative.** Leave these records unassigned; that preserves caution but misses the supported native format this plan addresses.
+3. **What would show it wrong?** Accepting a conflicting parent, boolean depth, sibling variant, or uncorroborated launch would break the intended boundary. The integration check exercises these refusals and metadata variation.
+
+**Findings**: None. I read the committed diff and the reader and integration-test paths. Both shipped readers have the same change; the legacy copied-history branch retains its exact spawn comparison and proof path. The existing integration test guards Meter's public entry and source. I did not run tests or inspect private logs; the implementation record reports two focused checks and recognition of 85 records.
