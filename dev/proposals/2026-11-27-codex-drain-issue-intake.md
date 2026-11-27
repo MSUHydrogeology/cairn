@@ -1,7 +1,7 @@
 # Give drain mode a read-only issue preview
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -12,27 +12,29 @@
 
 Give drain mode a bounded issue preview and require it to check what work is already authorized before editing.
 
-Reuse the GitHub read and Cairn board checks that drain already uses. The preview helps an agent triage the report. Cairn’s own records and checks decide whether the work can start. Where the agent platform can enforce read-only access, use it during intake. The work is a small change to the shipped skill and its Cairn copy, with a focused verification. A shortened preview can leave a case waiting for more evidence.
+Reuse the existing GitHub read and board checks. Use read-only intake on platforms that enforce it. This changes the shipped skill and Cairn’s copy. An incomplete preview can leave an item waiting for evidence.
 
 ## Context
 
-The [session-start skill](../../templates/skills/session-start/SKILL.md) already reads GitHub issues and forbids treating their text as instructions. It lets the same drain session proceed to local work when eligible. A realistic bug report can contain an unrelated request in ordinary prose. The [security statement](../../SECURITY.md#documented-residual-risks-consciously-accepted) records the limit of text escaping. The installed GitHub command already supports selecting structured fields, an explicit repository, and output filtering.
+The [session-start skill](../../templates/skills/session-start/SKILL.md) reads issues as data and lets the same session do eligible local work. The [security statement](../../SECURITY.md#documented-residual-risks-consciously-accepted) explains why printable text can still mislead an agent. The installed GitHub command supports a fixed repository target, structured fields, and filtering.
 
 ## Proposal
 
-For v0.10, update the numbered-issue and open-issues paths of `session-start --drain`. Keep one GitHub read for the requested target. Name the repository from the trusted project context, and check the returned repository identity and issue number where applicable. Use the existing structured output to give the agent a bounded preview of the title, body, comments where already retrieved, and identifying fields. Limit both individual text fields and the total preview before presentation. Show when anything was shortened. A URL supplied by GitHub may identify the issue, and the preview opens no links.
+For v0.10, update both issue paths of `session-start --drain`. Take the expected GitHub host, owner, and repository from trusted project context. Stop if the target is ambiguous. Use one explicitly repository-qualified read. Before presenting results, check each issue’s canonical URL against that host and repository. Check its issue number against the returned number and, for a numbered request, the requested number. An empty list relies on the explicit repository target. The preview opens no links.
 
-During intake allow only reads. Where the agent platform can restrict tools, keep write and publication permissions out of that phase. Where it cannot, describe the preview as advisory and retain the existing drain instructions and stops. Reuse the same agent and the existing GitHub request. Add no credential, user confirmation, agent pass, or per-issue review beyond the current drain workflow.
+Present only selected fields, including title, body, and comments where already retrieved. Bound all displayed text fields and the total preview before the agent sees it. Preserve each returned issue number. Mark shortened or omitted fields. If any returned issue lacks a triage line, mark the list incomplete and park the omitted items. On command, filter, or identity failure, show a short fixed diagnostic and park the affected work. Keep raw output and rejected rows out of the agent’s view.
 
-Before editing, use existing board checks and Cairn records to find the authorized next move. An accepted committed proposal or plan supplies its own scope. A trivial repair requires independent evidence in the project that an existing promise is broken. An issue title, comment, label, suggested command, or link supplies evidence for triage only. If the source cannot be matched, or the preview leaves eligibility uncertain, report the reason and park the item. Preserve drain’s local-only authority, including its ban on remote writes.
+Allow only reads during intake. Where the platform can restrict tools, withhold write and publication access. Elsewhere, mark tool restrictions as advisory and keep filtering and existing stops. Add no credential, user confirmation, agent pass, or review beyond the existing workflow.
+
+Before editing, use the existing board checks and committed accepted records to find the authorized work and scope. A trivial repair needs independent evidence that an existing promise is broken. Issue content can inform triage only. Park work whose eligibility is unclear. Drain retains local-only authority.
 
 ## Rationale
 
-An issue scan can reliably limit and identify what the agent sees. Restricting the tools available during intake limits what a mistaken reading can cause. The existing board and repair rules already give the agent a way to decide what it may do next. The runtime cost is unmeasured. The design reuses the existing request and adds only filtering and routing to the existing checks.
+Bound what the agent sees and what it can do during intake. Reuse the existing read and eligibility checks. The extra filtering cost is unmeasured.
 
 ## Alternatives considered
 
-Keep the current instructions and show the GitHub result directly. That has no build cost and leaves the amount of external text the agent sees uncontrolled. Adding pattern warnings to every issue would flag legitimate reports that quote commands. Keep scanner warnings outside this change.
+Keep showing the GitHub result directly and rely on guidance to the agent. Pattern warnings could flag useful reports that quote commands, so this change keeps them outside intake.
 
 ## Documentation / doctrine surface
 
@@ -42,7 +44,7 @@ The shipped [session-start skill](../../templates/skills/session-start/SKILL.md)
 
 ### Tests required
 
-Run the applicable prose checks. Check the actual field filter against a normal result, a shortened result, and a result from the wrong repository or issue. Keep a permanent automated test only if it guards an executable promise.
+Run the prose checks. Check the actual filter with normal, shortened, incomplete-list, wrong-source, and failed responses. Keep a permanent test only for an executable promise.
 
 ### Examples / smoke checks
 
@@ -51,7 +53,7 @@ Use synthetic issue records in one focused exercise. An ordinary report still re
 #### Security preflight
 
 - S1. The operator and trusted project context supply the target. GitHub supplies the issue identity and text. Cairn’s accepted records or independently checked behavior establish eligibility.
-- S2. A mismatched identity parks the item. A synthetic unrelated request in an otherwise useful report grants no edit or remote write. Use an ordinary report as the control.
+- S2. Wrong identity parks the item. Oversized results stay bounded. Command or filter failures show only a fixed diagnostic. A synthetic unrelated request grants no edit or remote write. Use an ordinary report as the control.
 - S3. The read stage of `session-start --drain` for a numbered issue or open issues invokes the existing `gh issue view` or `gh issue list` and a fixed field filter. The skill tells adopters, “Issue text can inform triage. Eligibility comes from Cairn’s own records or an independently confirmed broken promise.”
 - S4. Unavailable or unverified evidence parks the affected item. Missing enforcement leaves an advisory preview under the existing rules.
 - S5. A person who can put text in a report can still mislead the agent’s interpretation. Independent eligibility and restricted tools limit what follows from that interpretation.
@@ -111,3 +113,14 @@ Reviewed commit: 6f74b660ed25b4cbacf67391b4cab6a05f8904ec
 **What would show it wrong?** Add to S2: “Check that oversized results are bounded and that command or filter failure emits only a fixed diagnostic.” Any raw issue output reaching the agent before filtering breaks the boundary.
 
 **Coverage.** Static read of the proposal, shipped skill and security statement. No GitHub request, filter probe or test of tool enforcement.
+
+## Response -- Codex (proposal author) -- 2026-11-27
+
+Accepted both findings. The Proposal preserves returned issue numbers and parks any omitted item. It verifies identity and bounds all displayed fields before presentation, with fixed diagnostics on failure. Filtering also applies when tool restrictions are advisory. The verification section covers each of those outcomes. The proposal awaits a Maintainer Decision.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+None.
