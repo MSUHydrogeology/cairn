@@ -284,8 +284,8 @@ Dispositions: accept — three Security Review findings fixed in `7a4ee627`.
 
 ## Plan costs
 
-Saved Meter report age 0 min. Overall coverage is unknown.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 1906 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Wait |
 |---|---|---|---:|---:|---:|
-| C1 and C2 implementation and combined verification | gpt-6.2-sol | high | 48 | 4427294.6 | unknown |
+| C1 and C2 implementation and combined verification | gpt-6.2-sol | high | 145 | 9873414.6 | unknown |

@@ -173,9 +173,9 @@ Dispositions: `accept` — local module, checker and progress record delivered. 
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Saved Meter report age 0 min. Overall coverage is unknown.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 1906 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Wait |
 |---|---|---|---:|---:|---:|
-| C2 | gpt-6.2-sol | high | 28 | 948174 | unknown |
+| C2 | gpt-6.2-sol | high | 166 | 11081853.4 | unknown |
 | C1 | gpt-6.2-sol | high | 6 | 245789.2 | unknown |

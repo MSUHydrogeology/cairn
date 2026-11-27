@@ -142,9 +142,9 @@ Dispositions: `accept` — safeguards list and high-risk registration delivered 
 **Elapsed**: unknown
 **Tokens**: unknown
 
-Saved Meter report age 0 min. Overall coverage is unknown.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 1906 project replies have no plan assignment.
 
 | Step | Model | Tier | Replies | Weighted tokens | Wait |
 |---|---|---|---:|---:|---:|
-| C1 | gpt-6.2-sol | high | 25 | 406816.4 | unknown |
+| C1 | gpt-6.2-sol | high | 116 | 2798752.4 | unknown |
 | plan-review | gpt-6.2-sol | high | 15 | 234144 | unknown |
