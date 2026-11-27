@@ -1,7 +1,7 @@
-# Count Codex reviewer usage in Meter
+# Count and attribute usage across all three Meter providers
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: awaiting-review
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,10 +10,10 @@
 
 ## Decision summary
 
-Meter misses Codex subagent reviews even though their logs record token use.
-Update the existing reader so verified reviewer usage reaches the right plan.
-Show when evidence is missing and recover the recent costs the logs can prove.
-The change uses the current Meter refresh and archive workflow.
+Make Codex, Claude, and Antigravity usage reach the right project and plan.
+Meter misses Codex reviews, has no plan matches for Claude in Cairn, and leaves
+most Antigravity usage unassigned. Fix all three in the existing Meter
+workflow and recover recent costs where the logs support it.
 
 ## Context
 
@@ -26,26 +26,37 @@ A correct stage declaration on one Terra review still produced no Terra row.
 These are source-record counts, before validation or weighting.
 
 Consent-based spot checks matched a Claude subagent and an Antigravity
-session to their stored counts and models. The saved Cairn report ties no
-Claude records to a plan and ties 73 Antigravity records. These checks
-establish narrower coverage than a complete project or plan history.
+session to their stored counts and models. Of 892 Claude records in the saved
+Cairn report, none match a stage declaration. Antigravity has 73 plan-assigned
+and 1,000 unassigned records in that report. A further 74 Antigravity records
+in the retained ledger lack project assignment because multiple projects
+matched.
 
 ## Proposal
 
-Extend the existing Meter reader to validate the current Codex subagent log
-format and count direct usage from the verified child run once. Use the model
-selected in the child's turn. Use the stage that applies when the usage
-occurred. Assign work before the first declaration only when independent
-evidence places it in that stage. Apply the same rule to supported waits.
+- **Codex.** Accept the current subagent format after verifying the child
+  identity and project. Count its direct usage once and weight it by the model
+  selected for that turn.
+- **Claude.** Make the existing stage command capture the native session ID
+  for main work and the native agent ID for delegated work. Use the supported
+  log identity that Meter reads for each. Where the child cannot retrieve that
+  ID, connect the coordinator's stage through a verified provider record of
+  the delegation. Demonstrate a plan assignment for both kinds of work.
+- **Antigravity.** Match the stage to the native conversation ID that Meter
+  reads. Use a matching local declaration to identify the configured project
+  when that conversation mentions multiple projects. Verify the configured
+  checkout and require one project for the conversation. Conflicting
+  declarations remain unassigned. Conversations without a declaration may use
+  the existing clearly labelled project inference. Demonstrate a plan
+  assignment for a conversation with otherwise ambiguous project references.
 
-Resolve the provider's run ID automatically when the harness exposes it. Use a
-parent declaration only when a provider spawn record in an independently
-verified parent run identifies the same child, the child names that parent,
-and both runs independently resolve to the same Cairn project. That record
-must establish one plan and stage for the work. Otherwise show verified
-project usage as unassigned. Update the existing stage help and instructions
-so agents recognize when the provider ID is unavailable. Keep existing consent,
-bounds and privacy.
+Reuse the existing stage command, refresh and archive workflow. Resolve
+native IDs automatically where the harness supplies them. A parent assignment
+requires corroborating provider parent and child records, the same verified
+project, and one plan and stage for the work. Apply the stage that covers the
+time of usage. Include earlier usage and supported waits only when independent
+evidence establishes the applicable stage. Report missing or mismatched
+declarations through the existing report. Keep consent, limits and privacy.
 
 Show known gaps in the existing report and archive cost display. Use one
 bounded reread within existing consent and scan limits. Reconcile usage and
@@ -57,54 +68,55 @@ aggregates. Export counts and coverage status while keeping private data local.
 
 ## Rationale
 
-The code already has the direct counts, model context and stage mechanism. It
-needs to validate how the current provider links these records. This corrects
-the small set of inputs at fault and avoids an additional step for each review.
+All three logs supply direct counts. The existing readers and stage records
+can join them once each uses the provider's actual run identity. The same
+report can expose gaps without another routine or a step for each review.
 
 ## Alternatives considered
 
-Require every coordinator to pass a run identifier by hand. This would still
-leave the reader rejecting valid logs. Guessing from model names or time
-overlap could charge the wrong plan when work overlaps.
+Keep the current project totals and manually label plan costs. That leaves
+review usage missing and depends on ongoing reconciliation by the coordinator.
 
 ## Documentation / doctrine surface
 
-Update the Meter reader and its shipped twin, plus the existing stage help and
-Meter guidance where needed. Update the archive cost display and affected
-recent cost tables through the existing archive/report workflow.
+Update Meter and its shipped twin, the existing stage command, and their
+guidance. Update the existing report and archive cost display. The current
+workflow handles any recoverable recent cost tables.
 
 ## Evidence / verification plan
 
 ### Tests required
 
-Exercise the existing reader and export with a parent and child using different
-models, a stage change before the first child declaration, copied records, and
-missing, conflicting or cross-project bindings. Repeat recovery with retained
-and folded records. Check counts, weighting, assignment and visible gaps.
-Preserve existing privacy and legacy checks.
+Use the existing refresh and report to prove counts, models, plan assignment
+and visible gaps for each provider. Check Codex parent and child models,
+Claude main and delegated identities, and an Antigravity conversation that
+mentions two projects. Reject missing and conflicting evidence, including
+wrong parents and projects. Preserve prior attribution through stage changes,
+deduplicate copied records, and repeat recovery with retained and folded
+history. Preserve existing privacy and legacy checks.
 
 ### Examples / smoke checks
 
-Compare a bounded, already consented sample of direct counts, model names and
-assignment for each supported source. Use ordinary and Security Review runs
-for Codex, a verified transcript for Claude and a project-associated
-conversation for Antigravity. Check that an unverified assignment stays visible
-on each path. Confirm which of the last five archives can be repaired. Run the
-scoped prose checks.
+Run one bounded, consented end-to-end check per provider. Compare direct
+counts, models and plan assignment. Use the drain review evidence for Codex,
+a main session with delegated work for Claude, and a competing-project
+conversation for Antigravity. Name any evidence that cannot be recovered.
+Confirm which of the last five archives can be repaired. Run scoped prose
+checks.
 
 #### Security preflight
 
-S1. The existing consent file defines readable roots. Provider records supply
-run identities and counts. Project and stage evidence comes from Cairn's
-existing verification and stage records.
+S1. Consent defines readable roots. Provider records supply run identities
+and counts. Existing local stage records and checkout verification supply
+project and plan declarations. Transcript prose grants no assignment.
 
-S2. Remove the provider spawn record, make the projects disagree, or introduce
-a conflicting stage. Each must prevent that assignment. A matched child still
-counts once across source copies and a repeated recovery.
+S2. Remove a required provider link, substitute a Claude parent ID for a
+child ID, or declare an Antigravity conversation in two projects. Each must
+prevent that assignment. Valid usage counts once on replay.
 
 S3. The existing Meter refresh reads only configured sources. Its help will
-say, “Meter assigns reviewer usage only when it can verify the run and its
-plan.” Focused reader and export tests exercise that promise.
+say, “Meter assigns usage only when it can verify the run and its plan.”
+Each provider's focused refresh and export check exercises that promise.
 
 S4. Ambiguous identity or stage leaves work unassigned or unverified. An
 unreconciled repair keeps the prior ledger, and an export failure leaves
@@ -120,8 +132,8 @@ N/A. No scientific claim changes.
 
 ## Signals the change is wrong
 
-A recorded Terra review disappears from a plan, a child is charged for its
-parent's work, or repeating recovery adds the same usage again.
+A supported review or conversation is still absent from its plan, work lands
+in the wrong project, or replay adds the same usage again.
 
 ## Scope delta
 
@@ -214,6 +226,18 @@ and an independently verified common project. Recovery preserves prior
 evidence if overlap cannot be reconciled and updates archives only after a
 successful export. Verification now includes comparable checks of all three
 providers and visible gaps.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+## Scope revision -- Codex (proposal author) -- 2026-11-27
+
+The Maintainer asked for the proposal to address all three platforms. The
+operative scope now adds Claude plan assignment and explicit Antigravity
+project and plan assignment. The Codex correction, visible coverage gaps
+and bounded recovery remain. Review reopens for the added scope.
+
+> The proposal needs to address all three platforms
 
 **Elapsed**: unknown
 **Tokens**: unknown
