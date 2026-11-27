@@ -1,7 +1,7 @@
 # Count and attribute usage across all three Meter providers
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -241,3 +241,23 @@ and bounded recovery remain. Review reopens for the added scope.
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Review of added scope -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-27
+
+Reviewed commit: d09061e1559a5ca935ff21fc3203db28867ea69c
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** The strongest aim is to assign verified usage across all three providers through the existing workflow. The summary states that aim clearly; the evidence below limits the promised demonstrations.
+2. **Best alternative.** Implement supported future assignments and keep unavailable historical or native-ID evidence visibly unassigned. This retains the coverage goal without guessing ownership.
+3. **What would show it wrong?** A supported provider record that cannot establish the required identity or delegation, or an ambiguous conversation assigned to the wrong project, would defeat the proposed join.
+
+**Blocking — deliverability.** The Claude and Antigravity spot checks establish counts and models, not the availability of delegation links, native IDs, or a usable ambiguous conversation within consent and scan limits. Yet the proposal asserts the records can join and requires demonstrations. Add verified, non-private evidence for those inputs, or make demonstrations dependent on available evidence and specify a visible unassigned gap when they are unavailable. Keep implementation and focused positive controls for supported future cases required; distinguish native-ID availability and historical recovery from those cases.
+
+I read the committed added scope and first ordinary review. I did not inspect private logs or run tests. Agent-facing stage instructions must remain in their installed authoritative home. I cannot establish provider record availability from this brief.
