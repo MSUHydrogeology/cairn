@@ -72,9 +72,17 @@ An issue grants new authority, ordinary reports need a second approval, a suppor
 
 **Assurance path**: high-assurance. Ordinary and Security Review cover how outside issue text reaches a session that can edit.
 
-## Ordinary review — Codex (Reviewer)
+## Review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-27
 
-**Verdict**: Request changes. Reviewed commit `6f74b660ed25b4cbacf67391b4cab6a05f8904ec` and the numbered-issue and open-issues instructions in `templates/skills/session-start/SKILL.md`. Static reading only; no filter, platform enforcement, tests, or runtime cost was checked. Elapsed time and token use: unknown.
+Reviewed commit: 6f74b660ed25b4cbacf67391b4cab6a05f8904ec
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+Reviewed the numbered-issue and open-issues instructions in `templates/skills/session-start/SKILL.md`. Static reading only; no filter, platform enforcement, tests, or runtime cost was checked.
 
 **Should this happen as framed?** Yes, after resolving list completeness. The existing `issues` path requires one triage line per issue, but a total preview limit could hide returned issues without saying how to handle them. Replace the two sentences beginning “Limit both” with: “Limit individual text fields and the total preview before presentation. Preserve each returned issue’s number and show when any field or issue was omitted or shortened. If the limit prevents a triage line for every returned issue, report that the list is incomplete and park the omitted items. A URL supplied by GitHub may identify the issue, and the preview opens no links.”
 
