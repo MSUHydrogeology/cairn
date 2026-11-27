@@ -1,7 +1,7 @@
 # Count Codex reviewer usage in Meter
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -120,3 +120,25 @@ parent's work, or repeating recovery adds the same usage again.
 
 **Assurance path**: high-assurance. The reader admits a new shape of provider
 metadata and repairs previously stored attribution.
+
+## Review -- Codex (Reviewer) -- 2026-11-27
+
+Reviewed commit: f952aa6996bb88f2df5cc6bf1a62ca319f6d2d52
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**:
+
+1. **Should this happen as framed?** Recover verified child usage and expose gaps; first resolve the attribution assumption below. The proposal's tests check duplicate and conflicting bindings.
+2. **Best alternative.** Leave early child usage unassigned until evidence proves its stage; guessing from the first later declaration can charge an earlier plan incorrectly. See Proposal.
+3. **What would show it wrong.** Evidence that the provider cannot distinguish direct child usage from copied records would defeat the proposed once-only count. See Evidence / verification plan.
+
+**Blocking**: The first valid stage does not by itself prove that earlier child work belongs to that stage. Assign earlier work only when evidence establishes its ownership; otherwise leave it unassigned. Add that rule and a case where the child's work changes plans before its first declaration. See Proposal.
+
+**Non-blocking**: The requested cross-vendor audit is not specified here. Meter supports three sources (`dev/tools/meter.py:38`), while the proposed sample covers Codex. Record a bounded, comparable audit of available consented evidence for each source, its positive controls and gaps; keep unsupported conclusions unverified. The Maintainer's separately requested audit can supply this evidence.
+
+The summary is understandable without the body. I read the proposal and the stage and source handling in `dev/tools/meter.py`; I did not inspect private logs or run tests. No functional rule is proposed for removal; updated stage instructions must remain in their installed authoritative home. I cannot verify the source-record counts from the cited public archive alone.
