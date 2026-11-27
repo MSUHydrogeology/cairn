@@ -133,3 +133,27 @@ The prototype brings the post-tag procedure, safeguards and record together, and
 
 **Coverage and limits.** I read the committed plan, command, tests and release move. The supplied evidence reports seven focused cases and a synthetic matched fault comparison; I did not rerun tests or make probes. Security Review is separate.
 
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+**Reviewed commit**: `714bea654fb149c68c61326af4a7484010f5dd0a` (range `f4e753a8..714bea65`)
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The module preserves the post-tag trigger, Maintainer authority, protected controls, and independent closeout. The checker bounds evidence reads and compares committed controls.
+
+**Should this happen as framed?** Yes, if the reported results expose the evidence an independent reviewer needs.
+
+**Best alternative.** Keep the read-only checker and existing Git reader. Run from the clean approved baseline checkout so its imported helper also comes from the approved tree.
+
+**What would show it wrong?** A cut from security guidance missing from the record, a lost guard without a review stop, or a claimed fault result that an independent reader cannot verify.
+
+**Blocking.** The policy filter omits root `SECURITY.md`. Include the approved safety and live policy scope. The reference filter misses unquoted test names, general globs and rule links. Inventory the agreed forms per matched cohort. Surface affected ambiguous or unresolved references for independent adjudication before closeout. Show removed IDs by cohort so the reviewer can verify the reported union. Close with command evidence covering a root safety cut, source and rule references, and a per-host loss.
+
+**Blocking.** The commit message claims clean and wrong-output outcomes but lacks the named before/after checks, compared revisions, matched environment and expected result. Record those facts and all four outcomes to support independent verification. Generated output can stay local.
+
+**Coverage and limits.** I read the committed diff, acceptance criteria, release procedure, protected controls and Git reader. No reruns, probes or live sweep.
