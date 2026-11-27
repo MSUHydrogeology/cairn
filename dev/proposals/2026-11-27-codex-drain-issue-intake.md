@@ -1,7 +1,7 @@
 # Give drain mode a read-only issue preview
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -20,7 +20,7 @@ The [session-start skill](../../templates/skills/session-start/SKILL.md) reads i
 
 ## Proposal
 
-For v0.10, update both issue paths of `session-start --drain`. Take the expected GitHub host, owner, and repository from trusted project context. Stop if the target is ambiguous. Use one explicitly repository-qualified read. Before presenting results, check each issue’s canonical URL against that host and repository. Check its issue number against the returned number and, for a numbered request, the requested number. An empty list relies on the explicit repository target. The preview opens no links.
+For v0.9, update both issue paths of `session-start --drain`. Take the expected GitHub host, owner, and repository from trusted project context. Stop if the target is ambiguous. Use one explicitly repository-qualified read. Before presenting results, check each issue’s canonical URL against that host and repository. Check its issue number against the returned number and, for a numbered request, the requested number. An empty list relies on the explicit repository target. The preview opens no links.
 
 Present only selected fields, including title, body, and comments where already retrieved. Bound all displayed text fields and the total preview before the agent sees it. Preserve each returned issue number. Mark shortened or omitted fields. If any returned issue lacks a triage line, mark the list incomplete and park the omitted items. On command, filter, or identity failure, show a short fixed diagnostic and park the affected work. Keep raw output and rejected rows out of the agent’s view.
 
@@ -124,3 +124,12 @@ Accepted both findings. The Proposal preserves returned issue numbers and parks 
 ### Withdrawn / superseded commitments
 
 None.
+
+## Decision -- Maintainer -- 2026-11-27
+
+**Elapsed**: unknown
+**Tokens**: unknown
+**Tier**: heavy
+**ACCEPTED.**
+
+> I actually wanted this for v0.9. Let’s go ahead and accept the proposal and begin its implementation.
