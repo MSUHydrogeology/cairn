@@ -1,7 +1,7 @@
 # Plan: Count and attribute usage across all three Meter providers
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -33,6 +33,14 @@ Extend the current stage command, provider readers, single event and wait matche
 - C1. Use the existing stage record with a namespace-qualified fingerprint for new declarations. Match provider, run type and native ID, with Claude child IDs scoped to their native parent session. Prefer native environment identity and accept an explicit native identity when unavailable. Distinguish independent proof of a prior applicable stage from a later declaration. Reuse one matcher for replies and waits. Older declarations keep their established project assignments and cannot establish new authority for a child or competing project.
 - C2. Accept the contained Codex paginated child shape from the real sample, with canonical child and parent identities, matching turn context and verified project. Keep copied legacy fork reconciliation. Use a native parent record and corroborating child evidence before inheriting a parent's stage. Claude main work uses its session ID and delegated work uses its parent-scoped agent ID. Antigravity uses the native conversation ID and one verified declared checkout among its existing bounded candidates. Multiple declarations or an unrelated checkout leave it unassigned. Text-only inference retains its current label.
 - C3. Extend the current refresh with one explicit retained-evidence recovery. Reopen only eligible, consented files that have retained evidence, within the current horizon and read limits. Only replace the attribution of an existing retained provider record when identity and direct counts agree and the new input proves a compatible assignment. Deduplicate copies and leave folded or unmatched records intact. Use the existing lock and replacement. Keep prior archived tables if reconciliation or export cannot establish updated numbers. Report missing sources, unknown models or declarations and incomplete recovery distinctly from measured counts. Refresh the last five archives where supported by matching exported rows.
+
+### Binding and recovery details
+
+**C1.** Hash the JSON tuple `["run-v2", provider, native_kind, native_id, parent_session_or_null]` in the existing stage record's run field. The native kinds are Codex thread, Claude session or agent, and Antigravity conversation. The existing stage command accepts `--provider`, `--run-kind`, `--run` and `--parent-session` for explicit native identity. Its automatic route uses one supported provider's native environment, never an Antigravity trajectory ID. A Claude child must have its agent ID and parent-session ID, so it cannot fall back to the parent session. Add a nullable scoped digest to retained usage and waits. Migrate older ledgers with the digest absent and preserve their previous reported assignments. Scoped rows never look up an unscoped declaration.
+
+**C2.** For Codex paginated children, verify the native spawn metadata and require each direct usage row's thread, session, turn and root to match its child header and turn context. The child's turn can differ from its root. Keep its selected model. A provider-generated parent spawn record must name the exact child, the child must corroborate the parent, and both must independently resolve to the same configured project. A stage can apply through that link only if one plan and stage applies from the native launch to the reply or wait. Prefer an exact child declaration when it already applies. If the required provider fields or time are unavailable, leave the usage unassigned. Claude uses structured delegation records and a parent-scoped agent ID for the same check. For Antigravity, choose one scoped local project declaration only from candidates identified in the unchanged bounded conversation search and verify that checkout before assignment.
+
+**C3.** Add one explicit `refresh --recover-recent` option. Under the existing Meter lock, re-read eligible retained sources with the current bounds and recorded cursors for the existing retained window. Join by the existing provider event or wait key, deduplicate sources, and require matching direct counts or wait facts. Upgrade only missing or previously refused attribution and model provenance when the new reader proves them. Keep known counts, weights, proved assignments and folded totals. Missing, contradictory or potentially folded identities are reported as partial and never added. Keep the regular scan and atomic publication path. Project exports, Pulse and archive costs expose only counts and coverage, with no source paths, transcript content, or identifiers. Apply the same cost formatter to reconciled rows for the drain preview, Consumer prototype, Consumer safeguards, release ZIP, and archive tool.
 
 ## Scope delta
 
@@ -114,3 +122,16 @@ with:
 Read the committed plan, accepted proposal and Meter's Codex header, contained
 reader, retained merge, fold and publication paths. Private logs and runtime
 behavior were outside this pass. No tests ran.
+
+## Response -- Codex (plan author) -- 2026-11-27
+
+The plan now fixes the stage, captured record and retention contracts.
+It requires a native parent link, two project checks and one applicable
+stage for delegation. Recovery uses existing record identities and counts,
+keeps unresolved overlap visible, and exposes aggregates only. A bounded
+read of the four consented Codex samples confirmed matching child, session,
+turn and root for their 65 direct records.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown
+**Tokens**: unknown
