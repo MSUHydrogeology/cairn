@@ -1,7 +1,7 @@
 # Bring Cairn’s Consumer into one prototype module
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -77,3 +77,24 @@ A cut loses a safeguard or a previously detected fault, or the new measurements 
 ## Assurance path
 
 **Assurance path**: high-assurance. Ordinary and Security Review cover the moved safeguards and the new local checker.
+
+## Review -- Codex Terra (Reviewer) -- 2026-11-27
+
+**Reviewed commit**: `f247a3a64b239322f8cb48c62871201f32fea783`
+**Tier**: usual
+**Findings**: none blocking
+**Verdict**: CLEAR
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The proposal brings the accepted post-tag Consumer into one local module, with a reporting tool and durable evidence before a later adopter decision. The title and summary convey that outcome.
+
+**Should this happen as framed?** Yes. The proposal carries the four checks, independent judgment, protected-control refusals, the pre-cut sweep and optional trial from `release/RELEASE_PROCESS.md` and the accepted Consumer proposal. `dev/PLANNING.md` retains the end-to-end pilot before the adopter decision.
+
+**Best alternative.** Keep the procedure in the release guide and add the checker alone; that leaves the workflow and safeguards in separate homes. The proposed single module gives the acting agent one procedural home without adding an installation ceremony.
+
+**What would show it wrong?** A lost safeguard or previously detected fault, extra broad runs, or unchanged gate time over repeated passes would challenge the outcome. The proposal names these signals and requires before-and-after evidence.
+
+**Non-blocking advice.** Specify the accepted first pass's failure criteria and next-window restoration accounting in the plan and durable record; these appear in the accepted proposal's first-pass and evidence sections.
+
+**Coverage and limits.** Static review of the committed proposal, its accepted Consumer source, release procedure, safeguards, board and review rules. No tests, implementation review or Security Review.
