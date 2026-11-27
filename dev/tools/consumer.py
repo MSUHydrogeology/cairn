@@ -18,8 +18,10 @@ import posixpath
 import re
 import sys
 from typing import NamedTuple
+from urllib.parse import unquote, urlsplit
 
 import git_read
+from link_check import _LINK_RE, _REFDEF_RE, file_anchors
 
 
 _RECORD = "dev/release/consumer.md"
@@ -29,8 +31,11 @@ _PROTECTED = (
     "tests/fixtures/gate_manifest.json", "tests/fixtures/scaffold_ast_baseline.json",
 )
 _OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
-_TEST_PATH = re.compile(r"(?<![\w./-])(?P<path>[\w./-]+\.py)(?P<node>::[\w:]+(?:\[[^`\n]*?\])?)?")
-_INLINE_TEST = re.compile(r"`((?:test_\w+|Test[A-Z]\w*)(?:\[[^`]+\]|\*)?)`")
+_TEST_PATH = re.compile(r"(?<![\w./-])(?P<path>[\w./-]+\.py)(?P<node>::[\w:*?]+(?:\[[^`\n]*?\])?)?")
+_BARE_TEST = re.compile(r"(?<![\w/-])((?:test_|Test(?=[A-Z]))[\w*?]+(?:\[[^`\]\n]+\])?)(?![\w*?])")
+_INLINE_TEST = re.compile(r"`([^`\n]+)`")
+_GUARD_TEXT = re.compile(r"\b(?:guards?|guarded|safeguards?|pinned by|covered by|validated by|tested by|checked by|nodes of)\b", re.I)
+_RULE_COORDINATE = re.compile(r"(?<![\w./-])([\w./-]+\.(?:md|txt)):(?:L)?(\d+)\b")
 _READ_LIMIT = 8 * 1024 * 1024
 
 
@@ -38,6 +43,12 @@ class Blob(NamedTuple):
     mode: bytes
     oid: str
     size: int
+
+
+class RuleLoss(NamedTuple):
+    lines: set[str]
+    links: set[tuple[str, str]]
+    names: set[str]
 
 
 def _git(root, *args):
@@ -169,7 +180,8 @@ def _live(path):
 
 
 def _policy(path):
-    return _live(path) and (path in ("AGENTS.md", "RULES.md", "OPERATOR.md", "dev/agent_collaboration.md")
+    root_guides = {"AGENTS.md", "RULES.md", "OPERATOR.md", "SECURITY.md", "VENDOR.md"}
+    return _live(path) and (path in root_guides or path == "dev/agent_collaboration.md"
                             or (path.endswith((".md", ".txt")) and path.startswith((
                                 "dev/rules/", "dev/modules/", "docs/", "install/", "release/", "templates/", "tests/"))))
 
@@ -180,18 +192,30 @@ def _guard_source(path):
         and path.endswith((".py", ".ps1", ".sh"))))
 
 
-def _removed_lines(root, before, after):
+def _removed_rules(root, before, after):
     changed = {path: blob for path, blob in before.items() if _policy(path) and after.get(path) != blob}
     remaining = dict(_texts(root, {path: after[path] for path in changed if path in after}))
-    removed = set()
+    removed = RuleLoss(set(), set(), set())
     for path, original in _texts(root, changed):
-        kept = Counter(remaining.get(path, "").splitlines())
+        current = remaining.get(path, "")
+        kept = Counter(current.splitlines())
+        removed.links.update((path, anchor) for anchor in file_anchors(original) - file_anchors(current))
+        if path not in remaining:
+            removed.links.add((path, ""))
         for number, line in enumerate(original.splitlines(), 1):
             if kept[line]:
                 kept[line] -= 1
             elif line.strip():
-                removed.add(f"{path}:{number}")
+                removed.lines.add(f"{path}:{number}")
+                removed.links.add((path, f"L{number}"))
+                name = _rule_name(line)
+                if name and name not in current.casefold():
+                    removed.names.add(name)
     return removed
+
+
+def _rule_name(text):
+    return " ".join(text.strip().lstrip("#>-*").strip(" `*").rstrip(".").casefold().split())
 
 
 def _recorded_removals(text, base):
@@ -225,46 +249,81 @@ def _aliases(nodes):
     return qualified
 
 
-def _references(path, line, basenames, lost):
+def _matches(pattern, names):
+    return pattern in names or (any(char in pattern for char in "*?[")
+                                and any(fnmatchcase(name, pattern) for name in names))
+
+
+def _references(path, line, basenames, known_paths, lost):
     named_paths = set()
     for match in _TEST_PATH.finditer(line):
         name = match["path"]
         relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), name))
-        for target in {name, relative, *basenames.get(name, ())}:
-            if target in lost:
-                named_paths.add(target)
-                if (match["node"] or "") in lost[target]:
-                    return True
-    for pattern in _INLINE_TEST.findall(line):
-        for target in named_paths or lost:
-            if any(suffix and (suffix[2:].rsplit("::", 1)[-1] == pattern
-                   or (pattern.endswith("*") and suffix.rsplit("::", 1)[-1].startswith(pattern[:-1])))
-                   for suffix in lost[target]):
+        targets = {name, relative, *basenames.get(name, ())} & known_paths
+        named_paths.update(targets)
+        if any(_matches(match["node"] or "", lost.get(target, ())) for target in targets):
+            return True
+    snippets = _INLINE_TEST.findall(line)
+    if _GUARD_TEXT.search(line):
+        snippets.append(line)
+    patterns = {match for snippet in snippets for match in _BARE_TEST.findall(snippet)}
+    if not named_paths:
+        patterns.discard("test_*")  # Generic test-discovery notation.
+    names = {suffix.rsplit("::", 1)[-1] for target in (named_paths or lost)
+             for suffix in lost.get(target, ()) if suffix}
+    return any(_matches(pattern, names) for pattern in patterns)
+
+
+def _rule_reference(path, line, rules):
+    directory = posixpath.dirname(path)
+    for target, number in _RULE_COORDINATE.findall(line):
+        resolved = posixpath.normpath(posixpath.join(directory, target))
+        if f"{target}:{number}" in rules.lines or f"{resolved}:{number}" in rules.lines:
+            return True
+    if path.endswith(".md"):
+        targets = _LINK_RE.findall(line)
+        reference = _REFDEF_RE.match(line)
+        if reference:
+            targets.append(reference[1])
+        for target in targets:
+            link = urlsplit(target)
+            if link.scheme or link.netloc:
+                continue
+            resolved = posixpath.normpath(posixpath.join(directory, unquote(link.path))) if link.path else path
+            if (resolved, unquote(link.fragment)) in rules.links or (resolved, "") in rules.links:
                 return True
-    return False
+    quoted_names = {_rule_name(name) for name in _INLINE_TEST.findall(line)}
+    if rules.names & quoted_names:
+        return True
+    if not _GUARD_TEXT.search(line):
+        return False
+    normalized = _rule_name(line)
+    return any(name in normalized for name in rules.names if len(name) >= 8)
 
 
-def _check_references(root, after, collections, removed_lines):
+def _check_references(root, after, collections, rules):
     losses = {}
     for host, (before_ids, after_ids) in collections.items():
         lost = {}
-        for alias in _aliases(before_ids) - _aliases(after_ids):
+        before_aliases = _aliases(before_ids)
+        for alias in before_aliases - _aliases(after_ids):
             path, sep, node = alias.partition("::")
             lost.setdefault(path, set()).add(sep + node)
         if lost:
-            losses[host] = lost
-    if not losses and not removed_lines:
+            known_paths = {node.partition("::")[0] for node in before_ids | after_ids}
+            basenames = {}
+            for path in known_paths:
+                basenames.setdefault(posixpath.basename(path), set()).add(path)
+            losses[host] = basenames, known_paths, lost
+    if not losses and not rules.lines:
         return
-    basenames = {}
-    for path in {path for lost in losses.values() for path in lost}:
-        basenames.setdefault(posixpath.basename(path), set()).add(path)
     for path, text in _texts(root, {path: blob for path, blob in after.items() if _guard_source(path)}):
         for line in text.splitlines():
-            for host, lost in losses.items():
-                if _references(path, line, basenames, lost):
+            for host, (basenames, known_paths, lost) in losses.items():
+                if _references(path, line, basenames, known_paths, lost):
                     raise ValueError(f"surviving reference to a removed guard on {host}: {path}")
-            if removed_lines and any(token in removed_lines for token in line.split("`")):
-                raise ValueError(f"surviving reference to a removed rule line: {path}")
+            if rules.lines and _rule_reference(path, line, rules):
+                raise ValueError(f"surviving reference to a removed rule: {path}")
 
 
 def check(root, base, head, evidence_path):
@@ -282,18 +341,20 @@ def check(root, base, head, evidence_path):
 
     evidence, _, _ = git_read._checked_bytes(str(evidence_path), _READ_LIMIT)
     collections = _collections(_json(evidence), base, head, before, after)
-    test_cuts = {node for old, new in collections.values() for node in old - new}
-    rule_cuts = _removed_lines(root, before, after)
+    cuts_by_host = {host: sorted(old - new) for host, (old, new) in collections.items()}
+    test_cuts = {node for cuts in cuts_by_host.values() for node in cuts}
+    rule_cuts = _removed_rules(root, before, after)
     if _RECORD not in after:
         raise ValueError("the candidate needs a committed Consumer record")
     record = next(_texts(root, {_RECORD: after[_RECORD]}))[1]
-    actual, recorded = test_cuts | rule_cuts, _recorded_removals(record, base)
+    actual, recorded = test_cuts | rule_cuts.lines, _recorded_removals(record, base)
     if actual != recorded:
         raise ValueError(f"removal record mismatch: {len(actual - recorded)} unrecorded, "
                          f"{len(recorded - actual)} unmatched")
     _check_references(root, after, collections, rule_cuts)
-    return {"checks_passed": [2, 3], "base": base, "head": head, "hosts": sorted(collections),
-            "removed_test_ids": len(test_cuts), "removed_rule_lines": len(rule_cuts)}
+    return {"checks_passed": [2, 3], "independent_review_required": True, "base": base, "head": head,
+            "removed_test_ids_by_host": cuts_by_host, "removed_test_ids": len(test_cuts),
+            "removed_rule_lines": len(rule_cuts.lines)}
 
 
 def main(argv=None):

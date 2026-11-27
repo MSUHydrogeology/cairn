@@ -49,6 +49,7 @@ def _commit(root):
 def sweep(tmp_path):
     _git(tmp_path, "init", "-q")
     files = {
+        "SECURITY.md": "# Safety\n\nKeep the root safeguard.\n",
         RECORD: "# Consumer record\n",
         "dev/modules/consumer.md": "# Protected module\n",
         "dev/tools/consumer.py": TOOL.read_text(encoding="utf-8"),
@@ -58,7 +59,7 @@ def sweep(tmp_path):
         "tests/test_tiers.json": json.dumps({"tiers": [{"name": "security", "patterns": ["test_gate"]}]}),
         "tests/test_sample.py": "def test_legacy_behavior(): pass\ndef test_kept(): pass\n",
         "tests/test_retired.py": "def test_retired(): pass\n",
-        "dev/rules/example.md": "## Example\n\nUse the legacy procedure.\n",
+        "dev/rules/example.md": "## Example\n\n### Retired guard\n",
     }
     for path, text in files.items():
         _put(tmp_path, path, text)
@@ -74,7 +75,11 @@ def sweep(tmp_path):
     ("unrecorded-test", "1 unrecorded"),
     ("unrecorded-rule", "1 unrecorded"),
     ("source-guard", "removed guard on mac: dev/tools/helper.py"),
+    ("bare-guard", "removed guard on mac: dev/tools/helper.py"),
     ("host-family", "removed guard on windows: install/_scaffold/SECURITY_MUTATIONS.md"),
+    ("rule-link", "removed rule: install/SAFETY.md"),
+    ("rule-name", "removed rule: install/SAFETY.md"),
+    ("safety-rule", "2 unrecorded"),
     ("control", "protected control changed"),
     ("bad-tier", "duplicate JSON key"),
 ])
@@ -87,11 +92,20 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
         entries.remove(RULE)
     if case == "source-guard":
         _put(root, "dev/tools/helper.py", "# Drift guard: `tests/test_retired.py`\n")
+    if case == "bare-guard":
+        _put(root, "dev/tools/helper.py", "# Guard: test_retired\n")
     if case == "host-family":
         _put(root, "install/_scaffold/SECURITY_MUTATIONS.md",
-             "Pinned by the `test_legacy_*` nodes of `tests/test_sample.py`.\n")
+             "Pinned by the test_*_behavior nodes of `tests/test_sample.py`.\n")
+    if case == "rule-link":
+        _put(root, "install/SAFETY.md", "See [the safeguard](../dev/rules/example.md#retired-guard).\n")
+    if case == "rule-name":
+        _put(root, "install/SAFETY.md", "The safeguard here is Retired guard.\n")
     if case == "valid":
         _put(root, "tests/README.md", "Keep [the guard](test_sample.py::test_kept).\n")
+        _put(root, "dev/tools/helper.py", "# Guard: test_kept\n")
+    if case == "safety-rule":
+        (root / "SECURITY.md").unlink()
     if case == "control":
         _put(root, "tests/fixtures/gate_manifest.json", '{"changed": true}\n')
     if case == "bad-tier":
@@ -120,6 +134,6 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
         return
     assert run.returncode == 0, run.stderr
     assert json.loads(run.stdout) == {
-        "base": base, "head": head, "hosts": ["mac"], "checks_passed": [2, 3],
-        "removed_rule_lines": 1, "removed_test_ids": 2,
+        "base": base, "head": head, "checks_passed": [2, 3], "independent_review_required": True,
+        "removed_rule_lines": 1, "removed_test_ids": 2, "removed_test_ids_by_host": {"mac": [REMOVED_FILE, AGED]},
     }

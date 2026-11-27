@@ -41,13 +41,13 @@ The independent reviewer fixes the start and candidate commits and verifies comp
 
 Save the verified collection pairs as a JSON object with a `collections` array in ignored `dev/measurement/`. Each pair has a `host` (`mac`, `linux` or `windows`), a nonempty `settings` label for the matched recipe, and `before` and `after` objects each with the full `commit` and a nonempty `ids` array of unique pytest node IDs. Use one matched pair per applicable host. The verifier checks the commit labels and tracked files, and the reviewer checks the provenance and completeness of the inventories.
 
-In the candidate commit’s Consumer record, start a `## Sweep <full starting commit>` section. Use one `- YYYY-MM-DD | remove | identifier | evidence | restore if` line for each removed test ID or nonblank rule line. Use the full pytest node ID for a test or the starting `path:line` for a rule. The final comparison row may follow in a separate commit so it can name the candidate commit. From the repository root, run the approved starting version of the command with actual values in place of the placeholders below.
+In the candidate commit’s Consumer record, start a `## Sweep <full starting commit>` section. Use one `- YYYY-MM-DD | remove | identifier | evidence | restore if` line for each removed test ID or nonblank rule line. Use the full pytest node ID for a test or the starting `path:line` for a rule. The final comparison row may follow in a separate commit so it can name the candidate commit. From a clean checkout of the approved starting revision with access to both commit objects, run its checker and local readers with actual values in place of the placeholders below.
 
 ```sh
 python -B dev/tools/consumer.py check --base START --head CANDIDATE --evidence FILE
 ```
 
-The command checks paths and test names in surviving live guidance and maintained source, including exact node names, relative Markdown links and named test families. Its output covers checks 2 and 3. The independent reviewer also checks any guard expressed indirectly. The command reads the compared Git objects and the named evidence file without editing the tree or executing tests.
+The command checks paths and names in surviving guidance and maintained source, including bare test names, named test families, and links to removed rule sections. It compares rule lines in the root agent and security guides, collaboration guidance, and the live instructions under `dev/rules/`, `dev/modules/`, `docs/`, `install/`, `release/`, `templates/`, and `tests/`. Its output lists removed test IDs by host and covers the automated part of checks 2 and 3. The independent reviewer checks indirect guard references and decides whether all four checks passed. The command reads the Git objects and named evidence without editing the tree or executing tests.
 
 ## Optional rule trial
 

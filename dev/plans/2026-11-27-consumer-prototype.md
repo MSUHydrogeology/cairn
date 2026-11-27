@@ -1,7 +1,7 @@
 # Plan: Build Cairn’s local Consumer prototype
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-consumer-prototype.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -157,3 +157,23 @@ The module preserves the post-tag trigger, Maintainer authority, protected contr
 **Blocking.** The commit message claims clean and wrong-output outcomes but lacks the named before/after checks, compared revisions, matched environment and expected result. Record those facts and all four outcomes to support independent verification. Generated output can stay local.
 
 **Coverage and limits.** I read the committed diff, acceptance criteria, release procedure, protected controls and Git reader. No reruns, probes or live sweep.
+
+## Implementation closeout -- Codex -- 2026-11-27
+
+C1 moved the existing workflow and approved safeguards behind the release guide’s post-tag pointer. The rule registration and progress record resolve to the module. The optional trial, release fallback, five safeguard entries and four checks are intact. Prose and tier inventory checks passed.
+
+C2 addressed both reviews. The checker covers root security guidance, plain and globbed guard names, relative rule links and per-host test losses. It requires an independent reviewer for indirect references and behavioral checks. `tests/test_consumer.py` passed 11 cases with Python 3.12.9, including the new cases for those reference and scope findings. The command compares real committed fixture trees and leaves their status unchanged.
+
+The matched behavioral exercise used two disposable `test_total.py` revisions with Python 3.12.9 and identical pytest settings. Old had `test_kept` and `test_duplicate`; retained had `test_kept`. The public result was `total(2, 3) == 5`. Both clean revisions passed (2 old and 1 retained). Both rejected the same deliberately wrong output, returning the first operand (2 old and 1 retained failed as expected). These synthetic trees were deleted after the check. No live sweep, adopter install or full suite was run.
+
+Dispositions: `accept` — local module, checker and progress record delivered. The first live pass has its existing post-tag trigger. The v0.10 pilot and adopter decision remain on the board.
+
+**Benefit versus cost**: worth it for the local pilot -- one procedural home replaces two, and the checker gives independent review a reproducible comparison. Recurring review and runtime cost will be measured by the first pass before deciding whether to ship.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+| Step | Model | Tier | Replies | Weighted | Wait |
+|---|---|---|---|---|---|
+| C1 | unknown | unknown | unknown | unknown | unknown |
+| C2 | unknown | unknown | unknown | unknown | unknown |
