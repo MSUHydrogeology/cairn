@@ -1,7 +1,7 @@
 # Plan: Bring the latest test graph controls into Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-sync-test-graph-updates.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
