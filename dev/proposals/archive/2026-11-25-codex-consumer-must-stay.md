@@ -16,17 +16,17 @@ Create one page with a direct reference to the Guide Star’s complete anchor in
 
 ## Context
 
-The accepted November 21 Consumer proposal reserves the initial list to the Maintainer. The [post-tag procedure](../../release/RELEASE_PROCESS.md#after-the-tag) owns the workflow and its four checks.
+The accepted November 21 Consumer proposal reserves the initial list to the Maintainer. The [post-tag procedure](../../../release/RELEASE_PROCESS.md#after-the-tag) owns the workflow and its four checks.
 
 ## Proposal
 
 Approve these initial entries for Cairn's own protected list:
 
-1. The Maintainer alone sets direction and makes Decisions. [AGENTS.md · Roles](../../AGENTS.md#roles)
-2. The Maintainer alone chooses push targets, signs, re-anchors, merges and tags. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
-3. Operators stop and ask the Maintainer if required guidance, authority or a protected check cannot be verified. [OPERATOR.md · Stops](../../OPERATOR.md#stops)
-4. Keep credentials, keys, tokens and private data out of Git. If any are committed, stop and tell the Maintainer to revoke them. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
-5. Preserve all of Cairn’s framework anchors and the principles they express. The Consumer may suggest simpler ways to uphold them. Changing or retiring an anchor is a strategy decision for the Maintainer. [Guide Star · Framework anchors](../strategy/2026-05-14-claude-human-ai-team-development-framework.md#framework-anchors)
+1. The Maintainer alone sets direction and makes Decisions. [AGENTS.md · Roles](../../../AGENTS.md#roles)
+2. The Maintainer alone chooses push targets, signs, re-anchors, merges and tags. [AGENTS.md · Working tree and commits](../../../AGENTS.md#working-tree-and-commits)
+3. Operators stop and ask the Maintainer if required guidance, authority or a protected check cannot be verified. [OPERATOR.md · Stops](../../../OPERATOR.md#stops)
+4. Keep credentials, keys, tokens and private data out of Git. If any are committed, stop and tell the Maintainer to revoke them. [AGENTS.md · Working tree and commits](../../../AGENTS.md#working-tree-and-commits)
+5. Preserve all of Cairn’s framework anchors and the principles they express. The Consumer may suggest simpler ways to uphold them. Changing or retiring an anchor is a strategy decision for the Maintainer. [Guide Star · Framework anchors](../../strategy/2026-05-14-claude-human-ai-team-development-framework.md#framework-anchors)
 
 The Consumer leaves the listed obligations intact across their installed equivalents and stops before touching a listed item. It may suggest simpler implementations that preserve the anchors, including consolidation of eligible tests, under the existing post-tag procedure. Changes to covered rules use its normal proposal route. Existing protected-test rules and the four checks in the post-tag procedure apply. The first pass waits for the approved list and those checks.
 

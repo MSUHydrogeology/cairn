@@ -13,7 +13,6 @@ The work left, in order, and where each item's record lives. One line or one row
 
 - **Waiting on Maintainer**: confirm the order of remaining v0.9 work (proposed 2026-11-23).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
-- **Waiting on Maintainer**: choose the [Consumer's initial safeguards](proposals/2026-11-25-codex-consumer-must-stay.md) before its first post-tag pass.
 
 ## v0.9: the order of work
 
@@ -56,7 +55,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 3 | ~~Ship planning-board rules to adopters~~ | done | [archived guidance plan](plans/archive/2026-11-25-adopter-board-model-guidance.md) |
 | 3 | ~~Help agents find and use installed modules during ordinary work~~ | done | [archived proposal](proposals/archive/2026-11-26-codex-find-and-use-installed-modules.md) |
 | 3 | ~~Ship all four model tiers and frontier task mappings to adopters~~ | done | [archived guidance plan](plans/archive/2026-11-25-adopter-board-model-guidance.md) |
-| 3 | The Consumer: a removal pass after each release | procedure done; [initial list awaiting decision](proposals/2026-11-25-codex-consumer-must-stay.md); four safeguards precede first pass | [proposal](proposals/archive/2026-11-20-claude-consumer-removal-pass.md), [archived procedure](plans/archive/2026-11-25-consumer-after-tag.md) |
+| 3 | The Consumer: a removal pass after each release | procedure done; review the [safeguards page plan](plans/2026-11-26-consumer-must-stay.md), then finish outcome D checks before the first post-tag pass | [proposal](proposals/archive/2026-11-20-claude-consumer-removal-pass.md), [archived procedure](plans/archive/2026-11-25-consumer-after-tag.md) |
 | 3 | Have the Consumer compare current agent models on representative tasks with and without a rule. Use outcomes and effort to flag rules that still help, add work, or misdirect agents. | done, optional method added to the procedure | [archived pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md), [accepted proposal](proposals/archive/2026-11-25-codex-consumer-rule-trials.md), [Consumer proposal](proposals/archive/2026-11-20-claude-consumer-removal-pass.md) |
 | 4 | ~~Consolidate security tooling~~ | done | [policy plan](plans/archive/2026-11-26-split-release-scan-policy.md), [shared code plan](plans/archive/2026-11-26-share-network-security-helpers.md), [Git-reader plan](plans/archive/2026-11-26-share-prose-git-reader-pin.md) |
 | 5 | ~~Simplify signing setup and reviewed routine pin updates~~ | done | [archived signing plan](plans/archive/2026-11-26-simplify-ordinary-signing.md) |
