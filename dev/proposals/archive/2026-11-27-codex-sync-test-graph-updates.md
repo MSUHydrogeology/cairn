@@ -18,9 +18,9 @@ same versions and locations for the installed packages Cairn watches.
 
 ## Context
 
-Cairn's [existing port](../plans/archive/2026-11-24-port-test-graph.md)
+Cairn's [existing port](../../plans/archive/2026-11-24-port-test-graph.md)
 already supports named runs and pass reuse. The
-[release graph plan](../plans/2026-11-24-graph-release-certification.md)
+[release graph plan](../../plans/2026-11-24-graph-release-certification.md)
 owns the per-platform roster and release receipts.
 
 The modflow_tools handoff identifies its archived plan at `74606320` and
@@ -80,7 +80,7 @@ replace Cairn's release adapter and host-specific receipt rules.
 
 ## Documentation / doctrine surface
 
-Update the [testing rules](../rules/testing.md) and existing graph help and
+Update the [testing rules](../../rules/testing.md) and existing graph help and
 test guide for the new commands and any changed verification steps.
 
 ## Evidence / verification plan
