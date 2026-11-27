@@ -157,3 +157,41 @@ Reviewed commit: 3a19f6d7333527c91f8bf9563404a5c4ee5ae3d5
 - The handoff duty is incomplete. Specify running coverage for the implementation range, resolving incomplete comparisons, and recording justified named checks for shared setup edits; verify that the updated testing rule gives an actor and trigger. Upstream `dev/rules/testing.md` at `eb023b60` assigns these steps at implementation handoff. Saved passes alone do not verify implementation edits. [Cairn testing rule](../rules/testing.md)
 
 I read the committed proposal, Cairn testing rules and release plan, and the upstream bounded-run plan and testing rules. No existing rule is proposed for removal, but the handoff duty needs the clarification above. I did not run tests or inspect private data; Security Review is separate.
+
+## Review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+```
+Reviewed commit: 3a19f6d7333527c91f8bf9563404a5c4ee5ae3d5
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Adopt the ordinary-run controls with an explicit release boundary. The proposal already preserves the native adapter, and `dev/tools/test_graph_run.py`, lines 2072–2122, restricts the release receipt merge to native certification.
+2. **Best alternative.** Keep the current runner and defer the port. This preserves the existing receipt gate but also leaves the ordinary scope and shared-store contention concerns that the proposed controls address.
+3. **What would show it wrong?** Evidence that preview starts pytest, that a resumed whole-graph run launches without approval for that invocation, or that ordinary results supply a release receipt or hide a newer applicable failure would invalidate the design. See the proposal’s Security preflight and `dev/tools/graph_release.py`, lines 828–838.
+
+**Blocking — state and verify the release boundary.** The proposal names exact receipt eligibility but does not say what the shared ordinary writer may do to a retained release result. Add after “per-platform roster and exact receipt eligibility.”
+
+> Keep ordinary approval, resume, and worker reports in the ordinary run path.
+> Ordinary runs may update development evidence and leave a release gap when a
+> newer applicable failure is recorded. Only native certification may establish
+> or replace a release receipt, and release certification still requires the
+> existing candidate, exact-case and environment checks.
+
+Add to “Tests required.”
+
+> With a retained release receipt in the shared store, exercise both a passing
+> ordinary run and a newer applicable ordinary failure. The pass creates no
+> release receipt or certification base, and the failure remains visible as a
+> release gap until eligible evidence resolves it.
+
+I read the committed proposal, the native merge and gap checks, and the
+certifying-run rules. I ran no tests and did not verify the upstream
+implementation or any host behavior.
