@@ -1,7 +1,7 @@
 # Plan: Give drain mode a read-only issue preview
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -107,5 +107,12 @@ the published session guidance. No filter, platform enforcement, or tests run.
 The criteria now set concrete limits and preserve an ID for every returned item when detail exceeds the budget. Verification now calls for checking unchanged local and GitHub state where the host enforces read-only intake and naming advisory hosts.
 
 **Disposition**: ready-to-implement
+**Elapsed**: unknown
+**Tokens**: unknown
+
+## Implementation closeout
+
+C1 exercised the actual preview with a temporary GitHub CLI substitute on macOS. Both reads, an empty list, field and output limits, retained IDs, wrong identity, malformed input and fixed failure output passed. The substitute checked the exact read arguments and left the fixture unchanged. Skill copies match. The separate scenario review covers whether the eligible local action is authorized. No live GitHub request or whole suite ran.
+
 **Elapsed**: unknown
 **Tokens**: unknown
