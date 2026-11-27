@@ -18,6 +18,8 @@ The work left, in order, and where each item's record lives. One line or one row
 
 A tightening release: the carried defects first, then the cost of testing (it saves time for everything after), the rules and the security tooling, with a signing after step 2 and another at the end for every change to a frozen file. Listing an item authorizes no work; each needs its proposal or plan.
 
+**v0.9 exit.** Resolve required work and follow-ups. Certify from Mac, Linux, and Windows graph results, filling required evidence gaps. Complete security checks and signing, then tag, publish, and verify the ZIP. [Release procedure](../release/RELEASE_PROCESS.md)
+
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | ~~#34: drain mode follows the project's own roadmap~~ | done | [#34](https://github.com/MSUHydrogeology/cairn/issues/34), [archived plan](plans/archive/2026-11-24-drain-project-roadmap.md), [proposal](proposals/archive/2026-11-23-argon-drain-project-roadmap.md) |
@@ -74,7 +76,6 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 
 Kept until the Maintainer picks them up; none is authorized work. Detail: long board, "Parked: the big picture".
 
-- What would make v0.9 a success: an exit test and targets ([review after v0.8](strategy/2026-11-19-claude-v08-strategic-review.md)); nothing is set.
 - The tightening must remove more than the defect arc added; nobody counts that yet.
 - The meter's place: keep it and make it earn it. Does he read its totals?
 - How heavy the supporting scripts are: about 62,000 lines outside the tests (2026-11-21).
