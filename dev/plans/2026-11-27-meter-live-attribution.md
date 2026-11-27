@@ -181,3 +181,30 @@ requires a stage declaration or corroborated launch.
 3. **What would show it wrong?** Accepting a conflicting parent, boolean depth, sibling variant, or uncorroborated launch would break the intended boundary. The integration check exercises these refusals and metadata variation.
 
 **Findings**: None. I read the committed diff and the reader and integration-test paths. Both shipped readers have the same change; the legacy copied-history branch retains its exact spawn comparison and proof path. The existing integration test guards Meter's public entry and source. I did not run tests or inspect private logs; the implementation record reports two focused checks and recognition of 85 records.
+
+## Code review -- Codex (Security Review) -- 2026-11-27
+
+**Reviewed commit**: `a30c662ff106354db6196363d044e40f553b0efd`
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: PASS
+**Elapsed**: unknown
+**Tokens**: unknown
+
+1. **Should this happen as framed?** Yes. The paginated reader allows extra
+   fields inside the spawn only after checking both wrapper keys, the
+   canonical parent and child IDs, and integer depth one. The reader hashes
+   the validated spawn fields so producer metadata does not change the
+   header key. Header recognition still leaves plan attribution to the
+   existing corroboration checks.
+2. **Best alternative.** Keep unsupported usage unassigned. The reader
+   retains this fallback when the identity, variant, or depth fails validation.
+3. **What would show it wrong?** A conflicting header treated as the same
+   owner, a child header alone establishing plan attribution, or a weaker
+   copied-history proof would break the intended boundary.
+
+**Findings**: None. I inspected the committed reader and test changes and
+confirmed the two reader files have the same SHA-256 digest. The copied-history
+branch retains its exact spawn comparison and proof path. I did not inspect
+private logs or run tests. The implementation record reports 85 recognized
+records from four reviewer logs.
