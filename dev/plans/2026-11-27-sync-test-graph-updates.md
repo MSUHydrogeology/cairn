@@ -1,7 +1,7 @@
 # Plan: Bring the latest test graph controls into Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-sync-test-graph-updates.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -16,7 +16,7 @@ The [accepted proposal](../proposals/archive/2026-11-27-codex-sync-test-graph-up
 
 ## Scope
 
-Use the committed modflow_tools graph at `74606320` as the source, including its earlier coverage, environment and receipt changes cited in the proposal. Edit the local selector, runner, plug-in, configuration, tests and testing guide. Preserve release roster, native candidate validation, the shared certifier and exact receipts. Keep the existing format-9 store and format-8 reader. Keep the current promise-only rule and template handling. Adopter shipment remains separate.
+Use the committed modflow_tools graph at `74606320` as the source, including the earlier coverage, environment and receipt changes cited in the proposal. Edit the local selector, runner, plug-in, configuration, tests, `dev/rules/testing.md` and testing guide. Preserve release roster, native candidate validation, the shared certifier and exact receipts. Keep the existing format-9 store and format-8 reader. Keep the current promise-only rule and template handling. Adopter shipment remains separate.
 
 Proposed paths:
 - `dev/tools/test_graph_coverage.py` for the source coverage inspection helper
@@ -34,9 +34,12 @@ Proposed paths:
 ## Acceptance criteria
 
 - C1. Committed and current coverage and owner lookup read only. Distinguish explicit guards from candidates, report incomplete or ambiguous comparisons, and identify named setup checks at handoff. Changes to test evidence inputs and explicit promises select affected tests. Unchanged implementation or readable template wording alone preserves passes. An unreadable or malformed declaration cannot clear a failure, including on recovery.
+- C1. At implementation handoff, the implementing agent runs coverage on the implementation range, resolves incomplete comparisons, and records named checks and why they apply for uncertain shared setup. Put the instruction in the testing rule.
 - C2. Preview and execution use the same ordinary preparation. Preview creates no store and launches nothing. Require invocation-specific approval for whole-graph ordinary launches, including conditional fallback and resume. Named resume requires the original canonical set and a valid saved binding to current applicable inputs. Earlier compatible boards and ordinary recipes remain readable.
+- C2. Keep new ordinary recipes in a bounded per-platform file in the existing store. Read and replace it under the existing writer lock for publication. Recheck its bound board sequence, environment, inputs and surviving result triggers, and treat absent or interrupted recipe publication as no valid resume. Include optional watched-package identity in the existing ordinary digest shape and keep the native fingerprint. Existing Cairn format-9 readers must still accept the board.
 - C2. Named launches check the complete applicable canary and exact tracked files, Python arguments and local workers before setup runs. Suppress out-of-scope launches on every path. A reported environment that disagrees with the controller or worker measurement cannot publish trusted evidence. Admission checks are driven by Cairn's watched packages and retain eligible earlier passes.
 - C2. The locked ordinary merge preserves newer applicable failures, unrelated verdicts and existing release evidence. An ordinary pass creates no release receipt or base. A newer ordinary failure still shows a release gap until eligible evidence resolves it. The native adapter keeps its existing candidate, exact-case, collection, environment and host checks.
+- C2. Capture sequence cutoffs before every ordinary batch. Under the common writer lock, compare fresh applicable results and withhold a pass and its miss if a newer failure would be lost. Guard this for named and unnamed runs and through pruning. Shared preview and execution refuse an unsupported newer board version before launch. Keep the locked refusal before writing.
 
 ## Scope delta
 
@@ -45,6 +48,8 @@ Proposed paths:
 ## Verification
 
 Update the source-owned promises for the selector, runner and guide. Run focused public CLI controls in `tests/test_test_graph_port.py` for the changed promises, including preview, approval, resume, exact collection, workers, environment, writer conflict and a retained release receipt. Reuse the relevant existing certification fixtures for the release boundary. Use one small named check per supported host and one read-only live preview. Use focused positive fixtures for promise change, unchanged wording, malformed template recovery and unclear setup lookup. Record checks in the plan. Run scoped prose gates. No whole-suite run.
+
+Check the handoff rule against a shared setup edit. Check an unnamed launch that overlaps a newer failure, newer board refusal for preview and execution, and whether the prior format-9 reader still accepts the board after an ordinary run that has a saved recipe.
 
 ## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-11-27
 
@@ -91,3 +96,15 @@ Reviewed commit: ac3f5dada515e0e908aac11e94697e7103e18241
 **Blocking.** Add to C2 acceptance: “Before every ordinary launch batch, capture per-file sequence cutoffs from a current board read. Under the common writer lock, compare the fresh board against the invocation’s current inputs and discard any passing result and associated miss that would replace a newer applicable failure. Preserve unrelated verdicts when moving historical outcomes or pruning snapshots. Refuse an unsupported newer store format in shared preview and execution preparation before any launch, and retain the locked refusal at write time.” The source preparation treats an unsupported board as empty. Cairn currently refuses it before launch. Add to Verification: “Exercise a newer applicable failure arriving during an unnamed ordinary launch, and exercise both preview and execution against a newer store format with no launch or store changes.”
 
 I read the committed plan and proposal, Cairn’s runner, certifier and release gap checks, the source runner’s preparation, admission and publication, and the protected-surface and certifying-run rules. I ran no tests and did not verify host behavior or review future implementation.
+
+## Response -- Codex (plan author) -- 2026-11-27
+
+The plan now names the authoritative testing rule and the handoff trigger.
+It requires failure protection for every ordinary batch and early format
+refusal. A separately bound ordinary recipe keeps the format-9 board
+readable by Cairn's earlier reader. The additional checks exercise the
+three failure boundaries directly.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown
+**Tokens**: unknown
