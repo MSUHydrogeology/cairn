@@ -1,7 +1,7 @@
 # Plan: Build Cairn’s local Consumer prototype
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-consumer-prototype.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -110,3 +110,26 @@ Scope specifies the source and rule references, the committed removal record, ma
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Code review -- Codex Terra -- 2026-11-27
+
+**Reviewed commit**: `714bea654fb149c68c61326af4a7484010f5dd0a` (range `f4e753a898ad0474f8c215d8136c0e47de67a474..714bea654fb149c68c61326af4a7484010f5dd0a`)
+**Obligation**: Internal
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The prototype brings the post-tag procedure, safeguards and record together, and compares committed cuts against matched collections without running tests. Its purpose is to make removals auditable while an independent reviewer checks behavioral evidence.
+
+**Should this happen as framed?** The workflow and separation of behavioral checks fit the plan, but check 2 can miss surviving guards.
+
+**Best alternative.** Retain the existing Git reader and independent collection review; fixing the reference inventory is smaller than replacing the checker.
+
+**What would show it wrong?** A surviving reference to a removed test or rule that the checker neither refuses nor flags for independent adjudication defeats check 2.
+
+**Blocking.** `_INLINE_TEST` in `dev/tools/consumer.py` recognizes bare test names only inside backticks. A source guard such as `# Guard: test_retired` can survive removal without being detected. Inventory plain and globbed test names in guard text, and refuse or surface ambiguous and unresolved references for independent adjudication. Add a public-command planted-removal case and a sound-reference control.
+
+**Blocking.** `_check_references` compares removed rule identifiers such as `path:line` only to backtick-separated tokens. A surviving link or named reference to a removed rule can escape that comparison. Resolve identifiable rule links and names, or surface them for independent adjudication and refuse unresolved cases. Add a planted rule-reference case.
+
+**Coverage and limits.** I read the committed plan, command, tests and release move. The supplied evidence reports seven focused cases and a synthetic matched fault comparison; I did not rerun tests or make probes. Security Review is separate.
+
