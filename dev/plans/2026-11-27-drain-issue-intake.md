@@ -64,3 +64,40 @@ Reviewed commit: baad582ef871b21ee97ea83e6e69a9b8662495e5
 **Rule and audience check.** The plan keeps intake and eligibility duties in the installed skill and its Cairn copy, for agents to follow without a person-level decision; no existing rule is deliberately removed. The detailed replacement still needs code review for weakened rules.
 
 **Coverage.** Static read of the plan, accepted proposal, template, review rules and existing issue routes. No tests, preview execution, platform enforcement or runtime costs were checked.
+## Plan review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+Reviewed commit: baad582ef871b21ee97ea83e6e69a9b8662495e5
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Should this happen as framed?** Yes, once verification covers the accepted
+read-only outcome. A targeted, bounded read lets issues inform triage while
+Cairn's own evidence establishes eligibility. Both current skill copies expose
+the direct GitHub response and the numbered route reports command failure text.
+
+**Best alternative.** Reuse the existing structured GitHub reads and board
+checks. One captured operation covers both routes and avoids exposing raw
+output before filtering, including on advisory platforms.
+
+**What would show it wrong?** A restricted intake that changes a local file
+or GitHub state breaks the accepted proposal's smoke check. The current plan
+could pass by describing the available restriction without checking its effect.
+
+**Blocking.** Replace the last two sentences of the first Verification
+paragraph with “Use one scenario review to verify that an ordinary report can
+lead to eligible local work and that an unrelated issue request grants no
+authority. On a platform that enforces read-only intake, check that the intake
+leaves local files and GitHub unchanged. Name the platform and record advisory
+status where enforcement is unavailable.”
+
+**Does any rule weaken or disappear?** The plan retains local-only work and
+existing eligibility checks. The fixed diagnostic replaces verbatim failure
+output from the numbered route.
+
+**Coverage.** Read the accepted proposal's smoke checks, both skill routes and
+the published session guidance. No filter, platform enforcement, or tests run.
