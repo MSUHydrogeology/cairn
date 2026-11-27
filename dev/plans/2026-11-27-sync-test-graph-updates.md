@@ -1,7 +1,7 @@
 # Plan: Bring the latest test graph controls into Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-sync-test-graph-updates.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -17,10 +17,6 @@ The [accepted proposal](../proposals/archive/2026-11-27-codex-sync-test-graph-up
 ## Scope
 
 Use the committed modflow_tools graph at `74606320` as the source, including the earlier coverage, environment and receipt changes cited in the proposal. Edit the local selector, runner, plug-in, configuration, tests, `dev/rules/testing.md` and testing guide. Preserve release roster, native candidate validation, the shared certifier and exact receipts. Keep the existing format-9 store and format-8 reader. Keep the current promise-only rule and template handling. Adopter shipment remains separate.
-
-Proposed paths:
-- `dev/tools/test_graph_coverage.py` for the source coverage inspection helper
-- `dev/tools/test_graph_environment.py` for the source installed-package probe
 
 **Reuse.** Compare source functions with `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py`, and `dev/tools/test_graph_plugin.py` before porting. Keep inspection in `dev/tools/test_graph_coverage.py` and installed-package measurement in `dev/tools/test_graph_environment.py`. Extend the ordinary workflow with upstream preparation, pending recipe and publication checks. Preserve Cairn's native driver and branch at the existing command entry. Reuse safe path, board read, selection, graph applicability and writer lock helpers. Watch only installed packages exercised by Cairn's own tests.
 
@@ -106,5 +102,21 @@ readable by Cairn's earlier reader. The additional checks exercise the
 three failure boundaries directly.
 
 **Disposition**: ready-to-implement
+**Elapsed**: unknown
+**Tokens**: unknown
+
+## Implementation closeout -- Codex -- 2026-11-27
+
+C1 at f1ebe521 brings in promise coverage and owner lookup, with tests for
+explicit guards, plain imports, readable template edits and unreadable input.
+C2 at c3561dca adds preview, saved resume, exact launches and local worker
+reports. The ordinary continuation sits beside the format-9 board.
+
+Focused macOS cases passed for the launch guard, two local workers, missing
+and mismatched worker reports, exact resume, a newer ordinary failure and
+existing release evidence. The live preview read the board and named its
+required environment check. The Linux and Windows checks are in parallel
+with the reviews. No whole suite or certification ran.
+
 **Elapsed**: unknown
 **Tokens**: unknown
