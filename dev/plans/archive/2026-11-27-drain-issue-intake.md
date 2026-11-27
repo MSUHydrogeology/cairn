@@ -1,7 +1,7 @@
 # Plan: Give drain mode a read-only issue preview
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -12,7 +12,7 @@ Give both drain issue targets a short preview and check existing authority befor
 
 ## Source proposal
 
-The [accepted proposal](../proposals/archive/2026-11-27-codex-drain-issue-intake.md) reuses the GitHub CLI and existing board checks to keep issue text bounded and local work within its existing authority.
+The [accepted proposal](../../proposals/archive/2026-11-27-codex-drain-issue-intake.md) reuses the GitHub CLI and existing board checks to keep issue text bounded and local work within its existing authority.
 
 ## Scope
 
@@ -188,3 +188,11 @@ Fixed the blocking finding by validating every returned label and comment before
 **Disposition**: ready-to-archive
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| C1 | gpt-6.2-sol | high | 32 | 488042.4 | unknown |
