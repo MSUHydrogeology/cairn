@@ -1,7 +1,7 @@
 # Count and attribute usage across all three Meter providers
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -44,19 +44,22 @@ matched.
   the delegation. Demonstrate a plan assignment for both kinds of work.
 - **Antigravity.** Match the stage to the native conversation ID that Meter
   reads. Use a matching local declaration to identify the configured project
-  when that conversation mentions multiple projects. Verify the configured
-  checkout and require one project for the conversation. Conflicting
-  declarations remain unassigned. Conversations without a declaration may use
-  the existing clearly labelled project inference. Demonstrate a plan
-  assignment for a conversation with otherwise ambiguous project references.
+  when the contained native conversation mentions several configured projects.
+  The declared checkout must be a verified candidate from that conversation's
+  existing bounded project search. Conflicting declarations remain unassigned.
+  Conversations without a declaration may use the existing labelled project
+  inference. Demonstrate an assignment when a valid declaration resolves the
+  competing project references.
 
-Reuse the existing stage command, refresh and archive workflow. Resolve
-native IDs automatically where the harness supplies them. A parent assignment
-requires corroborating provider parent and child records, the same verified
-project, and one plan and stage for the work. Apply the stage that covers the
-time of usage. Include earlier usage and supported waits only when independent
-evidence establishes the applicable stage. Report missing or mismatched
-declarations through the existing report. Keep consent, limits and privacy.
+Reuse the existing stage command, refresh and archive workflow. Resolve native
+IDs automatically when available. Match by provider, run kind and native
+identity, including the parent session for child IDs unique only within a
+session. A parent assignment requires corroborating provider records, the
+same verified project, and one plan and stage. Usage and waits follow the
+stage that covers their time. Earlier usage needs evidence that the stage
+already applied. An older declaration with unproven scope cannot
+establish a new assignment. Show missing or mismatched declarations. Keep
+consent, limits and privacy.
 
 Show known gaps in the existing report and archive cost display. Use one
 bounded reread within existing consent and scan limits. Reconcile usage and
@@ -97,12 +100,13 @@ history. Preserve existing privacy and legacy checks.
 
 ### Examples / smoke checks
 
-Run one bounded, consented end-to-end check per provider. Compare direct
-counts, models and plan assignment. Use the drain review evidence for Codex,
-a main session with delegated work for Claude, and a competing-project
-conversation for Antigravity. Name any evidence that cannot be recovered.
-Confirm which of the last five archives can be repaired. Run scoped prose
-checks.
+Run one bounded check per provider against available consented evidence.
+Compare counts, models and assignment. Use the drain reviews for Codex,
+main and delegated work for Claude, and a competing-project conversation
+for Antigravity. A missing live identity or corroborating record is a named
+gap and leaves the usage unassigned. The focused tests still have to prove
+each supported assignment path. Report which recent archives can be repaired.
+Run scoped prose checks.
 
 #### Security preflight
 
@@ -110,9 +114,10 @@ S1. Consent defines readable roots. Provider records supply run identities
 and counts. Existing local stage records and checkout verification supply
 project and plan declarations. Transcript prose grants no assignment.
 
-S2. Remove a required provider link, substitute a Claude parent ID for a
-child ID, or declare an Antigravity conversation in two projects. Each must
-prevent that assignment. Valid usage counts once on replay.
+S2. Use a wrong provider, run kind or Claude parent, or supply an Antigravity
+declaration from a noncandidate checkout. Reject each assignment. Conflicting
+Antigravity declarations also leave it unassigned. Valid usage counts once on
+replay.
 
 S3. The existing Meter refresh reads only configured sources. Its help will
 say, “Meter assigns usage only when it can verify the run and its plan.”
@@ -299,3 +304,18 @@ I read the added scope, the stage command and index, both provider readers,
 and the merge and export paths. The proposal preserves bounded reconciliation
 and aggregate-only export. Private logs and runtime behavior were outside
 this review. No tests ran.
+
+## Response -- Codex (proposal author, added scope) -- 2026-11-27
+
+The ordinary finding distinguishes required support and focused controls from
+historical evidence that may be unavailable. The Security finding adds
+provider, run-kind, parent-session and verified-project checks. Both findings
+are addressed in the operative text.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+Live demonstrations now depend on available consented evidence. Each
+provider's supported assignment path still requires a focused positive test.
