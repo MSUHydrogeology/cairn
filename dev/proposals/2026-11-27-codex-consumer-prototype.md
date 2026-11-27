@@ -98,3 +98,29 @@ The proposal brings the accepted post-tag Consumer into one local module, with a
 **Non-blocking advice.** Specify the accepted first pass's failure criteria and next-window restoration accounting in the plan and durable record; these appear in the accepted proposal's first-pass and evidence sections.
 
 **Coverage and limits.** Static review of the committed proposal, its accepted Consumer source, release procedure, safeguards, board and review rules. No tests, implementation review or Security Review.
+
+## Review -- GPT-6.2 Sol -- 2026-11-27
+
+```
+Reviewed commit: f247a3a64b239322f8cb48c62871201f32fea783
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Consolidation gives the Implementation agent one procedure and preserves independent judgment if the evidence is checked independently. See Proposal and Consumer C–D.
+2. **Best alternative.** Keep the existing release-guide procedure and safeguard page while adding the checker. That avoids moving a protected page but leaves two places to consult. See Release Procedure, “After the tag,” and the protected-surface rule.
+3. **What would show it wrong?** A partial test collection or unexercised fault could count as proof that a cut preserves detection. See S1–S4 and Consumer D.
+
+**Blocking.** Git establishes source changes. The current S1 leaves the remover’s collection and run evidence unchecked against the compared revisions. Replace S1 with:
+
+> S1. The independent reviewer fixes the clean start and result commits and uses the approved pre-sweep checker. Derive removed rule lines from Git and removed test IDs from complete collections of both commits under matched platform and collection settings. Reuse independently verified collections when available. Verify that each saved pass or focused run applies to the named commit, promise, guarded inputs and environment. For each predeclared fault, confirm both old and retained checks detect it and both clean controls pass. Incomplete, mismatched or unverified evidence leaves closeout open.
+
+**Rules and audience.** The move can preserve the absolute stop, Maintainer authority and release triggers. The existing trial retains the rule when the result is inconclusive or missing.
+
+**Coverage.** I read the committed proposal, accepted C–D, safeguard list and registration, release procedure, and optional-trial decision and pilot. I ran no tests, probes or live pass.
