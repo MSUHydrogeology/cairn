@@ -1,7 +1,7 @@
 # Count and attribute usage across all three Meter providers
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -329,3 +329,14 @@ are addressed in the operative text.
 
 Live demonstrations now depend on available consented evidence. Each
 provider's supported assignment path still requires a focused positive test.
+
+## Decision -- Maintainer -- 2026-11-27
+
+**Elapsed**: unknown
+**Tokens**: unknown
+**Tier**: heavy
+**ACCEPTED.**
+
+> Please accept both proposals. Do the test graph first. Then the meter
+
+Implement after the test graph work.
