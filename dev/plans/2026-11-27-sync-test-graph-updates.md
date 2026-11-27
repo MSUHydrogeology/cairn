@@ -1,7 +1,7 @@
 # Plan: Bring the latest test graph controls into Cairn
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-sync-test-graph-updates.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -45,3 +45,26 @@ Proposed paths:
 ## Verification
 
 Update the source-owned promises for the selector, runner and guide. Run focused public CLI controls in `tests/test_test_graph_port.py` for the changed promises, including preview, approval, resume, exact collection, workers, environment, writer conflict and a retained release receipt. Reuse the relevant existing certification fixtures for the release boundary. Use one small named check per supported host and one read-only live preview. Use focused positive fixtures for promise change, unchanged wording, malformed template recovery and unclear setup lookup. Record checks in the plan. Run scoped prose gates. No whole-suite run.
+
+## Plan review -- GPT-6.1 Terra (Reviewer) -- 2026-11-27
+
+```
+Reviewed commit: ac3f5dada515e0e908aac11e94697e7103e18241
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** The two chunks preserve the native release boundary while bringing the accepted ordinary controls into the existing tools, but the handoff duty needs the correction below. [Scope](#scope)
+2. **Best alternative.** Extend the existing graph and reuse its public checks; replacing the runner would put the release adapter at risk. [Scope](#scope), [Verification](#verification)
+3. **What would show it wrong?** A handoff that leaves an incomplete comparison unresolved, or fails to record justified checks for unclear shared setup edits, would miss the accepted verification duty. [Source proposal](../proposals/archive/2026-11-27-codex-sync-test-graph-updates.md)
+
+**Blocking.** Add `dev/rules/testing.md` to Scope as the authoritative rule to update. In C1 acceptance and Verification, specify that the implementer reads coverage for the implementation range at handoff, resolves incomplete comparisons, and records justified named checks for unclear shared setup edits. The accepted proposal requires these steps; the current plan only says to identify checks. The added rule and checks close this finding.
+
+I read the committed plan, accepted proposal, current plan template and testing rule. The plan does not propose removing an existing rule; the finding protects the new duty's authoritative home. The proposed focused public checks fit the permanent-test budget if existing checks are reused. I ran no tests and did not verify host behavior or the upstream implementation; Security Review is separate.
