@@ -92,3 +92,22 @@ Both plan reviews accepted. The Source proposal now distinguishes when the four 
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Implementation review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-26
+
+**Reviewed commit**: `c61f7a253200e8979705d593f1be6fdc319b17cc`
+**Reviewed range**: `a7b4ed02..c61f7a25`
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+
+The page gives the Consumer a single boundary while leaving the governing rules and eligible improvements in their authoritative homes.
+
+1. **Should this happen as framed?** Yes. `dev/must-stay.md` reproduces the five accepted entries and their canonical sources, stops on unavailable guidance and before listed items, and states the starting-commit review and change authority. The protected-surface rule registers the page as high risk.
+2. **Best alternative.** Reuse the canonical sources and post-tag procedure, as implemented. The release guide retains the proposal route for covered rules and the existing authority for eligible test consolidation.
+3. **What would show it wrong?** A pass that touches a listed item, weakens an anchor, or closes without the four checks would defeat the boundary. The page states the stop and preservation judgment; `release/RELEASE_PROCESS.md` names the four checks and stops closeout if one fails or is unavailable.
+
+**Rules and audience.** No weakened or lost rule identified. The instructions address the Consumer and reviewer in their workflow; Maintainer authority remains in the cited governing sources.
+
+**Coverage and limits.** Read the committed diff, accepted plan and proposal, cited Operator stop, and post-tag procedure. Reused the commit's passing claim, link, snippet, neutrality and whitespace checks; ran no checks, tests, security review or live sweep. Elapsed: unknown. Tokens: unknown.
