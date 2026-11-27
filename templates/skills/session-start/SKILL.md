@@ -230,7 +230,10 @@ def summarize(row, numbered):
 
     def items(field, key, limit, width):
         values = row[field]
-        if not isinstance(values, list):
+        if not isinstance(values, list) or any(
+            not isinstance(value, dict) or not isinstance(value.get(key), str)
+            for value in values
+        ):
             raise ValueError
         if len(values) > limit:
             shortened.add(field)

@@ -1,7 +1,7 @@
 # Plan: Give drain mode a read-only issue preview
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -180,3 +180,11 @@ implementer confirmed that macOS intake restrictions were advisory in this
 session. The synthetic command left the local fixture unchanged. Record the
 advisory status in closeout. This review ran no tests, live issue reads or
 enforcement checks.
+
+## Response -- Codex (implementation) -- 2026-11-27
+
+Fixed the blocking finding by validating every returned label and comment before clipping. A focused run of the actual snippet rejected a malformed seventh label and fourth comment while retaining the valid shortened preview. Both skill copies and their prose checks passed. The ordinary scenario review confirmed both authority paths. Tool restrictions were advisory in this macOS session. There was no live GitHub or cross-platform enforcement check.
+
+**Disposition**: ready-to-archive
+**Elapsed**: unknown
+**Tokens**: unknown
