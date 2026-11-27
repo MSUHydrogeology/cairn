@@ -1,7 +1,7 @@
 # Plan: Give drain mode a read-only issue preview
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -41,3 +41,26 @@ Change both copies of the session-start skill, its source-owned promise, and the
 Extract and exercise the actual inline preview with a synthetic GitHub command. Check both targets, an empty list, truncation and total-budget fallback, missing or wrong identity, malformed JSON and command failure. Confirm exact repository routing and one invocation. Use one scenario review to verify restricted or advisory intake and that ordinary evidence can qualify work while an unrelated issue request cannot. State what the check can enforce on the available platform.
 
 Check that both skills agree, run the standing Markdown checks, and review the changed issue-intake promise at the session-start skill entry point. No full suite is needed.
+
+## Plan review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-27
+
+Reviewed commit: baad582ef871b21ee97ea83e6e69a9b8662495e5
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once the preview limits and restricted-intake check are specified; bounded external text and independent eligibility implement the accepted proposal. See C1 and the proposal's verification plan.
+2. **Best alternative.** Reuse the current structured GitHub reads and board checks, as C1 proposes; another installed component adds maintenance without an identified need. See the two issue routes in `templates/skills/session-start/SKILL.md`.
+3. **What would show it wrong?** A preview that loses an issue number, changes state during enforced intake, or grants authority from issue text would defeat the accepted result. See the proposal's security preflight.
+
+**Blocking.** C1 leaves field and total limits, the list limit, and the fallback for an over-budget preview to the implementer. Specify concrete limits and a fallback that preserves returned issue numbers and marks omissions, so the assigned execution tier has no material preview design left to decide. The accepted proposal also requires checking that restricted intake leaves files and GitHub unchanged; add that explicit check to Verification, with advisory enforcement reported where restriction is unavailable.
+
+**Rule and audience check.** The plan keeps intake and eligibility duties in the installed skill and its Cairn copy, for agents to follow without a person-level decision; no existing rule is deliberately removed. The detailed replacement still needs code review for weakened rules.
+
+**Coverage.** Static read of the plan, accepted proposal, template, review rules and existing issue routes. No tests, preview execution, platform enforcement or runtime costs were checked.
