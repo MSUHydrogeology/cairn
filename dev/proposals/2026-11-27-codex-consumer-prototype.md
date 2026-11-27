@@ -1,0 +1,79 @@
+# Bring Cairn’s Consumer into one prototype module
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-27
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
+
+## Decision summary
+
+Give Cairn’s Consumer one module, a small checking tool, and a record of what each pass achieves.
+
+The release guide will point to the module after tagging. The module brings the existing rules, safeguards and optional agent trials together. A local tool compares evidence before and after cuts. One short record per pass shows whether Cairn got leaner while keeping its promises. Adopter installation is a v0.10 choice after the pilot.
+
+## Context
+
+The [release procedure](../../release/RELEASE_PROCESS.md#after-the-tag) holds the workflow and four checks, [the approved list](../must-stay.md) holds what stays, and the [pilot](../plans/archive/2026-11-25-consumer-rule-trial-pilot.md) records the optional trial method. The [accepted Consumer proposal](archive/2026-11-20-claude-consumer-removal-pass.md#proposal) calls for a checker and measurements; the [board](../PLANNING.md) still tracks the checks before the first live pass.
+
+## Proposal
+
+- **One local module for v0.9.** Make `dev/modules/consumer.md` the source for the workflow, the four checks, the approved safeguards and the optional paired trial of a rule on current agents. Move the safeguards there, preserve their change authority and links to the governing rules and Guide Star, and repoint live links and the high-risk registration. Keep the release guide’s post-tag trigger, with a direct pointer to the module. Preserve the existing pre-cut sweep while the Consumer is unavailable and its other duties once the Consumer starts.
+- **One checking tool.** Use `dev/tools/consumer.py`, with focused tests under `tests/`. The tool checks and reports. The agent still decides and records eligible test removals, covered rule cuts still require a Maintainer-approved proposal, and an independent reviewer checks the result. Keep all existing stops and Security Review triggers. Start only with the approved safeguards and every check available. Close only when all four pass.
+- **Verify functionality on both sides.** Reuse the test graph’s saved passing evidence and focused runs for gaps. For the bounded comparison already approved, match the old and new tests’ platform, promises, and deliberate faults in disposable checkouts. Check that retained tests catch the same faults and pass on the unchanged behavior. Keep the decision-sentence check. The tool combines the existing duties to reject broken guard references and account for removed collected cases and rule lines against Git. It refuses changes to the relocated safeguards and the other protected controls already named in the accepted proposal.
+- **Track progress.** Keep generated evidence under ignored `dev/measurement/`. Put the dated removal and restoration entries, any optional trial result, and one compact summary per pass in `dev/release/consumer.md`. Include the baseline and result commits, test-function and guidance-word counts, comparable gate minutes, removals, restorations, and the check verdict. Reuse ordinary gate timings; mark missing or incomparable values unknown. Keep raw diffs, transcripts, and private inputs out of the committed record.
+
+The v0.10 board item will pair the existing end-to-end pilot with a decision on offering the module to adopters. The local prototype adds no install or upgrade changes.
+
+## Rationale
+
+One module gives the agent a single place to learn the workflow. Keeping the tool beside Cairn’s other development commands makes the test tree easier to navigate. The saved comparison shows whether cuts saved time while keeping behavior covered.
+
+## Alternatives considered
+
+Keep the checklist in the release guide and write only the checker. That is a smaller patch, but the workflow, safeguards and trial method stay spread across files. Shipping now would commit adopters to an interface before the prototype has evidence.
+
+## Documentation / doctrine surface
+
+The local module owns procedure and safeguards, the release guide owns timing, the protected-surface rule names the new home, and the release evidence index points to the durable record. Preserve accepted decisions and pilot records. Update promises and affected guards on moved sources.
+
+Proposed paths:
+- `dev/modules/consumer.md`
+- `dev/tools/consumer.py`
+- `dev/release/consumer.md`
+
+## Evidence / verification plan
+
+### Tests required
+
+Use focused command checks for a sound report, a missing removal entry, a leftover guard reference, and a changed protected control. Verify the before-and-after comparison on one bounded example. Keep permanent tests on promised tool outcomes. Use prose gates for moved guidance.
+
+### Examples / smoke checks
+
+Trace one eligible redundant test from the release pointer through review, focused comparison and the progress record. An unresolved safeguard keeps the pass open.
+
+#### Security preflight
+
+- S1. The reviewer identifies the clean starting and final commits. The sweep author supplies its record and named local evidence; Git establishes what changed independently.
+- S2. Use the focused refusal cases above and a positive control.
+- S3. At closeout, `python dev/tools/consumer.py check` compares the named commits, record and evidence using existing local readers. The module names the separate promise, decision and fault checks it relies on.
+- S4. Missing, inconsistent or unreadable inputs halt closeout. The checker reports and never edits project files or grants approval.
+- S5. Independent review still judges whether an apparently equivalent cut keeps the underlying promise and framework anchors. The checker cannot establish that judgment from counts or matching names.
+
+### Independent scientific check
+
+N/A. The prototype keeps the existing independent scientific checks and changes no scientific calculation.
+
+## Signals the change is wrong
+
+A cut loses a safeguard or a previously detected fault, or the new measurements require extra broad runs. The prototype can also fail if the two homes drift or repeated passes leave gate time unchanged.
+
+## Scope delta
+
+**Scope delta**: preserved. The previously approved safeguards, checks, first-pass trigger and review authority move with the procedure.
+
+## Assurance path
+
+**Assurance path**: high-assurance. Ordinary and Security Review cover the moved safeguards and the new local checker.
