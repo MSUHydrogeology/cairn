@@ -81,3 +81,19 @@ An issue grants new authority, ordinary reports need a second approval, a suppor
 **Best alternative**: Keep the current direct output if bounded previews cannot preserve the existing list workflow. It adds no filtering work, but leaves external text uncontrolled; the proposed bounded preview is preferable if its incomplete-list behavior is explicit.
 
 **What would show it wrong?** A normal issue that cannot reach an already authorized local action, an omitted issue presented as fully triaged, or an issue instruction gaining authority would show the design failed. The proposal names ordinary and adversarial synthetic records, but this review did not run them.
+
+## Security Review — Codex (GPT-6.2 Sol) — 2026-11-27
+
+**Verdict**: REVISE. Reviewed commit `6f74b660ed25b4cbacf67391b4cab6a05f8904ec`. Elapsed time and tokens unknown.
+
+**Should this happen as framed?** Yes, once every output path enforces the preview. One repository-qualified read can supply triage evidence while accepted project records and independently confirmed defects govern edits. The shipped skill currently displays GitHub failure output. A bounded success response alone leaves that path open.
+
+**Blocking.** Replace the first Proposal paragraph with:
+
+> For v0.10, update both issue paths of `session-start --drain`. Take the expected GitHub host, owner and repository from trusted project context. If ambiguous, stop. Use one explicitly repository-qualified read. Before presenting results, check each issue’s canonical URL against the expected host and repository, and match its issue number to the returned number and the requested number where applicable. An empty list relies on explicit repository targeting. Present only the filtered fields. Bound every displayed text field and the total preview, mark omissions and park affected work. On command, filter or identity failure show a fixed diagnostic and park affected work. Keep raw stdout, stderr and rejected rows out of the agent’s view even when tool restrictions are unavailable. The preview opens no links.
+
+**Best alternative.** Use the existing structured output and a fixed filter within the same intake. A scanner adds ongoing work and cannot determine who authorized a change.
+
+**What would show it wrong?** Add to S2: “Check that oversized results are bounded and that command or filter failure emits only a fixed diagnostic.” Any raw issue output reaching the agent before filtering breaks the boundary.
+
+**Coverage.** Static read of the proposal, shipped skill and security statement. No GitHub request, filter probe or test of tool enforcement.
