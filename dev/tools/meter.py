@@ -4647,13 +4647,22 @@ def _codex_header(payload):  # vendor-ok: validate the supported input protocol
         if session != parent or thread == parent or payload.get("thread_source") != "subagent":
             raise ValueError
         source = payload.get("source")
-        if source != {"subagent": {"thread_spawn": {
-                "parent_thread_id": parent, "depth": 1}}}:
+        if not isinstance(source, dict) or set(source) != {"subagent"}:
             raise ValueError
+        subagent = source["subagent"]
+        if not isinstance(subagent, dict) or set(subagent) != {"thread_spawn"}:
+            raise ValueError
+        spawn = subagent["thread_spawn"]
+        expected_spawn = {"parent_thread_id": parent, "depth": 1}
         mode = payload.get("history_mode")
         if mode == "paginated" and payload.get("forked_from_id") is None:
+            if (not isinstance(spawn, dict)
+                    or type(spawn.get("depth")) is not int or spawn["depth"] != 1
+                    or _codex_uuid(spawn.get("parent_thread_id")) != parent):
+                raise ValueError
             kind = "paginated_subagent"
-        elif mode == "legacy" and _codex_uuid(payload["forked_from_id"]) == parent:
+        elif (mode == "legacy" and _codex_uuid(payload["forked_from_id"]) == parent
+              and spawn == expected_spawn):
             kind = "copied_legacy_subagent"
         else:
             raise ValueError
@@ -4670,7 +4679,10 @@ def _codex_header(payload):  # vendor-ok: validate the supported input protocol
 
 def _codex_header_key(owner, payload):
     """Hash only the stable validated owner-protocol fields for copied-header comparison."""
-    return _digest("codex-header", owner[0], owner[1], payload["source"],
+    source = payload["source"]
+    if payload.get("history_mode") == "paginated" and payload.get("thread_source") == "subagent":
+        source = {"subagent": {"thread_spawn": {"parent_thread_id": owner[1], "depth": 1}}}
+    return _digest("codex-header", owner[0], owner[1], source,
                    payload.get("thread_source"),
                    payload.get("history_mode"),
                    payload.get("attached_thread", False),

@@ -342,7 +342,12 @@ def test_paginated_child_requires_matching_root_and_corroborated_launch(tmp_path
                                      source_aliases=["codex-source"], source_root=str(source)),
                 "source_alias": "codex-source"}
 
-    parent_batch, child_batch = read(parent_rows), read(child_rows)
+    spawn = child_rows[0]["payload"]["source"]["subagent"]["thread_spawn"]
+    spawn.update(agent_nickname="reviewer", agent_role="code review", producer_detail={"rev": 2})
+    second_header = copy.deepcopy(child_rows[0])
+    second_header["payload"]["source"]["subagent"]["thread_spawn"]["agent_nickname"] = "same run"
+    parent_batch = read(parent_rows)
+    child_batch = read([child_rows[0], second_header, *child_rows[1:]])
     event, = child_batch["events"]
     assert event["ownership"] == "proven" and event["project_alias"] == "sample"
     assert event["model"] == "gpt-5.3-codex"
@@ -365,6 +370,15 @@ def test_paginated_child_requires_matching_root_and_corroborated_launch(tmp_path
     disagrees = read([*parent_rows, contradictory])
     assert disagrees["native_spawns"] == []
     assert observed["delegation"] is None
+    for changed in ({"parent_thread_id": child}, {"depth": True}):
+        mismatch = copy.deepcopy(child_rows)
+        mismatch[0]["payload"]["source"]["subagent"]["thread_spawn"].update(changed)
+        rejected, = read(mismatch)["events"]
+        assert rejected["ownership"] == "unknown" and rejected["run_scope"] is None
+    sibling = copy.deepcopy(child_rows)
+    sibling[0]["payload"]["source"]["subagent"]["another_variant"] = {}
+    rejected, = read(sibling)["events"]
+    assert rejected["ownership"] == "unknown" and rejected["run_scope"] is None
     child_rows[-1]["payload"]["root_turn_id"] = "another-root"
     wrong, = read(child_rows)["events"]
     assert wrong["ownership"] == "unknown" and wrong["run_scope"] is None
