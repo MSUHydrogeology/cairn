@@ -1,7 +1,7 @@
 # Plan: Install Cairn’s Consumer safeguards list
 
 **Source proposal**: dev/proposals/archive/2026-11-25-codex-consumer-must-stay.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-26
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -49,3 +49,22 @@ Cairn’s local protected page and developer rule only. Add an owner-side promis
 ## Verification
 
 Run the standing prose gates and check the committed page and rule against the approved entries and release procedure. Walk through an eligible test consolidation, an anchor-related change that weakens a principle, and unavailable governing guidance. Confirm the latter two cannot proceed and that live work still requires every existing check. Read the protected rule to verify the registration. No new permanent test or live sweep belongs to the list slice.
+
+## Plan review -- GPT-6.1 Terra (ordinary Reviewer) -- 2026-11-26
+
+Reviewed commit: 2c137cad747fd039b48c790fa5228f4447d30b22
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: none
+**Verdict**: ACCEPT
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The plan installs the five approved entries and registers the page as high risk; the accepted safeguards proposal and parent Consumer outcome D require those outcomes.
+2. **Best alternative.** Reuse the authoritative links and existing post-tag procedure, as the plan does. A second list of anchors or tests would add upkeep; the accepted proposal calls for the complete anchor index and existing protections.
+3. **What would show it wrong?** A Consumer touching a listed item or starting without the four checks would defeat the boundary. The plan requires the stop and retains the first-pass gate; `release/RELEASE_PROCESS.md` also stops when the page or checks are missing.
+
+**Does any rule weaken or disappear?** None identified. The plan preserves the existing rule-proposal path, test authority and four checks; `dev/PLANNING.md` queues the remaining D work before the first pass.
+
+**Coverage.** I read the committed plan, both accepted proposals, protected-surface rule, board and post-tag procedure. I am a fresh reviewer and did not author the plan. I ran no tests or live sweep and did not review an implementation. Elapsed: unknown. Tokens: unknown.
