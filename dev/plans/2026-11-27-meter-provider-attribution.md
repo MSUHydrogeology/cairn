@@ -163,3 +163,49 @@ turn and root for their 65 direct records.
 **Blocking — archive reconciliation.** C3 requires refreshing the last five archives where matching exported rows support it. The reviewed Meter has no archive update path; the change to `dev/tools/archive.py` adds a coverage note when archiving but does not revisit existing archives. Complete and verify the bounded refresh of the five supported archives, preserving prior tables where evidence is unavailable, or obtain the Maintainer's explicit scope decision.
 
 I read the plan and implementation changes, including recovery and provider matching paths. The local and shipped Meter and Pulse files compare equal. I did not run suites, inspect private logs, independently establish provider record shapes, or verify all count-preservation and archive cases. This is a limited review, not proof of those behaviors.
+
+## Code review -- GPT-6.2 Sol (Security Review) -- 2026-11-27
+
+**Reviewed commit**: `60ee013163656bf417555a05d50b4eef621b3e74`
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Findings**: raised
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with the accepted proof and read
+   limits. Refresh already checks consent and takes the Meter lock
+   (`dev/tools/meter.py:4381`).
+2. **Best alternative.** Report incomplete coverage when a file or assignment
+   lacks proof. The recovery join already leaves unmatched rows in place
+   (`dev/tools/meter.py:4338`).
+3. **What would show it wrong?** Reopening a skipped prefix or assigning a
+   child through a parent turn that the reader has ruled ambiguous.
+
+**Blocking — recovery read eligibility.** A retained row authorizes its whole
+source alias. Any recent file with an advanced cursor then qualifies, even if
+the file supplied no retained evidence. The piece reader starts again at byte
+zero, including the prefix that the initial bookmark skipped. Checking the
+cursor or filtering retained keys afterward cannot prevent the read
+(`dev/tools/meter.py:3819–3829, 3947–3955, 3993–4000, 4403–4409`). Before
+opening a replay, require retained evidence tied to that file and proof that
+the read stays within its recorded consent start. Otherwise report partial.
+
+**Blocking — parent turn proof.** The Codex reader accepts a spawn before it
+finishes checking turn context. A later duplicate can invalidate that context
+while the spawn remains eligible to attribute the child
+(`dev/tools/meter.py:5584–5621, 6052–6058`). Require the final agreeing parent
+turn and verified checkout before publishing the spawn as proof.
+
+**Blocking — archive preservation.** The archive command rejects already
+archived plans and can replace a saved table with unknown when no measured
+row matches (`dev/tools/archive.py:45–55, 194–201`). Preserve existing tables
+without verified replacements and apply the shared formatter to matching
+exports for the last five archives.
+
+I read the accepted proposal, reviewed plan, provider proof and replay code,
+and aggregate publication paths. No functional-prose weakening was identified
+in this pass. No private sources, runtime checks, or release operations.
