@@ -1,7 +1,7 @@
 # Plan: Verify Meter costs with real provider runs
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -159,3 +159,10 @@ Antigravity selection, with any missing consented evidence visible.
 **Disposition**: ready-to-implement
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Implementation record
+
+The scoped reader and copied-fork checks passed. A contained read of the four
+original reviewer logs recognized all 85 usage records and their projects at
+a30c662f. This proves reader recognition. Historical plan attribution still
+requires a stage declaration or corroborated launch.
