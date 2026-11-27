@@ -142,3 +142,55 @@ Reviewed commit: f952aa6996bb88f2df5cc6bf1a62ca319f6d2d52
 **Non-blocking**: The requested cross-vendor audit is not specified here. Meter supports three sources (`dev/tools/meter.py:38`), while the proposed sample covers Codex. Record a bounded, comparable audit of available consented evidence for each source, its positive controls and gaps; keep unsupported conclusions unverified. The Maintainer's separately requested audit can supply this evidence.
 
 The summary is understandable without the body. I read the proposal and the stage and source handling in `dev/tools/meter.py`; I did not inspect private logs or run tests. No functional rule is proposed for removal; updated stage instructions must remain in their installed authoritative home. I cannot verify the source-record counts from the cited public archive alone.
+
+## Review -- Codex (Security Review) -- 2026-11-27
+
+```
+Reviewed commit: f952aa6996bb88f2df5cc6bf1a62ca319f6d2d52
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Count verified child usage, after defining the independent evidence required to let a parent claim it -- the proposal's parent fallback and S1.
+2. **Best alternative.** Ship verified child counting with unassigned totals wherever a stage link cannot be proved -- the proposal already provides this safe fallback.
+3. **What would show it wrong?** A parent claim without corroboration assigns costs, or rereading folded evidence adds costs again -- Meter's header validation and event folding.
+
+**Blocking — parent claims.** Meter's `_codex_header` validates record
+shape. Agreement inside the child record cannot establish what the parent
+spawned. Replace the sentence beginning “Where only the parent” with:
+
+> Use a parent declaration only when a provider-generated spawn record in
+> the independently verified parent run identifies that exact provider child
+> run, the child record agrees on its parent, and both runs independently
+> resolve to the same Cairn project. The declaration must name one
+> unambiguous plan and stage in that project.
+
+Add to S2: “A matching claim without a parent spawn record, or with a
+different verified project, leaves usage unassigned.”
+
+**Blocking — recovery.** Meter folds older detailed events and publishes the
+ledger before exporting project summaries. Replace the sentence beginning
+“Use a bounded reread” with:
+
+> Use one reread within existing consent, source containment, and scan
+> budgets. Match usage and waits by stable record identity across source
+> copies, scan positions, and both reader versions before replacing retained
+> evidence. Preserve unmatched prior evidence, including folded totals, and
+> report partial coverage. Rewrite archive costs only after successful
+> reconciliation and export, using aggregate counts and coverage status
+> without transcript content, source paths, or provider identifiers.
+
+Add to S2: “Repeat recovery with copied records and folded overlap. Total
+usage stays unchanged on repeat, and unresolvable overlap stays partial.”
+
+The proposed guidance preserves the consent rule. Read the committed
+proposal and the shipped reader's header, merge, folding and publication
+paths. Private logs, actual provider record availability, and runtime
+behavior were outside this pass. No tests ran.
