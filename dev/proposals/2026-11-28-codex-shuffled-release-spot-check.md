@@ -215,3 +215,22 @@ used to establish and what the retained history sweep covers.
 **Disposition**: awaiting-decision
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Added-scope ordinary review — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Verdict**: Pass; no findings.
+
+The added scope checks ten percent of each host's green release roster,
+rounded up, in one serial batch per host. It broadens regular order evidence
+across all three platforms while keeping each batch bounded. Hosts may run
+concurrently. The proposal records a separate seed per host and calls for a
+fixture with different host rosters and rounding.
+
+The supplied roster counts of 144 Mac, 88 Linux and 89 Windows files give
+ceiling samples of 15, 9 and 9, matching the decision summary. The cost is
+three host batches; their duration depends on the files selected.
+
+**Coverage**: I read the added-scope diff `4940a999..5c8eefe` and my review
+at `1507de9e`. I did not independently measure the current rosters or run
+tests.
