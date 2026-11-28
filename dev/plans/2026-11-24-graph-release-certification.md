@@ -162,17 +162,12 @@ host's independently required roster. Run each test case at most once in the
 initial build and retain usable outcomes even if other cases fail. Apply
 the named-gap rule to later runs.
 
-**Independent strict evidence.** Keep `release/security_check.py --record`
-and `--join` as the strict entry points and retain the Step 6 activation
-decision. Extract the graph runner's fixed pytest start boundary and reuse
-it for the checker's default phase and the strict seed-0 phase in
-`tests/quality_gate.py`. At that trigger pass the existing checker-supplied
-argv, exact detached candidate, nonce, report paths and environment intact.
-The independent checker validates its whole shipped selection, global order
-and phase reports. Ordinary selection, cache, waivers and stitched batches
-cannot produce those records. Fixture-test the transport in Step 2. Keep
-Bandit, `check_cairn`, neutrality, redundancy, the signed prior-anchor
-collection and frozen-history sweep at their existing triggers.
+**Independent release checks.** The Maintainer's
+[accepted spot-check proposal](../proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md)
+supersedes this plan's strict record and join scope. Follow the
+[release process](../../release/RELEASE_PROCESS.md#shuffled-release-spot-check)
+for the three spot checks, Bandit and the portable sweep. This plan
+continues to own the three-platform graph and named certification gaps.
 
 ### Documentation / doctrine surface
 

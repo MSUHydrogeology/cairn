@@ -7,13 +7,9 @@
 # Install with:
 #   pip install -r tests/requirements-dev.txt
 #
-# Cairn has NO CI. Every check below is run by a person or an agent typing a
-# command -- `python -m pytest bootstrap/tests` for the suite-resident ones,
-# `python release/security_check.py --record <external-path>` for each
-# native Mac/Windows local record. The Maintainer's same-runner join is what
-# turns the two local INCOMPLETE records into release-security PASS. A tool
-# missing from this environment does not fail somewhere else; it fails, or
-# skips, right here.
+# Cairn has no CI. A person or an agent runs the checks in
+# release/RELEASE_PROCESS.md. The Mac release graph requires the Python
+# floor test, and the separate --bandit release command requires Bandit.
 #
 # See bootstrap/DEPENDENCY_BUDGET.md for the dependency-budget ledger.
 # See docs/methodology/runtime-contract.md for the runtime contract and floor
@@ -22,9 +18,8 @@
 # vermin: Python minimum-version detector used by the floor check
 # (bootstrap/tests/test_python_floor.py). Dev/test-only; never in the
 # adopter runtime path. See DEPENDENCY_BUDGET.md Exception 2.
-# Absent, that test SKIPS -- ordinary for a contributor, but the release
-# command runs the suite in release mode where a skip is refused, so a
-# release cannot be cut without it.
+# A contributor can skip the test when vermin is absent. The Mac release
+# graph requires a passing result.
 vermin>=1.8.0
 
 # bandit: static analysis, run by release/security_check.py as

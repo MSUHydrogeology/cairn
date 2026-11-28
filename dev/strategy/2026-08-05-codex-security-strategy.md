@@ -57,7 +57,7 @@ Use private reporting for a suspected vulnerability. GitHub reports that private
 
 ## Current release work
 
-Finish the named graph evidence gaps and resolve signing with the changed release driver through the existing v0.9 work. A check that cannot verify the candidate keeps its result open. The Maintainer still has to decide whether to keep the separate strict security records, their combined verdict, and the frozen history copy. That choice belongs in the release procedure. [Planning board](../PLANNING.md) · [Strict release evidence](../../release/RELEASE_PROCESS.md#strict-release-security-evidence)
+Finish the named graph evidence gaps and resolve signing with the changed release driver through the existing v0.9 work. A check that cannot verify the candidate keeps its result open. At the cut, run a shuffled spot check on each native platform and run Bandit and the portable sweep separately. [Planning board](../PLANNING.md) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run)
 
 ## Live residual register
 

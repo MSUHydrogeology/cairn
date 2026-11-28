@@ -1,5 +1,5 @@
 # Cairn's release process
-<!-- promises: Defines the release process, including the checkout link gate, the candidate-bound portable sweep, and the trigger and authoritative route for the guarded post-tag removal pass. -->
+<!-- promises: Defines the release process, including the checkout link gate, three native shuffled spot checks, the candidate-bound Bandit and portable security scans, and the trigger and authoritative route for the guarded removal pass after tagging. -->
 
 **What this is.** The procedure Cairn follows before and during a version cut.
 It is version-independent: the roster, the method, and the cut steps below are
@@ -187,66 +187,35 @@ The reviewed family pin still runs through the marker test. Retain the
 host verdicts and record the cases skipped and their reasons. Each separate
 safety, security and release check remains due at its existing trigger.
 
-## Strict release-security evidence
+## Shuffled release spot check
 
-The record and join commands below are not part of the v0.8.1 cut; the
-tightening decides whether to keep, extend or remove them. At v0.8.1 the
-secrets scan runs by itself, as step 3 of "The cut" gives it. The signing,
-the membership check and every other safety, security and release check
-this page names stay due.
-
-At the final release candidate, first freeze the complete source history on the
-clean Mac authority (creating the deterministic sibling `.pack` before
-publishing the manifest), then run the strict check on native Mac and Windows
-under Python 3.13. Give each run a new absolute record path outside its
-checkout:
+After each host's graph gives a passing verdict, run this command on that host
+from the same clean release candidate with native Python 3.13:
 
 ```bash
-python release/security_check.py --freeze-history /absolute/private/cut-history.json
-python release/security_check.py --record /absolute/path/mac.json --history-roots /absolute/private/cut-history.json
-python release/security_check.py --record /absolute/path/windows.json --history-roots /absolute/private/cut-history.json
+python -B dev/tools/test_graph_run.py run --release-spot-check
 ```
 
-Freeze from a fresh clone, not from a working checkout. `--freeze-history` records every ref in the repository and stops with `cannot peel to a commit` when a ref points at a tree; some tools leave such refs in a working checkout (the Codex tool's `refs/codex/turn-diffs/...`). A new `git clone` of the clean Mac authority, checked out at the cut commit, copies branches and tags and none of those. Before the freeze, fetch `refs/cairn/gate-anchor` into the clone from the trusted origin and verify its signed commit; fetch nothing after the freeze. Take the Mac record and run the join from that same clone: the join refuses when the repository's refs or its location differ from the frozen manifest. The Windows record is taken in the Windows checkout, with the same manifest file. The join's `PASS` covers only the commit it names. Push only that commit as `master`: where you push from, `git rev-parse master` must print it; if not, stop and freeze again.
+The command samples 10 percent of the host's certified test files, rounded up,
+and shuffles the selected tests in one serial batch. Mac, Linux and Windows
+can run their batches at the same time. Each command prints its seed. To
+repeat the same sample and order on the same candidate, add `--seed N` with
+the recorded seed. A spot check leaves the saved graph untouched.
 
-Each local run preserves both orders of the shipped-only selection
-(every test except the files in `RELEASE_EXCLUDED_TESTS`): the direct default order and
-the quality gate's seed-0 order, along with neutrality, redundancy, Bandit,
-the Cairn document check, and (when `--history-roots` is supplied) the
-two-leg full-mode portable secrets sweep over the verified sterile frozen
-history store and detached candidate checkout. It writes exact collected IDs and phase outcomes to
-temporary files outside the byte-verified checkout, validates them, and emits
-a local record. A successful local run says `INCOMPLETE` and exits 5. A child
-pytest exit 5 means it collected no tests and is a failure; any non-CLEAN
-secrets sweep (findings, incomplete/absent binary, or degraded) fails closed.
-If findings occur, triage them privately via `dev/tools/run_portable_security_sweeps.py --triage-record <abs-path>`;
-a committed credential requires stopping and telling the Maintainer to revoke it.
-
-The Maintainer joins the two records from a clean Mac checkout at the same final
-commit:
-
-```bash
-python release/security_check.py --join /absolute/path/mac.json /absolute/path/windows.json --history-roots /absolute/private/cut-history.json
-```
-
-Only the join can print `PASS`. It checks the fixed source-reviewed native-ID
-policy, both order labels, complete per-node outcomes, every phase, platform,
-Python 3.13 and the current full `HEAD`. Attach both local records and the
-joined output to the existing release notes. The local records are not
-authenticated; their suppliers remain a human-reviewed part of the ceremony.
-The join also prints a `NOT CERTIFIED` block with the left-out test files,
-their count and the sentence that they run when their own files change. Paste
-it into the release notes with the joined output. Use the graph to certify the
-current candidate before re-anchor. The signed prior-anchor verifier performs
-its own collection under the re-anchor procedure.
+Keep one passing result from each host in the existing release notes. Record
+the full candidate commit, host, Python version, seed, sampled files, counts
+and outcomes by file, and exact accepted skips and reasons. Three results
+from distinct hosts must name the same full commit. A missing result or a
+nonzero exit stops the cut. Fix the problem and repeat the failed check on
+that host if the candidate stays the same. If the candidate changes, read
+all three graph verdicts again and take new samples on the final commit.
 
 Cairn has no configured slow-file roster. An adopter using an independently
 owned required-file list can supply it with `--required-files <json-path>` and
 `--root <project-root>`; this explicit mode replaces Cairn's required set with
 that project's nonempty JSON list of project-relative Python test paths. The
 list must come from the project's authoritative configuration, never the
-observed report. This creates no Cairn registry or new test run. Cairn's release
-block above always uses the default security family, not this adopter mode.
+observed report. This creates no Cairn registry or new test run. Cairn's graph certification uses its own reviewed security family.
 
 Name the interpreter alongside every suite figure — see
 `install/DEPENDENCY_BUDGET.md` for the canonical one. Security-capability
@@ -286,11 +255,10 @@ Two techniques that earned their place in past runs:
 **Maintainer-performed and mechanical.** The sweep does not perform the cut; it
 produces the confidence the cut rests on.
 
-**Order of the cut.** The records name one exact commit, so any commit added
-after them starts the records over (not at v0.8.1; see step 3: there the three
-results and the scan name the commit). The Maintainer may have an agent prepare
-steps 1 to 3; the key, the join (not at v0.8.1), every push and the publication
-stay with the Maintainer.
+**Order of the cut.** All release checks name the exact candidate commit.
+If it changes, follow step 3 on the new candidate. The Maintainer may have
+an agent prepare steps 1 to 3. The signing key, pushes and publication stay
+with the Maintainer.
 
 1. Finish every content commit on the development branch, the version bump and
    changelog below included.
@@ -301,10 +269,15 @@ stay with the Maintainer.
    reasons for each host. Fill only the named gaps and confirm that every
    host's final verdict names the same full candidate. A nonzero verdict
    stops the cut unless the Maintainer records an exception under the
-   certifying-run rule. Then, on the Mac, in a fresh `git clone`
-   of the Mac's repository, made at `/private/tmp/cairn-cut` (remove an earlier
-   one first) and checked out at that commit, fetch nothing more and run
-   `python release/security_check.py --cut-sweep <full-candidate-commit>`.
+   certifying-run rule. Run the [shuffled release spot check](#shuffled-release-spot-check)
+   on each host and record all three passing results.
+   On the Mac, make a fresh `git clone` of the Mac's repository at
+   `/private/tmp/cairn-cut` (remove an earlier one first) and check out the
+   candidate without fetching more refs. Run
+   `python -B release/security_check.py --bandit <full-candidate-commit>`.
+   Record its exit and summary. Any nonzero exit stops the cut, including
+   missing Bandit or an incomplete scan. In the same clone, run
+   `python -B release/security_check.py --cut-sweep <full-candidate-commit>`.
    The command checks that HEAD and the exact runner and release policy bytes
    match the candidate before running the sweep.
    It scans the tree and every branch and tag in the clone. Only exit 0
@@ -319,11 +292,9 @@ stay with the Maintainer.
    (`dev/release/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
    rewritten commit or an edit to an archived file or to the roster fixture
    gives exit 10, so repeat the scan on the final commit and, for a new hit,
-   review it the same way and commit the entry before the tag. For
-   v0.8.1 the gate commit of steps 4 and 5 is that commit: the one all three
-   results and the scan name. The record and join commands of "Strict
-   release-security evidence" are not part of the v0.8.1 cut, and the release
-   notes say so, quoting the Decision.
+   review it the same way and commit the entry before the tag. Before pushing,
+   confirm that `git rev-parse master` prints the full commit recorded by the
+   graph verdicts, spot checks and security scans.
 4. Push `master`. Then create the signed tag on the gate commit and push the tag.
 5. Build the Cairn ZIP from the tag, attach it to the GitHub Release, then
    publish the Release and run the publication check with that local ZIP.

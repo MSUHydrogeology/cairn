@@ -1,6 +1,6 @@
 # fidelity-check.md — bootstrap verification design (R-H)
 
-<!-- promises: Describes the post-install check for expected file locations and content. -->
+<!-- promises: Describes the check for expected file locations and content after installation. -->
 
 <!-- vendor-ok-begin: this doc documents the fidelity-check practice with modflow_tools as the named case-study reference; the cites are legitimate doctrine, not vendor leak -->
 This document specifies the **fidelity-check**: the machine-readable
@@ -47,8 +47,7 @@ copies) references a **Cairn-internal-only path** (`docs/methodology/*`, or the
 retired `doctrine/*` spelling) that is neither
 transplanted into the install set nor marked a deliberate citation. When run:
 `python tests/check_cairn.py` — at review time, and in the **maintainer-run**
-release checklist (`release/security_check.py` invokes it, when a maintainer
-runs that). Such a reference resolves in the Cairn source tree (so the generic
+[release checklist](../release/RELEASE_PROCESS.md#checks-to-run). Such a reference resolves in the Cairn source tree (so the generic
 `link_check` passes it) but **dangles once installed** in an adopter — the
 failure that produced fold-back #57 and the un-shipped 9-lens review roster.
 The lens scans both backticked path tokens and raw Markdown link targets; a

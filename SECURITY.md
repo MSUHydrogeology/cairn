@@ -78,89 +78,39 @@ or upgrading Cairn. The verification steps for an adopter are in
 steps are in [`install/BOOTSTRAP.md`](install/BOOTSTRAP.md) and
 [`install/UPGRADE.md`](install/UPGRADE.md).*
 
-**The local runs stay incomplete until the Maintainer joins Mac and Windows.**
-
-Run the committed check independently on native Mac and Windows, using a new
-absolute record path outside each checkout:
-
-```bash
-python release/security_check.py --record /absolute/path/mac.json
-python release/security_check.py --record /absolute/path/windows.json
-```
-
-Each successful local run prints `INCOMPLETE` and exits 5. The exit means the
-local evidence is ready for joining; child pytest exit 5 still means no tests
-were collected and fails the local run. At the final release candidate SHA,
-the Maintainer runs the same committed checker from its clean checkout:
+The [release process](release/RELEASE_PROCESS.md#checks-to-run) requires
+passing graph verdicts and shuffled spot checks on Mac, Linux and Windows
+at the same full candidate commit. It also requires the independent
+documentation and quality checks and two scans from the clean Mac release
+clone:
 
 ```bash
-python release/security_check.py --join /absolute/path/mac.json /absolute/path/windows.json
+python -B release/security_check.py --bandit <full-candidate-commit>
+python -B release/security_check.py --cut-sweep <full-candidate-commit>
 ```
 
-Only this join can print `PASS`. Attach both local records and the joined output
-to the existing release notes. Keep all three at the named final commit.
+Use Python 3.13. Bandit checks shipped Python in a detached checkout whose
+bytes are checked against the candidate before and after use. Missing
+Bandit, incomplete results, blocking findings and stale allowlist entries
+stop the cut. The portable sweep checks the candidate tree and the branches
+and tags in the release clone. Only a complete, clean scan passes.
 
-This is the **fail-closed** release gate. It is the whole **locally
-machine-checkable** bar — not a first item in a list a Maintainer then has to
-remember the rest of. (It is not the *whole* release bar: the contained floor
-check `install/container/floor-gate.sh`, the release-authenticity ceremony,
-and the by-hand review items are separate Maintainer-run steps that this
-command does **not** dispatch.) Four phases; phase 1 stops the command, and
-phases 2–4 are all attempted even after one fails, so a single run yields a
-complete repair list:
+Record the full commit and results in the release notes before push and
+signing. The same commit must appear in all six native results and both scans.
 
-1. **Repository state.** The invocation must name the checkout root, the
-   worktree must be clean of tracked **and untracked** changes, and `HEAD`
-   must resolve to a full commit id. The checking phases execute from a
-   temporary detached worktree materialized directly from that commit's Git
-   blobs and byte-verified before and after use, so ignored repository files
-   and checkout filters cannot influence the verdict. The operator checkout
-   is re-checked after the phases, so a candidate that changed mid-run cannot
-   be reported as clean.
-2. **Bandit + `check_cairn`.** Unlike the dev test (which skips locally when
-   Bandit is absent), this **fails** if Bandit is missing, errors, reports a
-   file it could not open, reports any unallowlisted MEDIUM+ finding over the
-   shipped Python surface — every file the scaffold ships **byte-for-byte** as
-   Python — or carries an allowlist entry the scan no longer reports at
-   MEDIUM+ (a suppression that suppresses nothing is deleted, not kept).
-3. **The engine suite in default order.** The shipped-only `tests` selection
-   runs in release mode: every test except the files in `RELEASE_EXCLUDED_TESTS` (`tests/security_manifest.py`), which the join prints in a `NOT CERTIFIED` block. A single fixed, reviewed policy table permits only the named opposite-platform setup skips. Missing, deselected or duplicate IDs,
-   collection skips, other skips, xfails, xpasses and failures refuse.
-4. **`python tests/quality_gate.py`** — its separate seed-0 child, which runs the same selection,
-   vendor-neutrality and redundancy. Both suite orders record exact collected
-   IDs and setup/call/teardown outcomes outside the verified checkout.
-   Certifying runs before a re-anchor run every test.
+### Where the release checklist depends on the Maintainer
 
-The join checks both records against the clean current `HEAD`, Python 3.13,
-the fixed policy identity and all phase results. Every expected native node
-must pass exactly once in each order on its native host. Only opposite-host
-native IDs may be skipped; portable cases must pass. It also refuses missing,
-duplicate, malformed, wrong-platform, wrong-SHA, wrong-roster or substituted
-order evidence. Local records are unauthenticated inputs: the Maintainer still
-reviews who supplied them and records the join at release time.
+The tools check their inputs and report outcomes. The Maintainer runs the
+checks and records their results. Three limits apply:
 
-A phase that failed, errored, was **unavailable**, produced **incomplete
-evidence**, or ran against a **changed candidate** is non-zero. An absent tool
-never reads as a pass.
-
-**Record the full `HEAD` the command prints**, alongside its output, in the
-release notes. That commit id is what binds the evidence to something a reader
-can fetch; without it the run is a screenshot of an unnamed tree.
-
-### What this command does not do — the residual, and when it expires
-
-The command is machine-checkable. **Running it, reading it, and recording it
-are not.** Three residuals are accepted deliberately, not overlooked:
-
-* **Omission is possible.** Nothing forces the command to be run before a tag
-  is cut. Its only trigger is a Maintainer typing it; Cairn has no CI, no
-  mandatory hook, and no tag wrapper.
+* **Omission is possible.** The Maintainer triggers the checks before the tag.
+  Cairn has no CI, mandatory hook or tag wrapper for this step.
 * **No self-authentication.** The command does not verify its own bytes or its
   own process. A modified `release/security_check.py` reports whatever it
   was modified to report.
-* **No cryptographic binding to the tag.** The printed `HEAD` is copied into
-  the release notes by hand. Nothing signs the gate result, and nothing ties
-  it to the signed tag object beyond that transcription.
+* **No cryptographic binding to the tag.** The Maintainer matches the commit
+  printed by the checks to the one in the signed tag and records it in the
+  release notes.
 
 Cairn will not pretend to mechanize the Maintainer's act, so these are named
 rather than papered over with machinery that would only move the trust one

@@ -113,8 +113,8 @@ interpreter.
 Install `pytest-xdist` only in an isolated development environment. From the
 checkout root, run the graph with `python dev/tools/test_graph_run.py run -n 2`.
 The graph runner records a result only when pytest and each worker report
-complete collection, outcomes and checkout-local origins. Strict release or
-native evidence runs refuse xdist workers; use their serial commands.
+complete collection, outcomes and checkout-local origins. Native certification
+and release spot checks use the serial commands in the release procedure.
 
 ### Graphical signing prompt
 

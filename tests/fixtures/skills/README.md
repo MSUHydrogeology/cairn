@@ -18,10 +18,9 @@ proprietary external harness (Claude Code, Cursor, ...), so: <!-- vendor-ok: fix
   `test_skills_fanout.py` / `test_skills_install.py`: alias (canonical
   read-path), symlink + copy-fallback fan-out, install + lockfile provenance.
   "Suite-proven" names an exact trigger — these are test nodes inside `python
-  -m pytest bootstrap/tests`, which a person or an agent types, and which the
-  release run
-  (`python bootstrap/security_check.py --record <external-path>`, phase 3)
-  also executes.
+  -m pytest`, which a person or an agent runs. Cairn uses the
+  [release procedure](../../../release/RELEASE_PROCESS.md#checks-to-run)
+  to check the saved test results for a cut.
 * A **per-target native invocation** fixture (does this harness actually load
   and run the skill?) is a maintainer / release-time step. As each lands, flip
   that target's `level` in the table to `native-tested` and drop a fixture

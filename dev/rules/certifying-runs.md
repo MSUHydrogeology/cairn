@@ -63,6 +63,7 @@ For the release, collect all three host verdicts for the same full commit.
 Record each platform, interpreter, file and case counts, exact skips with
 reasons, and prior commits reused. If a host lacks a passing verdict, the
 cut waits unless the Maintainer authorizes a named exception in the release
-notes with a repair owner and restart condition. The signed prior-anchor
-verifier, the separately triggered strict native reports and join, and the
-remaining release checks retain their own requirements.
+notes with a repair owner and restart condition. At the cut, each host also
+runs the [shuffled release spot check](../../release/RELEASE_PROCESS.md#shuffled-release-spot-check).
+The signed prior-anchor verifier and the independent security and release
+checks have their own triggers.

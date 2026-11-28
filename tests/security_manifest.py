@@ -10,11 +10,9 @@ re-anchor ceremony to express a fact about zero of them.  The membership lives
 here; ``conftest.py`` applies the marker from it.
 
 **What membership means.** A member does not run in the per-change loop. It
-runs in the release ceremony, where ``release/security_check.py`` executes
-the shipped-only selection under ``CAIRN_RELEASE_GATE_ACTIVE=1``. Only a fixed,
-source-reviewed opposite-platform setup skip is eligible in the local record;
-all other skips and every xfail or xpass fail closed. Nothing is deleted or
-weakened; what moves is *when* it runs.
+is required by the Mac release graph. Only a fixed, source-reviewed
+opposite-platform setup skip is eligible in these files. Other skips and
+every xfail or xpass fail the release check.
 
 **The consequence of a wrong entry, stated plainly.** Adding a file here removes
 it from every per-change run.  That failure is silent -- a test that stops

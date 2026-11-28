@@ -11,8 +11,8 @@ native-only list (``NATIVE_ONLY_NODE_IDS``, bound to ``NATIVE_ONLY_POLICY_ID``)
 names for the other platform than the one that produced the report. The list is
 read as literals, never imported, and every static binding of its two names
 must be unique. A listed skip is never the passing case a required file needs.
-Whether each platform-only test then ran and passed on its own host is proved
-only by the separate native records that ``release/security_check.py`` joins.
+Use the native release graph verdicts to check which platform-only tests ran
+and passed on their own hosts.
 An adopter-owned list stays strict and never reads the manifest.
 """
 from __future__ import annotations

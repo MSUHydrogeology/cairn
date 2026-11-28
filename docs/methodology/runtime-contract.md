@@ -211,18 +211,11 @@ deliberately-raised (3.12-only) syntax probe must fail closed. Inside
 a silent skip-as-pass (the unit suite's graceful skip is for the ordinary
 test run only).
 
-**Its trigger is a human typing it.** Cairn has no CI, and nothing
-dispatches this script: the strict release-security check runs Bandit,
-the Markdown self-check, the engine suite and the quality gate; its native
-Mac/Windows record and Maintainer join are described in
-[`SECURITY.md`](../../SECURITY.md) and
-[`release/RELEASE_PROCESS.md`](https://github.com/MSUHydrogeology/cairn/blob/master/release/RELEASE_PROCESS.md). It does **not** invoke
-`floor-gate.sh`. Nor does the suite: `tests/test_python_floor.py`
-runs `vermin` directly on the host. So the container slice is a
-Maintainer-run check whose scheduling is a person's memory, and calling it
-a "gate" overstated what enforces it. Both native release runs require the
-portable host-side `vermin` test to pass; only the fixed opposite-platform
-IDs may have an eligible skip.
+**The Maintainer runs the container check.** It has a separate trigger
+from the native graph and spot checks and the independent release scans.
+See [Cairn's release checklist](../../release/RELEASE_PROCESS.md#checks-to-run).
+The host test in `tests/test_python_floor.py` runs `vermin` directly and
+its evidence is required by the Mac release graph.
 
 ## The contained-kernel recipe — running Cairn without host Python
 

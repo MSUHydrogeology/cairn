@@ -662,18 +662,12 @@ maintainer's:
   permanent, citable pointer that travels with the provenance claim
   attached and none of this repository's controls attached; an unsigned
   tag archived beside a claim of signing is not correctable in place.
-* **The security gate runs against the clean commit first; the tag is
-  signed second, naming that same commit.** Run
-  `python release/security_check.py --record <external-path>` on native
-  Mac and Windows, then have the Maintainer run
-  `python release/security_check.py --join <mac-record> <windows-record>`
-  from a clean checkout of the final candidate (see [`SECURITY.md`](../SECURITY.md)
-  > *Release security checklist*). Each local result is `INCOMPLETE`; only
-  the join prints `PASS`. The join refuses a dirty or moved worktree and
-  prints the full `HEAD` it checked. Sign the tag on **that** commit id,
-  and attach both local records and joined output to the release notes. The
-  reverse order — tag, then check — produces a signed tag whose tree was
-  never the tree that passed, and nothing downstream can tell.
+* **The release checks run first. Sign the tag on the same commit.**
+  Follow [Cairn's release checklist](../release/RELEASE_PROCESS.md#checks-to-run).
+  Record the graph verdict and shuffled spot check on each of Mac, Linux and
+  Windows and the independent Bandit and portable security scans. Confirm
+  they name the same clean candidate commit before pushing and signing.
+  Attach the records to the release notes.
 
 **What that ordering does not establish.** The binding is a human
 transcription, not a control: nothing signs the gate result, and the tag
