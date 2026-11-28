@@ -1,7 +1,7 @@
 # Proposal: Select tests for the promise that changed
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -119,3 +119,33 @@ The proposal changes how protected test evidence is selected and how
 the pytest guard refuses a launch. Ordinary and Security Reviews check
 that a narrower selection preserves required checks, existing failures,
 and the separate release controls.
+
+
+## Ordinary review — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Reviewed commit**: ea76126b7be65a72556da6a319e7aba0cf36a3bf
+**Verdict**: Revise; one blocking finding.
+
+The proposal pairs more precise promise selection with approval before a
+broad run, so the archive rule can remain without making a plan run clearly
+unrelated tests. Its summary gives the Maintainer the intended outcome and
+limit. The replay and bounded command fixtures can expose selection and
+approval mistakes without a full suite.
+
+**Blocking — changed caller obligation.** `dev/rules/certifying-runs.md`
+says a changed promise also selects direct callers' guards. The proposal
+moves inferred caller links to a report unless the guard includes the
+changed behavior, yet says scope is preserved. State that loss in the scope
+delta and decision summary, explain the replacement and its limit, and seek
+the Maintainer's explicit allowance; alternatively preserve automatic direct
+caller selection. This makes the changed obligation reviewable.
+
+The ten-file threshold counts planned checks, retries and conditional
+launches, and retains release and security triggers. The implementation plan
+must make the cross-batch count and approval usable without creating a way to
+reset the scope by splitting work. Runtime and human approval burden are
+unknown until the proposed replay and fixtures.
+
+**Coverage**: I read the committed proposal and the direct-caller rule. I ran
+no tests and did not audit the selector or approval implementation.
