@@ -16,6 +16,7 @@ It uses only the standard library.
   python test_graph_run.py status
   python test_graph_run.py run [--preview] [--full | --allow-whole-graph] [--retry] [-n N]
   python test_graph_run.py run --resume [--files PATH ...]
+  python test_graph_run.py run --release-spot-check [--seed N]
   python test_graph_run.py certify
 
 Promises:
@@ -52,6 +53,8 @@ Promises:
   table exits before Git, store creation or pytest.
 - Read a certified snapshot with its retired root file names so its original
   input identity can still be checked.
+- Run one seeded, shuffled 10 percent sample of this host's certified
+  release files, rounded up, with complete outcomes and no store writes.
 """
 
 import argparse
@@ -1548,7 +1551,7 @@ def launch_pytest(argv, *, cwd, env, **options):
 
 
 def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificate=False, collect_only=False,
-                 initial=False):
+                 initial=False, shuffle_seed=None):
     """Start pytest once on ``paths`` and return ``(exit status, parsed results or None)``.
 
     The only place that starts pytest. The argument list is fixed: ``sys.executable -m pytest``
@@ -1579,6 +1582,9 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     if workers is not None and not (isinstance(workers, int) and not isinstance(workers, bool)
                                     and 1 <= workers <= 64):
         raise ValueError('-n must be an integer from 1 to 64')
+    if shuffle_seed is not None and (
+            not certificate or collect_only or type(shuffle_seed) is not int or not 0 <= shuffle_seed < _MAX_SEED):
+        raise ValueError('shuffling requires a bounded seed and a serial release execution')
     allowed = {_mark_expr(config), *(_mark_expr(config, program['marker']) for program in config['programs']
                                       if 'marker' in program)}
     markExpr = _mark_expr(config) if markExpr is None else markExpr
@@ -1607,6 +1613,8 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     if not certificate:
         args += [arg for name in config.get('watched_distributions', ())
                  for arg in ('--graph-watched-distribution', name)]
+    if shuffle_seed is not None:
+        args.append(f'--quality-gate-shuffle-seed={shuffle_seed}')
     args += ['--', *paths]
     if certificate:
         env = _release_support().execution_environment(root)
@@ -3228,7 +3236,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
     return 1 if problems else 0
 
 
-def _release_verdict(candidate, board, pathStore, out, err, config):
+def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerprint=None):
     """Report whether every required release file has a retained eligible receipt."""
     graph_release = _release_support()
 
@@ -3238,7 +3246,8 @@ def _release_verdict(candidate, board, pathStore, out, err, config):
         base_reason = graph_release.validate_current_base(candidate, board, config, recovered)
         tree, ids = test_graph.read_worktree(candidate.root, config, err)
         report = board_report(board, pathStore / 'blobs', tree, ids, config=config, recovered=recovered)
-        fingerprint = environment_fingerprint(candidate.root, config=config)
+        if fingerprint is None:
+            fingerprint = environment_fingerprint(candidate.root, config=config)
         accepted = any({key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint
                        for entry in board['fingerprints'])
         verified_tests = graph_release.verified_acquisition_tests(
@@ -3282,6 +3291,56 @@ def _release_verdict(candidate, board, pathStore, out, err, config):
     return 1 if gaps or not accepted else 0
 
 
+def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, config):
+    verdict = io.StringIO()
+    try:
+        fingerprint = environment_fingerprint(candidate.root, config=config)
+        origin = candidate.origin(fingerprint)
+        if _release_verdict(candidate, board, path_store, verdict, err, config, fingerprint=fingerprint):
+            out.write(verdict.getvalue())
+            raise ValueError('resolve the release certification gaps first')
+        size = (len(candidate.files) + 9) // 10
+        if not 0 < size <= candidate.batch_limit:
+            raise ValueError('the sample must fit the existing named test limit')
+        seed = random.randrange(_MAX_SEED) if seed is None else seed
+        paths = sorted(random.Random(seed).sample(sorted(candidate.files), size))
+        selected = set(paths)
+        expected = {path: board[_CERTIFICATION_KEY][path]['nodes'] for path in paths}
+        print(f'release spot check: {candidate.head} host {candidate.host} '
+              f'Python {candidate.python} seed {seed}', file=out, flush=True)
+        for path in paths:
+            print(f'  sampled {test_graph._safe(path)}', file=out)
+        candidate.verify()
+        if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
+            raise ValueError('the release environment changed before execution')
+        code, raw = start_pytest(candidate.root, paths, config=config, certificate=True,
+                                 shuffle_seed=seed)
+        candidate.verify()
+        if candidate.origin(environment_fingerprint(candidate.root, config=config)) != origin:
+            raise ValueError('the release environment changed during execution')
+        folded, why = fold_results(candidate.root, paths, code, raw, config=config)
+        if code != 0 or folded is None:
+            raise ValueError(why or f'pytest exited with status {code}')
+        receipts = _release_support().receipts(candidate, raw, selected, expected, origin)
+        if set(receipts) != selected:
+            raise ValueError('accepted outcomes are incomplete for the sampled files')
+        if not any(len(row['nodes']) > len(row['skips']) for row in receipts.values()):
+            raise ValueError('no sampled test call passed')
+        candidate.verify()
+    except (OSError, RuntimeError, ValueError, MemoryError, ImportError, KeyError) as error:
+        print(f'release spot check refused: {test_graph._safe(str(error))}', file=err)
+        return 1
+    for path in paths:
+        row = receipts[path]
+        count, skipped = len(row['nodes']), len(row['skips'])
+        print(f'  {test_graph._safe(path)}: {count} collected, '
+              f'{count - skipped} passed, {skipped} skipped', file=out)
+        for node, reason in sorted(row['skips'].items()):
+            print(f'    skip {test_graph._safe(node)}: {test_graph._safe(reason)}', file=out)
+    print(f'release spot check: PASS ({size} files)', file=out)
+    return 0
+
+
 def main(argv=None, out=None, err=None, start=None):
     """Run the command line; return the exit status.
 
@@ -3312,6 +3371,8 @@ def main(argv=None, out=None, err=None, start=None):
     selection.add_argument('--full', action='store_true', help='run every ordinary test file or build the first release roster')
     selection.add_argument('--files', nargs='+', metavar='PATH',
                            help='run only these tracked tests (root-relative paths with /) and required canaries')
+    selection.add_argument('--release-spot-check', action='store_true',
+                           help='shuffle one 10 percent sample of this host’s green release files')
     parserRun.add_argument('--retry', action='store_true', help='also rerun the files that failed or skipped at this content')
     parserRun.add_argument('--preview', action='store_true', help='show the launch preparation without running or writing')
     parserRun.add_argument('--resume', action='store_true', help='validate and resume previously saved ordinary work')
@@ -3319,7 +3380,7 @@ def main(argv=None, out=None, err=None, start=None):
                            help='approve a whole-graph launch for this invocation')
     parserRun.add_argument('-n', dest='workers', type=int, default=None, help='xdist workers, 1 to 64')
     parserRun.add_argument('--spot', type=int, default=None, help='also rerun N green files chosen at random, 1 to 50')
-    parserRun.add_argument('--seed', type=int, default=None, help='the seed of a spot check, to repeat its choice')
+    parserRun.add_argument('--seed', type=int, default=None, help='repeat a spot check using its recorded seed')
     parserRun.add_argument('--certification', action='store_true', help='record release certification evidence')
     parserRun.add_argument('--collect-roster', action='store_true', help='collect the exact release roster')
     parserRun.add_argument('--cross-platform', action='store_true',
@@ -3328,10 +3389,16 @@ def main(argv=None, out=None, err=None, start=None):
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
+    release_spot = getattr(args, 'release_spot_check', False)
+    if release_spot and (args.retry or args.preview or args.resume or args.allow_whole_graph
+                         or args.workers is not None or args.spot is not None
+                         or args.certification or args.collect_roster or args.cross_platform):
+        print('usage: --release-spot-check may only be combined with --seed', file=err)
+        return 2
     candidate = None
     pathStart = Path(__file__).resolve().parent if start is None else Path(start).resolve()
     try:
-        if getattr(args, 'release', False) or getattr(args, 'certification', False):
+        if release_spot or getattr(args, 'release', False) or getattr(args, 'certification', False):
             directory = pathStart.parent if pathStart.is_file() else pathStart
             top = test_graph._run_git(directory, ['rev-parse', '--show-toplevel'])
             if top.returncode or not top.stdout:
@@ -3346,7 +3413,7 @@ def main(argv=None, out=None, err=None, start=None):
         print(f'refused: {test_graph._safe(str(error))}', file=err)
         return 2
     root = config['root']
-    if args.verb == 'run':
+    if args.verb == 'run' and not release_spot:
         if args.certification and (args.preview or args.resume or args.allow_whole_graph):
             print('usage: ordinary preview, resume and approval options cannot be used for certification', file=err)
             return 2
@@ -3397,6 +3464,11 @@ def main(argv=None, out=None, err=None, start=None):
             print('refused: no usable store for this repository', file=err)
             return 3
         board = read_board(pathStore, pytest_hash(root, config=config), config=config)
+        if release_spot:
+            if args.seed is not None and not 0 <= args.seed < _MAX_SEED:
+                print(f'usage: --seed is from 0 to {_MAX_SEED - 1}', file=err)
+                return 2
+            return _run_release_spot_check(candidate, board, pathStore, args.seed, out, err, config=config)
         if args.verb == 'certify':
             if candidate is not None:
                 return _release_verdict(candidate, board, pathStore, out, err, config)

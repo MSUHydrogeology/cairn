@@ -16,6 +16,7 @@ import io
 import json
 import os
 import platform
+import random
 import shlex
 import shutil
 import subprocess
@@ -625,6 +626,57 @@ def test_release_skip_requires_same_case_active_condition_and_phase(tmp_path, mo
 
 
 @pytest.mark.skipif(sys.version_info[:2] != (3, 13), reason="release checks use Python 3.13")
+def test_release_spot_check_runs_only_the_rounded_seeded_sample(graph_root, monkeypatch):
+    root = graph_root
+    roster = [f"tests/test_sample_{i:02}.py" for i in range(11)]
+    order_log = root.parent / "sample-order.txt"
+    for name in roster:
+        (root / name).write_text(
+            "from pathlib import Path\n"
+            f"def note(case):\n    with Path({str(order_log)!r}).open('a') as log:\n"
+            f"        log.write({name!r} + '::' + case + '\\n')\n"
+            "def test_first():\n    note('test_first')\n"
+            "def test_second():\n    note('test_second')\n",
+            encoding="utf-8")
+    shutil.copyfile(ROOT / "tests/conftest.py", root / "tests/conftest.py")
+    support = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
+    (root / "dev/tools/graph_release.py").write_text(support + f"""
+def open_candidate(root):
+    head, tree = _identity(root)
+    host = dict(darwin='mac', linux='linux', win32='windows')[sys.platform]
+    return Candidate(root, head, tree, host, platform.python_version(), frozenset({roster!r}),
+                     frozenset(), frozenset(), frozenset(), frozenset(), 40, lambda root, head: None)
+""", encoding="utf-8")
+    _git(root, "add", "dev", "tests")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Set up the spot-check roster")
+    monkeypatch.setenv("PYTHONPATH", str(ROOT))
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
+    with monkeypatch.context() as initial:
+        initial.setenv("CAIRN_FULL_SUITE", "1")
+        _graph(root, "run", "--certification", "--full")
+    store = next((root / ".git").glob("promise-board-*/board*.json"))
+    before = store.read_bytes()
+    order_log.write_text("", encoding="utf-8")
+
+    seed = 6
+    selected = sorted(random.Random(seed).sample(roster, 2))
+    expected_order = [f"{path}::{case}" for path in selected for case in ("test_first", "test_second")]
+    random.Random(seed).shuffle(expected_order)
+    args = ("run", "--release-spot-check", "--seed", str(seed))
+    run = _graph(root, *args)
+    assert "seed 6" in run.stdout and "PASS (2 files)" in run.stdout
+    assert order_log.read_text(encoding="utf-8").splitlines() == expected_order
+    assert store.read_bytes() == before
+
+    board = json.loads(before)
+    board["certification"].pop(roster[0])
+    store.write_text(json.dumps(board), encoding="utf-8")
+    refusal = _graph(root, *args, status=1)
+    assert "certification gaps" in refusal.stderr and "PASS" not in refusal.stdout
+    assert order_log.read_text(encoding="utf-8").splitlines() == expected_order
+
+
 def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
     tool = "dev/tools/graph_release.py"
     shutil.copyfile(ROOT / tool, graph_root / tool)
