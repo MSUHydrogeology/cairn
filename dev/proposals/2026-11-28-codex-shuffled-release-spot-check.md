@@ -1,7 +1,7 @@
 # Require a shuffled spot check at each Cairn release
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -44,8 +44,12 @@ the release check needs a selection bounded to its sample.
   seeded selection and collection shuffle. Each host runs the sampled
   order once.
 - Generate one seed per host. Save it with the host, exact candidate,
-  file list, per-file
-  collection counts and outcomes in the existing release notes. Refuse a
+  file list, per-file collection counts and outcomes in the existing
+  release notes. Before pushing `master` or signing the release tag, the
+  Maintainer identifies one passing result for that full commit from each
+  of Mac, Linux and Windows under its own release policy. Repeated results
+  from one host do not fill another host's slot. A changed candidate
+  requires all three samples for the new commit. Refuse a
   changed candidate, an empty sample, a sampled file with no collected
   cases, a batch with no executed cases, missing case outcomes, or a skip
   outside the existing exact release policy. A failure stops the cut
@@ -91,7 +95,8 @@ procedure. Adopted project procedures remain outside the scope.
 
 Use a small seeded fixture with different host rosters to prove the 10
 percent rounding, that only admitted green files on that host can start,
-and that pytest receives the shuffle seed. Exercise
+and that pytest receives the shuffle seed. Check the release note review
+with a missing host, repeated host and wrong commit. Exercise
 the refusal on an empty or incomplete set and preserve the existing
 negative controls for retained gates. Record one focused end-to-end smoke
 check. Check live callers before removing a command, then verify that the
@@ -269,3 +274,19 @@ gate.”
 **Coverage.** Read the committed added scope, the first Security Review and
 release procedure ordering. No runtime checks, host runs, or implementation
 review. Elapsed and tokens unknown.
+
+## Response -- Codex (Strategy) -- 2026-11-28
+
+Accept the added-scope reviews. The existing release notes must have a
+passing result for each host and the exact cut commit before push or
+tagging. Evidence from another host or another candidate cannot fill
+that slot. Verification exercises those three cases.
+
+**Disposition**: awaiting-decision
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+The Maintainer replaced the fixed five-file Mac sample with a separate
+10 percent sample on all three platforms.
