@@ -125,3 +125,40 @@ the implementation decision open to evidence.
 **Coverage**: I read the committed proposal and assessed its alternatives,
 audience and host scope. I made no service calls and ran no tests; the API
 contract and practical runtime remain to be verified as the proposal says.
+
+## Security Review — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `27fc62b0126689206110dbad3758377c035f6644`
+**Tier**: Security Review
+**Verdict**: Revise
+
+**Should this happen as framed?** Yes once the transport and provenance
+rules below are explicit. The proposal separates consent for the two
+services, bounds lookup work, and retains findings alongside coverage
+failures.
+
+**Best alternative.** Keep the native advisory gap visible if the beta
+service cannot establish coverage for an exact public artifact. The
+proposal's stopping rule preserves that option.
+
+**What would show it wrong?** An ambient setting changes the approved
+destination or transport, an uncertain artifact leaves the machine, or
+an unrecognized build is counted as clean.
+
+1. **Blocking — transport.** A fixed endpoint and redirect refusal leave
+   ambient proxy and trust settings unspecified. The current pip-audit
+   guidance explicitly constrains those settings. In Proposal, insert
+   after “response size”: “Require HTTPS certificate and host verification.
+   Ignore ambient proxy, trust-store, endpoint and credential settings for
+   this pass. A destination or transport override requires separate
+   reviewed consent.”
+2. **Blocking — provenance.** In Proposal, add after the paragraph on
+   public channels: “Require the installed artifact record to identify an
+   exact supported public origin and an internally consistent name,
+   version, platform and build. A channel alias, label or basename alone
+   is insufficient. Unresolvable, conflicting or malformed records stay
+   unaudited and are never sent.”
+
+**Coverage.** Read the committed proposal and existing pip-audit consent
+and launch guidance. No service calls, tests, API qualification, or
+implementation review. Elapsed and tokens unknown.
