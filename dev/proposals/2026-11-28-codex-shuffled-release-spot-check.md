@@ -234,3 +234,38 @@ three host batches; their duration depends on the files selected.
 **Coverage**: I read the added-scope diff `4940a999..5c8eefe` and my review
 at `1507de9e`. I did not independently measure the current rosters or run
 tests.
+
+## Security Review of added scope — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `5c8eefe1565bab5f312b00d35f18cd2798fde77d`
+**Tier**: Security Review
+**Verdict**: Revise
+
+**Should this happen as framed?** Yes with a check that all three results
+are present before the cut. The added scope draws from each host's own
+admitted green roster and records each result with its host and full commit.
+The first review covered only a Mac run.
+
+**Best alternative.** Have the Maintainer check all three results in the
+existing release notes. The notes already hold each host's graph verdict
+and give this check a candidate to compare against.
+
+**What would show it wrong?** Pushing `master` or signing the tag with a
+missing host result, a result for another candidate, or one host's result
+substituted for another's.
+
+**Blocking.** The proposal says “Before publication,” and “The cut” steps
+4 and 5 in `release/RELEASE_PROCESS.md` place pushing and signing before
+publication. After the release-notes sentence in the second Proposal bullet,
+insert: “Before pushing `master` or signing the release tag, the Maintainer
+checks the notes for an accepted passing spot-check result from each of Mac,
+Linux, and Windows. Each result must name the full commit being cut and use
+that host's release policy. Two results from one host do not fill another
+host's slot. If the candidate changes, run all three checks for the new
+candidate.” Add to Evidence: “Check that a missing host, a result substituted
+from another host, or a result for another commit cannot satisfy the release
+gate.”
+
+**Coverage.** Read the committed added scope, the first Security Review and
+release procedure ordering. No runtime checks, host runs, or implementation
+review. Elapsed and tokens unknown.
