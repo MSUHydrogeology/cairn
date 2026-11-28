@@ -1,7 +1,7 @@
 # Proposal: Select tests for the promise that changed
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -49,24 +49,28 @@ applicable graph. A large partial graph can still start. [Verification](../agent
 2. **Migrate the guards that matter.** Trace the high-fan-out installer
    guard to each test's assertions. Replace incidental whole-file
    coverage with exact owner symbols or actual input paths. Keep
-   genuine skill-copy checks at install, upgrade and session start,
-   including refusals. Resolve ambiguous affected guards before crediting
-   passes. Limit migration to demonstrated hotspots. Use the existing
-   graph to reevaluate saved evidence and keep eligible passes. The
-   change does not write new passes for tests that never ran.
+   genuine skill-copy checks at install, upgrade and session start.
+   Before dropping an affected guard, map protected, refusal and native
+   cases to an exact replacement guard or their existing independent
+   trigger. Keep unresolved affected evidence ineligible. Use the same
+   migrated relationships for saved passes and newer failures. An
+   applicable newer failure stays open, and unreadable declarations
+   remain unverified. Limit changes to guards implicated by the audit.
 
 3. **Ask before a broad run.** Keep the focused-check guidance. Require
    Maintainer approval above ten distinct test files per host for
    ordinary development or plan closeout. Include planned checks and
-   retries in the same scope. The graph previews file count and scope
-   and stops before starting an over-limit selection. Count unique files
-   across initial batches, environment checks, conditional follow-ups and
-   resumed work. Extend the existing pytest guard to enforce the routine
-   ceiling for direct runs. Reuse invocation overrides and the existing
-   plan or task record for approval. One approval may cover a named
-   scope across necessary batches. Splitting that scope does not waive
-   approval. Keep the 40-file native named certification ceiling and
-   the separate approved release spot checks and security sweeps.
+   retries in the same scope. Before each launch, count distinct files
+   already launched or requested in its scope, including environment
+   checks, conditional follow-ups and resumed work. Preview and refuse
+   the larger scope before starting it. Match approval to the exact
+   host and file list in the existing plan or task record, including on
+   resume. One approval can cover the named scope across batches.
+   Splitting work does not waive it. Direct pytest must establish its
+   scope and any approval before collecting test modules. If the scope
+   cannot be bounded, name the files or get approval. Keep higher
+   limits on their existing validated release routes, including the
+   40-file named certification ceiling and the release spot checks.
 
 ## Rationale
 
@@ -86,9 +90,9 @@ stuck.
 
 ## Documentation / doctrine surface
 
-Update Cairn's local testing rules and the graph and pytest run guidance.
-Preserve the release procedure and the adopter-shipment decision for the
-graph. This proposal introduces no adopter requirement.
+Update Cairn's local testing and certifying-run rules and graph and pytest
+guidance. Preserve the release procedure and the graph's adopter-shipment
+decision.
 
 ## Evidence / verification plan
 
@@ -109,7 +113,11 @@ evidence, or a group of launches exceeds the limit without approval.
 
 ## Scope delta
 
-**Scope delta**: preserved.
+**Scope delta**: degraded relative to the accepted automatic direct-caller
+selection rule. Request the Maintainer's allowance to use inferred caller
+links as review candidates. Keep automatic selection for verified affected
+behavior through exact guards. The before-archive rule and independent
+release checks stay in scope.
 
 ## Assurance path
 
@@ -188,3 +196,24 @@ launch exceeding the cumulative approval scope.
 **Coverage.** Static read of the proposal, existing broad-run guard, graph
 approval and failure references, and certification and protection rules.
 No tests or implementation review. Elapsed and tokens unknown.
+
+## Response -- Codex -- 2026-11-28
+
+Accept the ordinary finding. The scope delta names the earlier automatic
+caller selection this proposal asks the Maintainer to replace. The
+certifying-run rule will match that decision if accepted.
+
+Accept both Security Review findings. Named replacement guards or existing
+triggers must account for protected checks. Unresolved relationships stay
+unverified. The approval covers an exact host and file scope, including
+continuations, and direct pytest must bound the run before it collects test
+modules.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+The acceptance scope now explicitly requests replacing automatic selection
+from inferred caller relationships. No implementation outcome proposed
+here was withdrawn in review.
