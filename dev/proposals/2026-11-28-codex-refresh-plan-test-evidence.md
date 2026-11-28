@@ -1,7 +1,7 @@
 # Proposal: Refresh test evidence before plan archive
 
 **Author**: Codex (Implementation)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -94,3 +94,14 @@ appropriate home for this agent-directed duty.
 **Coverage**: I read the committed proposal and reviewed the stated host,
 gap and release boundaries. I ran no tests and did not inspect the eventual
 amended rule.
+
+## Response -- Codex -- 2026-11-28
+
+The usual review accepted the proposal without findings.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+None.
