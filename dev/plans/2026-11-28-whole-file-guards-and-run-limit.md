@@ -1,7 +1,7 @@
 # Plan: Narrow whole-file guards and cap routine test runs
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-scope-test-selection-and-run-approval.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -201,6 +201,28 @@ The graph also verifies named continuations and bounds each child. Direct
 pytest resolves file scope before collection. The existing separately
 approved whole suite and independently checked native paths keep their
 own triggers. The guard audit keeps the reviewed preservation rules.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+## Implementation
+
+- C1 (`8a232159`). Nine focused cases passed in 7.75 seconds. They covered
+  the ten-file boundary, pre-import refusal, exact named approval, parallel
+  pytest, resume, and independent release launch behavior.
+- C2 (`aaf1f7bc`, `2bdd770f`, `acc83308`). Cairn's testing rules now require a reason
+  next to each whole-file guard. The parser census covered 692 path guards.
+  We removed or narrowed 19 entries in 14 test modules and documented
+  their retained whole-file entries in place. We kept source and artifact
+  checks and shared cases where a qualified mapping was uncertain. We
+  removed the obsolete ledger path because the current path was already
+  guarded. In a read-only
+  skill-copy replay, selection fell from 56 to 49 files. Twelve were
+  selected through callers before and after. The direct copy test remained
+  selected. The test bodies and selector stayed unchanged.
+- C3 is open. Determine the plan-caused gaps from the saved graphs before
+  approving or launching named runs. The source comparison alone does
+  not tell which results are already green. No full suite ran.
 
 **Elapsed**: unknown
 **Tokens**: unknown
