@@ -1,7 +1,7 @@
 # Proposal: Use release spot checks for quality control
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -106,3 +106,15 @@ The usual review accepted the proposal without findings.
 
 None in this review. The proposal's Scope delta names the earlier
 commitments this Decision replaces.
+
+## Decision -- Maintainer -- 2026-11-28
+
+**Tier**: light
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED.** The Maintainer directed this change in chat:
+
+> Let’s just have the spot checks be part of the plan, but there’s no need for evidence. If the spot checks turn up a failure we fix it and rerun. The graph certification is the evidence. The spot checks are assurance and QC
+
+> And remove the exact commit statement. Green graphs are the evidence we need
