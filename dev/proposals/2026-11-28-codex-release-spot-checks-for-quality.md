@@ -1,9 +1,10 @@
 # Proposal: Use release spot checks for quality control
 
 **Author**: Codex (Implementation)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
+**Plan review**: not required(no plan: light tier)
 **Target**: v0.9
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -93,3 +94,15 @@ The proposed walkthrough checks the three-host trigger and failure path.
 
 **Coverage**: I read the committed proposal and reviewed its scope and
 audience. I ran no tests and did not inspect the eventual amended procedure.
+
+## Response -- Codex -- 2026-11-28
+
+The usual review accepted the proposal without findings.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+None in this review. The proposal's Scope delta names the earlier
+commitments this Decision replaces.
