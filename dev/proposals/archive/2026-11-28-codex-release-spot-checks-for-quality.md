@@ -18,7 +18,7 @@ commit IDs across test results. This changes release guidance only.
 
 ## Context
 
-The [shuffled spot-check decision](archive/2026-11-28-codex-shuffled-release-spot-check.md)
+The [shuffled spot-check decision](2026-11-28-codex-shuffled-release-spot-check.md)
 requires three fresh result records after every candidate change. The graph
 already checks whether earlier test results still apply to the release inputs.
 
