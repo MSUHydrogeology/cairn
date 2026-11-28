@@ -1,7 +1,7 @@
 # Require a shuffled spot check at each Cairn release
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -290,3 +290,19 @@ that slot. Verification exercises those three cases.
 
 The Maintainer replaced the fixed five-file Mac sample with a separate
 10 percent sample on all three platforms.
+
+
+## Decision -- Maintainer -- 2026-11-28
+
+**Tier**: heavy
+
+**ACCEPTED.**
+
+> Let’s make this 10% of test files, not five. How many would that be?
+
+> And it should do so on all three platforms
+
+> That sounds good to me. I approve this proposal with that disposition. Please scribe my acceptance and move to plan writing, review, and implementation.
+
+**Elapsed**: unknown
+**Tokens**: unknown
