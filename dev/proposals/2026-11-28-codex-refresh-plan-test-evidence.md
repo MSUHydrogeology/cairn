@@ -1,0 +1,74 @@
+# Proposal: Refresh test evidence before plan archive
+
+**Author**: Codex (Implementation)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: not required(no plan: light tier)
+**Opened**: 2026-11-28
+**Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md
+
+## Decision summary
+
+Run affected tests during implementation on the platforms that require
+them. Before archiving a Cairn plan, restore the graph results that plan
+made stale. Reuse valid passes and leave unrelated gaps alone. This moves
+test work into the changes that caused it and adds no new runner or report.
+
+## Context
+
+modflow_tools adopted this rule in `e3e3a2fe` after a plan's named checks
+passed while some other affected tests still lacked refreshed evidence on
+the VMs. Cairn already has a coverage comparison, host rosters and scoped
+graph runs. Its local testing rules do not explicitly require this closeout.
+
+## Proposal
+
+For v0.9, use the plan's changes, coverage comparison and graph status to
+identify affected development checks. Use the existing host roster and
+named runner to verify them during implementation and save results. Before
+archive, return every file the plan made stale to green on its required
+platforms. Keep valid passes and leave inherited or unrelated gaps with
+their existing work. A targeted check of an implementation-only change
+still checks its public promise without making the graph's valid passes
+stale. Keep Mac-only tests on the Mac and existing release-only checks and
+whole-graph approval at their own triggers.
+
+## Rationale
+
+One targeted run can check the change and refresh its graph evidence.
+Closing those gaps with the plan gives the release fewer unrelated repairs.
+
+## Alternatives considered
+
+Leave all gaps for release or require every host graph to be entirely
+green at every archive. The first delays fixes and the second makes plans
+responsible for unrelated work.
+
+## Documentation / doctrine surface
+
+Keep the rule in Cairn's own `dev/rules/testing.md`. Reconcile the local
+verification guidance so its focused run limit and host rules do not
+conflict with plan-induced graph refreshes. No changes to adopter templates.
+
+## Evidence / verification plan
+
+Use scoped prose checks and walk through an affected portable file, an
+affected platform-dependent file, an unchanged pass and an unrelated gap.
+Confirm that a release-only sweep stays on its release route.
+
+## Signals the change is wrong
+
+An archive can leave plan-induced gaps, or it requires new runs for an
+unrelated gap, a valid pass or a platform outside the test's roster.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Assurance path
+
+**Assurance path**: standard
+
+Light tier and one usual review. This is a local prose rule for selecting
+existing tests. It changes no graph code, install contract or security gate.
