@@ -204,3 +204,32 @@ Actual native samples and signing belong to the cut. No full suite ran.
 
 **Elapsed per chunk**: unknown
 **Tokens per chunk**: see Plan meter at closeout.
+
+## Code review — ordinary — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Reviewed commit**: 84fe2c51fee13fc14a039706ffe80bbd155e3d0c
+**Verdict**: Pass; no findings.
+
+**Foundations**
+
+1. The spot route uses one admitted board snapshot, a rounded-up ten percent
+   sample, seeded serial pytest, exact receipt membership and postflight
+   checks. Bandit runs the committed checker in a verified detached checkout.
+2. The runner, receipt validator, shuffle and scanner are reused; I found no
+   simpler equivalent in the inspected paths.
+3. An extra file starting, a partial receipt passing, or a changed checkout
+   passing would falsify the result; see the command and fixture in
+   `dev/tools/test_graph_run.py` and `tests/test_test_graph_port.py`.
+
+The release procedure requires one passing record from each distinct Mac,
+Linux and Windows host at the same full commit before push. In a walkthrough,
+a missing Linux result, duplicate Mac result, or Windows result for a different
+commit cannot fill the three slots. The cut-sweep caller remains in the release
+checker and procedure; the portable sweep remains a shipped module. Release
+membership and the signed prior verifier remain separate checks. The accepted
+strict procedure is retired; retained controls remain due.
+
+**Coverage**: I read the scoped code, test fixture and release procedure at
+`84fe2c51` and the plan at `9810f1e8`. I did not run tests, inspect every
+removed test or run the cut on three hosts. Elapsed and tokens: unknown.
