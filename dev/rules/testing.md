@@ -40,7 +40,11 @@ one run does both jobs. Platform-independent files run on the Mac. See
 
 Release-only checks keep their existing triggers, including focused checks
 when a plan changes release machinery. Whole-graph runs still need
-Maintainer approval.
+Maintainer approval. More than ten distinct files on one host also needs
+approval for the exact host and file list. Count planned checks, canaries,
+follow-ups and resumed work together. Use the graph's preview and the
+[approved named run guidance](../../tests/README.md#approve-a-larger-run).
+Native release checks use the release procedure.
 
 ## Check the shipped source
 
@@ -153,9 +157,10 @@ meaning, links and examples.
 
 ## Link the check to what it guards
 
-Start the test module's `Guards:` list with one bullet per guarded public
-symbol or exact repository-relative input path. Start the list on the next
-nonblank line. Use an existing family guard when the whole family is an input.
+Start the test module's `Guards:` list on the next nonblank line. Use the
+qualified function name for behavior checked through a function. Use the
+repository-relative file path when the test checks a file-level contract or
+reads the file as input. Use a family guard only for a test of that family.
 Put the expected behavior in the assertion and keep the promise in its owner.
 Existing `Promises:` test lists remain readable during migration.
 

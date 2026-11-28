@@ -126,7 +126,8 @@ def _pytest_sources() -> dict:
 
 def execution_environment(root: Path) -> dict[str, str]:
     """Return the effective release child environment shared by launch and evidence."""
-    excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE'}
+    excluded = {'PWD', 'OLDPWD', 'SHLVL', '_', 'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_FULL_SUITE',
+                'CAIRN_APPROVED_TEST_FILES'}
     env = {key: value for key, value in os.environ.items() if key.upper() not in excluded
            and not key.upper().startswith(('PYTEST_', 'PYTHON', 'CAIRN_NATIVE_RUN_'))}
     env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(root), PYTHONNOUSERSITE='1')
@@ -326,14 +327,9 @@ def open_candidate(root: Path) -> Candidate:
         raise ValueError('the release gate protected paths could not be verified')
     protected = ((set(frozen) | set(protected_paths)) & tracked
                  | {path for path in tracked if owner.get(Path(path).stem) == 'security'})
-    conftest = ast.parse((root / 'tests/conftest.py').read_bytes())
-    limits = [ast.literal_eval(node.value) for node in conftest.body if isinstance(node, ast.Assign)
-              and any(isinstance(target, ast.Name) and target.id == 'BROAD_RUN_FILE_THRESHOLD'
-                      for target in node.targets)]
-    if len(limits) != 1 or type(limits[0]) is not int or limits[0] < 1:
-        raise ValueError('the configured broad-run guard limit could not be read')
+    limit = test_graph._test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD')
     return Candidate(root, head, tree, host, platform.python_version(), files, mac_required,
-                     native.other_platform, native.this_platform, frozenset(protected), limits[0],
+                     native.other_platform, native.this_platform, frozenset(protected), limit,
                      security_check._verify_committed_checkout)
 
 

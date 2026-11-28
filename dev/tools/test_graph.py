@@ -80,6 +80,26 @@ _OPAQUE_ERRORS = (
 )
 
 
+def _test_file_limit(root, name, *, default=None):
+    """Read the shared pytest threshold as a literal without importing conftest."""
+    try:
+        source = (root / 'tests' / 'conftest.py').read_bytes()
+    except FileNotFoundError:
+        source = b''
+    try:
+        nodes = [node for node in ast.parse(source).body if isinstance(node, ast.Assign)
+                 and any(isinstance(target, ast.Name) and target.id == name
+                         for target in node.targets)]
+        value = ast.literal_eval(nodes[0].value) if len(nodes) == 1 else None
+    except (ValueError, SyntaxError) as error:
+        raise ValueError('the configured test file limit could not be read') from error
+    if not nodes and default is not None:
+        return default
+    if type(value) is not int or value < 1:
+        raise ValueError('the configured test file limit could not be read')
+    return value
+
+
 def _normalize_newlines(rawBytes):
     """Return the source with CRLF and bare CR line endings turned into LF.
 

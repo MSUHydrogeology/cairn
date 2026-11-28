@@ -1001,6 +1001,25 @@ def test_preview_is_read_only_and_whole_graph_requires_current_approval(graph_ro
     assert not (graph_root / "canary-ran").exists()
 
 
+def test_partial_graph_launch_above_ten_needs_named_approval(graph_root):
+    root = graph_root
+    names = [f"tests/test_scope_{i}.py" for i in range(10)]
+    for i, name in enumerate(names):
+        (root / name).write_text(_test_body(f"scope-{i}-ran", 1), encoding="utf-8")
+    _git(root, "add", "--", *names)
+    selected = [CANARY, *names]
+    preview = _graph(root, "run", "--preview", "--files", *selected)
+    assert "11 test files exceed the routine limit of 10" in preview.stdout
+    refused = _graph(root, "run", "--files", *selected, status=4)
+    assert "refused before launch" in refused.stderr
+    assert not (root / "canary-ran").exists()
+    assert not (root / ".git/promise-board-4").exists()
+
+    result = _graph(root, "run", "--allow-whole-graph", "--files", *selected)
+    assert "ran 11 test file(s)" in result.stdout
+    assert (root / "scope-9-ran").is_file()
+
+
 def test_extra_pytest_target_is_refused_before_its_setup_runs(graph_root):
     extra = graph_root / "outside"
     extra.mkdir()

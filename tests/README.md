@@ -16,6 +16,21 @@ also supply `--files` with the original file list. If a launch or continuation
 would cover the whole ordinary graph, it requires approval for that invocation
 with `--allow-whole-graph`. Release checks use the native release procedure.
 
+## Approve a larger run
+
+Ordinary work above ten distinct test files on one host requires Maintainer
+approval for the exact list. Include environment checks, follow-ups and
+earlier launches in the same scope. Keep the approval in the existing plan
+or task record. Preview the named graph run, then add
+`--allow-whole-graph --files` with the approved paths. Supply the same paths
+and the opt-in on resume.
+
+For direct pytest, an approved partial run names the files explicitly and
+sets `CAIRN_APPROVED_TEST_FILES` to a JSON pair with the host's Python
+`sys.platform` and a sorted array of approved repository-relative file paths.
+The separate whole-suite override remains `CAIRN_FULL_SUITE=1`. Use it for
+an explicitly approved whole-suite run.
+
 ## Which test files run on each host
 
 *This section is for Cairn's own maintainers. It is not installed in your project.*

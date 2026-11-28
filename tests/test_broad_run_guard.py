@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The broad-run guard: a pytest session spanning too many test files is
-refused before any test executes.
+"""Routine pytest refuses a broad selection before collecting test modules.
 
 **Why file span and not test count.** A scoped run and a broad run are not
 distinguishable by how many tests they collect -- one parametrized module can
@@ -43,9 +42,7 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 CONFTEST = CAIRN_ROOT / "tests" / "conftest.py"
 
-#: Kept in step with the conftest by ``test_the_threshold_constant_is_shared``
-#: below rather than by hope.
-THRESHOLD = 40
+THRESHOLD = 10
 
 
 def _tree(tmp_path: Path, n_files: int, *, tests_per_file: int = 1,
@@ -83,7 +80,7 @@ def _tree(tmp_path: Path, n_files: int, *, tests_per_file: int = 1,
     return tmp_path
 
 
-def _run(root: Path, *args: str,
+def _run(root: Path, *args: str, targets=("bootstrap/tests",),
          env_overrides: dict | None = None) -> subprocess.CompletedProcess:
     """Run pytest in ``root`` with this conftest's tokens explicitly removed
     from the child's environment before any override is applied, so a test
@@ -93,12 +90,13 @@ def _run(root: Path, *args: str,
     env = dict(os.environ)
     env.pop("CAIRN_FULL_SUITE", None)
     env.pop("CAIRN_RELEASE_GATE_ACTIVE", None)
+    env.pop("CAIRN_APPROVED_TEST_FILES", None)
     env.update(env_overrides or {})
     env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
     plugin = ["-p", "competitor_plugin"] if (root / "competitor_plugin.py").exists() else []
     cache_flag = ["-p", "no:cacheprovider"]
     return subprocess.run(
-        [sys.executable, "-m", "pytest", "bootstrap/tests", "-q",
+        [sys.executable, "-m", "pytest", *targets, "-q",
          *cache_flag, *plugin, *args],
         cwd=str(root), env=env, capture_output=True, text=True, check=False,
     )
@@ -160,7 +158,7 @@ def test_a_pre_existing_collection_failure_keeps_its_own_exit_code(
     The clean control matters as much as the broken case: without it, an
     implementation that never refused anything would pass this test.
     """
-    broken = _run(_tree(tmp_path / "broken", THRESHOLD + 1, broken=True))
+    broken = _run(_tree(tmp_path / "broken", THRESHOLD - 1, broken=True))
     assert broken.returncode == 2, broken.stdout + broken.stderr
     assert "Refusing a broad run" not in broken.stdout + broken.stderr
     control = _run(_tree(tmp_path / "clean", THRESHOLD + 1))
@@ -171,29 +169,13 @@ def test_a_pre_existing_collection_failure_keeps_its_own_exit_code(
 # Hook placement
 
 
-def test_the_guard_refusal_follows_a_late_deselection(tmp_path) -> None:
-    """The guard must read the item list *after* every other plugin has
-    filtered it.
-
-    Directional, deliberately: a late hook removes enough items to drop the
-    span below the limit, and the refusal must disappear.  Asserting only that
-    a count matches would pass against a guard reading a stale pre-filter list,
-    because a modifier that removes nothing leaves the two lists equal -- which
-    is the default for a modifier registered only to prove ordering.
-    """
-    keep = THRESHOLD - 5
-    late_hook = (
-        "def pytest_collection_modifyitems(config, items):\n"
-        "    keep = [i for i in items\n"
-        f"            if int(i.nodeid.split('_')[2].split('.')[0]) < {keep}]\n"
-        "    items[:] = keep\n"
-    )
-    root = _tree(tmp_path, THRESHOLD + 20, competitor=late_hook)
-    proc = _run(root)
-    assert proc.returncode == 0, (
-        "a late deselection dropped the span under the limit, so the guard "
-        "must not fire:\n" + proc.stdout + proc.stderr)
-    assert _refused(_run(_tree(tmp_path / "unfiltered", THRESHOLD + 20)))
+def test_a_broad_directory_is_refused_before_import_or_deselection(tmp_path) -> None:
+    root = _tree(tmp_path, THRESHOLD + 1)
+    first = root / "bootstrap/tests/test_probe_000.py"
+    first.write_text("from pathlib import Path\nPath('import-ran').touch()\n" + first.read_text())
+    result = _run(root, "-k", "test_n0_0")
+    assert _refused(result)
+    assert not (root / "import-ran").exists()
 
 
 # --------------------------------------------------------------------------
@@ -209,11 +191,23 @@ def test_the_override_token_allows_a_full_run(tmp_path) -> None:
     assert "passed" in proc.stdout
 
 
-def test_release_mode_is_exempt_from_the_guard(tmp_path) -> None:
-    """A release run is a full run by definition and must not be refused."""
-    proc = _run(_tree(tmp_path, THRESHOLD + 20),
-                env_overrides={"CAIRN_RELEASE_GATE_ACTIVE": "1"})
-    assert proc.returncode == 0, proc.stdout + proc.stderr
+def test_release_token_does_not_authorize_a_broad_direct_run(tmp_path) -> None:
+    root = _tree(tmp_path, THRESHOLD + 1)
+    result = _run(root, env_overrides={"CAIRN_RELEASE_GATE_ACTIVE": "1"})
+    assert _refused(result)
+
+
+def test_partial_approval_matches_the_exact_host_and_named_files(tmp_path) -> None:
+    root = _tree(tmp_path, THRESHOLD + 2)
+    names = sorted(path.relative_to(root).as_posix()
+                   for path in (root / "bootstrap/tests").glob("test_*.py"))
+    selected = names[:THRESHOLD + 1]
+    approval = {"CAIRN_APPROVED_TEST_FILES": json.dumps([sys.platform, selected])}
+    wrong = _run(root, targets=names[1:], env_overrides=approval)
+    assert _refused(wrong)
+    assert "exact named files" in wrong.stderr
+    result = _run(root, targets=selected, env_overrides=approval)
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_collect_only_is_exempt_from_the_guard(tmp_path) -> None:
@@ -273,13 +267,13 @@ def test_a_pending_session_stop_is_not_replaced_by_the_guard(tmp_path) -> None:
         "    if _os.environ.get('PROBE_SHOULDSTOP') == '1' and items:\n"
         "        items[0].session.shouldstop = 'STOP_STATE_CANARY'\n"
     )
-    root = _tree(tmp_path, THRESHOLD + 5, competitor=stopper)
+    root = _tree(tmp_path, THRESHOLD, competitor=stopper)
     stopped = _run(root, env_overrides={"PROBE_SHOULDSTOP": "1"})
     assert stopped.returncode != 4, (
         "a pending session stop was replaced by the guard's exit:\n"
         + stopped.stdout + stopped.stderr)
     assert "Refusing a broad run" not in stopped.stdout + stopped.stderr
-    assert _refused(_run(root)), "the control without the stop must still refuse"
+    assert _run(root).returncode == 0
 
 
 def test_a_competing_collection_finish_abort_survives_the_guard(
@@ -300,7 +294,7 @@ def test_a_competing_collection_finish_abort_survives_the_guard(
         "def pytest_collection_finish(session):\n"
         "    pytest.exit('COMPETING_ABORT_CANARY', returncode=7)\n"
     )
-    root = _tree(tmp_path, THRESHOLD + 5, competitor=aborter)
+    root = _tree(tmp_path, THRESHOLD, competitor=aborter)
     proc = _run(root)
     assert proc.returncode == 7, proc.stdout + proc.stderr
     assert "COMPETING_ABORT_CANARY" in proc.stdout + proc.stderr
@@ -392,7 +386,7 @@ def test_a_release_refused_outcome_is_not_masked_by_the_guard(tmp_path) -> None:
     assert _refused(without), (
         "without the release token this is an ordinary broad run and the "
         "guard must refuse it")
-    with_release = _run(root, env_overrides={"CAIRN_RELEASE_GATE_ACTIVE": "1"})
+    with_release = _run(root, env_overrides={"CAIRN_RELEASE_GATE_ACTIVE": "1", "CAIRN_FULL_SUITE": "1"})
     assert with_release.returncode != 0, (
         "a skip under release mode must make the session non-zero:\n"
         + with_release.stdout + with_release.stderr)

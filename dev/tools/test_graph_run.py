@@ -114,6 +114,7 @@ _RESULT_KEYS = {
 _CODE_RESULT_KEYS = {'codeFiles', 'workerCodeFiles'}
 _ENVIRONMENT_RESULT_KEYS = {'environment', 'workerEnvironment'}
 _LAUNCH_REQUEST = 'CAIRN_GRAPH_LAUNCH_REQUEST'
+_APPROVED_TEST_FILES = 'CAIRN_APPROVED_TEST_FILES'
 _PENDING_NAME = f'pending-{sys.platform}.json'
 _PENDING_KEYS = {'id', 'tree', 'environment', 'phase', 'options', 'launched', 'whole', 'triggers', 'spot', 'wanted', 'seq'}
 _PENDING_OPTIONS = {'retry', 'spot', 'seed', 'workers'}
@@ -1551,7 +1552,7 @@ def launch_pytest(argv, *, cwd, env, **options):
 
 
 def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificate=False, collect_only=False,
-                 initial=False, shuffle_seed=None):
+                 initial=False, shuffle_seed=None, approved_scope=False):
     """Start pytest once on ``paths`` and return ``(exit status, parsed results or None)``.
 
     The only place that starts pytest. The argument list is fixed: ``sys.executable -m pytest``
@@ -1563,6 +1564,8 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     ``--`` and the paths. No shell; ``cwd`` is the root. The child environment is this one
     minus ``PYTEST_ADDOPTS`` and ``PYTEST_PLUGINS``, with ``PYTHONPATH`` the root followed by
     any inherited value. Callers must build ``paths`` with ``_test_paths``.
+    Ordinary approval is derived from the checked batch and bound to the
+    child's file arguments.
 
     Parameters
     ----------
@@ -1621,13 +1624,15 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         if initial and not collect_only and os.environ.get('CAIRN_FULL_SUITE') == '1':
             env['CAIRN_FULL_SUITE'] = '1'
     else:
-        env = {key: value for key, value in os.environ.items() if key not in _DROPPED_VARIABLES}
+        dropped = (*_DROPPED_VARIABLES, _APPROVED_TEST_FILES, 'CAIRN_FULL_SUITE',
+                   'CAIRN_RELEASE_GATE_ACTIVE')
+        env = {key: value for key, value in os.environ.items() if key not in dropped}
         inherited = env.get('PYTHONPATH')
         env['PYTHONPATH'] = str(root) + (os.pathsep + inherited if inherited else '')
-        plugin = root / config['toolFolder'] / (_PLUGIN_NAME + '.py')
-        env[_LAUNCH_REQUEST] = json.dumps((_binding(paths), workers, str(plugin.resolve())))
-    if certificate:
-        env.pop(_LAUNCH_REQUEST, None)
+        if approved_scope:
+            env[_APPROVED_TEST_FILES] = json.dumps([sys.platform, sorted(paths)])
+    plugin = root / config['toolFolder'] / (_PLUGIN_NAME + '.py')
+    env[_LAUNCH_REQUEST] = json.dumps((_binding(paths), workers, str(plugin.resolve())))
     try:
         done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL)
         return done.returncode, _load_results(pathResults)
@@ -2697,7 +2702,28 @@ def _whole_graph(plan, launches):
     return bool(plan.applicable) and plan.applicable <= launches
 
 
-def _print_preview(plan, allowWhole, out, config):
+def _scope_refusal(plan, launches, limit, allow_whole):
+    whole_graph = _whole_graph(plan, launches)
+    if whole_graph and not allow_whole:
+        return 'the whole graph requires --allow-whole-graph'
+    if len(launches) > limit and not (allow_whole and (plan.named or whole_graph)):
+        return (f'{len(launches)} test files exceed the routine limit of {limit}. '
+                'Obtain approval for the host and exact file list, then use '
+                '--allow-whole-graph with the named --files')
+    return ''
+
+
+def _print_scope_refusal(plan, launches, limit, allow_whole, out):
+    reason = _scope_refusal(plan, launches, limit, allow_whole)
+    if reason:
+        print(f'refused before launch: {reason}', file=out)
+        print(f'  host: {sys.platform}', file=out)
+        for path in sorted(launches):
+            print(f'  {test_graph._safe(path)}', file=out)
+    return bool(reason)
+
+
+def _print_preview(plan, allowWhole, out, config, limit):
     files = plan.report['files']
     initial = {path for batch in plan.initial for path in batch.paths}
     counted = initial | _prior_launches(plan)
@@ -2708,6 +2734,7 @@ def _print_preview(plan, allowWhole, out, config):
         print(f"resume: {plan.pending['phase']}; {len(counted)} file(s) including earlier launches", file=out)
     if _whole_graph(plan, counted) and not allowWhole:
         print('initial launches require --allow-whole-graph', file=out)
+    _print_scope_refusal(plan, counted, limit, allowWhole, out)
     for batch in plan.initial:
         print(f'  {batch.label}: {len(batch.paths)} file(s)', file=out)
         for path in batch.paths:
@@ -2947,10 +2974,12 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     if plan is None:
         return refusal
     allowWhole = full or allowWhole
+    limit = test_graph._test_file_limit(Path(root), 'ROUTINE_RUN_FILE_THRESHOLD', default=10)
+    initial = _prior_launches(plan) | {path for batch in plan.initial for path in batch.paths}
     if plan.options['spot'] is not None:
         print(f"spot check: {len(plan.spotPaths)} green file(s), seed {plan.options['seed']}", file=out)
     if preview:
-        _print_preview(plan, allowWhole, out, config)
+        _print_preview(plan, allowWhole, out, config, limit)
         return 0
     incompleteCanaries = [batch for batch in plan.canaries if set(batch.paths) != batch.wanted.keys()]
     if incompleteCanaries:
@@ -2960,8 +2989,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
               file=err)
         return 4
     launched = _prior_launches(plan)
-    if not allowWhole and _whole_graph(plan, launched | {path for batch in plan.initial for path in batch.paths}):
-        print('refused before launch: initial batches cover the whole graph; use --allow-whole-graph', file=err)
+    if _print_scope_refusal(plan, initial, limit, allowWhole, err):
         return 4
 
     whole = set(plan.pending['whole']) if plan.pending else set()
@@ -2972,7 +3000,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     cutoffs = {}
 
     def blocked(batch):
-        return not allowWhole and _whole_graph(plan, launched | set(batch.paths))
+        return _print_scope_refusal(plan, launched | set(batch.paths), limit, allowWhole, err)
 
     def start(batch):
         if not batch.paths:
@@ -2992,7 +3020,8 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         latest = read_board(plan.store, plan.fingerprint['pytestIni'], config=config, refuse_newer=True)
         cutoffs.update(dict.fromkeys(batch.paths, latest['seq']))
         launched.update(batch.paths)
-        code, found = start_pytest(root, batch.paths, workers, batch.mark, config=config)
+        code, found = start_pytest(root, batch.paths, workers, batch.mark, config=config,
+                                   approved_scope=len(batch.paths) > limit)
         folded, why = fold_results(root, batch.paths, code, found, workers, batch.mark,
                                    config=config, measured=plan.measured)
         if folded is not None:
@@ -3024,18 +3053,21 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         return batch
 
     def incomplete(batch, pending=None):
-        print(f'incomplete: {batch.label} would cover the whole graph', file=err)
+        print(f'incomplete: {batch.label} needs launch approval', file=err)
         if pending is None:
             if results:
                 _print_run_results(plan, results, False, out)
-            print('environment not accepted; run a fresh refresh with --allow-whole-graph', file=err)
+            print('environment not accepted; preview and approve the exact named scope', file=err)
         else:
             saved, installed = save(pending)
             if saved:
                 _print_run_results(plan, results, bool(plan.canaries), out)
-            if installed:
-                names = ' --files with the original list' if plan.named is not None else ''
-                print(f'resume the outstanding work with run --resume --allow-whole-graph{names}', file=err)
+            if installed and plan.named is not None:
+                print('resume with --resume --allow-whole-graph and the original --files list', file=err)
+            elif installed and _whole_graph(plan, launched | set(batch.paths)):
+                print('resume with --resume --allow-whole-graph after whole-graph approval', file=err)
+            elif installed:
+                print('start a named run for the outstanding files after approval', file=err)
         return 4
 
     queue = list(plan.canaries)

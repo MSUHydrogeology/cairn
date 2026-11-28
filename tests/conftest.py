@@ -41,10 +41,12 @@ Promises:
 - The shuffle hook is deterministic for a supplied seed and inert without one.
 - Explicit release mode refuses incomplete execution. The graph verifies its own evidence.
 - Exact native-only cases skip on the opposite platform.
-- Broad-run protection refuses before test bodies when the required release context is absent.
+- Routine test runs above ten files need explicit approval for their scope before test module collection.
 """
 from __future__ import annotations
 
+import fnmatch
+import json
 import math
 import os
 import random
@@ -73,7 +75,6 @@ FULL_SUITE_VALUE = "1"
 
 _PARALLEL_CONTROLLER_CONFIG = None
 _PARALLEL_COLLECTED_FILES: set[str] = set()
-_PARALLEL_COLLECTED_IDS: set[str] = set()
 _PARALLEL_COLLECTION_FAILED = False
 #: A run spanning more than this many distinct test *files* is refused.
 #:
@@ -84,6 +85,9 @@ _PARALLEL_COLLECTION_FAILED = False
 #: where item count barely discriminates at all -- a single parametrized module
 #: can carry more items than an entire scoped mapping.
 BROAD_RUN_FILE_THRESHOLD = 40
+ROUTINE_RUN_FILE_THRESHOLD = 10
+APPROVED_TEST_FILES_ENV = "CAIRN_APPROVED_TEST_FILES"
+GRAPH_LAUNCH_REQUEST_ENV = "CAIRN_GRAPH_LAUNCH_REQUEST"
 
 #: Every hook this module implements, captured at definition time.
 #:
@@ -337,8 +341,116 @@ def _full_suite_override() -> bool:
     return os.environ.get(FULL_SUITE_ENV) == FULL_SUITE_VALUE
 
 
-def _collected_file_span(session) -> int:
-    """How many distinct test files the collected items came from.
+def _certification_launch(config) -> bool:
+    return (bool(os.environ.get(GRAPH_LAUNCH_REQUEST_ENV))
+            and bool(config.getoption("graph_certification", default=False))
+            and bool(config.getoption("graph_results", default=None)))
+
+
+def _scope_limit(config) -> int:
+    return BROAD_RUN_FILE_THRESHOLD if _certification_launch(config) else ROUTINE_RUN_FILE_THRESHOLD
+
+
+def _selection_path(config, arg: str) -> Path:
+    return (config.invocation_params.dir / arg.partition("::")[0]).resolve()
+
+
+def _approved_partial_files(config):
+    raw = os.environ.get(APPROVED_TEST_FILES_ENV)
+    if raw is None:
+        return None
+    try:
+        paths = {_selection_path(config, arg) for arg in config.args}
+        if config.getoption("pyargs", default=False) or any(not path.is_file() for path in paths):
+            raise ValueError("approval requires named files")
+        scope = sorted(path.relative_to(config.rootpath.resolve()).as_posix() for path in paths)
+        if not scope or json.loads(raw) != [sys.platform, scope]:
+            raise ValueError("approval and named scope differ")
+    except (OSError, RuntimeError, ValueError):
+        raise pytest.UsageError("Refusing a broad run: approval must match this host and exact named files.") from None
+    return paths
+
+
+def _possible_test_files(config, limit: int) -> set[Path]:
+    if config.getoption("pyargs", default=False) or not config.args:
+        raise ValueError("selection does not name filesystem paths")
+    files = set()
+    patterns = config.getini("python_files")
+    doctests = config.getoption("doctestmodules", default=False)
+    doctest_patterns = config.getoption("doctestglob", default=()) or ()
+    for arg in config.args:
+        path = _selection_path(config, arg)
+        if path.is_file() or not path.exists():
+            # Missing literal paths keep pytest's own argument diagnostics.
+            files.add(path)
+        elif path.is_dir() and "::" not in arg:
+            for root, directories, names in os.walk(path, onerror=_raise_walk_error):
+                directory = Path(root)
+                for name in directories:
+                    child = directory / name
+                    if child.is_symlink() or getattr(child, "is_junction", lambda: False)():
+                        raise ValueError("directory selection contains a redirected entry")
+                for name in names:
+                    child = directory / name
+                    if (any(fnmatch.fnmatch(name, pattern) or fnmatch.fnmatch(
+                            child.as_posix(), pattern) for pattern in patterns)
+                            or (doctests and child.suffix == ".py")
+                            or any(fnmatch.fnmatch(name, pattern) for pattern in doctest_patterns)):
+                        if child.is_symlink():
+                            raise ValueError("directory selection contains a redirected test")
+                        files.add(child.resolve())
+                        if len(files) > limit:
+                            return files
+        else:
+            raise ValueError("selection contains an unsupported path")
+        if len(files) > limit:
+            break
+    return files
+
+
+def _raise_walk_error(error):
+    raise error
+
+
+def _approved_whole_suite(config) -> bool:
+    if not _full_suite_override():
+        return False
+    if _certification_launch(config):
+        return True
+    if len(config.args) != 1 or config.getoption("pyargs", default=False):
+        return False
+    try:
+        return _selection_path(config, config.args[0]) in {
+            Path(__file__).resolve().parent, config.rootpath.resolve()}
+    except (OSError, RuntimeError):
+        return False
+
+
+def _refuse_unapproved_scope(config) -> None:
+    """Bound ordinary scope before pytest imports its selected test modules."""
+    if config.getoption("collectonly", default=False):
+        return
+    approved = _approved_partial_files(config)
+    if approved is not None:
+        return
+    if _approved_whole_suite(config):
+        return
+    limit = _scope_limit(config)
+    try:
+        files = _possible_test_files(config, limit)
+    except (OSError, RuntimeError, ValueError):
+        raise pytest.UsageError(
+            "Refusing a broad run: the test file scope is unknown. Name the test files or use the approved whole-suite route."
+        ) from None
+    if len(files) > limit:
+        raise pytest.UsageError(
+            f"Refusing a broad run: selection spans more than {limit} test files before collection. "
+            "Name fewer files or obtain approval for the exact host and file list."
+        )
+
+
+def _collected_file_paths(session) -> set[Path]:
+    """Find the distinct test files the collected items came from.
 
     Reads ``item.path`` and falls back to ``item.fspath`` and then to the
     nodeid's pre-``::`` prefix.  An item that yields none of the three is
@@ -352,8 +464,8 @@ def _collected_file_span(session) -> int:
         if path is None:
             nodeid = getattr(item, "nodeid", "") or ""
             path = nodeid.split("::", 1)[0] or f"<unresolved-{i}>"
-        files.add(str(path))
-    return len(files)
+        files.add((session.config.rootpath / str(path)).resolve())
+    return files
 
 
 @_own
@@ -421,33 +533,21 @@ def _refuse_broad_run_if_warranted(session) -> None:
         return
     if getattr(session, "shouldfail", False):
         return
-    if _full_suite_override():
-        return
-    if _release_mode():
-        return
-    if session.config.getoption("--collect-only", default=False):
-        return
-    span = _collected_file_span(session)
-    if span <= BROAD_RUN_FILE_THRESHOLD:
-        return
-    raise pytest.UsageError(_broad_run_message(len(session.items), span))
+    reason = _collection_scope_error(session.config, _collected_file_paths(session))
+    if reason:
+        raise pytest.UsageError(reason)
 
 
-def _broad_run_message(items: int, span: int) -> str:
-    return (
-        f"Refusing a broad run: this invocation collected {items} "
-        f"test(s) across {span} files (limit {BROAD_RUN_FILE_THRESHOLD}).\n"
-        f"Run the tests your change actually maps to.\n"
-        f"The full suite is tree certification, not change verification. Run it "
-        f"only at an authorized integration point: before a push, when required "
-        f"(pushing may require certification; ask the Maintainer), before the "
-        f"Maintainer's re-anchor ceremony, before a release cut, or when the "
-        f"Maintainer asks (AGENTS.md > Verification boundaries). "
-        f"Record each actual run in its existing ceremony evidence, or in a "
-        f"useful commit message for other authorized runs.\n"
-        f"If you are verifying someone else's work, never run it -- report "
-        f"back instead."
-    )
+def _collection_scope_error(config, paths) -> str:
+    if config.getoption("collectonly", default=False) or _approved_whole_suite(config):
+        return ""
+    approved = _approved_partial_files(config)
+    if approved is not None:
+        if not paths <= approved:
+            return "Refusing a broad run: collected files exceed the approved named scope."
+    elif len(paths) > (limit := _scope_limit(config)):
+        return f"Refusing a broad run: collected {len(paths)} test files (limit {limit})."
+    return ""
 
 
 @_own
@@ -455,19 +555,14 @@ def _broad_run_message(items: int, span: int) -> str:
 def pytest_xdist_node_collection_finished(node, ids):
     """Refuse broad xdist selections on the controller before scheduling."""
     config = _PARALLEL_CONTROLLER_CONFIG
-    if (config is None or _release_mode() or _full_suite_override()
-            or config.getoption("--collect-only", default=False)):
+    if config is None:
         return
-    _PARALLEL_COLLECTED_FILES.update(
-        nodeid.split("::", 1)[0] for nodeid in ids)
-    _PARALLEL_COLLECTED_IDS.update(ids)
-    span = len(_PARALLEL_COLLECTED_FILES)
-    if span > BROAD_RUN_FILE_THRESHOLD:
+    _PARALLEL_COLLECTED_FILES.update(nodeid.split("::", 1)[0] for nodeid in ids)
+    paths = {(config.rootpath / path).resolve() for path in _PARALLEL_COLLECTED_FILES}
+    if reason := _collection_scope_error(config, paths):
         if _PARALLEL_COLLECTION_FAILED:
             pytest.exit("xdist worker collection failed", returncode=pytest.ExitCode.INTERRUPTED)
-        pytest.exit(_broad_run_message(
-            len(_PARALLEL_COLLECTED_IDS), span),
-            returncode=pytest.ExitCode.USAGE_ERROR)
+        pytest.exit(reason, returncode=pytest.ExitCode.USAGE_ERROR)
 
 
 def _record_refused_report(report) -> None:
@@ -541,7 +636,6 @@ def pytest_configure(config):
     if not hasattr(config, "workerinput"):
         _PARALLEL_CONTROLLER_CONFIG = config
         _PARALLEL_COLLECTED_FILES.clear()
-        _PARALLEL_COLLECTED_IDS.clear()
         _PARALLEL_COLLECTION_FAILED = False
     config.addinivalue_line(
         "markers",
@@ -550,6 +644,7 @@ def pytest_configure(config):
         "loop with -m 'not security'; the release graph verifies required membership.",
     )
     _refuse_parallel_strict_run(config)
+    _refuse_unapproved_scope(config)
 
 
 
