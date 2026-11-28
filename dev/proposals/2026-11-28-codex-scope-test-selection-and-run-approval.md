@@ -241,3 +241,27 @@ work is unknown until the inventory is made.
 **Coverage**: I read the revised committed proposal and my earlier review.
 I ran no tests and did not independently inventory the guards. The unchanged
 approval cap is outside this added-scope review.
+
+## Security Review of added scope — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `df2f4b3f967bf0d6f62fb21f1ba2345b20053eb3`
+**Tier**: Security Review
+**Verdict**: Accept
+
+**Should this happen as framed?** Yes. Items 1 and 2 keep actual file
+inputs and module or artifact contracts at file scope, and require an
+established dependency before narrowing a guard. Protected, refusal and
+native checks must have a replacement guard or an existing independent
+trigger. The audit should retain that mapping as evidence.
+
+**Best alternative.** Keep an existing whole-file guard whenever the
+actual dependency is unresolved. Item 2 already requires that fallback.
+
+**What would show it wrong?** A protected check missing its former coverage
+without a mapped replacement, a file fixture losing its input guard, or
+a newer applicable failure becoming green during reevaluation. Item 2
+preserves existing handling for newer failures and unreadable declarations.
+
+**Coverage.** Static read of the added scope and the first Security Review.
+The launcher cap and independent release paths were outside this pass.
+No implementation review or tests. Elapsed and tokens unknown.
