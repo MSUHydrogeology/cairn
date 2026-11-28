@@ -1,9 +1,14 @@
 """The published skills matrix stays consistent with its public generator.
 
 Guards:
-- install/_scaffold/install.py
+- install._scaffold.install.load_vendor_targets
+- install._scaffold.install.render_compatibility_matrix
 - templates/skills/_data/vendor_targets.yml
 - docs/skills-compatibility.md
+
+Whole-file guard reasons:
+templates/skills/_data/vendor_targets.yml — the vendor manifest is the input to the generated matrix.
+docs/skills-compatibility.md — the committed table is compared with the generated matrix.
 
 Checks:
 - The committed compatibility matrix is the output of

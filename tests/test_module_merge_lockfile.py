@@ -21,10 +21,14 @@ Guards:
 - install._scaffold.install.run_module_merge_pass
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.cli.main
-- install/_scaffold/install.py
-- install/_scaffold/slotmerge.py
+- install._scaffold.slotmerge.apply_module_merges
+- install._scaffold.slotmerge.check_slot_fidelity
 - templates/core/AGENTS.md
 - templates/modules/default-on/security-verification.md
+
+Whole-file guard reasons:
+templates/core/AGENTS.md — the shipped document supplies the bytes the lockfile protects.
+templates/modules/default-on/security-verification.md — the shipped directives determine the authorized merge.
 
 What is pinned here:
 

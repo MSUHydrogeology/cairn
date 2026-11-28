@@ -10,9 +10,17 @@ Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 
 Guards:
-- install/_scaffold/install.py
+- install._scaffold.install.install_manifest
+- install._scaffold.install.format_manifest
+- install._scaffold.install.git_provenance_warning
+- install._scaffold.install.install_modules
+- install._scaffold.install.install_core
 - install/_scaffold/layout_catalog.py
 - install/scaffold.py
+
+Whole-file guard reasons:
+install/_scaffold/layout_catalog.py — the manifest is compared with the full install catalog.
+install/scaffold.py — the manifest and warning must remain available through the facade.
 """
 
 from __future__ import annotations

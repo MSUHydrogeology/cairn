@@ -14,13 +14,25 @@ Covers:
 Guards:
 - install/scaffold.py
 - install/_scaffold/config.py
-- install/_scaffold/install.py
+- install._scaffold.install.install_onboarding
+- install._scaffold.install._render_onboarding_slot
+- install._scaffold.install._substitute_slot
 - templates/core/dev/PLANNING.md
 - templates/onboarding/agent-team-onboarding.md
 - templates/onboarding/dev-tour.md
 - templates/onboarding/solo-greenfield.md
 - templates/onboarding/collaborative-team.md
 - templates/onboarding/high-rigor-legacy.md
+
+Whole-file guard reasons:
+install/scaffold.py — the test installs each selected profile through the scaffold entry point.
+install/_scaffold/config.py — the shipped preset catalog determines the selected modules and documents.
+templates/core/dev/PLANNING.md — the shipped board supplies the slots into which seeds are inserted.
+templates/onboarding/agent-team-onboarding.md — the adopter install keeps this separate document with resolved references.
+templates/onboarding/dev-tour.md — the adopter install keeps the tour with resolved references.
+templates/onboarding/solo-greenfield.md — the preset document supplies source onboarding text and slots.
+templates/onboarding/collaborative-team.md — the preset document supplies source onboarding text and slots.
+templates/onboarding/high-rigor-legacy.md — the preset document supplies source onboarding text and slots.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_onboarding_slot_substitution.py

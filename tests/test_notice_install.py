@@ -11,8 +11,11 @@
 Guards:
 - install._scaffold.install.install_manifest
 - install._scaffold.install.write_install_lockfile
-- install/_scaffold/install.py
+- install._scaffold.install.install_core
 - templates/core/NOTICE.md
+
+Whole-file guard reasons:
+templates/core/NOTICE.md — the test verifies the licensing notice as an installed artifact.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_notice_install.py

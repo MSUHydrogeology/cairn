@@ -1,9 +1,14 @@
 """Public-command and transport tests for the read-only Release check.
 
 Guards:
-- release/build_release_zip.py
+- release.build_release_zip.main
+- release.build_release_zip.verified_digest
 - release/check_release_publication.py
 - release/security_check.py
+
+Whole-file guard reasons:
+release/check_release_publication.py — the external command, process handling, and network response checks share this entry point.
+release/security_check.py — the publication check uses the release scanner to validate the release tag.
 """
 from __future__ import annotations
 

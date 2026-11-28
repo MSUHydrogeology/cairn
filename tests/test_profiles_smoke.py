@@ -11,12 +11,16 @@ named governance preset via the ``preset:`` key.
 Guards:
 - install._scaffold.config.expand_preset
 - install._scaffold.cli.main
-- install/_scaffold/config.py
-- install/_scaffold/cli.py
-- install/_scaffold/install.py
+- install._scaffold.config.load_config
+- install._scaffold.config.format_profile_summary
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
+
+Whole-file guard reasons:
+install/profiles/solo-greenfield.yml — the public summary command reads this actual shipped profile.
+install/profiles/collaborative-team.yml — the public summary command reads this actual shipped profile.
+install/profiles/high-rigor-legacy.yml — the public summary command reads this actual shipped profile.
 
 Run from the cairn repo root::
 

@@ -17,11 +17,21 @@
 Guards:
 - install/scaffold.py
 - install/_scaffold/config.py
-- install/_scaffold/install.py
+- install._scaffold.install.install_onboarding
+- install._scaffold.install._render_module_inventory
+- install._scaffold.install.write_install_lockfile
 - install/_scaffold/lockfile.py
 - templates/core/dev/PLANNING.md
 - templates/core/dev/modules/README.md
 - templates/modules/team-gated/model-selection.md
+
+Whole-file guard reasons:
+install/scaffold.py — the test exercises installation through the scaffold entry point.
+install/_scaffold/config.py — the preset and module catalogs supply the rosters and seed selection.
+install/_scaffold/lockfile.py — the test checks saved file records and their clean or diverged status.
+templates/core/dev/PLANNING.md — the board supplies the slot and project-owned text.
+templates/core/dev/modules/README.md — the installed inventory scaffold supplies the managed interval.
+templates/modules/team-gated/model-selection.md — the module document supplies its onboarding seed.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_onboarding_seed_roster.py

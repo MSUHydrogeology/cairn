@@ -6,11 +6,14 @@ Guards:
 - install._scaffold.slotmerge.check_slot_fidelity
 - install._scaffold.install.run_module_merge_pass
 - install._scaffold.cli.main
-- install/_scaffold/slotmerge.py
-- install/_scaffold/install.py
-- install/_scaffold/cli.py
+- install._scaffold.slotmerge.apply_module_merges
+- install._scaffold.install.module_merge_directives
 - templates/core/AGENTS.md
 - templates/modules/default-on/security-verification.md
+
+Whole-file guard reasons:
+templates/core/AGENTS.md — the shipped document is the actual merge target.
+templates/modules/default-on/security-verification.md — the module supplies the shipped merge instructions.
 
 Covers:
 * Directive parsing: `cairn:merge-target` + `cairn:merge-content-*`

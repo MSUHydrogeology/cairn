@@ -7,7 +7,7 @@ Guards:
 - install/scaffold.py
 - install/_scaffold/cli.py
 - install/_scaffold/security.py
-- install/_scaffold/install.py
+- install._scaffold.install.fan_out_skills
 - install/_scaffold/skill_copy_receipts.py
 - install/_scaffold/upgrade.py
 - templates/skills/_data/vendor_targets.yml
@@ -15,6 +15,18 @@ Guards:
 - templates/skills/session-end/SKILL.md
 - templates/skills/_lib/session.py
 - templates/skills/_lib/meter.py
+
+Whole-file guard reasons:
+install/scaffold.py — the test exercises the scaffold wrapper as a process.
+install/_scaffold/cli.py — the fixture exercises normal install and upgrade command routing.
+install/_scaffold/security.py — the copy checks cover the installer containment boundary.
+install/_scaffold/skill_copy_receipts.py — the checks cover ownership validation and receipt publication together.
+install/_scaffold/upgrade.py — the upgrade case checks what the command emits for project version data.
+templates/skills/_data/vendor_targets.yml — the claimed skill-copy destinations come from the vendor map.
+templates/skills/session-start/SKILL.md — the fixture copies this exact skill source into the installer input.
+templates/skills/session-end/SKILL.md — the fixture copies this exact skill source into the installer input.
+templates/skills/_lib/session.py — the fixture copies this exact skill source into the installer input.
+templates/skills/_lib/meter.py — the fixture copies this exact skill source into the installer input.
 """
 from __future__ import annotations
 

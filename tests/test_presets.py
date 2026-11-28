@@ -3,12 +3,23 @@ Tests for the governance presets + the preset-merge engine.
 
 Guards:
 - install/scaffold.py
-- install/_scaffold/config.py
+- install._scaffold.config.expand_preset
+- install._scaffold.config.resolve_axes
+- install._scaffold.config.load_config
+- install._scaffold.config.format_profile_summary
 - install/_scaffold/cli.py
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
 - docs/solo-legacy-recipe.md
+
+Whole-file guard reasons:
+install/scaffold.py — the test also starts the public wrapper as a standalone command.
+install/_scaffold/cli.py — the exercise includes mutually exclusive profile forms, install and summary dispatch.
+install/profiles/solo-greenfield.yml — the shipped profile itself is an input to the install and summary checks.
+install/profiles/collaborative-team.yml — the shipped profile itself is an input to the install and summary checks.
+install/profiles/high-rigor-legacy.yml — the shipped profile itself is an input to the install and summary checks.
+docs/solo-legacy-recipe.md — the documented worked profile is parsed as an example input.
 
 Covers, per the executing plan (cairn-v0.2-p4-governance-presets):
 

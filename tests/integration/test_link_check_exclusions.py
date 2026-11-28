@@ -27,7 +27,12 @@ Both exclusions are **root-anchored**: a ``modules/`` dir nested elsewhere
 Guards:
 - templates/modules/team-gated/link_check.py
 - dev/.cairn/scanner-check-allow.json
-- install/_scaffold/install.py
+- install._scaffold.install.install_modules
+- install._scaffold.install.install_optional
+
+Whole-file guard reasons:
+templates/modules/team-gated/link_check.py — the tests cover both the scanner entry point and its scan policy.
+dev/.cairn/scanner-check-allow.json — the tree scan reads Cairn’s configured exceptions.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/integration/test_link_check_exclusions.py

@@ -5,7 +5,11 @@ Guards:
 - dev.tools.meter.main
 - dev/tools/meter.py
 - dev/.cairn/meter-models.json
-- install/_scaffold/install.py
+- install._scaffold.install.install_core
+
+Whole-file guard reasons:
+dev/tools/meter.py — the tests exercise the exported runtime, its source readers and its usage reports.
+dev/.cairn/meter-models.json — the checked estimates use the repository’s model settings as input.
 """
 
 import copy
