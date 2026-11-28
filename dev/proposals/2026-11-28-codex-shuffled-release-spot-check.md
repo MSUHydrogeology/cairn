@@ -149,3 +149,42 @@ that require unsampled files, as the proposal says.
 **Coverage**: I read the proposal at `005f11f`, the review and certification
 rules, and the sampler references. I ran no tests or timing measurements and
 did not independently audit every retained security caller.
+
+## Security Review — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `005f11f41018360ff9e64849551e14dbfbbbe06f`
+**Tier**: Security Review
+**Verdict**: Revise
+
+**Should this happen as framed?** Yes with the corrections below. A bounded,
+reproducible check can find order-dependent failures while the three-platform
+roster, signed prior-anchor verifier and independent secrets sweep retain
+their authority.
+
+**Best alternative.** Retain the strict procedure if the Maintainer needs fresh
+Mac and Windows counterpart evidence in both orders. The bounded check has a
+smaller run and record-keeping burden.
+
+**What would show it wrong?** A cut that proceeds without Bandit, or a sample
+that passes with a selected file absent from collection or a missing outcome.
+
+1. **Blocking.** `security_check.py` runs `run_bandit` in the strict phases.
+   `--cut-sweep` runs the portable secrets scanner. Add to the retirement
+   bullet: “Keep a fresh fail-closed Bandit check over the derived shipped
+   source at the release candidate. Record its result and stop the cut if
+   Bandit is absent, incomplete, or reports a blocking finding.”
+2. **Non-blocking.** `_collect_source_inventory` includes worktree HEADs and
+   private refs, and the old join verifies native counterparts. Add to the
+   rationale: “The retained standalone sweep covers the candidate tree and
+   branches and tags present in the fresh cut clone. The cut no longer records
+   a frozen source-history inventory or joins fresh, complete case outcomes
+   and native counterparts from both orders on Mac and Windows.”
+3. **Blocking.** Specify how incomplete evidence is visible. Replace “The
+   check refuses an empty or incomplete sample.” with “The check refuses a
+   changed candidate, an empty sample, a sampled file with no collected cases,
+   missing case outcomes, or any skip outside the existing exact release
+   policy. Record the collection and outcome for each sampled file.”
+
+**Coverage.** Static read of the committed proposal, release and certification
+rules, and the strict and standalone command dispatch. No runtime checks,
+signing, or exhaustive caller audit. Elapsed and tokens unknown.
