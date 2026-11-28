@@ -161,6 +161,9 @@ Start the test module's `Guards:` list on the next nonblank line. Use the
 qualified function name for behavior checked through a function. Use the
 repository-relative file path when the test checks a file-level contract or
 reads the file as input. Use a family guard only for a test of that family.
+For each whole-file guard, explain in the test module why the file is
+needed. Put the reason immediately after the `Guards:` list, under
+`Whole-file guard reasons:`, and name the corresponding path.
 Put the expected behavior in the assertion and keep the promise in its owner.
 Existing `Promises:` test lists remain readable during migration.
 

@@ -31,6 +31,13 @@ sets `CAIRN_APPROVED_TEST_FILES` to a JSON pair with the host's Python
 The separate whole-suite override remains `CAIRN_FULL_SUITE=1`. Use it for
 an explicitly approved whole-suite run.
 
+## Explain whole-file guards
+
+Use qualified function guards for behavior owned by a function. When a test
+needs a whole-file guard, add `Whole-file guard reasons:` immediately after
+its `Guards:` list. Name each guarded file and say what the test examines or
+uses from it. Keep the paths in `Guards:` on their own lines.
+
 ## Which test files run on each host
 
 *This section is for Cairn's own maintainers. It is not installed in your project.*
