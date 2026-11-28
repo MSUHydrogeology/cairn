@@ -35,8 +35,8 @@ Promises:
   unsafe or unreadable paths are omitted or represented without opening them.
 - ``select_tests`` follows exact imports, re-exports, explicit guards, callers
   and fixtures. A changed test body selects its own file.
-- Guard additions and removals spread to direct users of the guarded definition.
-  A new test selects itself. An unchanged guard list does not spread.
+- A parsed test guard-list edit selects that test alone; formatting that leaves
+  the parsed declaration unchanged does not select it. A new test selects itself.
 - A changed or lost source promise reaches its guards and direct callers.
   Implementation-only edits keep saved passes current. An unreadable
   declaration withholds credit from tests whose promises cannot be compared.
@@ -1780,23 +1780,6 @@ def _unit_guards(index, path, key, status):
     return _module_guards(index, path), True, silent
 
 
-def _definitions_named(index, promised):
-    """Return ``[(path, qualified name)]`` of the definitions a ``Guards:`` name stands for."""
-    if 'byLast' not in index:
-        byLast = {}
-        for summary in index['modules'].values():
-            if _is_test_file(summary['path'], index['config']) or _is_conftest(summary['path'], index['config']):
-                continue
-            for qualName in summary['kinds']:
-                byLast.setdefault(qualName.rsplit('.', 1)[-1], []).append((summary['path'], qualName))
-        index['byLast'] = byLast
-    last = promised.rsplit('.', 1)[-1]
-    return [
-        (path, qualName) for path, qualName in index['byLast'].get(last, ())
-        if _name_matches(path, qualName, promised, index['config'])
-    ]
-
-
 # ---------------------------------------------------------------------------
 # The public entry points
 # ---------------------------------------------------------------------------
@@ -1854,35 +1837,6 @@ def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks):
             fallbacks.append((path, ''))
         if not found:
             unguarded.append((path, ''))
-
-
-def _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks):
-    """Spread one level from a ``Guards:`` list that gained or lost a name.
-
-    The tests guarding the definitions that directly use the promised
-    definition go stale (see ``_spread_guards``). A test file new in the
-    newer tree does not spread: its names are new guards, not changed
-    promises. A user no test guards is listed in ``unguarded``.
-    """
-    for path in edited:
-        if path not in oldCode:
-            continue
-        before = set()
-        if len(oldCode[path]) <= _SIZE_LIMIT_BYTES:
-            try:
-                with warnings.catch_warnings():
-                    warnings.simplefilter('ignore')
-                    before, _files = _test_guards(ast.parse(_normalize_newlines(oldCode[path])), index['config'])
-            except _OPAQUE_ERRORS:
-                pass  # unreadable before: every name counts as gained
-        gained = index['tests'][path]['promises'] if path in index['tests'] else set()
-        for promised in gained ^ before:
-            for pathDef, qualName in _definitions_named(index, promised):
-                tests, broad, silent = _spread_guards(index, pathDef, qualName.split('.')[0])
-                selected |= tests
-                unguarded.extend(silent)
-                if broad:
-                    fallbacks.append((pathDef, qualName))
 
 
 def _declared_guards(index, path, name):
@@ -2045,12 +1999,62 @@ def _declared_changes(paths, oldTree, newTree, config):
     return changed, unknown
 
 
+def _guard_declaration(raw, config):
+    """Read normalized test promise and file guard declarations."""
+    if raw is None or len(raw) > _SIZE_LIMIT_BYTES:
+        return None
+    issues = set()
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            promises, paths = _test_guards(ast.parse(_normalize_newlines(raw)), config, issues)
+    except _OPAQUE_ERRORS:
+        return None
+    return promises, paths, issues
+
+
+def guard_history_may_overlap(before, after, config):
+    """Whether another checkout may apply the older guard history to a failure."""
+    if before is None or after is None:
+        return True
+    if before == after:
+        return False
+    beforeGuards = _guard_declaration(before, config)
+    afterGuards = _guard_declaration(after, config)
+    if beforeGuards is None or afterGuards is None:
+        return True
+    beforeOpaque, beforeCode = _module_definitions(before, promises=False)
+    afterOpaque, afterCode = _module_definitions(after, promises=False)
+    return beforeOpaque or afterOpaque or (beforeGuards != afterGuards and beforeCode == afterCode)
+
+
+def _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config):
+    """Select edited test declarations, reporting those independent of changed data."""
+    changedInputs = set(dataChanged)
+    changedInputs.update(prefix for prefix, kind in config['kinds'].items()
+                         if kind == 'listed' and any(path.startswith(prefix) for path in dataChanged))
+    guardOnly = set()
+    for path in edited:
+        if path in selected or path not in oldCode:
+            continue
+        before = _guard_declaration(oldCode[path], config)
+        after = _guard_declaration(newCode[path], config)
+        if before is None or after is None or before == after:
+            continue
+        selected.add(path)
+        if not before[1] & changedInputs:
+            guardOnly.add(path)
+    return sorted(guardOnly)
+
+
 def select_tests(oldTree, newTree, config, worktreeLimited=False):
     """Name the test files to rerun for the difference between two trees.
 
     Promises:
     - Shared setup edits surface for a verification decision. A readable
       setup declaration affects saved passes through its explicit guards.
+    - Parsed test guard edits select their own test; changed product promises
+      continue to select their guards and callers.
 
     Parameters
     ----------
@@ -2066,7 +2070,8 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     -------
     dict
         ``selected``: test paths to rerun (only test files under the tests root, without
-        control characters). ``edited``: test files added or changed.
+        control characters). ``guard_only``: selected tests due only to a parsed
+        guard-list edit. ``edited``: test files added or changed.
         ``changed``: changed definitions as ``(path, qualified name, status)``;
         a name starting with ``@`` is a unit of module code (a bound name, a
         table entry, a statement, or the module docstring of a file that reads
@@ -2266,7 +2271,6 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             unguarded.append((path, ''))
         selected.update(guards)
     selected.update(unverified)
-    _select_for_promises(index, edited, oldCode, selected, unguarded, fallbacks)
     # Broad tests reach declared package behavior and watched data the import map cannot see.
     broad = tuple(config['testsPrefix'] + folder + '/' for folder in config['broad_folders'])
     packagePrefix = config['packagePrefix']
@@ -2282,10 +2286,12 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         if found:
             fallbacks.append((triggers[0], ''))
     selected.update(path for path in edited if path not in oldCode)  # a new test file runs itself
+    guardOnly = _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config)
     selected.intersection_update(newCode)
     printable = sorted(path for path in selected if _is_test_file(path, config) and path.isprintable())
     return {
         'selected': printable,
+        'guard_only': guardOnly,
         'unverified': sorted(unverified & set(printable)),
         'edited': edited,
         'changed': report['definitions'],
