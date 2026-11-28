@@ -123,3 +123,43 @@ a code review question.
 
 **Coverage**: I read the plan at `d08ea5de`, the accepted proposal, plan
 template and applicable rules. I ran no tests and did not audit all callers.
+
+## Plan Security Review — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `d08ea5de0d6f3c5e101bd54131c6d43d417c98da`
+**Obligation**: Internal Security Review
+**Verdict**: Revise
+
+**Should this happen as framed?** Yes with explicit conditions for accepting
+the local sample and preserving the Bandit execution boundary. The plan
+retains the sweep and signed prior-anchor verifier, and C3 checks distinct
+host records against the full cut commit.
+
+**Best alternative.** Reuse the native receipt validator and the existing
+exact-byte checkout for Bandit. The strict command already uses this checkout
+to execute the committed checker, and the scanner can keep its current
+selection and report checks.
+
+**What would show it wrong?** A zero verdict with only a subset of sampled
+files accepted, or a Bandit pass from a checker or input tree that differs
+from the candidate.
+
+1. **Blocking — exact sample evidence.** `graph_release.receipts` can return
+   a partial map. Add after the receipt validation sentence: “Use one open
+   candidate and one read-only board snapshot. Derive the sample and expected
+   per-file node IDs from the same successful verdict and admitted receipts.
+   Pass only on a zero pytest exit and accepted evidence for exactly the
+   sampled paths, with at least one passed call and the same candidate and
+   admitted environment after the run. Record Python and exact accepted skip
+   IDs and reasons with the per-file outcomes.”
+2. **Blocking — Bandit execution.** Replace “Require the verified root” through
+   “in isolated mode” with: “Use Python 3.13 and execute the committed checker
+   and scanner inputs in an exact-byte detached checkout of the named commit.
+   Reuse `_detached_checkout` and `_verify_committed_checkout`, isolate the
+   Bandit subprocess itself, and refuse failure to establish or preserve the
+   checkout. Retain the checkout helpers and their controls.” The old route
+   uses `_run_in_detached_frozen_checkout` and `_bound_main` for these checks.
+
+**Coverage.** Read the committed plan, release receipt validator, Bandit and
+detached checkout routes, and protected-surface rules. No tests, release
+commands, or exhaustive caller audit. Elapsed and tokens unknown.
