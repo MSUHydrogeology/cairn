@@ -1,7 +1,7 @@
 # Proposal: Narrow whole-file test guards and cap routine runs
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -216,3 +216,28 @@ here was withdrawn in review.
 The audit now covers the tree. The function and file guard syntax stays.
 The added review scope is the tree-wide audit, including how changes to
 protected guard declarations retain coverage.
+
+
+## Added-scope ordinary review — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Reviewed commit**: df2f4b3f967bf0d6f62fb21f1ba2345b20053eb3
+**Verdict**: Pass; no findings.
+
+The expanded audit inventories whole-file guards in tracked tests across
+Cairn and traces each to the behavior or input it checks. It narrows known
+function dependencies using existing syntax, retains genuine module and
+artifact guards, and leaves unresolved dependencies in place. Protected,
+refusal and native cases need a replacement guard or independent trigger
+before removal. The audit must account for the inventory and replay the
+known hotspot, so its result can be assessed without assuming every guard
+should narrow.
+
+My first review found a changed direct-caller selection obligation. The
+revised scope withdraws that change and preserves the existing rule; this
+added audit does not need new promise identifiers. The amount of tracing
+work is unknown until the inventory is made.
+
+**Coverage**: I read the revised committed proposal and my earlier review.
+I ran no tests and did not independently inventory the guards. The unchanged
+approval cap is outside this added-scope review.
