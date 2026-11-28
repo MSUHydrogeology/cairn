@@ -1,7 +1,7 @@
 # Require a shuffled spot check at each Cairn release
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -12,10 +12,12 @@
 
 Retire Cairn's separate strict release procedure. Starting with v0.9, every
 cut runs a small shuffled check of tests already marked green on the final
-Mac candidate. Keep three-platform graph certification and the independent
-release security sweep. The sample costs one short run per cut and can
-catch some order-dependent failures. It gives up fresh, two-order evidence
-for the entire shipped selection on Mac and Windows.
+Mac candidate. Keep three-platform graph certification, the independent
+release security sweep, and the Bandit scan of shipped Python code. The
+sample costs one serial run of up to five files per cut. Duration depends
+on the files selected. It can catch some order-dependent failures. The
+cut gives up fresh, two-order evidence for the entire shipped selection
+on Mac and Windows.
 
 ## Context
 
@@ -39,25 +41,33 @@ the release check needs a selection bounded to its sample.
   fewer than five apply. Run only those files together, serially, in one
   pytest process. Reuse the existing seeded selection and collection
   shuffle. Do not run a separate baseline pass or add a standing test list.
-- Generate one seed, and save it with the exact candidate, file list and
-  result in the existing release notes. The check refuses an empty or
-  incomplete sample. A failure stops the cut until resolved under the
-  existing disposition rules. Investigate the named sample and reproduce
-  it with the same seed. Keep the check separate from the graph's saved
-  pass receipts and preserve the existing skip and membership policies.
+- Generate one seed. Save it with the exact candidate, file list, per-file
+  collection counts and outcomes in the existing release notes. Refuse a
+  changed candidate, an empty sample, a sampled file with no collected
+  cases, a batch with no executed cases, missing case outcomes, or a skip
+  outside the existing exact release policy. A failure stops the cut
+  until resolved under the existing disposition rules. Investigate the
+  named sample and reproduce it with the same seed. Keep the check
+  separate from the graph's saved pass receipts.
 - Retire the strict two-order procedure, frozen-history package and join
   as release requirements. Remove code and tests exclusive to that
   procedure where a caller audit confirms retirement. Preserve the
   standalone release sweep and its full-tree and history coverage,
   platform-specific certification, independent membership checks, and
   the signed prior-anchor verifier. Leave historical release records in Git.
+- Keep a fresh Bandit check over the derived shipped Python source at the
+  release candidate. Record its result and stop the cut if Bandit is
+  absent, incomplete, or reports a blocking finding.
 
 ## Rationale
 
 A defined trigger makes the spot check happen at every cut. Selecting
 and shuffling already-green tests gives a reproducible check for shared
-state at the cost of one bounded batch. It says nothing about ordering
-interactions with files left out of the sample.
+state within the sample at the cost of one bounded batch. The retained
+sweep covers the candidate tree and the branches and tags in its fresh
+release clone. Retiring the strict procedure gives up the frozen
+source-history inventory and the join of fresh case outcomes and
+platform-specific counterparts from both orders on Mac and Windows.
 
 ## Alternatives considered
 
@@ -87,11 +97,12 @@ existing triggers. Run scoped prose checks and independent reviews.
 ### Security preflight
 
 - **S1.** The current clean candidate and independent graph roster establish
-  eligible files. The accepted, same-commit graph supplies passes. The
+  eligible files. The graph verdict for that candidate admits saved passes. The
   runner chooses and records the seed rather than accepting a test-supplied
   result.
 - **S2.** A fixture with a stale file or an unlisted file cannot select it.
-  An empty eligible set or missing outcome must refuse. Retained security
+  An empty eligible set or missing outcome must refuse. The existing
+  Bandit refusal on a missing tool still stops the cut. Retained security
   gates keep their independent controls.
 - **S3.** The cut invokes the bounded sampled check once after the Mac,
   Linux and Windows verdicts succeed. The release procedure requires
@@ -188,3 +199,15 @@ that passes with a selected file absent from collection or a missing outcome.
 **Coverage.** Static read of the committed proposal, release and certification
 rules, and the strict and standalone command dispatch. No runtime checks,
 signing, or exhaustive caller audit. Elapsed and tokens unknown.
+
+## Response -- Codex (Strategy) -- 2026-11-28
+
+The summary now states the batch size and notes that runtime depends on
+the files. Spot-check evidence requires a complete sampled run under the
+existing release skip policy. Bandit remains a fresh, fail-closed gate.
+The rationale states what the strict history inventory and two-host join
+used to establish and what the retained history sweep covers.
+
+**Disposition**: awaiting-decision
+**Elapsed**: unknown
+**Tokens**: unknown
