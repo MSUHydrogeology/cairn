@@ -1,7 +1,7 @@
 # Proposal: Refresh test evidence before plan archive
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -72,3 +72,25 @@ unrelated gap, a valid pass or a platform outside the test's roster.
 
 Light tier and one usual review. This is a local prose rule for selecting
 existing tests. It changes no graph code, install contract or security gate.
+
+
+## Ordinary review — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Reviewed commit**: 3256e922aa722c30501280ef500b7d51fe95b41a
+**Verdict**: Pass; no findings.
+
+The proposal puts refresh of plan-caused stale results before archive while
+reusing valid passes and leaving inherited or unrelated gaps with their
+existing work. Its decision summary states that outcome for the Maintainer.
+
+The existing host roster determines where affected files run; Mac-only and
+release-only checks retain their own triggers. An implementation-only edit
+still receives a targeted promise check without invalidating a valid graph
+pass. The proposed walkthrough covers a portable file, a host-specific file,
+a valid pass and an unrelated gap. Cairn's local testing rule is the
+appropriate home for this agent-directed duty.
+
+**Coverage**: I read the committed proposal and reviewed the stated host,
+gap and release boundaries. I ran no tests and did not inspect the eventual
+amended rule.
