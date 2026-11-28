@@ -116,3 +116,21 @@ None.
 Cairn's local development in chat:
 
 > Yes let’s adopt that testing rule here.
+
+## Implementation verification -- Codex -- 2026-11-28
+
+At `e03f5a45`, scoped claims, links, content and snippet checks passed.
+The host lists confirmed Mac-only and three-host development files, and
+kept the portable sweep tests on the release-only list. The walkthrough
+reused a current pass and left an unrelated gap with its existing work.
+No test cases ran. The previously reported neutrality findings are in
+untouched templates.
+
+**Benefit versus cost**: worth it. Two local documents add one scoped
+archive rule, with no new runner or report. Test time moves into the
+plan that caused the gap. Revisit if host execution regularly blocks
+otherwise finishable plans. Delay has not been measured.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+**Follow-ups routed**: none.
