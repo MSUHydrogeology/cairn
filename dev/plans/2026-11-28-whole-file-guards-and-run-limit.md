@@ -1,7 +1,7 @@
 # Plan: Narrow whole-file guards and cap routine test runs
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-scope-test-selection-and-run-approval.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
