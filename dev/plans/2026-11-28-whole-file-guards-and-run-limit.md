@@ -1,7 +1,7 @@
 # Plan: Narrow whole-file guards and cap routine test runs
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-scope-test-selection-and-run-approval.md
-**Status**: awaiting-code-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -72,7 +72,9 @@ independent trigger that still covers it. Review also verifies that caller
 selection and treatment of valid passes, newer failures and unreadable
 evidence stay as they are. Use a temporary list for audit coordination.
 Preserve actionable findings in this plan and durable decisions in the test
-guards and rules. No graph schema or selector changes belong to this work.
+guards and rules. The audit keeps the selector. The separately requested
+port below changes guard-edit selection and failure history without changing
+the saved format.
 
 Update `dev/rules/testing.md` and `tests/README.md` to make qualified function
 guards the default, explain genuine file inputs, and state the ten-file
@@ -84,13 +86,38 @@ strength of this plan.
 **Reuse.** Inspect the existing graph preview, continuation, named launch,
 pytest collection hooks, tier inventory and coverage parser before editing.
 
+### Modflow Tools graph corrections
+
+Port the selector and failure-history behavior from Modflow Tools
+`2adbf18d`, `29d042d3` and `267e3112` into the existing Cairn code. A changed parsed
+guard list selects its own file. Changing or losing a product promise still
+selects its guards and callers. A removed data guard still counts if the
+guarded data changed. Formatting that leaves the parsed declaration
+unchanged keeps existing evidence.
+
+A newer failure with the same executable inputs blocks an older pass or
+skip after a guard edit or revert. Show a guard-only difference as due and
+retain the failure's acquisition sequence. Under the existing writer lock,
+discard conflicting positive results that began before the failure. Apply
+the same rule to ordinary and native release publication, including when
+history no longer reaches a stale or failed result's launch sequence. Before pruning
+a failure snapshot, check retained earlier outcomes for comparable test
+definitions and guard declarations even if their other data differ. Expire
+the earlier outcomes that could resurface on a third checkout, including
+failure dispositions tied to superseded failures. Keep the existing
+release marker for an evicted failure. Use the same comparison in read-only
+release status and locked release publication. Reuse the shared certifier
+and keep Cairn's exact collection, acquisition, platform roster and runtime
+skip validation.
+
 ## Sequence
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|
 | C1 | Enforce and document the routine limit | Focused graph and direct pytest launch controls | Runner, guard and local guidance |
 | C2 | Audit the whole tree and narrow verified guards | Exact mappings for protected checks and read-only selection replay | Test declarations |
-| C3 | Refresh plan-caused gaps on applicable hosts, review and archive | Approved named scope where over ten and both Code Reviews | Verified closeout |
+| C4 | Port the approved selector and receipt corrections | Existing focused graph cases and both Code Reviews | Shared graph behavior |
+| C3 | Refresh plan-caused gaps on applicable hosts, review and archive | C4 complete, named gaps only | Verified closeout |
 
 ## Acceptance criteria
 
@@ -105,6 +132,11 @@ pytest collection hooks, tier inventory and coverage parser before editing.
 - C3. Keep applicable saved passes, close plan-caused gaps with named
   checks on the required hosts, and complete ordinary and Security Review.
   Update the board at archive.
+- C4. Guard-only edits refresh only their own tests. A newer applicable
+  failure blocks older positives through guard reversion, an overlapping
+  write or snapshot eviction. Ordinary and native release verdicts agree
+  where the same evidence applies. Existing release checks keep their
+  independent inputs and limits.
 
 ## Scope delta
 
@@ -120,6 +152,12 @@ and the skill-copy read-only comparison. Run only changed public promises
 and plan-caused graph gaps, with the actual file sets approved where needed.
 Run scoped claim, link, snippet and neutrality checks for prose. Independent
 release checks and signing stay on their release triggers.
+
+For C4, use focused existing graph fixtures for formatting and real guard
+edits, a removed guard whose data changes, newer failure versus pass or skip,
+eviction, and a native verdict and publication. Review the receipt boundary
+before starting named graph refreshes. Recompute the gaps with the updated
+selector. Results that remain valid carry forward.
 
 ## Plan review — ordinary — 2026-11-28
 
@@ -316,3 +354,14 @@ No guest test ran for this response.
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Plan change -- Codex -- 2026-11-28
+
+**Prior reviewed commit**: e4666830af5ebc8b17bf147500fe3951b3cc4d14
+**Replacement commit**: this commit
+**Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C3, C4
+**Change**: Apply the Modflow Tools response to guard edits, stored failures
+and overlapping writes before the named host refreshes.
+**Reason**: The Maintainer asked about the upstream fixes, stopped the
+refreshes and said “Update Cairn please” in chat on 2026-11-28.
+**Required obligations**: Internal + Internal Security Review
