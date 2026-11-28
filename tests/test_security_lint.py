@@ -11,7 +11,7 @@ lifecycle_metrics.py) hold.
 Environment behavior: a missing ``bandit`` ``pytest.skip``s with install
 guidance, so a contributor without dev-deps is not blocked.  **Cairn has no
 CI**, so the unskippable trigger is not an environment variable -- it is
-``python release/security_check.py --record <external-path>``, which fails closed on a missing
+``python release/security_check.py --bandit <full candidate>``, which fails closed on a missing
 ``bandit`` unconditionally and refuses this skip outright in release mode.
 The ``CI`` / ``GITHUB_ACTIONS`` branch below is dormant provisioning for a CI
 that does not exist; see :func:`_in_ci`.  A scanner *error* (rc not in {0,1})
@@ -121,7 +121,7 @@ def _in_ci() -> bool:
     already correct if one is ever added -- it is not a trigger today.
 
     Today's fail-closed trigger for the Bandit gate is
-    ``python release/security_check.py --record <external-path>``
+    ``python release/security_check.py --bandit <full candidate>``
     (``run_bandit``), a Maintainer-run release command: a missing Bandit is a
     non-zero exit there, unconditionally,
     with no environment variable involved. The local skip below is deliberate
@@ -165,7 +165,7 @@ def test_no_blocking_security_findings() -> None:
         pytest.skip(
             "bandit not installed locally; install it to run the security "
             "gate (pip install bandit). The unskippable trigger is "
-            "`python release/security_check.py --record <external-path>`, "
+            "`python release/security_check.py --bandit <full candidate>`, "
             "which fails closed on a "
             "missing bandit and refuses this skip in release mode."
         )

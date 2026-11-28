@@ -160,55 +160,9 @@ def _run_order_independence(
             f"--quality-gate-shuffle-seed={seed}",
             "-q", "--no-header", "--no-summary",
         ]
-        # This spawn is a full-suite run by construction, so it carries the
-        # broad-run override the conftest guard looks for.  Build it as a COPY
-        # of the parent environment, never a fresh mapping: security_check.py
-        # passes CAIRN_RELEASE_GATE_ACTIVE into this process explicitly, and
-        # the grandchild inherits it today only because no env= is set. A
-        # fresh mapping would drop it silently -- a release run would stop
-        # refusing a skip as evidence while every test still passed.
-        env = os.environ.copy()
-        env["CAIRN_FULL_SUITE"] = "1"
-        # Seed 0 inherits strict release context; conftest uses that parsed
-        # pair for shipped-only collection and ignores this broad-run override.
-        if "CAIRN_NATIVE_RUN_NONCE" in env:
-            if seed != 0:
-                findings.append(Finding(
-                    "order-independence", "fail", test_dir, 0,
-                    f"strict release evidence refuses unsupported seed={seed}",
-                ))
-                continue
-            # conftest chooses the report from its actual parsed seed; keep the
-            # default report path separate for the direct, unshuffled run.
-            required = (
-                "CAIRN_NATIVE_RUN_HEAD",
-                "CAIRN_NATIVE_RUN_POLICY_ID",
-                "CAIRN_NATIVE_RUN_DEFAULT_REPORT",
-                "CAIRN_NATIVE_RUN_SEED0_REPORT",
-                "CAIRN_RELEASE_GATE_ACTIVE",
-            )
-            if any(not env.get(name) for name in required):
-                findings.append(Finding(
-                    "order-independence", "fail", test_dir, 0,
-                    "strict release evidence context is incomplete",
-                ))
-                continue
-            sys.path.insert(0, str(repo_root))
-            try:
-                from dev.tools.test_graph_run import launch_pytest
-            except ImportError:
-                findings.append(Finding(
-                    "order-independence", "fail", test_dir, 0,
-                    "the strict graph launch boundary is unavailable",
-                ))
-                continue
-            finally:
-                sys.path.pop(0)
-        else:
-            launch_pytest = subprocess.run
-        # The launch boundary returns pytest's own exit code. That is
-        # the contract here (no parsing of stdout for finding shape).
-        proc = launch_pytest(
+        # An explicit order-independence request authorizes this suite run.
+        env = {**os.environ, "CAIRN_FULL_SUITE": "1"}
+        proc = subprocess.run(
             cmd, cwd=str(repo_root), capture_output=True, text=True, env=env,
         )
         if proc.returncode == 0:

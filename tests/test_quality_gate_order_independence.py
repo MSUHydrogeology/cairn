@@ -35,16 +35,8 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-@pytest.mark.parametrize("context", ["plain", "release"])
-def test_each_seed_runs_a_failing_seed_is_named_and_release_context_reaches_only_seed_zero(
-    tmp_path: Path, context: str,
-) -> None:
-    """Promise: the sub-gate runs the suite once per listed seed (the list
-    wins over ``--seed-count``) and reports one finding per seed, naming a
-    failing seed.  Each child gets a copy of the parent environment plus the
-    gate's own override, and in a release run only the seed-0 child receives
-    the release context; any other seed is refused.  The fixture suite's own
-    assertions make a child fail when the environment is not as promised."""
+def test_each_seed_runs_and_a_failing_seed_is_named(tmp_path: Path) -> None:
+    """Run one child per requested seed and report its status."""
     suite = tmp_path / "_fixture_tests"
     suite.mkdir()
     (suite / "conftest.py").write_text(
@@ -64,36 +56,11 @@ def test_each_seed_runs_a_failing_seed_is_named_and_release_context_reaches_only
         "    assert os.environ.get('CAIRN_FULL_SUITE') == '1'\n"
         "def test_the_parent_environment_survived():\n"
         "    assert os.environ.get('CAIRN_PROBE_PARENT') == 'kept'\n"
-        "def test_the_release_context_arrived_when_one_was_set():\n"
-        "    if os.environ.get('CAIRN_PROBE_EXPECT_RELEASE') != '1':\n"
-        "        return\n"
-        "    assert os.environ.get('CAIRN_NATIVE_RUN_NONCE') == 'a' * 64\n"
-        "    assert os.environ.get('CAIRN_NATIVE_RUN_HEAD') == 'b' * 40\n"
-        "    assert os.environ.get('CAIRN_NATIVE_RUN_POLICY_ID') == 'policy'\n"
-        "    assert os.environ.get('CAIRN_NATIVE_RUN_SEED0_REPORT') == 'seed0.json'\n"
-        "    assert os.environ.get('CAIRN_RELEASE_GATE_ACTIVE') == '1'\n"
         "def test_seven_is_the_one_failing_seed(request):\n"
         "    assert request.config.getoption('--quality-gate-shuffle-seed') != 7\n"
     )
-    env = {
-        name: value for name, value in os.environ.items()
-        if not name.startswith("CAIRN_NATIVE_RUN_")
-        and name not in ("CAIRN_FULL_SUITE", "CAIRN_RELEASE_GATE_ACTIVE")
-    }
-    env["CAIRN_PROBE_PARENT"] = "kept"
-    if context == "release":
-        env.update({
-            "CAIRN_PROBE_EXPECT_RELEASE": "1",
-            "CAIRN_NATIVE_RUN_NONCE": "a" * 64,
-            "CAIRN_NATIVE_RUN_HEAD": "b" * 40,
-            "CAIRN_NATIVE_RUN_POLICY_ID": "policy",
-            "CAIRN_NATIVE_RUN_DEFAULT_REPORT": "default.json",
-            "CAIRN_NATIVE_RUN_SEED0_REPORT": "seed0.json",
-            "CAIRN_RELEASE_GATE_ACTIVE": "1",
-        })
-        seeds = "0,1"
-    else:
-        seeds = "0,1,7"
+    env = {**os.environ, "CAIRN_PROBE_PARENT": "kept"}
+    seeds = "0,1,7"
     result = subprocess.run(
         [sys.executable, str(QG_SRC), "--root", str(tmp_path),
          "--sub", "order-independence", "--test-dir", "_fixture_tests",
@@ -106,7 +73,5 @@ def test_each_seed_runs_a_failing_seed_is_named_and_release_context_reaches_only
             continue
         fields = line.split("\t")
         reported.append((int(re.search(r"seed=(\d+)", fields[4]).group(1)), fields[1]))
-    expected = ([(0, "info"), (1, "fail")] if context == "release"
-                else [(0, "info"), (1, "info"), (7, "fail")])
-    assert reported == expected, result.stdout
+    assert reported == [(0, "info"), (1, "info"), (7, "fail")], result.stdout
     assert result.returncode == 1

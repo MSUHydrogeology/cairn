@@ -23,7 +23,7 @@ require a Python version **higher** than the declared supported minimum
 **What triggers it.** Cairn has no CI. This is a test node inside
 ``python -m pytest bootstrap/tests`` -- a command a person or an agent
 types -- and inside the release run
-(``python release/security_check.py --record <external-path>``, phase 3).
+(``python -B dev/tools/test_graph_run.py certify --release``).
 This portable node is not in the fixed opposite-platform skip policy, so its
 graceful skip below still refuses the release when ``vermin`` is missing.
 

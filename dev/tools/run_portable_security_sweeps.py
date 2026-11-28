@@ -2158,8 +2158,7 @@ def _invocation_labels(path: str, invocation_id: str, *,
 
 def _write_git_shim(path: str, git: Resolved, target: Path,
                     invocation_log: str, invocation_id: str,
-                    remote_urls_present: bool, scenario: str,
-                    history: _WindowsFrozenHistory | None = None) -> Resolved:
+                    remote_urls_present: bool, scenario: str) -> Resolved:
     """Materialize the fixed-operation shim from the verified helper buffer."""
     python = resolve_executable(sys.executable, target, os.path.dirname(sys.executable))
     revalidate(python, target)
@@ -2198,8 +2197,6 @@ _RUN = @@RUN@@
 _SCENARIO = @@SCENARIO@@
 _GIT = @@GIT@@
 _REMOTE_URLS = @@REMOTE@@
-_FROZEN_REPO = @@FROZEN_REPO@@
-_FROZEN_ROOTS = @@FROZEN_ROOTS@@
 _MAX_BYTES = 1048576
 _MAX_RECORDS = 4096
 _MAX_RECORD = 4096
@@ -2232,20 +2229,12 @@ def _run():
     if argv == ["--version"]:
         operation = "version"
         git_args = None
-    elif (not _FROZEN_REPO and len(argv) == 10 and argv[0] == "-C" and argv[1] == _TARGET
+    elif (len(argv) == 10 and argv[0] == "-C" and argv[1] == _TARGET
           and argv[2:] == ["log", "-p", "-U0", "--all", "--full-history",
                            "--text", "--no-textconv", "--no-ext-diff"]):
         operation = "log"
         git_args = ("log", "-p", "-U0", "--all", "--full-history", "--text",
                     "--no-textconv", "--no-ext-diff")
-    elif (_FROZEN_REPO and len(argv) == 11 and argv[0] == "-C" and argv[1] == _TARGET
-          and argv[2:] == ["log", "-p", "-U0", "--full-history", "--root",
-                           "--diff-merges=first-parent", "--text",
-                           "--no-textconv", "--no-ext-diff"]):
-        operation = "log"
-        git_args = ("log", "-p", "-U0", "--full-history", "--root",
-                    "--diff-merges=first-parent", "--text",
-                    "--no-textconv", "--no-ext-diff", *_FROZEN_ROOTS, "--")
     elif argv == ["ls-remote", "--quiet", "--get-url"]:
         operation = "url"
         git_args = ("ls-remote", "--quiet", "--get-url")
@@ -2257,8 +2246,7 @@ def _run():
         _record(operation, "outcome", state="failed", code=2, reason="unsupported-operation")
         return 2
     try:
-        repo_for_op = _FROZEN_REPO if (operation == "log" and _FROZEN_REPO) else _TARGET
-        token = _git_read.select_git(repo_for_op, path_value=os.path.dirname(_GIT[0]))
+        token = _git_read.select_git(_TARGET, path_value=os.path.dirname(_GIT[0]))
         if not _same_git(token) or not _git_read._snapshot_still_matches(token):
             raise RuntimeError("git-identity-changed")
         if operation == "version":
@@ -2267,7 +2255,7 @@ def _run():
             limit = (_git_read.HISTORY_MAX_BYTES if operation == "log"
                      else _git_read.ROOTS_MAX_BYTES)
             result = _git_read.run_git(
-                repo_for_op, git_args, executable=token, timeout=10, output_limit=limit)
+                _TARGET, git_args, executable=token, timeout=10, output_limit=limit)
         if _cancelled:
             state, reason = "failed", "cancelled"
         elif result.state == "completed":
@@ -2296,9 +2284,7 @@ if __name__ == "__main__":
                    .replace("@@RUN@@", repr(invocation_id))
                    .replace("@@SCENARIO@@", repr(scenario))
                    .replace("@@GIT@@", repr(expected))
-                   .replace("@@REMOTE@@", repr(remote_urls_present))
-                   .replace("@@FROZEN_REPO@@", repr(str(history.repository) if history is not None else ""))
-                   .replace("@@FROZEN_ROOTS@@", repr(tuple(history.roots) if history is not None else ())))
+                   .replace("@@REMOTE@@", repr(remote_urls_present)))
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     fd = os.open(path, flags, 0o700)
@@ -2317,8 +2303,7 @@ if __name__ == "__main__":
 def _materialize_sweep_git_shim(workdir: str, target: Path, git: Resolved,
                                 invocation_log: str, invocation_id: str,
                                 remote_urls_present: bool,
-                                scenario: str = "production",
-                                history: _WindowsFrozenHistory | None = None) -> tuple[str, Resolved, Resolved]:
+                                scenario: str = "production") -> tuple[str, Resolved, Resolved]:
     if os.name != "posix":
         raise Degraded("full Git mediation is unavailable on this platform")
     parent = os.path.realpath(workdir, strict=True)
@@ -2335,7 +2320,7 @@ def _materialize_sweep_git_shim(workdir: str, target: Path, git: Resolved,
     _GIT_READ._assert_off_target(directory, os.path.realpath(directory), exclusions)
     shim = os.path.join(directory, "git")
     python = _write_git_shim(shim, git, target, invocation_log, invocation_id,
-                             remote_urls_present, scenario, history=history)
+                             remote_urls_present, scenario)
     _GIT_READ._checked_bytes(shim, 1 << 20)
     lexical = os.path.abspath(shim)
     resolved = os.path.realpath(lexical, strict=True)
@@ -2759,270 +2744,6 @@ def _windows_git_relay(
             with _win_private_open(worker, target=target, directory=False,
                                    protected_root=private.root, require_protected=True):
                 yield _WindowsGitRelay(executable, python, worker, digest, private)
-
-
-_RELEASE_HISTORY_READ_OPS = frozenset({
-    "WORKTREES",
-    "HEAD_SYMBOLIC",
-    "FOR_EACH_REF_SHARED",
-    "FOR_EACH_REF_PRIVATE",
-    "PACK",
-})
-_RELEASE_HISTORY_WRITE_OPS = frozenset({
-    "INIT",
-    "INDEX",
-    "PROJECT",
-    "HEAD",
-})
-_RELEASE_HISTORY_OPS = _RELEASE_HISTORY_READ_OPS | _RELEASE_HISTORY_WRITE_OPS
-_RELEASE_PACK_MAX_BYTES = 256 * 1024 * 1024
-_RELEASE_READ_MAX_BYTES = 16 * 1024 * 1024
-_OID_RE = re.compile(r"\A(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
-_FROZEN_REF_RE = re.compile(r"\Arefs/cairn-frozen/[0-9]+\Z")
-_RELEASE_STERILE_GIT_FLAGS = (
-    "--no-pager",
-    "-c", "core.useReplaceRefs=false",
-    "-c", f"core.hooksPath={os.devnull}",
-    "-c", "core.fsmonitor=false",
-    "-c", "core.quotePath=false",
-    "-c", "diff.external=",
-    "-c", "core.pager=cat",
-    "-c", "protocol.file.allow=never",
-)
-
-
-class ReleaseHistorySession(NamedTuple):
-    """Controller-created context for runner-private frozen-history Git calls."""
-    git: Resolved
-    target: Path
-    source_repo: Path | None = None
-    store_repo: Path | None = None
-    store_root: Path | None = None
-    private: _WindowsInvocation | None = None
-
-
-class ReleaseHistoryResult(NamedTuple):
-    """Bounded result from ``_release_history_git``."""
-    returncode: int
-    stdout: bytes
-    stderr: bytes
-
-
-def _validate_sorted_oids(stdin_data: bytes) -> None:
-    if not stdin_data:
-        raise Degraded("PACK requires at least one validated OID")
-    try:
-        lines = stdin_data.decode("ascii").splitlines()
-    except UnicodeDecodeError:
-        raise Degraded("PACK OID input is not ASCII") from None
-    if not lines or any(not _OID_RE.match(line) for line in lines):
-        raise Degraded("PACK OID input contains an invalid object id")
-    if len({len(line) for line in lines}) != 1:
-        raise Degraded("PACK OID input mixes object formats")
-    if lines != sorted(set(lines)):
-        raise Degraded("PACK OID input must be strictly sorted and unique")
-
-
-def _validate_frozen_projection(stdin_data: bytes) -> None:
-    if not stdin_data:
-        return
-    parts = stdin_data.split(b"\0")
-    if parts[-1] != b"":
-        raise Degraded("PROJECT transaction must be NUL-terminated")
-    tokens = parts[:-1]
-    if len(tokens) % 3 != 0:
-        raise Degraded("PROJECT transaction has a malformed token count")
-    for idx in range(0, len(tokens), 3):
-        cmd_raw, oid_raw, old_raw = tokens[idx], tokens[idx + 1], tokens[idx + 2]
-        if not cmd_raw.startswith(b"update "):
-            raise Degraded("PROJECT transaction may only contain update commands")
-        ref_name = cmd_raw[len(b"update "):].decode("ascii", "strict")
-        if not _FROZEN_REF_RE.match(ref_name):
-            raise Degraded(f"PROJECT destination {ref_name!r} is outside refs/cairn-frozen/")
-        oid_str = oid_raw.decode("ascii", "strict")
-        if not _OID_RE.match(oid_str):
-            raise Degraded("PROJECT target is not a valid object id")
-        if old_raw != b"":
-            raise Degraded("PROJECT transaction must not specify an old object id")
-
-
-def _release_history_git(
-    session: ReleaseHistorySession,
-    op: str,
-    *,
-    repo_path: Path | None = None,
-    stdin_data: bytes = b"",
-    expected_head: str | None = None,
-    timeout: float = 60.0,
-) -> ReleaseHistoryResult:
-    """Runner-private closed-operation Git dispatch for frozen history."""
-    if op not in _RELEASE_HISTORY_OPS:
-        raise Degraded(f"unsupported release history Git operation: {op!r}")
-    revalidate(session.git, session.target)
-    is_write = op in _RELEASE_HISTORY_WRITE_OPS
-    if is_write:
-        if session.store_repo is None:
-            raise Degraded(f"{op} requires an exclusive sterile store repository")
-        if repo_path is not None and repo_path != session.store_repo:
-            raise Degraded(f"{op} may only target the sterile store repository")
-        effective_repo = session.store_repo
-        if session.source_repo is not None:
-            exclusions = _GIT_READ.worktree_exclusions(str(session.source_repo))
-            _GIT_READ._assert_off_target(
-                str(effective_repo), os.path.realpath(str(effective_repo)), exclusions
-            )
-        _GIT_READ._lstat_chain(str(effective_repo), leaf_regular=False)
-        if op == "INIT" and any(effective_repo.iterdir()):
-            raise Degraded("INIT requires an initially empty sterile store directory")
-    else:
-        if op == "WORKTREES" and repo_path is not None and repo_path == session.store_repo:
-            effective_repo = session.store_repo
-        else:
-            effective_repo = repo_path if repo_path is not None else session.source_repo
-        if effective_repo is None:
-            raise Degraded(f"{op} requires a repository path")
-        _GIT_READ._lstat_chain(str(effective_repo), leaf_regular=False)
-
-    if op == "WORKTREES":
-        op_args: tuple[str, ...] = ("worktree", "list", "--porcelain", "-z")
-        output_cap = _RELEASE_READ_MAX_BYTES
-    elif op == "HEAD_SYMBOLIC":
-        op_args = ("symbolic-ref", "-q", "HEAD")
-        output_cap = 65536
-    elif op == "FOR_EACH_REF_SHARED":
-        op_args = (
-            "for-each-ref",
-            "--format=%(objectname) %(objecttype) %(refname)%00",
-            "--exclude=refs/bisect",
-            "--exclude=refs/worktree",
-            "--exclude=refs/rewritten",
-        )
-        output_cap = _RELEASE_READ_MAX_BYTES
-    elif op == "FOR_EACH_REF_PRIVATE":
-        op_args = (
-            "for-each-ref",
-            "--format=%(objectname) %(objecttype) %(refname)%00",
-            "refs/bisect",
-            "refs/worktree",
-            "refs/rewritten",
-        )
-        output_cap = _RELEASE_READ_MAX_BYTES
-    elif op == "PACK":
-        _validate_sorted_oids(stdin_data)
-        op_args = ("pack-objects", "--stdout", "--quiet")
-        output_cap = _RELEASE_PACK_MAX_BYTES
-    elif op == "INIT":
-        op_args = ("init", "--bare")
-        output_cap = 65536
-    elif op == "INDEX":
-        if not stdin_data or len(stdin_data) > _RELEASE_PACK_MAX_BYTES:
-            raise Degraded("INDEX pack input is empty or exceeds size cap")
-        op_args = ("index-pack", "--strict", "--stdin")
-        output_cap = 65536
-    elif op == "PROJECT":
-        _validate_frozen_projection(stdin_data)
-        op_args = ("update-ref", "--stdin", "-z")
-        output_cap = 65536
-    else:  # op == "HEAD"
-        if not expected_head or not _OID_RE.match(expected_head):
-            raise Degraded("HEAD update requires a validated full commit OID")
-        op_args = ("update-ref", "--no-deref", "HEAD", expected_head)
-        output_cap = 65536
-
-    argv = [
-        session.git.resolved,
-        *_RELEASE_STERILE_GIT_FLAGS,
-        "-C",
-        str(effective_repo),
-        *op_args,
-    ]
-    env = _GIT_READ._base_environment()
-    for key in list(env):
-        if key.startswith("GIT_"):
-            env.pop(key, None)
-    empty_cfg = os.devnull if os.name == "posix" else "NUL"
-    env.update({
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_CONFIG_GLOBAL": empty_cfg,
-        "GIT_TERMINAL_PROMPT": "0",
-        "GIT_ALLOW_PROTOCOL": "",
-        "LC_ALL": "C",
-    })
-    neutral_cwd = _GIT_READ._neutral_cwd(str(effective_repo))
-
-    if os.name == "posix":
-        proc = subprocess.run(
-            argv,
-            input=stdin_data if stdin_data else None,
-            capture_output=True,
-            cwd=neutral_cwd,
-            env=env,
-            timeout=timeout,
-            check=False,
-        )
-        rc, out, err = proc.returncode, proc.stdout, proc.stderr
-    elif os.name == "nt":
-        if session.private is None:
-            raise Degraded("Windows release history Git requires a private workspace")
-        python = resolve_executable(sys.executable, session.target, os.path.dirname(sys.executable))
-        revalidate(python, session.target)
-        dispatch_dir = session.private.root / ("hist-" + secrets.token_hex(8))
-        with _win_private_create(dispatch_dir, target=session.target, directory=True):
-            stdin_path = dispatch_dir / "stdin.bin"
-            _write_windows_private_bytes(stdin_path, stdin_data, session.private)
-            stdin_digest = hashlib.sha256(stdin_data).hexdigest()
-            worker_path = dispatch_dir / "hist_worker.py"
-            worker_src = (
-                "import hashlib, json, subprocess, sys\n"
-                f"with open({str(stdin_path)!r}, 'rb') as h:\n"
-                f"    data = h.read({len(stdin_data) + 1})\n"
-                f"if len(data) != {len(stdin_data)} or hashlib.sha256(data).hexdigest() != {stdin_digest!r}:\n"
-                "    raise SystemExit(3)\n"
-                f"proc = subprocess.run({argv!r}, input=data if data else None, "
-                f"capture_output=True, cwd={neutral_cwd!r}, env={env!r}, timeout={timeout!r}, check=False)\n"
-                f"if len(proc.stdout) > {output_cap} or len(proc.stderr) > {65536}:\n"
-                "    raise SystemExit(4)\n"
-                f"if {op!r} in ('HEAD_SYMBOLIC', 'FOR_EACH_REF_SHARED', 'FOR_EACH_REF_PRIVATE') and proc.stderr:\n"
-                "    raise SystemExit(129)\n"
-                "sys.stdout.buffer.write(proc.stdout)\n"
-                "raise SystemExit(proc.returncode)\n"
-            ).encode("utf-8")
-            worker_digest = hashlib.sha256(worker_src).hexdigest()
-            _write_windows_private_bytes(worker_path, worker_src, session.private)
-            bootstrap = (
-                "import hashlib\n"
-                f"with open({str(worker_path)!r}, 'rb') as h:\n"
-                f"    code = h.read({_WINDOWS_WORKER_MAX + 1})\n"
-                f"if len(code) > {_WINDOWS_WORKER_MAX} or hashlib.sha256(code).hexdigest() != {worker_digest!r}:\n"
-                "    raise SystemExit(3)\n"
-                "exec(compile(code, '<verified history worker>', 'exec', dont_inherit=True))\n"
-            )
-            job_res = _windows_job_process(
-                [python.resolved, "-I", "-S", "-B", "-c", bootstrap],
-                python, session.target, env, timeout + 5.0,
-                stdout_limit=output_cap, stderr_limit=65536,
-            )
-            if job_res.state != "completed" or job_res.returncode is None:
-                raise Degraded(f"{op} failed ({job_res.reason or job_res.state})")
-            rc, out, err = job_res.returncode, job_res.stdout, b""
-            if rc == 129:
-                raise Degraded(f"{op} emitted unexpected stderr")
-    else:
-        raise Degraded("unsupported platform for release history Git")
-
-    if len(out) > output_cap:
-        raise Degraded(f"{op} output exceeded {output_cap}-byte cap")
-    if op == "HEAD_SYMBOLIC":
-        if rc == 1 and not out and not err:
-            return ReleaseHistoryResult(rc, out, err)
-        if rc != 0 or err:
-            raise Degraded(f"HEAD_SYMBOLIC failed (rc={rc})")
-        return ReleaseHistoryResult(rc, out, err)
-    if op in ("FOR_EACH_REF_SHARED", "FOR_EACH_REF_PRIVATE") and err:
-        raise Degraded(f"{op} emitted unexpected stderr")
-    if rc != 0:
-        raise Degraded(f"{op} failed (rc={rc})")
-    return ReleaseHistoryResult(rc, out, err)
 
 
 def _write_private_triage_record(
@@ -3621,7 +3342,6 @@ def materialize_workspace(workdir: str, fingerprints: list[str]) -> Workspace:
 
 def _leg_argv(
     exe: Resolved, leg: str, target: Path, work: Workspace,
-    *, frozen: bool = False,
 ) -> tuple[list[str], str]:
     """The **runner-owned** argv for one leg, and that leg's report path.
 
@@ -3630,7 +3350,7 @@ def _leg_argv(
     report = os.path.join(work.report_dir, f"{leg}.json")
     argv = [exe.resolved, "dir" if leg == "current-tree" else "git", str(target)]
     if leg == "history":
-        argv += ["--log-opts", " ".join(_WINDOWS_LOG_OPTS) if (frozen or os.name == "nt") else _LOG_OPTS]
+        argv += ["--log-opts", " ".join(_WINDOWS_LOG_OPTS) if os.name == "nt" else _LOG_OPTS]
     else:
         # The current-tree leg does not follow symlinks, and adds no
         # .gitignore filter: a .gitignore'd ordinary file is still scanned.
@@ -3657,11 +3377,7 @@ def _leg_argv(
     return argv, report
 
 
-def _run_sweep_inner(
-    args: argparse.Namespace,
-    *,
-    frozen_history: _WindowsFrozenHistory | None = None,
-) -> tuple[int, dict[str, Any]]:
+def _run_sweep_inner(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     """The ordinary sweep, in the order the contract requires.
 
     Policy refusal precedes every side effect.  Executable resolution and
@@ -3834,12 +3550,12 @@ def _run_sweep_inner(
                         "Windows full Git mediation requires a private workspace")
                 relay_cm = _windows_git_relay(
                     private, git, invocation_log, invocation_id,
-                    remote_urls_present, frozen_history, scenario="production",
+                    remote_urls_present, None, scenario="production",
                 )
             else:
                 shim_dir, shim_executable, shim_interpreter = _materialize_sweep_git_shim(
                     workdir, target, git, invocation_log, invocation_id,
-                    remote_urls_present, history=frozen_history,
+                    remote_urls_present,
                 )
         with relay_cm as windows_relay:
             if windows_relay is not None:
@@ -3903,7 +3619,7 @@ def _run_sweep_inner(
                             "boundary is reported and full-history coverage is "
                             f"NOT claimed; discovery {_escape(discovery)}",
                         ))
-                    elif os.name == "nt" and frozen_history is None:
+                    elif os.name == "nt":
                         pending.append(LegOutcome(
                             "history", _AGG_DEGRADED, "DEGRADED",
                             "frozen history has not been bound to the Windows relay",
@@ -3911,7 +3627,6 @@ def _run_sweep_inner(
                     else:
                         history_argv, history_report = _leg_argv(
                             adapter, "history", target, work,
-                            frozen=(frozen_history is not None),
                         )
                         facts["history_report"] = history_report
                         legs_to_run.append(("history", history_argv, history_report))
@@ -3940,11 +3655,7 @@ def _run_sweep_inner(
     return summary["result"], summary
 
 
-def run_sweep(
-    args: argparse.Namespace,
-    *,
-    frozen_history: _WindowsFrozenHistory | None = None,
-) -> tuple[int, dict[str, Any]]:
+def run_sweep(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     """Run one sweep and release its private invocation-record binding.
 
     Promises:
@@ -3955,7 +3666,7 @@ def run_sweep(
     """
     global _ACTIVE_INVOCATION
     try:
-        return _run_sweep_inner(args, frozen_history=frozen_history)
+        return _run_sweep_inner(args)
     except (Degraded, _GIT_READ.GitReadError, OSError):
         if sys.platform != "win32":
             raise
