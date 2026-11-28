@@ -1,7 +1,7 @@
 # Proposal: Use release spot checks for quality control
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: light
 **Target**: v0.9
@@ -72,3 +72,24 @@ three required samples and failure repair stay in scope.
 Light, with one usual review. The implementation is prose-only and does not
 change test runner, scanner, signer or verifier behavior. No new outside
 input or change in signing authority.
+
+
+## Ordinary review — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Reviewed commit**: 2d1dd602034a01b83669370891815bf1c586c90b
+**Verdict**: Pass; no findings.
+
+The proposal keeps one shuffled check on each host as quality control,
+requires repair and rerun on failure, and uses green graphs for test
+evidence. It removes separate spot records and repeated checks triggered
+solely by a new commit. The decision summary is clear for the Maintainer.
+
+The cut procedure remains the operator's authoritative home. Scope retains
+exact commit binding for independent security scans, signing, tag and ZIP
+checks; those records remain separate from graph evidence. The degraded
+scope names the earlier records and automatic reruns being superseded.
+The proposed walkthrough checks the three-host trigger and failure path.
+
+**Coverage**: I read the committed proposal and reviewed its scope and
+audience. I ran no tests and did not inspect the eventual amended procedure.
