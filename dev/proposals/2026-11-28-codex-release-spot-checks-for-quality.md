@@ -118,3 +118,22 @@ commitments this Decision replaces.
 > Let’s just have the spot checks be part of the plan, but there’s no need for evidence. If the spot checks turn up a failure we fix it and rerun. The graph certification is the evidence. The spot checks are assurance and QC
 
 > And remove the exact commit statement. Green graphs are the evidence we need
+
+## Implementation verification -- Codex -- 2026-11-28
+
+At `091f036c`, the walkthrough confirmed all three host samples, a rerun on
+the affected host after failure, green graphs as the test record, and no
+test-result commit matching. The release scans still name the commit that
+will be pushed and signed. Command snippets are unchanged. Scoped claims,
+links, and content checks passed. The neutrality gate found five existing
+vendor-name findings in three untouched templates. No native tests or
+release scans ran for this prose change.
+
+**Benefit versus cost**: worth it. The five updated guides remove a duplicate
+release record and the blanket three-host rerun. No new recurring step or
+code. Revisit if the samples find a recurring class of failure the graph
+does not guard. No release timing was measured.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+**Follow-ups routed**: none.
