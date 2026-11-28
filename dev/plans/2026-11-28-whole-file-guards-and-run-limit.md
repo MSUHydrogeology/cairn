@@ -393,3 +393,32 @@ summarizes the amended plan without requiring Scope.
 **Coverage**: I compared the amendment with the three cited Modflow Tools
 commits and Cairn's current runner paths. I ran no tests or reproductions and
 did not verify implementation. Elapsed and tokens: unknown.
+
+## Plan amendment Security Review — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `6eaea5a2d777b1299daa06d84f2304ebf028b070`
+**Binding commit**: `0c34300d`
+**Obligation**: Internal Security Review
+**Verdict**: PASS
+
+The amendment should proceed. It addresses the risk that an older pass
+or skip could become eligible after a guard revert or eviction. Its shared
+comparison and locked native publication preserve Cairn's independent
+acquisition, collection, roster and runtime skip checks.
+
+Reuse the existing release adapter and compare incoming evidence against
+the locked board before merging. The launch sequence must come from before
+the child started. Keep the existing snapshot verification and eviction
+marker. Cairn protects the certification-base snapshot from eviction.
+A cutoff derived from all retained snapshots could let that pinned base
+hide an expired failure. Cover the pinned base in the eviction check.
+
+The change would be wrong if a native verdict carried an older positive
+after a newer comparable failure, if a late writer could publish that
+positive after eviction, or if a fresh admissible run could not clear the
+gap. The native verdict and publication fixtures can distinguish these
+cases while keeping the release gates active.
+
+**Coverage**: Static read of the amendment, prior Security Review, three
+upstream corrections and Cairn's native receipt and writer paths. No
+tests, reproductions or certification ran. Elapsed and tokens: unknown.
