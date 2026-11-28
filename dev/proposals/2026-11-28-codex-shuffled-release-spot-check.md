@@ -121,3 +121,31 @@ independent security or signing check.
 ## Assurance path
 
 **Assurance path**: high-assurance
+
+## Ordinary review — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Verdict**: Pass with one non-blocking finding.
+
+The proposal replaces four fresh full-selection runs and a separate join with
+one required, reproducible five-file Mac shuffle. It retains three-platform
+graph certification and the independent security sweep, while explicitly
+acknowledging the lost fresh two-order evidence. The decision summary gives
+the Maintainer the decision and its principal trade-off without the body.
+
+**Non-blocking — cost claim.** “One short run” is an unmeasured duration;
+selected files may be slow. Replace it with “one serial run of up to five
+files per cut; its duration depends on the files selected.” This closes the
+finding without a timing study.
+
+The existing sampler uses seeded selection in `dev/tools/test_graph_run.py`
+(`_refresh_selection`); the ordinary refresh also selects pending work, so
+the proposed bounded path is needed. The proposal requires same-candidate
+green evidence, a recorded seed and result, refusal of incomplete outcomes,
+and no changes to graph receipts. Its caller audit and retained-gate checks
+address removal of the old path. The bounded sample cannot find interactions
+that require unsampled files, as the proposal says.
+
+**Coverage**: I read the proposal at `005f11f`, the review and certification
+rules, and the sampler references. I ran no tests or timing measurements and
+did not independently audit every retained security caller.
