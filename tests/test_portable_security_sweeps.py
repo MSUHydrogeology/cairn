@@ -16,8 +16,15 @@ Guards:
 - templates/modules/team-gated/run_portable_security_sweeps.py
 - templates/modules/team-gated/portable_security_policy.json
 - templates/skills/_lib/git_read.py
-- dev/measurement/gitleaks-version-support.md
-- dev/modules/portable-security-sweeps.md
+
+Whole-file guard reasons:
+dev/modules/portable-security-sweeps.md — the installed doctrine must match the shipped source.
+dev/release/gitleaks-version-support.md — the ledger supplies the recorded support decisions.
+install/_scaffold/upgrade.py — the tests cover scheduled adoption and preservation of existing policies.
+templates/modules/team-gated/portable-security-sweeps.md — the shipped doctrine supplies the reference bytes.
+templates/modules/team-gated/run_portable_security_sweeps.py — the suite loads the shipped runner and checks its installed bytes.
+templates/modules/team-gated/portable_security_policy.json — the shipped policy is an install and parser input.
+templates/skills/_lib/git_read.py — the runner delegates Git reads to the shipped helper.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_portable_security_sweeps.py
