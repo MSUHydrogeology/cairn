@@ -253,3 +253,54 @@ every assertion or replay the full guard census.
 launch and pytest paths. I ran no tests, reproductions, or platform checks.
 I did not assess release security or certify saved results. Elapsed and tokens:
 unknown.
+
+## Code Security Review — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `855b11a4`
+**Obligation**: Internal Security Review
+**Verdict**: REVISE
+
+The ten-file routine limit and narrower guards should proceed once the
+two gaps below are closed. The runner counts cumulative launches within its
+named scope, while the existing native candidate check still enforces the
+40-file ceiling before named certification. The independent release spot
+check retains its own cap, and first-full certification retains its separate
+approval and roster. The graph plugin checks bound file arguments before
+loading setup. A release-mode environment switch alone does not raise the
+routine limit.
+
+The smallest corrections are to count pytest's built-in text doctests
+when resolving a direct directory selection and retain the installer
+file guard for the mixed onboarding refusal module. A run whose requested
+directory contains more than ten files pytest can collect must refuse before
+any selected test module import. A declared installer reconciliation
+promise must still reach the test that checks refusal and byte preservation.
+
+1. **Blocking — count default text doctests before import.**
+   `tests/conftest.py:380` treats an unset doctest glob as empty. Pytest's
+   built-in doctest collector instead falls back to `test*.txt` and applies
+   globs to full paths when the glob includes a directory component.
+   Match that candidate behavior in `_possible_test_files` for both default
+   and explicit globs. Extend the existing direct boundary check with a
+   mixed Python-and-text directory and the existing import marker.
+2. **Blocking — retain the protected onboarding refusal dependency.**
+   `tests/test_onboarding_seed_roster.py:188` checks malformed inventory
+   markers, refusal status and preservation of planning, inventory and
+   lockfile bytes. The refusal lives in
+   `install/_scaffold/install.py:1301` in `_reconcile_generated_blocks`.
+   The replacement guards name the onboarding entry, renderer and lockfile
+   writer. The entry and renderer have no declared promises, and the
+   writer's clean-state promise covers a different operation. The actual
+   reconciliation is behind an intervening helper, beyond a single caller
+   hop from the entry. Restore `- install/_scaffold/install.py` with the
+   reason “the malformed-marker refusal checks span inventory reconciliation
+   and preservation of the planning, inventory and lockfile bytes.”
+
+The native skill-copy refusal remains mapped to `fan_out_skills` and the
+retained security and receipt guards. The release ZIP checks still name
+the declared `main` and `verified_digest` owners. The portable sweep retains
+the current ledger, shipped runner, policy and module inputs.
+
+**Coverage**: Static read of the committed diff, approval and launch paths,
+native roster and narrowed protected guards. No tests, reproductions,
+receipt refresh or certification ran. Elapsed and tokens: unknown.
