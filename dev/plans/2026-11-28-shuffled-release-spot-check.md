@@ -1,7 +1,7 @@
 # Plan: Replace strict release records with three shuffled spot checks
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -266,3 +266,25 @@ prior-anchor disposition. This review supplies no signing or pin authority.
 and sweep routes, release instructions, and local prior manifest and verifier
 source. No tests, platform runs, release commands, anchor authentication, or
 exhaustive caller audit. Elapsed and tokens unknown.
+
+## Code review response and closeout — Codex — 2026-11-28
+
+Ordinary and Security Reviews accepted. The follow-up in `940a43c8` clarifies
+the existing floor test trigger and the Mac roster comment. It changes no
+test behavior or roster. Scoped syntax and whitespace checks passed.
+
+The Security Review found that the installed prior anchor still names some
+retired test cases. A prior-anchor verifier using that authority is expected
+to report those removals as HOLDs. Follow the existing Step 6 signing item
+on the [planning board](../PLANNING.md) and the [signing runbook](../../release/REANCHOR_RUNBOOK.md)
+for the disposition. No signing, repinning, or candidate verification with
+the prior anchor ran here. The signed verifier and its requirements remain
+in place.
+
+Run the native graph verdicts, native samples and independent release scans
+on the actual cut candidate using the [release procedure](../../release/RELEASE_PROCESS.md#the-cut).
+The implementation evidence above comes from focused checks on macOS.
+
+**Disposition**: ready-to-archive
+**Elapsed**: unknown
+**Tokens**: see Plan costs.
