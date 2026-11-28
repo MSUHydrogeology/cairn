@@ -1,7 +1,7 @@
 # Plan: Replace strict release records with three shuffled spot checks
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -15,9 +15,9 @@ release security sweep, and a standalone release Bandit check.
 
 ## Source proposal
 
-The [accepted proposal](../proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md)
+The [accepted proposal](../../proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md)
 sets the per-host percentage and replaces the strict record procedure.
-The [existing certification plan](2026-11-24-graph-release-certification.md)
+The [existing certification plan](../2026-11-24-graph-release-certification.md)
 still owns the graph and any outstanding candidate evidence.
 
 ## Scope
@@ -276,15 +276,30 @@ test behavior or roster. Scoped syntax and whitespace checks passed.
 The Security Review found that the installed prior anchor still names some
 retired test cases. A prior-anchor verifier using that authority is expected
 to report those removals as HOLDs. Follow the existing Step 6 signing item
-on the [planning board](../PLANNING.md) and the [signing runbook](../../release/REANCHOR_RUNBOOK.md)
+on the [planning board](../../PLANNING.md) and the [signing runbook](../../../release/REANCHOR_RUNBOOK.md)
 for the disposition. No signing, repinning, or candidate verification with
 the prior anchor ran here. The signed verifier and its requirements remain
 in place.
 
 Run the native graph verdicts, native samples and independent release scans
-on the actual cut candidate using the [release procedure](../../release/RELEASE_PROCESS.md#the-cut).
+on the actual cut candidate using the [release procedure](../../../release/RELEASE_PROCESS.md#the-cut).
 The implementation evidence above comes from focused checks on macOS.
 
 **Disposition**: ready-to-archive
 **Elapsed**: unknown
 **Tokens**: see Plan costs.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Closeout | gpt-6.2-sol | high | 1 | 16230.8 | unknown |
+| C3 | gpt-6.2-sol | high | 40 | 668154 | unknown |
+| Code-security-review | gpt-6.2-sol | high | 19 | 291268 | unknown |
+| Code-review | gpt-6.1-terra | medium | 12 | 74965.6 | unknown |
+| Plan-security-review | gpt-6.2-sol | high | 10 | 109322 | unknown |
+| Plan-review | gpt-6.1-terra | medium | 11 | 49777.8 | unknown |
+| C2 | gpt-6.2-sol | high | 28 | 2551605.4 | unknown |
+| C1 | gpt-6.2-sol | high | 11 | 1025642.8 | unknown |
