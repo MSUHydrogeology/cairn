@@ -226,3 +226,30 @@ own triggers. The guard audit keeps the reviewed preservation rules.
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Code review — GPT-6.1 Terra — 2026-11-28
+
+**Reviewed commit**: `855b11a4`
+**Obligation**: Internal
+**Verdict**: PASS
+
+The change aims to keep ordinary runs bounded before imports while making
+file guards specific enough to avoid unrelated reruns. The plan's title and
+build summary express that intent without requiring the implementation.
+
+I found no blocking or non-blocking defect in my scoped static review. The
+initial and conditional graph checks count the cumulative launch union in
+`dev/tools/test_graph_run.py`; named continuation checks retain the named
+scope. `tests/conftest.py` checks direct arguments before collection and
+checks collected files again. I read the public boundary and exact-scope cases
+in `tests/test_broad_run_guard.py` and the graph approval case in
+`tests/test_test_graph_port.py`; these would fail for their stated refusal
+or approval regressions. I compared the changed guard declarations and local
+reasons with the stated audit intent. Narrowing can omit a dependency if its
+assertions or call chain were misclassified; I did not independently trace
+every assertion or replay the full guard census.
+
+**Coverage**: Static review of `9ba965a5..855b11a4`, the plan, and the relevant
+launch and pytest paths. I ran no tests, reproductions, or platform checks.
+I did not assess release security or certify saved results. Elapsed and tokens:
+unknown.
