@@ -1,7 +1,7 @@
 # Proposal: Refresh test evidence before plan archive
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -105,3 +105,14 @@ The usual review accepted the proposal without findings.
 ### Withdrawn / superseded commitments
 
 None.
+
+## Decision -- Maintainer -- 2026-11-28
+
+**Tier**: light
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED.** The Maintainer approved adopting the modflow_tools rule for
+Cairn's local development in chat:
+
+> Yes let’s adopt that testing rule here.
