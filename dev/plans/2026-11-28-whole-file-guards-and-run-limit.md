@@ -1,7 +1,7 @@
 # Plan: Narrow whole-file guards and cap routine test runs
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-scope-test-selection-and-run-approval.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -29,24 +29,36 @@ literal threshold lookup used by native admission, with an explicit path for
 the older 40-file value. Keep the two thresholds distinct. The graph checks
 the initial union and checks the cumulative union before each conditional
 launch, including marked-canary fallback, failure spread and resumed paths.
-Preview and refusals show the count and exact safe paths. Use the existing
-invocation opt-in and existing task or plan record for approval, including
-the exact host and files. Use named lists for approved partial runs and
-validate saved named scope at resume. A whole-graph run still uses its
-existing approval. Recheck eligibility and membership before execution under
-the existing launch and receipt paths.
+Preview and refusals show the count and exact safe paths. The operator
+matches the host and file list against the Maintainer's approval in the
+existing plan or task record. An approved partial graph launch needs
+`--allow-whole-graph` and an exact tracked `--files` list. Use the same
+list and explicit opt-in on resume. The launcher validates the saved
+named scope and excludes any extra canary or follow-up paths. A whole
+graph keeps its existing separate approval. For approved ordinary child
+batches, pass the exact host and sorted child files in
+`CAIRN_APPROVED_TEST_FILES` as a JSON pair. Strip inherited approval
+variables from ordinary children before establishing their scope.
 
-Bound direct pytest scope in the existing configuration hook after arguments
-are resolved and before it imports test modules. Count distinct explicit file
-and node selectors by their file paths. For directory selectors, count
-potential Python test files using pytest's file patterns, stopping once the
-limit is exceeded. An unknown selection requires named arguments or the
-existing explicit approved override `CAIRN_FULL_SUITE=1`. Keep collection-only
-and validated native certification and release exceptions and existing
-post-collection and parallel guards. The graph may set the existing child
-override only for a batch already inside an approved launch scope. Existing
-native certification and spot checks retain their independent roster,
-membership, and 40-file cap.
+Bound direct pytest scope in its configuration hook before test modules
+are imported. Canonicalize file and node selectors against the invocation
+directory and collapse repeated paths. For directory selectors, enumerate
+potential Python test files conservatively, stopping after ten. Refuse
+unbounded or unsupported collection modes unless invoked as the existing
+approved whole-suite route. A partial direct run above ten must name the
+exact files and provide `CAIRN_APPROVED_TEST_FILES` with the approved
+`sys.platform` and sorted repository-relative file list. A mismatched
+or malformed list refuses. `CAIRN_FULL_SUITE=1` remains explicit approval
+for the separate whole-suite route. The scope value matches arguments
+mechanically. The existing plan or task holds the Maintainer's approval.
+
+Reuse the graph's existing bound launch request for serial certificate
+children and use its checked file scope with the independent native
+roster and 40-file ceiling. A release-mode environment switch alone
+does not grant the higher routine limit. Keep collection-only behavior
+and the post-collection and parallel backstops. The native certifier,
+release spot checks and independent security checks retain their
+existing rules.
 
 ### Guard audit and rules
 
@@ -181,3 +193,14 @@ release-mode switch inheriting the higher native limit.
 **Coverage.** Static read of the committed plan, accepted proposal and
 current graph launch and pytest guard paths. No tests, reproductions,
 or implementation. Elapsed and tokens unknown.
+
+## Plan review response -- Codex -- 2026-11-28
+
+Accept both reviews. Partial runs bind the requested host and named files.
+The graph also verifies named continuations and bounds each child. Direct
+pytest resolves file scope before collection. The existing separately
+approved whole suite and independently checked native paths keep their
+own triggers. The guard audit keeps the reviewed preservation rules.
+
+**Elapsed**: unknown
+**Tokens**: unknown
