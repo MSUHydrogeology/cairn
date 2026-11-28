@@ -69,7 +69,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
 | 6 | ~~Build and verify a Cairn ZIP without its `dev/` workspace~~ | done | [archived plan](plans/archive/2026-11-26-release-zip.md), [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
 | 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
-| 6 | Shuffled release spot check | review | [proposal](proposals/2026-11-28-codex-shuffled-release-spot-check.md) |
+| 6 | Shuffled release spot check | review | [plan](plans/2026-11-28-shuffled-release-spot-check.md) |
 | 6 | Check the published v0.8.0 tag through both routes in Windows Git Bash | any time | `install/PROVENANCE.md` |
 | 6 | Recount review passes under the one-round rule | at the end | [proposal](proposals/archive/2026-11-20-claude-one-round-reviews.md) |
 
