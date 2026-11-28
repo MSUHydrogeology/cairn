@@ -1,7 +1,7 @@
 # Proposal: Narrow whole-file test guards and cap routine runs
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -290,3 +290,13 @@ threshold and the plan archive rule retain their previous scope.
 Withdraw the earlier draft's changes to inferred caller and Markdown
 selection. The Maintainer directs a change to guard declarations using
 the existing graph.
+
+## Decision -- Maintainer -- 2026-11-28
+
+**Tier**: heavy
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**ACCEPTED.** The Maintainer approved the revised proposal in chat:
+
+> I accept the proposal as revised. Please proceed
