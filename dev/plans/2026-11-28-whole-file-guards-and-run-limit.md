@@ -358,7 +358,7 @@ No guest test ran for this response.
 ## Plan change -- Codex -- 2026-11-28
 
 **Prior reviewed commit**: e4666830af5ebc8b17bf147500fe3951b3cc4d14
-**Replacement commit**: this commit
+**Replacement commit**: 6eaea5a2d777b1299daa06d84f2304ebf028b070
 **Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C3, C4
 **Change**: Apply the Modflow Tools response to guard edits, stored failures
 and overlapping writes before the named host refreshes.
