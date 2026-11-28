@@ -1,7 +1,7 @@
 # Require a shuffled spot check at each Cairn release
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,14 +10,14 @@
 
 ## Decision summary
 
-Retire Cairn's separate strict release procedure. Starting with v0.9, every
-cut runs a small shuffled check of tests already marked green on the final
-Mac candidate. Keep three-platform graph certification, the independent
-release security sweep, and the Bandit scan of shipped Python code. The
-sample costs one serial run of up to five files per cut. Duration depends
-on the files selected. It can catch some order-dependent failures. The
-cut gives up fresh, two-order evidence for the entire shipped selection
-on Mac and Windows.
+Retire Cairn's separate strict release procedure. Starting with v0.9,
+each cut checks 10 percent of the green test files on each platform's
+release list, rounded up, in shuffled order. Today's lists would give
+15 files on Mac, nine on Linux, and nine on Windows. Each host runs one
+batch. Keep three-platform graph certification, the release security sweep,
+and the Bandit scan of shipped Python code. The sample can catch some
+order-dependent failures. The cut gives up fresh, two-order evidence for
+the entire shipped selection on Mac and Windows.
 
 ## Context
 
@@ -35,13 +35,16 @@ the release check needs a selection bounded to its sample.
 
 ## Proposal
 
-- Require one shuffled spot check after graph certification passes on the
-  exact release candidate and before publication. On the Mac, draw five
-  distinct files from the admitted green release roster, or every file if
-  fewer than five apply. Run only those files together, serially, in one
-  pytest process. Reuse the existing seeded selection and collection
-  shuffle. Do not run a separate baseline pass or add a standing test list.
-- Generate one seed. Save it with the exact candidate, file list, per-file
+- Require one shuffled spot check on each host after graph certification
+  passes on Mac, Linux and Windows for the exact candidate. Before
+  publication, sample 10 percent of the files admitted green on each
+  host's own release roster, rounded up to a whole file. Draw distinct
+  files and run only those files together, serially, in one pytest process
+  per host. Hosts may run their batches concurrently. Reuse the existing
+  seeded selection and collection shuffle. Each host runs the sampled
+  order once.
+- Generate one seed per host. Save it with the host, exact candidate,
+  file list, per-file
   collection counts and outcomes in the existing release notes. Refuse a
   changed candidate, an empty sample, a sampled file with no collected
   cases, a batch with no executed cases, missing case outcomes, or a skip
@@ -63,7 +66,7 @@ the release check needs a selection bounded to its sample.
 
 A defined trigger makes the spot check happen at every cut. Selecting
 and shuffling already-green tests gives a reproducible check for shared
-state within the sample at the cost of one bounded batch. The retained
+state within each sample at the cost of one bounded batch per host. The retained
 sweep covers the candidate tree and the branches and tags in its fresh
 release clone. Retiring the strict procedure gives up the frozen
 source-history inventory and the join of fresh case outcomes and
@@ -86,8 +89,9 @@ procedure. Adopted project procedures remain outside the scope.
 
 ## Evidence / verification plan
 
-Use a small seeded fixture to prove the selected files are admitted and
-green, no other file starts, and pytest receives the shuffle seed. Exercise
+Use a small seeded fixture with different host rosters to prove the 10
+percent rounding, that only admitted green files on that host can start,
+and that pytest receives the shuffle seed. Exercise
 the refusal on an empty or incomplete set and preserve the existing
 negative controls for retained gates. Record one focused end-to-end smoke
 check. Check live callers before removing a command, then verify that the
@@ -104,9 +108,9 @@ existing triggers. Run scoped prose checks and independent reviews.
   An empty eligible set or missing outcome must refuse. The existing
   Bandit refusal on a missing tool still stops the cut. Retained security
   gates keep their independent controls.
-- **S3.** The cut invokes the bounded sampled check once after the Mac,
-  Linux and Windows verdicts succeed. The release procedure requires
-  “one shuffled spot check” of the Mac's admitted green files. Adopter
+- **S3.** The cut requires one shuffled check on each host after the Mac,
+  Linux and Windows verdicts succeed. Each sample uses 10 percent of that
+  host's admitted green release files, rounded up. Adopter
   instructions and their triggers stay outside the scope.
 - **S4.** Candidate mismatch, missing evidence, invalid seed or an
   incomplete outcome gives a refusal. The run cannot update release
