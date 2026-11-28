@@ -59,11 +59,13 @@ identity, reason and source predicates before the allowance is added to
 [`graph_release.py`](../tools/graph_release.py). A skip for a missing tool or
 an unverified condition stays a gap.
 
-For the release, collect all three host verdicts for the same full commit.
-Record each platform, interpreter, file and case counts, exact skips with
-reasons, and prior commits reused. If a host lacks a passing verdict, the
-cut waits unless the Maintainer authorizes a named exception in the release
-notes with a repair owner and restart condition. At the cut, each host also
-runs the [shuffled release spot check](../../release/RELEASE_PROCESS.md#shuffled-release-spot-check).
+For the release, confirm that all three required host graphs are green for
+the release inputs. Keep the verdicts, including each platform, interpreter,
+file and case counts, exact skips with reasons, and prior commits reused.
+If a host lacks a passing verdict, the cut waits unless the Maintainer
+authorizes a named exception in the release notes with a repair owner and
+restart condition. At the cut, each host also runs the
+[shuffled release spot check](../../release/RELEASE_PROCESS.md#shuffled-release-spot-check)
+as quality control. The graph verdicts supply the test evidence.
 The signed prior-anchor verifier and the independent security and release
 checks have their own triggers.

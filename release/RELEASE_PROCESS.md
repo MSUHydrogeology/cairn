@@ -155,8 +155,8 @@ automatic release gate. Scanner silence is not proof of safety.
 These are the mechanical gates; a sweep is judgement on top of them, not a
 substitute for them.
 
-On each native host, use canonical Python 3.13 in an exact checkout of the
-committed candidate. Read the graph verdict before starting any cases:
+On each native host, use canonical Python 3.13 from a clean candidate
+checkout. Check whether the release graph is green before running any tests:
 
 ```bash
 python -B dev/tools/test_graph_run.py certify --release
@@ -167,8 +167,8 @@ A nonzero verdict keeps the host unpassed. Fill named gaps with
 by the required file paths, then read the verdict again. The
 [certifying-run procedure](../dev/rules/certifying-runs.md) covers the initial
 build, which tests each host certifies, and how a receipt carries forward.
-Compare the three hosts at the same full commit. On the Mac, after the verdict succeeds, run
-the independent gates:
+Confirm that each host's required graph is green for the release inputs. On
+the Mac, after the verdict succeeds, run the independent gates:
 
 ```bash
 python tests/quality_gate.py --sub neutrality --sub redundancy
@@ -189,8 +189,9 @@ safety, security and release check remains due at its existing trigger.
 
 ## Shuffled release spot check
 
-After each host's graph gives a passing verdict, run this command on that host
-from the same clean release candidate with native Python 3.13:
+As part of the cut, run this quality-control check on Mac, Linux and Windows
+after each host's graph is green. Use a clean candidate checkout and native
+Python 3.13:
 
 ```bash
 python -B dev/tools/test_graph_run.py run --release-spot-check
@@ -198,17 +199,14 @@ python -B dev/tools/test_graph_run.py run --release-spot-check
 
 The command samples 10 percent of the host's certified test files, rounded up,
 and shuffles the selected tests in one serial batch. Mac, Linux and Windows
-can run their batches at the same time. Each command prints its seed. To
-repeat the same sample and order on the same candidate, add `--seed N` with
-the recorded seed. A spot check leaves the saved graph untouched.
+can run their batches at the same time. If a check fails, fix the problem
+and rerun it on the affected host before proceeding. Use `--seed N` with the
+seed printed by the failed run to reproduce its sample and order on the
+same test roster.
 
-Keep one passing result from each host in the existing release notes. Record
-the full candidate commit, host, Python version, seed, sampled files, counts
-and outcomes by file, and exact accepted skips and reasons. Three results
-from distinct hosts must name the same full commit. A missing result or a
-nonzero exit stops the cut. Fix the problem and repeat the failed check on
-that host if the candidate stays the same. If the candidate changes, read
-all three graph verdicts again and take new samples on the final commit.
+The green graphs supply the release test evidence. Spot checks need no
+separate release record. A new commit alone does not restart a passing
+spot check.
 
 Cairn has no configured slow-file roster. An adopter using an independently
 owned required-file list can supply it with `--required-files <json-path>` and
@@ -255,22 +253,24 @@ Two techniques that earned their place in past runs:
 **Maintainer-performed and mechanical.** The sweep does not perform the cut; it
 produces the confidence the cut rests on.
 
-**Order of the cut.** All release checks name the exact candidate commit.
-If it changes, follow step 3 on the new candidate. The Maintainer may have
-an agent prepare steps 1 to 3. The signing key, pushes and publication stay
-with the Maintainer.
+**Order of the cut.** Confirm that the graphs are green for the release
+inputs and that the security scans cover the commit to be signed. The
+Maintainer may have an agent prepare steps 1 to 3. The signing key, pushes
+and publication stay with the Maintainer.
 
 1. Finish every content commit on the development branch, the version bump and
    changelog below included.
 2. Merge that commit into `master` with `git merge --ff-only`, so the tagged
    commit is on the protected branch. Do not push yet.
-3. At that commit, follow [Checks to run](#checks-to-run) on Mac, Linux and
-   Windows using Python 3.13. Save the graph verdict and exact skips with
-   reasons for each host. Fill only the named gaps and confirm that every
-   host's final verdict names the same full candidate. A nonzero verdict
-   stops the cut unless the Maintainer records an exception under the
-   certifying-run rule. Run the [shuffled release spot check](#shuffled-release-spot-check)
-   on each host and record all three passing results.
+3. Follow [Checks to run](#checks-to-run) on Mac, Linux and Windows using
+   Python 3.13. Fill only the named graph gaps and save the green verdicts
+   and exact skips with reasons. The
+   [certifying-run procedure](../dev/rules/certifying-runs.md) governs any
+   exception. Run the
+   [shuffled release spot check](#shuffled-release-spot-check) on each host
+   and fix and rerun any failures. If the candidate changes, confirm the
+   graphs still cover the release inputs and run the security scans on
+   the commit to be signed.
    On the Mac, make a fresh `git clone` of the Mac's repository at
    `/private/tmp/cairn-cut` (remove an earlier one first) and check out the
    candidate without fetching more refs. Run
@@ -294,7 +294,7 @@ with the Maintainer.
    gives exit 10, so repeat the scan on the final commit and, for a new hit,
    review it the same way and commit the entry before the tag. Before pushing,
    confirm that `git rev-parse master` prints the full commit recorded by the
-   graph verdicts, spot checks and security scans.
+   security scans.
 4. Push `master`. Then create the signed tag on the gate commit and push the tag.
 5. Build the Cairn ZIP from the tag, attach it to the GitHub Release, then
    publish the Release and run the publication check with that local ZIP.

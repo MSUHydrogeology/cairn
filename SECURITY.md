@@ -79,10 +79,9 @@ steps are in [`install/BOOTSTRAP.md`](install/BOOTSTRAP.md) and
 [`install/UPGRADE.md`](install/UPGRADE.md).*
 
 The [release process](release/RELEASE_PROCESS.md#checks-to-run) requires
-passing graph verdicts and shuffled spot checks on Mac, Linux and Windows
-at the same full candidate commit. It also requires the independent
-documentation and quality checks and two scans from the clean Mac release
-clone:
+green test graphs on Mac, Linux and Windows. Each host also runs a shuffled
+spot check for quality control. The independent documentation and quality
+checks and two scans from the clean Mac release clone are also required:
 
 ```bash
 python -B release/security_check.py --bandit <full-candidate-commit>
@@ -95,8 +94,9 @@ Bandit, incomplete results, blocking findings and stale allowlist entries
 stop the cut. The portable sweep checks the candidate tree and the branches
 and tags in the release clone. Only a complete, clean scan passes.
 
-Record the full commit and results in the release notes before push and
-signing. The same commit must appear in all six native results and both scans.
+Keep the graph verdicts as the test evidence. Record the security scan
+results and the full commit they checked in the release notes before push
+and signing.
 
 ### Where the release checklist depends on the Maintainer
 

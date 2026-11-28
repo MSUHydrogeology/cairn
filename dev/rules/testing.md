@@ -8,8 +8,8 @@ The [certifying-run procedure](certifying-runs.md) governs release checks.
 
 For a focused development run, `python -B dev/tools/test_graph_run.py run -n 2 --files`
 followed by the test paths uses optional pytest-xdist workers in load mode.
-Serial graph runs refuse worker settings inherited from pytest. Release receipts
-and shuffled release spot checks require serial evidence.
+Serial graph runs refuse worker settings inherited from pytest. Both release
+graph runs and shuffled release spot checks use serial execution.
 
 Saved passes stay current across implementation edits when the declared
 promises and test inputs stay the same. At implementation handoff for graph

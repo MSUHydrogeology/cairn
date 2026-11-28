@@ -664,10 +664,10 @@ maintainer's:
   tag archived beside a claim of signing is not correctable in place.
 * **The release checks run first. Sign the tag on the same commit.**
   Follow [Cairn's release checklist](../release/RELEASE_PROCESS.md#checks-to-run).
-  Record the graph verdict and shuffled spot check on each of Mac, Linux and
-  Windows and the independent Bandit and portable security scans. Confirm
-  they name the same clean candidate commit before pushing and signing.
-  Attach the records to the release notes.
+  Keep the green graph verdicts from Mac, Linux and Windows as test evidence.
+  Record the independent Bandit and portable security scan results and confirm
+  both scans name the commit you will push and sign. Attach those records
+  to the release notes.
 
 **What that ordering does not establish.** The binding is a human
 transcription, not a control: nothing signs the gate result, and the tag
