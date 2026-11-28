@@ -86,9 +86,12 @@ would add identifiers that could drift from the code and tests.
 
 ## Documentation / doctrine surface
 
-Update Cairn's local testing and run guidance and the affected test
-declarations. Preserve the certifying-run selection rule, release
-procedure and adopter-shipment decision.
+Update [Cairn's local testing rule](../rules/testing.md#link-the-check-to-what-it-guards)
+so new and revised tests default to qualified function guards for code.
+Use a whole-file guard only when the test checks a file-level contract or
+depends on the file itself as input or as an artifact. Change the existing
+run guidance and affected test declarations. Preserve the certifying-run
+selection rule, release procedure and adopter-shipment decision.
 
 ## Evidence / verification plan
 
