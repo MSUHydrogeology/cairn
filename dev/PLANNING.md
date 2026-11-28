@@ -1,6 +1,6 @@
 # Cairn — development board
 
-The work left, in order, and where each item's record lives. One line or one row per item: evidence, history, measurements and quotes go in the record it points to, never here. Completed current-release rows stay marked done during the release and leave at the cut. **Keep this page under 2,000 words.**
+One line or row per item. Keep evidence, history, measurements and quotes in linked records. Keep completed release rows until the cut. **Keep this page under 2,000 words.**
 
 `python dev/tools/board.py` lists open proposals and plans; `--maintainer` lists the lines below that start with **Waiting on Maintainer**. How to keep this board, the Maintainer's standing directions and the working rules not stated elsewhere: [`rules/planning-board.md`](rules/planning-board.md). "Long board" below means the board before this cleanup, kept in Git: `git show fd6a4388:dev/PLANNING.md` (v0.8: `9be9474c`; v0.7: `dbb83261`).
 
@@ -38,6 +38,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 2 | ~~Port the complete test graph with focused starts and pass reuse~~ | done | [archived port plan](plans/archive/2026-11-24-port-test-graph.md) |
 | 2 | ~~Qualify parallel runs on each platform and check historical selection (#103, #81)~~ | done | [archived qualification](plans/archive/2026-11-24-qualify-test-graph.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
 | 2 | ~~Bring in the latest modflow_tools graph updates~~ | done | [archived plan](plans/archive/2026-11-27-sync-test-graph-updates.md) |
+| 2 | Narrow whole-file guards and cap routine runs | plan review | [plan](plans/2026-11-28-whole-file-guards-and-run-limit.md) |
 | 2 | Wire release certification to the graph on Mac, Linux and Windows | template promise selection done; resolve remaining host gaps | [certification plan](plans/2026-11-24-graph-release-certification.md) |
 | 2 | ~~Prepare installer lock and AST corrections using the prior signed tools~~ | done | [archived plan](plans/archive/2026-11-24-terra-transition-pin-preparation.md) |
 | 2 | Certify the candidate from the graph and complete Step 2 signing | review current pin corrections, fill host gaps and resolve the changed signing driver | [certification plan](plans/2026-11-24-graph-release-certification.md), `release/REANCHOR_RUNBOOK.md` |

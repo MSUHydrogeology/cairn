@@ -1,0 +1,110 @@
+# Plan: Narrow whole-file guards and cap routine test runs
+
+**Source proposal**: dev/proposals/archive/2026-11-28-codex-scope-test-selection-and-run-approval.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-28
+**Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
+
+## Build summary
+
+Audit all whole-file test guards and replace those that stand for specific
+functions with qualified names. Keep genuine file dependencies. Refuse an
+ordinary run above ten distinct files per host without approval for its
+scope. Update Cairn's local testing rules.
+
+## Source proposal
+
+The [accepted proposal](../proposals/archive/2026-11-28-codex-scope-test-selection-and-run-approval.md)
+sets the default guard granularity and the routine launch limit. It keeps
+existing graph selection, native certification and release checks.
+
+## Scope
+
+### Run limit
+
+Define a routine threshold of ten beside the existing 40-file release cap.
+Have the graph and pytest use the same threshold. Use the existing validated
+literal threshold lookup used by native admission, with an explicit path for
+the older 40-file value. Keep the two thresholds distinct. The graph checks
+the initial union and checks the cumulative union before each conditional
+launch, including marked-canary fallback, failure spread and resumed paths.
+Preview and refusals show the count and exact safe paths. Use the existing
+invocation opt-in and existing task or plan record for approval, including
+the exact host and files. Use named lists for approved partial runs and
+validate saved named scope at resume. A whole-graph run still uses its
+existing approval. Recheck eligibility and membership before execution under
+the existing launch and receipt paths.
+
+Bound direct pytest scope in the existing configuration hook after arguments
+are resolved and before it imports test modules. Count distinct explicit file
+and node selectors by their file paths. For directory selectors, count
+potential Python test files using pytest's file patterns, stopping once the
+limit is exceeded. An unknown selection requires named arguments or the
+existing explicit approved override `CAIRN_FULL_SUITE=1`. Keep collection-only
+and validated native certification and release exceptions and existing
+post-collection and parallel guards. The graph may set the existing child
+override only for a batch already inside an approved launch scope. Existing
+native certification and spot checks retain their independent roster,
+membership, and 40-file cap.
+
+### Guard audit and rules
+
+Use the existing `Guards:` parser on every tracked test and classify each
+file entry against the invoked entry point and the assertions. For a code
+behavior test, name the qualified functions that own the checked promises.
+Keep genuinely shared module contracts, exact file inputs and artifact
+tests. Keep a guard where the exact dependency cannot yet be established.
+For protected, refusal and native cases, review each narrowed guard or the
+independent trigger that still covers it. Review also verifies that caller
+selection and treatment of valid passes, newer failures and unreadable
+evidence stay as they are. Use a temporary list for audit coordination.
+Preserve actionable findings in this plan and durable decisions in the test
+guards and rules. No graph schema or selector changes belong to this work.
+
+Update `dev/rules/testing.md` and `tests/README.md` to make qualified function
+guards the default, explain genuine file inputs, and state the ten-file
+approval scope. Reconcile the focused-check guidance if needed. One scope
+approval can cover several groups and hosts with exact named file sets.
+Keep approved runs to the affected files. Do not run a whole graph on the
+strength of this plan.
+
+**Reuse.** Inspect the existing graph preview, continuation, named launch,
+pytest collection hooks, tier inventory and coverage parser before editing.
+
+## Sequence
+
+| # | Chunk | Gate | Ships |
+|---|---|---|---|
+| C1 | Enforce and document the routine limit | Focused graph and direct pytest launch controls | Runner, guard and local guidance |
+| C2 | Audit the whole tree and narrow verified guards | Exact mappings for protected checks and read-only selection replay | Test declarations |
+| C3 | Refresh plan-caused gaps on applicable hosts, review and archive | Approved named scope where over ten and both Code Reviews | Verified closeout |
+
+## Acceptance criteria
+
+- C1. Ten distinct files can run. An unapproved eleventh refuses before
+  test modules start, including serial, parallel and cumulative graph
+  cases. Preview is read-only. A changed approved scope needs new approval.
+  Native certification and release spot checks retain their distinct bounds.
+- C2. Account for every whole-file entry. Record guard changes where the
+  assertion and owner support them. Replay a skill-copy promise change
+  with the old and new guard lists, holding other inputs constant. Keep
+  genuine skill-copy and artifact checks and distinguish caller selections.
+- C3. Keep applicable saved passes, close plan-caused gaps with named
+  checks on the required hosts, and complete ordinary and Security Review.
+  Update the board at archive.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Verification
+
+Reuse targeted cases in `tests/test_broad_run_guard.py` and
+`tests/test_test_graph_port.py`. Cover the ten-to-eleven boundary, known
+and unknown partial scope, native bound, approval and resume without
+running the real suite. Use existing positive and negative guard coverage
+and the skill-copy read-only comparison. Run only changed public promises
+and plan-caused graph gaps, with the actual file sets approved where needed.
+Run scoped claim, link, snippet and neutrality checks for prose. Independent
+release checks and signing stay on their release triggers.

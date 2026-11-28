@@ -23,7 +23,7 @@ Recommend doing this before the v0.9 graph refresh.
 Changing the skill-copy routing promise selected 56 files. A guard on
 the entire installer selected 49, including link-check and Meter tests.
 Existing caller selection added seven more. This proposal addresses the
-whole-file declarations across the tree. [Selector](../../dev/tools/test_graph.py) · [Skill-copy entry](../../install/_scaffold/install.py)
+whole-file declarations across the tree. [Selector](../../../dev/tools/test_graph.py) · [Skill-copy entry](../../../install/_scaffold/install.py)
 
 The existing guard parser finds 685 whole-file entries across 142 test
 modules. Of these, 487 point at tracked Python files. A file can appear
@@ -33,7 +33,7 @@ be narrowed.
 Cairn's focused-check guidance allows at most five other test files.
 Pytest refuses more than 40 files per unapproved invocation after
 collection, and the graph checks approval before launching the whole
-applicable graph. A large partial graph can still start. [Verification](../agent_collaboration.md#verification) · [Pytest guard](../../tests/conftest.py)
+applicable graph. A large partial graph can still start. [Verification](../../agent_collaboration.md#verification) · [Pytest guard](../../../tests/conftest.py)
 
 ## Proposal
 
@@ -86,7 +86,7 @@ would add identifiers that could drift from the code and tests.
 
 ## Documentation / doctrine surface
 
-Update [Cairn's local testing rule](../rules/testing.md#link-the-check-to-what-it-guards)
+Update [Cairn's local testing rule](../../rules/testing.md#link-the-check-to-what-it-guards)
 so new and revised tests default to qualified function guards for code.
 Use a whole-file guard only when the test checks a file-level contract or
 depends on the file itself as input or as an artifact. Change the existing
