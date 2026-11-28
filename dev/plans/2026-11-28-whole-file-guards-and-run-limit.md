@@ -210,14 +210,14 @@ own triggers. The guard audit keeps the reviewed preservation rules.
 - C1 (`8a232159`). Nine focused cases passed in 7.75 seconds. They covered
   the ten-file boundary, pre-import refusal, exact named approval, parallel
   pytest, resume, and independent release launch behavior.
-- C2 (`aaf1f7bc`, `2bdd770f`, `acc83308`). Cairn's testing rules now require a reason
-  next to each whole-file guard. The parser census covered 692 path guards.
-  We removed or narrowed 19 entries in 14 test modules and documented
+- C2. Cairn's testing rules now require a reason next to each whole-file
+  guard. The parser census covered 692 path guards. After review we
+  removed or narrowed 18 entries in 14 test modules and documented
   their retained whole-file entries in place. We kept source and artifact
   checks and shared cases where a qualified mapping was uncertain. We
   removed the obsolete ledger path because the current path was already
-  guarded. In a read-only
-  skill-copy replay, selection fell from 56 to 49 files. Twelve were
+  guarded. In a read-only skill-copy replay, selection fell from 56 to 50
+  files. Twelve were
   selected through callers before and after. The direct copy test remained
   selected. The test bodies and selector stayed unchanged.
 - C3 is open. Determine the plan-caused gaps from the saved graphs before
@@ -304,3 +304,15 @@ the current ledger, shipped runner, policy and module inputs.
 **Coverage**: Static read of the committed diff, approval and launch paths,
 native roster and narrowed protected guards. No tests, reproductions,
 receipt refresh or certification ran. Elapsed and tokens: unknown.
+
+## Code review response — Codex — 2026-11-28
+
+Applied both corrections in `1b8d40ba`. The directory check counts
+pytest's default text doctests and uses pytest's matching for explicit
+file globs. The protected onboarding test retains the installer guard
+and names its refusal and byte-preservation check beside the guard list.
+The three before-import boundary cases passed in 1.33 seconds on the Mac.
+No guest test ran for this response.
+
+**Elapsed**: unknown
+**Tokens**: unknown
