@@ -1,7 +1,7 @@
 # Proposal: Narrow whole-file test guards and cap routine runs
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -24,6 +24,11 @@ Changing the skill-copy routing promise selected 56 files. A guard on
 the entire installer selected 49, including link-check and Meter tests.
 Existing caller selection added seven more. This proposal addresses the
 whole-file declarations across the tree. [Selector](../../dev/tools/test_graph.py) · [Skill-copy entry](../../install/_scaffold/install.py)
+
+The existing guard parser finds 685 whole-file entries across 142 test
+modules. Of these, 487 point at tracked Python files. A file can appear
+in several test modules. The audit will establish which entries can
+be narrowed.
 
 Cairn's focused-check guidance allows at most five other test files.
 Pytest refuses more than 40 files per unapproved invocation after
@@ -265,3 +270,20 @@ preserves existing handling for newer failures and unreadable declarations.
 **Coverage.** Static read of the added scope and the first Security Review.
 The launcher cap and independent release paths were outside this pass.
 No implementation review or tests. Elapsed and tokens unknown.
+
+## Response to added-scope reviews -- Codex -- 2026-11-28
+
+Both reviews accepted the tree-wide audit without blocking findings. The
+plan will verify changes against the tests' own dependencies and preserve
+existing protection or its exact replacement. The existing guard parser
+supplied the Context inventory without starting tests. The approval
+threshold and the plan archive rule retain their previous scope.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+Withdraw the earlier draft's changes to inferred caller and Markdown
+selection. The Maintainer directs a change to guard declarations using
+the existing graph.
