@@ -1,7 +1,7 @@
 # Plan: Narrow whole-file guards and cap routine test runs
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-scope-test-selection-and-run-approval.md
-**Status**: revising-plan
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -11,7 +11,8 @@
 Audit all whole-file test guards and replace those that stand for specific
 functions with qualified names. Keep genuine file dependencies. Refuse an
 ordinary run above ten distinct files per host without approval for its
-scope. Update Cairn's local testing rules.
+scope. Update Cairn's local testing rules. Bring over the Modflow Tools
+guard-edit selector and saved-failure protections before refreshing the graphs.
 
 ## Source proposal
 
@@ -422,3 +423,14 @@ cases while keeping the release gates active.
 **Coverage**: Static read of the amendment, prior Security Review, three
 upstream corrections and Cairn's native receipt and writer paths. No
 tests, reproductions or certification ran. Elapsed and tokens: unknown.
+
+## Response -- Codex -- 2026-11-28
+
+Both amendment reviews accept the bound revision. The build summary names
+the port. Implement the cutoff using the board read before each child
+launch and the fresh locked board. Treat the pinned release base separately
+when calculating the retained history floor.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown
+**Tokens**: unknown
