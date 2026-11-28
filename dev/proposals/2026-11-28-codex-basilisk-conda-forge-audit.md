@@ -1,7 +1,7 @@
 # Proposal: Check conda-forge packages in the Python security audit
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -29,24 +29,29 @@ specific platform and build. Its API is in public beta. [Cairn coverage](../../t
 
 Add one optional pass to the existing Python security audit. Inventory
 only the active interpreter's Conda environment using its installed
-metadata. Identify packages whose provenance can be resolved to a
-recognized public conda-forge channel. Use the package's installed
-name, version, package platform, and build string. Packages from
-private, unsupported or uncertain channels stay visibly unaudited.
+metadata. Require each record to identify a supported public conda-forge
+origin and an internally consistent name, version, package platform and
+build string. A channel label or file name alone is insufficient.
+Private, unsupported, conflicting or malformed records stay visibly
+unaudited and are never sent.
 
 Require a separate explicit Bash, PowerShell or programmatic invocation
 option for this service. The existing pip-audit consent stays specific to
 its current destination. Send only the identified public artifact fields
 to Basilisk's documented HTTPS audit endpoint. Send no package URLs from
 local metadata, project or environment names, local paths, source, data or
-credentials. Use the standard library, fixed destination, no redirects
-and bounded request count, time and response size. No package changes,
-new tool dependency, default network calls or added release gate.
+credentials. Use the standard library, a fixed destination, no redirects
+and bounded request count, time and response size. Verify the HTTPS
+certificate and hostname. Ignore ambient proxy, trust-store, endpoint and
+credential settings. An override requires separate reviewed consent.
+No package changes, new tool dependency, default network calls or added
+release gate.
 
 Use the API's typed audit response because an empty ordinary OSV query may
 also mean the service did not recognize the artifact. Report applicable
-matches as findings. Keep ambiguous, incomplete, truncated, failed or
-unsupported lookups visible and out of the clean count. Keep known findings
+matches as findings. Count a negative only if the response identifies the
+requested artifact and reports complete, untruncated coverage. Keep
+ambiguous, failed and unsupported lookups visible. Keep known findings
 visible alongside coverage failures. This is a check for known advisories;
 it cannot show that a particular deployment is exploitable or safe. If the
 beta response cannot establish reliable coverage with an acceptable time
@@ -162,3 +167,18 @@ an unrecognized build is counted as clean.
 **Coverage.** Read the committed proposal and existing pip-audit consent
 and launch guidance. No service calls, tests, API qualification, or
 implementation review. Elapsed and tokens unknown.
+
+## Response -- Codex -- 2026-11-28
+
+The usual review accepted without findings. Accept both Security Review
+findings. The proposal now requires consistent metadata for a verified
+public origin, and a fixed HTTPS route with certificate and hostname
+verification independent of ambient proxy, trust and credential settings.
+A negative result must cover the requested artifact completely.
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+### Withdrawn / superseded commitments
+
+None.
