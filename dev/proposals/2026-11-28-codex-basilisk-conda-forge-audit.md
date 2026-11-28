@@ -1,7 +1,7 @@
 # Proposal: Check conda-forge packages in the Python security audit
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -101,3 +101,27 @@ supported applicability decision.
 The shipped audit gains a remote input and a new destination for explicitly
 approved requests. Ordinary and Security Reviews cover consent, inventory
 provenance, response interpretation and bounded execution.
+
+
+## Ordinary review — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Reviewed commit**: 27fc62b0126689206110dbad3758377c035f6644
+**Verdict**: Pass; no findings.
+
+The proposal extends the optional audit to installed public conda-forge
+artifacts, with separate consent and visible coverage gaps. The decision
+summary gives the Maintainer the result, service and information sent. The
+body tells an operator that default runs make no new network call and that
+unknown coverage is not a clean result.
+
+The active environment fits the stated use better than requiring a Pixi
+lockfile; retaining pip-audit alone leaves the identified native-package
+gap. The proposal limits inventory to the active interpreter's environment
+and names Mac, Linux and Windows for platform and build checks. Its bounded
+requests and stop for disposition if coverage or time is inadequate keep
+the implementation decision open to evidence.
+
+**Coverage**: I read the committed proposal and assessed its alternatives,
+audience and host scope. I made no service calls and ran no tests; the API
+contract and practical runtime remain to be verified as the proposal says.
