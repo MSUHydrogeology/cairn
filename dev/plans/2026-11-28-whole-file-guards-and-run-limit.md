@@ -108,3 +108,36 @@ and the skill-copy read-only comparison. Run only changed public promises
 and plan-caused graph gaps, with the actual file sets approved where needed.
 Run scoped claim, link, snippet and neutrality checks for prose. Independent
 release checks and signing stay on their release triggers.
+
+## Plan review — ordinary — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Reviewed commit**: e4666830af5ebc8b17bf147500fe3951b3cc4d14
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. The plan accounts for every whole-file guard and retains unresolved and
+   genuine file dependencies, as accepted; the approval mechanism needs the
+   clarification below to deliver the other accepted outcome.
+2. Reusing the guard parser, graph preview and pytest hook is a lean path;
+   see Scope and Verification.
+3. An unapproved different host or file set launching with an old approval
+   would show that the intended limit is not enforced.
+
+**Blocking — bind direct-run approval.** The accepted proposal requires
+approval to match the exact host and file list. Scope allows direct pytest's
+`CAIRN_FULL_SUITE=1` override for unknown selection, but does not say how
+that bare override establishes or matches an approved host and file scope.
+Specify how the public direct-run path checks the approved scope before
+collection, including an unknown selection, and add a public check that an
+approval for different files or host refuses. Alternatively identify an
+existing mechanism that provides this binding and its caller.
+
+The audit keeps the existing selector and uses named mappings for protected
+cases. Its public fixtures and read-only replay target the accepted outcomes;
+the work needed to trace all entries is unknown until the audit.
+
+**Coverage**: I read the committed plan and accepted proposal. I ran no tests
+and did not audit the current implementation. Elapsed and tokens: unknown.
