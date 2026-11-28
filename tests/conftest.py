@@ -45,7 +45,6 @@ Promises:
 """
 from __future__ import annotations
 
-import fnmatch
 import json
 import math
 import os
@@ -372,12 +371,17 @@ def _approved_partial_files(config):
 
 
 def _possible_test_files(config, limit: int) -> set[Path]:
+    from _pytest.pathlib import fnmatch_ex
+
     if config.getoption("pyargs", default=False) or not config.args:
         raise ValueError("selection does not name filesystem paths")
     files = set()
     patterns = config.getini("python_files")
-    doctests = config.getoption("doctestmodules", default=False)
-    doctest_patterns = config.getoption("doctestglob", default=()) or ()
+    doctest_plugin = config.pluginmanager.hasplugin("doctest")
+    doctests = doctest_plugin and config.getoption("doctestmodules", default=False)
+    doctest_patterns = ()
+    if doctest_plugin:
+        doctest_patterns = config.getoption("doctestglob") or ("test*.txt",)
     for arg in config.args:
         path = _selection_path(config, arg)
         if path.is_file() or not path.exists():
@@ -392,10 +396,10 @@ def _possible_test_files(config, limit: int) -> set[Path]:
                         raise ValueError("directory selection contains a redirected entry")
                 for name in names:
                     child = directory / name
-                    if (any(fnmatch.fnmatch(name, pattern) or fnmatch.fnmatch(
-                            child.as_posix(), pattern) for pattern in patterns)
-                            or (doctests and child.suffix == ".py")
-                            or any(fnmatch.fnmatch(name, pattern) for pattern in doctest_patterns)):
+                    if ((child.suffix == ".py" and
+                         (doctests or any(fnmatch_ex(pattern, child) for pattern in patterns)))
+                            or (child.suffix != ".py" and
+                                any(fnmatch_ex(pattern, child) for pattern in doctest_patterns))):
                         if child.is_symlink():
                             raise ValueError("directory selection contains a redirected test")
                         files.add(child.resolve())

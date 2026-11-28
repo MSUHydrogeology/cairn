@@ -25,6 +25,11 @@ Guards:
 - tests/conftest.py
 - dev/tools/test_graph_run.py
 - tests/quality_gate.py
+
+Whole-file guard reasons:
+tests/conftest.py — the fixture copies its full pytest plugin and checks the hooks together.
+dev/tools/test_graph_run.py — the release runner owns the bound-file launch used by the guard.
+tests/quality_gate.py — the order-independence gate supplies its existing whole-run authorization.
 """
 from __future__ import annotations
 
@@ -169,11 +174,17 @@ def test_a_pre_existing_collection_failure_keeps_its_own_exit_code(
 # Hook placement
 
 
-def test_a_broad_directory_is_refused_before_import_or_deselection(tmp_path) -> None:
-    root = _tree(tmp_path, THRESHOLD + 1)
+@pytest.mark.parametrize("doctest", [None, "test_example.txt", "examples.rst"])
+def test_a_broad_directory_is_refused_before_import_or_deselection(tmp_path, doctest) -> None:
+    root = _tree(tmp_path, THRESHOLD + (doctest is None))
     first = root / "bootstrap/tests/test_probe_000.py"
     first.write_text("from pathlib import Path\nPath('import-ran').touch()\n" + first.read_text())
-    result = _run(root, "-k", "test_n0_0")
+    options = []
+    if doctest:
+        (first.parent / doctest).write_text(">>> 1 + 1\n2\n", encoding="utf-8")
+        if doctest.endswith(".rst"):
+            options = ["--doctest-glob=tests/*.rst"]
+    result = _run(root, "-k", "test_n0_0", *options)
     assert _refused(result)
     assert not (root / "import-ran").exists()
 
