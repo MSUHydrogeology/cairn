@@ -1,6 +1,6 @@
 # Testing promises in Cairn
 
-<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. Gives the implementing agent a read-only coverage check and a named verification decision for unclear setup changes at handoff. -->
+<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. Gives the implementing agent a read-only coverage check, a named verification decision for unclear setup changes at handoff, and a scoped graph refresh before archive. -->
 
 Run the fewest checks that show a change is right, once. The
 [verification rules](../agent_collaboration.md#verification) govern run scope.
@@ -21,10 +21,26 @@ check for any edit that could affect a guarded outcome, including a refusal.
 If the graph would keep an old pass, use `python -B -m pytest` with the
 affected test file or case. Keep the existing security and release checks.
 
-For a set of files checked on macOS, Linux and Windows, pass the same list to
-`python -B dev/tools/test_graph_run.py run --cross-platform --files` on each
-host. The graph applies that host's roster to the requested tests and its
-canary. Read [how to classify files](../../tests/README.md#which-test-files-run-on-each-host).
+## Refresh graph evidence before archive
+
+During implementation, use the coverage comparison and the plan's changes
+to identify affected tests. Check their graph status and run affected
+checks that need fresh results on each required platform. Before archiving,
+return every development test file the plan made stale to green on the
+platforms that require it. Keep valid passes and
+leave unrelated gaps with their existing work.
+
+On each required host, use
+`python -B dev/tools/test_graph_run.py run --cross-platform --files`
+followed by that host's affected files that still need results. The runner
+applies the host's roster to the requested files and its canary. Use this
+named run for change verification when it covers the edited behavior, so
+one run does both jobs. Platform-independent files run on the Mac. See
+[which tests run on each host](../../tests/README.md#which-test-files-run-on-each-host).
+
+Release-only checks keep their existing triggers, including focused checks
+when a plan changes release machinery. Whole-graph runs still need
+Maintainer approval.
 
 ## Check the shipped source
 
