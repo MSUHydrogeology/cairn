@@ -1,7 +1,7 @@
 # Plan: Replace strict release records with three shuffled spot checks
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -181,3 +181,26 @@ byte-verified detached checkout and isolates the child interpreter.
 **Disposition**: ready-to-implement
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Implementation verification
+
+- C1 (`17329b8a`): The real pytest fixture sampled two of eleven files,
+  ran them in the seeded order, left saved results unchanged and refused
+  missing evidence.
+- C2 (`91fe996e`): Targeted checks passed for exact-commit Bandit execution,
+  absent and incomplete scanner refusal, the independent sweep, the
+  platform marker, the history runner, and ordinary shuffling. A real
+  Bandit check passed after the internal Meter name fix in `2ba80cbd`.
+  The membership comparator accepted genuine evidence and refused an
+  omitted file. Live callers retain the ordinary sweep, admission helper
+  and graph and re-anchor checks.
+- C3 (`84fe2c51`): Scoped claim and document checks passed. A walkthrough
+  of the cut accepts Mac, Linux and Windows only if all three pass at the
+  same full commit. A duplicate Mac, missing Linux, or Windows result at
+  another commit cannot fill its slot. The current rosters sample 15 of
+  144 Mac files, 9 of 88 Linux files and 9 of 89 Windows files.
+
+Actual native samples and signing belong to the cut. No full suite ran.
+
+**Elapsed per chunk**: unknown
+**Tokens per chunk**: see Plan meter at closeout.
