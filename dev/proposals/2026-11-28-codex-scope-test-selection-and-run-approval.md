@@ -149,3 +149,42 @@ unknown until the proposed replay and fixtures.
 
 **Coverage**: I read the committed proposal and the direct-caller rule. I ran
 no tests and did not audit the selector or approval implementation.
+
+## Security Review — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `ea76126b7be65a72556da6a319e7aba0cf36a3bf`
+**Tier**: Security Review
+**Verdict**: Revise
+
+**Should this happen as framed?** Yes once the migration and launch
+boundaries below are explicit. Narrowing incidental selections preserves
+useful receipts when the remaining guards still cover the required behavior.
+
+**Best alternative.** Keep existing selection for an affected guard until
+its replacement or independent trigger is identified. That preserves the
+current evidence boundary while the limited migration proceeds.
+
+**What would show it wrong?** A protected refusal losing its required check,
+a newer applicable failure becoming green through migration, or an ordinary
+launch exceeding the cumulative approval scope.
+
+1. **Blocking — migrated evidence.** Add after item 2: “Before dropping an
+   affected guard, map each existing protected, refusal and native case to its
+   exact replacement guard or its existing independent trigger. If the
+   mapping is unresolved, keep the affected evidence ineligible for a passing
+   verdict. Re-evaluate retained receipts and newer failures using the same
+   migrated relationships. Preserve applicable newer failures and the
+   existing conservative handling for unreadable declarations.”
+2. **Blocking — enforce scope before execution.** The current `_refuse_broad_run_if_warranted`
+   acts on collected items. Add to item 3: “Before a graph child starts,
+   count distinct files across the requested scope, including possible
+   canaries and conditional follow-ups and files already launched under a
+   resumed scope. Bind approval to the host and exact file set in the
+   existing plan or task record and match it on resume. Higher release
+   limits apply only through the existing validated routes. The direct
+   pytest guard must establish scope and approval before collection imports
+   test modules.”
+
+**Coverage.** Static read of the proposal, existing broad-run guard, graph
+approval and failure references, and certification and protection rules.
+No tests or implementation review. Elapsed and tokens unknown.
