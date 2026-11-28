@@ -1,7 +1,7 @@
 # Plan: Replace strict release records with three shuffled spot checks
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
