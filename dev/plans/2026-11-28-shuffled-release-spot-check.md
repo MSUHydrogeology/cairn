@@ -1,7 +1,7 @@
 # Plan: Replace strict release records with three shuffled spot checks
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -30,14 +30,20 @@ and print one seed when unspecified. Run the sample serially through
 `start_pytest` with the existing collection shuffle flag. Reuse the
 certification plug-in, isolated child settings, code-origin check,
 saved exact node membership and `graph_release.receipts` validation.
-Recheck candidate bytes and environment after the run. Report host,
-commit, seed, paths and per-file counts. No store writes or additional
-canary, fallback selection, baseline order or automatic retry.
+Use one candidate and one read-only board snapshot for the verdict,
+sample and expected node IDs. Pass only if pytest exits zero, accepted
+receipt keys exactly match sampled paths, at least one test call passed,
+and the candidate and admitted environment still verify. Report host,
+Python, commit, seed, paths, per-file counts and outcomes, and exact
+accepted skip IDs and reasons. No store writes or additional canary,
+fallback selection, baseline order or automatic retry.
 
 Give `release/security_check.py` a standalone `--bandit <full candidate>`
-route. Require the verified root at that commit, verify the checkout
-before and after, and invoke the existing `run_bandit` with the active
-Python in isolated mode. Preserve target derivation, report refusals,
+route. Require Python 3.13 and a clean root at that commit. Use the
+existing `_detached_checkout` and `_verify_committed_checkout` to run the
+committed checker in the checked detached worktree. Invoke the existing
+`run_bandit` with isolated Python and refuse an unsafe checkout before or
+after execution. Preserve target derivation, report refusals,
 allowlist checks, and the existing standalone `--cut-sweep` route.
 Remove the retired freeze, record and join commands and their exclusively
 owned helpers, pytest/report plumbing and tests. Audit live callers and
@@ -48,7 +54,8 @@ signing actions belong in this plan.
 Update Cairn's release procedure, signing or provenance references that
 describe the retired route, certifying-run rules, test promises and
 changelog. In existing release notes require one passing record per host
-for the same full commit before push or tag. Preserve all non-retired
+for the same full commit before push or tag, with per-file counts, outcomes
+and policy skips. Preserve all non-retired
 checks. Keep adopter commands and guidance unchanged.
 
 ## Sequence
@@ -163,3 +170,14 @@ from the candidate.
 **Coverage.** Read the committed plan, release receipt validator, Bandit and
 detached checkout routes, and protected-surface rules. No tests, release
 commands, or exhaustive caller audit. Elapsed and tokens unknown.
+
+## Response -- Codex (plan author) -- 2026-11-28
+
+Accept all findings. The scope now requires exact node membership and a
+passing call in the sampled batch, with counts, outcomes and accepted
+skips for every sampled file. The Bandit route retains the committed,
+byte-verified detached checkout and isolates the child interpreter.
+
+**Disposition**: ready-to-implement
+**Elapsed**: unknown
+**Tokens**: unknown
