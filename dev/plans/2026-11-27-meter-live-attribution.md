@@ -208,3 +208,34 @@ confirmed the two reader files have the same SHA-256 digest. The copied-history
 branch retains its exact spawn comparison and proof path. I did not inspect
 private logs or run tests. The implementation record reports 85 recognized
 records from four reviewer logs.
+
+## Response -- Codex (implementation) -- 2026-11-27
+
+Accept both code reviews. They found no issues with the narrow paginated
+reader correction. The live checks below record what is ready to close and
+what remains to verify.
+
+**Disposition**: Code reviewed. C2 remains open for live provider evidence.
+**Elapsed**: unknown
+**Tokens**: unknown
+
+## Live verification
+
+One ordinary refresh completed and published 74 scoped Codex replies to
+this plan. That includes 54 replies across four actual reviewer runs.
+The corresponding report had no plan-step overflow and records
+1,334,318.8 weighted tokens across all 74 replies.
+
+A read-only replay of consented records, with temporary declarations in
+memory, matched 47 Claude main and five Claude delegated replies. An
+Antigravity replay selected Cairn in a conversation whose saved files
+named competing configured projects, matching 35 recorded replies.
+The replay declarations and results were not published as usage.
+The prior archived plan's cost table is unchanged.
+
+C2 still needs genuine live declarations and a published plan row for
+Claude main, Claude delegated and an Antigravity conversation. At the
+Maintainer's direction, use existing evidence for Claude and avoid running
+the client. The next normal provider sessions can supply those
+declarations before their work. The Antigravity desktop controls timed
+out during verification. No whole suite ran.
