@@ -233,3 +233,36 @@ strict procedure is retired; retained controls remain due.
 **Coverage**: I read the scoped code, test fixture and release procedure at
 `84fe2c51` and the plan at `9810f1e8`. I did not run tests, inspect every
 removed test or run the cut on three hosts. Elapsed and tokens: unknown.
+
+## Code Security Review — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `84fe2c51fee13fc14a039706ffe80bbd155e3d0c`
+**Verdict**: Accept
+
+**Should this happen as framed?** Yes. `_run_release_spot_check` uses one
+candidate and board snapshot. The verdict admits the selected files' saved
+node IDs. The native validator checks collection, origin and outcomes, and
+success requires evidence for every sampled file, a passed call, and an
+unchanged candidate and admitted environment. The cut records distinct host
+results at that commit before push and signing.
+
+**Best alternative.** Reuse the existing verified checkout and Bandit
+validator, as implemented in `_run_release_bandit`. It runs the committed
+checker and scanner with isolated Python, verifies bytes before and after,
+and refuses on a nonzero result. The portable cut sweep keeps its own route
+and policy.
+
+**What would show it wrong?** Accepting an incomplete sample or accepting a
+Bandit result from a different candidate would contradict those public
+paths. I found no blocking code issue.
+
+**Separate ceremony observation.** The local prior-anchor ref `fd6a4388`
+pins `tests/test_portable_security_sweeps.py` and two now-retired nodes in
+that file. The retained `_gate_manifest.py` verifier reports protected node
+loss as a HOLD. Carry these expected HOLDs into the Maintainer's separate
+prior-anchor disposition. This review supplies no signing or pin authority.
+
+**Coverage.** Static read of the candidate launch, receipt validator, Bandit
+and sweep routes, release instructions, and local prior manifest and verifier
+source. No tests, platform runs, release commands, anchor authentication, or
+exhaustive caller audit. Elapsed and tokens unknown.
