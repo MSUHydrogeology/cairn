@@ -90,3 +90,36 @@ and repeated host records in a reviewer walkthrough of the release notes.
 Compare live callers before and after retiring an entry point. Run
 scoped prose checks and update affected Promises and Guards. The actual
 three final-candidate samples run at the cut.
+
+## Plan review — ordinary — 2026-11-28
+
+**Reviewer**: Codex (ordinary review)
+**Reviewed commit**: d08ea5de0d6f3c5e101bd54131c6d43d417c98da
+**Obligation**: Internal
+**Verdict**: REVISE
+
+**Foundations**
+
+1. The plan can deliver the accepted three-host check once the evidence gap
+   below is closed; its Scope and C1–C3 specify bounded per-host runs and
+   distinct same-commit records.
+2. Reusing the graph runner, certification plug-in and existing Bandit
+   implementation is a lean path; see Scope.
+3. A missing per-file outcome in a release record would show the accepted
+   evidence contract was not delivered; see the finding below.
+
+**Blocking — per-file outcomes.** The accepted proposal requires release
+notes to save per-file collection counts and outcomes. Scope requires the
+command to report counts but does not name outcomes, and C3 requires only a
+passing result. Add per-file outcomes to the command report and to each
+required host record in the release notes.
+
+The plan retains the sweep, membership checks, signed verifier and fresh
+Bandit check, while retiring the accepted strict procedure. Its focused public
+command fixture and retained controls are proportionate; actual host sample
+runtime is unknown until the cut. The removed tests are limited in Scope to
+strict-only code following a caller audit; retained promise coverage remains
+a code review question.
+
+**Coverage**: I read the plan at `d08ea5de`, the accepted proposal, plan
+template and applicable rules. I ran no tests and did not audit all callers.
