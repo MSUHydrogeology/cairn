@@ -141,3 +141,43 @@ the work needed to trace all entries is unknown until the audit.
 
 **Coverage**: I read the committed plan and accepted proposal. I ran no tests
 and did not audit the current implementation. Elapsed and tokens: unknown.
+
+## Plan Security Review — GPT-6.2 Sol — 2026-11-28
+
+**Reviewed commit**: `e4666830af5ebc8b17bf147500fe3951b3cc4d14`
+**Obligation**: Internal Security Review
+**Verdict**: Revise
+
+**Should this happen as framed?** Yes once C1 distinguishes the approval
+routes and resolves direct selectors before import. C2 retains true file
+inputs and maps affected protected, refusal and native cases to a guard
+or independent trigger.
+
+**Best alternative.** Reuse exact named graph scope and the existing task
+or plan record. The current launch path already checks that a batch stays
+within its named files.
+
+**What would show it wrong?** A resumed run losing its approved boundary,
+an unbounded collection proceeding without approval, or an ordinary
+release-mode switch inheriting the higher native limit.
+
+1. **Blocking — approval routes.** Add to Run limit: “Operators match the
+   native host and exact file set to the Maintainer's recorded approval.
+   Approved ordinary partial runs use exact tracked files and explicit
+   opt-in on each launch and resume. Initial, canary and follow-up batches
+   must remain inside the named scope even below ten files. A changed
+   scope requires fresh approval. Direct approved partial runs require
+   exact named files and explicit opt-in. Keep the existing separately
+   approved whole-suite route. The higher bound applies through validated
+   graph certification and release launch paths. A release-mode environment
+   switch alone does not select that bound.” Existing overrides are booleans.
+2. **Blocking — direct scope.** Replace the direct counting rule with:
+   “Before test module import, resolve file and node selectors and directory
+   candidates against pytest's actual resolution root and count unique file
+   paths. Refuse unsupported or unbounded modes and direct those runs to
+   exact named files or the existing approved whole-suite route. Retain the
+   post-collection check.”
+
+**Coverage.** Static read of the committed plan, accepted proposal and
+current graph launch and pytest guard paths. No tests, reproductions,
+or implementation. Elapsed and tokens unknown.
