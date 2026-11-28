@@ -5173,7 +5173,7 @@ def _summary_run(record):
     return _digest("agent-id", next(iter(found)))
 
 
-def _claude_delegation(record, projects, requests, results):
+def _claude_delegation(record, projects, launch_requests, results):
     """Recognize a native Agent tool request and its matching successful result."""
     if record.get("isSidechain") is True or record.get("type") not in {"assistant", "user"}:
         return
@@ -5191,13 +5191,13 @@ def _claude_delegation(record, projects, requests, results):
                 and item.get("name") in {"Agent", "Task"}):
             request = (parent, _text(item["id"]))
             proof = (_text(record["uuid"]), project["alias"], _utc_stamp(record["timestamp"]))
-            requests.setdefault(request, set()).add(proof)
+            launch_requests.setdefault(request, set()).add(proof)
         result = record.get("toolUseResult")
         if (record["type"] == "user" and item.get("type") == "tool_result"
                 and item.get("is_error", False) is False and isinstance(result, dict)
                 and "agentId" in result):
             request = (parent, _text(item["tool_use_id"]))
-            matches = requests.get(request, ())
+            matches = launch_requests.get(request, ())
             if len(matches) != 1:
                 continue
             (source_id, alias, started), = matches
