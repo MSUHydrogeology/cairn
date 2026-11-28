@@ -1,0 +1,121 @@
+# Proposal: Select tests for the promise that changed
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-28
+**Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
+
+## Decision summary
+
+Make a changed function promise select the tests that guard its behavior.
+Use whole-file guards only when a test checks a file-level contract or
+consumes the file as data. Before an ordinary run starts more than ten
+test files on a host, show the scope and ask for approval. Keep the rule
+that plans restore the results they make stale. This adds no report,
+approval record or new type of guard. Recommend doing it before the v0.9
+graph refresh so over-selection does not drive that run.
+
+## Context
+
+Changing the skill-copy routing promise selected 56 files. A guard on
+the entire installer selected 49, including link-check and Meter tests.
+Tracing callers added seven more, including a test of how upgrade
+handles a retired document. A newly added release README also selected
+45 files through inferred name matches. These associations can make a
+small plan responsible for an unrelated run. [Selector](../../dev/tools/test_graph.py) · [Skill-copy entry](../../install/_scaffold/install.py)
+
+Cairn's focused-check guidance allows at most five other test files.
+Pytest refuses more than 40 files per unapproved invocation after
+collection, and the graph checks approval before launching the whole
+applicable graph. A large partial graph can still start. [Verification](../agent_collaboration.md#verification) · [Pytest guard](../../tests/conftest.py)
+
+## Proposal
+
+1. **Match the guarded outcome.** For a changed function promise, use
+   the existing exact symbol guards. Send inferred caller, import and
+   ambiguous legacy guard links to the existing coverage report for
+   focused verification. A caller test qualifies for automatic selection
+   when its guard includes the changed behavior. Reserve a source file
+   guard for a real module-level promise or a test that consumes the
+   whole file as an artifact. Use a directory guard only for a test of
+   that collection. Apply exact guards to regular Markdown additions,
+   removals and moves as well as edits. Keep the existing handling for
+   unreadable inputs, changed tests and fixtures, and newer applicable
+   failures.
+
+2. **Migrate the guards that matter.** Trace the high-fan-out installer
+   guard to each test's assertions. Replace incidental whole-file
+   coverage with exact owner symbols or actual input paths. Keep
+   genuine skill-copy checks at install, upgrade and session start,
+   including refusals. Resolve ambiguous affected guards before crediting
+   passes. Limit migration to demonstrated hotspots. Use the existing
+   graph to reevaluate saved evidence and keep eligible passes. The
+   change does not write new passes for tests that never ran.
+
+3. **Ask before a broad run.** Keep the focused-check guidance. Require
+   Maintainer approval above ten distinct test files per host for
+   ordinary development or plan closeout. Include planned checks and
+   retries in the same scope. The graph previews file count and scope
+   and stops before starting an over-limit selection. Count unique files
+   across initial batches, environment checks, conditional follow-ups and
+   resumed work. Extend the existing pytest guard to enforce the routine
+   ceiling for direct runs. Reuse invocation overrides and the existing
+   plan or task record for approval. One approval may cover a named
+   scope across necessary batches. Splitting that scope does not waive
+   approval. Keep the 40-file native named certification ceiling and
+   the separate approved release spot checks and security sweeps.
+
+## Rationale
+
+The archive rule works when the graph can distinguish likely impact from
+proven coverage. A cap gives the team a chance to inspect an unusually
+large selection before it spends host time. Ten leaves room for a
+moderate closeout while catching work well below the existing broad-run
+guard.
+
+## Alternatives considered
+
+Keep the limit at 40 and only clean up the installer guards. That helps
+the current example but still allows broad partial launches and future
+whole-file guards. Use only a mechanical limit without fixing selection.
+That converts false positives into approval requests and leaves plans
+stuck.
+
+## Documentation / doctrine surface
+
+Update Cairn's local testing rules and the graph and pytest run guidance.
+Preserve the release procedure and the adopter-shipment decision for the
+graph. This proposal introduces no adopter requirement.
+
+## Evidence / verification plan
+
+Use a read-only replay of the skill-copy change to compare actual selected
+files and explain real gains or losses in coverage. The replay must keep
+genuine copy tests and exclude unrelated consumers. Verify a retained pass
+for an unrelated function, a real exact-file dependency and unreadable
+input. Use small public command fixtures to check ten files allowed,
+eleven refused before execution, a valid approved scope, and the existing
+resume and parallel paths. Reuse the broad-run tests for direct pytest.
+Run focused checks only.
+
+## Signals the change is wrong
+
+An unrelated function promise invalidates a passing whole-file guard, a
+test that checks the changed outcome stays green without applicable
+evidence, or a group of launches exceeds the limit without approval.
+
+## Scope delta
+
+**Scope delta**: preserved.
+
+## Assurance path
+
+**Assurance path**: high-assurance
+
+The proposal changes how protected test evidence is selected and how
+the pytest guard refuses a launch. Ordinary and Security Reviews check
+that a narrower selection preserves required checks, existing failures,
+and the separate release controls.
