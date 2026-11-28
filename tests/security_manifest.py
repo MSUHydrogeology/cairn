@@ -114,7 +114,7 @@ GATE_INTEGRITY_MEMBERS = frozenset({
     "test_ast_attest.py",
 })
 
-#: Maintainer-only tests excluded from the shipped-only release selection.
+#: Maintainer-only tests certified on the Mac, the native roster authority for these files.
 #: Keep rows rather than a mapping so duplicate paths remain detectable.
 RELEASE_EXCLUDED_TESTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ("tests/test_repin.py", ("release/repin.py",),

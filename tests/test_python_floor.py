@@ -20,12 +20,11 @@ Verifies that the scaffold engine (``bootstrap/_scaffold/``) does not
 require a Python version **higher** than the declared supported minimum
 (>=3.11).
 
-**What triggers it.** Cairn has no CI. This is a test node inside
-``python -m pytest bootstrap/tests`` -- a command a person or an agent
-types -- and inside the release run
-(``python -B dev/tools/test_graph_run.py certify --release``).
-This portable node is not in the fixed opposite-platform skip policy, so its
-graceful skip below still refuses the release when ``vermin`` is missing.
+**What triggers it.** A person or agent runs the node directly with
+``python -m pytest tests/test_python_floor.py``. If its Mac release evidence
+is missing, run ``python -B dev/tools/test_graph_run.py run --certification
+--files tests/test_python_floor.py``. The Mac graph requires a passing
+receipt for this node. A missing ``vermin`` leaves a named gap.
 
 The measured syntactic floor via ``vermin 1.8.0`` is 3.7; the declared
 supported minimum is 3.11 (3.7–3.9 are all EOL; 3.8 reached end-of-life
@@ -44,7 +43,7 @@ that provides deeper assurance; the vermin-based check is the v1
 mechanism and is sufficient as a regression guard.
 
 Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_python_floor.py -v
+    python -m pytest tests/test_python_floor.py -v
 """
 
 from __future__ import annotations
