@@ -365,3 +365,31 @@ and overlapping writes before the named host refreshes.
 **Reason**: The Maintainer asked about the upstream fixes, stopped the
 refreshes and said “Update Cairn please” in chat on 2026-11-28.
 **Required obligations**: Internal + Internal Security Review
+
+## Plan amendment review -- GPT-6.1 Terra -- 2026-11-28
+
+**Prior reviewed commit**: e4666830af5ebc8b17bf147500fe3951b3cc4d14
+**Replacement commit**: 6eaea5a2d777b1299daa06d84f2304ebf028b070
+**Affected cells and dependencies**: Scope, Sequence, Acceptance criteria, Verification, C3, C4
+**Obligation**: Internal
+**Verdict**: ACCEPT
+
+The amendment ports guard-edit selection and failure chronology before
+refreshing named evidence. It retains the native release checks and uses
+focused fixtures to check the added behavior.
+
+The source commits' eviction and overlapping-write corrections match the
+amended Scope, including older failure dispositions and saturated history.
+Cairn has separate ordinary and release publication paths in
+`dev/tools/test_graph_run.py`, so specifying both is necessary. A guard-only
+edit selecting callers, an evicted failure reviving an older result, or a
+release verdict disagreeing with its locked publication would falsify the
+change. Reusing the existing graph and certifier is a smaller adequate path.
+
+**Non-blocking — build summary.** The build summary does not mention the new
+selector and receipt work. Add one sentence naming that port so the opening
+summarizes the amended plan without requiring Scope.
+
+**Coverage**: I compared the amendment with the three cited Modflow Tools
+commits and Cairn's current runner paths. I ran no tests or reproductions and
+did not verify implementation. Elapsed and tokens: unknown.
