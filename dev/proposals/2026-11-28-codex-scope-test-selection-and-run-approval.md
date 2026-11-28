@@ -1,7 +1,7 @@
-# Proposal: Select tests for the promise that changed
+# Proposal: Narrow whole-file test guards and cap routine runs
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: awaiting-review
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,22 +10,20 @@
 
 ## Decision summary
 
-Make a changed function promise select the tests that guard its behavior.
-Use whole-file guards only when a test checks a file-level contract or
-consumes the file as data. Before an ordinary run starts more than ten
-test files on a host, show the scope and ask for approval. Keep the rule
-that plans restore the results they make stale. This adds no report,
-approval record or new type of guard. Recommend doing it before the v0.9
-graph refresh so over-selection does not drive that run.
+Review whole-file test guards across Cairn and narrow them to the existing
+function guards wherever the test checks particular functions. Keep a
+whole-file guard for a genuine file-level contract or file input. Before
+an ordinary run starts more than ten test files on a host, show the scope
+and ask for approval. Plans still restore the results they make stale.
+The promise graph keeps its existing declarations and selection rules.
+Recommend doing this before the v0.9 graph refresh.
 
 ## Context
 
 Changing the skill-copy routing promise selected 56 files. A guard on
 the entire installer selected 49, including link-check and Meter tests.
-Tracing callers added seven more, including a test of how upgrade
-handles a retired document. A newly added release README also selected
-45 files through inferred name matches. These associations can make a
-small plan responsible for an unrelated run. [Selector](../../dev/tools/test_graph.py) · [Skill-copy entry](../../install/_scaffold/install.py)
+Existing caller selection added seven more. This proposal addresses the
+whole-file declarations across the tree. [Selector](../../dev/tools/test_graph.py) · [Skill-copy entry](../../install/_scaffold/install.py)
 
 Cairn's focused-check guidance allows at most five other test files.
 Pytest refuses more than 40 files per unapproved invocation after
@@ -34,28 +32,23 @@ applicable graph. A large partial graph can still start. [Verification](../agent
 
 ## Proposal
 
-1. **Match the guarded outcome.** For a changed function promise, use
-   the existing exact symbol guards. Send inferred caller, import and
-   ambiguous legacy guard links to the existing coverage report for
-   focused verification. A caller test qualifies for automatic selection
-   when its guard includes the changed behavior. Reserve a source file
-   guard for a real module-level promise or a test that consumes the
-   whole file as an artifact. Use a directory guard only for a test of
-   that collection. Apply exact guards to regular Markdown additions,
-   removals and moves as well as edits. Keep the existing handling for
-   unreadable inputs, changed tests and fixtures, and newer applicable
-   failures.
+1. **Review every whole-file guard.** Inventory file path entries in
+   tracked tests across Cairn using the existing guard reader or coverage
+   tooling. Trace each entry to what the test exercises or reads. Use
+   existing qualified function names for tests of function behavior, such
+   as `install._scaffold.install.fan_out_skills`. Reserve a whole-file
+   guard for a module-wide contract, a file consumed as data, or a test
+   of the file as an artifact. The promise stays in the function or module
+   that owns it. Keep the existing caller and document-selection rules.
 
-2. **Migrate the guards that matter.** Trace the high-fan-out installer
-   guard to each test's assertions. Replace incidental whole-file
-   coverage with exact owner symbols or actual input paths. Keep
-   genuine skill-copy checks at install, upgrade and session start.
-   Before dropping an affected guard, map protected, refusal and native
-   cases to an exact replacement guard or their existing independent
-   trigger. Keep unresolved affected evidence ineligible. Use the same
-   migrated relationships for saved passes and newer failures. An
-   applicable newer failure stays open, and unreadable declarations
-   remain unverified. Limit changes to guards implicated by the audit.
+2. **Narrow verified guards.** Change a declaration only after identifying
+   the function or input that the test depends on. Before removing an
+   affected guard, map protected, refusal and native cases to their
+   replacement guard or existing independent trigger. Leave a guard in
+   place when its actual dependency cannot yet be established. Use the
+   existing graph rules to reevaluate the affected files and reuse valid
+   passes. Newer applicable failures and unreadable declarations keep
+   their existing treatment.
 
 3. **Ask before a broad run.** Keep the focused-check guidance. Require
    Maintainer approval above ten distinct test files per host for
@@ -74,59 +67,55 @@ applicable graph. A large partial graph can still start. [Verification](../agent
 
 ## Rationale
 
-The archive rule works when the graph can distinguish likely impact from
-proven coverage. A cap gives the team a chance to inspect an unusually
-large selection before it spends host time. Ten leaves room for a
-moderate closeout while catching work well below the existing broad-run
-guard.
+A qualified function guard follows the public behavior the test exercises.
+A broad guard on the installer can make a plan refresh tests for unrelated
+behavior. Ten leaves room for a moderate closeout and gives the team time
+to inspect a larger selection before it starts.
 
 ## Alternatives considered
 
-Keep the limit at 40 and only clean up the installer guards. That helps
-the current example but still allows broad partial launches and future
-whole-file guards. Use only a mechanical limit without fixing selection.
-That converts false positives into approval requests and leaves plans
-stuck.
+Fix only the installer guards and keep the 40-file threshold. That would
+reduce the known hotspot while leaving other broad guards and large
+partial launches in place. Naming individual promises within a function
+would add identifiers that could drift from the code and tests.
 
 ## Documentation / doctrine surface
 
-Update Cairn's local testing and certifying-run rules and graph and pytest
-guidance. Preserve the release procedure and the graph's adopter-shipment
-decision.
+Update Cairn's local testing and run guidance and the affected test
+declarations. Preserve the certifying-run selection rule, release
+procedure and adopter-shipment decision.
 
 ## Evidence / verification plan
 
-Use a read-only replay of the skill-copy change to compare actual selected
-files and explain real gains or losses in coverage. The replay must keep
-genuine copy tests and exclude unrelated consumers. Verify a retained pass
-for an unrelated function, a real exact-file dependency and unreadable
-input. Use small public command fixtures to check ten files allowed,
-eleven refused before execution, a valid approved scope, and the existing
-resume and parallel paths. Reuse the broad-run tests for direct pytest.
-Run focused checks only.
+Account for the existing whole-file guards through the audit. Compare the
+skill-copy selection before and after with a read-only replay. Keep the
+genuine copy checks and a representative test that actually depends on a
+whole file. Distinguish remaining caller selections from whole-file guards.
+Use small public command fixtures for ten files allowed, eleven refused
+before execution, a valid approved scope, and resume and parallel paths.
+Reuse the broad-run tests for direct pytest. Run focused checks only.
 
 ## Signals the change is wrong
 
-An unrelated function promise invalidates a passing whole-file guard, a
-test that checks the changed outcome stays green without applicable
-evidence, or a group of launches exceeds the limit without approval.
+A broad guard remains where its actual function dependency is known, a
+required guard disappears during audit, or launches exceed the limit
+without approval.
 
 ## Scope delta
 
-**Scope delta**: degraded relative to the accepted automatic direct-caller
-selection rule. Request the Maintainer's allowance to use inferred caller
-links as review candidates. Keep automatic selection for verified affected
-behavior through exact guards. The before-archive rule and independent
-release checks stay in scope.
+**Scope delta**: expanded to evaluate whole-file guards across Cairn, at
+the Maintainer's direction. The narrower guard declarations use the
+existing graph. The earlier draft's changes to inferred caller and
+Markdown selection are withdrawn. **Disposition**: accept. The archive
+rule, approval limit and independent release checks stay in scope.
 
 ## Assurance path
 
 **Assurance path**: high-assurance
 
-The proposal changes how protected test evidence is selected and how
-the pytest guard refuses a launch. Ordinary and Security Reviews check
-that a narrower selection preserves required checks, existing failures,
-and the separate release controls.
+The proposal changes guard declarations, including protected tests, and
+the pytest launch limit. Ordinary and Security Reviews check preservation
+of required coverage, existing failures and independent release controls.
 
 
 ## Ordinary review — 2026-11-28
@@ -217,3 +206,13 @@ modules.
 The acceptance scope now explicitly requests replacing automatic selection
 from inferred caller relationships. No implementation outcome proposed
 here was withdrawn in review.
+
+## Scope clarification -- Maintainer chat -- 2026-11-28
+
+> I don’t know about the selection based on exact promises. That would require a promise naming scheme and let things get out of date easily. We already evaluated this when designing the promise graph. Instead we just need guards to be on functions unless they genuinely are whole file.
+
+> So basically make this evaluating the whole file guards in the tree and narrowing them wherever possible. I like the other parts.
+
+The audit now covers the tree. The function and file guard syntax stays.
+The added review scope is the tree-wide audit, including how changes to
+protected guard declarations retain coverage.
