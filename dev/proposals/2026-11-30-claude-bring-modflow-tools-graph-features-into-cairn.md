@@ -166,3 +166,39 @@ One round on the ordinary pass (`b197fa35`). The operative text above is revised
 **Maintainer fact, chat 2026-11-30 (relayed).** The graph's config stays in `pyproject.toml`, the roster becomes a sibling table there, and no separate config file or root pytest settings file is made. This proposal now names `pyproject.toml` only; no "move `[tool.test_graph]`" sentence was left to drop.
 
 **For the Security Review.** The lock open and re-check (S1); pruning's read of other boards (S2); the rollback deletion of blobs (new: only blobs this write made); the derived exclusion's visibility (S3). Not run by me: the ported test, any Windows lock.
+
+## Security Review -- Claude Opus (`claude-opus-5-5`, Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 3cf73fea (proposal file unchanged since 01e3f98e)
+```
+
+**Tier**: heavy (Security Review pass)
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** Make the shared store survive crashes and clean up after itself, and stop counting a file that the system skips anyway, so that one tool serves both repositories.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, after two design fixes (findings 1 and 2). No item can make a release verdict pass falsely. Release reads code from Git objects, not from store blobs (`graph_release.py:627-660`). It also ignores the derived exclusion.
+2. **Best alternative.** None safer for item 2. In a scratch copy, modflow_tools' `_writer_lock` did the following. It reused a 0-byte lock file and one holding `b"held"`, and kept both. It refused a link, a dangling link (no target file created), a FIFO and a folder. It locked through a hard link to the board without writing to it.
+3. **What would show it wrong.** One of my two planted files below being left out while pytest runs it, or a failed write that leaves a blob.
+
+**Findings**
+
+1. **Blocking. Rollback covers only `prepare`, but most blob writes happen inside `change`.** Blobs are written inside `change` at `test_graph_run.py:934` (old-board import) and `:2243` (the release `record`), and in `prepare` at `:3049` and `:3054`. A `ValueError` raised in `change` (`:2228`) also escapes `write_board`. Exact words for item 2: "`write_board` records every blob that `write_blob` creates during the call, from `change` or `prepare`. It sets `replaced` immediately after `os.replace`. In `finally`, if `replaced` is false and the store is plain, it deletes those blobs, whatever the exception type." Add a test that raises inside the release `change`.
+2. **Blocking. The skip-mark recognizer accepts files that pytest runs.** I copied modflow_tools' `_excluded_on_platform` into a scratch folder and fed it two planted files: `globals()['os'] = types.SimpleNamespace(name='nt')` placed before the mark, and `setattr(__import__(__name__), 'pytestmark', [])` placed after it. It returned `True` (left out) for both. pytest ran both, and both failed. modflow_tools has no roster, so its ordinary `certify` is its release check. Exact words for item 4: "Only a docstring, `from __future__` and plain `import` statements may come before `pytestmark`. A module that names `globals`, `vars`, `setattr`, `delattr`, `exec`, `eval`, `compile`, `__import__`, `importlib`, `sys.modules`, `__dict__` or `__builtins__` anywhere stays listed." Keep both planted files as test cases. Residual risk: a `conftest.py` hook can remove marks, and the recognizer cannot see that. Name this in S3.
+3. **Non-blocking. The older-writer limit is wrong.** In a scratch copy, a new writer took its lock while an `xb` writer still held the file. This happens on every overlap, not "once". After the old writer deleted the file, two new writers held locks at the same time. If two writers overlap on one board, the later replace can drop the earlier writer's failure row, and the earlier writer still reports success. That can show a file green in ordinary status. Cairn's release clones do not share a store (`certifying-runs.md:10`). `writer.lock` was added at c9505cd7 and is in no tag. Several worktrees of this repository sit at older commits. State this as: "every overlap with an `xb` writer, and checkouts from before c9505cd7 take no lock."
+4. **Non-blocking. Make the exclusion visible.** `certify` lists the left-out paths, not only a count, and the verdict line names that count. `_release_verdict` and `_run_release_spot_check` share `board_report` with `certify` (`:3404`), and both are reached with the plain `config` (`:3624-3633`). Set the new key only after the candidate branch, and add a test that a release-required file the mark leaves out still shows as a gap. An acceptance line for a left-out file now warns "not in the tree" (`:3388-3391`). Reword that warning.
+5. **Non-blocking. S1 wording.** Compare `samestat` with `os.lstat`, not `Path.stat`. `Path.stat` follows a link, so on Windows only `_is_plain` catches one. Open with no `O_TRUNC` and never write to the lock file. Keep the check that refuses a lock path that is not a regular file before the open, because that check is what refused the FIFO.
+6. **Out of scope. Results from an environment whose canary failed.** `record({}, False)` (`:2344`) is reached only in the release path (`:3612`). It stores that run's records, and release receipts with their `origin`. `_release_gap` checks only that a receipt's `environment` field is well formed (`graph_release.py:771`). So a later verdict in an accepted environment can reuse passes from an environment whose canary failed. This change does not make that worse. File it as an issue.
+
+**Item 3.** Pruning only adds names. A bad board, more than 16 boards, or an ID that is not 40-hex means no pruning. IDs never become paths. Memory is bounded: at most 16 boards of 16 MiB each, read one at a time. Rollback or a cross-OS race can leave a board naming a missing blob. Selection then reruns more tests (`read_blob`, `:546-570`), and `_guard_overlap` drops the older passes.
+
+**Maintainer step and signing.** Nothing here needs a Maintainer-only step beyond the signing that is already due. The next signing pins `test_graph_run.py` (and any other `dev/tools/*.py` file this touches) through the glob (`tests/_gate_manifest.py:466-489`). `tests/test_test_graph_port.py` is not on the roster.
+
+**Not covered.** This pass runs over the 300-word target because it answers four security questions. I did not run Windows, network folders, the Cairn test suite or the ported test. I did not check whether `pending-*.json` names blobs.
