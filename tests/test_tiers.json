@@ -206,16 +206,6 @@
         ]
       }
     ],
-    "release_paths": [
-      "release/*",
-      "tests/_gate_*.py",
-      "tests/_oracle*.py",
-      "tests/quality_gate*.py",
-      "tests/security_manifest.py",
-      "tests/fixtures/gate_manifest.json",
-      "tests/fixtures/protected_test_roster.json",
-      "dev/.cairn/allowed_signers"
-    ],
     "system_independent": [
       "test_agreement_retired",
       "test_cairn_prefix_links",

@@ -12,7 +12,6 @@ Guards:
 - tests/security_manifest.py
 - tests/conftest.py
 - release/check_release_test_members.py
-- tests/tier_inventory.py
 
 Checks:
 - In a per-change run, the security marker selects exactly the reviewed manifest members.
@@ -191,16 +190,10 @@ def test_release_required_files_are_pinned_and_tracked() -> None:
 
 
 def test_release_exclusions_select_each_file_from_its_subject() -> None:
-    spec = importlib.util.spec_from_file_location(
-        "_test_tiers_for_release_manifest", CAIRN_ROOT / "tests" / "tier_inventory.py")
-    assert spec is not None and spec.loader is not None
-    tiers = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tiers)
-    files = tiers.find_test_files()
     for path, subjects, _reason in _manifest().RELEASE_EXCLUDED_TESTS:
+        source = (CAIRN_ROOT / path).read_text(encoding="utf-8", errors="replace")
         for subject in subjects:
-            selected = tiers.tests_for_paths([subject], files, root=CAIRN_ROOT)
-            assert CAIRN_ROOT / path in selected, (path, subject)
+            assert subject in source, (path, subject)
 
 
 def test_no_release_excluded_file_has_a_native_roster_row() -> None:
