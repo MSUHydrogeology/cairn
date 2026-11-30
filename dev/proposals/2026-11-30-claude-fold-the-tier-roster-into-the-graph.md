@@ -1,7 +1,7 @@
 # Fold the tier roster into the graph
 
 **Author**: Claude Opus (`claude-opus-5-5`), Implementation
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy — it changes what the release reader (`dev/tools/graph_release.py`) accepts as its roster source, moves a file pinned in `tests/fixtures/gate_manifest.json`, edits the Consumer checker (a named high-risk surface) and moves refusal tests, which only a Security Review may cut.
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,72 +10,66 @@
 
 ## Decision summary
 
-Retire `tests/tier_inventory.py` and `tests/test_tiers.json` by moving their roster, together with the graph's own settings, into one config file in the test folder, `tests/test_graph.toml`, and their logic into one small pinned graph module. Cairn's `pyproject.toml` holds only the graph's settings, so it goes away; pytest still needs a root settings file, so a one-line root `pytest.ini` takes its place for pytest alone.
+Retire `tests/tier_inventory.py` and `tests/test_tiers.json`: the roster moves into `pyproject.toml` as a table beside the graph's settings, and the code that reads and checks it moves into one small pinned graph module.
 
-**Terms.** The *roster* is the list that says, for each test file, its *tier* (security, contract, unit, workflow, integration) and which hosts run it at certification: `system_independent` (Mac only) and `release_only` groups (release cut only, on named hosts). The *graph* is `dev/tools/test_graph.py` and `test_graph_run.py`, configured today by the `[tool.test_graph]` table in `pyproject.toml`, a file for Cairn's own tests that the installer does not give adopters. A *pinned* file has its hash in the gate manifest's `frozen_files`; changing it needs the Maintainer's signing.
+**Terms.** The *roster* says, for each test file, its *tier* (security, contract, unit, workflow, integration) and which hosts run it at certification: `system_independent` files run on the Mac only, and `release_only` groups run only at the release cut, on named hosts. The *graph* is `dev/tools/test_graph.py` and `test_graph_run.py`, configured by the `[tool.test_graph]` table in `pyproject.toml`. A *pinned* file has its hash in the gate manifest's `frozen_files`; changing it needs the Maintainer's signing.
 
-**What changes.** The graph's settings table and the roster move into one file, `tests/test_graph.toml`, so there is one config. The shared loader (`load_config` in `dev/tools/test_graph.py`) reads that file instead of `pyproject.toml`. The code that reads and checks it (today 554 lines, measured after the `for` removal landed in `9e376881`; most of it moves) moves to `dev/tools/test_graph_roster.py`, which takes `tier_inventory.py`'s place in `frozen_files`. Its commands become `test_graph_run.py roster check | cert-files | release-only | list --json`. The module ships with the graph's tool files, and the runner imports it only when the config has a roster, so a project with none (modflow_tools) never loads it. Both old files are deleted.
+**What changes.** A new table `[tool.test_graph_roster]` in `pyproject.toml` holds the roster. `[tool.test_graph]`, its loader (`load_config`) and `pytest_config` do not change. The checking code (today 554 lines, after the `for` removal in `9e376881`) moves to `dev/tools/test_graph_roster.py`. Its commands become `test_graph_run.py roster check | cert-files | release-only | list --json`; `files` and `cert-files --write` go, since nothing uses them. Both old files are deleted.
 
-**Costs.** One signing (the pin moves). The 33 tests of `tests/contract/test_test_tiers.py` move to a renamed file. Five live documents change wording. The loader change reaches modflow_tools, which adopts the tool as Cairn ships it (your direction of 2026-11-30). The graph's environment fingerprint changes once (the dependency part becomes `absent`, and the pytest settings hash now covers `pytest.ini`), so the next graph run reruns the canary, which is one test file (`tests/unit/test_merge_module.py`). The settings hash covers the `[graph]` table only, so later roster edits rerun nothing.
+**Costs.** One signing, which also pins 11 `dev/tools` files the signed manifest lacks today (Security Review finding 1). 31 of the 33 tests in `tests/contract/test_test_tiers.py` move to a renamed file, and the 2 `--write` tests are cut. Five live documents change wording. No fingerprint change: a roster edit reruns nothing.
 
 **Choices** (recommendations first):
 
-1. **Config home: decided.** You directed one file in the test folder, `tests/test_graph.toml`, for both the graph's settings and the roster, with `pyproject.toml` deleted ("Consolidate, we don't want scattered configs", chat, 2026-11-30). **One part is open: pytest's own settings file.** The graph passes a root settings file to pytest as `-c` (`test_graph_run.py:1679`) and requires it to exist (`test_graph.py:2485`, `:2631`). (a) A new root `pytest.ini` holding only `[pytest]`, with `pytest_config = "pytest.ini"` in `tests/test_graph.toml` (recommended). Today's `pyproject.toml` has no `[tool.pytest]` table, so pytest's settings stay empty, as now. Its bytes feed the fingerprint's pytest hash (`:1276`), so the roster must never go in it. (b) Change the shared loader so the graph can run with no pytest settings file. That is a larger change to a tool modflow_tools will adopt.
-2. **Code home.** (a) The new pinned module. (b) Inside `test_graph.py` and `graph_release.py`, unpinned. That is one fewer file, but the logic that picks each host's certification files could then change without a signing.
+1. **Roster home: decided.** You chose a sibling table in `pyproject.toml` (chat, 2026-11-30), after seeing the side effects of `tests/test_graph.toml`: a second root file (`pytest.ini`), a loader change that modflow_tools would inherit, and two file names in `graph_release.py:497`. Alternatives, for the record: a separate roster file (two configs, which you wanted to avoid); a nested `[tool.test_graph.roster]` (needs a new loader key and a list cap above 32, and puts the roster in the settings hash, so each roster edit would rerun the canary).
+2. **Code home.** (a) The new module (recommended). (b) Inside `test_graph.py` and `graph_release.py`. Either way it is pinned by the `dev/tools/*.py` glob at the next signing, so this is a choice about file size and modflow_tools adoption, not protection.
 3. **Signing.** (a) It rides the v0.9 close signing. (b) Its own signing, sooner.
 4. **`list --json`.** (a) Keep it with the same output format, so the pinned and shipped `pulse.py` needs no change. (b) Drop it, and the tier counts in pulse become `unknown`.
 
 ## Context
 
-What I read (2026-11-30, at `59fee029`; numbers rechecked against the review at `e1010c2e`):
+What I read (2026-11-30; rechecked after `9e376881` and both reviews):
 
-- **`tests/tier_inventory.py`** has seven commands: `check`, `list`, `list --json`, `files`, `for`, `cert-files` and `release-only`. `check` refuses a test file that no tier places, a pattern that places nothing, and overlapping or malformed host entries (`classify`, `host_problems`, `release_only_problems`). The plan `dev/plans/2026-11-30-the-graph-is-how-cairn-tests.md` (C3) removes `for` and its `git_read` loader. That removal landed in `9e376881`; the file is now 554 lines, and this proposal starts from it.
-- **`tests/test_tiers.json`** holds 5 tiers of file-name patterns, `hosts.system_independent` (37 patterns), `hosts.release_only` (7 groups) and `hosts.release_paths`, which the `for` plan removes. Measured with Python 3.12: `check` reports 144 files, each in one tier; `cert-files --host linux` reports 88 of 144; `release-only` reports 20.
-- **Consumers**:
-  - `graph_release.open_candidate` imports the module, verifies it as a committed reader, and calls `find_test_files`, `certification_files(require_tracked=True)`, `classify` and `load_tiers`. The security tier decides which files are "protected".
-  - `test_graph_run._tier_files` runs `cert-files` and `release-only` as a subprocess.
-  - `dev/tools/consumer.py` (`_TIERS`, `_security_entry`) refuses a sweep that changes the security tier entry.
-  - `pulse.py` and `gauge.py` (both pinned; `pulse.py` also ships to adopters) parse the `list --json` format.
-  - Tests: `tests/contract/test_test_tiers.py` (33 tests), a guard line in `tests/test_gate_manifest.py`, and `tests/test_consumer.py`, whose malformed-tiers case (line 112) tests a JSON duplicate key and must become a TOML one.
-  - Readers of `pyproject.toml` as the graph's config (review finding 2): `load_config` and its walk-up rule (`test_graph.py:18`, `:2550-2600`); `graph_release._origin_path_config` (`:497`), which reads a past commit's config by path and so must accept `pyproject.toml` before the change and `tests/test_graph.toml` after; the fingerprint's dependency and pytest parts (`test_graph_run.py:1264-1276`, `:1351`); 10 sites in `tests/test_test_graph_port.py`; a comment in `environment.yml` (line 10).
-  - Text: `tests/README.md`, `dev/rules/certifying-runs.md`, `dev/modules/consumer.md`, `dev/measurement/README.md` and `docs/methodology/coordination.md`, whose line 384 already names a stale `tools/test_tiers.json`.
-- **The graph's table today** knows roots, canary and broad folders, and programs. It has no per-file host, tier or release roster, and its lists are capped at 32 entries (`_CONFIG_LIST`), while the roster needs up to 37. Putting the roster in that table would need a larger cap and a new key. One new file avoids that, at the price of changing where the shared loader looks. `pyproject.toml` holds only this table in Cairn, but it is also the file the graph hands to pytest (`pytest_config = "pyproject.toml"`). No other pytest settings file exists in Cairn's root, so deleting it needs the `pytest.ini` swap in choice 1.
-- **Pins** (gate manifest, measured): `tests/tier_inventory.py` is in `frozen_files`. `tests/test_tiers.json`, `pyproject.toml` and every `dev/tools/test_graph*.py` file and `graph_release.py` are not.
+- **`tests/tier_inventory.py`** keeps `check`, `list`, `list --json`, `files`, `cert-files` and `release-only`. `check` refuses an unplaced test file, a pattern that places nothing, and overlapping or malformed host entries. **`tests/test_tiers.json`** holds 5 tiers (51 security-tier files), 37 `system_independent` patterns and 7 `release_only` groups. Counts (Python 3.12, rechecked by the review): 144 files; 88 on Linux; 20 release-only.
+- **Consumers.** `graph_release.open_candidate` imports the module and calls `certification_files(require_tracked=True)` and `classify`; the security tier decides which files are "protected". `test_graph_run._tier_files` runs it as a subprocess. `dev/tools/consumer.py` (`_TIERS`) refuses a sweep that changes the security tier entry. `pulse.py` and `gauge.py` parse `list --json`. Tests: `test_test_tiers.py` (33), one fixture in `tests/test_test_graph_port.py` (line 974), `tests/test_consumer.py`, and a guard line in `tests/test_gate_manifest.py`.
+- **The settings hash.** `load_config` hashes `tool.get('test_graph')` only (`test_graph.py:2595`, `:2619`). The fingerprint's other parts read `[project]` (`_deps_part`) and `[tool.pytest]` (`pytest_hash`) only. A sibling table therefore changes none of them. Checked by reading; the roster reader must not feed any of them either.
+- **Pins.** `frozen_files` comes from a glob over non-test `dev/tools/*.py` (`tests/_gate_manifest.py:466-489`); the review measured 196 files against 185 signed. `tests/tier_inventory.py` is pinned; `tests/test_tiers.json` and `pyproject.toml` are not.
 
 ## Proposal
 
-1. **Config home.** Create `tests/test_graph.toml` with a `[graph]` table holding the existing settings (with `pytest_config = "pytest.ini"`), and a `[roster]` table holding `tiers`, `system_independent` and `release_only`. Create the root `pytest.ini` (`[pytest]` only; never the roster). `config['hash']`, which the fingerprint uses, covers `[graph]` only. Change `load_config` and every place that names `pyproject.toml` for the graph to read it, delete `pyproject.toml`, and keep modflow_tools in step (their side). modflow_tools has no roster and keeps its own `pyproject.toml` minus the table, so `load_config` accepts a file with no roster section, and its error for a missing `tests/test_graph.toml` names the old `[tool.test_graph]` table (modflow_tools' request, relayed 2026-11-30; no fallback to the old place). The roster part: Comments replace the JSON `about` strings. It is read with `tomllib` (Python 3.11 is the floor) and, for a release, from the candidate commit, as `test_tiers.json` is today. It is not shipped to adopters.
-2. **Module.** `dev/tools/test_graph_roster.py` keeps `find_test_files`, `classify`, `certification_files`, the `release_only` checks and the reading of `RELEASE_EXCLUDED_TESTS` (as data, never imported). It reads `tests/test_graph.toml`. `graph_release.py` imports it in place of `tier_inventory` (its required reader set and `_module_at` list). `test_graph_run.py` calls it in the same process instead of starting a subprocess, importing it only when `[roster]` exists. It ships beside the other graph tool files.
-3. **Guarantee kept.** Every test file is placed exactly once, by three routes: the `roster check` command; certification, which still refuses an invalid placement; and the one test that runs the check on the real repository. `files` is dropped because nothing uses it.
-4. **Removed.** `tests/tier_inventory.py`, `tests/test_tiers.json`, the `frozen_files` row for `tier_inventory.py`, and the old test IDs, which move under the new file name.
-5. **Consumer.** `_TIERS` reads the security tier from `tests/test_graph.toml`. The checker still refuses any change to that entry. The Safeguards list does not change. `consumer.py` and `consumer.md` are on the checker's own protected list, so a sweep whose starting commit predates this change refuses; the first sweep starts after it.
-6. **Left alone.** The historical row `('tools/test_tiers.py', 'tests/tier_inventory.py')` in `install/_scaffold/layout_catalog.py:151` stays. It maps paths in past trees (`release/repin.py:1950-1990`), and editing it would change a pinned AST entry.
-7. **Order.** This lands after the `for` removal (done) and before item 4 of the graph-features proposal (`2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md`), which that proposal already sequences after this one. Its items 1 to 3 are independent of this change.
-8. **Signing.** Add the new module to `frozen_files`, drop the old row, and update `collection` and `ordinary_test_files`. The Maintainer signs.
+1. **Roster table.** `[tool.test_graph_roster]` in `pyproject.toml`: `[[tool.test_graph_roster.tiers]]` (an ordered array of tables, since the first matching tier wins and Consumer compares the security entry's position), `system_independent`, and `[[tool.test_graph_roster.release_only]]`. The name groups it with the graph without entering the graph's table. Comments replace the JSON `about` strings. The duplicate-tier-name check stays (`tomllib` accepts two tables with the same `name`).
+2. **Module.** `dev/tools/test_graph_roster.py` keeps `find_test_files`, `classify`, `certification_files`, the `release_only` checks and the literal reading of `RELEASE_EXCLUDED_TESTS`. It reads `pyproject.toml` under `load_config`'s rules (a regular, non-link file of at most 64 KiB), through a helper split out of `load_config` with no change to what `load_config` accepts. It ships beside the other graph files. The runner imports it only when the roster table exists, so a project with none (modflow_tools) never loads it; an ordinary run with no roster treats it as "no release-only files", as today.
+3. **Certification.** `graph_release` loads the module the way it loads `test_graph_certify`. It is added to the required readers (`graph_release.py:88-90`), removed from `sys.modules` after `_verify_readers`, imported again, and checked with `_module_at`. `open_candidate` refuses a candidate with no roster table, whether or not the runner already imported the module.
+4. **Guarantee kept.** Every test file is placed exactly once: `roster check`, certification (`require_tracked`), and one test that runs the check on the real repository.
+5. **Removed.** `tests/tier_inventory.py`, `tests/test_tiers.json`, its `frozen_files` row, `files`, `cert-files --write` and its two tests (`test_test_tiers.py:261`, `:277`, cut with the Security Review's acceptance).
+6. **Consumer.** `_TIERS` reads the security entry from `pyproject.toml`. The Safeguards list does not change. A sweep whose starting commit predates this change refuses, so the first sweep starts after it.
+7. **Left alone.** `install/_scaffold/layout_catalog.py:151` (a historical move row). `graph_release._origin_path_config` (`:497`) keeps its single name.
+8. **Order.** After the `for` removal (done); before item 4 of `2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md`.
+9. **Signing.** `frozen_files` drops `tests/tier_inventory.py` and gains the new module and the 11 pending files; `collection` and `ordinary_test_files` follow the moved tests. The Maintainer signs.
 
 Proposed paths:
 - `dev/tools/test_graph_roster.py`
-- `tests/test_graph.toml`
+
+<!-- claim-check-allow: tests/test_graph.toml -->
 
 ## Rationale
 
-Two configurations for one test suite drift; one file in the test folder, read by the graph, is the single place, so the graph's settings and the roster do not drift. Once `for` is gone, `tier_inventory.py` only feeds the graph, the release reader, the Consumer checker and the pulse's tier counts. Keeping the code in a pinned module of its own keeps today's protection without pinning the 2,865-line graph.
+Two configurations for one suite drift. One `pyproject.toml`, already the graph's and pytest's settings file, keeps the roster beside the settings without changing the shared loader or the settings hash.
 
 ## Alternatives considered
 
-- **A thin read-only shim** at `tests/tier_inventory.py`. It keeps a pinned file and two ways to run the same commands. You asked for removal.
-- **Doing nothing.** Two configurations remain, and a subprocess call remains in the runner.
-- **Keep `pyproject.toml` with a sibling roster table** (review finding 1's alternative). It needs no loader change, but it goes against your direction of one config file in `tests/`.
+- **A thin shim** at `tests/tier_inventory.py`: two ways to run the same commands; you asked for removal.
+- **`tests/test_graph.toml`** for settings and roster: decided against (choice 1).
+- **Doing nothing:** two configurations and a subprocess call remain.
 
 ## Documentation / doctrine surface
 
-Descriptive: `tests/README.md`, `dev/measurement/README.md`, and every text naming `pyproject.toml` as the graph's configuration (the plan finds them with one search). `docs/methodology/runtime-contract.md` line 28 says Cairn carries no `pyproject.toml`, which this change makes true again. Rules: `dev/rules/certifying-runs.md`, `dev/modules/consumer.md` (a path only). Doctrine: `docs/methodology/coordination.md` line 384, where an exact replacement names "the graph's configuration". This proposal does not edit the board (`dev/PLANNING.md`).
+Descriptive: `tests/README.md`, `dev/measurement/README.md`. Rules: `dev/rules/certifying-runs.md`, `dev/modules/consumer.md` (a path only). Doctrine: `docs/methodology/coordination.md` line 384, by exact replacement naming "the graph's configuration". `docs/methodology/runtime-contract.md` line 28 ("carries no `pyproject.toml`") is already stale and stays out of scope. This proposal does not edit the board (`dev/PLANNING.md`).
 
 ## Evidence / verification plan
 
 ### Tests required
 
-The moved `test_test_tiers.py` tests keep one test per refusal class. A new test checks that `roster cert-files` gives the same lists for each host as today's `cert-files` on one recorded commit (144 files, 88 on Linux, 20 release-only; rechecked by the review). A graph run after the move must start pytest with `pytest.ini`, and a past commit's config must still load through `_origin_path_config`. The graph runs them to close.
+The moved tests keep one test per refusal class. New: `roster cert-files` gives today's lists for each host on one recorded commit; certification refuses a candidate with the roster table removed (planted case); a roster-only edit leaves the environment fingerprint unchanged.
 
 ### Examples / smoke checks
 
@@ -83,12 +77,12 @@ The moved `test_test_tiers.py` tests keep one test per refusal class. A new test
 
 #### Security preflight
 
-- **S1.** The candidate supplies its own roster, today and after. Independent floors stay pinned: `SECURITY_FAMILY` and `RELEASE_EXCLUDED_TESTS` (`tests/security_manifest.py`), which `check_release_test_members.required_files` reads.
-- **S2.** The existing refusal tests move with their code. Planted case: a `system_independent` pattern that matches a security file must fail.
-- **S3.** `graph_release.open_candidate` runs the full check over the tracked test files of the release commit (today only in the `require_tracked` branch, `tier_inventory.py:336-358`). Ordinary runs read the roster without that check, as today.
-- **Trust path.** Today `_tier_files` runs the checked-out `tests/tier_inventory.py` as a separate process. After the change, the runner imports `test_graph_roster.py` into its own process. In both cases the code comes from the same checkout. The pin guards the module, not its unpinned caller. At certification, `graph_release` checks the module against the commit (`_module_at`). The Security Review owns this change.
-- **S4.** A missing or malformed roster refuses, as `load_tiers` does today. It never falls back to "all hosts".
-- **S5.** An author who edits the security tier patterns can still remove a file's "protected" status, as today. That is closed only by review and the Consumer check, so it is closed by enumeration.
+- **S1.** The candidate supplies its own roster, today and after. Pinned floors: `SECURITY_FAMILY` and `RELEASE_EXCLUDED_TESTS` (`tests/security_manifest.py`).
+- **S2.** Refusal tests move with their code. Planted cases: a `system_independent` pattern matching a security file fails; a missing roster table fails certification.
+- **S3.** `open_candidate` runs the full check over the release commit's tracked test files; ordinary runs read the roster without it, as today.
+- **S4.** A missing or malformed roster refuses at certification and never falls back to "all hosts".
+- **S5.** Residual risk, not new (Security Review finding 3): 9 of the 51 security-tier files are protected only by the roster. An author can move one out of the security tier and onto `system_independent`, and certification still passes (the review's scratch test: Linux 88 to 87 files). The `SECURITY_FAMILY` floor covers 14 files, on the Mac only. Closed by review and the Consumer check, so by enumeration.
+- **Trust path.** `_tier_files` today runs the checkout's `tests/tier_inventory.py` as a subprocess; after, the runner imports the module from the same checkout. Both are pinned after the next signing; certification re-imports and checks the bytes (item 3).
 
 ### Independent scientific check
 
@@ -96,7 +90,7 @@ N/A: no scientific assumption or result touched.
 
 ## Signals the change is wrong
 
-Host lists differ from today's for the same commit. A roster edit quietly needs a signing, or never needs one when the code changes. modflow_tools breaks on the shared graph tool, or a changed loader reads the wrong file in a worktree.
+Host lists differ from today's for the same commit. A roster edit reruns the canary. modflow_tools, which has no roster table, loads the module.
 
 ## Scope delta
 
@@ -106,7 +100,7 @@ Host lists differ from today's for the same commit. A roster edit quietly needs 
 
 **Assurance path**: high-assurance. It moves a pinned file and edits the release reader.
 
-**Not checked:** I ran no test, and ran the roster commands only under Python 3.12. I have not run pytest with a root `pytest.ini` holding only `[pytest]`; I assume the root folder pytest picks is unchanged, and the plan must confirm it. Not checked either: the doctrine rate-limit gate for the methodology line; the Windows and Linux stores; modflow_tools' copy of the graph beyond its table.
+**Not checked:** I ran no test; the roster commands ran only under Python 3.12. Not checked either: the doctrine rate-limit gate for the methodology line; the Windows and Linux stores; modflow_tools beyond its table.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
 
@@ -192,3 +186,18 @@ Reviewed commit: af075acb
 **Signing.** `frozen_files` loses `tests/tier_inventory.py` and gains the new module, plus the 11 pending `dev/tools` files. The 33 moved test IDs change in `collection`. `ordinary_test_files` renames the test file. All of these are part of the Maintainer's signing. The roster file and `pytest.ini` stay unpinned, as their predecessors are today.
 
 **Not covered.** This pass runs over the 300-word target because it answers six security questions. I ran no repository tests, signing or `repin`. I did not run Windows or Linux, and I did not check modflow_tools. I did not check the Consumer change against `dev/modules/consumer.md`'s change authority beyond its `_PROTECTED` list.
+
+## Response to the Security Review -- Claude Opus (`claude-opus-5-5`) -- 2026-11-30
+
+The review said ACCEPT, with six non-blocking findings. I fixed four, retired one, and accepted one cut. Separately, the Maintainer decided (chat, 2026-11-30) to keep `pyproject.toml` as the graph's config. The operative text is revised in place for that decision: the roster is the sibling table `[tool.test_graph_roster]`, and there is no `tests/test_graph.toml` and no `pytest.ini`. Because of that, my earlier response's `pytest.ini` swap and fingerprint cost no longer apply. Both reviews are in, so the status is `awaiting-decision`.
+
+1. **Fixed.** Choice 2(b) now uses the review's wording: "pinned by the `dev/tools/*.py` glob at the next signing either way". The Rationale no longer claims the graph stays unpinned, and the signing gains the 11 pending files.
+2. **Fixed.** Proposal item 3 loads the module at certification the way `test_graph_certify` is loaded: added to the required readers, re-imported after `_verify_readers`, and checked with `_module_at`. `open_candidate` refuses a missing roster table, with a planted test for that case.
+3. **Fixed.** S5 states the residual risk: 9 of the 51 security-tier files are protected only by the roster, and the `SECURITY_FAMILY` floor covers 14 files, on the Mac only.
+4. **Fixed.** Tiers are an ordered array of tables, the duplicate-name check is kept, and the file is read under `load_config`'s rules.
+5. **Moot.** No `pytest.ini` is added.
+6. **Cut.** `cert-files --write` goes, since no user was found. Its two tests (`test_test_tiers.py:261`, `:277`) are cut under this review's acceptance.
+
+**Checked by reading:** `load_config` hashes `tool.test_graph` only (`test_graph.py:2595`, `:2619`), so a roster edit reruns nothing. A planned test keeps this true.
+
+**Elapsed**: unknown. **Tokens**: unknown.
