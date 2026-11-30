@@ -1494,7 +1494,7 @@ def _assert_fanout_contained(dst: Path, target: Path) -> None:
         )
 
 
-_SKILL_COPY_HELPER_SHA256 = "fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7"
+_SKILL_COPY_HELPER_SHA256 = "c483db3b5227306a0e34edb4eaefc27156143d927c071a90e46ec61a76dd8474"
 _SKILL_COPY_HELPER_MAX_BYTES = 256_000
 
 
