@@ -120,3 +120,42 @@ If C4 changes code, rerun C3's checks.
 - The step 2 signing.
 
 **Not checked.** I ran nothing. I read `gap_reason`, `recover_legacy_snapshots`, `verify_snapshot_code`, `verified_acquisition_tests` and `validate_current_base` at HEAD, and the release-certification plan's status and last code commit only, not its full record. Whether Git on every host keeps old acquisition commits (`gc`, shallow clones) is not measured; row 7 makes an unreadable commit a gap.
+
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 2073dd53b24e45dbd15289246d2308473293bdd5
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (4 blocking)
+**Elapsed**: unknown
+**Tokens**: unknown
+
+I am a fresh Reviewer (Claude Sonnet 5.5). I read the plan, the companion plan's cells, `gap_reason`, `validate_current_base`, `recover_legacy_snapshots`, `verify_snapshot_code`, `_release_gap`, `_release_verdict`, `run_command`'s certification closures and `merge` at 2073dd53.
+
+**Steelman.** A receipt that names its commit and key removes the eviction class that stuck the Mac store, and the plan keeps today's selector as a second test, so no rule can get looser by construction.
+
+**Foundations**
+1. **Should this happen?** Yes, by the Maintainer's decision. The rule table is sound: every `return` in `gap_reason` maps to a row except the ones in finding 3.
+2. **Best alternative.** The plan itself, with the four fixes below.
+3. **What would show it wrong.** A planted case where a dirty working tree, an unreadable baseline or a replaced failure turns a gap into no gap (finding 1; case 2 below).
+
+**Findings**
+1. **Blocking: no test, and no sentence, says the release path never reads the working tree.** `_release_verdict` calls `read_worktree` and `board_report`; the plan says only that `selected` and `recovered` go. Add to C2: "After C2, `_release_verdict`, `_run_release_spot_check` and the certification path of `run_command` call neither `read_worktree` nor `board_report`; every tree and key comes from `committed_tree`." Add `test_release_verdict_ignores_the_working_tree` (`graph_root`; patch `Candidate.verify_bytes` to pass; an uncommitted edit to a guarded file and an untracked file under a root; the verdict equals the clean one; mutation: pass the worktree tree to `select`) and a second case without the patch that expects refusal, exit 2.
+2. **Blocking: C2 omits `run_command`'s three certification closures.** `register` (collection-only receipts written with `snapshot`), `change` (carry, `failure_evicted`, and `verify_snapshot_code` on newer failures) and the base write are only "wired". Add to C2 one bullet per closure saying what it writes: `register` writes receipts with `key` and no snapshot; `change` drops a result when a newer failure of another key sits above its cutoff or the file's floor passed it, and no longer verifies a failure's commit; the base is version 2. Without them a Sonnet implementer designs release evidence. I recommend a stronger implementer for C2; the author or Maintainer should confirm.
+3. **Blocking: rows missing.** (a) `gap_reason`'s "the acquisition snapshot has a different test file" and "test blob could not be verified from its commit" have no row. Add: "Row 6a: receipt `test` is missing or is not the blob at its commit: gap. The `test is None` legacy branch goes." (b) `validate_current_base`'s "unsupported Git mode" is unmapped; add: "`committed_tree` refuses any mode but 100644, 100755 and 120000: gap." (c) The key reader must be named: security_check's reader raises on a missing blob and drops `GIT_NO_LAZY_FETCH`, while `read_revision` turns a missing blob into a sentinel. Say that `trees(head)` uses one reader, returns None on any OSError, RuntimeError or ValueError, and that None gives the row 7 gap, not a whole-verdict refusal. A sentinel there is stricter, a lazy fetch is not named.
+4. **Blocking: the ordering paragraph is false and "Questions for the Maintainer: None" is wrong.** `git log 84fe2c51..HEAD -- dev/tools/graph_release.py` shows `8a232159`, and the working tree has 40 uncommitted lines there. The author name is shared, so the check cannot say "from that plan". Replace the start condition with: "`dev/tools/graph_release.py` is clean in the working tree, `claim_check` shows no claim on it, and the owner of `2026-11-24-graph-release-certification.md` has recorded that it adds nothing more to it." Ask the Maintainer: "Plan 2026-11-24 still holds open host fills and its receipts live in the old store, which nothing will read. Close it at its current code, or rebuild its evidence here and keep it open?"
+
+**Non-blocking**
+5. **Floor cases.** Case 1 (receipt 10, same-key failure 12, same-key pass 14): gap by row 11, since the failure record stays and a later pass does not clear it; today's loop does the same. Add one sentence saying so. Case 2 (failure 12, other key, replaced by a third key): decided by row 10, floor 12, gap. Add "below" means `seq < floor`; a receipt and a failure written in one save share a `seq`.
+6. **Dirty failure is the right direction** (`newer-dirty-failure` is named); say the cost: any failing dirty run on any worktree gaps older receipts.
+7. **Fresh start.** The plan gives the cost only in the board waits. Add to the Build summary: "Cost: every host reruns its ordinary roster and its first release build; the Maintainer approves each host and file list before it starts; `test-graph/` is never read." Rule-text replacements in C3 span hard-wrapped lines; match the line breaks.
+8. **Release stays gapped** for any test with an `unresolved` guard (plan 1, D8). Name those files here.
+9. **Missing tests.** Receipt `key` written by certify; "release commands run" after C2; a pruned baseline.
+10. **Chunks and prerequisites.** Four chunks. Gating on plan 1's C5 is prudence, not need; the shipped capability needed is plan 1's C2. Say so.
+11. **Between the plans.** Refusal text and commands are in plan 1 only (`certify --release`, spot check, `run --certification`); no commit lets a weaker verdict out.
+
+**Not covered.** I ran nothing; I did not read plan 1's `board_report` code, `_save_run`, or the other plan's full record. Over 400 words: eleven findings, four needing exact words.
