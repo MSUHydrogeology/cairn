@@ -18,6 +18,8 @@ A graph run should keep every result whose guarded promises did not change while
 
 **The change** (choice 1, recommended). After the tests finish, compare the snapshot with the tree as it is now using the selector, `select_tests(before, after)`. Drop each result the selector picks; record all others. An environment change mid-run triggers the canary, and those results wait as pending results; it never discards saved results. Certification is unchanged.
 
+**Two models** (see "Model A or model B"). Model A (choice 1) applies this rule to today's whole-tree snapshots. Model B (choice 6) stores with each result a hash of each promise block it guards and compares hashes. I recommend A now and B later only if its revival condition is met: B needs a design answer from the Maintainer (does a body edit under an unchanged promise block keep its tests green?), and it would not remove the stored file copies, which release certification still reads.
+
 **Costs.** One selector call when something changed; new planted-case tests; the next signing pins the changed runner.
 
 ## Context
@@ -34,12 +36,14 @@ Measured by reading the code at `f78cf760`.
 
 ## Proposal
 
-1. **Per-result drop.** In the ordinary run path (`_run_ordinary`, `_save_run`), replace the whole-tree comparison with `select_tests(plan.tree, after_tree)`. Drop the results of `selected` and `unverified`, print each dropped file and why, and record the rest at the run's snapshot. A recorded result then claims what the graph already claims when it keeps a pass after an edit.
-2. **Fail closed for that result.** Also drop a launched test file whose own bytes changed. Drop every result if the selector raises, a changed `.py` file cannot be parsed, or `setupReview` is not empty (a shared setup edit has no human to decide mid-run).
-3. **Canary results.** A dropped canary result counts as not passed, so the environment is not accepted (today's failed-canary path).
-4. **Environment changed mid-run** (fingerprint differs at the end). Record nothing as green. Hold the results as pending until the canary passes in the new environment, using the pending state drafted in modflow_tools' proposal "Keep a run's passes when its canary fails" (2026-11-30); this proposal does not define it. Until that state exists in Cairn, keep today's refusal for this case only.
-5. **Resume.** When any path changed mid-run, write no continuation record; the next plain run picks dropped files as stale.
-6. **Certification unchanged.** `run_command` with a candidate keeps the whole-tree check and `Candidate.verify`; a release still needs the exact committed bytes.
+Choice 1 (model A) has these parts:
+
+a. **Per-result drop.** In the ordinary run path (`_run_ordinary`, `_save_run`), replace the whole-tree comparison with `select_tests(plan.tree, after_tree)`. Drop the results of `selected` and `unverified`, print each dropped file and why, and record the rest at the run's snapshot. A recorded result then claims what the graph already claims when it keeps a pass after an edit.
+b. **Fail closed for that result.** Also drop a launched test file whose own bytes changed. Drop every result if the selector raises, a changed `.py` file cannot be parsed, or `setupReview` is not empty (a shared setup edit has no human to decide mid-run).
+c. **Canary results.** A dropped canary result counts as not passed, so the environment is not accepted (today's failed-canary path).
+d. **Environment changed mid-run** (fingerprint differs at the end). Record nothing as green. Hold the results as pending until the canary passes in the new environment, using the pending state drafted in modflow_tools' proposal "Keep a run's passes when its canary fails" (2026-11-30); this proposal does not define it. Until that state exists in Cairn, keep today's refusal for this case only.
+e. **Resume.** When any path changed mid-run, write no continuation record; the next plain run picks dropped files as stale.
+f. **Certification unchanged.** `run_command` with a candidate keeps the whole-tree check and `Candidate.verify`; a release still needs the exact committed bytes.
 
 ## Rationale
 
@@ -47,12 +51,35 @@ A saved record is only ever trusted through `select_tests`; using it mid-run add
 
 **False-green analysis.** A kept result claims the snapshot's content for files whose promises the selector judged unchanged; the test may have read the newer bytes. That is the claim the graph makes for every pass kept after an edit. Two limits, both present today: a file changed and changed back during a run is invisible to both checks, and a test that reads an undeclared document is not selected by a prose edit (`_select_for_data`). Neither widens.
 
+## Model A or model B
+
+The graph does not store promise hashes today. A record names a whole-tree snapshot (`merge_run`, `test_graph_run.py:703`). Copies of the files are kept as blobs, 16 MB in this repository's store (`du -sh`, 2026-11-30). The graph rebuilds old promises from them when it compares.
+
+**What a promise block already is.** `_promise_texts` (`test_graph.py:248`) returns, per unit, the `Promises:` section of the module docstring (`_MODULE_PROMISE_UNIT`) or of a definition (key `<qualified name>#promises`). Each block is isolated per unit, its whitespace collapsed to single spaces, and line endings normalized first (`_normalize_newlines`, `:103`). `_module_definitions(..., promises=True)` (`:318`) hashes each block with SHA-256 over that text. It hashes each definition body separately (key `<qualified name>`), and each `@` module unit too. A declared Markdown block is the one normalized `promises:` comment (`_read_document`, `:453`). A test's guard block is `_guard_declaration` (`:2006`): two sets, which need sorting before hashing.
+
+**Stability, measured.** Block hashes are hashes of text, so they do not depend on the Python version. Body and `@` unit hashes are hashes of `ast.dump` output, which does: for `def f(x): return x`, Python 3.12.9 prints `posonlyargs=[]`, `decorator_list=[]` and `type_params=[]`, and 3.13.13 omits them (run 2026-11-30 on this Mac). Stored body hashes would turn every result stale after an interpreter upgrade. That is safe but costly. Model A never stores them, so it never has this problem: it hashes both sides with the same interpreter at comparison time.
+
+**The design question for the Maintainer.** Today a body edit inside a function whose promise block is unchanged selects that function's guards and their direct callers' guards (`_unit_guards`, `:1724`; `_spread_guards`, `:1677`).
+- **Reading 1:** a result's hash covers its promise blocks **and** the bodies they promise about. A body edit still makes those tests stale. This keeps today's behaviour, and B becomes a stored form of A.
+- **Reading 2:** only the blocks count. A body edit under an unchanged block keeps its tests green. That makes every code change that leaves its docstring alone invisible to the graph: a false green by design.
+
+I recommend reading 1.
+
+**What else B needs.**
+- **The set of blocks per result.** To store the blocks a result guards, the runner must invert the selector for each test: guard lists, imports, one level of callers, fixtures, data names and broad folders. If that inversion is written separately, it is a second definition.
+- **Format change.** Board format 9 becomes 10 (`FORMAT`, `test_graph_run.py:94`; shape rules in `_valid_board`, `:297`). Older checkouts refuse a newer board (`_reject_newer_board`, `:506`), so every worktree sharing a store, modflow_tools' included, must update together.
+- **Blobs stay.** Release receipts (`recover_legacy_snapshots` and `verify_snapshot_code`, `dev/tools/graph_release.py:528`, `:627`) and the guard-history check (`_guard_overlap`, `test_graph_run.py:640`; `guard_history_may_overlap`, `test_graph.py:2020`) still read snapshots and blobs.
+- **Signing.** More pinned files change (`test_graph.py`, `test_graph_run.py`, likely `test_graph_certify.py` and `graph_release.py`).
+
+**Revival condition for B.** Store size or comparison time becomes a measured problem, or the Maintainer wants promise-level records for reporting.
+
 ## Alternatives considered
 
 2. **Compare only the launched tests' file guards and imports.** Rejected: it invents a second dependency rule beside the selector and would miss callers and data files.
 3. **Compare only code and declared files.** Simpler, but drops results on comment-only edits and misses tests that guard a `docs/` file.
 4. **Keep today's rule; run from a clean detached worktree.** Doing nothing costs reruns (several on 2026-11-30); a worktree per run costs setup on each host.
 5. **Add the plugin to the fingerprint** (independent of 1-4). The plugin decides how outcomes are collected (`fold_results`, `:1753`), so a plugin change can change what every pass means, yet only `tests/test_test_graph_port.py` guards it. Adding a hash of `test_graph_plugin.py` to the fingerprint would run the canary after a plugin change. It never voids. I recommend it as a separate small choice; it changes the fingerprint, so every host runs one canary.
+6. **Model B**, above: a stored hash per promise block. Deferred with its revival condition; needs the reading 1 or 2 answer first.
 
 ## Documentation / doctrine surface
 
@@ -103,7 +130,7 @@ N/A: opening text.
 
 The plan for `2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md` also edits `test_graph_run.py`; this plan starts after its implementation lands. modflow_tools adopts Cairn's runner as shipped and makes no edit of its own. The next signing pins every non-test `dev/tools/*.py`; it should follow both plans.
 
-**Not checked.** I ran no tests and no selector timings. I did not read the plugin in full or check lazy imports during a run.
+**Not checked.** I ran no tests and no selector timings. I did not read the plugin in full or check lazy imports during a run. For model B I compared `ast.dump` on one snippet on macOS only; I did not check `ast.get_docstring` across versions, or Windows and Linux, and I did not design the per-test inversion.
 
 ## Assurance path
 
