@@ -73,3 +73,42 @@ Tests (ids from `python -B -m pytest --collect-only -q` on the C1 parent and on 
 **Not checked.** No run on Windows or Linux; no `repin` or signing; S5 stays as accepted (9 of 51 security-tier files protected only by the roster). I ran no check while writing this plan; its commands name Python 3.13.
 
 Proposed paths: `dev/tools/test_graph_roster.py`, `tests/contract/test_test_graph_roster.py`
+
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: ac0b934172496c61fb6ca6dfbd89f9627eb86bc3
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (1 blocking)
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** Two configurations and a subprocess for one roster become one table in `pyproject.toml` and one small pinned module, with the split between signed code and candidate data unchanged. The plan carries every accepted item (sibling table, new module, step 2 signing, `list --json` kept, `--write` and its two tests cut, S5 accepted) and drops none. It adds only consequences: the `roster` verb, `read_pyproject`, the renamed test file, and the C5 review.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Every cited line and count exists: 554 lines, 33 ids (collect-only, Python 3.13.13), `required` at `graph_release.py:88`, `_tier_files` at `test_graph_run.py:1895`, `_TIERS` at `consumer.py:28`, `check_cairn.py:897-903`, `test_gate_manifest.py:13`, `graph_root` at `:73`, the cross-platform test at `:982`, `consumer.md:15`, 5 tiers, 37 patterns, 7 groups. A whole-repo `git grep -n -F` finds no consumer the plan misses (pulse and gauge read a saved JSON file).
+2. **Best alternative.** Keep the plan. A one-time host-list comparison is right; a permanent one would be a copy of the roster that goes stale with each new test file (finding 2).
+3. **What would show it wrong.** A slipped pattern in the 37 (neither `check` nor the moved tests catch a dropped one), or C1 left red (finding 1).
+
+**Findings**
+
+1. **Blocking. Two new tests sit in C1 but test C2 code, and no route to `open_candidate` is given.** `test_a_missing_roster_table_refuses_certification` and `test_certification_loads_the_roster_module_from_the_candidate` need `_import_roster`, which C2(b) writes. The unit suite never runs the real `open_candidate` (it needs 3.13, `-B` and committed readers; `test_test_graph_port.py:294` replaces it). Closing words: "Move both tests to C2(d). The first calls `graph_release._import_roster(scratch)`: a decoy `test_graph_roster` in `sys.modules` is replaced, and a copy from another folder raises 'foreign origin'. The second deletes the table from a scratch `pyproject.toml` and asserts `certification_files(..., require_tracked=True)` raises, after the module was already imported. C4 adds one real `open_candidate` call on a clean detached clone of the C3 commit, once with the table and once without (scratch commit), and records both results."
+2. **Non-blocking. The C1 comparison cannot hold literally.** `list --json` reports line counts, and C1 edits three test files, so it differs from the parent; `cert-files` also re-sorts the renamed file. Closing words: "C4 step 1 runs old and new on one tree: at C1's parent, copy in the new module, `test_graph.py` and the TOML table, restore the one pattern to `test_test_tiers`, and require byte-identical output for all three hosts and `list --json`." Also say the TOML is generated from the JSON by a scratch script (hand copying 37 patterns risks the slip above), and record the commit, per-host counts (measured: Linux 88, Windows 89, release-only Mac 20) and a digest of each list in the plan. The proposal's "gives today's lists ... on one recorded commit" is then met by a record, not a test; say so.
+3. **Non-blocking. The moved-test rule needs two sentences.** (a) `_config` must emit inline values only (`release_only = [...]`), or the `not-an-object` and `not-a-list` ids cannot be written and the "same parameters" claim fails. (b) Loaders keep `config: Path`; it must be a file named `pyproject.toml`, since `read_pyproject(folder)` takes `config.parent`. No duplicate-tier test exists today, so that test is new, as stated.
+4. **Non-blocking. The settings-hash test is right in aim, thin in text.** Read: `hash` and `nativeHash` cover `tool.test_graph` only (`test_graph.py:2623-2626`); the fingerprint uses `[project]`, `tool.pytest` (`pytest_config` is `pyproject.toml`; `test_graph_run.py:1269-1274`), `environment.yml`, python, programs and that hash (`:1415-1420`). A sibling table changes none. Closing words: "The test appends a table to the fixture (which cuts it), computes `hash`, `nativeHash` and the whole `environment_fingerprint`, changes a roster value, recomputes, and asserts all equal."
+5. **Non-blocking. Signing list.** (a) The signed manifest holds 69 ids under the old file (the `for` plan retired 36); "all 33 leave" is measured against HEAD. (b) It holds 0 ids from `test_test_graph_port.py` and `test_consumer.py`, so the line adding one id there changes nothing; drop it. (c) `ordinary_test_files` maps name to hash: "swaps the name and hash". (d) Name the two stale ids (`gate_manifest.json:4299`, `:7276`, retired in `91fe996e`) by pointer to the graph plan's list, so they are not read as this plan's. (e) The 11 first-time pins number 12 with the new module; say so.
+6. **Non-blocking. C3.** `certifying-runs.md` carries `hosts.system_independent` at 21 and `hosts.release_only` at 24, not only line 22; `tests/README.md` 49 and 51 likewise. The C3 `git grep` would miss them: add `-e 'hosts.system_independent' -e 'hosts.release_only'`. State whether `CHANGELOG.md` gets an entry (it says each change adds one under Unreleased). The cited anchor "Adaptive-doctrine rate-limit gate" is not a heading in `rationale.md`; the section is "How the doctrine evolves under evidence" (line 460).
+7. **Non-blocking. Start condition.** "The graph plan" is ambiguous. Four in-flight plans touch the same files: `2026-11-30-the-graph-is-how-cairn-tests.md` (its C5 is the named start), `2026-11-30-bring-modflow-tools-graph-features-into-cairn.md` (`test_graph_run.py`, `test_test_graph_port.py`, `certifying-runs.md`), `2026-11-28-whole-file-guards-and-run-limit.md` (implementing; the same two files) and `2026-11-24-graph-release-certification.md` (`graph_release.py`). Name them. C1 also deletes what `graph_release`, `_tier_files` and Consumer still import until C2; say C1 and C2 are committed back to back with no run between.
+8. **Non-blocking. C4 and waits.** Step 2's "four test files" is unnamed. Step 4 does not name the canary: a named run with a stale canary stops with status 4 (`test_test_graph_port.py:1019-1030`), and `--files` filters the canary to the named list (`test_graph_run.py:2687-2695`). The board waits follow the graph plan's accepted precedent, though `testing.md:26-29` asks for green on required platforms before archive; "Maintainer-side session" is not an owner, so name one.
+9. **Plain language and length.** Top and terms are clear. 1,439 words against 1,300 is a modest overrun; I would cut nothing but add the closing words above.
+
+**Security notes (not the Security pass).** `_module_at` pins the roster module's origin, but the module now takes its reader of the candidate's roster from whichever `test_graph` the process imported; `_verify_readers` checks every committed `dev/tools` blob (`graph_release.py:96-106`) but not that origin. S5 is unchanged.
+
+**Does any rule weaken or disappear?** No: C3 replaces paths and commands only.
+
+**Not covered.** Ran no test, `repin`, signing or the roster module on a Linux or Windows host; did not read modflow_tools. Compared the old tool only by running `check`, `list --json` and `release-only --host` on the Mac. This pass is over the 300-word target because five areas were asked.
