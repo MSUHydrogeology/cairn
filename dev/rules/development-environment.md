@@ -113,7 +113,7 @@ For Python 3.12 compatibility runs, `$HOME/conda_envs/miniforge3/bin/python3.12`
 (Python 3.12.9, pytest 9.0.3) was used on 2026-11-13. It is not the certifying
 interpreter.
 
-### Optional parallel graph runs
+### Parallel graph runs
 
 `pytest-xdist` is in the `cairn` environment, and only there. From the
 checkout root, run the graph with `python dev/tools/test_graph_run.py run -n 2`.
