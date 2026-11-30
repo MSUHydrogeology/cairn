@@ -118,10 +118,7 @@ automatic release gate. Scanner silence is not proof of safety.
   carry enough context to resume the work. Filing an issue or board item does
   not itself authorize deferral of accepted scope or close a required check.
   Record the plans examined and unresolved items with the cut's existing sweep
-  evidence; add no separate follow-up ledger. For an advisory, plan-by-plan
-  benefit-versus-cost summary, the existing closeout owner can run
-  `python tests/audit_report.py`; it reads archive records, is read-only, and
-  is not a release gate.
+  evidence; add no separate follow-up ledger.
   Treat old pending language as historical when later records supersede it.
   Fix genuinely easy, already-authorized items with applicable checks; bring
   meaningful remaining choices to the Maintainer in one batch. Defer only with

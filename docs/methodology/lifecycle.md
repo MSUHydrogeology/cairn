@@ -91,16 +91,6 @@ For light work, the accepted proposal remains the implementation record and
 receives its final verification evidence. See `proposals.md` and `plans.md`
 for the tier-specific lifecycle rules.
 
-At implementation closeout, the existing verification record ends with
-`**Benefit versus cost**: <verdict> -- <benefit>; cost <measured>; remaining burden <measured>`. Verdict is `worth it`, `partly`, `not worth it`, or
-`unknown`, with a revisit condition. Use the implementation-to-tested range
-for Git counts and net burden; report available decision counts,
-shipped/always-loaded word changes, test count/runtime and installed-file
-deltas from existing records. Distinguish aggregate agent elapsed from wall
-time; use `unknown` when evidence is absent. A light proposal carries the line
-in its appended implementation-verification record. This is a retrospective,
-not a new archive gate, score, timesheet or Maintainer response.
-
 ## The lifecycle as a Registered Report
 
 Scientific publishing has a format for exactly this discipline —

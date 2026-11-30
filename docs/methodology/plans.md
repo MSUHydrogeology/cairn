@@ -457,19 +457,12 @@ after its own required checks and applicable verification complete:
 **Non-pass disposition**: <explicit disposition; ordinarily none>
 **Plan-specific acceptance commands**: <commands and results>
 **Known omissions**: <one line: what was not checked>
-**Benefit versus cost**: <verdict> -- <benefit>; cost <measured>; remaining burden <measured>
 ```
 
 Do not place an empty Implementation verification heading in a newly opened
 plan: an empty section looks like landed evidence. The record is committed in a
 later plan-only commit, so live `HEAD` may advance without changing the tested
-implementation bytes. Close the record with a revisit condition and the countable
-benefit-versus-cost line shown above. Use the implementation-to-tested range
-for Git counts and net burden; report available decision counts,
-shipped/always-loaded word changes, test count/runtime and installed-file
-deltas from existing records. Distinguish aggregate agent elapsed from wall
-time, and say `unknown` when evidence is absent. This is retrospective, not an
-archive gate.
+implementation bytes.
 
 Record each actual tree-certification run once in its existing evidence home.
 For a release cut or re-anchor, use that ceremony's existing evidence record.

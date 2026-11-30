@@ -284,7 +284,7 @@ what it costs to be wrong.
 
 ## Review rules
 
-Only the Maintainer lowers a tier, authorizes a further review (a Security Review beyond the plan stage included) or calls an External read on one existing artifact; a standing External call needs a proposal. Record the Maintainer's words in a `Called by:` line (`Called by: Maintainer -- Decision at <commit>` or `-- chat, <date>`); without it `**Tier**: External` is not used. A plan's Internal Security Review needs the matching `Obligation` line.
+Only the Maintainer lowers a tier, authorizes a further review (a Security Review beyond the plan stage included) or calls an External read on one existing artifact; a standing External call needs a proposal.
 
 For each proposed new refusal in the upgrade path, identify the attacker, the input they control, the harmful action, how it connects to the existing threat model, and evidence or a test that distinguishes the threat. If it falls outside that model, name the residual risk and get the Maintainer's explicit disposition. An unexplained threat or unmet protection stays open. Keep existing refusals and checks; this rule does not authorize removing or weakening them.
 
@@ -350,10 +350,6 @@ Keep your project's own test guidance in `dev/rules/`. Make no run before the ch
 
 Boundary A is scoped iteration. Boundary B is the whole suite at certification, before a release is cut. Boundary C is independent falsification: a review names a changed behaviour that has no check at all, if there is one.
 
-
-Implementation verification closes with `**Benefit versus cost**: <verdict>
--- <benefit>; cost <measured>; remaining burden <measured>`. Verdict is
-`worth it`, `partly`, `not worth it`, or `unknown`.
 
 Pinned prose is a substantive surface; unpinned prose uses prose gates. Prose-only work runs the claim, link, snippet and neutrality gates. Name the interpreter with every suite figure.
 

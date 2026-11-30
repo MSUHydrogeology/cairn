@@ -66,12 +66,7 @@ reasoning behind it.
   different failure modes and a person has different knowledge. The
   staffing reviewer follows the Maintainer's brief, answers the same
   questions from that distance, and says so.
-* **It is recorded.** The pass carries `**Called by**: Maintainer -- Decision
-  at <commit>` (or `-- chat, <date>`, with `, relayed by <who>`), followed by
-  the Maintainer's words, verbatim and set apart; the same words go in the
-  commit message, as for a scribed Decision. `**Tier**: External` is valid
-  only with that line, and a pass headed External without it is read as the
-  usual review.
+* **Only the Maintainer calls it.**
 * **An agent never selects it.** No agent declares External as a required
   review in a header, says a change needs one, recommends more distance,
   heads a pass External on its own, or starts one without those words. It
@@ -81,7 +76,7 @@ reasoning behind it.
   distance or its brief: a pass clears a Security Review only by being one.
   Any other authority in the quoted words, such as a waiver or a change of
   scope, takes effect only where Maintainer authorizations already live, a
-  Decision block or a plan's fence, never from a `Called by` line. Nothing
+  Decision block or a plan's fence, never from the call itself. Nothing
   checks the quote mechanically; the next reviewer and the Maintainer at
   the Decision are the check.
 
