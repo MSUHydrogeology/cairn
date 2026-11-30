@@ -592,11 +592,10 @@ def open_candidate(root):
     component.write_text(changed, encoding='utf-8')
     commit_change('dev/component.py', 'Change a guarded function body')
     outcome = cli(command[1:], 1)
-    assert f'reused {NEIGHBOR}' in outcome and f'reused {indirect}' in outcome
-    assert f'  {NEIGHBOR} — ' not in outcome and f'  {indirect} — ' not in outcome
+    assert f'reused {indirect}' in outcome and f'  {indirect} — ' not in outcome
+    assert f'  {NEIGHBOR} — ' in outcome  # the test that names the edited function runs again
 
-    # This direct named check must catch the body regression even though the
-    # promise selector keeps both prior graph receipts eligible.
+    # This direct named check catches the body regression.
     direct = subprocess.run(
         [sys.executable, '-B', '-m', 'pytest', '-q', '-p', 'no:cacheprovider',
          f'{NEIGHBOR}::test_refuses_negative_input'], cwd=root, capture_output=True,
@@ -761,7 +760,7 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
 
     component = root / "dev/component.py"
     component.write_text("def result():\n    return 2\n", encoding="utf-8")
-    assert TARGET not in _graph(root, "select").stdout.splitlines()
+    assert TARGET in _graph(root, "select").stdout.splitlines()
     component.write_text(
         'def result():\n    """Promises:\n    - Return the next fixture value.\n    """\n    return 2\n',
         encoding="utf-8",
@@ -948,7 +947,7 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
          "commit", "-qm", "Seed tracked template fixtures")
 
     source.write_bytes(original.replace(b"return 1", b"return int('1')"))
-    assert not _graph(root, "select").stdout.splitlines()
+    assert set(_graph(root, "select").stdout.splitlines()) == {NEIGHBOR, protected}
     source.write_bytes(original.replace(b"Return the session result.", b"Return the session status."))
     assert set(_graph(root, "select").stdout.splitlines()) == {NEIGHBOR, protected}
     source.write_bytes(original)
@@ -956,21 +955,21 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     data.write_text('{"enabled": false}\n', encoding="utf-8")
     undeclared.write_text("VALUE = 2\n", encoding="utf-8")
     guide.write_bytes(guidance.replace(b"Example.", b"First uncommitted example."))
-    assert not _graph(root, "select").stdout.splitlines()
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL}
     _graph(root, "run", "--files", CANARY, TARGET)
     guide.write_bytes(guidance.replace(b"Example.", b"Second uncommitted example."))
     status = _graph(root, "status").stdout
-    assert "test_target.py: stale" not in status and "tests/  green 1" in status
+    assert "test_target.py: stale" in status  # the guide it guards whole was edited
 
     guide.write_bytes(guidance.replace(b"Starts enabled.", b"Starts disabled."))
-    assert _graph(root, "select").stdout.splitlines() == [TARGET]
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL}
 
     source.unlink()
-    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, protected}
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL, protected}
     source.write_bytes(original)
 
     guide.write_bytes(b"\xff")
-    assert _graph(root, "select").stdout.splitlines() == [TARGET]
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL}
     (root / "fail-guide").touch()
     _graph(root, "run", "--files", TARGET, status=1)
     (root / "fail-guide").unlink()
@@ -2108,7 +2107,8 @@ _KEY_CASES = {
     "declared-refused": ("opaque", [_put("templates/mod.py", b'"""Mod.\n\nPromises:\n"""\n')], "rest", True, None),
     "conftest-opaque": ("support", [_sub("tests/unit/conftest.py", "def box():", "def box(:")], set(), True, None),
     "data-guarded": ("data", [_put("dev/data.json", b'{"a": 1}\n')], set(), True, None),
-    "data-in-text": ("data", [_put("dev/text.json", b'{"a": 1}\n')], set(), True, None),
+    "data-in-text": ("data", [_put("dev/text.json", b'{"a": 1}\n')], set(), True, "text"),
+    "data-in-text-off": ("data", [_put("dev/text.json", b'{"a": 1}\n')], set(), False, None),
     "listed-folder": ("data", [_put("docs/page.txt", b"changed\n")], set(), True, None),
     "root-file": ("data", [_put("README.md", b"# Changed\n")], set(), True, None),
     "markdown-prose": ("data", [_put("docs/guide.md", b"# Changed\n")], set(), True, None),
@@ -2117,14 +2117,15 @@ _KEY_CASES = {
     "declared-comment": ("declared", [_sub("templates/docs/guide.md", "It guides.", "It guides well.")], set(), True, None),
     "declared-added": ("declared", [_put("templates/docs/extra.md", b"<!-- promises: It adds. -->\n")], set(), True, None),
     "declared-unreadable": ("declared", [_sub("templates/orphan.md", "<!-- promises: Nobody guards it. -->", "<!-- promises: a -->\n<!-- promises: b -->")], set(), True, None),
-    "owner-body": ("body", [_sub("dev/component.py", "    return 1\n", "    return 11\n")], {"tests/test_target.py"}, False, None),
-    "whole-file-body": ("file", [_sub("dev/whole.py", "return 4", "return 44")], {"tests/test_whole.py"}, False, None),
+    "owner-body": ("body", [_sub("dev/component.py", "    return 1\n", "    return 11\n")], set(), True, None),
+    "whole-file-body": ("file", [_sub("dev/whole.py", "return 4", "return 44")], set(), True, None),
 }
 
 
 def _key_stale(graph, config, edits, configChange=None):
     """Return ``(selected, stale)`` for one edit: what ``select`` names, and what a key comparison would."""
     config = {**config, "broad_folders": ["unit"]} if configChange == "broad" else config
+    config = {**config, "text_guards": True} if configChange == "text" else config
     before = _key_files()
     after = _key_files()
     for edit in edits:
@@ -2155,7 +2156,7 @@ def test_select_picks_only_files_whose_key_changes(case):
     assert stale - selected == expected, sorted((stale - selected) ^ expected)
 
 
-_KEY_FIXTURE_DIGEST = "e83192d1fe6c85894501f1436cfed9ed3988ae6dfdf094e0e01401af24ff2d3d"
+_KEY_FIXTURE_DIGEST = "38cdae9ec5a82df231fe01e52563d961336ada4c0b9906409bcf89286478a6e8"
 
 
 def test_keys_are_independent_of_the_python_version(monkeypatch):

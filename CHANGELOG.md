@@ -45,6 +45,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed** — Cairn's own test selector now runs the tests that guard a file, function or class when that thing is edited, even when its promises are unchanged, and no others. A path that only appears in a test's text no longer counts as a guard (`text_guards` in the graph's settings).
 - **Changed** — Cairn's own testing rules are lighter. A green test graph certifies a release; when in doubt a change takes the lighter review lane; a plan closes on the host where the work was done; and the graph no longer reads planning documents (`unread_folders` in the graph's settings). The rules now open by saying what testing is for: a good, functional mechanism, not a water-tight one.
 - **Changed** — A review now gives findings, not a verdict (ACCEPT or REVISE), and the plan template asks a fourth question first: what here can be cut. A plan is reviewed once, and again only when the implementer adds scope mid-flight with the Maintainer's quoted approval. A heavy change gets one Security Review, at the plan stage, and none at the final code review. The plan template's amendment chain of commit IDs and clearing reviews is gone.
 - **Changed** — Twenty-eight shipped Markdown templates now open with a one-line promise comment that says what the file promises and that Cairn's tests check. The comment is invisible when the page is read; the copy your project holds is not rewritten until you take the upgrade.

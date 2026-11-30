@@ -1868,11 +1868,11 @@ def _data_guards(index, path, prose):
     if kind == 'declared' or prose:
         return found, False
     needle = _needle(path, index['config'])
-    named = [
+    named = [] if not index['config'].get('text_guards', True) else [
         (summary['path'], False) for summary in index['modules'].values()
         if needle in summary['dataNames']
     ]
-    if kind != 'root_file':
+    if kind != 'root_file' and index['config'].get('text_guards', True):
         named.extend((opaquePath, True) for opaquePath in index['opaque'].values())
     for pathModule, opaque in named:
         if _is_test_file(pathModule, index['config']):
@@ -2123,6 +2123,32 @@ def _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config)
     return sorted(guardOnly)
 
 
+class _Ids(dict):
+    """Content hashes for a tree's paths; a path the tree lacks reads as empty."""
+
+    def __missing__(self, path):
+        return ''
+
+
+def _edited_owner_tests(oldTree, newTree, config):
+    """Return the tests that name an owner or file whose own content differs between two trees.
+
+    Only the tests that list that owner (or whole file) under ``Guards:``; the
+    callers of a changed owner are reached through its ``Promises:`` as before.
+    """
+    keys = []
+    for tree in (oldTree, newTree):
+        ids = _Ids((path, hashlib.sha1(raw).hexdigest()) for path, raw in tree.items())
+        keys.append(result_keys(tree, ids, config))
+    picked = set()
+    for test, current in keys[1].items():
+        stored = keys[0].get(test, {})
+        wanted = lambda held: {name: value for name, value in held.items() if name.startswith(('body:', 'file:'))}
+        if key_mismatch(wanted(stored), wanted(current)):
+            picked.add(test)
+    return picked
+
+
 def select_tests(oldTree, newTree, config, worktreeLimited=False):
     """Name the test files to rerun for the difference between two trees.
 
@@ -2363,6 +2389,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
             fallbacks.append((triggers[0], ''))
     selected.update(path for path in edited if path not in oldCode)  # a new test file runs itself
     guardOnly = _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config)
+    selected |= _edited_owner_tests(oldTree, newTree, config) if changedPaths else set()
     selected.intersection_update(newCode)
     printable = sorted(path for path in selected if _is_test_file(path, config) and path.isprintable())
     return {
@@ -2852,7 +2879,7 @@ _CONFIG_STRING = 100
 _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
-_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders'}
+_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'text_guards'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -2949,6 +2976,8 @@ def _validate_table(table):
         _config_path(value, key)
     if len(set(unread)) != len(unread):
         raise ValueError(f'{key}: folders must be unique')
+    if not isinstance(table.get('text_guards', True), bool):
+        raise ValueError('text_guards: must be true or false')
     for key in ('root_files', 'canary_folders', 'broad_folders', 'program_folders', 'home_files', 'deps_skip_extras',
                 'deps_skip_packages'):
         if len(table[key]) > _CONFIG_LIST:
@@ -3117,6 +3146,7 @@ def load_config(start):
     config['root'] = folder
     config['toolFolder'] = '/'.join(toolParts)
     config['kinds'] = {}
+    config['text_guards'] = table.get('text_guards', True)
     config['unread'] = tuple(path + '/' for path in table.get('unread_folders', []))
     toolCase = [part.casefold() for part in toolParts]
     for entry in table['roots']:
