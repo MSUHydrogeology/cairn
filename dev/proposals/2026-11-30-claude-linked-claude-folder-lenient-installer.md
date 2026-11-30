@@ -22,7 +22,9 @@ Asked which of four readings was meant, the Maintainer chose "Lenient installer,
 
 **What people notice today.** Two tests have failed since commit `4602d9f0` (2026-11-25), because they expect the installer to refuse a linked `.claude` and it does not: `tests/test_skills_fanout.py::test_redirected_copy_parent_is_not_written_through` and `tests/test_skills_install.py::test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero`. The installer prints one "preserved" row among its results and exits 0.
 
-**The change.** (1) The two tests assert what the installer does: nothing is written through or beside the link, a warning names it, exit 0. (2) The warning says what it means for the user. (3) A new Cairn-only test fails when Cairn's own `.claude` or `.claude/skills` is a link.
+**The change.** (1) The two tests assert what the installer does: nothing is written through or beside the link, a warning names it, exit 0. (2) The warning says what it means for the user. (3) A new Cairn-only test fails when Cairn's own `.claude` is a link, or when `.claude/skills` is a link to anywhere but Cairn's own skills folder.
+
+**One thing for the Maintainer to know.** Cairn's own checkout on the Maintainer's Mac has `.claude/skills` as a link to `../.agents/skills` (made 2026-08-27; measured with `ls -la .claude`). Part 3 allows exactly that link. To refuse it too, replace it with an ordinary folder first and say so at the Decision.
 
 **Costs.** Part 2 edits one function body in the engine: `FunctionDef:fan_out_skills` is baselined and outside `_UPDATE_ALLOWLIST`, so it is a CHANGED item only the Maintainer re-baselines (`release/AST_BASELINE_RUNBOOK.md`); gate `ast-attest-verify` and `tests/test_ast_attest.py` stay red until then (they already are, for other pending engine edits). It joins the step 2 signing. Dropping part 2 removes that cost. The residual risk stays: with a linked `.claude`, Claude Code reads whatever the link points to, and the install still reports success.
 
@@ -38,9 +40,9 @@ Read at `a7180dce`; the Security Review measured the on-disk facts in a scratch 
 
 ## Proposal
 
-1. **The two tests.** `test_redirected_copy_parent_is_not_written_through` keeps its name and asserts: no error; the result row for the vendor names the non-ordinary parent; the outside marker is unchanged; `outside/skills` does not exist. `test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero` keeps its name and its purpose (a containment failure during fan-out exits non-zero without a traceback and leaves the interpreter binding in Git's own folder), with a planted fault that the engine still refuses; the Security Review names that fault. A new case beside it plants the linked `.claude` and asserts exit 0, the warning, the outside folder unchanged and the binding in Git's own folder.
-2. **The warning.** The result text becomes: "left alone: `.claude` is a link or not a folder. Cairn's skills were not copied there, and Claude Code will read whatever that entry points to. Make `.claude` an ordinary folder and run the installer again to get Cairn's copies." It is printed as a warning on standard error by install and upgrade.
-3. **Cairn's own repository.** One new test in `tests/test_skills_fanout.py`, `test_cairns_own_claude_folder_is_not_a_link`: in Cairn's checkout, `.claude` and `.claude/skills`, where present, are ordinary folders. It passes when they are absent (a fresh clone).
+1. **The two tests.** `test_redirected_copy_parent_is_not_written_through` keeps its name and asserts: no error; the result row for the vendor names the non-ordinary parent; the outside marker is unchanged; `outside/skills` does not exist. `test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero` keeps its name and its purpose (a containment failure during fan-out exits non-zero without a traceback and leaves the interpreter binding in Git's own folder), with a planted fault that the engine still refuses at fan-out. The usual reviewer suggests a link at `.agents/skills`, which the copy reconciler refuses ("canonical skills source is not an ordinary directory"); the implementer runs it once and records at which stage the installer refuses. If no fault reaches fan-out, the test's comment is retitled to the stage that refuses, not its name. A new case beside it plants the linked `.claude` and asserts exit 0, the warning, the outside folder unchanged and the binding in Git's own folder.
+2. **The warning.** The result text becomes: "preserved: `.claude` is a link or not a folder. Cairn's skills were not copied there, and Claude Code will read whatever that entry points to. Make `.claude` an ordinary folder and run the installer again to get Cairn's copies." The text keeps the word `preserved`, so the upgrade already prints it as a warning on standard error (`install/_scaffold/upgrade.py`, the `outstanding` words near line 4237). The installer prints it with its other result rows on standard output, as today. That is one engine edit, in `fan_out_skills`.
+3. **Cairn's own repository.** One new test in `tests/test_skills_fanout.py`, `test_cairns_own_claude_folder_is_not_a_link`: `.claude`, where present, is an ordinary folder; `.claude/skills`, where present, is an ordinary folder or the link `../.agents/skills`. It passes when they are absent (a fresh clone). `.claude` is untracked, so the test's docstring says it guards local setups only.
 4. **Words.** `install/UPGRADE.md` gains: "When `.claude` is a link or not a folder, the installer and upgrade leave it alone, warn, and write nothing through it." Its session-start sentence gains "at `.claude/skills`".
 
 ## Rationale
@@ -218,3 +220,19 @@ The text carries out the choice, but part 3 as written fails on the Maintainer's
 5. Plan triage "one commit, one area" holds if part 2 is dropped; with parts 2 and 4 it is still one commit, which I accept.
 
 **Not covered**: ran nothing; Windows junctions; Security questions.
+
+## Response to the review of the changed direction -- Claude Fable 5.2 (author) -- 2026-11-30
+
+1. **Fixed (blocking).** Part 3 uses the reviewer's words: `.claude` an ordinary folder; `.claude/skills` an ordinary folder or exactly the link `../.agents/skills`. I confirmed the link exists in this checkout. Because the Maintainer said Cairn should refuse symlinks, the Decision summary now tells them their own checkout carries one, and that part 3 allows it unless they say otherwise.
+2. **Fixed (blocking).** Part 2 keeps the word `preserved`, so the upgrade's existing warning branch prints it on standard error; the installer keeps printing rows on standard output. One engine edit, as Costs says.
+3. **Kept.** Both test names stay.
+4. **Applied.** The planted fault is named as a suggestion, with one run at implementation to record the refusing stage.
+5. **Noted.** One commit.
+
+The further Security Review pass on the changed text is still owed.
+
+**Not checked.** I ran nothing. Elapsed: about 5 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "Printed as a warning on standard error by install and upgrade" is narrowed: standard error on upgrade, standard output on install (finding 2).
