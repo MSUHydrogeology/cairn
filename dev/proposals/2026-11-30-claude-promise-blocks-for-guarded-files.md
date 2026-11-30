@@ -156,3 +156,35 @@ The reviewer's best alternative (audit first, then write) is adopted as part 1's
 - "Standard tier, usual review only" is withdrawn (finding 1).
 - "Python blocks join the step 2 signing list" is withdrawn (finding 2).
 - "The 2026-11-30 approval covers the store run" is withdrawn (finding 4).
+
+## Review -- Claude Opus 5.5 (`claude-opus-5-5`), Reviewer -- 2026-11-30
+
+```
+Reviewed commit: 08ef6049b05710fee0d8f000889aeaf780a7619e
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 3 minutes by wall clock from my first command
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with three limits the table must apply. Steelman: a block makes each whole-file guard state what it protects. -- findings 1 to 3.
+2. **Best alternative.** For a hash-pinned file, narrow the guard instead of editing the file. -- finding 1.
+3. **What would show it wrong.** An edited file that a loader refuses; a release receipt left current after an edit to a file it no longer guards. -- findings 1, 2.
+
+**Findings** (measured by reading and read-only probes; I ran no tests)
+
+1. **Blocking: pinned files.** I hashed all 96 files and searched for each hash. `git_read.py` (both copies) is pinned by literal SHA-256 in 19 files, including `install/_scaffold/lockfile.py:52`, whose symbol is pinned in `tests/fixtures/scaffold_ast_known_new.json`. Both `prose_diff.py` copies are pinned by both `exact_replace.py`. Any byte edit makes those loaders refuse. Add to Timing: "A file whose bytes another file pins by SHA-256 (`git_read.py` and `prose_diff.py`, both copies, measured 2026-11-30) is marked `pinned` in the table. For each, the table narrows the guard with no file edit, or the plan lists every pin holder and lands the edit, every pin, both twins and the install lock (`scaffold.py upgrade --finalize`) in one commit. A changed pin in `install/_scaffold/` is a REKEYED known-new item; the Maintainer handles it under `release/AST_BASELINE_RUNBOOK.md`. The first chunk reruns the pin search."
+2. **Blocking: drops (S4 is not enough).** `tests/test_python_floor.py` tests engine files, so it is exempt, and it needs a Mac release receipt. If its 12 guards are dropped, that receipt stays current after an engine edit. Replace S4 with: "A whole-file guard in an exempt test is never dropped outright. It is kept with a block, or replaced by function guards naming every function the test exercises in that file. A guard of a test that needs a release receipt is kept. Each drop row names how an edit to the file still makes the test stale, or says none."
+3. **Blocking: content scanner.** `content_scan.py` flags a comment with "run" or "post" (`_IMPERATIVE_IN_COMMENT_RE`). I scanned three files: it flags `templates/core/OPERATOR.md:3` and `dev/modules/consumer.md:3`, and passes `dev/rules/testing.md`. Add to part 1: "A shipped promise comment describes the file in the third person. It uses none of the scanner's imperative words and names no vendor. The plan runs `content_scan.py` on each edited Markdown file and expects exit 0. `promises:` never joins the scanner's exempt markers."
+4. **Non-blocking: AST.** `_classify` exempts module docstrings (`tests/_ast_attest.py` lines 179-187). Only function and class docstrings in `install/_scaffold/` change the baseline.
+5. **Non-blocking: help text (S1).** Module docstrings are `--help` text in 10 of the 54. Examples: `cli.py:109`, `_gate_manifest.py:914`, `_oracle.py:626`. `tests/test_profile_grammar.py:743` promises no adopter-visible marker in `--help`.
+6. **Non-blocking.** `watched_distributions = []` removes only the ordinary-run pytest origin check. Certification never passes it (`test_graph_run.py:1694`). Ordinary gate tests build a fresh manifest (`test_gate_manifest.py:48-50`). So I infer a stale signed manifest turns no test red, but I did not run them. Signed edits must land before the end-of-release signing is prepared.
+
+S2, S3 and S5 hold.
+
+**Not covered**: ran nothing; did not count the exempt tests among the 96; skill-copy receipts beyond the `SKILL.md` lock entry; twin parity tests. Over target: three blocking findings need exact words.
