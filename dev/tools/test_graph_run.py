@@ -811,6 +811,13 @@ def _writer_lock(pathStore):
             raise _LockRefused('the writer lock path changed while waiting')
         yield
     finally:
+        if os.name == 'nt':
+            import msvcrt
+
+            try:
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            except OSError:  # the lock was never taken (a refusal before it)
+                pass
         os.close(fd)
 
 

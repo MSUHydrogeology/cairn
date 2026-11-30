@@ -1421,7 +1421,7 @@ def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypat
     assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
 
 
-@pytest.mark.parametrize("case", ["link", "dangling-link", "folder", "fifo", "swap-file", "swap-link"])
+@pytest.mark.parametrize("case", ["link", "dangling-link", "folder", "fifo", "hard-link", "swap-file", "swap-link"])
 def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph_root, monkeypatch, case):
     runner, config, store, pytest_hash = _lock_fixture(graph_root)
     blobs = store / "blobs"
@@ -1450,7 +1450,17 @@ def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph
         if not hasattr(os, "mkfifo"):
             pytest.skip("this host has no FIFOs (os.mkfifo)")
         os.mkfifo(lock)
+    elif case == "hard-link":
+        shared = store / "shared.txt"
+        shared.write_bytes(b"outside")
+        try:
+            os.link(shared, lock)
+        except (OSError, NotImplementedError, AttributeError):
+            pytest.skip("hard links to the lock file cannot be made here")
+        assert os.lstat(lock).st_nlink == 2
     else:
+        if os.name == "nt":
+            pytest.skip("os.replace cannot move a file this test holds open on Windows")
         lock.write_bytes(b"")
         holder = _hold_lock(lock)
         monkeypatch.setattr(runner, "_LOCK_TIMEOUT", 5.0)
@@ -1485,6 +1495,8 @@ def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph
     assert not (graph_root / "never-made.txt").exists()
     if case in ("swap-file", "swap-link"):
         assert swapped
+    if case == "hard-link":
+        assert lock.read_bytes() == b"outside" and (store / "shared.txt").read_bytes() == b"outside"
     if case == "folder":
         assert lock.is_dir()
     if case in ("link", "dangling-link", "swap-link"):
@@ -1569,7 +1581,7 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
     assert {path.name for path in blobs.iterdir()} == {_blob_of(raw) for raw in (seed, first, last)}
 
 
-@pytest.mark.parametrize("case", ["unreadable-board", "seventeen-boards", "bad-id"])
+@pytest.mark.parametrize("case", ["unreadable-board", "seventeen-boards", "bad-id", "newer-format", "nine-snapshots", "many-paths"])
 def test_pruning_is_declined_with_one_stderr_line(graph_root, monkeypatch, case):
     runner, config, store, pytest_hash = _lock_fixture(graph_root)
     blobs = store / "blobs"
@@ -1594,7 +1606,18 @@ def test_pruning_is_declined_with_one_stderr_line(graph_root, monkeypatch, case)
         extra = {f"board-p{index:02d}.json": good for index in range(16)}
     else:
         bad = json.loads(good)
-        bad["snapshots"] = {name: dict(snap, paths={"dev/m.py": "zz" * 20}) for name, snap in bad["snapshots"].items()}
+        snap = next(iter(bad["snapshots"].values()))
+        if case == "bad-id":
+            bad["snapshots"] = {name: dict(item, paths={"dev/m.py": "zz" * 20})
+                                for name, item in bad["snapshots"].items()}
+        elif case == "newer-format":
+            bad["format"] = runner.FORMAT + 1
+        elif case == "nine-snapshots":
+            bad["snapshots"] = {f"{index:064x}": snap for index in range(runner._MAX_SNAPSHOTS + 1)}
+        else:
+            blob = _blob_of(own)
+            bad["snapshots"] = {"0" * 64: dict(snap, paths={f"dev/m{index}.py": blob
+                                                             for index in range(runner._MAX_PATHS + 1)})}
         extra = {"board-bad_platform.json": json.dumps(bad).encode()}
     for name, data in extra.items():
         (store / name).write_bytes(data)
@@ -1606,6 +1629,26 @@ def test_pruning_is_declined_with_one_stderr_line(graph_root, monkeypatch, case)
         (store / name).unlink()
     assert record(own) == ""
     assert [path.name for path in blobs.iterdir()] == [_blob_of(own)]
+
+
+def test_pruning_never_follows_a_link_in_the_blob_folder(graph_root):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    blobs = store / "blobs"
+    own = b"own = 1\n"
+    target = graph_root / "link-target.txt"
+    target.write_bytes(b"target")
+    stray = blobs / ("2" * 40)  # 40 hex, named by no board
+    try:
+        os.symlink(target, stray)
+    except (OSError, NotImplementedError, AttributeError):
+        pytest.skip("symbolic links are not available here")
+
+    def change(board):
+        runner.merge_run(board, {"dev/m.py": _blob_of(own)}, {"tests/unit/test_one.py": _pass_result()}, {}, "wt")
+
+    assert runner.write_board(store, pytest_hash, change, io.StringIO(), config=config,
+                              prepare=lambda: runner.write_blob(blobs, _blob_of(own), own))
+    assert stray.is_symlink() and target.read_bytes() == b"target"
 
 
 def _old_store_after_a_run(root):
