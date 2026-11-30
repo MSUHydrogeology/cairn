@@ -117,3 +117,35 @@ An environment accepted although a required part never passed in it; a held pass
 **Assurance path**: high-assurance. It changes what release certification accepts.
 
 **Not checked.** I ran nothing and wrote no code. The design detail (field caps, messages, line-by-line changes) is in the longer draft, which is not committed; the plan author gets it from this session or re-derives it from this text. I did not verify the Windows timing or the 141-receipt count myself.
+
+## Review -- Claude Sonnet 5.5 (Reviewer, usual proposal review) -- 2026-11-30
+
+```
+Reviewed commit: f4ef968f5a640d50eb0c4fe24914e980f0d9f1bc
+```
+
+**Tier**: usual
+**Findings**: raised (2 blocking, 4 non-blocking)
+**Verdict**: REVISE
+
+**Elapsed**: about 12 minutes
+**Tokens**: unknown
+
+**Steelman.** Today a failed canary costs 25 minutes of rerun, while a failed release canary lets later verdicts count its receipts. The proposal makes the Maintainer's rule true by construction: held results sit where no reader looks, and acceptance needs every part.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Context claims check out: `gap_reason` tests only that the environment is 64 hex characters (`graph_release.py:771`); `_release_verdict` checks only the current environment (`test_graph_run.py:3414`); the two failure messages (`:2346`, `:3249`) differ as stated; `FORMAT = 9`. Separate `held` is the least-cost build I can see. The cheaper-looking option, an `environment` field on each record, fails because `merge_run` keeps one record per test file, so a pass in an unaccepted environment would overwrite an accepted pass. Add that to Alternatives (non-blocking).
+2. **Best alternative.** Do nothing, or record-level environment (above); `held` wins.
+3. **What would show it wrong.** The listed signals, plus a promoted held pass that a newer failure should have blocked (finding 1).
+
+**Findings**
+
+1. **Blocking: the condensation lost design the plan author cannot rebuild, and "not committed" is not acceptable.** A session ends; the rule is committed files. Delete the last sentence of "Not checked" and add to Proposal 1: "Each general record also stores `cutoff`, the board sequence read at launch; promotion passes it to the existing newer-failure check. `held` keeps at most 16 marks, one record per kind per snapshot." Add to 3: "A marked part whose files all selected no test collected nothing; the general fallback then joins the plan and needs its own general results." Add to 4: "Marked records are dropped at promotion. Promoted results go through `find_misses` and the evidence-preserving check in `_save_run`." Add to 7: "`--resume` neither reads nor writes `held`." Add to 6: "The list keeps only environments some receipt names, at most 64. Absent the list, the verdict derives it by hashing accepted fingerprints as `Candidate.origin` does (`graph_release.py:225`)."
+2. **Blocking: part 8 leaves "applies" and "key included" unclear.** Replace its second sentence with: "If both land, one format step (10) carries both. A held result's *applies* test is the ordinary rule then in force: snapshot comparison before stored keys exist; after, key comparison for a held result that carries a key, snapshot comparison for one that has none. A held result saves the key computed before its run. Whichever plan lands first creates step 10; the other adds its fields."
+3. Non-blocking: say a 6-second whole-file rerun covers 17 tests, so the Maintainer sees why "files" costs little; define "writer lock" in one phrase.
+4. Non-blocking: restore draft tests 9 (run limit counts only launches) and the format-10 test change; restore "older `run` refuses a newer board; older `status` reads it empty".
+5. Non-blocking: restore the signing dependency (graph files pinned at the next signing).
+6. Non-blocking: say a board over 16 MiB saves without `held`.
+
+**Not covered**: tests, the draft's line numbers beyond those named, the Security Review questions, the 141-receipt count.
