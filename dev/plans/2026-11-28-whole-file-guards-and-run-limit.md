@@ -499,3 +499,70 @@ files are byte-identical.
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Code Security Review — C4 — Claude Opus 5.5 — 2026-11-30
+
+**Reviewed commit**: 89c65d86dc57570cc9454d002b46b8ca9c49d23f
+**Tier**: Security Review
+**Verdict**: ACCEPT
+
+The port keeps the certification promise on the paths it changes. Every
+error path in the new comparison keeps a test due or expires the older
+result. I found no way for a crafted board, blob or test file to make the
+graph show green what is not. One residual gap needs store loss during a
+run and is non-blocking.
+
+**Non-blocking — a board reset during a run defeats the launch cutoff.**
+Inside the writer lock, `write_board` replaces an invalid or missing
+`graph.json` with an empty board whose `seq` restarts at 0. A run that
+recorded cutoff 500 before the reset can then publish a pass over a newer
+failure written at seq 1. I measured that `_positive_block_reason` returns
+`''` for a failed record at seq 1, cutoff 500 and an empty board's floor.
+In both `_save_run`'s `change` and the native `change`, refuse before the
+positive-result loop with "if board['seq'] < max(cutoffs.values(),
+default=0): print('nothing recorded: the board sequence went back after
+launch', file=err); return False". A generation token would close the
+narrower case where the reset board's `seq` passes the cutoff again.
+
+**Checks against the requested attacks.**
+1. Concurrent publication. Both launchers read the board for the cutoff
+   before the child starts. An unreadable board gives seq 0, which blocks
+   more, not less. The floor and the comparison run on the board read
+   under the writer lock, in both publishers. A failure written between
+   launch and publication has a higher seq and blocks the result.
+2. `guard_history_may_overlap`. A missing path gives `None`, and the
+   function returns overlap. A missing or wrong-hash blob becomes
+   `\0missing <id>`, which `ast.parse` refuses, so it returns overlap.
+   Blobs over 2 MiB, non-UTF-8 text and parse failures (all in
+   `_OPAQUE_ERRORS`) also return overlap and expire the older result.
+   Identical bytes keep it, by design. An uncaught exception aborts the
+   locked write. A guard-only change found by the selector holds the
+   failure as `stale` with `held_failure`.
+3. Floor. `used` values only rise. Eviction takes unnamed snapshots
+   first, then the least recently used, so an evicted failure is older
+   than every retained snapshot except the base. Excluding the base is
+   therefore correct. Including it would lower the floor. `used` is
+   validated as a count.
+4. Paths. The new reads go through `snapshot_tree`, so `read_blob`
+   requires a 40-hex blob name and a plain file, and `_read_local_blob`
+   runs `git cat-file` with a hex id and no shell. Board path keys pass
+   `_valid_path`. No pytest launch or file scope is added, so the C1
+   ten-file limit is unchanged.
+5. Output. The new messages print fixed reasons and `_safe(path)`.
+6. `testing.md`. The wording matches the code. "Refreshes" means a fresh
+   run is needed. It does not clear a held failure.
+
+**Checked myself**: read the diff, the three upstream commits,
+`write_board`, `read_blob`, `snapshot_tree`, `verify_snapshot_code` and
+both launch paths. Ran `_positive_block_reason` for the reset case and
+`guard_history_may_overlap` on two different missing-blob stand-ins
+(returned `True`). I read the ordinary C4 review only after forming these
+findings. I agree that the retained-history refusal has no test.
+
+**Not covered**: no test files run, no live native or release run, no
+concurrent-writer reproduction, and no third checkout with
+byte-identical test files. Older graph versions writing the shared store
+were not checked.
+
+**Elapsed**: unknown
+**Tokens**: unknown
