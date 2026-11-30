@@ -122,7 +122,7 @@
     },
     {
       "dst": "dev/measurement/README.md",
-      "hash": "sha256:5757b9b9fa8b067436a83d83fbd575c58a6ac4dc59ff239fb4ffcf2188f5f32f",
+      "hash": "sha256:3fc5ed47d5c75fb43d0a09cee783b93a10bb2fbd4b0e1b70aee99f54dea2762a",
       "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
