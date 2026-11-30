@@ -292,3 +292,41 @@ All four passes are answered (usual and Security, each on the opening text and o
 So all four parts are authorized, part 2 included. The residual risk stated under Costs is accepted for adopters.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Code Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commits: 22d02abe, fc30bead
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: ACCEPT
+
+**Elapsed**: about 2 minutes (measured from my first command)
+**Tokens**: unknown
+
+**Checked.** Part 1: all three tests make every assertion my second review required, none weaker. `rc == 2` also rules out a traceback. Part 2: the engine change is one string in `fan_out_skills` (both `install.py` hunks read); nothing else in the engine moved. The string is accurate. The upgrade prints it on standard error once ("preserved" is an outstanding word), and the install prints it as an ordinary row. The new ending is acceptable: it avoids the doubled remedy. Part 3: exactly my check (lstat, reparse bit, root from `__file__` via `repository_root`, exact link text plus `realpath`, passes with `.claude` absent). Part 4: SAFETY.md item (3) states the tolerance, whose decision and when, what Claude Code loads, and "a contract change, not a fix". Both UPGRADE.md edits are right.
+
+**Mutations** (scratch worktree, both files run separately, baseline 10 and 11 passed):
+
+| Planted fault | Caught by |
+|---|---|
+| (a) fan-out creates `skills` inside the linked parent | `test_redirected_copy_parent_is_not_written_through`; `test_linked_claude_folder_is_left_alone_with_a_warning` |
+| (b1) receipt-path guard removed | not caught: the reader's guard still refuses, exit 2 |
+| (b2) b1 plus the reader treating any error as "no receipt" | not caught: the receipt write refuses, exit 2 |
+| (b3) fan-out swallows the reconciler's refusal | `test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero` |
+| (c) Cairn's `.claude` a link; `.claude/skills` linked elsewhere; link text `../.agents/../elsewhere` | `test_cairns_own_claude_folder_is_not_a_link` |
+| (d) `.agents` a link with matching link text; `.agents/skills` a link | `test_cairns_own_claude_folder_is_not_a_link` |
+
+b1 and b2 survive because three separate checks refuse a linked receipt. The test pins the outcome, not one particular check. That is acceptable.
+
+**Findings**
+
+1. Non-blocking: `.agents/skills/` in `Guards:` breaks `dev/rules/testing.md`. A folder path is for a test of that collection of documents, and the test needs a `Whole-file guard reasons:` entry. This test checks the folder's type, not its documents. Either drop it, or add a reason line saying a commit that replaces the folder with a link must rerun this test (I did not check how the graph matches it).
+2. Non-blocking: SAFETY.md points to `../SECURITY.md` for the public statement, but SECURITY.md's "Documented residual risks" list lacks this item. Add a bullet.
+3. Non-blocking: the install row names "session-start" without its command.
+
+**Signing** (measured with the runbook's step 1, read-only): `FunctionDef:fan_out_skills` is CHANGED (one of 26 already CHANGED) and outside `_UPDATE_ALLOWLIST`, so only the Maintainer re-baselines it. Both test files are in `frozen_files` and join the step 2 signing. The manifest's collection list, already stale, lacks the two new test IDs. I found nothing else these commits turn red, by reading; the gate tests were not run.
+
+**Not covered**: Windows; an upgrade run; the graph.
