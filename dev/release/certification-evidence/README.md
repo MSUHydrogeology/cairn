@@ -1,6 +1,6 @@
 # Certification evidence
 
-<!-- promises: Indexes certification-run evidence and tells release readers when a file result can be reused or must be rerun. -->
+<!-- promises: Indexes certification evidence and tells release readers when a file result can be reused and when a fresh result is needed. -->
 
 Test runs kept so a later release can reuse them instead of running the same tests again on the same inputs. The rule is the last paragraph of [Certifying runs](../../rules/certifying-runs.md). The Maintainer's word, 2026-11-22 (chat): *"Make sure that the evidence from this scan is preserved as evidence for the certification run. Re-running tests is wasteful and bad practice when literally nothing has changed."*
 
