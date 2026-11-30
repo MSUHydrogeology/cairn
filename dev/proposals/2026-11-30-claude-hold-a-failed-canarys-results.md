@@ -1,7 +1,7 @@
 # Hold a failed canary's results until its failed files pass
 
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation. Condensed from a draft that Claude Opus 5.5 wrote in the modflow_tools session for Cairn; that draft answered the eight findings of a review of modflow_tools' own proposal "Keep a run's passes when its canary fails" (2026-11-30).
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy. It changes what `certify` and the release verdict accept, and the store format.
 **Plan review**: required(Internal + Internal Security Review)
@@ -41,17 +41,17 @@ Read at `ac0b9341`; the code is unchanged since (document commits only).
 
 **2. Files, not test cases.** A failed canary file is rerun whole; in the motivating case that was 17 tests in 6 seconds. The launcher refuses single-test paths, and the result reader refuses runs that hid tests; rerunning single cases would widen both checks.
 
-**3. Acceptance by part.** At each run, and again inside the writer lock (the lock that lets one process at a time save the board) before saving, the graph works out the required canary parts from the current board. Only this run's results and held results for the same fingerprint count. Each general file needs a pass or skip that still applies and no newer failure. A general pass never covers a marked part, or the reverse. A marked part whose files all selected no test collected nothing; the general fallback then joins the plan and needs its own general results. The run launches only the files not yet covered.
+**3. Acceptance by part.** At each run, and again inside the writer lock (the lock that lets one process at a time save the board) before saving, the graph works out the required canary parts from the current board. Only this run's results and held results for the same fingerprint count. Each general file needs a pass or skip that still applies and no newer failure. A general pass never covers a marked part, or the reverse. A marked part whose files all selected no test collected nothing; the general fallback then joins the plan and needs its own general results. The required files also include every canary file with a held failure in this fingerprint, whatever the current plan; only a later pass of that file that applies clears it. Each part still needs at least one pass among its counted results. The run launches only the files not yet covered.
 
-**4. Promotion.** A held result *applies* when the graph's ordinary rule for a saved result says so on the current tree, so a changed guarded helper makes a held pass stale. The accepting save, under the writer lock: rechecks coverage; stamps the environment; promotes each held result that applies and that passes the existing newer-failure check; drops the rest; deletes `held`. Marked records are dropped at promotion. Promoted results go through `find_misses` and the evidence-preserving check in `_save_run`. A save that does not accept writes only `held` and exits 4.
+**4. Promotion.** A held result *applies* when the graph's ordinary rule for a saved result says so on the current tree, so a changed guarded helper makes a held pass stale. The accepting save, under the writer lock: rechecks coverage; stamps the environment; promotes each held result that applies and that passes the existing newer-failure check; drops the rest; deletes `held`. Per file, promotion keeps only the newest held result that applies; a held pass or skip is dropped when any applicable held or ordinary failure of that file has a sequence above its `cutoff`. Marked records are dropped at promotion. Promoted results go through `find_misses` and the evidence-preserving check in `_save_run`. A save that does not accept writes only `held` and exits 4.
 
 **5. Never green before acceptance.** `status` and `certify` read `held` only to print it, for example "held, not counted: 136 passed, 1 failed; canary still owed: <file>".
 
-**6. Release receipts.** A failed release canary writes no receipt and no ordinary record. A new board key lists the receipt environments the canary accepted; `gap_reason` treats a receipt from any other environment as a gap. The list keeps only environments some receipt names, at most 64. Absent the list, the verdict derives it by hashing accepted fingerprints as `Candidate.origin` does (`graph_release.py:225`). For receipts already written, the list is derived once from the accepted fingerprints (on the Mac board, 141 of 141 receipts name an accepted environment; Linux and Windows not read).
+**6. Release receipts.** A failed release canary writes no receipt and no ordinary record. A new board key lists the receipt environments the canary accepted; `gap_reason` treats a receipt from any other environment as a gap. The list keeps only environments some receipt names, at most 64. A release save adds to the list when it stamps its environment (passed canary, first `--full` build) or runs in an accepted one; a `--collect-roster` save and a non-accepting save add nothing. Absent the list, the verdict derives it by hashing accepted fingerprints as `Candidate.origin` does (`graph_release.py:225`). For receipts already written, the list is derived once from the accepted fingerprints (on the Mac board, 141 of 141 receipts name an accepted environment; Linux and Windows not read).
 
-**7. Edges.** A new fingerprint replaces `held`. A malformed `held` is dropped alone and the board kept. Two worktrees with one fingerprint share `held`, each judged by its own tree. `--files <failed canary files>` can finish acceptance; the ten-file limit counts only what this run launches. `--resume` neither reads nor writes `held`. A board over 16 MiB saves without `held` and says so.
+**7. Edges.** A new fingerprint replaces `held`. In Cairn an ordinary run and a release run on one machine have different fingerprints today, because the ordinary one adds the measured pytest; each can therefore replace the other's `held`, which costs a rerun and never a green. A malformed `held` is dropped alone and the board kept. Two worktrees with one fingerprint share `held`, each judged by its own tree. `--files <failed canary files>` can finish acceptance; the ten-file limit counts only what this run launches. `--resume` neither reads nor writes `held`. A board over 16 MiB saves without `held` and says so.
 
-**8. Format, shared with the stored-hash proposal.** `dev/proposals/2026-11-30-claude-results-store-promise-block-hashes.md` also changes the store format. If both land, one format step (10) carries both. A held result's *applies* test is the ordinary rule then in force: snapshot comparison before stored keys exist; after, key comparison for a held result that carries a key, snapshot comparison for one that has none. A held result saves the key computed before its run. Whichever plan lands first creates step 10; the other adds its fields. Older `run` refuses a newer board; older `status` and `certify` read it as empty.
+**8. Format, shared with the stored-hash proposal.** `dev/proposals/2026-11-30-claude-results-store-promise-block-hashes.md` also changes the store format. If both land, one format step (10) carries both. A held result's *applies* test is the ordinary rule then in force: snapshot comparison before stored keys exist; after, key comparison for a held result that carries a key, snapshot comparison for one that has none. A held result saves the key computed before its run. Both format changes land in one commit that creates step 10; otherwise the second plan takes step 11. No format number gains board keys after a commit that writes it. Older `run` refuses a newer board; older `status` and `certify` read it as empty.
 
 **Delivery.** One plan, at most five chunks, after the lock plan (`dev/plans/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md`), whose pruning must also keep the blobs `held` names. modflow_tools adopts the shipped tool. The edited graph files are pinned at the next signing, so the Maintainer's signing after this change is a separately owned wait.
 
@@ -86,9 +86,10 @@ In `tests/test_test_graph_port.py`, one planted case each:
 - a newer failure from another worktree blocks promotion;
 - a malformed `held` is dropped and the board kept;
 - an older-format board reads with no held results and derives the receipt environments;
-- the run limit counts only this run's launches after a held canary.
+- the run limit counts only this run's launches after a held canary;
+- a plan that drops part G after a held G failure does not accept.
 
-One refusal test changes (`test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets`: the store now exists with only `held`), so the Security Review owns that change. `test_named_resume_validates_recipe_without_changing_the_board_format` expects the new format number.
+One refusal test changes (`test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets`: the store now exists with only `held`), so the Security Review owns that change. It must still assert: the first two refusals and the untracked-canary case create no store and start nothing; after the failed canary, status 4, `canary-ran` exists, `target-ran` and `neighbor-ran` do not, and the board holds empty `files`, `snapshots` and `fingerprints`, no `certification`, no recipe, and a `held` for the current fingerprint holding only CANARY's failure; a plain `run` then still returns 3; the canary that untracks TARGET leaves `held` byte-identical and `target-ran` absent. `test_named_resume_validates_recipe_without_changing_the_board_format` expects the new format number.
 
 ### Examples / smoke checks
 
@@ -99,8 +100,8 @@ On each host: fail one canary file on purpose after an environment change, fix i
 - **S1.** Acceptance reads the measured fingerprint, the plan (from the board and tree), held results looked up by that fingerprint, and this run's results. The environment under test supplies the outcomes; that is what a canary is. The receipt list and the receipts are written by the same release save, so the check guards old receipts and future paths, not a forged store.
 - **S2.** Each check has a mutation a listed test catches: counting ordinary records toward the canary; skipping the staleness rule on held results; crediting a marked part from a general pass; reading `held` as green; dropping the list check; skipping the newer-failure check.
 - **S3.** `run` (plain, `--files`, certification) holds and promotes; `status` and `certify` only print `held`; the release verdict applies the list to every required receipt.
-- **S4.** A malformed or missing `held`, an unmeasurable fingerprint, a missing list entry or older code all give less credit: more reruns or a gap, never a green.
-- **S5.** Still wins: a process that edits the store; a flaky canary file that passes on rerun (the Maintainer's rule); an environment difference outside the fingerprint; ordinary records saved by earlier failed release canaries, which cannot be told apart.
+- **S4.** A malformed or missing `held`, an unmeasurable fingerprint or a missing list entry all give less credit: more reruns or a gap, never a green. Board keys that the reading code does not know are the exception: that code reads the board as empty and saves over it, which loses records; part 8's one-commit rule prevents it.
+- **S5.** Still wins: a process that edits the store; a flaky canary file that passes on rerun (the Maintainer's rule); an environment difference outside the fingerprint; ordinary records saved by earlier failed release canaries, which cannot be told apart; an edit to the failed canary file, which clears its hold; receipts from an earlier failed release canary in an environment later accepted.
 
 ### Independent scientific check
 
@@ -203,3 +204,21 @@ Reviewed commit: a9f1f482
 **The changed refusal test must still assert:** the first two refusals and the untracked-canary case create no store and start nothing; after the failed canary, status 4, `canary-ran` exists, `target-ran` and `neighbor-ran` do not, and the board holds empty `files`, `snapshots` and `fingerprints`, no `certification`, no recipe, and a `held` for the current fingerprint holding only CANARY's failure; a plain `run` then still returns 3; the canary that untracks TARGET leaves `held` byte-identical and `target-ran` absent.
 
 **Not covered**: tests (none run), `test_graph_certify.py` beyond its size, `_prepare_run` canary batches, the lock plan's pruning, Linux and Windows boards. Over 300 words: three blocking findings need exact words, and the brief gave this pass the refusal test.
+
+## Response to the Security Review -- Claude Fable 5.2 (author) -- 2026-11-30
+
+1. **Fixed (blocking).** Part 3 keeps every canary file with a held failure in the required set whatever the plan, and keeps the one-pass rule; the test is added.
+2. **Fixed (blocking).** Part 4 keeps only the newest applicable held result per file and lets any newer applicable failure, held or ordinary, block a held pass.
+3. **Fixed (blocking).** Part 8 says both format changes land in one commit that creates step 10, or the second takes step 11.
+4. **Fixed.** Part 6 says which saves add to the receipt list.
+5. **Fixed.** Part 7 states the ordinary-versus-release fingerprint difference and its cost.
+6. **Fixed.** S4 and S5 are corrected.
+The changed refusal test carries the reviewer's list of what it must still assert.
+
+Both required passes are answered. The status is `awaiting-decision`.
+
+**Not checked.** I ran nothing. Elapsed: about 5 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "Whichever plan lands first creates step 10; the other adds its fields" is replaced by the one-commit rule (finding 3).
