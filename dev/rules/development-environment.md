@@ -232,7 +232,7 @@ Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
   for the pytest process only, never system-wide:
 
   ```sh
-  ssh cairn-windows 'cd /d C:\Users\cairn\<folder> && set "PATH=C:\Program Files\Git\usr\bin;%PATH%" && C:\ProgramData\miniconda3\envs\lhm\python.exe -m pytest -q -p no:cacheprovider -rfsE <nodes>'
+  ssh cairn-windows 'cd /d C:\Users\cairn\Code\cairn && set "PATH=C:\Program Files\Git\usr\bin;%PATH%" && C:\ProgramData\miniconda3\envs\cairn\python.exe -m pytest -q -p no:cacheprovider -rfsE <nodes>'
   ```
 
   The `test_security_net.py` setting was not run. The folder also puts Git's
@@ -240,9 +240,9 @@ Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
 - **PyYAML.** The base ARM64 Python has none, so
   `test_model_selection_stub.py::TestFidelityCheck::test_cli_success_no_error_output`
   fails there ("structural validation skipped: PyYAML not installed"). The
-  `lhm` x64 environment has it and the same node passed. Run that file under
-  `lhm`; do not install packages into the base Python without the Maintainer's
-  go-ahead.
+  `lhm` x64 environment had it and the same node passed. Run Cairn's tests
+  under the `cairn` environment, which has PyYAML; do not install packages into
+  the base Python without the Maintainer's go-ahead.
 - **Git.** `where git` finds `C:\Program Files\Git\cmd\git.exe`
   (2.56.0.windows.4). The Windows worker in `templates/skills/_lib/git_read.py`
   runs real Git only after a test binds the verified helper bytes
@@ -259,7 +259,8 @@ Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
   and `vermin.exe` `1.9.2` (`C:\Program Files\Git\cmd\vermin.exe` and
   `lhm\Scripts\vermin.exe`) were installed onto default `PATH`, and `bandit`
   `1.9.4` was installed in `C:\ProgramData\miniconda3\envs\lhm` (`python -m
-  bandit`, not on default `PATH`).
+  bandit`, not on default `PATH`). The `cairn` environment carries its own
+  vermin and bandit, so Cairn's checks do not use the `lhm` copies.
 
 ### Compiler, transfers and temporary folders
 
