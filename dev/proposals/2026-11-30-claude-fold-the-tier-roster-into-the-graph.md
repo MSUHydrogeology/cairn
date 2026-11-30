@@ -158,3 +158,37 @@ The review asked for revisions, with one blocking finding. I accept its point an
 8. **Fixed.** Choice 1 is recorded as directed, and asks only the part finding 1 reopens.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Security Review -- Claude Opus (`claude-opus-5-5`, Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: af075acb
+```
+
+**Tier**: heavy (Security Review pass)
+**Findings**: raised
+**Verdict**: ACCEPT
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** Move the roster data and its pinned checking code to new homes, so the split between signed code and candidate-supplied data stays the same.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The trust split does not change. Today the code is pinned (`tests/tier_inventory.py`, sha256 `ce6d6375…` in `frozen_files`), and the data is not (`tests/test_tiers.json` is absent from `frozen_files`, measured). After the change, the new module is pinned and `tests/test_graph.toml` is not. The release reader reads both from the candidate commit, as it does today.
+2. **Best alternative.** None safer. The runner finds its root by walking up from its own folder (`test_graph_run.py:3562`, `load_config`). So the subprocess and the import run the same checkout's bytes, and the runner already computes the verdict itself.
+3. **What would show it wrong.** A candidate that changes host lists while certification still passes. That is already possible today (finding 3).
+
+**Findings** (all non-blocking)
+
+1. **Choice 2(b)'s premise is wrong.** `frozen_files` comes from a glob that pins every non-test `dev/tools/*.py` file (`tests/_gate_manifest.py:466-489`). Measured at `af075acb`, the glob finds 196 files and the signed manifest lists 185. The 11 extra files include `test_graph.py`, `test_graph_run.py`, `graph_release.py`, `test_graph_certify.py` and `consumer.py`. So the next signing pins the graph either way. The new module needs no change to `protected_test_roster.json`. Review finding 6's "unpinned caller" closes at that signing. Replace "unpinned" in 2(b) and "without pinning the 2,865-line graph" (Rationale) with "pinned by the `dev/tools/*.py` glob at the next signing either way".
+2. **Load the module at certification the way `test_graph_certify` is loaded.** Add it to `required` (`graph_release.py:88-90`). Remove it from `sys.modules` after `_verify_readers`, then import it and check it with `_module_at` (`:282-308`). A copy the runner imported earlier in the same process must not skip the bytes check. `open_candidate` must refuse a missing `[roster]` whether or not the lazy import ran. Ordinary runs today treat a missing roster as "no release-only files" (`test_graph_run.py:1919-1921`), and that leniency must not reach certification. Planted case: drop `[roster]` and run certification. It must refuse.
+3. **The S1 and S5 floor is narrower than stated. This is not new.** In a scratch copy, I moved `test_git_read` from the security tier to `unit` and added it to `system_independent`. `certification_files(require_tracked=True)` still passed on Linux, and the Linux list fell from 88 files to 87. Nine of the 51 security-tier files have no pinned floor. For example, `tests/security/test_git_read.py`, `test_code_map.py` and `test_prose_tools.py` are protected only by the roster. The `SECURITY_FAMILY` floor covers 14 files, which are already pinned, and it applies on the Mac only. State this as a residual risk.
+4. **TOML parsing.** `tomllib` refuses duplicate keys. Today's `load_tiers` does not: in my scratch test, a duplicate `"tiers"` key was accepted and the last copy won. `tomllib` does accept two tables with the same `name` (tested), so keep the name check (`tier_inventory.py:83-85`). Write tiers as an ordered array of tables (`[[roster.tiers]]`). Two things depend on that order: the first matching tier wins (`classify`), and Consumer compares the security entry's position. Read the file with `load_config`'s reader, which refuses anything but a regular, non-link file of at most 64 KiB (`test_graph.py:2568-2588`).
+5. **`pytest.ini`.** In a scratch copy, collecting `tests/unit/test_merge_module.py` gave the same rootdir and 4 tests with either file as `-c`. A bare `pytest` run also found the same rootdir. Nothing in `release/`, `install/` or `.github/` reads `pyproject.toml`. One change: the startup check now imports `iniconfig` in the runner's own process (`test_graph_run.py:2540-2548`). The pinned pytest 9.0.3 accepts `pytest.toml`, which the graph reads with the standard library's `tomllib` (`:2527-2529`). Advice only.
+6. **`cert-files --write`.** The new command list leaves it out, and the proposal does not say whether it goes. I found no user of it in `release/`, `dev/rules/` or `install/`. If it goes, this review accepts cutting its two tests (`test_test_tiers.py:261`, `:277`).
+
+**Signing.** `frozen_files` loses `tests/tier_inventory.py` and gains the new module, plus the 11 pending `dev/tools` files. The 33 moved test IDs change in `collection`. `ordinary_test_files` renames the test file. All of these are part of the Maintainer's signing. The roster file and `pytest.ini` stay unpinned, as their predecessors are today.
+
+**Not covered.** This pass runs over the 300-word target because it answers six security questions. I ran no repository tests, signing or `repin`. I did not run Windows or Linux, and I did not check modflow_tools. I did not check the Consumer change against `dev/modules/consumer.md`'s change authority beyond its `_PROTECTED` list.
