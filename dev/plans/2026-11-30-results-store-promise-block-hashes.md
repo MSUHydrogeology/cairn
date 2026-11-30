@@ -10,7 +10,9 @@
 
 Each graph result will be one record per test file and outcome, naming the commit it ran at and the key of hashes it rests on; the store will keep no tree states, and a result will be current exactly while its key matches the current tree.
 
-**Questions for the Maintainer.** None. I recommend one record per outcome kind per test file (below); the bounded alternative is described so the reviews can weigh it.
+**Questions for the Maintainer.** None. I recommend one record per outcome kind per test file. Its cost, plainly: worktrees on different content overwrite each other's passes. When a worktree finds its pass overwritten, that test shows stale there and the next run reruns it. Only tests whose keys differ between the two trees are affected. The worst cases, by the reviewer's count, are 144 test files when `tests/conftest.py` differs and 39 when `install/_scaffold/install.py` does.
+
+*Not planned, for the Maintainer to choose knowingly:* a small fixed number of keyed pass records per test file (for example four), with the same floor rule. It would add a rule for which pass to drop (the lowest `seq`), a limit check in `_valid_board`, and two planted tests. Worktrees on different content would then keep their passes.
 
 **Split.** The redesign does not fit five chunks, so it is two plans sharing one certification run, both before the step 2 signing:
 - this plan: the key, ordinary results without tree states, the new store, the mid-run rule;
@@ -86,6 +88,15 @@ What is lost:
 
 What each host reruns, after the release plan lands: its ordinary roster, with the Maintainer's approval of the exact host and list, and the first release graph build (`dev/rules/certifying-runs.md`, "build Cairn's first release graph once per platform"). The Mac records nothing new until this plan's C2 lands, as the Maintainer accepted.
 
+*When only the old store exists* (`test-graph/` present, no `graph-store/` yet), each command behaves as follows:
+- `status` reads no board and prints "the board is empty: nothing recorded in graph-store/ (an older test-graph/ store is kept but not read)", listing every test file stale (exit 0);
+- `run --preview` previews against the empty board and writes nothing;
+- `run` creates `graph-store/` when it records;
+- plain `certify` exits 3 (empty board);
+- `certify --release` refuses until the release plan, then shows every file as a gap.
+
+Nothing in this plan deletes `test-graph/`. The Maintainer chose "Leave it"; removing it is a later, separate decision of theirs.
+
 *Older code.* An older runner (format 9) looks only in `test-graph/`, so it never sees the new store and cannot read it as empty or save over it. New code meeting a board with `format` above 10 refuses as today (`_reject_newer_board` in `read_board(refuse_newer=True)`, `write_board`, `_prepare_run`), and the failed-canary plan's format 11 uses the same folder. `find_store` applies today's plain-folder and link refusals to `graph-store/`.
 
 ### Readers of snapshots and blobs (at HEAD)
@@ -103,8 +114,10 @@ I listed every top-level function in the three files whose body names `snapshot`
 | `_guard_overlap` | guard text of an evicted failure's snapshot | deleted (no eviction; `floors` takes its place) |
 | `merge_run`, `merge_outcomes` (certify) | snapshot naming, moves, eviction | one record per kind, `floors`, key pruning; no moves |
 | `_newest_snapshot`, `board_report`'s `unguarded` | select from the newest snapshot | `select_tests(read_revision(newest clean record's commit), tree)['unguarded']`; empty when no clean record or the commit is unreadable |
-| `board_report` | `select_tests(snapshot, tree)` per record | key comparison only (C3); no `selected` callable |
-| `find_misses` | changed definitions since the live pass's snapshot | same, from `read_revision(pass commit)` when the pass is clean; a dirty pass prints "pass recorded from an uncommitted tree; changes not listed" |
+| `read_board` | validated board; its docstring promises blob use | same file read in `graph-store/`; the docstring drops blobs (words under Verification) |
+| `board_report` | `select_tests(snapshot, tree)` per record | key comparison only (C2); no `selected` callable |
+| `board_report`'s `flag` and `reason` | the live record's snapshot | `flag` once per distinct clean record commit, from `select_tests(read_revision(commit), tree)['unguarded']`, False when the commit is unreadable or the record dirty; `reason` from the key (C2) |
+| `find_misses` | changed definitions since the live pass's snapshot | same, from `read_revision(pass commit)` when the pass is clean; a dirty pass prints "pass recorded from an uncommitted tree; changes not listed"; a clean pass whose commit Git cannot read (rebased, deleted branch, shallow clone) prints "pass commit not found; changes not listed" |
 | `environment_gate`, `certify_command`, `main` | `board['snapshots']` as "board is empty" | `board['files']` |
 | `_oldest_retained_sequence` | eviction cutoff | `floors[path]` (C3) |
 | `_prepare_run`, `_save_run`, `_run_ordinary` | blob folder, `carry` moves, snapshot paths | keys and records; no moves, no blob writes |
@@ -172,7 +185,7 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 
 **Commits and stop points.** Each chunk is one commit by explicit paths. Interpreter: the `cairn` environment's Python 3.13. Code review follows C5. Each chunk ends at a safe stop:
 - C1 is selector-only;
-- after C2, ordinary runs record into the new store and release refuses;
+- C2 cannot split, because deleting snapshots and keying the comparison are coupled. It is committed whole or not at all. Until its commit the implementer may stop at any point, with the work only in their own worktree; the committed state stays at C1, which is safe. After C2, ordinary runs record into the new store and release refuses;
 - after C3, the mid-run rule is narrowed.
 
 | # | Chunk | Gate | Ships |
@@ -192,7 +205,7 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 - `_valid_board` checks the record, `keys`, `floors` (path to count, at most `_MAX_PATHS`) and the release plan's receipt and base shapes. `certification` rows: `origin`, `nodes`, `collection`, `phases`, `skips`, `runtime`, `test`, `seq` and `key`, with no `snapshot` and no `failure_evicted`. `certification_base`: `version` 2, `head`, `tree`, `host`, `python`, `environment`, `seq`. A malformed board reads as empty, and a write over it refuses (`_reject_newer_board` and `write_board`'s re-read).
 - `merge_run(board, results, keys, commit, clean, environment, worktreeName, misses=())` replaces each result's record of that kind, applies the floor rule and prunes `keys`. `merge_outcomes` in `test_graph_certify.py` takes the record fields instead of a snapshot name. Delete the functions the readers table marks deleted.
 - `_save_run` keeps its receipt-and-base comparison (now nothing in `merge_run` can change receipts) and its verdict-protection check; `carry` and moves go.
-- `board_report(board, tree, ids, *, config, keys)` uses only the key: plan 1's D9 holds for failures, the floor rule for positives, the first mismatched entry in the reason.
+- `board_report(board, tree, ids, *, config, keys)` uses only the key. `files[path][kind]` stays a list of at most one record, so `_certify_core().green` (`test_graph_certify.py`) is unchanged. `board_report`'s callback returns False for a record whose key differs (D9's holds for failures) and for a pass or skip with `seq` below `floors.get(path, 0)`. `reason` is "no pass yet" when no record exists; "guarded definition changed" when the file's `test:` entry is equal; otherwise "own file edited"; then the first mismatched entry is appended. `flag` is as in the readers table.
 - Call sites `_prepare_run`, `_recipe_still_applies`, `_save_run`, `certify_command` and `status` pass `plan.keys` or a fresh `result_keys`.
 - `_positive_block_reason`'s `oldest` argument becomes `floors.get(path, 0)`.
 - `run_command`, `_release_verdict` and the spot check print the refusal in the Build summary and exit 4.
@@ -244,6 +257,7 @@ Closing checks (the Maintainer chose plain runs while the Mac store cannot recor
 3. The first recorded run on the new store: `run --files` with this plan's test files and the canary, at most ten files.
 4. `status` timed with those records (67 s measured 2026-11-30 on the old store).
 5. Record: the board size, the D7 rerun count for one edit to `install/_scaffold/install.py`, and the D8 files.
+6. One pass of the same test file from two worktrees on different content; record how many files the second worktree then shows stale.
 
 **C5.** In a scratch copy, C5 does each of the following:
 - plants each parity case with its entry kind removed;
@@ -273,7 +287,26 @@ Release receipts in key terms: `dev/plans/2026-11-30-results-store-promise-block
 ## Verification
 
 **Changed promises.**
-- When a result is current (`board_report`, the module docstring).
+
+*Module docstring of `test_graph_run.py`, by exact replacement.* The paragraph beginning "The store is ``test-graph/``" becomes:
+
+> "The store is ``graph-store/`` in the git common directory, so every worktree of a repository shares it. Older stores (``test-graph/``, ``promise-board*/``) are never read, moved or deleted. It holds ``board-<platform>.json`` only: one record per test file and outcome, each naming its commit and the key of hashes it rests on. Everything read from it is data: it is size-capped, parsed as plain JSON and validated in full. A store that fails any check reads as an empty board, and a write over it refuses. Nothing read from the store is run, imported or used as a path."
+
+Further replacements in the same docstring:
+- "(find it, read it, write it with a merge, keep snapshots and evict)" becomes "(find it, read it, write it with a merge)".
+- The `read_board` promise becomes: "``read_board`` validates bounded JSON. An unusable board reads empty."
+- The `write_board` promise becomes: "``write_board`` merges concurrent writes under the writer lock and keeps one record per test file and outcome. A replaced failure with another key raises that file's floor. A failed replacement retains the old file. Newer formats are left untouched."
+- "Format 3 imports are package-mode only." is deleted.
+- "and an unchanged snapshot." becomes "and an unchanged key."
+- The promise beginning "The first package-mode run can import" loses its first two sentences.
+- "Read a certified snapshot with its retired root file names so its original input identity can still be checked." is deleted.
+- "and history eviction in ordinary and native runs." becomes "and record replacement in ordinary and native runs."
+
+*Module docstring of `test_graph.py`.* Add two Promises lines:
+- "``result_keys`` gives each test file the hashes of what it guards and uses, built from the selector's own guard rules; no hash depends on ``ast.dump``."
+- "``read_revision`` reads one commit's tree as ``select`` does, or returns None."
+
+- When a result is current (`board_report`).
 - The record and store (`_valid_board`, `merge_run`, `merge_outcomes`, `find_store`).
 - `result_keys` and `read_revision`.
 - The mid-run rule.
@@ -475,3 +508,21 @@ Reviewed commit: 2073dd53
 **Kept intact:** key shape, mapping table, parity rule, D1 to D9, per-name support entries, dump-free digests, format 10 or later, `guard:set:<name>`. The mid-run rule is restated without snapshots. The release refusal covers `certify --release`, the spot check and `run --certification`; `status` and plain `certify` work.
 
 **Not covered.** Ran no tests or graph commands. Did not probe the key table. Did not read `graph_release.py` or the release plan beyond its C3 words. Did not check removal of a test file's records. Over 300 words: finding 1 needs exact words.
+
+## Response to the plan review of the redesign -- Claude Opus 5.5 (author) -- 2026-11-30
+
+The blocking finding is fixed in the operative cells with the reviewer's words. All five non-blocking findings are applied.
+
+1. **Blocking, fixed.** C2 now says `files[path][kind]` stays a list of at most one record, so `_certify_core().green` is unchanged. The callback checks the key, with D9's holds, and `floors`. `reason` and `flag` are decided as the reviewer wrote: `flag` is computed once per distinct clean commit from Git. The readers table gains `read_board` and the `flag`/`reason` row, and its `board_report` row now says C2, since C2 keys the comparison.
+2. **Fixed.** A new paragraph says what each command does when only `test-graph/` exists. I did not adopt "the Maintainer deletes it after the signing": the Maintainer chose "Leave it", so this plan deletes nothing, and removing the old store is stated as a later, separate decision of theirs.
+3. **Fixed.** `find_misses` prints "pass commit not found; changes not listed" when Git cannot read a clean pass's commit.
+4. **Fixed.** The Build summary states the overwrite cost (reruns only for keys that differ; 144 and 39 at worst) and what a worktree does, and puts the not-planned alternative of a few keyed passes per file with what it would add. C4 gains the two-worktree check.
+5. **Fixed.** C2 is committed whole or not at all; until then the implementer may stop anywhere, with the committed state at C1.
+6. **Fixed.** Verification gives the exact replacement words for `test_graph_run.py`'s module docstring and two new Promises lines for `test_graph.py`.
+
+**Not checked.** I ran no tests or graph commands. The 144 and 39 counts are the reviewer's, not repeated. Elapsed: about 10 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "`board_report` ... key comparison only (C3)" becomes C2.
+- The unstated record container is now a list of at most one record.
