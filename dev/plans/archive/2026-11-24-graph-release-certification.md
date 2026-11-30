@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -2072,3 +2072,16 @@ The Maintainer, chat, 2026-11-30: "Go ahead and close those old plans." Earlier 
 **Stopped, not finished.** The Maintainer stopped this plan on 2026-11-30 (see its Plan change). Release receipts are no longer part of certification, so nothing of it remains to do. Its four open questions were settled by the rules the same day (board commit `5453de21`).
 
 **Not done.** Its Linux and Windows receipt builds. Each host's store was set aside and filled fresh instead.
+
+## Plan costs
+
+Saved Meter report age 3348 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| C2 template selector and focused checks | gpt-6.2-sol | high | 190 | 8579203 | unknown |
+| C2 template selection plan | gpt-6.2-sol | high | 56 | 1083665.6 | unknown |
+| historical-root-list-repair | gpt-6.2-sol | high | 85 | 5205653.6 | unknown |
+| C3 | gpt-6.2-sol | high | 375 | 21745205.8 | unknown |
+| C2 | gpt-6.2-sol | high | 667 | 31664481.4 | unknown |
+| C2 integrate committed candidate and graph receipts | gpt-6.2-sol | high | 225 | 10918703.4 | unknown |

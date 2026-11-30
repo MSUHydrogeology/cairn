@@ -18,16 +18,13 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 A tightening release: defects first, then the cost of testing, the rules and the security tooling, with a signing after step 2 and one at the end. Listing an item authorizes no work.
 
-Finished rows are removed: step 1: 12, step 2: 10, step 3: 15, step 4: 1, step 5: 1, step 6: 2 (41 items). Their records are in `plans/archive/` and the changelog.
+Finished rows are removed: step 1: 12, step 2: 13, step 3: 15, step 4: 1, step 5: 1, step 6: 2 (44 items). Their records are in `plans/archive/` and the changelog.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | ~~Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies)~~; 4 labels optional (Option A kept), 2 kept on purpose | partial (**done**: 10 strings applied; remaining: step 2 signing) | [#104](https://github.com/MSUHydrogeology/cairn/issues/104), [proposal](proposals/2026-11-23-argon-step1-stale-tool-strings.md) |
-| 2 | Make the test graph work here as it does in modflow_tools | planning documents are out of the graph; next: set the jammed Mac store aside, fill it, then `certify` | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
-| 2 | Five graph plans of 2026-11-30: store redesign, release receipts, failed canary, Markdown blocks and file sets, promise blocks | archived 2026-11-30; kept parts built as small changes | [store](plans/archive/2026-11-30-results-store-promise-block-hashes.md), [receipts](plans/archive/2026-11-30-results-store-promise-block-hashes-release.md), [canary](plans/archive/2026-11-30-hold-a-failed-canarys-results.md), [blocks and sets](plans/archive/2026-11-30-results-store-promise-block-hashes-plan-2.md), [promise blocks 1](plans/archive/2026-11-30-promise-blocks-for-guarded-files-plan-1.md), [2](plans/archive/2026-11-30-promise-blocks-for-guarded-files-plan-2.md) |
+| 2 | Make the test graph work here as it does in modflow_tools | Mac store filled on 2026-11-30 (125 files); Linux and Windows fills running; then `certify` on each | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
 | 2 | Linux and Windows have not run the 2026-11-30 graph work (graph rules, roster, store lock, linked `.claude`) | at certification | `plans/archive/` |
-| 2 | Narrow guards, cap runs and port guard history fixes | implementing | [plan](plans/2026-11-28-whole-file-guards-and-run-limit.md) |
-| 2 | Wire release certification to the graph | stopped by the Maintainer (2026-11-30) | [certification plan](plans/2026-11-24-graph-release-certification.md) |
 | 2 | Certify step 2 and sign | a green graph on each host certifies; then the Maintainer signs | [certifying runs](rules/certifying-runs.md), `release/REANCHOR_RUNBOOK.md` |
 | 3 | Existing local skill link with unverified ownership | checkout owner resolves before the gate can pass in that checkout | [accepted proposal](proposals/archive/2026-11-24-terra-step3-tightening.md) |
 | 3 | How the Maintainer delegates decisions | same proposal | [#84](https://github.com/MSUHydrogeology/cairn/issues/84) |
