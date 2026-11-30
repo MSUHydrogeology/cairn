@@ -85,7 +85,7 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 
 ## Sequence
 
-**Start condition.** C1 begins after `dev/plans/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md` and `dev/plans/2026-11-30-fold-the-tier-roster-into-the-graph.md` are implemented (accepted Delivery), with `git log` and claims checked first. Each chunk is one commit by explicit paths. Interpreter: the `cairn` environment's Python 3.13. Code review follows C5.
+**Start condition.** C1 begins after `dev/plans/archive/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md` and `dev/plans/2026-11-30-fold-the-tier-roster-into-the-graph.md` are implemented (accepted Delivery), with `git log` and claims checked first. Each chunk is one commit by explicit paths. Interpreter: the `cairn` environment's Python 3.13. Code review follows C5.
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|

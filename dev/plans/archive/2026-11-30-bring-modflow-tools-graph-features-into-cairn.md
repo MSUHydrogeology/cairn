@@ -1,7 +1,7 @@
 # Plan: Bring modflow_tools' graph features into Cairn
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -284,3 +284,11 @@ The review (C5) was ACCEPT with no blocking finding. Its cheap findings are fixe
 ### Withdrawn / superseded commitments
 
 None.
+
+## Plan costs
+
+Saved Meter report age 3063 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |

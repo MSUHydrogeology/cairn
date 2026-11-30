@@ -53,7 +53,7 @@ Read at `ac0b9341`; the code is unchanged since (document commits only).
 
 **8. Format, shared with the stored-hash proposal.** `dev/proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md` (accepted 2026-11-30) also changes the store format. If both land, one format step (10) carries both. A held result's *applies* test is the ordinary rule then in force: snapshot comparison before stored keys exist; after, key comparison for a held result that carries a key, snapshot comparison for one that has none. A held result saves the key computed before its run. Both format changes land in one commit that creates step 10; otherwise the second plan takes step 11. No format number gains board keys after a commit that writes it. Older `run` refuses a newer board; older `status` and `certify` read it as empty.
 
-**Delivery.** One plan, at most five chunks, after the lock plan (`dev/plans/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md`), whose pruning must also keep the blobs `held` names. modflow_tools adopts the shipped tool. The edited graph files are pinned at the next signing, so the Maintainer's signing after this change is a separately owned wait.
+**Delivery.** One plan, at most five chunks, after the lock plan (`dev/plans/archive/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md`), whose pruning must also keep the blobs `held` names. modflow_tools adopts the shipped tool. The edited graph files are pinned at the next signing, so the Maintainer's signing after this change is a separately owned wait.
 
 ## Rationale
 
