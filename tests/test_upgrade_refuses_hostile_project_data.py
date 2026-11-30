@@ -135,7 +135,9 @@ def _profile_link_world(world: World, how: str, tmp_path: Path) -> World:
         # The saved ancestors' names are dropped from the lockfile so that the
         # record check passes.  Through the command line the lockfile-name check
         # (which refuses a linked `dev/.cairn` too) answers first, so this case
-        # does not isolate the profile guard; the direct call below does.
+        # does not isolate the profile guard;
+        # test_apply_after_a_clean_stage_never_creates_a_profile_through_a_link
+        # reaches that guard through the command line.
         lock = read_lock(world.project)
         for rec in lock["files"]:
             rec.pop("base_cache", None)
@@ -200,6 +202,36 @@ def test_apply_never_creates_a_profile_through_a_link(world, tmp_path, how):
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
     assert profile.is_symlink(), "the link must be left as it was"
     assert not (dangling and profile.exists()), "a profile was created through the link"
+
+
+@needs_links
+@pytest.mark.parametrize("how", [
+    "dangling-absolute", "dangling-relative", "existing-outside-file",
+])
+def test_apply_after_a_clean_stage_never_creates_a_profile_through_a_link(world, how):
+    """The profile becomes a link after a clean `--stage`.  The `--stage` check
+    cannot see it, so `--apply` must stop at the self-heal's own containment
+    guard (`_self_heal_profile_config`) with the exit-2 refusal."""
+    profile = world.project / PROFILE_REL
+    staged = upgrade(world.project, "--stage")
+    assert staged.returncode == 0, (staged.stdout + staged.stderr)[-900:]
+    profile.unlink(missing_ok=True)
+    if how == "dangling-absolute":
+        aim: Path | str = world.outside / "new-profile.yml"
+    elif how == "dangling-relative":
+        aim = os.path.relpath(world.outside / "new-profile.yml", profile.parent)
+    else:
+        (world.outside / "existing.yml").write_text("# not ours\n", encoding="utf-8")
+        aim = world.outside / "existing.yml"
+    link(aim, profile)
+    outside_before = snapshot(world.outside)
+    proc = upgrade(world.project, "--apply")
+    assert_plain_refusal(proc)
+    assert "profile self-heal refused (containment)" in proc.stderr
+    assert snapshot(world.outside) == outside_before, "something outside the project changed"
+    assert not (world.outside / "new-profile.yml").exists(), "a profile was created through the link"
+    assert profile.is_symlink(), "the link must be left as it was"
+    assert os.readlink(profile) == str(aim), "the link's target was changed"
 
 
 @pytest.mark.parametrize("where", ["preset", "axis", "token"])
