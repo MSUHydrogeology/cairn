@@ -1,7 +1,7 @@
 # Plan: Promise blocks for guarded files, plan 1 (the table, settings and guard changes)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-promise-blocks-for-guarded-files.md)
-**Status**: ready-to-implement
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md
@@ -110,9 +110,6 @@ Tests: one new function (C2). Security preflight: S1 no new decision (blocks sta
 
 **Not checked.** I ran no test and no graph `run`, `status` or `certify`. I ran the measuring script, `select` and `lookup` on a scratch copy. The exempt count uses a scratch version of X1 to X4; the function-block and edited-test counts are estimates; I did not find the real entry function of any of the 293 command-route pairs, and read only the dispatch in `install/_scaffold/cli.py`. I did not read `release/AST_BASELINE_RUNBOOK.md`, `dev/ceremony-record.md` or all 143 tests, did not check that every pin holder refuses a mismatch, and did not measure a real body edit.
 
-Proposed paths:
-- `dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-1--appendix.md`
-
 ## The Maintainer's answer to the plan's questions -- chat, 2026-11-30
 
 Scribed by Claude Fable 5.2 (Implementation), which put the question. The question: "Disentangling Cairn's most-shared guards needs promise blocks on engine functions and guard edits in 75 signed test files, so it cannot land without a signing. How should plan 1 proceed?" The options were: table first, then decide; aim for the step 2 signing; the end-of-release signing; settings only for now. The Maintainer chose:
@@ -219,3 +216,21 @@ Both blocking findings are fixed in the operative cells and the three non-blocki
 - Rule 2's "named functions are the imports and the handler" is withdrawn (finding 1).
 - Rule 3's unconditional `DROP` for a test that never names the file is withdrawn (finding 2).
 - The C3 check of `--help` docstrings against the grammar test is withdrawn; those files take no block (finding 5).
+
+## Plan change -- the Maintainer, chat, 2026-11-30 (scribed by Claude Fable 5.2)
+
+**Why.** C1 is done (the appendix, commit `c50cafe1`). Its table shows the plan's narrowing would change almost nothing: of 528 pairs, 501 stay whole, 19 can narrow to functions, 7 are undecided and 1 can be dropped; an edit to `install/_scaffold/install.py` would still rerun 38 or 39 test files, `install/scaffold.py` 37 and `install/_scaffold/upgrade.py` 29. I put four options to the Maintainer: (1) run the tests in parallel, which the testing rule already allows; (2) finish plan 1 as scoped; (3) take the `upgrade.py` reading that ignores setup installs; (4) split the engine files into smaller modules, later. I recommended option 1, keeping "plan 1's cheap parts: the pytest setting, the rule sentence, and the test that stops new block-less guards", and dropping "the function-block and guard-edit chunks for 19 pairs". The Maintainer said:
+
+> "Do option 1 now, and keep plan 1's cheap parts"
+
+**Cancelled chunks.** C3 (function and module promise blocks) and C4 (the `Guards:` edits and the `select` measurement). The early Security Review at the end of C1 is cancelled too: it existed only to gate C3 and C4.
+
+**Obligations that lapse** (their only source was a cancelled chunk): the early review of the table's exempt, drop and function-guard rows; the early review's approval of promise wording in engine functions; the promise-to-assertion records for C3; the AST CHANGED and REKEYED items and the frozen test files C3 and C4 would have added to the step 2 signing (none is made); the split rule; the measurement at the end of C4.
+
+**Obligations that remain.** C1's appendix stays as the record; its 19 narrowable pairs, 7 undecided rows and 1 drop are not acted on. C2 as written: `watched_distributions = []`, the rule sentence in `dev/rules/testing.md`, and the shrinking-list test whose starting list comes from the appendix. C5: the closing runs, and the final Security Review, now of C2's diff alone. The board waits for Linux and Windows (each host runs its canary once after the setting changes). The tier stays heavy; the Maintainer did not lower it. The Maintainer's rule that a wholly guarded file needs a promise block is untouched: it is plan 2's work (the pointer paragraph), with the path-text setting and the store fill.
+
+**New header values.** Status `revising-plan` until the amendment review below is answered, then `ready-to-implement`.
+
+**The remaining scope does not alter a high-risk surface or widen a boundary**: one graph setting, one rule sentence, one test.
+
+**Not part of this plan.** Option 1 is how graph runs are launched: `dev/rules/testing.md` already allows worker processes for a focused run (`run -n`). Option 4 would be its own proposal.
