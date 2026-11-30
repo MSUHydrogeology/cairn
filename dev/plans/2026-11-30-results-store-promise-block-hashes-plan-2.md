@@ -339,3 +339,47 @@ Non-blocking: I added the pattern words. C4 now proceeds without promise-blocks 
 **Still binding**: every disposition of the Internal review's six blocking findings and its non-blocking items.
 
 **Required obligations**: Internal Security Review (still owed).
+
+## Plan review -- Claude Opus 5.5 (Reviewer, Internal Security Review) -- 2026-11-30
+
+```
+Reviewed commit: e4eec5884e1c1cf7712fbd1cb41f865ba921f942
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Findings**: raised
+
+**Verdict: REVISE, 4 blocking findings.** Role: fresh Reviewer; I wrote none of this plan. Over the 300-word target because named sets get their first security reading here.
+
+**Foundations.**
+1. **Should this happen as framed?** Yes. The Maintainer chose sets (option A) and the agreement test. A set's key holds every member, so a member edit is caught more strictly than by a folder entry -- C1 "Key".
+2. **Best alternative.** For each test, use a set that holds every file the test reads. The Security problem is two narrow sets, below -- a scratch matcher on `git ls-tree e4eec588 templates/`.
+3. **What would show it wrong.** A set narrowed in one commit, then a violating file added outside it: no test is selected, and the key does not change -- B3.
+
+**Measured: files that would stop making each test stale** (tracked under the folder but in no set; scratch matcher, counts equal the plan's):
+- `test_cairn_prefix_links`: 59 non-`.md` files. No `cairn/templates/` token names a non-Markdown file. Safe.
+- `test_review_stance_in_shipped_files`: `templates/core/dev/scratch/.gitignore` and `templates/core/dev/upstream/archive/.gitkeep`. `p.suffix` is empty for both. Safe.
+- `test_module_roster`: 105 files. It reads `modules/*/*.md` names only. Safe.
+- `test_security_lint`: 93 non-`.py` files. Bandit scans `.py`; the allowlist and manifest come from guarded code. Safe.
+- `test_skills_security`: `_lib/board.py`, `_lib/git_read.py`, `_lib/meter.py`, `_lib/pulse.py`, `_lib/skill_copy_receipts.py`. **Not safe**: `session.py:382-472` runs `git_read.py` through `exec`, and the forge and no-socket tests run `session-start` from `templates/`. The test names neither file (0 hits; `session.py` 5, the known positive).
+- `test_upgrade`: 16 files (5 onboarding, `optional/CONTRIBUTING.md`, 10 issue-capture reference). **Not safe**: the installer reads all of them outside `install_manifest` (`install.py:305`, `:1498-1620`, `:1712-1737`, `:2250`).
+
+**Blocking**
+- **B1.** `skill-sources` drops `git_read.py`, which the test runs. Replace its row with: "`skill-files` | `templates/skills/**/*` | 9 (all installed) | `tests/test_skills_security.py` (its `SKILL.md` sources, `session.py`, and `git_read.py`, run by `session.py`) | `templates/skills/`", and rename it in the agreement test's list.
+- **B2.** `installed-templates` assumes the installer reads only what the manifest lists. Replace its `include`/`exclude` cell with "`templates/**/*`; no exclude" and its count with 135. Replace `SHIPPED` membership with: "`installed-templates` is in `NOT_SHIPPED`: 'the installer also reads onboarding presets, onboarding reference docs, optional templates and issue-capture reference files, which `install_manifest` omits'."
+- **B3.** The agreement test cannot see a narrowed set. `exclude` applies to both sides, and a narrowed `include` matches fewer manifest rows too. Nothing ties a set to its test's walk. Add to C4's agreement test: "5. A constant `WALKS` maps each set to a predicate on a tracked path that restates its test's walk: `.md` under `templates/`; `.py` under `templates/`; under `templates/core/` with suffix `.md`, `.yml` or `.txt`; `templates/modules/<one>/<one>.md`; under `templates/skills/`; under `templates/`. Each set's tracked members must equal the tracked paths its predicate accepts, and a set without a predicate fails. The test names `set:installed-templates`, so adding any file under `templates/` selects it." Mutations for C5: an `exclude` added to `template-python`; then an uninstalled `.py` added under the excluded folder. Each must fail the test.
+- **B4.** New code drops an unresolvable `set:` entry from keys. Removing the marker would then silently cut every set guard after one rerun. Add to C1 "How a test names a set": "`file_sets` must be `true`; any other value is refused. A `[tool.test_graph_sets]` table without the marker is refused at load. A `set:` entry that does not resolve (no marker, unknown name, or a malformed name) adds the key entry `guard:unresolved-set` = `unresolved`, so the test stays stale. It is never dropped." Add a parity case `set-unresolvable`.
+
+Add this rule to C4 (B1 and B2 apply it): "In a test exempt from the promise-only cut, a set that replaces a folder entry holds every tracked file under that folder that the test or the code it runs reads. The C4 table names each file it drops and why the test does not read it; C5 checks that list."
+
+**Non-blocking**
+- Older tools do refuse. Unknown keys raise `ValueError` in `_validate_table`. `main` returns 2 (`test_graph.py:2705`), and `test_graph_run` returns 2 (`:3708`). The graph release reader validates the table it reads. The roster code, Consumer and `pytest_hash` read only their own tables, and `tests/conftest.py` reads none. A repository without sets sees no change.
+- Release row 15: "stricter" holds only per member. Say "stricter for each member; a file under the former folder that is no member no longer selects; B3's `WALKS` limits that to files the test does not read." A definition edit gaps a receipt through row 9's key, so D13 does not weaken release.
+- Patterns: add "printable characters only; the segments before the first wildcard name a non-walked root or a path inside one". Add "a member of Git mode 120000 makes the set `unresolved`".
+- `text_guards`: the condition is carried in full. Add to the documentation sentence: "Turning it off in Cairn is its own plan with an Internal Security Review."
+- Part 4: a hostile Markdown file cannot make a test green. Its `data:` blob entry stays, and `unverified:<blob>` never matches. A malformed block in a widely guarded file only blocks those tests (D10).
+- `status --blocks`: `_safe` escapes C0, C1, bidi, zero-width and line-separator characters (checked). It must also wrap `set:` tokens read from test text.
+- Implementer: once B1 to B4 are applied, Sonnet suffices for C1 to C3. C4 edits frozen security tests, so C5 stays on a larger model.
+
+**Not covered.** modflow_tools; plan 1's and the release plan's unbuilt code; whether `test_upgrade` exercises every onboarding preset (the installer reads them either way); D12 counts. I ran no tests or graph commands. My elapsed-time measurement is unreliable; I estimate about 25 minutes. Tokens: unknown.
