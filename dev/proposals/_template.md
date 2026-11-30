@@ -53,7 +53,7 @@ line.
 
 ## Decision summary
 
-What changes, in a sentence or two.
+What changes, in a sentence or two. The header and this summary are rewritten whenever the proposal changes, so the top always states the current proposal. Everything below is appended.
 
 ## Context
 
