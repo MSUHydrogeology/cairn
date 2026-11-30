@@ -2174,7 +2174,7 @@ class TestViewExample:
 
         # Footer checks:
         assert head_sha in html_text
-        assert "2 of 8 live rows carry an In brief line." in html_text
+        assert "2 of 8 live rows have a summary." in html_text
         assert "python dev/tools/board.py --maintainer" in html_text
         assert "Page incomplete" not in html_text
 
