@@ -59,7 +59,7 @@ Hashes are of text or Git blob IDs, never of Python's syntax-tree dump: that dum
 
 **What stays.** Records keep their snapshot, and release receipts are untouched. `certify --release`, the spot check and `gap_reason` keep today's snapshot comparison, including the failure rule that holds unverified and guard-only differences (`test_graph_run.py:1100-1110`). A result saved before this change has no key and is judged by today's comparison until its test reruns; nothing reruns only for the format. A record with no key counts only while the same test file has no keyed record with a higher `seq`. It also goes stale when a guarded owner's blob ID differs from its snapshot (part 2b).
 
-**Delivery.** Up to two plans: parts 1 to 3, then parts 4 and 5. They start after `dev/plans/archive/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md` and `dev/plans/2026-11-30-fold-the-tier-roster-into-the-graph.md` are implemented, because all three edit the runner. modflow_tools adopts the files as shipped. One later outcome is queued: remove snapshots and file copies from ordinary results. Revive it when `dev/plans/2026-11-24-graph-release-certification.md` is archived.
+**Delivery.** Up to two plans: parts 1 to 3, then parts 4 and 5. They start after `dev/plans/archive/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md` and `dev/plans/archive/2026-11-30-fold-the-tier-roster-into-the-graph.md` are implemented, because all three edit the runner. modflow_tools adopts the files as shipped. One later outcome is queued: remove snapshots and file copies from ordinary results. Revive it when `dev/plans/2026-11-24-graph-release-certification.md` is archived.
 
 ## Rationale
 

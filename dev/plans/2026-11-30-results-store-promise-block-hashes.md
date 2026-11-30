@@ -190,7 +190,7 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 
 ## Sequence
 
-**Order.** The roster plan (`dev/plans/2026-11-30-fold-the-tier-roster-into-the-graph.md`), then this plan, then the release plan, then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11, which needs its own amendment: its held view uses `held.snapshots`), then plan 2. All of them land before the step 2 signing.
+**Order.** The roster plan (`dev/plans/archive/2026-11-30-fold-the-tier-roster-into-the-graph.md`), then this plan, then the release plan, then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11, which needs its own amendment: its held view uses `held.snapshots`), then plan 2. All of them land before the step 2 signing.
 
 **Start condition.** C1 begins after the roster plan's C5 commit. Check `git log` and claims on each path first.
 

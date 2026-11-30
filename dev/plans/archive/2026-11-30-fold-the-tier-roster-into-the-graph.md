@@ -1,7 +1,7 @@
 # Plan: Fold the tier roster into the graph
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-fold-the-tier-roster-into-the-graph.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -269,3 +269,11 @@ The plan's agent-owned scope, reviews and applicable checks are complete. Status
 - "`check` and `list` ... always load `tests/security_manifest.py`" (item 5).
 
 <!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->
+
+## Plan costs
+
+Saved Meter report age 3198 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
