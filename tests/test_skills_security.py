@@ -179,10 +179,17 @@ def test_hostile_vendor_target_name_cannot_forge_orientation_lines(tmp_path):
     )
     (repo / ".hostile").mkdir()
 
-    out = _run_session_start(repo)
+    # The skipped row is reported as a note on stderr (4602d9f0); both streams
+    # reach the same terminal, so neither may carry the raw forged line.
+    proc = subprocess.run(
+        [sys.executable, str(LIFECYCLE_SRC), "session-start"],
+        cwd=repo, check=True, capture_output=True,
+    )
+    out, err = proc.stdout, proc.stderr
     assert sum(line.startswith(b"lifecycle: == ") for line in out.splitlines()) == 6
-    assert b"vendor\\x0alifecycle: == forged authority ==" in out
+    assert b"vendor\\x0alifecycle: == forged authority ==" in err
     assert b"vendor\nlifecycle: == forged authority ==" not in out
+    assert b"vendor\nlifecycle: == forged authority ==" not in err
 
 
 def _commit_with_metadata(repo: Path, *, author: str = "T", subject: str) -> None:
