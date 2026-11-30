@@ -740,7 +740,7 @@ def test_oversized_codex_refresh_publishes_partial_export_and_receipt(
                ("cursor", "digest", "file_key", "owner_key"))
     code, receipt = run_main_with_synthetic_home(
         home, monkeypatch, capsys, command="refresh",
-        global_overrides={"_refresh_ledger": lambda _home: result})
+        global_overrides={"_refresh_ledger": lambda _home, *, recover_recent=False: result})
     assert code == 5
     assert json.loads(receipt.out)["status"] == "partial"
 
@@ -926,7 +926,7 @@ def test_wait_rows_bind_dedupe_retain_and_export_sanitized_utc_totals(
     assert wait["wait_key"] == meter._digest("codex-wait", "codex", owner,
                                               "turn-a", "item-a")
     assert owner not in json.dumps(wait)
-    rk = meter._digest("run", owner)
+    rk = meter._scoped_run_key("codex", "thread", owner)
     declared_at = "2026-11-05T23:00:00Z"
     stage = {
         "stage_key": meter._digest(
@@ -2749,7 +2749,7 @@ def test_first_refresh_records_where_each_log_ends_and_counts_nothing(tmp_path, 
     ledger = ledger_of(home)
     assert result["status"] == "written" and result["events"] == 0
     assert ledger["schema"] == meter.LEDGER_SCHEMA
-    assert ledger["reader_version"] == "cairn-source-readers/8"
+    assert ledger["reader_version"] == meter.READER_VERSION
     assert ledger["events"] == [] and ledger["waits"] == []
     assert ledger["fold_horizon"] == "2026-10-22" and ledger["daily"] == []
     assert ledger["starts"] == [
@@ -3036,7 +3036,7 @@ INVALID_LEDGER_EDITS = {
 @pytest.mark.parametrize("name", sorted(INVALID_LEDGER_EDITS))
 def test_hand_edited_ledger_is_refused_as_invalid(tmp_path, monkeypatch, name):
     ledger = ledger_with_cursors(tmp_path, monkeypatch)
-    assert meter._load_ledger(as_bytes(ledger), CLOCK)["schema"].endswith("/8")
+    assert meter._load_ledger(as_bytes(ledger), CLOCK)["schema"] == meter.LEDGER_SCHEMA
     INVALID_LEDGER_EDITS[name](ledger)
     with pytest.raises(meter.Unavailable) as refused:
         meter._load_ledger(as_bytes(ledger))
