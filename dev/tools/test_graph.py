@@ -453,9 +453,14 @@ _RESERVED_NAMES = frozenset(
 
 
 def _kind(path, config):
-    """Return the kind of the root a path is under (see ``config['kinds']``), or None."""
+    """Return the kind of the root a path is under (see ``config['kinds']``), or None.
+
+    A path under one of the table's ``unread_folders`` has no kind: the graph does not read it.
+    """
     if path in config['rootFiles']:
         return 'root_file'
+    if path.startswith(config.get('unread', ())):
+        return None
     for prefix, kind in config['kinds'].items():
         if path.startswith(prefix):
             return kind
@@ -2847,7 +2852,7 @@ _CONFIG_STRING = 100
 _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
-_OPTIONAL_CONFIG_KEYS = {'watched_distributions'}
+_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -2936,6 +2941,14 @@ def _validate_table(table):
         _config_text(value, key, r'[a-z][a-z0-9_]*')
     if len(set(watched)) != len(watched):
         raise ValueError(f'{key}: names must be unique')
+    key = 'unread_folders'
+    unread = table.get(key, [])
+    if not isinstance(unread, list) or len(unread) > _CONFIG_LIST:
+        raise ValueError(f'{key}: must be a list of at most {_CONFIG_LIST} folders')
+    for value in unread:
+        _config_path(value, key)
+    if len(set(unread)) != len(unread):
+        raise ValueError(f'{key}: folders must be unique')
     for key in ('root_files', 'canary_folders', 'broad_folders', 'program_folders', 'home_files', 'deps_skip_extras',
                 'deps_skip_packages'):
         if len(table[key]) > _CONFIG_LIST:
@@ -3104,6 +3117,7 @@ def load_config(start):
     config['root'] = folder
     config['toolFolder'] = '/'.join(toolParts)
     config['kinds'] = {}
+    config['unread'] = tuple(path + '/' for path in table.get('unread_folders', []))
     toolCase = [part.casefold() for part in toolParts]
     for entry in table['roots']:
         prefix = entry['path'] + '/'

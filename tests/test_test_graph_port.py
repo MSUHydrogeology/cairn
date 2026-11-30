@@ -1946,6 +1946,21 @@ def test_a_whole_file_guard_names_a_file_with_a_promise_block(tmp_path):
     assert not stale, f"listed, but now has a block, is not guarded whole, or is gone; remove the entry: {stale}"
 
 
+def test_planning_folders_are_not_read_by_the_graph():
+    """The ``unread_folders`` setting keeps planning documents out of the graph's file list."""
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(ROOT / "dev/tools")
+    assert graph._kind("dev/tools/test_graph.py", config) == "code"
+    for folder in ("dev/plans", "dev/proposals", "dev/strategy"):
+        assert graph._kind(f"{folder}/note.md", config) is None
+    tree, _ids = graph.read_worktree(ROOT, config)
+    assert not [path for path in tree if path.startswith(("dev/plans/", "dev/proposals/", "dev/strategy/"))]
+    assert any(path.startswith("dev/tools/") for path in tree)
+    # Without the setting the same path has its folder's kind again.
+    assert graph._kind("dev/plans/note.md", dict(config, unread=())) == "code"
+
+
 # ---------------------------------------------------------------------------
 # Result keys: what each test file's saved result rests on
 # ---------------------------------------------------------------------------
