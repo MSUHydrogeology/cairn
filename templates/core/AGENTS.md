@@ -30,8 +30,7 @@ format and how to handle an existing history.
 ## Lifecycle and records
 
 Developers follow `dev/agent_collaboration.md` > "Plans and records"
-for statuses, review limits and archive steps. Stop affected work
-while a substantive plan amendment awaits review and disposition.
+for statuses, review limits and archive steps.
 
 ## Review
 

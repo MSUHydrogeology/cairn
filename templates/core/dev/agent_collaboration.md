@@ -330,7 +330,7 @@ When asking the Maintainer to choose, show each material option's changes and bu
 
 ## Review rules
 
-**Every review shows its evidence.** Say what the pass did not cover; a bare "checked" is an incomplete review. Append the review to the artifact; its author commits it. Record elapsed time and token use for each step (`unknown` if unavailable). The reading aid and the four review questions: `dev/agent_collaboration.md` > "The review sweep" and "Review rules". Where Meter is installed, declare active work with `python dev/tools/intent.py stage --plan <plan> --step <step>` from the agent executing the step to attribute usage (see the [Meter instructions](measurement/README.md) for runtimes without a native session variable), and close each plan with a meter-derived cost table omitting times of day.
+**A review says what it did, what did not work and what would fix it.** Append the review to the artifact; its author commits it. The reading aid and the four review questions: `dev/agent_collaboration.md` > "The review sweep" and "Review rules". Where Meter is installed, declare active work with `python dev/tools/intent.py stage --plan <plan> --step <step>` from the agent executing the step to attribute usage (see the [Meter instructions](measurement/README.md) for runtimes without a native session variable), and close each plan with a meter-derived cost table omitting times of day.
 
 A fresh reviewer, not the author, reads a committed version, with one exception (scope added mid-flight, below). One review stance applies at every stage; the stage sets the questions. Answer four, in this order: what here can be cut and still deliver the outcome, should this happen as framed, what is the best alternative, and what would show it wrong? A review gives findings, not a verdict. Each answer states its point in a sentence, then gives its evidence. Name what the pass did not cover. There is no finding quota.  Recommend improvements; the author decides.  A further Security Review pass needs the Maintainer's explicit authorization; its brief names the unresolved question, why the earlier pass cannot resolve it, and the artifact and scope. Clean work and closed findings advance without a clearing review.
 
@@ -360,23 +360,14 @@ Proposals move `awaiting-review -> revising -> awaiting-decision -> accepted | r
 
 Each review stage is one round: one usual pass. Heavy work adds one Security Review for the whole plan, held at the plan stage (on the proposal when no plan follows); the final code review carries none. Another Security Review needs the Maintainer's explicit authorization. A further pass needs scope added mid-flight with the Maintainer's quoted approval, or the Maintainer's explicit authorization; each later pass needs new authorization. A review already says how to fix what it found: the author applies its exact words and the work advances. Applying them is not an amendment, a `REVISE` verdict does not ask for another look, and no review is held to clear a fix. At a cap, send only unresolved blocking findings or unmet accepted checks to the Maintainer.
 
-Revise a proposal's operative text in place; append its reviews, responses and decisions. Plan cells remain editable during active work. Substantive amendments stop
-affected/dependent work pending review and disposition, then return to
-`ready-to-implement`; details: `dev/agent_collaboration.md` > "Plans and records". Commit each lifecycle transition on its own, and commit a file meant to ship in the turn you write it. Read the current template before authoring. Plan goals, finishing and records: `dev/agent_collaboration.md` > "Plans and records".
+Revise a proposal's operative text in place; append its reviews, responses and decisions. Commit each lifecycle transition on its own, and commit a file meant to ship in the turn you write it. Read the current template before authoring. Plan goals, finishing and records: `dev/agent_collaboration.md` > "Plans and records".
 
 Set a useful goal, scope and observable criteria; estimate the work window and uncertainty, not a deadline or waiver. Open only outcomes with authority and resources; queue unavailable approval or passive calendar waits with source, owner and restart condition. Approved scientific observation remains implementation across days; missing evidence stays unverified. A plan may group dependent chunks that deliver one independently finishable outcome, in at most five chunks (a chunk is one row of its Sequence table); plan review checks this, and larger work becomes several plans sharing one certification run. Code is reviewed once, after the last chunk; a plan may name one earlier review point, at plan time, for a high-risk chunk that later chunks build on. The coordinator decides connected-arc grouping. A commit, work item or contract label alone never forces another artifact. Shared reviews name changes and cover every obligation; grouping waives no Decisions, fences, scope, checks, floors or trust and release operations. Uncovered promises, new boundaries, failed checks and changed scope follow existing stop rules. Name each outcome's prerequisites and release; queue the rest without losing accepted scope. A shipped capability may be a prerequisite; another plan's future review, archive or release may not be required to finish this plan.
 
 When work finishes, update the roadmap and changelog records the project's rules require, at the commit or archive that finishes it. Do not defer them to session end, which only checks for omissions. Add no entry the project's rules do not record.
 
 
-A plan's four operative cells — Scope, Sequence, Acceptance criteria and
-Verification — remain editable throughout active work. Reviews, responses,
-amendment reviews and Decisions append and are never edited. During
-implementation, a substantive cell change stops affected and dependent work,
-returns the plan to `revising-plan`, and requires fresh non-author review for
-each exact obligation (scope the Maintainer adds follows "Review rules") plus author disposition before `ready-to-implement` and
-resumption. Wording or status changes that alter no obligation need no review;
-missing design returns to the operative cells.
+A plan is revised in place, its reviews aside; scope the Maintainer adds follows "Review rules".
 
 
 
