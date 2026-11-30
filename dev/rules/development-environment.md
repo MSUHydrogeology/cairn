@@ -104,8 +104,7 @@ The canonical project interpreter is
 `$HOME/conda_envs/cairn/bin/python3.13` (Python 3.13.13), from the `cairn`
 environment that `environment.yml` at the project root describes. Create it
 with `mamba env create -p ~/conda_envs/cairn -f environment.yml`. It holds
-pytest 9.0.3, `pytest-xdist`, PyYAML, vermin, bandit and pip-audit, and is
-separate from the `lhm` environment. Invoke that interpreter explicitly for
+pytest 9.0.3, `pytest-xdist`, PyYAML, vermin, bandit and pip-audit. Invoke that interpreter explicitly for
 Cairn checks rather than relying on the shell's `python`. Keep Python and
 pytest at the versions in `environment.yml`: the test graph's saved results are
 tied to them.
@@ -197,8 +196,7 @@ Run Cairn's tests with the `cairn` environment above, which has the same
 Python and pytest versions as the Mac and Linux. The ARM64 base Python has no
 PyYAML, which `test_model_selection_stub.py` needs, so do not use it for Cairn's
 tests. Record whether a run used the native ARM64 or the emulated x64 build of
-the `cairn` environment. The VM's `lhm` environment belongs to LHM; Cairn does
-not use it. The 2026-11-13 native and x64 rerun is in
+the `cairn` environment. The 2026-11-13 native and x64 rerun is in
 `dev/measurement/windows-native-rerun-2026-11-13.md`. Run files with `-rfsE` so
 setup errors are listed with the failures.
 
@@ -226,8 +224,8 @@ Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
   "openssl is required to generate the A-7 certificate fixtures" when `PATH`
   has none. `where openssl` finds nothing on the VM. The copy found is the one
   Git for Windows ships: `C:\Program Files\Git\usr\bin\openssl.exe`.
-  `test_web_hosting_security.py` now looks there itself (its 16 nodes passed on
-  the x64 `lhm` environment with no `PATH` change), but the helper in
+  `test_web_hosting_security.py` now looks there itself (its 16 nodes passed with
+  no `PATH` change), but the helper in
   `test_security_net.py` does not, so for that file put the folder on `PATH`
   for the pytest process only, never system-wide:
 
@@ -239,10 +237,9 @@ Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
   `sh.exe` and other POSIX tools ahead of the Windows ones for that process.
 - **PyYAML.** The base ARM64 Python has none, so
   `test_model_selection_stub.py::TestFidelityCheck::test_cli_success_no_error_output`
-  fails there ("structural validation skipped: PyYAML not installed"). The
-  `lhm` x64 environment had it and the same node passed. Run Cairn's tests
-  under the `cairn` environment, which has PyYAML; do not install packages into
-  the base Python without the Maintainer's go-ahead.
+  fails there ("structural validation skipped: PyYAML not installed"). Run
+  Cairn's tests under the `cairn` environment, which has PyYAML; do not install
+  packages into the base Python without the Maintainer's go-ahead.
 - **Git.** `where git` finds `C:\Program Files\Git\cmd\git.exe`
   (2.56.0.windows.4). The Windows worker in `templates/skills/_lib/git_read.py`
   runs real Git only after a test binds the verified helper bytes
@@ -250,17 +247,13 @@ Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
   (`verified-helper-buffer-unavailable`, or `hook-index-repository-unavailable`
   through the hook-index route) and some real-Git tests skip with "Git 2.44 or
   newer is required"; that is a test setup gap, not a missing Git.
-- **Gitleaks, Vermin and Bandit (installed 2026-11-18).** With Maintainer
-  permission, `gitleaks.exe` `8.30.1` (`C:\Program Files\Git\cmd\gitleaks.exe`,
-  official `windows_arm64` zip
+- **Gitleaks.** With Maintainer permission, `gitleaks.exe` `8.30.1`
+  (`C:\Program Files\Git\cmd\gitleaks.exe`, official `windows_arm64` zip
   `sha256:b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f`,
   binary
   `sha256:200df852fdecbedb19a33960657333cba5e231740bc8968972b507b50f93b194`)
-  and `vermin.exe` `1.9.2` (`C:\Program Files\Git\cmd\vermin.exe` and
-  `lhm\Scripts\vermin.exe`) were installed onto default `PATH`, and `bandit`
-  `1.9.4` was installed in `C:\ProgramData\miniconda3\envs\lhm` (`python -m
-  bandit`, not on default `PATH`). The `cairn` environment carries its own
-  vermin and bandit, so Cairn's checks do not use the `lhm` copies.
+  was installed on 2026-11-18 onto default `PATH`. Vermin and bandit come with
+  the `cairn` environment.
 
 ### Compiler, transfers and temporary folders
 
