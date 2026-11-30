@@ -1,7 +1,7 @@
 # Plan: Promise blocks for guarded files, plan 2 (folder guards and promise blocks)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-promise-blocks-for-guarded-files.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -120,9 +120,6 @@ Tests: no new test (plan 1's shrinking-list test is the check). Security preflig
 
 **Not checked.** I ran no test and no graph `run`, `status` or `certify`. I ran `select` on planted edits in a scratch worktree (6 selections) and read the seven tests only where cited, not in full; for `tests/test_upgrade_module_additions.py` I found its template reads by searching for template paths and reading the cited lines, so a content assertion on another template may be missed; I did not read all 3,577 lines of `tests/test_upgrade.py` (the security review read them for the lock-integrity checks). I did not read `release/AST_BASELINE_RUNBOOK.md`, the 88 files' guarding tests or the plan 1 appendix beyond its column rules and counts. The 85-files-with-blocks figure and the pin holder counts come from plan 1's search and my earlier scratch run.
 
-Proposed paths:
-- `dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2--appendix.md`
-
 ## Plan review -- Claude Sonnet 5.5 (Reviewer, Internal) -- 2026-11-30
 
 **Verdict: REVISE. 2 blocking, 7 non-blocking.** Over the 350-word target (about 640) because the two blocking findings carry replacement words.
@@ -229,5 +226,19 @@ Order only; no file's edit, guard or promise sentence changes. Status stays `rea
 3. **Two items carried from plan 1's code Security Review** (`1b73d3ba`, both non-blocking) are fixed under plan 1 before it is archived, not here: the guard test reads tracked files only, and an empty `Promises:` heading does not count as a block.
 
 **Why now.** The Maintainer wants every promise-graph plan landed before the step 2 signing ("I'd prefer the step 2 signing to reflect our \"complete\" promise-graph implementation.", chat, 2026-11-30); the worksheet is the longest read-only step and waits on nothing it reads.
+
+## Implementation record: C1, session 1 -- Claude Sonnet 5.5 (Implementation) -- 2026-11-30
+
+Role: Implementation. Session 1 of C1 is written: 53 of the 88 rows are in the worksheet (`dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2--appendix.md`) and the other 35 are listed by name for session 2; 53 + 35 = 88, and my count from the plan 1 appendix matches the plan's 54 Python and 34 Markdown.
+
+- **Rows:** Markdown templates 34 (core 10, default-on 6, team-gated 12, onboarding 5, session-end 1); Python templates 14; byte twins 5 inside the 88, and a sixth twin outside it (the portable-sweeps runner, which a test requires to stay byte-identical).
+- **Sentences:** 152 drafted (72 Markdown, 80 Python). Six Markdown files got "no assertion found" and no sentence: `api-access-security.md`, `architecture-review.md`, `content-security.md`, `documentation_plan_template.md`, `model-selection.md`, `web-hosting-security.md`.
+- **Scanner:** `content_scan.py` exits 0 on all 42 scratch comments; my own checks found no imperative word, token or second person.
+- **Pin search:** rerun for all 54 paths; four rows are pinned (`git_read.py` 19 holders, `prose_diff.py` 2, template and twin each), as in plan 1.
+- **Read differently:** the plan says a non-verbatim installed copy is not edited by hand, but five tests require Cairn's own copy to equal the template (security-verification, model-selection, testing-discipline and two onboarding documents), so those edits need the copy changed too. The four pinned files are rows here, not session 2's. Details: the worksheet's "Where the plan and the code disagree".
+
+**Not checked.** I ran no test, no graph command and no `upgrade --plan`, so which non-verbatim lock hashes go stale is not recorded. I read the cited assertions, not each guarding test in full; where a test only names a file inside a helper, the row says so and no sentence comes from it. The plan 1 outcomes and exempt flags are copied from its table.
+
+**Elapsed**: unknown. **Tokens**: unknown.
 
 <!-- claim-check-allow: tests/tier_inventory.py -->
