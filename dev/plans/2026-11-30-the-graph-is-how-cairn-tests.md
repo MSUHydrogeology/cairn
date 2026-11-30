@@ -192,3 +192,32 @@ C3 deletes `for`, its `exec`-at-import `git_read` loader and the tests whose onl
 **Board waits (owner: this session).** Linux and Windows results; the step 2 signing.
 
 **Not checked.** No Linux or Windows run. Elapsed: unknown. Tokens: unknown.
+
+## Code review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 0b749270
+```
+
+**Obligation**: Code review
+**Tier**: Internal
+**Findings**: raised (1 blocking)
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The work makes the graph command the first thing the testing rules say and removes the `for` selector. C1 to C4 match the plan; the C5 record has a wrong count.
+
+1. **Blocking. C5 names 7 release-only files; the roster has 12 among the 53.** `tier_inventory.py release-only --host mac` (20 files) overlaps the coverage list (53 files, confirmed at `481cfa10`, read-only) in 12. The five unnamed: `tests/security/test_check_release_publication.py`, `tests/test_ceremony_review_report.py`, `tests/test_portable_security_sweeps.py`, `tests/test_quality_gate_order_independence.py`, `tests/test_security_check.py`. Ordinary runs omit them, so the 26 + 20 split of "the other 46" cannot be right as written. Closing words: "Twelve are release-only on the Mac (the seven above and the five named in the code review). Of the other 41, N have a recorded pass and M passed in the 59-file run at `9634e9e1`; the five other release-only files were [run by ... / not run]." Also name the 20 files and where the run's log is.
+2. **Non-blocking. Departure otherwise well evidenced**: the criterion, the reason (a ninth tree state would flag five receipts), both quoted Maintainer sentences and the proposal link are present.
+3. **Non-blocking. Security findings not carried.** Both Security Review findings (parsed `Guards:` in the marker test; two stale ids at `gate_manifest.json:4299`, `:7276`) live only in that section. The roster plan's signing list points the two ids back to this plan, whose own signing list (Scope, C3) omits them. Add them to the Scope signing list; fix or defer the marker test by the Maintainer's words.
+4. **Non-blocking. Board.** `dev/PLANNING.md` has no row for this plan's Linux and Windows results; the record says owner "this session", but the plan names the Maintainer-side session for the row.
+5. **Non-blocking, for a later plan: `dev/rules/testing.md` sentences the design note now contradicts.** "Saved passes stay current across implementation edits when the declared promises and test inputs stay the same", and "If the graph would keep an old pass, use `python -B -m pytest`..." (note item 6: a body edit makes the owner's guards stale). A search for "void" and "changed tracked" found nothing.
+
+**C1, C2, C4.** C1 matches the plan text exactly (diffed). C2 and C4 are exact, one concern each. No rule weakens, except by Decision: the "five test files" cap becomes the ten-file approval; the shipped copy loses all test-selection words (choice 3b). `testing.md` is unchanged since C1.
+
+**C3.** Matches the plan list (command, 40 ids, B102 entry, native-only row, policy id, count 335 to 334, `release_paths`).
+
+**Finished?** No: finding 1. Linux, Windows and signing are correctly board waits.
+
+Not covered: the store, the 20 files' run, C3 code beyond the diff. Over target for six asked questions.
