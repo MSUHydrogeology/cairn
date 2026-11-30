@@ -234,3 +234,24 @@ Both blocking findings are fixed in the operative cells and the three non-blocki
 **The remaining scope does not alter a high-risk surface or widen a boundary**: one graph setting, one rule sentence, one test.
 
 **Not part of this plan.** Option 1 is how graph runs are launched: `dev/rules/testing.md` already allows worker processes for a focused run (`run -n`). Option 4 would be its own proposal.
+
+## Plan amendment review -- Claude Sonnet 5.5 (Reviewer, Internal) -- 2026-11-30
+
+```
+Reviewed commit: 98ddd73b
+```
+
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (2 blocking)
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Answers.** (1) Every listed lapse had a cancelled chunk as its only source. Unlisted lapses, all non-blocking: the C3 `--help` check against `tests/test_profile_grammar.py`; the C4 repair of the four unresolved guard paths (appendix, "Guard paths that do not resolve"; leave them to plan 2); the "pinned and twin files take no edit" rule (nothing is edited); the Verification signing list and the "Maintainer's re-anchor and signing" board wait (this plan adds nothing to step 2). The appendix was never reviewed (its own "Not hand-checked: the other 511 pairs"); C2's real-tree assertions catch a wrong list, and the C5 review should say it read only the columns it used. (3) The remaining scope touches no protected surface: `pyproject.toml`, `testing.md` and `test_test_graph_port.py` are in neither `frozen_files` nor `ordinary_test_files`. A final heavy review of C2's diff is coherent: the setting changes when saved results stay valid. (4) Yes: the module-block duty is only a rule sentence and a list here, and the work is plan 2's.
+
+**Findings**
+
+1. **Blocking. The operative cells still order the cancelled work.** Strike: the Build summary's first paragraph from "and, before the step 2 signing" to the end, the "Decided" cost clause (from "Cost:"), the "Size." paragraph and "Expected result" ("After this plan an edit ... reruns none" is false; say "no edit narrows in this plan"); Scope surfaces "`Promises:` blocks ...; `Guards:` lists ..." and "Whatever C3 edits ..."; Sequence rows C3 and C4, the C1 "then the early Security Review", "Each commit in C3 and C4 is a safe stop", the "Early review point" paragraph, the paragraphs C3 and C4, C2(c) "Each C3 and C4 commit deletes the entries it resolves in the same commit" (replace: "Plan 2 deletes entries as it writes blocks"), C5 "at C4's commit" (replace "at C2's commit") and "Reads the diff against the table: every edit ... unless the early review ordered it" (replace "Reads C2's diff: the setting, the sentence, the test and its two plants"), the acceptance bullets C1's last sentence, C3 and C4, the Verification signing list, and Scope delta ("preserved ... move before it": replace "reduced by the Maintainer's word, 2026-11-30: C3 and C4 cancelled").
+2. **Blocking. The starting list must be named.** Replace "Starting contents: the Files table's block-less rows" with: "Starting contents: every Files table row (appendix) whose kind is `py` or `md` and whose `block` column starts `no` (96 rows), not the `needs block` column, which is `no` for three of them that are whole-guarded today."
+
+**Not covered.** Ran no test or graph command; did not re-read the appendix rows, only its column header, section list and one count.
