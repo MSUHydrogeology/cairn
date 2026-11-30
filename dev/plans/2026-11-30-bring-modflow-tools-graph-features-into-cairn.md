@@ -1,7 +1,7 @@
 # Plan: Bring modflow_tools' graph features into Cairn
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -266,3 +266,21 @@ Role: Reviewer (C5). I edited no code. C1 and C2 carry all eight accepted findin
 2. **Windows, unrun.** Per Python's documentation, `msvcrt.locking` locks `nbytes` from the current position, may extend past end of file (so a 0-byte file is fine), and `LK_NBLCK` raises `OSError` at once. The code never calls `LK_UNLCK`; it relies on `os.close`, and Windows releases a lock on close only "in time". Add `msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)` before the close on `nt`. Run on Windows: all five lock tests, the overlap test, and a direct check that `os.path.samestat(os.fstat(fd), os.lstat(path))` is True and `st_nlink` is 1 for a plain file. If either fails, every write is refused. I expect `[swap-file]` and `[swap-link]` to misbehave there, because `os.replace` of an open file raises `PermissionError`. `[swap-link]` would then fail at `lock.is_symlink()`: skip both on `nt`.
 
 **Not covered.** Over target because of the table. No Windows, Linux or network-folder run. The cross-OS race is accepted in C3. I did not check whether files other than boards (recipes, receipts) name blobs, because pruning only ever read boards. Another agent was using the shared scratch `wt` worktree (a commit `planted-body`, author `x`). I reran every case in my own worktree, created at `98709a05` and removed afterwards; the results were the same.
+
+## Response to the Code Security Review, and the C4 rerun -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+The review (C5) was ACCEPT with no blocking finding. Its cheap findings are fixed in `cc367857`, built by the Claude Sonnet 5.5 subagent that wrote C1 and C2.
+
+- **Checks no test noticed.** Five cases added: `[hard-link]` on the lock-path test; `[newer-format]`, `[nine-snapshots]` and `[many-paths]` on the declined-pruning test; and `test_pruning_never_follows_a_link_in_the_blob_folder`. Each fails with its check removed and passes with it. I repeated the hard-link case in a scratch copy: 1 failed without the guard, 5 passed with it.
+- **Not given a test of their own**, as the review's own list leaves them out: the `samestat` comparison before the wait and `_store_is_plain` after it. A second check refuses the same cases.
+- **Windows.** `_writer_lock` now calls `msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)` before closing. The implementer wrapped it in `except OSError: pass` for the case where the lock was never taken; closing the file releases any lock anyway. The two swap cases skip on Windows. All of this is unrun.
+
+**C4 rerun** (required because C5 led to a code change), from a clean detached worktree at `f1130946`, Mac, Python 3.13.13: `python -B -m pytest tests/test_test_graph_port.py -q`: 58 passed in 80 s. `python -B dev/tools/test_graph_run.py run --files` with the plan's four files: two ran and passed (59 tests), the other two were already green at this content; all four have a recorded pass.
+
+**Board waits (owner: this session; none holds up archive).** Linux and Windows runs of the lock tests, including the unrun `msvcrt` branch; the step 2 signing, which pins `dev/tools/test_graph_run.py`; plan 2 (item 4, applicability), which opens when the roster plan is finished.
+
+**Not checked.** No Windows, Linux or network-folder run. Elapsed: unknown. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+None.
