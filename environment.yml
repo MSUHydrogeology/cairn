@@ -4,6 +4,8 @@
 # Create:  mamba env create -p ~/conda_envs/cairn -f environment.yml
 # Update:  mamba env update -p ~/conda_envs/cairn -f environment.yml --prune
 #
+# `nodefaults` keeps conda off Anaconda's default channels, which need their terms
+# accepted; the base .condarc is shared with other projects and is not changed.
 # Python and pytest are pinned to the certifying versions, because the test
 # graph's saved results are tied to them (pyproject.toml: watched_distributions).
 # pytest-xdist is for optional parallel runs only (dev/rules/development-environment.md).
@@ -11,6 +13,7 @@
 name: cairn
 channels:
   - conda-forge
+  - nodefaults
 dependencies:
   - python=3.13.13
   - pytest=9.0.3
