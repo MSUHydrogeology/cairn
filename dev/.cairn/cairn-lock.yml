@@ -578,7 +578,7 @@
       "base_cache": "dev/.cairn/base/OPERATOR.md",
       "base_hash": "sha256:1de04a498fdcbd7689cb054ce3395ecc4dd21c1009f4832762d64a8e1011f709",
       "dst": "OPERATOR.md",
-      "hash": "sha256:1de04a498fdcbd7689cb054ce3395ecc4dd21c1009f4832762d64a8e1011f709",
+      "hash": "sha256:40fab053530a3c2562abc515922424e0bfb38805724ed095b6d0dd6103312b76",
       "src": "core/OPERATOR.md",
       "verbatim": false
     },
