@@ -2,6 +2,8 @@
 
 <!-- promises: Explains Cairn's local test graph behavior and host applicability. -->
 
+How to check a change is in [the testing rules](../dev/rules/testing.md).
+
 ## Preview or resume a focused graph run
 
 Add `--preview` to a `dev/tools/test_graph_run.py run --files` command to
@@ -46,7 +48,7 @@ For checks that span macOS, Linux and Windows, run platform-independent files on
 
 Classify whole files under `hosts.system_independent` in `tests/test_tiers.json` only after checking for links, permissions, line endings, path lookup, platform branches, terminals, and sockets. Use an observed pass with no skips on all three hosts. Mixed files and unclassified files stay on the applicable hosts. `python tests/tier_inventory.py check` refuses an unused pattern or one that matches a security-tier or excluded file.
 
-A **release-only** file protects Cairn's own release cut. This includes release tools and the broad portable security sweeps. Focused tests for shipped security behavior stay in the development suite. `tests/test_tiers.json` lists release-only files under `hosts.release_only` with their certification hosts and the reason for each group. `python tests/tier_inventory.py release-only` prints them. Add `--host mac`, `--host linux` or `--host windows` to see one host's files. Ordinary graph runs omit release-only files. For focused work on release machinery, a single-host graph run may name a release-only file explicitly. `python tests/tier_inventory.py for PATH...` omits these files unless a changed path is release machinery (`hosts.release_paths`) or is the test file itself. `--include-release-only` keeps them. Every file in `RELEASE_EXCLUDED_TESTS` (`tests/security_manifest.py`) belongs in the Mac-only release group. `check` refuses overlapping, unused or malformed entries and verifies the Mac-only requirement.
+A **release-only** file protects Cairn's own release cut. This includes release tools and the broad portable security sweeps. Focused tests for shipped security behavior stay in the development suite. `tests/test_tiers.json` lists release-only files under `hosts.release_only` with their certification hosts and the reason for each group. `python tests/tier_inventory.py release-only` prints them. Add `--host mac`, `--host linux` or `--host windows` to see one host's files. Ordinary graph runs omit release-only files. For focused work on release machinery, a single-host graph run may name a release-only file explicitly. Every file in `RELEASE_EXCLUDED_TESTS` (`tests/security_manifest.py`) belongs in the Mac-only release group. `check` refuses overlapping, unused or malformed entries and verifies the Mac-only requirement.
 
 ## Re-measure registered counts
 

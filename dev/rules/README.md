@@ -45,7 +45,7 @@ record, never only in an agent's memory.
 - [Certifying runs](certifying-runs.md): run authorization and evidence.
 - [Protected surfaces](protected-surfaces.md): checks for protected files and tools.
 - [Conventions](conventions.md): dependencies, naming, placement, and code style.
-- [Testing](testing.md): promises and test ownership.
+- [Testing](testing.md): promises and test ownership and how to check a change.
 - [Working agreements](working-agreements.md): decisions, reviews, and tests.
 - [Development environments](development-environment.md): explicit macOS and
   Windows VM interpreter paths and the Windows SSH entry point.
