@@ -45,6 +45,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed** — Cairn's own testing rules are lighter. A green test graph certifies a release; when in doubt a change takes the lighter review lane; a plan closes on the host where the work was done; and the graph no longer reads planning documents (`unread_folders` in the graph's settings). The rules now open by saying what testing is for: a good, functional mechanism, not a water-tight one.
+
 - **Added** — Cairn’s development checkout now has one post-tag Consumer module with a checker and a release record. It protects the Guide Star anchors and authority rules while checking and measuring eligible cuts. ([accepted proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-27-codex-consumer-prototype.md))
 - **Added** — The release includes an installable Cairn ZIP with user guides, templates and examples. The publication check verifies the uploaded ZIP against the tagged source. ([accepted proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-release-zip.md))
 - **Added** — Cairn developers can archive named plans, proposals, strategy notes, and companion files in one command. The command fills plan cost tables from the saved Meter report. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-meter-plan-closeout.md))
