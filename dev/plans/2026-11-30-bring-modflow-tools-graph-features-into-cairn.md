@@ -1,6 +1,6 @@
 # Plan: Bring modflow_tools' graph features into Cairn
 
-**Source proposal**: [accepted proposal](../proposals/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md)
+**Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md)
 **Status**: awaiting-plan-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
