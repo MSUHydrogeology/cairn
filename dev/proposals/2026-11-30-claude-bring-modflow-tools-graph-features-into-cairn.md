@@ -1,7 +1,7 @@
 # Bring modflow_tools' test graph features into Cairn's copy
 
 **Author**: Claude Sonnet 5.5 (`claude-sonnet-5-5`), Implementation
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy. The graph is not a listed high-risk surface, but items 2 to 4 change how it locks, deletes and omits evidence that release certification reads, and `dev/rules/protected-surfaces.md` says to take the Security Review in doubt. Both reviews are in.
 **Plan review**: required(Internal + Internal Security Review)
@@ -219,3 +219,9 @@ One round on the Security Review (`474a1f1b`). The operative text above is revis
 **Item 3** needs no change; I added the reviewer's note that a rollback or cross-system race can leave a board naming a missing blob, which only causes reruns. **Signing:** nothing beyond the signing already due. Length: the opening text is now about 2,240 words; findings 1 to 5 added about 330, and I cut probe and context detail to offset them.
 
 **For the Maintainer's Decision.** Approve the tier (heavy) and the three recommended choices (2a, 3a, 4a), or change one. Whether to file the deferred canary-reuse issue. Sequencing: items 2 and 3 now, item 4 after the roster plan. Not checked by anyone: Windows, network folders, the ported test, and the full Cairn suite.
+
+## Decision -- Maintainer (scribed by Claude Sonnet 5.5) -- 2026-11-30
+
+**ACCEPTED.** Heavy tier, `usual + Security Review` done, plan review `required(Internal + Internal Security Review)`. Question 1 was answered earlier (chat, 2026-11-30): Cairn's version is the single upstream source once complete, and modflow_tools will adopt the tool as Cairn ships it. The Maintainer said choices 2 to 4 were for the author and reviewers to settle; they stand as recommended: lock (2a), pruning (3a), applicability (4a). Asked whether to accept the proposal at the heavy tier with items 2 and 3 landing first and item 4 after the roster change, the Maintainer chose "Accept". The plan carries the evidence the "once complete" condition requires (the named tests and the probe result in the proposal).
+
+**Elapsed**: unknown. **Tokens**: unknown.
