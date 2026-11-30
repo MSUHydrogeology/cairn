@@ -9,16 +9,16 @@
 - **One line or one table row per item:** the item, its next step, and its record (a plan, a proposal, an issue or a measurement file). Evidence, measurements, history and quotes go in the record, never on the board.
 - **Order:** the current release's items in one step-ordered table (`| Step | Item | Next | Record |`) in the order they will be done (never hard-code version names in tools); then later releases; then deferred items, each with the trigger that brings it back.
 - **Size:** keep the board under 2,000 words; check with `wc -w` before committing.
-- **Editing:** no session owns the board. Claim it, edit by exact replacement, run `python dev/tools/claim_check.py` and `python dev/tools/board.py`, and commit by path; one commit for a batch the Maintainer asks for.
-- **Waits:** a next move only the Maintainer can make is its own bullet under "Waiting on you", starting `**Waiting on Maintainer**: `. `python dev/tools/board.py --maintainer` reads only that line. A wait matched to a row parks that row; unmatched waits are surfaced as notices rather than blocking unrelated accepted work.
+- **Editing:** claim it, edit by exact replacement, run `python dev/tools/claim_check.py` and `python dev/tools/board.py`, and commit by path.
+- **Waits:** a next move only the Maintainer can make is its own bullet under "Waiting on you", starting `**Waiting on Maintainer**: `. `python dev/tools/board.py --maintainer` reads only that line. A wait matched to a row parks that row; unmatched waits are shown as notices.
 - **Status, where a row needs one:** `queued`, `active`, `blocked` (name what it waits on), `deferred` (name its trigger), `partial`, or `done`.
-- **Completing and removing:** remove a completed row when its work is done, and add it to the count above the table; the changelog and `dev/plans/archive/` keep the history. At a plan's disposition each leftover is fixed, rejected, a one- or two-line row here, or an issue. A deferral needs the Maintainer's word in its record.
+- **Completing and removing:** remove a completed row and add it to the count above the table; the changelog and `dev/plans/archive/` keep the history. Each leftover from a plan is fixed, rejected, a one- or two-line row here, or an issue. A deferral needs the Maintainer's word in its record.
 - **Security residuals** live in the [security strategy's register](../strategy/2026-08-05-codex-security-strategy.md#live-residual-register); add a row when a trigger fires.
 - **Onboarding:** keep it; session start reads it.
 
 ## Working rules not stated elsewhere
 
-- **Branch.** Work on `0.9-dev`; `master` holds the release. Implementation may run on its own branch in a worktree and is merged into `0.9-dev` locally once its plan is done and its code review passed. A push or remote handoff cleanup requires a matching recorded Maintainer order; follow `dev/agent_collaboration.md` > "Ordered remote actions". Re-anchoring, merging into `master` and tagging remain the Maintainer's.
+- **Branch.** Work on `0.9-dev`; `master` holds the release. Implementation may run on its own branch in a worktree and is merged into `0.9-dev` locally once its plan is done and its code review passed. A push needs a matching recorded Maintainer order (`dev/agent_collaboration.md` > "Ordered remote actions"). Re-anchoring, merging into `master` and tagging remain the Maintainer's.
 - **Claims.** Claim a file before editing it (`python dev/tools/intent.py claim --files <paths> --action "<what>"`). Subagents in one session share one claim identity, so check `git diff` before each commit.
 
 ## The Maintainer's standing directions

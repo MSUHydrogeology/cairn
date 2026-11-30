@@ -3,31 +3,25 @@
 <!-- promises: Gives maintainers local platform guidance, the Cairn checkout no-link rule, and the procedure for preserving measurements when tracked paths change. -->
 
 Project-local reference, not shipped methodology. Verified 2026-11-03; check
-versions again before a new validation run.
+versions before a new validation run.
 
 ## Refuse links in Cairn's own checkout
 
 Cairn's checkout must contain no symbolic links or Windows junctions outside
-the root `.git` metadata entry. The layout check rejects tracked Git symlink
-entries even when the working file is materialized as ordinary data, and it
-checks ignored local entries without reading their targets. A root `.git`
-directory or linked-worktree gitfile is excluded; no nested metadata path is.
-Run `python tests/check_cairn.py --layout-only` to check a local checkout.
-If it reports an entry, leave the target untouched and ask its owner to remove
-or replace the link. The unresolved legacy skill link remains a failing
-checkout condition until its owner acts; the check grants no exemption.
-Non-directory special entries are not opened. An unrecognized Windows
-reparse directory makes the inspection incomplete and fails closed.
-Windows path rechecks detect observed identity changes but cannot defeat
-arbitrary concurrent same-machine directory swaps.
+the root `.git` entry (a directory or linked-worktree gitfile). The layout
+check also rejects tracked Git symlink entries and checks ignored local
+entries without reading their targets. Run
+`python tests/check_cairn.py --layout-only` to check a local checkout. If it
+reports an entry, leave the target untouched and ask its owner to remove or
+replace the link. The unresolved legacy skill link remains a failing checkout
+condition until its owner acts.
 
 ## Preserve local measurement files before updating Cairn
 
-If you have local measurement files to keep, save the script below as
-`copy-regular.py` in a private directory outside the checkout. Pause tools
-that write measurement files while you copy or restore. Use Python 3.12 or
-newer. Each invocation checks every path component without following links
-or junctions and copies to a new destination.
+To keep local measurement files, save the script below as `copy-regular.py`
+in a private directory outside the checkout, and pause tools that write
+measurement files while you copy or restore. Use Python 3.12 or newer. It
+copies to a new destination without following links or junctions.
 
 1. From the old checkout, run
    `python copy-regular.py <checkout>/dev/measurement <private-backup>/measurement`,
@@ -38,8 +32,8 @@ or junctions and copies to a new destination.
 3. Restore needed files using the same script, giving the backed-up file as
    the source and its absent path below `dev/measurement/` as the destination.
    Create any needed parent directories under a verified regular directory.
-   The script rechecks both paths during restore. Keep the backup if anything
-   is unreadable, linked, unsupported or already present at the destination.
+   Keep the backup if anything is unreadable, linked, unsupported or already
+   present at the destination.
 
 ```python
 import hashlib
@@ -104,8 +98,8 @@ The canonical project interpreter is
 `$HOME/conda_envs/cairn/bin/python3.13` (Python 3.13.13), from the `cairn`
 environment that `environment.yml` at the project root describes. Create it
 with `mamba env create -p ~/conda_envs/cairn -f environment.yml`. It holds
-pytest 9.0.3, `pytest-xdist`, PyYAML, vermin, bandit and pip-audit. Invoke that interpreter explicitly for
-Cairn checks rather than relying on the shell's `python`. Keep Python and
+pytest 9.0.3, `pytest-xdist`, PyYAML, vermin, bandit and pip-audit. Invoke that
+interpreter explicitly rather than the shell's `python`, and keep Python and
 pytest at the versions in `environment.yml`: the test graph's saved results are
 tied to them.
 
@@ -117,9 +111,8 @@ interpreter.
 
 `pytest-xdist` is in the `cairn` environment, and only there. From the
 checkout root, run the graph with `python dev/tools/test_graph_run.py run -n 2`.
-The graph runner records a result only when pytest and each worker report
-complete collection, outcomes and checkout-local origins. Native certification
-and release spot checks use the serial commands in the release procedure.
+The runner records a result only when pytest and each worker report complete
+collection, outcomes and checkout-local origins.
 
 ### Graphical signing prompt
 
@@ -132,8 +125,8 @@ export SSH_ASKPASS=/opt/homebrew/bin/ssh-askpass
 export SSH_ASKPASS_REQUIRE=force
 ```
 
-These settings apply to that Terminal and its children; they do not load a key
-into `ssh-agent`. No background service was enabled. The existing
+These settings apply to that Terminal and its children and load no key into
+`ssh-agent`. The existing
 [Maintainer-only signing procedure](../../release/REANCHOR_RUNBOOK.md)
 still applies. Both signing paths worked with this prompt on 2026-11-03.
 It does not apply to `repin.py ceremony`: its signing stage receives only
@@ -143,8 +136,7 @@ It does not apply to `repin.py ceremony`: its signing stage receives only
 ## The VMs: Transfer, Code and the `cairn` environment
 
 Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
-(its rules are in the "Test VMs" section of the developer environment page in that
-project's docs).
+(see "Test VMs" in that project's developer environment page).
 
 - **`Transfer`** (`C:\Users\cairn\Transfer`, `/home/cairn/Transfer`) holds files
   moved from the Mac: Git bundles and copies of environment files. Leave other
@@ -152,8 +144,8 @@ project's docs).
 - **`Code`** holds each project's one long-lived checkout, here
   `C:\Users\cairn\Code\cairn` and `/home/cairn/Code/cairn`. Do not leave
   per-run checkouts, copies, archives or logs in the user's folder; remove what
-  you made when its result is committed. Delete only what you made, or what the
-  Maintainer approved on a list, and leave other projects' folders to their owners.
+  you made when its result is committed, and delete nothing else without the
+  Maintainer's approved list.
 - **Moving code.** On the Mac run `git bundle create <name>.bundle 0.9-dev`,
   `scp` it into `Transfer`, and compare SHA-256 on both ends. Clone from the
   bundle the first time. To update, copy a new bundle into `Transfer`, run
@@ -203,61 +195,55 @@ interpreter path, for example:
 ssh cairn-windows "C:\ProgramData\miniconda3\python.exe -m pytest --version"
 ```
 
-Run Cairn's tests with the `cairn` environment above, which has the same
-Python and pytest versions as the Mac and Linux. The ARM64 base Python has no
-PyYAML, which `test_model_selection_stub.py` needs, so do not use it for Cairn's
-tests. The `cairn` environment is native ARM64; a run on the emulated x64 build
-is a separate compatibility check and is recorded as one. The 2026-11-13 native and x64 rerun is in
-`dev/measurement/windows-native-rerun-2026-11-13.md`. Run files with `-rfsE` so
-setup errors are listed with the failures.
+Run Cairn's tests with the `cairn` environment above, not the base Python (it
+has no PyYAML). The `cairn` environment is native ARM64; a run on the emulated
+x64 build is a separate compatibility check and is recorded as one (see
+`dev/measurement/windows-native-rerun-2026-11-13.md`). Run files with `-rfsE`
+so setup errors are listed with the failures.
 
 Run in `C:\Users\cairn\Code\cairn` (above). Use a separate disposable folder
-only for a measurement that must not touch it, and delete the folder afterward.
-Record the Windows interpreter separately from the macOS canonical one; a simulated Windows path test is not native Windows evidence.
+only for a measurement that must not touch it, and delete it afterward. Record
+the Windows interpreter separately from the macOS one; a simulated Windows path
+test is not native Windows evidence.
 
 ### Meter profile ownership
 
 Checked 2026-11-17: the VM account's profile directory, `C:\Users\cairn`,
-is owned by SYSTEM. Meter requires the final profile directory to be owned by
-the account, so that metadata explains its refusal on this VM. Native Meter
-validation uses disposable account-owned synthetic profiles; it does not
-establish that Meter runs against this account's real profile. No ownership
-or permission policy was changed. See the diagnostic follow-up in
-the Windows existing-failures record in the historical snapshot described by `dev/release/README.md`.
+is owned by SYSTEM, and Meter requires it to be owned by the account, so Meter
+refuses on this VM. Native Meter validation uses disposable account-owned
+synthetic profiles, not the account's real profile. No ownership or permission
+policy was changed. See the Windows existing-failures record in the historical
+snapshot described by `dev/release/README.md`.
 
 ### Tools and packages the VM does not put on `PATH`
 
 Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
 
-- **OpenSSL.** `test_web_hosting_security.py` (16 setup errors in the x64 run,
-  one in the ARM64 run) builds certificate fixtures with `openssl`, through the
-  fixture at `tests/test_security_net.py:948`, and stops with
-  "openssl is required to generate the A-7 certificate fixtures" when `PATH`
-  has none. `where openssl` finds nothing on the VM. The copy found is the one
-  Git for Windows ships: `C:\Program Files\Git\usr\bin\openssl.exe`.
-  `test_web_hosting_security.py` now looks there itself (its 16 nodes passed with
-  no `PATH` change), but the helper in
-  `test_security_net.py` does not, so for that file put the folder on `PATH`
-  for the pytest process only, never system-wide:
+- **OpenSSL.** Certificate fixtures need `openssl`; with none on `PATH` the
+  tests stop with "openssl is required to generate the A-7 certificate
+  fixtures". The only copy is the one Git for Windows ships:
+  `C:\Program Files\Git\usr\bin\openssl.exe`. `test_web_hosting_security.py`
+  looks there itself, but the helper in `test_security_net.py` does not, so for
+  that file put the folder on `PATH` for the pytest process only, never
+  system-wide:
 
   ```sh
   ssh cairn-windows 'cd /d C:\Users\cairn\Code\cairn && set "PATH=C:\Program Files\Git\usr\bin;%PATH%" && C:\ProgramData\miniconda3\envs\cairn\python.exe -m pytest -q -p no:cacheprovider -rfsE <nodes>'
   ```
 
-  The `test_security_net.py` setting was not run. The folder also puts Git's
-  `sh.exe` and other POSIX tools ahead of the Windows ones for that process.
+  This command was not run. The folder also puts Git's `sh.exe` and other
+  POSIX tools ahead of the Windows ones for that process.
 - **PyYAML.** The base ARM64 Python has none, so
-  `test_model_selection_stub.py::TestFidelityCheck::test_cli_success_no_error_output`
-  fails there ("structural validation skipped: PyYAML not installed"). Run
-  Cairn's tests under the `cairn` environment, which has PyYAML; do not install
-  packages into the base Python without the Maintainer's go-ahead.
+  `test_model_selection_stub.py` fails there. Run Cairn's tests under the
+  `cairn` environment; install nothing into the base Python without the
+  Maintainer's go-ahead.
 - **Git.** `where git` finds `C:\Program Files\Git\cmd\git.exe`
   (2.56.0.windows.4). The Windows worker in `templates/skills/_lib/git_read.py`
   runs real Git only after a test binds the verified helper bytes
-  (`bind_verified_source`). A test that calls it unbound gets a failed read
-  (`verified-helper-buffer-unavailable`, or `hook-index-repository-unavailable`
-  through the hook-index route) and some real-Git tests skip with "Git 2.44 or
-  newer is required"; that is a test setup gap, not a missing Git.
+  (`bind_verified_source`). An unbound call gets a failed read
+  (`verified-helper-buffer-unavailable` or `hook-index-repository-unavailable`),
+  and some real-Git tests skip with "Git 2.44 or newer is required"; that is a
+  test setup gap, not a missing Git.
 - **Gitleaks.** With Maintainer permission, `gitleaks.exe` `8.30.1`
   (`C:\Program Files\Git\cmd\gitleaks.exe`, official `windows_arm64` zip
   `sha256:b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f`,
@@ -278,7 +264,7 @@ Measured 2026-11-16 over SSH.
   `tar.exe` is on the SSH login's path. A clean tree for a commit is
   `git archive --format=tar <commit>`, `scp`, then `tar -xf` inside a new folder.
 
-The shell's `python3` may select Python 3.12. Use the explicit canonical interpreter above for Cairn's own certification and record the interpreter used for compatibility checks. Python 3.12 compatibility for the shared Git reader and installed entry points is tracked in the Python 3.12 support plan.
+The shell's `python3` may select Python 3.12. Use the explicit canonical interpreter above for Cairn's own certification and record the interpreter used for compatibility checks.
 
 ## Shared Linux VM
 
@@ -288,13 +274,12 @@ Verified 2026-11-12. Start **Linux Development** in UTM, then connect from the M
 ssh linux-dev
 ```
 
-This is a general development VM for projects on this Mac. The SSH alias in
-the Mac's configuration selects the `cairn` guest account, dedicated key and
-loopback-only connection at `127.0.0.1:2228`. No mouse or keyboard capture is
-needed. Concurrent SSH sessions work; keep each project's checkout under
-`~/Code/<project>` and its environment in Miniconda, as above. Independent test runs
-should use separate working folders. Follow the project's coordination rules
-when agents edit a shared checkout, and coordinate shutdown with other users.
+This is a general development VM for projects on this Mac. The SSH alias
+selects the `cairn` guest account, dedicated key and loopback-only connection
+at `127.0.0.1:2228`. Concurrent SSH sessions work; keep each project's checkout
+under `~/Code/<project>` and its environment in Miniconda, as above. Use
+separate working folders for independent test runs, and coordinate shutdown
+with other users.
 
 | Tool / resource | Verified value |
 |---|---|
@@ -305,11 +290,9 @@ when agents edit a shared checkout, and coordinate shutdown with other users.
 | Git | 2.56.1, selected in SSH sessions |
 | Capacity | 2 CPU cores, 3 GiB RAM, 64 GiB virtual disk; use `-n 2` for parallel runs |
 
-Git is built from checksum-verified official upstream source in
-`~/opt/git-2.56.1` and selected by the guest's `.bashrc`. Ubuntu's stock Git
-and package sources remain intact. This separate Git build needs its own
-updates; Ubuntu's package updater does not update it. No host directory is
-shared automatically. Move files through `Transfer` and `Code`, as above.
+Git is built from checksum-verified upstream source in `~/opt/git-2.56.1` and
+selected by the guest's `.bashrc`; Ubuntu's package updater does not update it.
+No host directory is shared. Move files through `Transfer` and `Code`, as above.
 
-Cairn's Linux Python 3.12 compatibility checks use this VM. Cairn's certifying
-run continues to use the canonical macOS Python 3.13 interpreter above.
+Cairn's Linux Python 3.12 compatibility checks use this VM. Its certifying
+runs use the `cairn` environment's Python 3.13.
