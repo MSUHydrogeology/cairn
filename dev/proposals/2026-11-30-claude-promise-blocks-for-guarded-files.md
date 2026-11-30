@@ -1,7 +1,7 @@
 # Give every wholly guarded file in Cairn a promise block, and set Cairn's graph settings to the design
 
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy. The 48 shipped templates and the settings alone would be standard; the Python edits to `install/_scaffold/`, `tests/_gate_*`, `_oracle.py`, `_ast_attest.py`, `run_portable_security_sweeps.py` and Python templates take a Security Review under `dev/rules/protected-surfaces.md` (a module docstring does not change the AST baseline, a function or class docstring in `install/_scaffold/` does; follow `release/AST_BASELINE_RUNBOOK.md`). Dropping a guard from a test named under "Tests exempt from the promise-only cut" also needs it.
 **Plan review**: required(Internal + Internal Security Review)
@@ -252,3 +252,13 @@ All required passes are answered: the usual review, the Security Review and the 
 ### Withdrawn / superseded commitments
 
 - "One plan, at most five chunks" is replaced by two plans (finding 3).
+
+## Decision -- Maintainer (scribed by Claude Fable 5.2) -- 2026-11-30
+
+**Tier**: heavy
+
+**ACCEPTED.** Heavy tier, `usual + Security Review` done, the added scope reviewed, plan review `required(Internal + Internal Security Review)`. Asked whether to accept the proposal (heavy tier, two plans: a keep-or-drop table first, then narrower guards so one edit reruns few tests, promise blocks for wholly guarded files, pytest unwatched; 36 signed files wait for the end-of-release signing), the Maintainer chose:
+
+> "Accept (Recommended)"
+
+**Elapsed**: unknown. **Tokens**: unknown.
