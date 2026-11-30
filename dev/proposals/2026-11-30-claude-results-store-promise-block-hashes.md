@@ -1,0 +1,119 @@
+# Store the hashes of the promise blocks a result guards, and judge the result by them
+
+**Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation. This text replaces, before any review, the one opened on 2026-11-30 as "Drop a run's result only when a promise it guards changed during the run" (Claude Opus 5.5).
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy. It changes when a pass counts as current, so the risk is a false green (a pass shown for content the test did not check). Graph records feed release certification.
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-30
+**Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
+
+## Decision summary
+
+Each saved test result should carry the hashes of the promise blocks it guards, and a result should count as current exactly while those hashes and the test's own inputs are unchanged.
+
+**Terms.** The *graph* is Cairn's test tool: `dev/tools/test_graph.py` (the *selector*) and `dev/tools/test_graph_run.py` (the *runner*). A *promise block* is one owner's stated promises: a `Promises:` section in a docstring, or a `promises:` comment in a Markdown file. A test file *guards* blocks through its `Guards:` list. A *result* is one test file's saved pass, skip or failure. A *hash* is a short fingerprint of text; it changes when the text does.
+
+**Already decided.** The design is the strategy note `dev/strategy/2026-11-30-claude-the-promise-graph.md`. The Maintainer (chat, 2026-11-30): "Each result should store the hashes of the promise blocks, yes"; "In some instances an entire file can be guarded, but in that case that file needs a promise block."; "An unguarded promise block should not block certification, just advice." A test file turns green, and a promise block is green when every test file that guards it is. This proposal asks how to build that, not whether.
+
+**What people notice today.** The graph saves a copy of every file and compares whole trees later. Cairn's `status` takes 67 s. A plan committed during a run discards the whole run. Nobody can read from a result what it depends on.
+
+**The change**, in five parts: (1) each result stores a *key*, the hashes of what it guards; (2) `status` and run selection compare keys; (3) a run drops only the results whose key changed while it ran; (4) a `promises:` comment counts in any Markdown file, and a report lists each promise block as green, not green or unguarded; (5) a setting stops path text from acting as a guard.
+
+**One question for the Maintainer** (part 2b). When code or prose under an unchanged promise block is edited, should the graph itself mark that owner's guarding tests stale and rerun them (I recommend this), or should the author run them by name outside the graph, as since 2026-11-25?
+
+**Costs.** Store format 10: every worktree that shares a store updates together, modflow_tools' included. File copies stay until release certification stops reading them. Two tools that the next signing pins change.
+
+## Context
+
+Measured on the Mac on 2026-11-30 at `83181243`, by reading the code and timing three calls.
+
+- **What a result binds to today.** `merge_run` (`test_graph_run.py:662`) stores a snapshot, the Git blob ID of every file under the graph's roots, and each record names one. `board_report` (`:1026`) calls a record live when `select_tests(snapshot, current tree)` does not pick its file. That needs the old files, kept as 428 copies (16 MB).
+- **Promise-block hashes already exist.** `_module_definitions(..., promises=True)` (`test_graph.py:318`) hashes each block's normalized text with SHA-256, and `_read_document` (`:453`) reads a Markdown comment. Both are used only to compare two trees.
+- **Speed.** Reading Cairn's tree took 0.8 s and building the selector's index 3.2 s; `status` took 67 s. I infer that repeated tree comparison takes the rest; I did not profile it.
+- **Mid-run.** `_run_binding_refusal` (`test_graph_run.py:2875`) records nothing when any path's ID changed.
+- **Markdown.** A `promises:` comment counts only under a root of kind `declared` (`_is_declared_markdown`, `test_graph.py:503`).
+- **Path text.** A test that holds a data file's name in its strings is treated as guarding it (`_needle`, `:1113`; `_data_names`, `:1126`). In Cairn that makes 827 pairs of test file and data file; 137 are also in a `Guards:` list. Forty test files name `dev/.cairn/cairn-lock.yml` this way and do not list it.
+- **Release.** `dev/tools/graph_release.py` reads snapshots for release receipts (`recover_legacy_snapshots`, `:528`; `verify_snapshot_code`, `:627`).
+
+## Proposal
+
+**1. The key.** When a result is saved, the runner stores with it a map from name to hash:
+
+- each promise block the test file guards, and each block its guarded owners call directly (one level, as today), found through the selector's existing index, so there is one rule set;
+- the test file, and each fixture, helper and data file it uses or lists;
+- if 2b is answered "the graph", the source text of each guarded owner.
+
+Hashes are of text or Git blob IDs, never of Python's syntax-tree dump: that dump differs between Python 3.12 and 3.13 (measured for the first draft), and a Python upgrade must leave keys unchanged. A file the selector cannot parse enters the key as its blob ID, so any change to it makes every test that reads it stale.
+
+**2. Current means the key matches.** (a) `status`, run selection and `certify` compute each test file's key on the current tree and compare it with the stored one. A mismatch is stale, and the reason names the entry that changed. `select BASE HEAD` keeps its two-tree form; a new test holds the two forms together. (b) The Maintainer's choice above. With "the graph", an edit under an unchanged block makes only that owner's guards stale; callers are untouched. With "by name", bodies stay out of the key.
+
+**3. Mid-run.** After the tests finish, the runner computes the keys again. It records each result whose key is unchanged, and drops and names the rest. A changed environment still records nothing, until the failed-canary rule lands (a separate proposal). A certification run keeps today's whole-tree check.
+
+**4. Markdown and the block report.** A `promises:` comment is a promise block in any Markdown file under the roots. `status --blocks` lists each block as green (every guarding test file is green), not green, or unguarded, and lists each guard that names a whole file with no promise block. The list is advice; `certify` stays per test file.
+
+**5. Path text.** A new setting, `text_guards` (default `true`, today's behaviour). With `false`, a data file affects only the tests that list it in `Guards:`.
+
+**What stays.** Records keep their snapshot, and release receipts are untouched. A result saved before this change has no key and is judged by today's comparison until its test reruns; nothing reruns only for the format.
+
+**Delivery.** Up to two plans: parts 1 to 3, then parts 4 and 5. They start after `dev/plans/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md` and `dev/plans/2026-11-30-fold-the-tier-roster-into-the-graph.md` are implemented, because all three edit the runner. modflow_tools adopts the files as shipped. One later outcome is queued: remove snapshots and file copies from ordinary results. Revive it when `dev/plans/2026-11-24-graph-release-certification.md` is archived.
+
+## Rationale
+
+The key makes the note's rule checkable: a result is current while what it guards is unchanged. It answers "why is this stale" by name. It ends the whole-tree discard, because a file in no key cannot matter.
+
+The risk is a key that leaves out something the test depends on; that result would stay green wrongly. The two controls are building the key from the selector's own index and the parity test.
+
+## Alternatives considered
+
+1. **Keep snapshots and only narrow the mid-run check** (this file's first draft). Smaller, but it keeps the stored form the Maintainer decided against, and `status` stays slow.
+2. **Replace snapshots everywhere now.** That rewrites release certification, which is in code review. Too much at once.
+3. **Do nothing.** Cairn keeps losing runs to document commits, and each fix is argued from the code, not from the design.
+
+## Documentation / doctrine surface
+
+`dev/rules/testing.md` (how a result goes stale; the `--blocks` report); the tools' docstrings; `[tool.test_graph]` gains `text_guards`. No change under `docs/methodology/`.
+
+## Evidence / verification plan
+
+### Tests required
+
+In `tests/test_test_graph_port.py`, planted cases in the fixture repository:
+
+- parity: for each planted edit (promise block, guard list, fixture, data file, unparseable module), `select` picks exactly the test files whose key changes;
+- an edit under an unchanged block behaves as 2b is answered;
+- an unguarded document committed during a run: every result is recorded; a guarded block edited during a run: that result is dropped;
+- a `promises:` comment outside a `declared` root counts;
+- `text_guards = false`: a file named only in text makes nothing stale; listed in `Guards:`, it does;
+- one tree gives the same keys under Python 3.12 and 3.13;
+- a result with no key is judged as today.
+
+### Examples / smoke checks
+
+`python tests/check_cairn.py`; `status` time before and after, on Cairn and on modflow_tools.
+
+#### Security preflight — five questions, answered in writing
+
+- **S1.** The key is computed from the working tree, which a test can write. The same holds for snapshots today.
+- **S2.** Each planted case fails when its key entry is left out; that is the mutation.
+- **S3.** `run`, `status` and `certify`; input: every file under the roots.
+- **S4.** A parse error or unreadable declaration makes more results stale, never fewer. A missing key falls back to today's comparison.
+- **S5.** A test that reads a file it neither imports nor lists is not made stale by an edit to that file. That holds today for prose; `text_guards = false` widens it to data files, and listing them closes it. Closed by enumeration.
+
+### Independent scientific check
+
+N/A: no scientific assumption or result touched.
+
+## Signals the change is wrong
+
+A green result that a clean rerun turns red, traced to a missing key entry; the parity test needing exceptions; `status` no faster.
+
+## Scope delta
+
+**Scope delta**: preserved. The first draft's mid-run rule is part 3. Its two recommendations, to keep snapshots as the stored form and to keep spreading a body edit to callers' tests, are withdrawn before review: they contradicted the Maintainer's decisions of 2026-11-30.
+
+## Assurance path
+
+**Assurance path**: high-assurance (changes what evidence the graph accepts).
+
+**Not checked.** I wrote no code and ran no tests. I did not profile `status`, measure the cost of computing keys, or trace every selector rule into key form; the plan must show that mapping rule by rule.
