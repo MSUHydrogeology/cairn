@@ -1,7 +1,8 @@
-"""The promise board's shared store: one folder per repository, read with suspicion.
+"""The test graph's shared store: one folder per repository, read with suspicion.
 
-The store is ``promise-board-4/`` in the git common directory, so every worktree
-of a repository shares it. It holds ``board-<platform>.json`` and
+The store is ``test-graph/`` in the git common directory, so every worktree
+of a repository shares it. A store left in ``promise-board-4/`` (its earlier name) is moved
+to ``test-graph/`` once, by ``find_store``, and never deleted. It holds ``board-<platform>.json`` and
 ``blobs/<40-hex>``, copies of source inputs named by Git blob ID. Everything
 read from it is data: it is size-capped, parsed as plain JSON, validated in
 full, and a blob is used only after its hash matches its name. A store that
@@ -88,11 +89,12 @@ else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph_environment
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
-# a board this code writes. Formats 4 through 9 share ``promise-board-4/``. Each runner refuses to replace
+# a board this code writes. Formats 4 through 9 share ``test-graph/`` (a ``promise-board-4/`` store is moved there once). Each runner refuses to replace
 # a board above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
 FORMAT = 9
 _READ_FORMATS = (4, 5, 6, 7, 8, 9)
-_STORE_NAME = 'promise-board-4'
+_STORE_NAME = 'test-graph'
+_MOVED_STORE_NAME = 'promise-board-4'  # the store's earlier name: moved to _STORE_NAME once, never deleted
 _OLD_STORE_NAME = 'promise-board'
 _OLD_FORMAT = 3
 _BOARD_NAME = f'board-{sys.platform}.json'
@@ -174,12 +176,47 @@ def _store_is_plain(pathStore):
     return _is_plain(Path(pathStore), pathCommon) and _is_plain(Path(pathStore) / 'blobs', pathCommon)
 
 
+def _holds_no_link(pathFolder):
+    """Return True if ``pathFolder`` and everything under it is a plain folder or file (no link, no junction)."""
+    for pathHere, names, files in os.walk(pathFolder, followlinks=False):
+        if any((Path(pathHere) / name).is_symlink() or (Path(pathHere) / name).is_junction()
+               for name in (*names, *files)):
+            return False
+    return True
+
+
+def _move_earlier_store(pathCommon, pathStore):
+    """Move a ``promise-board-4/`` store to ``test-graph/`` once; never merge, never delete.
+
+    Does nothing unless ``test-graph/`` is absent and ``promise-board-4/`` is present. The old folder is
+    moved only if it, its ``blobs/`` and everything under it is plain (no link or junction, inside the
+    common directory); otherwise it is left where it is, one line on stderr says so, and this run uses a
+    new, empty ``test-graph/``. If both exist, ``test-graph/`` is used and the old folder is not touched.
+    A move that fails (another run moved it first, or the system refused) leaves both as they were.
+    """
+    pathOld = pathCommon / _MOVED_STORE_NAME
+    if os.path.lexists(pathStore) or not os.path.lexists(pathOld):
+        return
+    if not (_is_plain(pathOld, pathCommon) and pathOld.is_dir() and _holds_no_link(pathOld)):
+        print(f'graph store not moved: {_MOVED_STORE_NAME}/ is a link, holds a link or is not a folder; '
+              f'it was left as it is', file=sys.stderr)
+        return
+    try:
+        os.rename(pathOld, pathStore)
+    except OSError as error:
+        if not os.path.lexists(pathStore):
+            print(f'graph store not moved: {type(error).__name__}; {_MOVED_STORE_NAME}/ was left as it is',
+                  file=sys.stderr)
+        return
+    print(f'moved the graph store {_MOVED_STORE_NAME}/ to {_STORE_NAME}/', file=sys.stderr)
+
+
 def find_store(root, create=False):
     """Return the store folder for the repository at ``root``, or None if it is refused.
 
     Git runs once, through ``test_graph._run_git``. The store is refused unless
     the repository's top folder is ``root`` and the common directory holds
-    ``HEAD`` and ``objects``; ``promise-board/`` and ``blobs/`` must be neither
+    ``HEAD`` and ``objects``; ``test-graph/`` and ``blobs/`` must be neither
     symlinks nor junctions and must resolve inside the common directory, before
     and after they are created. Without ``create`` nothing is created and the
     returned folder may not exist yet.
@@ -189,7 +226,7 @@ def find_store(root, create=False):
     root : pathlib.Path
         The worktree root.
     create : bool, optional
-        Create ``promise-board/`` and ``blobs/`` when absent.
+        Create ``test-graph/`` and ``blobs/`` when absent.
 
     Returns
     -------
@@ -211,6 +248,7 @@ def find_store(root, create=False):
     if not ((pathCommon / 'HEAD').is_file() and (pathCommon / 'objects').is_dir()):
         return None
     pathStore = pathCommon / _STORE_NAME
+    _move_earlier_store(pathCommon, pathStore)
     pathBlobs = pathStore / 'blobs'
     if not (_is_plain(pathStore, pathCommon) and _is_plain(pathBlobs, pathCommon)):
         return None
@@ -1633,7 +1671,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     markExpr = _mark_expr(config) if markExpr is None else markExpr
     if markExpr not in allowed:
         raise ValueError('-m text is not one the table allows')
-    pathTemp = Path(tempfile.mkdtemp(prefix='promise-board-'))
+    pathTemp = Path(tempfile.mkdtemp(prefix='test-graph-'))
     pathResults = pathTemp / 'results.json'
     originArgs = (['--graph-package', config['packageName']] if config['packagePrefix'] else [
         arg for name in config['codeRootNames'] for arg in ('--graph-code-root', name)])

@@ -386,7 +386,7 @@ def open_candidate(root):
     assert "3 retained" in outcome and FAILURE in outcome and TARGET not in outcome
     assert native_reason in outcome and "fixture platform" not in outcome
 
-    store = next((root / '.git').glob('promise-board-*/board*.json'))
+    store = next((root / '.git').glob('test-graph/board*.json'))
     original = store.read_text(encoding="utf-8")
     board = json.loads(original)
     receipt = board['certification'][TARGET]
@@ -698,7 +698,7 @@ def open_candidate(root):
     with monkeypatch.context() as initial:
         initial.setenv("CAIRN_FULL_SUITE", "1")
         _graph(root, "run", "--certification", "--full")
-    store = next((root / ".git").glob("promise-board-*/board*.json"))
+    store = next((root / ".git").glob("test-graph/board*.json"))
     before = store.read_bytes()
     order_log.write_text("", encoding="utf-8")
 
@@ -788,7 +788,7 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph
     assert "import" in listing[NEIGHBOR].split(",")
     assert "guard" not in listing[NEIGHBOR].split(",")
     _graph(graph_root, "coverage", "--current")
-    assert not (graph_root / ".git/promise-board-4").exists()
+    assert not (graph_root / ".git/test-graph").exists()
     assert not (graph_root / "target-ran").exists()
 
 
@@ -1001,7 +1001,7 @@ def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
 
 def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_root):
     root = graph_root
-    store = root / ".git/promise-board-4"
+    store = root / ".git/test-graph"
     untracked = "tests/test_untracked.py"
     (root / untracked).write_text(_test_body("untracked-ran", 1), encoding="utf-8")
     _graph(root, "run", "--files", TARGET, untracked, status=4)
@@ -1040,7 +1040,7 @@ def test_preview_is_read_only_and_whole_graph_requires_current_approval(graph_ro
     assert "initial launches require --allow-whole-graph" in preview.stdout
     refused = _graph(graph_root, "run", "--files", *files, status=4)
     assert "refused before launch" in refused.stderr
-    assert not (graph_root / ".git/promise-board-4").exists()
+    assert not (graph_root / ".git/test-graph").exists()
     assert not (graph_root / "canary-ran").exists()
 
 
@@ -1056,7 +1056,7 @@ def test_partial_graph_launch_above_ten_needs_named_approval(graph_root):
     refused = _graph(root, "run", "--files", *selected, status=4)
     assert "refused before launch" in refused.stderr
     assert not (root / "canary-ran").exists()
-    assert not (root / ".git/promise-board-4").exists()
+    assert not (root / ".git/test-graph").exists()
 
     result = _graph(root, "run", "--allow-whole-graph", "--files", *selected)
     assert "ran 11 test file(s)" in result.stdout
@@ -1074,7 +1074,7 @@ def test_extra_pytest_target_is_refused_before_its_setup_runs(graph_root):
     _graph(graph_root, "run", "--files", CANARY, TARGET, status=4)
     assert not (graph_root / "outside-setup-ran").exists()
     assert not (graph_root / "canary-ran").exists()
-    assert not (graph_root / ".git/promise-board-4").exists()
+    assert not (graph_root / ".git/test-graph").exists()
 
 
 def test_named_resume_validates_recipe_without_changing_the_board_format(graph_root, monkeypatch):
@@ -1248,7 +1248,7 @@ def test_a_late_positive_is_refused_after_a_board_restart_or_expired_history():
 
 def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     root = graph_root
-    store = root / ".git/promise-board-4"
+    store = root / ".git/test-graph"
     blobs = store / "blobs"
     blobs.mkdir(parents=True)
     (blobs / ("1" * 40)).write_bytes(b"retain")
@@ -1280,3 +1280,65 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     assert (root / "target-ran").is_file()
     assert path.read_bytes() == newer
     assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
+
+
+def _old_store_after_a_run(root):
+    """Run once, then rename the store to its earlier name; return that folder and its board bytes."""
+    _graph(root, "run", "--files", CANARY, TARGET)
+    old = root / ".git/promise-board-4"
+    (root / ".git/test-graph").rename(old)
+    return old, (old / f"board-{sys.platform}.json").read_bytes()
+
+
+def test_earlier_store_is_moved_once_and_its_records_stay_usable(graph_root):
+    old, before = _old_store_after_a_run(graph_root)
+    (graph_root / "target-ran").unlink()
+    again = _graph(graph_root, "run", "--files", CANARY, TARGET)
+    assert "moved the graph store promise-board-4/ to test-graph/" in again.stderr
+    assert not os.path.lexists(old)
+    assert "ran 0 test file(s)" in again.stdout and not (graph_root / "target-ran").exists()
+    assert (graph_root / ".git/test-graph" / f"board-{sys.platform}.json").is_file()
+    assert (graph_root / ".git/test-graph/blobs").is_dir()
+    assert before
+
+
+def test_both_stores_use_the_new_one_and_leave_the_old_one_alone(graph_root):
+    old, before = _old_store_after_a_run(graph_root)
+    (graph_root / ".git/test-graph/blobs").mkdir(parents=True)  # a new, empty store beside the old one
+    names = sorted(path.name for path in old.iterdir())
+    again = _graph(graph_root, "run", "--files", CANARY, TARGET)
+    assert "moved the graph store" not in again.stderr
+    assert (graph_root / "target-ran").is_file()  # the empty new store has no record, so the file ran
+    assert (graph_root / ".git/test-graph" / f"board-{sys.platform}.json").is_file()
+    assert (old / f"board-{sys.platform}.json").read_bytes() == before
+    assert sorted(path.name for path in old.iterdir()) == names
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink"), reason="symbolic links are not available")
+@pytest.mark.parametrize("where", ["folder", "inside"])
+def test_earlier_store_with_a_link_is_refused_and_left_in_place(graph_root, where, tmp_path_factory, capsys):
+    from dev.tools import test_graph_run as runner
+
+    old, before = _old_store_after_a_run(graph_root)
+    outside = tmp_path_factory.mktemp("outside-store")
+    (outside / "marker").write_text("outside", encoding="utf-8")
+    if where == "folder":
+        real = graph_root / ".git/real-store"
+        old.rename(real)
+        old.symlink_to(real, target_is_directory=True)
+    else:
+        (old / "extra-link").symlink_to(outside, target_is_directory=True)
+    store = runner.find_store(graph_root, create=True)
+    assert "graph store not moved: promise-board-4/ is a link" in capsys.readouterr().err
+    assert store == graph_root / ".git/test-graph" and store.is_dir()
+    assert [path.name for path in store.iterdir()] == ["blobs"]  # a new, empty store; nothing came across
+    assert os.path.lexists(old)
+    assert (old / f"board-{sys.platform}.json").read_bytes() == before
+    assert (old / "extra-link").is_symlink() == (where == "inside")
+    assert (outside / "marker").read_text(encoding="utf-8") == "outside"
+
+
+def test_fresh_repository_creates_only_the_new_store(graph_root):
+    _graph(graph_root, "run", "--files", CANARY, TARGET)
+    assert (graph_root / ".git/test-graph/blobs").is_dir()
+    assert not (graph_root / ".git/promise-board-4").exists()
