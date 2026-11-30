@@ -241,4 +241,18 @@ Role: Implementation. Session 1 of C1 is written: 53 of the 88 rows are in the w
 
 **Elapsed**: unknown. **Tokens**: unknown.
 
+## Implementation record: C1, session 2 -- Claude Sonnet 5.5 (Implementation) -- 2026-11-30
+
+Role: Implementation. Session 2 wrote 32 of the 35 remaining rows in the worksheet (`dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2--appendix.md`): the 12 engine files, `install/verify_integrity.py`, 4 files under `release/`, 14 test helpers and `dev/tools/test_graph_roster.py`. Three rows are `waits: stored-hash plan 1 C3` (`dev/tools/test_graph_certify.py`, `dev/tools/test_graph_coverage.py`, `dev/tools/test_graph_environment.py`): none of that plan's commits is in `git log -8 -- dev/tools/`. 53 + 32 + 3 = 88.
+
+- **Sentences:** 141 drafted, refusals first, each from an assertion read. No file lacks one. The scanner exits 0 on all 32 scratch comments; my own checks found no imperative word or token.
+- **Help text:** ten files use the docstring as parser help (the plan's ten, with the roster module in place of the old tier inventory). `--help` exits 0 on each; line counts are in the rows. Eight would show the added block; `release/repin.py` and the roster module show only the first paragraph. `install/_scaffold/cli.py` is recorded through `install/scaffold.py`.
+- **Engine:** every block goes in a module docstring and changes no symbol; none needs another place. The `# Promises:` comment of `install/_scaffold/__init__.py` is quoted in its row.
+- **Pin search:** no code or data holder for any of the 32; four helpers are held only by `dev/ceremony-record.md`.
+- **Open points** for the early review are in a new worksheet section: the six no-assertion templates, the five copies a test requires to equal their template, the sixth twin, and six doubtful sentences.
+
+**Not checked.** I ran no test and no graph command, only `--help` on eleven files. I read the cited assertions, not each guarding test in full. For `tests/test_verify_counts.py` the sentences describe what its helpers prove, which may not count as promises. The three waiting rows are unwritten.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
 <!-- claim-check-allow: tests/tier_inventory.py -->

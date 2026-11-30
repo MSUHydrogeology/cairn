@@ -1,14 +1,18 @@
-# Appendix: the promise-block worksheet (promise-blocks plan 2, chunk C1, session 1)
+# Appendix: the promise-block worksheet (promise-blocks plan 2, chunk C1, sessions 1 and 2)
 
-Plan: `dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2.md`. Claude Sonnet 5.5 (Implementation) wrote this session's rows on 2026-11-30. Session 2 writes the rows listed under "Rows still to write (session 2)" and the early Security Review follows both sessions.
+Plan: `dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2.md`. Claude Sonnet 5.5 (Implementation) wrote the rows on 2026-11-30: session 1 the Markdown templates, the Python templates and their twins; session 2 the engine, frozen and helper Python files. The early Security Review follows.
 
 ## What this is
 
-This is the worksheet for the 88 files that a test guards whole and that carry no promise block. It holds results only: a script made the mechanical columns and checked every line number, and the sentences were drafted by hand from what each named test asserts. Nothing here edits a template, a test or a rule file. This session wrote 53 of the 88 rows (below); the other 35 are listed by name at the end and are session 2's.
+This is the worksheet for the 88 files that a test guards whole and that carry no promise block. It holds results only: a script made the mechanical columns and checked every line number, and the sentences were drafted by hand from what each named test asserts. Nothing here edits a template, a test or a rule file.
 
-**Read at:** commit `c4fc6b2f` on branch `0.9-dev` (unpushed), from the working tree. None of the 53 files had uncommitted changes when the rows were written. The starting data is the plan 1 appendix (`dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-1--appendix.md`, measured at `4e4f34ba`): its Files table and Pairs table, not a new scan.
+**Rows written:** 53 in session 1 and 32 in session 2, 85 of the 88. **Three rows wait** (`dev/tools/test_graph_certify.py`, `dev/tools/test_graph_coverage.py`, `dev/tools/test_graph_environment.py`): they stay as `waits: stored-hash plan 1 C3` rows, with the guarding test listed and no drafted sentence, until that plan's C3 commit lands, because that plan rewrites `dev/tools/test_graph.py` and `dev/tools/test_graph_run.py`. `git log --oneline -8 -- dev/tools/` at `3df29f75` shows none of its commits. 85 + 3 = 88.
 
-**Count check.** 34 Markdown templates + 14 Python templates + 5 byte twins under `dev/tools/` = 53 rows written here; 35 Python files remain; 53 + 35 = 88. The shrinking list `_WHOLE_GUARDS_AWAITING_BLOCKS` in `tests/test_test_graph_port.py` holds 96 entries (54 Python and 42 Markdown); 88 of them are these rows and the other 8 are the Markdown files outside `templates/`, which wait for the stored-hash proposal's part 4. My count of the 88 from the plan 1 appendix matches the plan's (54 Python and 34 Markdown). A sixth twin, `dev/tools/run_portable_security_sweeps.py`, has a row too but is not one of the 88 (no test guards it whole); see "Where the plan and the code disagree".
+**Read at:** session 1 at commit `c4fc6b2f`, session 2 at `3df29f75`, branch `0.9-dev` (unpushed), from the working tree. The starting data is the plan 1 appendix (`dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-1--appendix.md`, measured at `4e4f34ba`): its Files table and Pairs table, not a new scan.
+
+**Count check.** 34 Markdown templates + 14 Python templates + 5 byte twins under `dev/tools/` = 53 (session 1); 12 engine files + `install/verify_integrity.py` + 4 under `release/` + 14 test helpers + `dev/tools/test_graph_roster.py` = 32 written in session 2; 3 `dev/tools/test_graph_*.py` files waiting; 53 + 32 + 3 = 88. The shrinking list `_WHOLE_GUARDS_AWAITING_BLOCKS` in `tests/test_test_graph_port.py` holds 96 entries (54 Python and 42 Markdown); 88 of them are these rows and the other 8 are the Markdown files outside `templates/`, which wait for the stored-hash proposal's part 4. A sixth twin, `dev/tools/run_portable_security_sweeps.py`, has a row but is not one of the 88.
+
+**Session 2 changes to the method.** The tests that guarded the old tier inventory module under tests now guard `dev/tools/test_graph_roster.py` (`tests/contract/test_test_graph_roster.py`; the plan 1 outcome is the old file's `FN-NEW`). Refusals are drafted first, each from the assertion read, as "Refuses ..." or "Reports ..." rather than as a general capability. Engine files carry one common sentence (`tests/test_python_floor.py`: the file needs no Python newer than 3.11). Pin search for the 32 files, rerun at `3df29f75` with the plan's command: no code or data file holds any of their hashes; four helpers (`tests/_gate_manifest.py`, `_gate_preflight.py`, `_gate_reanchor.py`, `_oracle.py`) are held only by the Markdown record `dev/ceremony-record.md` (plan 1's `record-only`), which is not the pinned route.
 
 ### Column rules
 
@@ -33,21 +37,47 @@ Each row holds, in this order: kind, signed class, twin, pin and help-text flags
 | comment placement | line of the first title plus its "Written in" line; region test against `cairn:slot`, `cairn:if`, merge and inventory markers | measured |
 | `names the file inside` | script search of the test source | measured, not read in detail |
 
+## Open points for the early review
+
+These are stated, not decided.
+
+**(a) Six Markdown templates with "no assertion found".** What each guarding test does with the file:
+- `templates/modules/team-gated/api-access-security.md`: `tests/test_reference_scripts.py` installs the module and asserts only on its scripts (verbatim bytes, lock records, scan targets).
+- `templates/modules/team-gated/architecture-review.md`: the same test asserts only on the module's `code_map` script.
+- `templates/modules/team-gated/content-security.md`: the same test asserts only on the module's four scripts.
+- `templates/modules/team-gated/web-hosting-security.md`: the same test asserts only on the module's scripts.
+- `templates/modules/default-on/documentation_plan_template.md`: `tests/test_reference_scripts.py` asserts only on the settings seed the module installs; `tests/test_upgrade_documentation_plan_moved.py` re-points this file's lock record and asserts nothing about its text.
+- `templates/modules/team-gated/model-selection.md`: `tests/test_model_selection_stub.py` asserts on the mapping stub and checker, `tests/test_onboarding_seed_roster.py` on the installed board's seed, and `tests/test_review_stance_in_shipped_files.py` only that Cairn's own copy equals this file.
+
+**(b) Five templates whose installed copy in Cairn's own tree a test requires to equal the template.** The plan's C3 says non-verbatim installed copies are not hand-edited; that cannot hold for these, because adding the comment to the template alone fails the test:
+- `templates/modules/default-on/security-verification.md` and `dev/modules/security-verification.md`: `tests/test_security_verification.py::TestTheHighRiskDesignationChannels::test_the_high_risk_designation_survives_on_two_tamper_evident_channels`, assertion at `tests/test_security_verification.py:989` (a security-exempt test).
+- `templates/modules/team-gated/model-selection.md` and `dev/modules/model-selection.md`: `tests/test_review_stance_in_shipped_files.py::test_the_model_selection_pair_is_byte_identical`, assertion at `tests/test_review_stance_in_shipped_files.py:93`.
+- `templates/modules/team-gated/testing-discipline.md` and `dev/modules/testing-discipline.md`: `tests/contract/test_verification_boundaries.py::test_optional_testing_module_copies_are_identical`, assertion at `tests/contract/test_verification_boundaries.py:44`.
+- `templates/onboarding/agent-team-onboarding.md` and `templates/onboarding/dev-tour.md`, each with its copy under `dev/modules/onboarding/`: `tests/test_review_stance_in_shipped_files.py::test_an_installed_onboarding_copy_equals_its_page`, assertion at `tests/test_review_stance_in_shipped_files.py:161`.
+The two `dev/modules/` copies are also on the shrinking list as Markdown files outside `templates/`.
+
+**(c) The sixth twin.** `dev/tools/run_portable_security_sweeps.py` is guarded whole by no test, so it is not one of the 88, but `tests/test_portable_security_sweeps.py::test_the_runner_twin_is_byte_identical_to_its_template_source` requires it to equal its template (assertion at `tests/test_portable_security_sweeps.py:3230`).
+
+**(d) The most doubtful sentences.** Session 1: (1) `templates/core/AGENTS.md`, "Offers the empty security-verification slot that the default-on security module fills at install." (the anchor is a merge test on a copy of the templates); (2) `templates/core/NOTICE.md`, "Installs on every install, whichever modules are selected." (the test checks one manifest row); (3) `templates/skills/_lib/meter.py`, "Does nothing by default: with collection disabled it reads no source and creates no ledger." (the anchor is only that the home folder stays empty). Session 2: (4) `install/_scaffold/layout_catalog.py`, "Lists every core and module destination that a full install writes." (the test checks that the manifest names each destination, which is a property of the manifest as much as of the catalog); (5) `install/_scaffold/slotmerge.py`, "Reports a merge into a slot by name, and finds the slot content clean after the fill." (the anchor is the fidelity check after one install); (6) `tests/gauge.py`, "Writes its measurement file when history is readable." (the anchor sits in a route test whose point is the refusal). The three sentences of `tests/test_verify_counts.py` describe what its helper functions prove about other tools, since that file is itself a test file; the early review decides whether they count as promises of a helper.
+
+**(e) Help-text and engine rows.** Ten files use their docstring as parser help (the plan's ten, with `dev/tools/test_graph_roster.py` in place of the old tier inventory module). For eight the whole docstring shows in `--help`, so a block placed last would show; for `release/repin.py` and `dev/tools/test_graph_roster.py` only the first paragraph shows. `install/_scaffold/cli.py` cannot be run directly (a relative import), so its help is recorded through `install/scaffold.py`. `dev/tools/test_graph_coverage.py` uses `__doc__` at line 261 inside a symbol-owner check, not as help. For the engine files a module docstring block changes no symbol; no engine file lacks a module docstring. `install/_scaffold/__init__.py` holds a `# Promises:` comment that C4 moves; its text is quoted in its row.
+
+
 ## Where the plan and the code disagree
 
 1. **Own copies equal to the template, and tests that require it.** The plan says a non-verbatim installed copy is Cairn's own text and is not edited by hand. Cairn's own copy is byte-identical to the template today for `NOTICE.md` at the root, `dev/modules/content-security.md`, `examples-gallery.md`, `issue-capture.md`, `model-selection.md`, `testing-discipline.md` and `.agents/skills/session-end/SKILL.md` (all non-verbatim records), and for `dev/modules/security-verification.md` and the two `dev/modules/onboarding/` copies (no lock record). Tests require equality for five of them: `dev/modules/security-verification.md` (a security-exempt test), `dev/modules/model-selection.md`, `dev/modules/testing-discipline.md` and the two onboarding copies. A template comment added without the same edit to those copies fails those tests. The early review decides whether C3 edits them identically (the rows say which), and whether `dev/modules/model-selection.md` and `dev/modules/testing-discipline.md`, which are on the shrinking list as Markdown files outside `templates/`, then count as promise owners earlier than the plan says.
 2. **A twin outside the 88.** `dev/tools/run_portable_security_sweeps.py` is a byte twin of the shipped runner, guarded whole by no test, so it is not on the shrinking list. `tests/test_portable_security_sweeps.py` requires byte identity (the test `test_the_runner_twin_is_byte_identical_to_its_template_source`). The block edit to the template must reach it too; it has a row here.
-3. **The pinned group is in this session's rows.** The plan's order note gives session 2 "the pinned group", but the four pinned files (`git_read.py` and `prose_diff.py`, template and twin) are Python templates with twins, so they are rows here, marked for C4 series 4. Session 2 has no pinned-group file left; the holders' hash literals are C4's work.
+3. **The pinned group is in session 1 rows.** The plan's order note gives session 2 "the pinned group", but the four pinned files (`git_read.py` and `prose_diff.py`, template and twin) are Python templates with twins, so they are rows here, marked for C4 series 4. Session 2 has no pinned-group file left; the holders' hash literals are C4's work.
 4. **Six Markdown templates and no sentence.** For `api-access-security.md`, `architecture-review.md`, `content-security.md`, `documentation_plan_template.md`, `model-selection.md` and `web-hosting-security.md` no guarding test asserts anything about the file; the rows say what the tests do with it. Two plan rules meet here: a file guarded whole needs a block, and a promise no test checks is left out. For these six the first needs a block with nothing in it. The early review chooses: drop or narrow the guard, accept a comment stating the one thing a test shows, or order a test written first.
 5. **`_security_net/__init__.py`.** The tests that assert its engine-completeness refusal (`tests/test_security_net.py::test_a10_*`) do not name the file in `Guards:`; the guarding test (`test_reference_scripts`) asserts only that it installs unchanged and is scanned. The row drafts those two sentences. The refusal is not drafted because no guarding test checks it.
 6. **`tests/test_module_merge_lockfile.py` docstring.** It says the shipped `templates/core/AGENTS.md` ships prose inside its `security-verification` slot; at `c4fc6b2f` the slot is empty (the two marker lines are adjacent). Not used for any sentence.
 
 ## Counts
 
-- Rows written: 34 Markdown, 14 Python templates, 6 twins (5 inside the 88 and one outside it; 54 entries below).
-- Sentences drafted: 72 for Markdown, 80 for Python templates (twins repeat their template's text and are not counted again).
-- Files with "no assertion found" (no sentence): 6, all Markdown: `modules/default-on/documentation_plan_template.md`, `modules/team-gated/api-access-security.md`, `modules/team-gated/architecture-review.md`, `modules/team-gated/content-security.md`, `modules/team-gated/model-selection.md`, `modules/team-gated/web-hosting-security.md`.
-- Scanner exit codes: every file with sentences gives exit 0 on its scratch comment (42 files). The 6 files without a sentence were not scanned.
+- Rows written: 54 in session 1 (34 Markdown, 14 Python templates, 6 twins, one twin outside the 88) and 32 in session 2; 3 rows wait.
+- Sentences drafted: 72 for Markdown and 80 for Python templates (session 1), 141 for the session 2 files; 293 in all.
+- Files with "no assertion found": 6 Markdown templates (open point (a)). Every session 2 file has at least one sentence.
+- Scanner exit codes: every file with sentences gives exit 0 on its scratch comment (74 files).
 
 ## Row index
 
@@ -107,6 +137,41 @@ Each row holds, in this order: kind, signed class, twin, pin and help-text flags
 | 52 | `dev/tools/pulse.py` (twin) | same as template | - |
 | 53 | `templates/skills/_lib/session.py` | 6 | exit 0 |
 | 54 | `dev/tools/session.py` (twin) | same as template | - |
+| 55 | `install/_scaffold/__init__.py` | 5 | exit 0 |
+| 56 | `install/_scaffold/_guard.py` | 5 | exit 0 |
+| 57 | `install/_scaffold/cli.py` | 6 | exit 0 |
+| 58 | `install/_scaffold/config.py` | 6 | exit 0 |
+| 59 | `install/_scaffold/install.py` | 6 | exit 0 |
+| 60 | `install/_scaffold/layout_catalog.py` | 3 | exit 0 |
+| 61 | `install/_scaffold/layout_migration.py` | 3 | exit 0 |
+| 62 | `install/_scaffold/lockfile.py` | 5 | exit 0 |
+| 63 | `install/_scaffold/merge.py` | 4 | exit 0 |
+| 64 | `install/_scaffold/security.py` | 5 | exit 0 |
+| 65 | `install/_scaffold/slotmerge.py` | 3 | exit 0 |
+| 66 | `install/_scaffold/upgrade.py` | 6 | exit 0 |
+| 67 | `install/verify_integrity.py` | 5 | exit 0 |
+| 68 | `release/check_release_publication.py` | 5 | exit 0 |
+| 69 | `release/check_release_test_members.py` | 4 | exit 0 |
+| 70 | `release/reanchor_ceremony.py` | 4 | exit 0 |
+| 71 | `release/repin.py` | 5 | exit 0 |
+| 72 | `tests/_ast_attest.py` | 3 | exit 0 |
+| 73 | `tests/_gate_manifest.py` | 4 | exit 0 |
+| 74 | `tests/_gate_preflight.py` | 6 | exit 0 |
+| 75 | `tests/_gate_reanchor.py` | 2 | exit 0 |
+| 76 | `tests/_oracle.py` | 5 | exit 0 |
+| 77 | `tests/audit_report.py` | 3 | exit 0 |
+| 78 | `tests/check_cairn.py` | 6 | exit 0 |
+| 79 | `tests/gauge.py` | 3 | exit 0 |
+| 80 | `tests/gen_legacy_code_review_passes.py` | 3 | exit 0 |
+| 81 | `tests/measurements.py` | 5 | exit 0 |
+| 82 | `tests/quality_gate.py` | 5 | exit 0 |
+| 83 | `tests/replay_ordinary_c2_mutants.py` | 3 | exit 0 |
+| 84 | `tests/test_verify_counts.py` | 3 | exit 0 |
+| 85 | `tests/verify_counts.py` | 4 | exit 0 |
+| 86 | `dev/tools/test_graph_roster.py` | 6 | exit 0 |
+| 87 | `dev/tools/test_graph_certify.py` | waits | - |
+| 88 | `dev/tools/test_graph_coverage.py` | waits | - |
+| 89 | `dev/tools/test_graph_environment.py` | waits | - |
 
 ## Markdown templates: `templates/core` (10)
 
@@ -1755,57 +1820,1362 @@ Each row holds, in this order: kind, signed class, twin, pin and help-text flags
 - **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals asserted by exempt tests first; byte-identical twins carry identical text.
 
 
-## Rows still to write (session 2)
+## Engine, frozen and helper Python files (session 2: 32 rows, 3 waiting)
 
-These 35 Python files are the rest of the 88. Session 2 writes a row for each, with the same columns. The three unsigned `dev/tools/test_graph_*.py` files go last, after the stored-hash plan's C3 commit, from the code as it then stands. `dev/tools/test_graph_roster.py` is the file the roster plan moved from the old tier inventory module under tests.
+### 55. `install/_scaffold/__init__.py`
 
-**Engine files under `install/_scaffold/` (12)**
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `bbba6ce48508...`; no holder outside the lock and the gate manifest) / no (`__doc__` is used at line 325, but not as help text)
+- **Existing comment (moved by C4, then deleted):** line 37 and 38 read `# Promises: verifies the guard path before loading it, installs the engine` and `# boundary before other children, and preserves one canonical re-export surface.`; the plan has C4 move these three claims into the `Promises:` section of the module docstring (docstring at lines 2 to 35). Moving them adds a comment deletion, which the AST attestation does not see.
+- **AST attestation:** the block goes in the module docstring (lines 2 to 35); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 2 to 35 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
 
-- `install/_scaffold/__init__.py`
-- `install/_scaffold/_guard.py`
-- `install/_scaffold/cli.py`
-- `install/_scaffold/config.py`
-- `install/_scaffold/install.py`
-- `install/_scaffold/layout_catalog.py`
-- `install/_scaffold/layout_migration.py`
-- `install/_scaffold/lockfile.py`
-- `install/_scaffold/merge.py`
-- `install/_scaffold/security.py`
-- `install/_scaffold/slotmerge.py`
-- `install/_scaffold/upgrade.py`
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_ast_attest.py` | X1+X2+X3+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found about behavior: the test attests the engine's symbols |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S5 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | asserts S1, S2, S3, S4 |
 
-**Other frozen files: `install/verify_integrity.py` and `release/` (5)**
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
 
-- `install/verify_integrity.py`
-- `release/check_release_publication.py`
-- `release/check_release_test_members.py`
-- `release/reanchor_ceremony.py`
-- `release/repin.py`
+1. Refuses to load a guard module that is a symbolic link, and runs nothing from it.
+   - checked by `tests/test_scaffold_substrate.py::test_RR2_symlinked_guard_refused_via_launcher`, assertion at `tests/test_scaffold_substrate.py:380`
+2. Refuses an engine package preloaded by a hostile start-up hook.
+   - checked by `tests/test_scaffold_substrate.py::test_F1_sitecustomize_canonical_preload_is_refused`, assertion at `tests/test_scaffold_substrate.py:251`
+3. Loads the real engine, never a decoy placed ahead of it on the search path.
+   - checked by `tests/test_scaffold_substrate.py::test_hostile_pythonpath_does_not_hijack_the_engine`, assertion at `tests/test_scaffold_substrate.py:132`
+4. Leaves no half-loaded module behind when a load fails, so a retry starts clean.
+   - checked by `tests/test_scaffold_substrate.py::test_F4_failed_load_leaves_clean_namespace_and_retry_is_clean`, assertion at `tests/test_scaffold_substrate.py:305`
+5. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
 
-**Test helpers under `tests/` (14)**
+- **Block as it would be written** (end of the module docstring):
 
-- `tests/_ast_attest.py`
-- `tests/_gate_manifest.py`
-- `tests/_gate_preflight.py`
-- `tests/_gate_reanchor.py`
-- `tests/_oracle.py`
-- `tests/audit_report.py`
-- `tests/check_cairn.py`
-- `tests/gauge.py`
-- `tests/gen_legacy_code_review_passes.py`
-- `tests/measurements.py`
-- `tests/quality_gate.py`
-- `tests/replay_ordinary_c2_mutants.py`
-- `tests/test_verify_counts.py`
-- `tests/verify_counts.py`
+  ```
+  Promises:
+  - Refuses to load a guard module that is a symbolic link, and runs nothing from it.
+  - Refuses an engine package preloaded by a hostile start-up hook.
+  - Loads the real engine, never a decoy placed ahead of it on the search path.
+  - Leaves no half-loaded module behind when a load fails, so a retry starts clean.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S4: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
 
-**The `dev/tools/test_graph_*.py` files (4), written last**
+### 56. `install/_scaffold/_guard.py`
 
-- `dev/tools/test_graph_certify.py`
-- `dev/tools/test_graph_coverage.py`
-- `dev/tools/test_graph_environment.py`
-- `dev/tools/test_graph_roster.py`
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `4b49758109a5...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 33); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 33 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
 
-Count: 12 + 5 + 14 + 4 = 35 files; with the 53 rows above that is 88 = 88.
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S5 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-a (2) | keeps the whole guard | asserts S1, S2, S3, S4 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a cached child module that has no source path.
+   - checked by `tests/test_scaffold_substrate.py::test_RR2_cached_child_without_file_is_rejected`, assertion at `tests/test_scaffold_substrate.py:401`
+2. Refuses a cached child module that sits outside the engine folder.
+   - checked by `tests/test_scaffold_substrate.py::test_R1_guard_rejects_a_polluted_cached_child`, assertion at `tests/test_scaffold_substrate.py:325`
+3. Refuses a submodule linked from outside the Cairn root, without loading it.
+   - checked by `tests/test_scaffold_substrate.py::test_F2_submodule_symlink_escape_is_refused`, assertion at `tests/test_scaffold_substrate.py:267`
+4. Refuses a directly imported child that is a link leaving the Cairn root.
+   - checked by `tests/test_scaffold_substrate.py::test_R1_direct_child_symlink_escape_is_refused_end_to_end`, assertion at `tests/test_scaffold_substrate.py:352`
+5. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a cached child module that has no source path.
+  - Refuses a cached child module that sits outside the engine folder.
+  - Refuses a submodule linked from outside the Cairn root, without loading it.
+  - Refuses a directly imported child that is a link leaving the Cairn root.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 57. `install/_scaffold/cli.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `39f0aee6c1a1...`; no holder outside the lock and the gate manifest) / yes (`__doc__` is the parser description; `--help` exits 0 with 84 lines today)
+- **AST attestation:** the block goes in the module docstring (lines 1 to 48); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 48 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python install/scaffold.py --help` (the engine file itself is not runnable: `python install/_scaffold/cli.py --help` exits 1 on a relative import): exit code 0, 84 lines. Would the added text show in `--help`? yes: whole docstring is the parser description. C4 rule: record the help before and after; the only difference allowed is the added section; the guard-anchor line `# Inline token values (mechanical substitution)` (line 20, inside the docstring) must stay, and `tests/test_profile_grammar.py` runs once.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/security/test_git_interpreter_binding_portable.py` | X1+X2+X4 | FN (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 8 |
+  | `tests/test_board_json_contract.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 17 |
+  | `tests/test_engine_copy_fallback_contained.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S2 |
+  | `tests/test_first_session_report.py` | X1+X4 | FN (2) | keeps the whole guard | asserts S3, S4 |
+  | `tests/test_presets.py` | X1+X4 | FN (2) | keeps the whole guard | asserts S1, S5 |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S6 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | FN (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 25 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a profile that combines an explicit module list with a preset.
+   - checked by `tests/test_presets.py::TestBackwardCompat::test_modules_plus_preset_is_hard_error`, assertion at `tests/test_presets.py:288`
+2. Prints a forged Cairn version as one escaped line, never as extra lines.
+   - checked by `tests/test_engine_copy_fallback_contained.py::test_upgrade_prints_a_forged_cairn_version_as_one_escaped_line`, assertion at `tests/test_engine_copy_fallback_contained.py:236`
+3. Names the real session-start invocation and no command that does not exist.
+   - checked by `tests/test_first_session_report.py::test_no_phantom_good_morning_and_names_the_real_invocation`, assertion at `tests/test_first_session_report.py:49`
+4. Reports an absent alternate-harness folder as a calm skip, not an error.
+   - checked by `tests/test_first_session_report.py::test_skipped_vendor_absent_is_a_calm_no_action_line`, assertion at `tests/test_first_session_report.py:70`
+5. Resolves a preset with its team setting and its add and remove lists to one module set.
+   - checked by `tests/test_presets.py::test_a_preset_with_overrides_resolves_the_module_set`, assertion at `tests/test_presets.py:214`
+6. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a profile that combines an explicit module list with a preset.
+  - Prints a forged Cairn version as one escaped line, never as extra lines.
+  - Names the real session-start invocation and no command that does not exist.
+  - Reports an absent alternate-harness folder as a calm skip, not an error.
+  - Resolves a preset with its team setting and its add and remove lists to one module set.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 58. `install/_scaffold/config.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine (cascade-mutable); AST-attested / none / no (sha256 `d5d5eb5a9741...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 25); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 25 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Gate manifest:** the file is cascade-mutable; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/integration/test_evolution_infer.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 6 |
+  | `tests/test_config_module.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | asserts S1, S2 |
+  | `tests/test_coordination_broad_intent.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 13 |
+  | `tests/test_default_security_stance.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 6 |
+  | `tests/test_documentation_plan_module.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 5 |
+  | `tests/test_onboarding_seed_roster.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 19, 31 |
+  | `tests/test_onboarding_slot_substitution.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 16, 29 |
+  | `tests/test_oracle.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 20 |
+  | `tests/test_profile_grammar.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | asserts S3, S4, S5 |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S6 |
+  | `tests/test_reference_scripts.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 5 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 26 |
+  | `tests/test_security_capability_install.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 1 function(s): test_hazard_a_renamed_engine_source_degrades_the_facade_at_runtime; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_security_stack.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 1 function(s): _copy_first_binding_fixture; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_security_verification.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 22 |
+  | `tests/test_skills_fanout.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 4 |
+  | `tests/test_upgrade.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | names the file inside 3 function(s): _cairn_with_directive, changed_metadata, test_adopt_advisory_fires_when_kept_file_differs; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_upgrade_module_additions.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | names the file inside 1 function(s): test_occupied_destination_is_hard_blocked_not_ack_bypassable; no sentence drafted from them (hits not read in detail) |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a conditional region that is never closed.
+   - checked by `tests/test_config_module.py::test_strip_conditional_raise_on_unclosed`, assertion at `tests/test_config_module.py:99`
+2. Refuses a stray conditional end marker.
+   - checked by `tests/test_config_module.py::test_strip_conditional_raise_on_stray_endif`, assertion at `tests/test_config_module.py:109`
+3. Refuses an unrecognized profile key, naming it.
+   - checked by `tests/test_profile_grammar.py::TestUnknownKeysRefuseBeforeAnyWrite::test_summary_refuses_and_names_the_key`, assertion at `tests/test_profile_grammar.py:668`
+4. Refuses a profile written for a newer schema, with a version message.
+   - checked by `tests/test_profile_grammar.py::TestReservedSchemaKey::test_schema_2_refuses_with_the_version_message`, assertion at `tests/test_profile_grammar.py:728`
+5. Refuses a profile line led by an invisible character, naming its code point.
+   - checked by `tests/test_profile_grammar.py::TestInvisibleWhitespaceIsNotConsumed::test_the_refusal_names_the_codepoint`, assertion at `tests/test_profile_grammar.py:647`
+6. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a conditional region that is never closed.
+  - Refuses a stray conditional end marker.
+  - Refuses an unrecognized profile key, naming it.
+  - Refuses a profile written for a newer schema, with a version message.
+  - Refuses a profile line led by an invisible character, naming its code point.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 59. `install/_scaffold/install.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `bb72969f68d3...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 20); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 20 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/integration/test_prune_tools.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/integration/test_verify_stems.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 17 |
+  | `tests/security/test_code_map.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 9 |
+  | `tests/security/test_git_interpreter_binding_portable.py` | X1+X2+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 7 |
+  | `tests/security/test_git_read_routes.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | names the file inside 1 function(s): _cairn_source; no sentence drafted from them (hits not read in detail) |
+  | `tests/security/test_prose_tools.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 9 |
+  | `tests/test_api_access_security.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 19 |
+  | `tests/test_board_json_contract.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 16 |
+  | `tests/test_content_scan.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 19 |
+  | `tests/test_coordination_broad_intent.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 12 |
+  | `tests/test_doc_drift_tools.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 14 |
+  | `tests/test_first_session_report.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 6 |
+  | `tests/test_hardening.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | asserts S1 |
+  | `tests/test_install_module.py` | X1 | FN-NEW (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 1, 16, 24 |
+  | `tests/test_install_time_onboarding.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 12 |
+  | `tests/test_model_selection_stub.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/test_onboarding_seed_roster.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 23, 32 |
+  | `tests/test_oracle.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 21 |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S6 |
+  | `tests/test_reference_scripts.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 6 |
+  | `tests/test_scaffold.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | asserts S5 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 27 |
+  | `tests/test_security_capability_install.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | asserts S2 |
+  | `tests/test_security_leaf.py` | X1+X2+X3+X4 | WHOLE-c (1) | keeps the whole guard | asserts S3 |
+  | `tests/test_security_lint.py` | X1+X2+X3+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 25 |
+  | `tests/test_security_stack.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 22 |
+  | `tests/test_security_verification.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 21 |
+  | `tests/test_session_binding_gate_and_printing_hold.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/test_session_binding_untracked.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 15 |
+  | `tests/test_session_writes_contained.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/test_skills_fanout.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 5 |
+  | `tests/test_skills_install.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 20, 43 |
+  | `tests/test_skills_onboarding.py` | X1 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 11 |
+  | `tests/test_skills_security.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 22 |
+  | `tests/test_skills_upgrade.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 15 |
+  | `tests/test_upgrade.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | names the file inside 2 function(s): _cairn_with_directive, changed_renderer; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_upgrade_module_additions.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 16 |
+  | `tests/test_upgrade_side_door_parity.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 24, 36 |
+  | `tests/test_verify_integrity.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 13 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses to install over a destination that is a symbolic link.
+   - checked by `tests/test_hardening.py::TestGuardWiredIntoInstall::test_symlinked_dst_blocks_install`, assertion at `tests/test_hardening.py:67`
+2. Refuses two modules that claim the same destination.
+   - checked by `tests/test_security_capability_install.py::test_hazard_a_colliding_destination_is_refused_by_install_manifest`, assertion at `tests/test_security_capability_install.py:317`
+3. Refuses a seed exclusion file that is a link leading outside the project.
+   - checked by `tests/test_security_leaf.py::test_public_seed_gitignore_refuses_outside_symlink_with_facade_exception`, assertion at `tests/test_security_leaf.py:207`
+4. Refuses to refresh a skill copy whose receipt is tracked, leaving the copy and receipt as they were.
+   - checked by `tests/test_engine_copy_fallback_contained.py::test_tracked_receipt_refuses_refresh_without_changing_copy_or_receipt`, assertion at `tests/test_engine_copy_fallback_contained.py:193`
+5. Prints an unknown module name with hidden characters escaped.
+   - checked by `tests/test_scaffold.py::TestModelSelectionWired::test_unknown_module_warning_escapes_invisible_and_backslash_names`, assertion at `tests/test_scaffold.py:545`
+6. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses to install over a destination that is a symbolic link.
+  - Refuses two modules that claim the same destination.
+  - Refuses a seed exclusion file that is a link leading outside the project.
+  - Refuses to refresh a skill copy whose receipt is tracked, leaving the copy and receipt as they were.
+  - Prints an unknown module name with hidden characters escaped.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 60. `install/_scaffold/layout_catalog.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `8ccd87d741db...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 8); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 8 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_api_access_security.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 18 |
+  | `tests/test_doc_drift_tools.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 15 |
+  | `tests/test_manifest.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2 |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S3 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 28 |
+  | `tests/test_upgrade_layout_migration.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 7 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Lists, for each installed file, a source that exists under the templates.
+   - checked by `tests/test_manifest.py::TestInstallManifest::test_manifest_sources_all_exist`, assertion at `tests/test_manifest.py:87`
+2. Lists every core and module destination that a full install writes.
+   - checked by `tests/test_manifest.py::TestInstallManifest::test_manifest_covers_core_and_all_modules`, assertion at `tests/test_manifest.py:76`
+3. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Lists, for each installed file, a source that exists under the templates.
+  - Lists every core and module destination that a full install writes.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 61. `install/_scaffold/layout_migration.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `49ab004a6b1b...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 1); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** the module docstring is one line (line 1); the block turns it into a multi-line docstring, `Promises:` last, before the closing quotes.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S3 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 29 |
+  | `tests/test_upgrade_layout_migration.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | asserts S1, S2 |
+  | `tests/test_upgrade_side_door_parity.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 23 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses to stage a layout move it cannot reconcile, leaving the lock and the old files as they were.
+   - checked by `tests/test_upgrade_layout_migration.py::test_layout_migration_refuses_or_reconciles`, assertion at `tests/test_upgrade_layout_migration.py:206`
+2. Resumes an interrupted layout move to its end, removing the old paths and keeping an adopter's changed copy.
+   - checked by `tests/test_upgrade_layout_migration.py::test_layout_migration_resumes_on_either_side_of_lock`, assertion at `tests/test_upgrade_layout_migration.py:169`
+3. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses to stage a layout move it cannot reconcile, leaving the lock and the old files as they were.
+  - Resumes an interrupted layout move to its end, removing the old paths and keeping an adopter's changed copy.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 62. `install/_scaffold/lockfile.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `74b7630343d5...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 31); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 31 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_finalize_retired_living_state.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 19 |
+  | `tests/test_fork_advisory.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | asserts S1, S3 |
+  | `tests/test_lockfile_provenance.py` | X1 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 6 |
+  | `tests/test_onboarding_seed_roster.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 24, 33 |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S5 |
+  | `tests/test_retire_wrapper.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | asserts S2 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 30 |
+  | `tests/test_security_stack.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | asserts S4 |
+  | `tests/test_upgrade.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 8 |
+  | `tests/test_upgrade_documentation_plan_moved.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 21 |
+  | `tests/test_upgrade_lockfile_path_containment.py` | X1+X3+X4 | WHOLE-a (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 38 |
+  | `tests/test_upgrade_module_additions.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 18 |
+  | `tests/test_upgrade_refuses_hostile_project_data.py` | X1+X3+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 28 |
+  | `tests/test_verify_integrity.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 11 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a lock record whose source is not a plain relative file name, naming the record.
+   - checked by `tests/test_fork_advisory.py::test_node16_f5_parametric_no_lockfile_field_can_suppress_at_upgrade`, assertion at `tests/test_fork_advisory.py:799`
+2. Reports a deleted core file as missing even when its record has been tampered with.
+   - checked by `tests/test_retire_wrapper.py::test_tampered_record_on_agents_md_still_fails`, assertion at `tests/test_retire_wrapper.py:201`
+3. Reports a forked facade with no trusted upstream as unconfirmed.
+   - checked by `tests/test_fork_advisory.py::test_node10_the_two_callers_differ_on_the_opt_out_and_on_to_ref`, assertion at `tests/test_fork_advisory.py:753`
+4. Reports a verbatim file changed in place as locally modified.
+   - checked by `tests/test_security_stack.py::TestContentPolicyReconciliation::test_scoped_finalize_updates_only_reviewed_policy_and_dispatcher_accepts_it`, assertion at `tests/test_security_stack.py:919`
+5. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a lock record whose source is not a plain relative file name, naming the record.
+  - Reports a deleted core file as missing even when its record has been tampered with.
+  - Reports a forked facade with no trusted upstream as unconfirmed.
+  - Reports a verbatim file changed in place as locally modified.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S2: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 63. `install/_scaffold/merge.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `5aaaa90c9ad2...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 17); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 17 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/contract/test_scientific_check_guidance_ships.py` | X1 | FN-NEW (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 7 |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S4 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 31, 33 |
+  | `tests/test_upgrade.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | asserts S1 |
+  | `tests/unit/test_merge_module.py` | X1+X4 | WHOLE-a (2) | keeps the whole guard | asserts S1, S2, S3 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a malformed slot layout, such as nested or unclosed slots.
+   - checked by `tests/unit/test_merge_module.py::test_parse_slots_fails_closed_on_malformation`, assertion at `tests/unit/test_merge_module.py:80`; also `tests/test_upgrade.py::TestSlotParser::test_fail_closed` at `tests/test_upgrade.py:410`
+2. Merges three ways cleanly, and asks for a value when a token has none.
+   - checked by `tests/unit/test_merge_module.py::test_three_way_merge_roundtrip_clean_and_needs_value`, assertion at `tests/unit/test_merge_module.py:114`
+3. Imports nothing beyond the standard library and the slot leaf.
+   - checked by `tests/unit/test_merge_module.py::test_merge_depends_only_on_stdlib_and_the_slotmerge_leaf`, assertion at `tests/unit/test_merge_module.py:62`
+4. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a malformed slot layout, such as nested or unclosed slots.
+  - Merges three ways cleanly, and asks for a value when a token has none.
+  - Imports nothing beyond the standard library and the slot leaf.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S2: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 64. `install/_scaffold/security.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `5e81f404d2fa...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 14); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 14 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_engine_copy_fallback_contained.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 9, 22 |
+  | `tests/test_install_module.py` | X1 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 25 |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S5 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | names the file inside 3 function(s): test_F2_submodule_symlink_escape_is_refused, test_F4_failed_load_leaves_clean_namespace_and_retry_is_clean, test_R1_direct_child_symlink_escape_is_refused_end_to_end; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_security_leaf.py` | X1+X2+X3+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2 |
+  | `tests/test_skills_fanout.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 6 |
+  | `tests/test_skills_security.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 23, 38 |
+  | `tests/test_upgrade_lockfile_path_containment.py` | X1+X3+X4 | WHOLE-c (2) | keeps the whole guard | asserts S3 |
+  | `tests/test_upgrade_refuses_hostile_project_data.py` | X1+X3+X4 | WHOLE-c (2) | keeps the whole guard | asserts S4 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a destination that is a symbolic link.
+   - checked by `tests/test_security_leaf.py::test_public_seed_gitignore_refuses_outside_symlink_with_facade_exception`, assertion at `tests/test_security_leaf.py:207`
+2. Refuses a seed file that is not a regular file.
+   - checked by `tests/test_security_leaf.py::test_public_seed_gitignore_normalizes_read_errors`, assertion at `tests/test_security_leaf.py:258`
+3. Refuses an upstream path outside the templates before reading anything.
+   - checked by `tests/test_upgrade_lockfile_path_containment.py::test_the_upstream_reader_checks_the_path_before_it_reads_anything`, assertion at `tests/test_upgrade_lockfile_path_containment.py:603`
+4. Refuses to write a lock through a link swapped in after the check.
+   - checked by `tests/test_upgrade_refuses_hostile_project_data.py::test_a_lockfile_link_swapped_in_after_the_check_is_never_written_through`, assertion at `tests/test_upgrade_refuses_hostile_project_data.py:720`
+5. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a destination that is a symbolic link.
+  - Refuses a seed file that is not a regular file.
+  - Refuses an upstream path outside the templates before reading anything.
+  - Refuses to write a lock through a link swapped in after the check.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 65. `install/_scaffold/slotmerge.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `2d10279fbb2e...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 22); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 22 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S3 |
+  | `tests/test_scaffold.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 12 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 33 |
+  | `tests/test_security_verification.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2 |
+  | `tests/test_verify_integrity.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 14 |
+  | `tests/unit/test_merge_module.py` | X1+X4 | WHOLE-a (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 21 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Defers a merge to a side file, and warns, when the slot already holds project text.
+   - checked by `tests/test_security_verification.py::TestTheMergeRunsLiveFromAShippedModule::test_a_prefilled_slot_defers_to_a_side_file_and_warns`, assertion at `tests/test_security_verification.py:890`
+2. Reports a merge into a slot by name, and finds the slot content clean after the fill.
+   - checked by `tests/test_security_verification.py::TestTheMergeRunsLiveFromAShippedModule::test_the_merge_pass_reports_the_fill_and_the_fidelity_check_is_clean`, assertion at `tests/test_security_verification.py:840`
+3. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Defers a merge to a side file, and warns, when the slot already holds project text.
+  - Reports a merge into a slot by name, and finds the slot content clean after the fill.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S1: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 66. `install/_scaffold/upgrade.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / engine; AST-attested / none / no (sha256 `54f929d88315...`; no holder outside the lock and the gate manifest) / no
+- **AST attestation:** the block goes in the module docstring (lines 1 to 18); a module docstring change adds, removes or changes no symbol, so the baseline gains no CHANGED or REKEYED item from this row. A place other than the module docstring is not needed.
+- **Where the block goes:** module docstring, lines 1 to 18 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/security/test_git_read_routes.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 24 |
+  | `tests/security/test_prose_tools.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/test_agreement_retired.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/test_drift_surfacing.py` | X1 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/test_engine_copy_fallback_contained.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 12, 24 |
+  | `tests/test_finalize_retired_living_state.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 18 |
+  | `tests/test_fork_advisory.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 21 |
+  | `tests/test_gitattributes_install.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 5 |
+  | `tests/test_install_time_onboarding.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 13 |
+  | `tests/test_lockfile_provenance.py` | X1 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 7, 28, 31 |
+  | `tests/test_next_session_local_note.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 8 |
+  | `tests/test_oracle.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 22 |
+  | `tests/test_portable_security_sweeps.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 14, 23 |
+  | `tests/test_profile_grammar.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/test_python_floor.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S6 |
+  | `tests/test_reference_scripts.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 7 |
+  | `tests/test_retire_wrapper.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 8, 13 |
+  | `tests/test_scaffold_substrate.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10, 34 |
+  | `tests/test_skills_upgrade.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S3 |
+  | `tests/test_upgrade.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | asserts S1, S4 |
+  | `tests/test_upgrade_added_slots.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 37 |
+  | `tests/test_upgrade_documentation_plan_moved.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | asserts S5 |
+  | `tests/test_upgrade_edit_check_runs_no_project_programs.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | names the file inside 1 function(s): _mutated_scaffold_root; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_upgrade_layout_migration.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 5 |
+  | `tests/test_upgrade_lockfile_path_containment.py` | X1+X3+X4 | WHOLE-c (2) | keeps the whole guard | asserts S2 |
+  | `tests/test_upgrade_module_additions.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 15 |
+  | `tests/test_upgrade_refuses_hostile_project_data.py` | X1+X3+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 27 |
+  | `tests/test_upgrade_removes_retired_files.py` | X1+X2+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 15 |
+  | `tests/test_upgrade_side_door_parity.py` | X1+X4 | WHOLE-b (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 22 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Stops an apply when the ancestor changes between writes, naming the files already applied.
+   - checked by `tests/test_upgrade.py::TestUpgradeModes::test_apply_rechecks_ancestor_before_each_destination_write`, assertion at `tests/test_upgrade.py:891`
+2. Refuses an upstream path outside the templates before reading anything.
+   - checked by `tests/test_upgrade_lockfile_path_containment.py::test_the_upstream_reader_checks_the_path_before_it_reads_anything`, assertion at `tests/test_upgrade_lockfile_path_containment.py:603`
+3. Refuses to stage over a linked exclusion file, staging nothing.
+   - checked by `tests/test_skills_upgrade.py::test_stage_over_a_linked_gitignore_refuses_before_staging_anything`, assertion at `tests/test_skills_upgrade.py:258`
+4. Refuses invalid UTF-8 in a tracked file before writing the stage, with no traceback.
+   - checked by `tests/test_upgrade.py::TestTrackedDirectoryCollisions::test_upgrade_refuses_invalid_tracked_utf8_before_stage_writes`, assertion at `tests/test_upgrade.py:3395`
+5. Refuses to record a moved documentation plan while the file is still at its old place.
+   - checked by `tests/test_upgrade_documentation_plan_moved.py::test_still_at_the_old_place_refuses_and_gives_the_steps`, assertion at `tests/test_upgrade_documentation_plan_moved.py:263`
+6. Needs no Python newer than 3.11.
+   - checked by `tests/test_python_floor.py::TestPythonFloor::test_engine_floor_does_not_exceed_declared_minimum`, assertion at `tests/test_python_floor.py:205`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Stops an apply when the ancestor changes between writes, naming the files already applied.
+  - Refuses an upstream path outside the templates before reading anything.
+  - Refuses to stage over a linked exclusion file, staging nothing.
+  - Refuses invalid UTF-8 in a tracked file before writing the stage, with no traceback.
+  - Refuses to record a moved documentation plan while the file is still at its old place.
+  - Needs no Python newer than 3.11.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S1: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 67. `install/verify_integrity.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `fa4047c92b9e...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 2 to 26 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_agreement_retired.py` | X1+X4 | FN (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 11 |
+  | `tests/test_core_dev_folders.py` | X1 | FN (2) | keeps the whole guard | asserts S5 |
+  | `tests/test_finalize_retired_living_state.py` | X1+X4 | FN (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 20 |
+  | `tests/test_fork_advisory.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 6, 22 |
+  | `tests/test_retire_wrapper.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | asserts S3, S4 |
+  | `tests/test_rules_folder_offer.py` | X1+X2+X4 | WHOLE-a (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 8 |
+  | `tests/test_upgrade_documentation_plan_moved.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 22, 64 |
+  | `tests/test_verify_integrity.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Reports a file whose hash differs from its record as modified, and fails.
+   - checked by `tests/test_verify_integrity.py::test_a_record_with_an_unsafe_base_copy_still_fails_on_its_own`, assertion at `tests/test_verify_integrity.py:836`
+2. Counts a living-state flag outside the authorised set as failed, without reading the file.
+   - checked by `tests/test_verify_integrity.py::test_a_living_state_flag_outside_the_authorised_set_is_counted_as_failed_and_not_read`, assertion at `tests/test_verify_integrity.py:956`
+3. Reports a deleted core file as missing even when its record has been tampered with.
+   - checked by `tests/test_retire_wrapper.py::test_tampered_record_on_agents_md_still_fails`, assertion at `tests/test_retire_wrapper.py:201`
+4. Reports a deleted wrapper as missing and names the retire command, and accepts the absence once retired.
+   - checked by `tests/test_retire_wrapper.py::test_retired_wrapper_passes_plan_finalize_and_verify`, assertion at `tests/test_retire_wrapper.py:96`
+5. Reports a fresh install with the core folders as intact.
+   - checked by `tests/test_core_dev_folders.py::TestLivingStateF1::test_fresh_install_verifies_clean`, assertion at `tests/test_core_dev_folders.py:184`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Reports a file whose hash differs from its record as modified, and fails.
+  - Counts a living-state flag outside the authorised set as failed, without reading the file.
+  - Reports a deleted core file as missing even when its record has been tampered with.
+  - Reports a deleted wrapper as missing and names the retire command, and accepts the absence once retired.
+  - Reports a fresh install with the core folders as intact.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S3: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 68. `release/check_release_publication.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `22d2f1f5ca10...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 5 to 11 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/security/test_check_release_publication.py` | X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2, S3, S4, S5 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a path component that is not safe, before any remote read.
+   - checked by `tests/security/test_check_release_publication.py::test_public_command_refuses_invalid_inputs_before_remote_reads`, assertion at `tests/security/test_check_release_publication.py:286`
+2. Refuses a gate commit that is not a full 40-character id, before any read.
+   - checked by `tests/security/test_check_release_publication.py::test_public_command_refuses_invalid_gate_sha_before_git_or_api`, assertion at `tests/security/test_check_release_publication.py:303`
+3. Refuses an invalid tag name before reading the release.
+   - checked by `tests/security/test_check_release_publication.py::test_invalid_git_tag_is_refused_before_release_api_read`, assertion at `tests/security/test_check_release_publication.py:335`
+4. Reports an absent release as a failure.
+   - checked by `tests/security/test_check_release_publication.py::test_public_command_refuses_an_absent_release`, assertion at `tests/security/test_check_release_publication.py:212`
+5. Keeps its internal child option out of its help.
+   - checked by `tests/security/test_check_release_publication.py::test_public_help_and_missing_arguments_are_available_without_reads`, assertion at `tests/security/test_check_release_publication.py:313`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a path component that is not safe, before any remote read.
+  - Refuses a gate commit that is not a full 40-character id, before any read.
+  - Refuses an invalid tag name before reading the release.
+  - Reports an absent release as a failure.
+  - Keeps its internal child option out of its help.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 69. `release/check_release_test_members.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `2c7538ef947d...`; no holder outside the lock and the gate manifest) / yes (`__doc__` is the parser description; `--help` exits 0 with 29 lines today)
+- **Where the block goes:** module docstring, lines 3 to 17 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python release/check_release_test_members.py --help`: exit code 0, 29 lines. Would the added text show in `--help`? yes: whole docstring is the parser description. C4 rule: record the help before and after; the only difference allowed is the added section.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/contract/test_release_members_contract.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2, S4 |
+  | `tests/test_security_marker.py` | X1+X3+X4 | WHOLE-c (1) | keeps the whole guard | asserts S3 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a test file identity written as a network path.
+   - checked by `tests/contract/test_release_members_contract.py::test_report_rejects_unc_file_identity`, assertion at `tests/contract/test_release_members_contract.py:269`
+2. Refuses a report whose file and class identities disagree.
+   - checked by `tests/contract/test_release_members_contract.py::test_file_field_naming_another_file_is_refused`, assertion at `tests/contract/test_release_members_contract.py:302`
+3. Refuses a release exclusion table that is not valid.
+   - checked by `tests/test_security_marker.py::test_release_exclusion_accessor_validates_its_contract`, assertion at `tests/test_security_marker.py:236`
+4. Keeps a pytest failure reported even when the membership comparison passes.
+   - checked by `tests/contract/test_release_members_contract.py::test_pytest_failure_is_preserved_even_if_comparison_passes`, assertion at `tests/contract/test_release_members_contract.py:126`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a test file identity written as a network path.
+  - Refuses a report whose file and class identities disagree.
+  - Refuses a release exclusion table that is not valid.
+  - Keeps a pytest failure reported even when the membership comparison passes.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S4: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 70. `release/reanchor_ceremony.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `619ff4ab1b2c...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 2 to 30 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_reanchor.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2 |
+  | `tests/test_reanchor_driver_disclosures.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S3, S4 |
+  | `tests/test_repin_ceremony.py` | X1+X3+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 2 function(s): _layout_bed, test_an_edited_listed_file_refuses_and_names_the_by_hand_runbook; no sentence drafted from them (hits not read in detail) |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a packet rewritten between its two reads.
+   - checked by `tests/test_reanchor.py::TestHashedBytesAreParsedBytes::test_a_packet_rewritten_between_the_two_reads_refuses`, assertion at `tests/test_reanchor.py:1576`
+2. Refuses an anchor entry that is not a plain regular file.
+   - checked by `tests/test_reanchor.py::TestTheAnchorsOwnScanRunsBeforeAnyCandidateByte::test_an_entry_that_is_not_a_plain_regular_file_refuses`, assertion at `tests/test_reanchor.py:2206`
+3. Names an absent packet and says the ceremony cannot start without both packets.
+   - checked by `tests/test_reanchor_driver_disclosures.py::TestThePairCheck::test_an_absent_packet_is_refused_and_named`, assertion at `tests/test_reanchor_driver_disclosures.py:233`
+4. Refuses a launcher form that lacks a required piece, naming the refusal.
+   - checked by `tests/test_reanchor_driver_disclosures.py::TestThePrintedCommandsAreTheOnesThatWork::test_each_printed_launcher_form_is_accepted_by_the_real_launcher`, assertion at `tests/test_reanchor_driver_disclosures.py:402`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a packet rewritten between its two reads.
+  - Refuses an anchor entry that is not a plain regular file.
+  - Names an absent packet and says the ceremony cannot start without both packets.
+  - Refuses a launcher form that lacks a required piece, naming the refusal.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 71. `release/repin.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `be08657700c8...`; no holder outside the lock and the gate manifest) / yes (`__doc__` is the parser description; `--help` exits 0 with 37 lines today)
+- **Where the block goes:** module docstring, lines 4 to 30 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python release/repin.py --help`: exit code 0, 37 lines. Would the added text show in `--help`? no: the description is the first paragraph of the docstring only (split on a blank line); a block placed last would not show. C4 rule: record the help before and after; the only difference allowed is the added section; for this file the added text would not show, so the help must be identical.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_reanchor.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 12 |
+  | `tests/test_reanchor_driver_disclosures.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 2 function(s): repin, test_check_only_is_removed_and_everything_else_is_kept; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_repin.py` | X1+X3+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2, S3 |
+  | `tests/test_repin_ceremony.py` | X1+X3+X4 | WHOLE-c (1) | keeps the whole guard | asserts S4, S5 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a baseline preparation whose external roster is substituted, before collecting anything.
+   - checked by `tests/test_repin.py::test_baseline_preparation_refuses_substituted_external_roster_before_collection`, assertion at `tests/test_repin.py:205`
+2. Refuses a missing or malformed reader record, with no traceback.
+   - checked by `tests/test_repin.py::test_baseline_preparation_refuses_nonobject_reader_record`, assertion at `tests/test_repin.py:454`
+3. Requires the reader record argument for a baseline preparation.
+   - checked by `tests/test_repin.py::test_baseline_preparation_requires_independent_inputs`, assertion at `tests/test_repin.py:438`
+4. Refuses a ceremony that changes an authority file, and writes nothing.
+   - checked by `tests/test_repin_ceremony.py::test_packet_refuses_a_ceremony_that_changes_an_authority_file_and_writes_nothing`, assertion at `tests/test_repin_ceremony.py:1566`
+5. Refuses a transition package for the wrong signer.
+   - checked by `tests/test_repin_ceremony.py::test_transition_package_refuses_wrong_signer_and_unreadable_candidate`, assertion at `tests/test_repin_ceremony.py:3109`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a baseline preparation whose external roster is substituted, before collecting anything.
+  - Refuses a missing or malformed reader record, with no traceback.
+  - Requires the reader record argument for a baseline preparation.
+  - Refuses a ceremony that changes an authority file, and writes nothing.
+  - Refuses a transition package for the wrong signer.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 72. `tests/_ast_attest.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `b0dd4bf52a46...`; no holder outside the lock and the gate manifest) / yes (`__doc__` is the parser description; `--help` exits 0 with 55 lines today)
+- **Where the block goes:** module docstring, lines 2 to 49 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python tests/_ast_attest.py --help`: exit code 0, 55 lines. Would the added text show in `--help`? yes: whole docstring is the parser description. C4 rule: record the help before and after; the only difference allowed is the added section.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_ast_attest.py` | X1+X2+X3+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2, S3 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses to record an injected new symbol, leaving the baseline unchanged.
+   - checked by `tests/test_ast_attest.py::test_update_symbol_refuses_injected_new_symbol_strict`, assertion at `tests/test_ast_attest.py:298`
+2. Refuses a changed body behind an allowed key.
+   - checked by `tests/test_ast_attest.py::test_update_symbol_refuses_changed_body_behind_allowed_key`, assertion at `tests/test_ast_attest.py:337`
+3. Refuses a baseline update that deletes a known-new key.
+   - checked by `tests/test_ast_attest.py::test_update_symbol_refuses_deleted_known_new_key`, assertion at `tests/test_ast_attest.py:371`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses to record an injected new symbol, leaving the baseline unchanged.
+  - Refuses a changed body behind an allowed key.
+  - Refuses a baseline update that deletes a known-new key.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 73. `tests/_gate_manifest.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / record-only: the Markdown record `dev/ceremony-record.md` holds the hash; no code or data file does (not the pinned route) / yes (`__doc__` is the parser description; `--help` exits 0 with 66 lines today)
+- **Where the block goes:** module docstring, lines 2 to 58 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python tests/_gate_manifest.py --help`: exit code 0, 66 lines. Would the added text show in `--help`? yes: whole docstring is the parser description. C4 rule: record the help before and after; the only difference allowed is the added section.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_ceremony_review_report.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 11, 70 |
+  | `tests/test_gate_manifest.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1 |
+  | `tests/test_gate_preflight.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S2, S3, S4 |
+  | `tests/test_repin_ceremony.py` | X1+X3+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 4 function(s): test_prepare_and_run_verifier_binds_signed_prior_to_raw_candidate, test_hold_dispositions_bind_every_exact_item_to_the_report, test_prepared_verifier_refuses_untrusted_evidence_before_collection (+1); no sentence drafted from them (hits not read in detail) |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a manifest whose protected roster is present but null.
+   - checked by `tests/test_gate_manifest.py::test_verify_refuses_present_null_roster`, assertion at `tests/test_gate_manifest.py:157`
+2. Reports a manifest hash that has been altered.
+   - checked by `tests/test_gate_preflight.py::TestStaticManifestIsRederived::test_an_altered_hash_refuses`, assertion at `tests/test_gate_preflight.py:4326`
+3. Refuses to write a package through a symbolic link.
+   - checked by `tests/test_gate_preflight.py::TestAuthorizationPackage::test_writing_through_a_symlink_refuses`, assertion at `tests/test_gate_preflight.py:3516`
+4. Refuses a repository whose object id width it cannot establish, rather than assuming one.
+   - checked by `tests/test_gate_preflight.py::TestObjectFormatAwareWidth::test_a_non_repository_refuses_rather_than_assuming_sha1`, assertion at `tests/test_gate_preflight.py:4850`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a manifest whose protected roster is present but null.
+  - Reports a manifest hash that has been altered.
+  - Refuses to write a package through a symbolic link.
+  - Refuses a repository whose object id width it cannot establish, rather than assuming one.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 74. `tests/_gate_preflight.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / record-only: the Markdown record `dev/ceremony-record.md` holds the hash; no code or data file does (not the pinned route) / yes (`__doc__` is the parser description; `--help` exits 0 with 52 lines today)
+- **Where the block goes:** module docstring, lines 1 to 30 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python tests/_gate_preflight.py --help`: exit code 0, 52 lines. Would the added text show in `--help`? yes: whole docstring is the parser description. C4 rule: record the help before and after; the only difference allowed is the added section.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_ceremony_review_report.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 3 function(s): _extract, _candidate, test_the_report_says_whether_the_anchors_own_checker_made_the_scan; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_gate_preflight.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2, S3, S4, S5, S6 |
+  | `tests/test_gate_reanchor.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 2 function(s): test_authority_pin_reads_v2_frozen_entry_digest, test_rostered_stage_b_executes_only_preflight_bytes_pinned_by_p; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_repin_ceremony.py` | X1+X3+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 6 function(s): test_reviewed_layout_reaches_stage_one_without_signing, test_a_candidate_checker_that_hides_the_scan_cannot_change_what_the_page_prints, test_a_replace_entry_or_a_filter_in_the_repository_cannot_change_the_checker_the_page_runs (+3); no sentence drafted from them (hits not read in detail) |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a protected roster that is present but malformed.
+   - checked by `tests/test_gate_preflight.py::test_present_null_roster_in_anchor_is_malformed_not_legacy`, assertion at `tests/test_gate_preflight.py:83`
+2. Refuses a file in the protected surface that is absent from the git index.
+   - checked by `tests/test_gate_preflight.py::TestFrozenSurfaceIsIndexValidated::test_ignored_file_inside_the_surface_refuses`, assertion at `tests/test_gate_preflight.py:167`
+3. Refuses an anchor equal to the head, since there is nothing to bless.
+   - checked by `tests/test_gate_preflight.py::TestAnchorPosition::test_anchor_equal_to_head_refuses`, assertion at `tests/test_gate_preflight.py:361`
+4. Refuses an anchor that is not an ancestor of the head.
+   - checked by `tests/test_gate_preflight.py::TestAnchorPosition::test_orphaned_anchor_refuses`, assertion at `tests/test_gate_preflight.py:373`
+5. Refuses evidence for the wrong candidate.
+   - checked by `tests/test_gate_preflight.py::TestEvidenceIsUntrustedInput::test_wrong_candidate_refuses`, assertion at `tests/test_gate_preflight.py:432`
+6. Refuses evidence whose manifest body does not match its digest.
+   - checked by `tests/test_gate_preflight.py::TestEvidenceIsUntrustedInput::test_tampered_manifest_body_refuses`, assertion at `tests/test_gate_preflight.py:440`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a protected roster that is present but malformed.
+  - Refuses a file in the protected surface that is absent from the git index.
+  - Refuses an anchor equal to the head, since there is nothing to bless.
+  - Refuses an anchor that is not an ancestor of the head.
+  - Refuses evidence for the wrong candidate.
+  - Refuses evidence whose manifest body does not match its digest.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 75. `tests/_gate_reanchor.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / record-only: the Markdown record `dev/ceremony-record.md` holds the hash; no code or data file does (not the pinned route) / yes (`__doc__` is the parser description; `--help` exits 0 with 42 lines today)
+- **Where the block goes:** module docstring, lines 2 to 33 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python tests/_gate_reanchor.py --help`: exit code 0, 42 lines. Would the added text show in `--help`? yes: whole docstring is the parser description. C4 rule: record the help before and after; the only difference allowed is the added section.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_gate_reanchor.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1 |
+  | `tests/test_repin_ceremony.py` | X1+X3+X4 | WHOLE-c (1) | keeps the whole guard | asserts S2 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a pinned preflight that the pinned manifest does not authenticate.
+   - checked by `tests/test_gate_reanchor.py::test_authority_pin_reads_v2_frozen_entry_digest`, assertion at `tests/test_gate_reanchor.py:286`
+2. Refuses a package hash that the launcher reports differently, before the second summary.
+   - checked by `tests/test_repin_ceremony.py::test_a_package_hash_the_launcher_reports_differently_refuses_before_summary_two`, assertion at `tests/test_repin_ceremony.py:1423`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a pinned preflight that the pinned manifest does not authenticate.
+  - Refuses a package hash that the launcher reports differently, before the second summary.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 76. `tests/_oracle.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / record-only: the Markdown record `dev/ceremony-record.md` holds the hash; no code or data file does (not the pinned route) / yes (`__doc__` is the parser description; `--help` exits 0 with 64 lines today)
+- **Where the block goes:** module docstring, lines 2 to 57 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python tests/_oracle.py --help`: exit code 0, 64 lines. Would the added text show in `--help`? yes: whole docstring is the parser description. C4 rule: record the help before and after; the only difference allowed is the added section.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_oracle.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2, S3, S4, S5 |
+  | `tests/test_oracle_activation.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 2 function(s): test_roster_membership, test_parse_activation_roundtrip; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_repin_ceremony.py` | X1+X3+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 1 function(s): test_driver_refuses_damaged_reader_bindings; no sentence drafted from them (hits not read in detail) |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a gated pass that measures the trusted checkout itself.
+   - checked by `tests/test_oracle.py::test_oracle_cli_gate_refuses_self_target`, assertion at `tests/test_oracle.py:304`
+2. Requires an explicit target root for a gated pass.
+   - checked by `tests/test_oracle.py::test_oracle_cli_gate_requires_target_root`, assertion at `tests/test_oracle.py:316`
+3. Refuses a baseline with no out-of-band trusted reference.
+   - checked by `tests/test_oracle.py::test_oracle_fails_closed_on_untrusted_baseline`, assertion at `tests/test_oracle.py:91`
+4. Reports an error, not a skip, when a required scenario cannot be carried out because version control is unavailable.
+   - checked by `tests/test_oracle.py::test_oracle_gate_does_not_silently_skip_required_scenarios`, assertion at `tests/test_oracle.py:101`
+5. Reports a behavioral difference in the target engine as not ok.
+   - checked by `tests/test_oracle.py::test_oracle_teeth_target_engine_diverges`, assertion at `tests/test_oracle.py:158`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a gated pass that measures the trusted checkout itself.
+  - Requires an explicit target root for a gated pass.
+  - Refuses a baseline with no out-of-band trusted reference.
+  - Reports an error, not a skip, when a required scenario cannot be carried out because version control is unavailable.
+  - Reports a behavioral difference in the target engine as not ok.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S4: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 77. `tests/audit_report.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `e28e31038c7e...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 5 to 30 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_replacement_tools.py` | X1+X2+X4 | FN (2) | keeps the whole guard | asserts S1, S2, S3 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Never claims independent review, and flags what the ledger lacks.
+   - checked by `tests/test_replacement_tools.py::test_the_audit_report_never_claims_independent_review_and_flags_what_is_missing`, assertion at `tests/test_replacement_tools.py:466`
+2. Draws the audit sample from a fixed salt, not from input order.
+   - checked by `tests/test_replacement_tools.py::test_the_audit_sample_is_fixed_by_its_salt_not_by_input_order`, assertion at `tests/test_replacement_tools.py:573`
+3. Reports only the last real verification record of each plan, marking a malformed or duplicate line as unknown.
+   - checked by `tests/test_replacement_tools.py::test_public_audit_summary_uses_only_the_last_real_verification_record`, assertion at `tests/test_replacement_tools.py:532`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Never claims independent review, and flags what the ledger lacks.
+  - Draws the audit sample from a fixed salt, not from input order.
+  - Reports only the last real verification record of each plan, marking a malformed or duplicate line as unknown.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 78. `tests/check_cairn.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `1c325d3203b6...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 5 to 70 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/integration/test_check_cairn_counts.py` | X4 | FN (2) | keeps the whole guard | asserts S5 |
+  | `tests/integration/test_deleted_tracked_markdown.py` | X4 | WHOLE-c (2) | keeps the whole guard | asserts S3, S6 |
+  | `tests/test_check_cairn_content.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | asserts S1, S2, S4 |
+  | `tests/test_content_scan.py` | X1+X4 | open (2) | open: stays whole unless the early review orders otherwise | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 18, 42 |
+  | `tests/test_loop_fidelity_gate.py` | X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 11 |
+  | `tests/test_security_lint.py` | X1+X2+X3+X4 | WHOLE-c (1) | keeps the whole guard | names the file inside 1 function(s): test_every_manifest_verbatim_py_is_scanned_by_some_path; no sentence drafted from them (hits not read in detail) |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Rejects a broken layout: a tracked symbolic link or a linked entry.
+   - checked by `tests/test_check_cairn_content.py::test_layout_command_rejects_each_broken_layout`, assertion at `tests/test_check_cairn_content.py:596`
+2. Rejects a delegated link-check helper whose pin was changed, before running it.
+   - checked by `tests/test_check_cairn_content.py::TestContentComposition::test_selfcheck_rejects_mutated_delegated_link_pin_before_execution`, assertion at `tests/test_check_cairn_content.py:238`
+3. Fails loudly on a file named explicitly that is missing.
+   - checked by `tests/integration/test_deleted_tracked_markdown.py::test_an_explicitly_named_missing_file_still_fails_loudly`, assertion at `tests/integration/test_deleted_tracked_markdown.py:129`
+4. Flags an instruction that overrides the reader, found in a Markdown file.
+   - checked by `tests/test_check_cairn_content.py::TestContentComposition::test_injection_in_md_is_flagged`, assertion at `tests/test_check_cairn_content.py:282`
+5. Flags a count annotation that has drifted, and refuses a key that is not registered.
+   - checked by `tests/integration/test_check_cairn_counts.py::TestCheckCairnCountLens::test_drifted_annotation_flags`, assertion at `tests/integration/test_check_cairn_counts.py:68`; also `tests/integration/test_check_cairn_counts.py::TestCheckCairnCountLens::test_unregistered_key_is_refused` at `tests/integration/test_check_cairn_counts.py:77`
+6. Completes the default scan without a traceback when a tracked file is deleted from disk.
+   - checked by `tests/integration/test_deleted_tracked_markdown.py::test_default_scan_completes_when_a_tracked_file_is_deleted_from_disk`, assertion at `tests/integration/test_deleted_tracked_markdown.py:87`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Rejects a broken layout: a tracked symbolic link or a linked entry.
+  - Rejects a delegated link-check helper whose pin was changed, before running it.
+  - Fails loudly on a file named explicitly that is missing.
+  - Flags an instruction that overrides the reader, found in a Markdown file.
+  - Flags a count annotation that has drifted, and refuses a key that is not registered.
+  - Completes the default scan without a traceback when a tracked file is deleted from disk.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S6: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 79. `tests/gauge.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `f427f437ac31...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 5 to 34 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/integration/test_gauge.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | asserts S2, S3 |
+  | `tests/test_replacement_tools.py` | X1+X2+X4 | FN-NEW (2) | keeps the whole guard | asserts S1 |
+  | `tests/test_session_writes_contained.py` | X1+X2+X4 | WHOLE-c (1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 11 |
+  | `tests/test_verify_counts.py` | X1+X2+X4 | WHOLE-a (2) | keeps the whole guard | names the file inside 2 function(s): _run_public_git_route, _bound_member_run; no sentence drafted from them (hits not read in detail) |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Reports a path that no rule covers as unclassified, not as product.
+   - checked by `tests/test_replacement_tools.py::TestTheGaugeNeverBucketsWhatItCannotClassify::test_an_unknown_path_is_unclassified_not_product`, assertion at `tests/test_replacement_tools.py:385`
+2. Fails without writing a measurement when version-control history cannot be read.
+   - checked by `tests/integration/test_gauge.py::test_ordinary_history_failure_is_not_reported_as_empty_measurement`, assertion at `tests/integration/test_gauge.py:940`
+3. Writes its measurement file when history is readable.
+   - checked by `tests/integration/test_gauge.py::test_gauge_numstat_refuses_target_local_path_git_route`, assertion at `tests/integration/test_gauge.py:914`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Reports a path that no rule covers as unclassified, not as product.
+  - Fails without writing a measurement when version-control history cannot be read.
+  - Writes its measurement file when history is readable.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S2: conditional word (review): when; S3: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 80. `tests/gen_legacy_code_review_passes.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `4597db0ac911...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 5 to 67 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_replacement_tools.py` | X1+X2+X4 | open (2) | open: stays whole unless the early review orders otherwise | asserts S1, S2, S3 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses to start when its pinned version-control helper has been changed, and starts no helper from anywhere else.
+   - checked by `tests/test_verify_counts.py::_assert_bound_member_mutation`, assertion at `tests/test_verify_counts.py:499`; also `tests/test_replacement_tools.py::TestLegacyReviewGeneratorPhysicalBinding::test_real_cli_refuses_each_binding_mutation` at `tests/test_replacement_tools.py:685`
+2. Reads history through the verified reader, so a version-control program in the target never starts.
+   - checked by `tests/test_verify_counts.py::_assert_public_route_triplet`, assertion at `tests/test_verify_counts.py:287`; also `tests/test_replacement_tools.py::test_legacy_ls_tree_refuses_target_local_path_git_route` at `tests/test_replacement_tools.py:143`
+3. Starts its pinned version-control helper from the expected place.
+   - checked by `tests/test_verify_counts.py::_assert_bound_member_positive`, assertion at `tests/test_verify_counts.py:464`; also `tests/test_replacement_tools.py::TestLegacyReviewGeneratorPhysicalBinding::test_real_cli_executes_its_pinned_helper` at `tests/test_replacement_tools.py:678`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses to start when its pinned version-control helper has been changed, and starts no helper from anywhere else.
+  - Reads history through the verified reader, so a version-control program in the target never starts.
+  - Starts its pinned version-control helper from the expected place.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S1: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 81. `tests/measurements.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `2aef95715f2f...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 5 to 37 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/integration/test_check_cairn_counts.py` | X4 | FN (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10 |
+  | `tests/test_check_cairn_content.py` | X1+X2+X4 | WHOLE-c (2) | keeps the whole guard | names the file inside 1 function(s): _check_cairn_delivery; no sentence drafted from them (hits not read in detail) |
+  | `tests/test_verify_counts.py` | X1+X2+X4 | FN-NEW (2) | keeps the whole guard | asserts S1, S2, S3, S4, S5 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a line count whose target is a link escaping the root.
+   - checked by `tests/test_verify_counts.py::TestContainment::test_count_lines_refuses_symlink_escaping_root`, assertion at `tests/test_verify_counts.py:691`
+2. Refuses a file count over a linked folder that escapes the root.
+   - checked by `tests/test_verify_counts.py::TestContainment::test_count_files_refuses_symlinked_dir_escaping_root`, assertion at `tests/test_verify_counts.py:707`
+3. Refuses a revision range that carries unsafe characters, before version control starts.
+   - checked by `tests/test_verify_counts.py::TestContainment::test_git_range_rejects_unsafe_chars`, assertion at `tests/test_verify_counts.py:720`
+4. Refuses a measurement function that is not on its allowlist.
+   - checked by `tests/test_verify_counts.py::TestMeasurePrimitives::test_measure_refuses_fn_not_in_allowlist`, assertion at `tests/test_verify_counts.py:761`
+5. Reports unavailable version-control history as an error, never as zero commits.
+   - checked by `tests/test_verify_counts.py::test_git_commits_in_range_refuses_target_local_path_git_route`, assertion at `tests/test_verify_counts.py:787`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a line count whose target is a link escaping the root.
+  - Refuses a file count over a linked folder that escapes the root.
+  - Refuses a revision range that carries unsafe characters, before version control starts.
+  - Refuses a measurement function that is not on its allowlist.
+  - Reports unavailable version-control history as an error, never as zero commits.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 82. `tests/quality_gate.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `9d14fd99aa59...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 5 to 56 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/contract/test_test_graph_roster.py` | (new guard since plan 1) | (not in plan 1) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 17 |
+  | `tests/contract/test_verification_boundaries.py` | no | open (6) | open: stays whole unless the early review orders otherwise | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 10, 23 |
+  | `tests/integration/test_quality_gate_redundancy.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S5 |
+  | `tests/test_broad_run_guard.py` | X1+X4 | WHOLE-c (2) | keeps the whole guard | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 27, 32 |
+  | `tests/test_quality_gate_cli.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S1, S2 |
+  | `tests/test_quality_gate_neutrality.py` | no | WHOLE-c (1) | keeps the whole guard | asserts S3 |
+  | `tests/test_quality_gate_order_independence.py` | X1+X4 | WHOLE-c (1) | keeps the whole guard | asserts S4 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Exits 2 for a root it cannot use.
+   - checked by `tests/test_quality_gate_cli.py::TestExitCodes::test_bad_root_exits_2`, assertion at `tests/test_quality_gate_cli.py:43`
+2. Exits 1 when the neutrality sub-gate fails.
+   - checked by `tests/test_quality_gate_cli.py::TestExitCodes::test_neutrality_failure_exits_1`, assertion at `tests/test_quality_gate_cli.py:64`
+3. Fails a vendor or project token that no sanctioned exception covers, and echoes the reason of one that does.
+   - checked by `tests/test_quality_gate_neutrality.py::test_neutrality_gate_verdicts_through_its_cli`, assertion at `tests/test_quality_gate_neutrality.py:223`
+4. Names the shuffle seed that fails.
+   - checked by `tests/test_quality_gate_order_independence.py::test_each_seed_runs_and_a_failing_seed_is_named`, assertion at `tests/test_quality_gate_order_independence.py:76`
+5. Surfaces file pairs above the overlap threshold, and goes silent below it.
+   - checked by `tests/integration/test_quality_gate_redundancy.py::TestR1Shingles::test_cli_threshold_changes_report`, assertion at `tests/integration/test_quality_gate_redundancy.py:80`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Exits 2 for a root it cannot use.
+  - Exits 1 when the neutrality sub-gate fails.
+  - Fails a vendor or project token that no sanctioned exception covers, and echoes the reason of one that does.
+  - Names the shuffle seed that fails.
+  - Surfaces file pairs above the overlap threshold, and goes silent below it.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S2: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 83. `tests/replay_ordinary_c2_mutants.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `1bf9594f906b...`; no holder outside the lock and the gate manifest) / yes (`__doc__` is the parser description; `--help` exits 0 with 16 lines today)
+- **Where the block goes:** module docstring, lines 3 to 9 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python tests/replay_ordinary_c2_mutants.py --help`: exit code 0, 16 lines. Would the added text show in `--help`? yes: whole docstring is the parser description. C4 rule: record the help before and after; the only difference allowed is the added section.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_replay_ordinary_c2_mutants.py` | X2+X4 | WHOLE-c (2) | keeps the whole guard | asserts S1, S2, S3 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses overlapping roots and an output folder nested inside a root.
+   - checked by `tests/test_replay_ordinary_c2_mutants.py::test_root_preflight_refuses_overlap_self_and_nested_output`, assertion at `tests/test_replay_ordinary_c2_mutants.py:41`
+2. Refuses a target whose parent is linked or whose file has another hard link.
+   - checked by `tests/test_replay_ordinary_c2_mutants.py::test_target_walk_rejects_linked_parent_and_hardlinked_leaf`, assertion at `tests/test_replay_ordinary_c2_mutants.py:78`
+3. Refuses to restore over a target that was replaced, keeping the replacement.
+   - checked by `tests/test_replay_ordinary_c2_mutants.py::test_restore_keeps_exact_bytes_and_mode_and_replacement_is_never_overwritten`, assertion at `tests/test_replay_ordinary_c2_mutants.py:109`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses overlapping roots and an output folder nested inside a root.
+  - Refuses a target whose parent is linked or whose file has another hard link.
+  - Refuses to restore over a target that was replaced, keeping the replacement.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 84. `tests/test_verify_counts.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `bc66f4c7542c...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 1 to 39 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/test_replacement_tools.py` | X1+X2+X4 | FN-NEW (2) | keeps the whole guard | asserts S1, S2, S3 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Shows that a tool's verified version-control reader never starts a version-control program found in the target, while an unsafe route would.
+   - checked by `tests/test_verify_counts.py::_assert_public_route_triplet`, assertion at `tests/test_verify_counts.py:288`; also `tests/test_replacement_tools.py::test_legacy_ls_tree_refuses_target_local_path_git_route` at `tests/test_replacement_tools.py:143`
+2. Shows that a tool refuses to start when its pinned helper has been replaced, and that no copy elsewhere takes over.
+   - checked by `tests/test_verify_counts.py::_assert_bound_member_mutation`, assertion at `tests/test_verify_counts.py:502`; also `tests/test_replacement_tools.py::TestLegacyReviewGeneratorPhysicalBinding::test_real_cli_refuses_each_binding_mutation` at `tests/test_replacement_tools.py:685`
+3. Shows that a tool starts its pinned helper from the expected place only.
+   - checked by `tests/test_verify_counts.py::_assert_bound_member_positive`, assertion at `tests/test_verify_counts.py:464`; also `tests/test_replacement_tools.py::TestLegacyReviewGeneratorPhysicalBinding::test_real_cli_executes_its_pinned_helper` at `tests/test_replacement_tools.py:678`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Shows that a tool's verified version-control reader never starts a version-control program found in the target, while an unsafe route would.
+  - Shows that a tool refuses to start when its pinned helper has been replaced, and that no copy elsewhere takes over.
+  - Shows that a tool starts its pinned helper from the expected place only.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: S2: conditional word (review): when.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 85. `tests/verify_counts.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / frozen / none / no (sha256 `0eabca66749e...`; no holder outside the lock and the gate manifest) / no
+- **Where the block goes:** module docstring, lines 5 to 47 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the source uses argparse, but the docstring is not used as help text, so the block does not show in `--help`.
+- **Gate manifest:** the file is frozen; editing it raises `FROZEN-MODIFIED`/cascade notes until the Maintainer re-anchors and signs.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/integration/test_check_cairn_counts.py` | X4 | open (2) | open: stays whole unless the early review orders otherwise | no assertion found: the file is named only at module level (guard list, docstring or constant), lines 9 |
+  | `tests/test_verify_counts.py` | X1+X2+X4 | FN-NEW (2) | keeps the whole guard | asserts S1, S2, S3, S4 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Reports a snapshot whose value differs as drift.
+   - checked by `tests/test_verify_counts.py::TestSnapshot::test_snapshot_wrong_value_drifts`, assertion at `tests/test_verify_counts.py:660`
+2. Never measures a snapshot again.
+   - checked by `tests/test_verify_counts.py::TestSnapshot::test_snapshot_is_not_remeasured`, assertion at `tests/test_verify_counts.py:672`
+3. Separates a failure from a visible skip in its exit status.
+   - checked by `tests/test_verify_counts.py::test_main_exit_status_separates_failure_from_visible_skip`, assertion at `tests/test_verify_counts.py:611`
+4. Passes a correct annotation and says it matches.
+   - checked by `tests/test_verify_counts.py::TestSeedRegistryAndMain::test_main_passes_on_a_correct_annotation`, assertion at `tests/test_verify_counts.py:841`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Reports a snapshot whose value differs as drift.
+  - Never measures a snapshot again.
+  - Separates a failure from a visible skip in its exit status.
+  - Passes a correct annotation and says it matches.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 86. `dev/tools/test_graph_roster.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / no / none / no (sha256 `5ff348136f64...`; no holder outside the lock and the gate manifest) / yes (`__doc__` is the parser description; `--help` exits 0 with 15 lines today)
+- **Where the block goes:** module docstring, lines 4 to 51 today; the `Promises:` section is added last, before the closing quotes; no function or class docstring changes.
+- **Help text:** the file defines a command-line parser. Recorded with `python dev/tools/test_graph_roster.py --help`: exit code 0, 15 lines. Would the added text show in `--help`? no: the description is the first paragraph of the docstring only; a block placed last would not show. C4 rule: record the help before and after; the only difference allowed is the added section; for this file the added text would not show, so the help must be identical.
+- **Guarding tests, plan 1 outcome, and what each shows about this file:**
+
+  | test | exempt (plan 1) | plan 1 outcome | read by the plan's rule | what it asserts about this file |
+  |---|---|---|---|---|
+  | `tests/contract/test_test_graph_roster.py` | (new guard since plan 1) | (not in plan 1) | keeps the whole guard | asserts S1, S2, S3, S4, S5, S6 |
+
+- **Drafted promises** (refusals first; `path::node`, and the line of the assertion that would fail if the sentence were false):
+
+1. Refuses a tier that has no patterns, saying so plainly.
+   - checked by `tests/contract/test_test_graph_roster.py::test_a_tier_without_patterns_is_refused_plainly`, assertion at `tests/contract/test_test_graph_roster.py:202`
+2. Fails the check on a test file that no pattern places.
+   - checked by `tests/contract/test_test_graph_roster.py::test_a_new_test_file_no_pattern_places_fails_the_check`, assertion at `tests/contract/test_test_graph_roster.py:99`
+3. Fails the check on a pattern that an earlier tier shadows.
+   - checked by `tests/contract/test_test_graph_roster.py::test_a_pattern_an_earlier_tier_shadows_fails_the_check`, assertion at `tests/contract/test_test_graph_roster.py:111`
+4. Refuses a duplicate tier name.
+   - checked by `tests/contract/test_test_graph_roster.py::test_a_duplicate_tier_name_is_refused`, assertion at `tests/contract/test_test_graph_roster.py:193`
+5. Fails the check on a release-excluded file that no release-only group places.
+   - checked by `tests/contract/test_test_graph_roster.py::test_an_excluded_file_no_release_only_group_places_fails_the_check`, assertion at `tests/contract/test_test_graph_roster.py:353`
+6. Refuses a certification file list that names untracked paths.
+   - checked by `tests/contract/test_test_graph_roster.py::test_certification_selector_rejects_untracked_files_when_required`, assertion at `tests/contract/test_test_graph_roster.py:282`
+
+- **Block as it would be written** (end of the module docstring):
+
+  ```
+  Promises:
+  - Refuses a tier that has no patterns, saying so plainly.
+  - Fails the check on a test file that no pattern places.
+  - Fails the check on a pattern that an earlier tier shadows.
+  - Refuses a duplicate tier name.
+  - Fails the check on a release-excluded file that no release-only group places.
+  - Refuses a certification file list that names untracked paths.
+  ```
+- **Scanner and rule check:** `content_scan.py` on a scratch Markdown file holding the same sentences in a promises comment: exit 0. Own rule checks: none.
+- **Style rule:** `Promises:` heading, then one `- sentence` bullet per promise, at the end of the module docstring (the form of `tests/conftest.py`); third person, file as subject; at most six; refusals first.
+
+### 87. `dev/tools/test_graph_certify.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / no / none / no (sha256 `fd39de7d9c4a...`; no holder outside the lock and the gate manifest) / no
+- **Status: `waits: stored-hash plan 1 C3`.** No sentence is drafted. `git log --oneline -8 -- dev/tools/` shows no commit of that plan, and `dev/tools/test_graph.py` is being rewritten in the working tree by that plan's C1. The row is written from the code as it then stands.
+- **Where the block will go:** module docstring, lines 1 to 8 today (multi-line).
+- **Guarding tests and plan 1 outcome:**
+
+  | test | exempt (plan 1) | plan 1 outcome |
+  |---|---|---|
+  | `tests/test_test_graph_port.py` | X1+X4 | WHOLE-c (1) |
+
+### 88. `dev/tools/test_graph_coverage.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / no / none / no (sha256 `4843f7c5742c...`; no holder outside the lock and the gate manifest) / no (`__doc__` is used at line 261, but not as help text)
+- **Status: `waits: stored-hash plan 1 C3`.** No sentence is drafted. `git log --oneline -8 -- dev/tools/` shows no commit of that plan, and `dev/tools/test_graph.py` is being rewritten in the working tree by that plan's C1. The row is written from the code as it then stands.
+- **Where the block will go:** module docstring, lines 1 to 1 today (one line: the block turns it into a multi-line docstring).
+- **Guarding tests and plan 1 outcome:**
+
+  | test | exempt (plan 1) | plan 1 outcome |
+  |---|---|---|
+  | `tests/test_test_graph_port.py` | X1+X4 | WHOLE-c (1) |
+
+### 89. `dev/tools/test_graph_environment.py`
+
+- **Kind / signed class / twin / pin / help-text:** py / no / none / no (sha256 `87a871f5cc54...`; no holder outside the lock and the gate manifest) / no
+- **Status: `waits: stored-hash plan 1 C3`.** No sentence is drafted. `git log --oneline -8 -- dev/tools/` shows no commit of that plan, and `dev/tools/test_graph.py` is being rewritten in the working tree by that plan's C1. The row is written from the code as it then stands.
+- **Where the block will go:** module docstring, lines 1 to 1 today (one line: the block turns it into a multi-line docstring).
+- **Guarding tests and plan 1 outcome:**
+
+  | test | exempt (plan 1) | plan 1 outcome |
+  |---|---|---|
+  | `tests/test_test_graph_port.py` | X1+X4 | WHOLE-c (1) |
+
+
+## Rows that wait
+
+`dev/tools/test_graph_certify.py`, `dev/tools/test_graph_coverage.py` and `dev/tools/test_graph_environment.py` wait for stored-hash plan 1's C3 commit (`waits: stored-hash plan 1 C3`); their rows above list the guarding test and carry no sentence. Their one guarding test, `tests/test_test_graph_port.py`, is itself being rewritten by that plan.
 
 The 8 Markdown files outside `templates/` that wait for the stored-hash proposal's part 4 are not part of the 88: `dev/PLANNING.md`, `dev/modules/model-selection.md`, `dev/modules/testing-discipline.md`, `dev/plans/_template.md`, `dev/proposals/_template.md`, `dev/proposals/archive/2026-11-03-claude-agent-continuation.md`, `dev/release/gitleaks-version-support.md`, `release/REANCHOR_RUNBOOK.md`.
