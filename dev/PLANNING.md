@@ -13,10 +13,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 - **Waiting on Maintainer**: confirm the order of remaining v0.9 work (proposed 2026-11-23).
 - **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
-- **Waiting on Maintainer**: OK to set the Mac graph store aside and fill a fresh one (file list to come).
-- **Waiting on Maintainer**: four questions before the step 2 signing (Linux mutation fixture, `_lib` guard, selector fixes, installer-lock state); text in [the archived receipts plan](plans/archive/2026-11-30-results-store-promise-block-hashes-release.md).
-- **Waiting on Maintainer**: drop the `AGENTS.md` plan-amendment sentence; remove verdicts from proposal reviews too?
-- **Waiting on Maintainer**: a roster release-only entry can drop a security-tier file from Linux and Windows certification ([plan](plans/archive/2026-11-30-fold-the-tier-roster-into-the-graph.md)).
 
 ## v0.9: the order of work
 
