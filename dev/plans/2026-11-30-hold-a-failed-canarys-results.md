@@ -445,3 +445,30 @@ All five findings are applied in the operative cells.
 **Moved names, checked at HEAD.** Plan 1 at `1a00a5f8` and the release plan at `e3652f99` keep every name and row I cite: `floors`, `merge_run`, `_positive_block_reason`'s floor, `gap_reason`'s keyword arguments, and rows 2, 10, 11 and 14. Row 15 is the release plan's forward note for plan 2; rows 2a and 2b do not collide with it.
 
 **Not checked.** I ran no tests or graph commands, and neither plan is implemented, so I read their names from text only. Elapsed: about 15 minutes. Tokens: unknown.
+
+## Security Review of the amendment -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: be2b3dcf
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (1 blocking, 2 non-blocking)
+**Elapsed**: about 4 minutes (measured with `date`)
+**Tokens**: unknown
+
+**Steelman.** Floors replace `failure_evicted` cleanly. Every route by which a held failure leaves `held` raises the floor and has a test with a named mutation. Row 2b keeps today's release protection while a failure is held.
+
+**My first review's findings.** 1 (lost release failures) is superseded by floors plus row 2b, and is met except for finding 1 below. 2 (promote only by coverage) is met: Promotion, the stop points, and the admitted-binding test. 3 (`--files`) is met: Terms and the E2 case. Non-blocking 4 to 6 are applied. Nothing was dropped.
+
+**Model (measured).** One file with three keys, plan 1's four positives, one failure and its floor, `_positive_block_reason`, and a `held` with general and marked failures, replacement and promotion. I ran 300,000 random sequences of up to 14 events. The property: once a failure has left `held` or been replaced, a green verdict at its key needs a pass launched after it. As written: 5,802 breaks. Shortest: held failure of A at `seq` 1; an ordinary pass of A launched at 0 and saved at 2; a replacing hold sets floor 1; the pass at 2 counts. With the fix below: 0 breaks, and it is also 0 with promotion left as written, because step 2 calls the same check.
+
+**Findings**
+
+1. **Blocking: late checks ignore held failures, so a raised floor lands below a positive launched before the failure.** The floor rises to the failure's `seq`, but a positive saved after that and launched before it sits above the floor. This is case (b) via a concurrent run, and case (d) for a receipt written after the held failure: row 2b compares the receipt's `seq`, not its launch. Promotion step 2 also says only "applicable held failure", which leaves out other keys and marked parts. Replace step 2's opening with: "Drops a pass or skip when any held failure of that path (in `files` or any `parts` text, any key), or the fresh board's applicable ordinary failure, has a `seq` above its cutoff". Add to Holding and acceptance: "Every late-pass check (`_positive_block_reason` in `_save_run`, promotion, and the release `change`) also drops a pass, skip or receipt whose cutoff is below the `seq` of any failure in the fresh `held`, under any binding." Test, C2a: case `launched-before-held-failure`. A held TARGET failure at `seq` s for another binding; a pass of TARGET launched before s and saved after it is dropped ("kept newer applicable failure"); a replacing hold then leaves TARGET stale. C2b: the same case for a certification receipt. Mutation: ignoring `held` in the check.
+2. Non-blocking: in case (g), dropping an unreadable `held` with no floor lets receipts that row 2b had gapped count again. Only a process that edits the store can cause this (proposal S5). Treating it as a malformed board (plan 1's write refusal) would close it.
+3. Non-blocking, checked: (a), (c), (e), (f) and (h) hold. Rows 2a and 2b sit after row 2 and do not collide with rows 10, 11, 14 or 15. There is no window after C2a, C2b or C3 in which a release passes over a held canary failure. Format 10 code refuses to write a format 11 board, so it never silently drops `held`. Every route test names a mutation.
+
+**Not covered.** Tests, graph commands and code at HEAD (neither base plan is implemented). Plan 1's own model is not repeated. Over 450 words because finding 1 needs exact words.
