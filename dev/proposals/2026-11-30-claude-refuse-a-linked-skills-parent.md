@@ -133,3 +133,32 @@ The Security Review pass is still owed, on this revised text.
 ### Withdrawn / superseded commitments
 
 - "The installer and upgrade refuse, with exit 2" is replaced: only the installer exits 2 (finding 1).
+
+## Review -- Claude Opus 5.5 (Reviewer, Security Review) -- 2026-11-30
+
+```
+Reviewed commit: 9d6a1138
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 2 minutes (measured from my first command)
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen?** Yes. Attacker or mistake: whoever writes the checkout links `.claude` elsewhere. Today install exits 0 while Claude Code reads that folder; this matches `install/SAFETY.md` Layer 4 (no write through a link, no false success). Measured in a scratch worktree with the raise planted: both test files pass (19); a linked, regular-file or FIFO `.claude` exits 2, nothing outside written. Left on disk: `dev/` tree, core templates, `.agents/skills`, `.gitignore`, Git-admin binding; **no lockfile**. After `.claude` becomes a folder, a rerun exits 0 and writes lockfile and copies.
+2. **Best alternative.** Only deleting the branch is weaker: `_assert_ordinary_skill_path` tests only link or reparse at the leaf, so a file or FIFO reaches the reconciler, which reports "no copy attempted", exit 0. Keep the proposal's raise: `if not stat.S_ISDIR(parent_info.st_mode):` / `raise ScaffoldSecurityError("refusing a non-ordinary vendor parent for alternate skills")`. A junction passes `S_ISDIR` and `_assert_ordinary_skill_path` already refuses it (read, not run on Windows). A swap after the check meets the reconciler's own parent re-check; residual race as accepted in SAFETY.md.
+3. **Wrong if** an adopter's working setup needs a linked `.claude`.
+
+**Findings**
+
+1. **Blocking: the smoke check is false.** `--dry-run` returns 0 before fan-out (measured). Replace the Examples sentence with: "`--dry-run` does not predict this refusal (exit 0). Smoke check: a real install on a scratch project with `.claude` linked outside exits 2 with the outside folder unchanged; after replacing the link with a folder, a rerun exits 0 and writes the lockfile and copies."
+2. **Blocking: the signing cost is incomplete.** Replace "The engine's AST baseline and signed hashes change, so the edit joins the Maintainer's step 2 signing." with: "`FunctionDef:fan_out_skills` is baselined and outside `_UPDATE_ALLOWLIST`, so this is a CHANGED item only the Maintainer re-baselines (`release/AST_BASELINE_RUNBOOK.md`); gate `ast-attest-verify` and `tests/test_ast_attest.py` stay red until then. No frozen file changes. It joins the step 2 signing."
+3. Non-blocking, Maintainer's choice: upgrade exit. Exit 0 keeps "applied" truthful; non-zero (or a distinct code) tells scripts the skills are not live, at the cost of signalling failure for an applied upgrade. I lean to exit 0, but the warning prints only the class name and its remedy (`session-start`) cannot fix a link: print the reason and "make `.claude` an ordinary folder".
+4. Non-blocking: leaf. The same harm applies when `.claude/skills` points anywhere but `.agents/skills`; the owner reason covers only Cairn's old link. The line should say Claude Code reads the link's target, not Cairn's copies.
+5. Non-blocking: S1 to S3 right; S4 should state the on-disk state above; S5 should cite the re-check.
+
+**Not covered**: Windows; session-start; upgrade not run; HEAD failures not reproduced.
