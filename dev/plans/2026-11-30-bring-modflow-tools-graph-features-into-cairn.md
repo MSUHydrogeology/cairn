@@ -212,3 +212,57 @@ The Maintainer said "Go ahead on the plans" in chat on 2026-11-30. C1 and C2 wer
 **Waiting.** Linux and Windows have not run the lock tests; the `msvcrt.locking` branch is written and unrun. From `7c41bcc5` on, a graph run from this checkout leaves `writer.lock` in the store, and an older worktree refuses to record until it updates. The store now holds that file.
 
 **Not checked.** No Windows, Linux or network-folder run. C5 (the Security Review of this code) is next.
+
+## Code Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 98709a058e7023dbafd5c05b4c5820e550d7fb7b
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: ACCEPT
+**Findings**: raised
+**Elapsed**: about 15 minutes
+**Tokens**: unknown
+
+Role: Reviewer (C5). I edited no code. C1 and C2 carry all eight accepted findings. No path I traced makes `write_board` return True or stay silent when the board was not replaced. A writer that times out or raises deletes only blobs it made.
+
+**Answers, by reading `write_board`, `_writer_lock`, `write_blob` and `_store_blob_references` at `98709a05`.**
+- True is returned only after `replaced = True`. `_LockRefused` and other `OSError`s return False and print `nothing recorded:`. A waiting writer never reaches the rollback, because the rollback `try` starts after `made = []` inside the `with`. The rollback deletes the local `made` only. `KeyboardInterrupt` runs the rollback and then `os.close(fd)`.
+- The lock file is opened without `O_TRUNC` and is never written or deleted. Before the wait, the code checks it with `_is_plain`, `_stat_regular`, `S_ISREG`, `st_nlink == 1` and `samestat`. After the wait, it checks `_store_is_plain`, `_is_plain` and `samestat`.
+- Pruning declines (prunes nothing) when another board is a link, unreadable, of an unknown format, over the limits, or has a non-hex id. Both tagged id kinds count.
+- Both departures are sound. The `release-record` case does make a blob before `merge_run` raises: removing the rollback fails `[release-record]` too (planted case 15 below, rerun on that node). `_LockRefused` subclasses `OSError` and is caught before the general `OSError` handler.
+- The cut held-lock check (CLI exit 4, no board, lock bytes, blob folder) is carried by `test_a_writer_that_cannot_lock_in_time_records_nothing`. It loses only the CLI exit code, which the newer-board half of the same test still checks.
+
+**Planted cases** (one check removed at a time, `98709a05` in a scratch worktree, macOS, Python 3.13, plain pytest by node id. "Caught" means the named test failed.)
+
+| # | Check removed | Test (node) | Result |
+|---|---|---|---|
+| 1 | `_is_plain(pathLock, …)` before open | `…not_a_plain_file…[link]`, `[dangling-link]` | not caught: `O_NOFOLLOW` refuses |
+| 2 | that and `O_NOFOLLOW` | `[dangling-link]` | caught (target created) |
+| 3 | that and `O_NOFOLLOW` | `[link]` | not caught: `samestat` refuses |
+| 4 | `_stat_regular(...) in ('absent','regular')` | `[folder]`, `[fifo]` | not caught: `os.open` or `S_ISREG` refuses |
+| 5 | that and `S_ISREG` | `[fifo]` | not caught: `flock` on a FIFO fails, 10 s timeout |
+| 6 | `held.st_nlink == 1` | whole lock-path test | **not caught** |
+| 7 | the `samestat` before the wait | whole lock-path test | **not caught** |
+| 8 | the `samestat` after the wait | `[swap-file]` | caught |
+| 9 | `_is_plain` after the wait | `[swap-link]` | not caught: `samestat` refuses |
+| 10 | the whole after-wait check | `[swap-link]` | caught |
+| 11 | `_store_is_plain` after the wait | whole lock-path test | **not caught** |
+| 12 | timeout raise (made `break`) | `…cannot_lock_in_time…` | caught |
+| 13 | `os.close(fd)` / added `O_TRUNC` / added unlink | `…leftover_writer_lock…` | caught (each) |
+| 14 | tracking of a blob that existed before | `…failed_write…[replace-refused]` | caught |
+| 15 | rollback loop; `replaced = True`; reset of `_BLOBS_MADE` | `…failed_write…`, `…overlapping…[same-board]` | caught (each) |
+| 16 | reading other boards | `…overlapping…[separate-boards]` | caught |
+| 17 | unreadable board made `continue` | `…declined…[unreadable-board]` | caught |
+| 18 | format check; `_MAX_SNAPSHOTS`; `_MAX_PATHS` | `…declined…` | **not caught** (each) |
+| 19 | 16-board limit; bad id made `continue` | `…declined…` | caught (each) |
+| 20 | `md-file:` stripping | whole file | caught (`test_shipped_templates_select_declared_promises_and_actual_inputs`) |
+| 21 | `not pathBlob.is_symlink()` in the prune | whole file (53 tests) | **not caught** |
+
+**Findings (all non-blocking).**
+1. **Untested checks: cases 6, 7, 11, 18 and 21.** The code is correct as read, and cases 7, 11 and 21 have a second check behind them. (`unlink` removes a link, not its target, and a later `_store_is_plain` guards the replace.) Case 6 is the Windows hard-link guard. Case 18 matters once the stored-hash plan raises `FORMAT`. Add `hard-link` to `test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written`: `os.link(store / "other", lock)`, and assert refusal. Add `newer-format`, `nine-snapshots` and `many-paths` to `test_pruning_is_declined_with_one_stderr_line`: a copy of `good` with `format` set to `FORMAT + 1`, 9 snapshots, or 20001 paths. Add a 40-hex link in `blobs/` to a pruning test, and assert that the link's target survives.
+2. **Windows, unrun.** Per Python's documentation, `msvcrt.locking` locks `nbytes` from the current position, may extend past end of file (so a 0-byte file is fine), and `LK_NBLCK` raises `OSError` at once. The code never calls `LK_UNLCK`; it relies on `os.close`, and Windows releases a lock on close only "in time". Add `msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)` before the close on `nt`. Run on Windows: all five lock tests, the overlap test, and a direct check that `os.path.samestat(os.fstat(fd), os.lstat(path))` is True and `st_nlink` is 1 for a plain file. If either fails, every write is refused. I expect `[swap-file]` and `[swap-link]` to misbehave there, because `os.replace` of an open file raises `PermissionError`. `[swap-link]` would then fail at `lock.is_symlink()`: skip both on `nt`.
+
+**Not covered.** Over target because of the table. No Windows, Linux or network-folder run. The cross-OS race is accepted in C3. I did not check whether files other than boards (recipes, receipts) name blobs, because pruning only ever read boards. Another agent was using the shared scratch `wt` worktree (a commit `planted-body`, author `x`). I reran every case in my own worktree, created at `98709a05` and removed afterwards; the results were the same.
