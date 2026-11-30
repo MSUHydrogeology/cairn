@@ -40,7 +40,7 @@ _GIT_REL = ("templates/skills/_lib/git_read.py" if _SOURCE else
             "dev/tools/git_read.py" if _RELOCATED else "tools/git_read.py")
 _REPORT_REL = ("templates/modules/team-gated/prose_diff.py" if _SOURCE else
                "dev/tools/prose_diff.py" if _RELOCATED else "scripts/prose_diff.py")
-_REPORT_SHA256 = "af39f5db711cef04a79b11e319ee81eb4ac1cdc5a36f73e42fdd3fc4c6e410be"
+_REPORT_SHA256 = "3547958e29828cbc8680bfdc57074b6a62e648b0d06e4c2cb54e3653b8cb4630"
 _HELPER_CAP = 256 * 1024
 _FILE_CAP = 8 * 1024 * 1024
 _JSON_CAP = 16 * 1024 * 1024
@@ -61,10 +61,13 @@ def _deadline():
 
 
 def _identity(info):
-    return (int(info.st_dev), int(info.st_ino), int(info.st_mode),
-            int(info.st_size), int(info.st_mtime_ns), int(info.st_ctime_ns),
-            int(getattr(info, "st_uid", 0) or 0), int(getattr(info, "st_gid", 0) or 0),
-            int(getattr(info, "st_file_attributes", 0) or 0), int(getattr(info, "st_reparse_tag", 0) or 0))
+    """Bootstrap key: folders by identity only, as the Git reader's helper does."""
+    suffix = tuple(int(getattr(info, n, 0) or 0) for n in
+                   ("st_uid", "st_gid", "st_file_attributes", "st_reparse_tag"))
+    base = (int(info.st_dev), int(info.st_ino), int(info.st_mode))
+    if stat.S_ISDIR(info.st_mode):
+        return base + suffix
+    return base + (int(info.st_size), int(info.st_mtime_ns), int(info.st_ctime_ns)) + suffix
 
 
 def _chain(path):
@@ -237,6 +240,8 @@ def _git_binding(digest):
     helper = _load_module(path, digest, "_cairn_verified_git_read")
     helper.bind_verified_source(helper.__verified_source__,
                                 helper.__verified_sha256__)
+    global _identity
+    _identity = helper._executable_component_key
     return helper
 
 

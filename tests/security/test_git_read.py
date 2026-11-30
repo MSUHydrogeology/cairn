@@ -328,7 +328,8 @@ def test_executable_digest_refuses_an_unrelated_ancestor_change_during_read(
 
     assert created and sibling.read_text(encoding="utf-8") == "unrelated\n"
     changes = captured["changes"]
-    assert set(changes) == {str(tmp_path)}, changes
+    # Other processes may touch shared parents (pytest base, system temp) too.
+    assert str(tmp_path) in changes, changes
     changed_fields = set(changes[str(tmp_path)])
     # Windows reports creation time as st_ctime, which a new sibling cannot move.
     moved = {"st_mtime_ns"} if os.name == "nt" else {"st_mtime_ns", "st_ctime_ns"}

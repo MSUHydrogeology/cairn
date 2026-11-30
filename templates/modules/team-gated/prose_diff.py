@@ -137,10 +137,20 @@ def _checked_file(path: str, limit: int) -> bytes:
             raise Incomplete("helper changed while reading")
         for name, old in chain:
             now = os.lstat(name)
-            if (now.st_dev, now.st_ino, now.st_mode, now.st_size,
-                now.st_mtime_ns, now.st_ctime_ns) != (
-                old.st_dev, old.st_ino, old.st_mode, old.st_size,
-                old.st_mtime_ns, old.st_ctime_ns):
+            if stat.S_ISDIR(old.st_mode):
+                same = (stat.S_ISDIR(now.st_mode) and
+                        (now.st_dev, now.st_ino, now.st_mode, getattr(now, "st_uid", 0),
+                         getattr(now, "st_gid", 0), getattr(now, "st_file_attributes", 0),
+                         getattr(now, "st_reparse_tag", 0)) ==
+                        (old.st_dev, old.st_ino, old.st_mode, getattr(old, "st_uid", 0),
+                         getattr(old, "st_gid", 0), getattr(old, "st_file_attributes", 0),
+                         getattr(old, "st_reparse_tag", 0)))
+            else:
+                same = (now.st_dev, now.st_ino, now.st_mode, now.st_size,
+                        now.st_mtime_ns, now.st_ctime_ns) == (
+                        old.st_dev, old.st_ino, old.st_mode, old.st_size,
+                        old.st_mtime_ns, old.st_ctime_ns)
+            if not same:
                 raise Incomplete("helper path changed while reading")
         return bytes(data)
     finally:

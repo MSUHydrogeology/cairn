@@ -45,6 +45,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Fixed** — The prose tools (`exact_replace.py`, `prose_diff.py`) and the session start no longer refuse a read because another program created or removed a file in a parent folder while they read. A parent folder that is swapped or replaced by a link is still refused.
 - **Fixed** — If `.agents` or `.agents/skills` in your project is a link, the install now stops with a short message telling you to replace the link with a real folder, instead of a Python traceback. Nothing is written through the link.
 - **Changed** — The proposal and plan templates are much shorter. Proposals and plans are now reviewed with different questions: a proposal review asks about the idea, how it fits the project and what it would affect, and a plan review asks about the specific changes. The scope delta stays.
 - **Changed** — The test graph's canary, the few tests it runs first when the environment changes, now checks what actually differs between environments: Git, the test selector, a fresh install, links and unusual file names, and the Python standard library. It takes about two seconds.
