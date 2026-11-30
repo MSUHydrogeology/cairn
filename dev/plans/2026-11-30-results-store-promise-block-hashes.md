@@ -645,3 +645,33 @@ The blocking finding is fixed in the operative cells with the reviewer's sentenc
 ### Withdrawn / superseded commitments
 
 - "Dropping the pass of key K leaves no positive for K" (false without the cross-kind removal).
+
+## Plan review of the four-pass rule -- Claude Sonnet 5.5 (Reviewer, Internal) -- 2026-11-30
+
+```
+Reviewed commit: e61efd29
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: ACCEPT
+**Findings**: raised (0 blocking)
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**My earlier blocking finding is fixed** as worded, adjusted to lists of up to four. `green` is unchanged and iterates at most nine records; the callback, `reason` and `flag` are decided (`flag` capped at 8 commits).
+
+**1. Counts.** The rule is specified. Cells that still say one: the Build summary's first sentence says "a record" (harmless); line 460 and the older Plan change record "one per outcome kind", covered by the superseded list; C5 "One record" means a review. No operative cell contradicts four.
+
+**2. Hand cases.**
+- (a) Both worktrees stay green: two keys, each held.
+- (b) The failure at K2 replaces the K1 failure and the floor is s1. The K1 pass at s2 stays above it, so the file is green at K1.
+- (c) The first worktree shows failed (s2 above s1). A rerun at K1 replaces the pass and is green.
+
+**3. Build summary.** Accurate. Two small overstatements, non-blocking: "exact content" means key content, and the floor is per path, so one replaced failure of another key makes every older pass of that path stale, whatever its key. Add: "A failure recorded over an older failure of another content makes that test's older passes rerun."
+
+**4. Property test.** The assertions and both planted cases are named under the `graph_root` header. Non-blocking: it does not say how "counts" is judged. Add: "drives `merge_run` on an in-memory board, judges with `green` and C2's callback, and sends late saves through `_positive_block_reason` with their launch cutoff."
+
+**Also non-blocking.** `_valid_board` rejects duplicate keys within a list but not one key in both `pass` and `skip`. Add that case as malformed, since the no-revival argument rests on it.
+
+**Not covered.** The security model, the release plan, and any run.
