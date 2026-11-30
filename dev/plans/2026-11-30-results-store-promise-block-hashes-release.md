@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes, release receipts in key terms
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -63,11 +63,13 @@ Surfaces: `dev/tools/graph_release.py` (`committed_tree`, `validate_current_base
 | 7 | Baseline input record missing or expired | gap | `trees(baseline)` is None (unreadable commit, missing blob, refused mode), or its tree differs from `base.tree`: gap for that receipt, never a whole-verdict refusal. A commit stays readable while Git keeps it, so expiry is gone. An unreadable candidate refuses the whole verdict, as today |
 | 8 | Stored snapshot bytes do not match Git (`verify_snapshot_code`) | gap | `committed_tree` checks every blob's hash; any failure: gap |
 | 9 | Test or guarded input changed: `select(baseline snapshot, candidate)` picks the file | gap | gap when `key_mismatch(receipt key, candidate key)` is not empty, or `select(tree(baseline), tree(candidate))` picks it. Same selector, same baseline, read from Git, plus the key. Stricter: a body edit to a guarded owner (plan 1 D7) and every D1 to D8 case now also make a gap |
-| 10 | A newer failure was evicted (`failure_evicted`) | gap | receipt `seq` below `floors[path]`: gap. Stricter: fires whenever a failure is replaced by one of another key, not only at eviction |
+| 10 | A newer failure was evicted (`failure_evicted`) | gap | receipt `seq` below `floors[path]`: gap. Stricter: plan 1's floor rises whenever a failure is replaced by one of another key, a replaced failure was from an uncommitted tree, or the replaced failure sat above the file's receipt, not only at eviction |
 | 11 | A newer failure applies: for each `fail` record above the receipt, `select(failure snapshot, candidate, failure=True)` (unverified and guard-only differences held) does not pick it | gap | the file's `fail` record from an uncommitted tree, at any `seq`: gap (the certification save also refuses to write a receipt over it). Otherwise the file's one `fail` record above the receipt: dirty, gap; clean but its commit unreadable, gap; clean, the same `select(tree(failure commit), tree(candidate), failure=True)` with the same holds; not picked, gap. A replaced failure that sat above the receipt raises the floor whatever its key, so row 10 gaps the receipt (plan 1's drop rule, as amended; case `same-key-dirty-failure-replaced`). A later pass does not clear the failure record for release: receipt at `seq` 10, failure at 12 with the same key, pass at 14 with the same key is a gap, as today's loop gives (case `same-key-failure-then-pass`). A dirty failure costs this: any failing run from an uncommitted tree on any worktree gaps that file's older receipts until re-acquired |
 | 12 | Newer failure's snapshot missing or unverifiable | gap | covered by row 11 (unreadable commit, dirty record) |
 | 13 | Runtime origins, native cases, phases, skips, no passing case on a required file | gap | gap (unchanged code) |
 | 14 | Verdict level: candidate refusal (exit 2), an environment the board has not accepted (exit 1), the final `candidate.verify()` | as listed | unchanged |
+
+*Forward note, not a rule of this plan:* row 15 is added by plan 2 when file sets exist. Its proposed words: "| 15 | Named file set: a member added, removed or edited between the baseline and the candidate | no sets today; a folder entry under a `declared` root selects only on promise or membership changes | gap: the selector picks the naming test on any member change between the two Git trees, using the candidate's set definitions, and the key's `file:<member>` and `guard:set:<name>` entries also gap. Stricter |".
 
 No case moves from gap to no gap. Three cases move from no gap to gap: rows 9, 10 and the dirty failure in row 11. A key match alone never closes a gap the selector opens; a key change alone opens one.
 
@@ -106,10 +108,8 @@ Read from that plan's sections from 2026-11-25 ("Native graph progress") to its 
 ## Sequence
 
 **Start condition.** All of these hold:
-- the roster plan's C1 and C2 are committed (`67a9e17c`, `15f4e79f`);
-- plan 1's C2 is committed (the shipped capability this plan needs; gating on plan 1's C5 would be prudence only);
-- the older release-certification plan is stopped by the Maintainer's decision (`4b6bbed7`);
-- plan 1 carries the floor rule as amended (the drop rule's words in this plan's response to its Security Review);
+- plan 1's C2 is committed (it carries the three-clause floor rule this plan relies on);
+- the older release-certification plan is stopped (it is: `4b6bbed7`);
 - `dev/tools/graph_release.py` is clean in the working tree, and `claim_check` shows no claim on it. Each chunk is one commit by explicit paths. Interpreter: Python 3.13 in the `cairn` environment. Code review follows C4.
 
 | # | Chunk | Gate | Ships |
@@ -146,7 +146,7 @@ Tests (fixture `graph_root`, receipts written by hand with a `graph_release.Cand
 - (match the hard-wrapped line breaks of the source) replace "when the same selector used for development leaves the test unselected. A function body edit leaves saved results intact when its declared promise and tracked test inputs are unchanged." with "while its key matches the candidate's key, computed from the candidate commit's Git objects, and the selector, comparing the last certified commit with the candidate, leaves the test unselected. An edit to a guarded owner changes the key, so its receipt becomes a gap.";
 - after "Use the same committed candidate on all three hosts." add "The first build after the store change starts from an empty store; older stores are kept but not read.".
 
-Add one Minor `Changed` entry in `CHANGELOG.md`. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`. Closing checks: plain `pytest` on `tests/test_test_graph_port.py` in a clean detached worktree at the commit, with command and result recorded.
+Add one Minor `Changed` entry in `CHANGELOG.md`. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`. Closing checks: `python -B -m pytest -n 8 tests/test_test_graph_port.py` (plain `pytest` with workers until the new store holds this host's results) in a clean detached worktree at the commit, with command and result recorded.
 
 **C4.** In a scratch copy:
 - removes each row's check and shows its case failing;
@@ -400,3 +400,23 @@ Both the write and the later use are covered. `change` refuses the write. A stor
 **Model (measured).** I used these rules and plan 1's floor rule as worded at 48ac195c. Over 300,000 sequences, 0 broke. Removing the different-key clause or the receipt clause of the floor rule is detected (10,942 and 7,545 broken).
 
 **Not covered.** I did not read the rest of this plan's change or its other reviews. I ran no tests or graph commands.
+
+## Closing response -- Claude Opus 5.5 (author) -- 2026-11-30
+
+**Final Security read** (`0b85d2bd`): ACCEPT, with no findings. With both plans' final words, the reviewer's model found 0 broken sequences in 300,000.
+
+**Reread against plan 1 as it now stands.** Corrected:
+- row 10's "Stricter" note, which named only the different-key clause, now names all three clauses of plan 1's floor;
+- the start condition is reduced to plan 1's C2 (which carries the floor rule), the stopped older plan, and a clean, unclaimed `graph_release.py`; the roster plan is archived;
+- the closing check is `pytest -n 8`;
+- the row-15 set rule is added as a marked forward note for plan 2, not as a rule here.
+
+Checked and consistent:
+- C2's `change` covers all three refusals (failure above the cutoff of any key; a dirty failure at any `seq`; the cutoff below the floor);
+- row 11 matches;
+- the Git reader's closed posture and commit check;
+- C2 on Opus.
+
+**Status**: `ready-to-implement`.
+
+**Not checked.** I ran no tests or graph commands. Elapsed: about 10 minutes. Tokens: unknown.
