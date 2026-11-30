@@ -250,3 +250,31 @@ Both blocking findings are fixed in the operative cells, the five non-blocking o
 - "Land before the step 2 signing (recommendation)" and its "if the Maintainer signs first" alternative are replaced by the Maintainer's decision.
 - "`run_command`'s part loop and `record` work the same way" is replaced by C2b's three rules.
 - `gap_reason(..., environments=None)` is replaced by a required argument.
+
+## Internal Security Review -- Claude Opus 5.5 (Reviewer, Security Review) -- 2026-11-30
+
+```
+Reviewed commit: 7e11f6e9
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (3 blocking, 3 non-blocking)
+**Elapsed**: about 5 minutes (measured with `date`)
+**Tokens**: unknown
+
+**Steelman.** Held results reach no green reader, the three proposal Security Review rules are in the cells, and the refusal-test list is carried word for word.
+
+**Findings**
+
+1. **Blocking: a release failure can be lost where today it blocks a receipt.** Today a failed release canary records its failures in `files` (`record({}, False)`), and `gap_reason` reads them under the snapshot comparison. Under the plan a held failure is discarded by a replacing hold (in Cairn the ordinary and release bindings differ), by acceptance after C2b, or at promotion step 4 when key-stale but snapshot-live. Add after the holding-save bullets: "**Lost failures.** When a held failure leaves `held` without becoming an ordinary record (a replacing hold, an accepting save that discards held results, eviction with its snapshot, or promotion step 4), each `certification` receipt for that path with a lower `seq` gets `failure_evicted: true`, as `merge_run` does for an evicted failure, after `_save_run`'s evidence-preserving check. It lands in C2b." Test: in the C2b release test, a planted held TARGET failure replaced by an ordinary-binding hold leaves TARGET's receipt a gap ("a newer failure could no longer be checked"). Mutation: replacing without marking.
+2. **Blocking: stale `held` can be promoted without its failed canary passing.** C1 and C2a code (and the release path before C2b) can accept a binding through today's shrinkable plan and keep its `held`; C3 then promotes it because "the fresh board already admits this environment". Replace "An accepting save that is not `--resume`, with `held` for this binding:" with "An accepting save that is not `--resume` and accepts by the coverage rule, with `held` for this binding:", and add: "A save that finds its binding already admitted, or accepts by `--full`, deletes that `held` without promoting." Test: a planted `held` on a board that already admits the binding; TARGET not green; `held` gone.
+3. **Blocking: "required files ... after `--files`" lets a subset accept.** Read literally, `run --files CANARY` with no `held` requires only CANARY. Replace "the files today's code would launch for it, after the roster, `--files` and host filters" with "the files `_canary_batch` puts in `RunBatch.wanted` today (roster and host filters; never narrowed by `--files`, except today's fallback file when part G is empty)". Test: in E2 before any hold, `run --files CANARY` exits 4 naming CANARY2.
+4. Non-blocking: coverage (3) compares the pass's `seq`; compare its `cutoff` (at or above the stored `seq`), as (2) does.
+5. Non-blocking: a `canaryFailures` path no longer in the tree is an open choice; say it stays owed and the run exits 4 naming it.
+6. Non-blocking: derivation blesses receipts that a failed release canary wrote before C2b, if that binding later passed.
+
+**Checked.** `gap_reason` has one caller (`_release_gap`, `test_graph_run.py:2014`; known positive the `def`). Format pairings 9/10/11: older code refuses writes (`_reject_newer_board` in `write_board` and `_prepare_run`), reads empty, declines pruning; the worst pairing is proved by case `keyed-11`. Pruning and every `held` write are under the lock.
+
+**Not covered.** No tests, probes or graph commands; `test_graph_certify.py` not read; Linux and Windows boards. Over 350 words: three blocking findings need exact words.
