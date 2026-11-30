@@ -84,6 +84,8 @@ def sweep(tmp_path):
     ("control", "protected control changed"),
     ("bad-tier", "protected tier configuration is not valid TOML"),
     ("no-tier-table", "missing or duplicate security tier"),
+    ("tiers-not-tables", "missing or duplicate security tier"),
+    ("tier-changed", "protected security tier changed"),
 ])
 def test_consumer_checks_committed_cuts(sweep, case, message):
     root, base = sweep
@@ -112,6 +114,10 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
         _put(root, "tests/fixtures/gate_manifest.json", '{"changed": true}\n')
     if case == "bad-tier":
         _put(root, "pyproject.toml", TIERS + 'name = "other"\n')
+    if case == "tier-changed":
+        _put(root, "pyproject.toml", TIERS.replace("test_gate", "test_gate_other"))
+    if case == "tiers-not-tables":
+        _put(root, "pyproject.toml", 'tool.test_graph_roster.tiers = ["security"]\n')
     if case == "no-tier-table":
         _put(root, "pyproject.toml", "[tool.test_graph_roster]\nsystem_independent = []\n")
     lines = "".join(f"- 2026-11-27 | remove | {entry} | checked | promise fails\n" for entry in entries)

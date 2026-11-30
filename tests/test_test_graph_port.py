@@ -1008,6 +1008,20 @@ def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
     assert not (graph_root / 'neighbor-ran').exists()
 
 
+def test_the_runner_refuses_roster_work_without_a_roster_table(graph_root):
+    pyproject = graph_root / 'pyproject.toml'
+    verb = _graph(graph_root, 'roster', 'check', status=2)
+    assert 'requires Cairn’s test roster' in verb.stderr
+    named = _graph(graph_root, 'run', '--cross-platform', '--files', NEIGHBOR, status=2)
+    assert 'requires Cairn’s test roster' in named.stderr
+    assert not (graph_root / '.git/test-graph').exists()
+
+    pyproject.write_text(pyproject.read_text(encoding='utf-8') + '\n[tool]\ntest_graph_roster = 5\n',
+                         encoding='utf-8')
+    refused = _graph(graph_root, 'roster', 'check', status=2)
+    assert 'not a table' in refused.stderr
+
+
 def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fingerprint(graph_root):
     from dev.tools import test_graph, test_graph_run as runner
 
