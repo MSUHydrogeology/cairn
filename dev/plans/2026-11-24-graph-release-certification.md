@@ -2052,3 +2052,17 @@ seconds on Python 3.13.13. An in-memory body edit across all 135 templates
 selected zero tests. No template file changed. No new host verdict or saved
 receipt was written. The remaining release graph gaps keep this plan open.
 Elapsed and tokens unknown.
+
+## Plan change -- the Maintainer, chat, 2026-11-30 (scribed by Claude Fable 5.2, Cairn Developer session)
+
+**This plan stops at its current code.** On 2026-11-30 the Maintainer decided that the graph's store keeps no tree states: "This \"oldest tree state\" is not something that should exist. A master tree is what we want" and "Green test: commit ID, hashed promise, etc. Doesn't have a \"tree state\"". A new plan, `dev/plans/2026-11-30-results-store-promise-block-hashes-release.md`, replaces how release receipts are stored and starts each host's store fresh, so receipts gathered under this plan would sit in a store nothing reads. Asked what should happen to this plan, the Maintainer chose:
+
+> "Stop it; carry its open items (Recommended)"
+
+**What that means here.** No further host fills, receipts or code changes are made under this plan. Its unfinished obligations (its open code-review findings and its Linux and Windows host fills) are to be listed in the new release plan, which does each on the new store or brings it to the Maintainer to drop. This plan's code as committed stays in place until that plan changes it. Whoever holds this plan: please do not continue it; read the new plan and the strategy note `dev/strategy/2026-11-30-claude-the-promise-graph.md` first.
+
+The status line is left as it was; the stop is recorded here and on the board.
+
+The roster plan moved `tests/tier_inventory.py` to `dev/tools/test_graph_roster.py` on 2026-11-30 (commit `67a9e17c`); this record's earlier citations of the old path are history, allowed by the line below.
+
+<!-- claim-check-allow: tests/tier_inventory.py -->
