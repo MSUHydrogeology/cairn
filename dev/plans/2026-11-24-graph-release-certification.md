@@ -2064,5 +2064,3 @@ Elapsed and tokens unknown.
 The status line is left as it was; the stop is recorded here and on the board.
 
 The roster plan moved `tests/tier_inventory.py` to `dev/tools/test_graph_roster.py` on 2026-11-30 (commit `67a9e17c`); this record's earlier citations of the old path are history, allowed by the line below.
-
-<!-- claim-check-allow: tests/tier_inventory.py -->

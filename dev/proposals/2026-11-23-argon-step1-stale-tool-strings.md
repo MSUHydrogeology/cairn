@@ -193,5 +193,3 @@ Folded both blocking and non-blocking findings from the usual (`c954748c`) and S
 Maintainer direction (2026-11-24): *"Decison 3: Accept with Option A"*
 
 Scribed by Strategy on the Maintainer's explicit authorization (2026-11-24).
-
-<!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->
