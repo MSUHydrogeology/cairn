@@ -1,7 +1,7 @@
 # Plan: Narrow whole-file guards and cap routine test runs
 
 **Source proposal**: dev/proposals/archive/2026-11-28-codex-scope-test-selection-and-run-approval.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -583,3 +583,13 @@ Both C4 code reviews ACCEPT with no blocking finding. Each gave one non-blocking
 **Disposition**: the review fixes are committed; C4 is complete and C3 is next.
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Implementation closeout -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+The Maintainer, chat, 2026-11-30: "Go ahead and close those old plans."
+
+**Works.** The plan's code chunks are committed and were reviewed (the reviews above; the last fixes at `fa61cd87`). The run limit refused a 14-file run on the Mac today until it was approved.
+
+**Shown working.** The Mac fill of 2026-11-30: 125 test files, 120 passed on the first run, results in the graph store. Linux and Windows fills were started the same day.
+
+**Not done.** I did not check each acceptance criterion one by one. The audit of whole-file guards ended differently from the plan's aim: a table built on 2026-11-30 found that 501 of 528 guard pairs must stay whole, so few guards were narrowed.

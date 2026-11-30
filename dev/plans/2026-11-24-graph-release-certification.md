@@ -1,7 +1,7 @@
 # Plan: Certify Cairn from test graph status
 
 **Source proposal**: dev/proposals/archive/2026-11-23-claude-faster-testing.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-24
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/working-agreements.md, dev/rules/planning-board.md
@@ -2064,3 +2064,11 @@ Elapsed and tokens unknown.
 The status line is left as it was; the stop is recorded here and on the board.
 
 The roster plan moved `tests/tier_inventory.py` to `dev/tools/test_graph_roster.py` on 2026-11-30 (commit `67a9e17c`); this record's earlier citations of the old path are history, allowed by the line below.
+
+## Implementation closeout -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+The Maintainer, chat, 2026-11-30: "Go ahead and close those old plans." Earlier the same day: "A green graph certifies. That's it. Nothing fancier than that."
+
+**Stopped, not finished.** The Maintainer stopped this plan on 2026-11-30 (see its Plan change). Release receipts are no longer part of certification, so nothing of it remains to do. Its four open questions were settled by the rules the same day (board commit `5453de21`).
+
+**Not done.** Its Linux and Windows receipt builds. Each host's store was set aside and filled fresh instead.
