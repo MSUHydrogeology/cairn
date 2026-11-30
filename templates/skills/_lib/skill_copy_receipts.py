@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Receipt-owned copies of canonical skills for alternate harness paths.
 
 The caller supplies its guarded regular-file read, contained-path check, and
