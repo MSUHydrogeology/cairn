@@ -14,7 +14,9 @@ The graph will treat a `promises:` comment in any Markdown file as a promise blo
 
 **Fits one plan.** Five chunks: sets in the tool, parts 4 and 5, the block report, Cairn's sets and closing runs, Security Review. Each chunk is a safe stop.
 
-**Format: no step.** This plan adds no board key and no record field. Its new key entries use plan 1's existing prefixes (`file:`, `guard:`, `declared:`) and value forms (C1 shows each). This assumes plan 1's C2 carries the amendment the Internal review gave (a `guard:` value is `unresolved` or 64-hex; a token may contain `:`); the coordinating session records it as a plan change to plan 1. Older code reads these boards whole. Its own key lacks the new entries, so the affected results show stale there, never green.
+**Format: no step.** This plan adds no board key and no record field. Its new key entries use plan 1's existing prefixes (`file:`, `guard:`, `declared:`) and value forms (C1 shows each). Plan 1's C2 validator, as now worded, accepts them: "A `guard:` value is `unresolved` or 64-hex; a token may contain `:` (`guard:set:<name>`)", with paths shape-checked and kept when under no root. Keys live in plan 1's format 10 `keys` table; this plan adds no table, field or record kind, so it needs no format step (the failed-canary plan takes 11). Plan 1's code without this plan's marker would read these boards whole and show the affected results stale, never green. With the marker it never gets that far (next paragraph).
+
+**The store this plan works on** is plan 1's: one master store in `graph-store/`, with no tree states. A record is a commit, a clean flag, a key id, an environment and a sequence; up to four passes and four skips per test file, each tied to its own key, with one positive per key; one failure; the floor rule as amended. Old content is read from Git at a record's commit (`read_revision`); release reads trees through `committed_tree` (release plan). Nothing here reads snapshots or blobs.
 
 **Older tools and `set:` guards.** Today's parser drops a `set:` entry silently (it is no path and fails `_GUARD_NAME`), so an older checkout or modflow_tools' copy would lose that guard without a message. The protection is a settings marker: Cairn adds `file_sets = true` to `[tool.test_graph]`. Older code refuses any unknown key there (`_validate_table`), so every graph command in an older checkout exits 2 with "unknown key 'file_sets'" and records nothing. New code accepts `set:` entries and a `[tool.test_graph_sets]` table only when the marker is set. The marker changes the settings hash, so each host runs the canary once.
 
@@ -54,9 +56,9 @@ Surfaces: `dev/tools/test_graph.py` (sets, `text_guards`, keys), `dev/tools/test
 
 ## Sequence
 
-**Order.** The roster plan, then plan 1, then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11), then this plan. Promise-blocks plan 2 (`dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2.md`) runs beside it; this plan's C4 proceeds whether or not that plan's C2 has landed (see C4). All of it lands before the Maintainer prepares the step 2 signing.
+**Order.** The roster plan (implemented: `67a9e17c`, `15f4e79f`, `872ee68c`, `98c5aaf4`), then plan 1, then the release plan (`dev/plans/2026-11-30-results-store-promise-block-hashes-release.md`), then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11, after its amendment for the redesigned store), then this plan. Promise-blocks plan 2 (`dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2.md`) runs beside it; this plan's C4 proceeds whether or not that plan's C2 has landed (see C4). All of it lands before the Maintainer prepares the step 2 signing.
 
-**Start condition.** C1 begins when the failed-canary plan's C5 is committed. Check `git log` and claims on each path first. If `read_pyproject`, `result_keys` or `board_report(compare=...)` is absent or differs, stop and ask the Maintainer.
+**Start condition.** C1 begins when the failed-canary plan's C5 is committed, after plan 1's and the release plan's last chunks. Check `git log` and claims on each path first. These must exist with the shapes named here: `read_pyproject(folder)` in `dev/tools/test_graph.py` (present at HEAD: it returns the parsed dict or None, and refuses a non-plain or oversized file with `ValueError`); `result_keys`, `key_mismatch` and `read_revision` (plan 1); `board_report(board, tree, ids, *, config, keys)` (plan 1); `committed_tree` (release plan). If any is absent or differs, stop and ask the Maintainer.
 
 **Commits.** Each chunk is one commit by explicit paths, except C4, which makes two (data and tests, then prose). Interpreter: the `cairn` environment's Python 3.13. Code review follows C5.
 
@@ -100,7 +102,7 @@ The last rule means every member is a tracked file: the selector lists non-walke
 
 A `set:` entry needs a `Whole-file guard reasons:` line saying which input the test reads. Plan 1's whole-file rule (strategy item 2) does not apply to set members, and a set is never a promise block.
 
-*Selection (`select_tests`, new branch).* For each set a test names, compute the members on both trees. The test is selected when any member's tree value differs between the trees, or the member lists differ. `_declared_path_guards(index, path)` also returns tests that name a set containing `path` on that index's tree. So under a `declared` root, a refused declaration marks those tests `unverified` exactly as a folder entry does today. The set definitions come from the current `config` on both trees. A definition edit that changes members is therefore seen by the key (row 19), not by `select`: D13.
+*Selection (`select_tests`, new branch).* For each set a test names, compute the members on both trees from each tree's own paths (for a commit, its tracked paths read from Git; on the release path, the ids `committed_tree` returns, never the working tree). The set definitions come from the configuration in use: for `select BASE HEAD` and `status`, the checkout's; for release, the candidate's `pyproject.toml`, which `Candidate.verify` checks byte for byte. The test is selected when any member's tree value differs between the trees, or the member lists differ. `_declared_path_guards(index, path)` also returns tests that name a set containing `path` on that index's tree. So under a `declared` root, a refused declaration marks those tests `unverified` exactly as a folder entry does today. The set definitions come from the current `config` on both trees. A definition edit that changes members is therefore seen by the key (row 19), not by `select`: D13.
 
 *Key.* A test naming set S holds `file:<member>` (the `ids` value) for each member, exactly as plan 1 keys a folder entry. It also holds `guard:set:<S>`, whose value is the SHA-256 of the canonical JSON of S's sorted `include`, sorted `exclude` and sorted member paths (`about` excluded), or `unresolved`. Plan 1's validator, as amended, accepts both forms; C1 checks that once, as a check only. Stale reasons, with `guard:set:` entries listed first: an added member prints "set S changed; file:<m> added (set S)"; a removed member prints "set S changed; file:<m> removed"; an edited member prints "file:<m> changed (set S)". "(set S)" is appended to a `file:` mismatch whose path is a current member of S.
 
@@ -148,7 +150,7 @@ Sets are inputs, not blocks: they appear on a separate `sets:` list (name, membe
 
 *Guarding tests.* For Python, `coverage._explicit(edges, (path, name))`, which takes named guards and whole-file guards, never importers or callers. For Markdown, `_declared_path_guards`, which includes tests naming a set that holds the file.
 
-*State* comes from the keyed `board_report` (plan 1): green when every guarding test file is green; not green otherwise, listing each test and its state; unguarded when none.
+*State* comes from plan 1's keyed `board_report` on the one master store, so a test file is green only for the current key (up to four remembered passes per file; the live one is the newest whose key matches the current key, above the floor and above any applicable failure). A block is green when every guarding test file is green; not green otherwise, listing each test and its state; unguarded when none.
 
 Then three lists:
 - `whole-file guards with no promise block` (Python or Markdown files only; other files cannot hold a block);
@@ -184,7 +186,7 @@ In each of these six tests, replace the folder line with `- set:<name>` and repl
 
 C4 proceeds whether or not promise-blocks plan 2's C2 has landed. It replaces the six lines above either way, and leaves `tests/test_upgrade_module_additions.py`'s `templates/` entry, if still there, to that plan.
 
-*No folder entries in Cairn.* Extend promise-blocks plan 1's `test_a_whole_file_guard_names_a_file_with_a_promise_block` (`tests/test_test_graph_port.py`) so it fails on any `Guards:` entry ending in `/` that is not in a new constant `_FOLDER_GUARDS_ALLOWED`. The constant is empty after C4, or holds only `tests/test_upgrade_module_additions.py`'s entry while that plan's C2 is open; that plan empties it. If that test does not exist, add `test_no_cairn_guard_names_a_whole_folder` there with the same rule. Mutation: a planted `- templates/` line fails it. This applies the Maintainer's "we shouldn't guard a whole tree unless it needs to" in Cairn; the shared tool only flags.
+*No folder entries in Cairn.* The two checks agree: promise-blocks plan 1's `_WHOLE_GUARDS_AWAITING_BLOCKS` covers whole-guarded Python and Markdown files, and `set:` entries are neither (C1 returns them in their own field), while the folder rule covers only entries ending in `/`. Extend promise-blocks plan 1's `test_a_whole_file_guard_names_a_file_with_a_promise_block` (`tests/test_test_graph_port.py`) so it fails on any `Guards:` entry ending in `/` that is not in a new constant `_FOLDER_GUARDS_ALLOWED`. The constant is empty after C4, or holds only `tests/test_upgrade_module_additions.py`'s entry while that plan's C2 is open; that plan empties it. If that test does not exist, add `test_no_cairn_guard_names_a_whole_folder` there with the same rule. Mutation: a planted `- templates/` line fails it. This applies the Maintainer's "we shouldn't guard a whole tree unless it needs to" in Cairn; the shared tool only flags.
 
 *Agreement test.* Add `tests/contract/test_shipped_file_sets.py`, which ships to nobody (the installer maps `templates/` only). Its `Guards:` names `install._scaffold.install.install_manifest` and the five shipped sets (`set:core-mergeable`, `set:module-docs`, `set:template-python`, `set:skill-sources`, `set:installed-templates`), each with a reason line. `test_each_shipped_set_equals_the_installed_sources` does this:
 1. Reads the configuration with `load_config`, and the tracked listing with `read_worktree`.
@@ -197,7 +199,7 @@ Measured at HEAD: 123 manifest rows, 119 distinct sources, 135 tracked files und
 *Commit B, by exact replacement.* After the `testing.md` sentence "Use a directory path ending in `/` only when the test checks that collection of documents.", add: "To guard a collection, declare a named file set in `[tool.test_graph_sets]` of `pyproject.toml` and name it as `- set:<name>`. A set is an input, not a promise; give it a `Whole-file guard reasons:` line. A folder entry stays valid in the tool but needs that line too, and Cairn's own tests allow none. An older graph checkout refuses the `file_sets` marker, so update every worktree first. `status --blocks` lists each promise block as green, not green or unguarded; it is advice." Add one Minor `Changed` entry under Unreleased in `CHANGELOG.md`, and the `text_guards` sentence to the `test_graph.py` module docstring. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
 
 *Runs.* In a clean detached worktree outside the repo at commit B:
-- plain `pytest` on `tests/test_test_graph_port.py` and the new test file (record command and result);
+- plain `pytest -n 8` on `tests/test_test_graph_port.py` and the new test file (record command and result) while the new store does not yet exist on that host; once it does, graph runs on it;
 - time `status` and `status --blocks` (plan 1's after-time is the baseline);
 - count the stale files the part 4 entries create, and the blocks by state;
 - `coverage BASE HEAD`, then `run --cross-platform --files <list>`. Over ten files needs the Maintainer's approval of the exact host and list.
@@ -251,7 +253,7 @@ Adding a set that no test names reruns nothing.
 - `text_guards`.
 - The `testing.md` paragraph.
 
-**Format.** None: see the Build summary. Older runners (format 10 or 11, plan 1's validator) read these boards whole. They compute keys without the new entries, so the affected results show stale there.
+**Format.** None: see the Build summary. Plan 1's code without this plan refuses at load (`file_sets` marker); were the marker absent, it would read these boards whole and show the affected results stale.
 
 **Signing rule** (the Maintainer: "I'd prefer the step 2 signing to reflect our \"complete\" promise-graph implementation."). This plan adds to the step 2 signing:
 - every `dev/tools/*.py` it edits;
@@ -314,3 +316,26 @@ Non-blocking: I added the pattern words. C4 now proceeds without promise-blocks 
 - C1's "stop and ask" over the format (finding 6).
 - A set is "shipped" when the agreement test names it (finding 4).
 - C4 "waits for promise-blocks plan 2's C2", and "five tests" (now six, with `tests/test_upgrade.py`).
+
+## Plan change -- Claude Opus 5.5 (author) -- 2026-11-30
+
+**Prior reviewed commit**: `d68abc30`.
+**Replacement commit**: this commit.
+**Affected cells and dependencies**: Build summary, Sequence (order, start condition, C1 selection, C3 state, C4 runs and the folder rule), Verification.
+
+**Change**: Restated for plan 1's redesign (no stored tree states; one master store in `graph-store/`; up to four keyed passes per file; old content read from Git) and for the release plan.
+- The Build summary describes that store and restates the format claim against plan 1's final validator words. No format step is needed.
+- Set membership on the release path comes from `committed_tree`'s ids and the candidate's verified `pyproject.toml`, never the working tree.
+- `status --blocks` judges green for the current key.
+- The order and start condition name the roster plan's commits, `read_pyproject` at HEAD, plan 1's and the release plan's functions, and the failed-canary plan's amendment.
+- Closing checks use plain `pytest -n 8` until the new store exists.
+- The folder rule is checked against promise-blocks plan 1's shrinking-list test; they do not contradict.
+- The `file_sets` marker stays: it makes an older tool refuse instead of silently dropping a `set:` guard, at the cost of one settings-hash change and one canary per host.
+
+**Reason**: the Maintainer's decision of 2026-11-30 ("I just want a single master that is current, not some stack of partial graph trees") and plan 1's redesign.
+
+**Superseded**: in this plan's earlier response, finding 6's assumption that plan 1 still needed the `guard:` amendment (plan 1 now carries it). Nothing in the Internal review referred to snapshots.
+
+**Still binding**: every disposition of the Internal review's six blocking findings and its non-blocking items.
+
+**Required obligations**: Internal Security Review (still owed).
