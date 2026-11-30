@@ -745,3 +745,24 @@ Results:
 ### Withdrawn / superseded commitments
 
 - "A same-key replacement with no receipt below it raises no floor" now applies only to a clean replaced failure.
+
+## Security Review of the final floor rule -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 48ac195c
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: ACCEPT
+**Findings**: raised (0 blocking)
+**Elapsed**: about 10 minutes
+**Tokens**: unknown
+
+**Wording.** The rule has three clauses: a different key, a replaced failure from an uncommitted tree, or a receipt below the replaced failure. It reads the same in the Build summary, the drop rule, C2's acceptance criterion, the `write_board` docstring words and C5. C2's `merge_run` bullet cites "the floor rule". `_valid_board` bounds a receipt's `seq`. My earlier shortest sequence is case `dirty-replaced-same-key`.
+
+**Model (measured).** I used the rules exactly as now worded in both plans. Over 300,000 sequences, 0 broke. Dropping one clause at a time gave: different key, 10,942 broke; receipt, 7,545; uncommitted tree, 0. At the property test's size (2,000 sequences, up to 12 saves, 2 to 3 keys) the counts were 49, 43 and 0.
+
+**Non-blocking.** The release plan refuses every receipt while a dirty failure is stored, which makes the uncommitted-tree clause redundant by my properties. Only the property test's own assertion catches its removal. Name the three single-clause drops in the property test's mutation list.
+
+**Not covered.** I ran no tests. The model leaves out D9's holds and environments.
