@@ -1,7 +1,7 @@
 # The graph is how Cairn tests
 
 **Author**: Claude Sonnet 5.5 (`claude-sonnet-5-5`), Implementation
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: standard — it rewrites the testing rules and removes a verb from a tool the gate manifest pins, so its edit joins the step 2 signing.
 **Plan review**: required(Internal)
@@ -143,5 +143,23 @@ Both reviews said revise, each with two blocking findings, and every one is acce
 - **`RULES.md` does not exist in Cairn;** B now names `dev/rules/README.md`.
 
 The proposal is ready for the Maintainer's Decision.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Decision -- Maintainer (scribed by Claude Sonnet 5.5) -- 2026-11-30
+
+**Tier**: standard
+
+**ACCEPTED.** Asked whether to accept the proposal and its three choices, the Maintainer wrote (chat, 2026-11-30):
+
+> "Accept this proposal as revised, then send it for planning and implementation."
+
+He named no pick for the three choices. They are recorded as the recommended ones, taken from "as revised"; he may correct any of them:
+
+- **Choice 1: (a).** `tier_inventory.py for` and what only it uses are removed in this change, signed with step 2.
+- **Choice 2: (a).** Plain `pytest` for developmental checks and while building a test; each plan closes with a graph run of its permanent tests; the graph runner's own tests stay on plain `pytest`, with their command and result recorded.
+- **Choice 3: (a).** The adopter-shipped `templates/core/dev/agent_collaboration.md` and `docs/methodology/plans.md` keep the "five test files" sentence.
+
+He also asked, in the same message, for a separate proposal to retire `tests/tier_inventory.py` and fold its roster into the graph's config; that work is not part of this one.
 
 **Elapsed**: unknown. **Tokens**: unknown.
