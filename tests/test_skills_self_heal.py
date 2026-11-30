@@ -351,9 +351,15 @@ def test_session_start_leaves_hand_made_content_and_the_outside_alone(
     assert rc == 0
     after = _snapshot(root / ".claude", outside)
     if diagnostic == "copied":
-        # Copies are added beside the hand-made file; nothing that was there changes.
+        # Copies are added beside the hand-made file; nothing that was there changes,
+        # and every new path lies inside the project's own .claude/skills folder.
         assert before.items() <= after.items()
-        assert set(after) - set(before)
+        added = set(after) - set(before)
+        assert added
+        inside = str(_claude_skills(root)) + os.sep
+        assert all(path.startswith(inside) for path in added)
+        assert _snapshot(outside) == {key: value for key, value in before.items()
+                                      if key.startswith(str(outside))}
     else:
         assert after == before
     assert diagnostic in out + err
