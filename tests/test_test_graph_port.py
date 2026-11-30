@@ -1751,7 +1751,6 @@ def test_fresh_repository_creates_only_the_new_store(graph_root):
 # whole guard, and deletes this constant when it is empty.
 _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/PLANNING.md",
-    "dev/measurement/pip-audit-closure-ratio.md",
     "dev/modules/model-selection.md",
     "dev/modules/testing-discipline.md",
     "dev/plans/_template.md",

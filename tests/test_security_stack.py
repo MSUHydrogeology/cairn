@@ -34,7 +34,6 @@ Guards:
 - templates/skills/_lib/git_read.py
 - templates/skills/_lib/session.py
 - templates/modules/team-gated/python-security.md
-- dev/measurement/pip-audit-closure-ratio.md
 
 Checks:
 - A selected module whose required token is unfilled makes fresh install,
