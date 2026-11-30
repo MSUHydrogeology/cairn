@@ -143,7 +143,8 @@ It does not apply to `repin.py ceremony`: its signing stage receives only
 ## The VMs: Transfer, Code and the `cairn` environment
 
 Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
-(its steps are on the developer environment page in that project's docs).
+(its rules are in the "Test VMs" section of the developer environment page in that
+project's docs).
 
 - **`Transfer`** (`C:\Users\cairn\Transfer`, `/home/cairn/Transfer`) holds files
   moved from the Mac: Git bundles and copies of environment files. Leave other
@@ -155,8 +156,11 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
   Maintainer approved on a list, and leave other projects' folders to their owners.
 - **Moving code.** On the Mac run `git bundle create <name>.bundle 0.9-dev`,
   `scp` it into `Transfer`, and compare SHA-256 on both ends. Clone from the
-  bundle the first time and `git fetch` from a new bundle afterward. On Windows
-  clone with `-c core.autocrlf=false` and keep it false (issue #95).
+  bundle the first time. To update, copy a new bundle into `Transfer`, run
+  `git fetch <new bundle> 0.9-dev` and `git merge --ff-only FETCH_HEAD` in the
+  checkout, then delete the older bundle, so `Transfer` holds only Cairn's
+  newest. On Windows clone with `-c core.autocrlf=false` and keep it false
+  (issue #95).
 - **Environment.** Each VM's Miniconda (Windows `C:\ProgramData\miniconda3`,
   Linux `/home/cairn/miniconda3`) holds an environment named `cairn`, made from
   `environment.yml` at the project root: conda-forge only, with `nodefaults`.
@@ -164,7 +168,14 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
   Linux `/home/cairn/miniconda3/envs/cairn/bin/python3.13`, Windows
   `C:\ProgramData\miniconda3\envs\cairn\python.exe`. If `conda env create` does
   not accept channel flags, use `conda create --override-channels -c conda-forge`
-  with the file's package list.
+  with the file's package list. **Windows is the exception:** it is native ARM64,
+  and conda-forge has no ARM64 CPython 3.13, so its `cairn` environment is a
+  clone of the base Miniconda's ARM64 Python (3.13.17) with the file's tools
+  added from conda-forge (`conda create --clone base`, then `conda install
+  --freeze-installed --override-channels -c conda-forge ...`), run with a
+  process-only `CONDARC` file that names conda-forge, so the base config stays
+  unchanged. Python's patch version differs from the Mac and Linux; the minor
+  version and pytest match.
 - **Shared Miniconda.** Do not change a base `.condarc` or accept Anaconda's
   channel terms for the project. Run one `conda create` at a time per Miniconda,
   since concurrent runs share a package cache. The `modflow_tools` environment
@@ -195,8 +206,8 @@ ssh cairn-windows "C:\ProgramData\miniconda3\python.exe -m pytest --version"
 Run Cairn's tests with the `cairn` environment above, which has the same
 Python and pytest versions as the Mac and Linux. The ARM64 base Python has no
 PyYAML, which `test_model_selection_stub.py` needs, so do not use it for Cairn's
-tests. Record whether a run used the native ARM64 or the emulated x64 build of
-the `cairn` environment. The 2026-11-13 native and x64 rerun is in
+tests. The `cairn` environment is native ARM64; a run on the emulated x64 build
+is a separate compatibility check and is recorded as one. The 2026-11-13 native and x64 rerun is in
 `dev/measurement/windows-native-rerun-2026-11-13.md`. Run files with `-rfsE` so
 setup errors are listed with the failures.
 
@@ -292,7 +303,7 @@ when agents edit a shared checkout, and coordinate shutdown with other users.
 | Miniconda | `/home/cairn/miniconda3` (conda 26.9.4, installed 2026-11-30); Cairn's `cairn` environment is Python 3.13.13 |
 | Base pytest | 7.4.4; install each project's test dependencies in its venv |
 | Git | 2.56.1, selected in SSH sessions |
-| Capacity | 2 CPU cores, 3 GiB RAM, 64 GiB virtual disk |
+| Capacity | 2 CPU cores, 3 GiB RAM, 64 GiB virtual disk; use `-n 2` for parallel runs |
 
 Git is built from checksum-verified official upstream source in
 `~/opt/git-2.56.1` and selected by the guest's `.bashrc`. Ubuntu's stock Git

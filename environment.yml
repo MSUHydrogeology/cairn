@@ -8,6 +8,9 @@
 # accepted; the base .condarc is shared with other projects and is not changed.
 # Python and pytest are pinned to the certifying versions, because the test
 # graph's saved results are tied to them (pyproject.toml: watched_distributions).
+# This file creates the Mac and Linux environments. The Windows ARM64 environment is
+# built differently, because conda-forge has no ARM64 CPython 3.13
+# (dev/rules/development-environment.md).
 # pytest-xdist is for optional parallel runs only (dev/rules/development-environment.md).
 # The pip-style list of the same tools is tests/requirements-dev.txt.
 name: cairn
