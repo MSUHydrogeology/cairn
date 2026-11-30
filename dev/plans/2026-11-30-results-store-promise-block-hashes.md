@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes (parts 1 to 3), with no stored tree states
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
@@ -130,7 +130,7 @@ I listed every top-level function in the three files whose body names `snapshot`
 | `board_report`'s `flag` and `reason` | the live record's snapshot | `flag` once per distinct clean record commit, at most the 8 newest commits per `status` (older records unflagged), from `select_tests(read_revision(commit), tree)['unguarded']`, False when the commit is unreadable or the record dirty; `reason` from the key (C2) |
 | `find_misses` | changed definitions since the live pass's snapshot | same, from `read_revision(pass commit)` when the pass is clean; a dirty pass prints "pass recorded from an uncommitted tree; changes not listed"; a clean pass whose commit Git cannot read (rebased, deleted branch, shallow clone) prints "pass commit not found; changes not listed" |
 | `environment_gate`, `certify_command`, `main` | `board['snapshots']` as "board is empty" | `board['files']` |
-| `_oldest_retained_sequence` | eviction cutoff | `floors[path]` (C3) |
+| `_oldest_retained_sequence` | eviction cutoff | `floors[path]` (C2) |
 | `_prepare_run`, `_save_run`, `_run_ordinary` | blob folder, `carry` moves, snapshot paths | keys and records; no moves, no blob writes |
 | `run_command`, `_release_gap`, `_release_verdict` | receipts against snapshots | refuse until the release plan (C2), then that plan |
 | `graph_release`: `open_candidate`, `recover_legacy_snapshots`, `verify_snapshot_code`, `verified_acquisition_tests`, `validate_current_base`, `gap_reason` | snapshot rows, recovered trees | release plan |
@@ -190,9 +190,9 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 
 ## Sequence
 
-**Order.** The roster plan (`dev/plans/archive/2026-11-30-fold-the-tier-roster-into-the-graph.md`), then this plan, then the release plan, then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11, which needs its own amendment: its held view uses `held.snapshots`), then plan 2. All of them land before the step 2 signing.
+**Order.** The roster plan (`dev/plans/archive/2026-11-30-fold-the-tier-roster-into-the-graph.md`), then this plan, then the release plan, then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11, amended for this store at `5d9a9d11`), then plan 2. All of them land before the step 2 signing.
 
-**Start condition.** C1 begins after the roster plan's C5 commit. Check `git log` and claims on each path first.
+**Start condition.** The roster plan is implemented and archived; nothing else precedes this plan. Check `git log` and claims on each path first.
 
 **Commits and stop points.** Each chunk is one commit by explicit paths. Interpreter: the `cairn` environment's Python 3.13. Code review follows C5. Each chunk ends at a safe stop:
 - C1 is selector-only;
@@ -224,7 +224,7 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 Tests (fixture `graph_root`), each with the mutation that must fail it:
 - `test_a_board_records_keyed_results_and_no_tree_state`: no `snapshots`, no blob folder; `commit` is HEAD; `clean` is false after an uncommitted edit. Mutation: writing a blob.
 - `test_a_replaced_failure_never_revives_an_older_pass`: cases `same-key` (no receipt: no floor); `same-key-above-receipt` (a receipt below the replaced failure: floor set); `dirty-replaced-same-key` (the reviewer's shortest case: a certification of E launched at 0, dirty fail D at 2, clean fail D at 3 with no receipt yet, receipt E written at 4; the floor is 2, so receipt E is a gap); `other-key` (floor set; the older pass stays stale; a positive launched before the replaced failure is refused); `foreign-table` (a worktree whose settings do not list the file saves, and the failure and floor survive). Mutation: no floor; dropping unknown paths.
-- `test_records_never_let_a_pass_count_over_a_newer_failure_of_its_key`: property-style, a seeded `random.Random` over 2,000 sequences of up to 12 saves from three worktrees with two or three keys and late arrivals. Its generator includes receipts (one per file, written by certification saves at their own `seq`) and same-key failure replacements, including failures from uncommitted trees. It drives `merge_run` on an in-memory board, judges "counts" with `green` and C2's callback, and sends late saves through `_positive_block_reason` with their launch cutoff. It asserts that a pass never counts when a failure for the same key has a higher `seq`; that a receipt below a replaced failure always ends below the floor; that a same-key replacement of a clean failure with no receipt below never raises the floor; that a replaced dirty failure always raises the floor to its `seq` (the shortest case above is a fixed case); that a floor never falls; that no list exceeds its bound; that a dropped or replaced record never lets an older record of either kind count that did not count before; and that the kept keys of a full list are the newest four. It includes the fixed cases `skip-then-pass-dropped` (skip B, pass B, then passes D, E, A and C: skip B must not count) and `pass-then-skip-dropped` (the reverse, with skips). Mutations: no floor; two passes with one key; no same-key removal across kinds; dropping the highest `seq` instead of the lowest.
+- `test_records_never_let_a_pass_count_over_a_newer_failure_of_its_key`: property-style, a seeded `random.Random` over 2,000 sequences of up to 12 saves from three worktrees with two or three keys and late arrivals. Its generator includes receipts (one per file, written by certification saves at their own `seq`) and same-key failure replacements, including failures from uncommitted trees. It drives `merge_run` on an in-memory board, judges "counts" with `green` and C2's callback, and sends late saves through `_positive_block_reason` with their launch cutoff. It asserts that a pass never counts when a failure for the same key has a higher `seq`; that a receipt below a replaced failure always ends below the floor; that a same-key replacement of a clean failure with no receipt below never raises the floor; that a replaced dirty failure always raises the floor to its `seq` (the shortest case above is a fixed case); that a floor never falls; that no list exceeds its bound; that a dropped or replaced record never lets an older record of either kind count that did not count before; and that the kept keys of a full list are the newest four. It includes the fixed cases `skip-then-pass-dropped` (skip B, pass B, then passes D, E, A and C: skip B must not count) and `pass-then-skip-dropped` (the reverse, with skips). Mutations: no floor; each single-clause removal of the floor rule (different key; receipt below the replaced failure; replaced failure from an uncommitted tree; the third is caught only by this test's own assertion, because the release plan's refusals cover it at the model level); two passes with one key; no same-key removal across kinds; dropping the highest `seq` instead of the lowest.
 - `test_a_write_over_a_malformed_board_refuses_and_leaves_it`: a malformed `board-<platform>.json` is byte-identical after `run`, which prints the refusal. Mutation: writing over it.
 - `test_a_body_edit_under_an_unchanged_block_makes_only_the_owners_guards_stale`. Mutation: holding `body:` by callers.
 - `test_a_malformed_board_reads_as_empty`, parametrized: bad key id; bad value; over limits; unknown key id; a record with `snapshot`; a non-integer floor; one key in both `pass` and `skip`; `keys` on format 9. The valid case `guard:set:x` with a 64-hex value reads whole. Mutation: dropping any check.
@@ -265,7 +265,7 @@ Tests (`graph_root`):
 Add one Minor `Changed` entry under Unreleased in `CHANGELOG.md`. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
 
 Closing checks (the Maintainer chose plain runs while the Mac store cannot record), in a clean detached worktree outside the repo at that commit:
-1. Plain `pytest` on `tests/test_test_graph_port.py`, recording the command and result.
+1. `python -B -m pytest -n 8 tests/test_test_graph_port.py` (plain `pytest` with workers, while the new store does not exist), recording the command and result.
 2. `test_keys_are_independent_of_the_python_version` under Python 3.12 as well.
 3. The first recorded run on the new store: `run --files` with this plan's test files and the canary, at most ten files.
 4. `status` timed with those records (67 s measured 2026-11-30 on the old store).
@@ -333,7 +333,6 @@ Further replacements in the same docstring:
 - Each host's ordinary roster on the new store, which needs the Maintainer's approval of the exact host and list.
 - Linux and Windows closing checks.
 - The step 2 signing.
-- The failed-canary plan's amendment for no snapshots.
 
 **Not checked.** I ran no test and no graph `run`, `status` or `certify`, and touched no store. Function and reference counts come from a read-only `ast` scan of HEAD. The board size is estimated. I did not measure how often worktrees on different content overwrite each other's records.
 
@@ -766,3 +765,27 @@ Reviewed commit: 48ac195c
 **Non-blocking.** The release plan refuses every receipt while a dirty failure is stored, which makes the uncommitted-tree clause redundant by my properties. Only the property test's own assertion catches its removal. Name the three single-clause drops in the property test's mutation list.
 
 **Not covered.** I ran no tests. The model leaves out D9's holds and environments.
+
+## Closing response -- Claude Opus 5.5 (author) -- 2026-11-30
+
+**Final Security read** (`eec4d998`): ACCEPT. Over 300,000 sequences, using both plans' final words, 0 broke. Its one non-blocking item is applied: the property test's mutation list names all three single-clause removals of the floor rule. It says the uncommitted-tree clause is caught only by the test's own assertion, because the release plan's refusals cover it at the model level.
+
+**Reread as the implementer.** Corrected:
+- the start condition, to "the roster plan is implemented and archived; nothing else precedes this plan";
+- the Order line: the failed-canary plan is amended (`5d9a9d11`);
+- the readers-table row for `_oldest_retained_sequence`, from C3 to C2, where `_positive_block_reason` changes;
+- the closing check, to `pytest -n 8`;
+- a board wait for the failed-canary amendment, which is done, is removed.
+
+Checked and consistent across the cells:
+- four keyed passes and skips, with one positive per key;
+- the three-clause floor;
+- `write_board`'s refusal over an unreadable board, and unknown paths carried through;
+- `read_revision`'s local-only guards;
+- C2 on Opus, committed whole or not at all.
+
+The roster link stays as repointed at `633fecf8`.
+
+**Status**: `ready-to-implement`.
+
+**Not checked.** I ran no tests or graph commands. Elapsed: about 10 minutes. Tokens: unknown.
