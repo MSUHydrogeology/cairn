@@ -3172,6 +3172,38 @@ def test_a_helper_planted_in_the_scanned_tree_never_runs(
     assert not marker.exists()
 
 
+@pytest.mark.parametrize("parent, version, accepted", [
+    ("Framework64", "v4.0.30319", True),
+    ("FrameworkArm64", "v4.0.30319", True),
+    ("FRAMEWORKARM64", "V4.0.30319", True),
+    ("Framework", "v4.0.30319", False),
+    ("Framework64.old", "v4.0.30319", False),
+    ("FrameworkArm64x", "v4.0.30319", False),
+    ("FrameworkArm", "v4.0.30319", False),
+    ("Framework64", "v2.0.50727", False),
+])
+def test_the_clr_compiler_directory_accepts_only_the_two_framework_folders(
+    tmp_path: Path, parent: str, version: str, accepted: bool,
+) -> None:
+    """Windows reports ``Framework64`` on x64 and ``FrameworkArm64`` on ARM64;
+    a lookalike folder or another runtime version is still refused, and so is a
+    directory outside SystemRoot or one that is not normalized."""
+    runner = load_runner()
+    root = tmp_path / "Windows"
+    framework = root / "Microsoft.NET" / parent / version
+    assert runner._expected_framework_directory(
+        framework, root, "v4.0.30319") is accepted
+    if accepted:
+        assert not runner._expected_framework_directory(
+            tmp_path / "Elsewhere" / "Microsoft.NET" / parent / version,
+            root, "v4.0.30319")
+        assert not runner._expected_framework_directory(
+            root / "Microsoft.NET" / "x" / ".." / parent / version,
+            root, "v4.0.30319")
+        assert not runner._expected_framework_directory(
+            Path("Microsoft.NET") / parent / version, root, "v4.0.30319")
+
+
 # --- Cairn's own adoption (Decision Condition 2) ---------------------------
 
 RUNNER_TWIN = CAIRN_ROOT / "dev/tools/run_portable_security_sweeps.py"

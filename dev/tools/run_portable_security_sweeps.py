@@ -2633,6 +2633,19 @@ def _windows_relay_source(
                   _WINDOWS_RELAY_SOURCE).encode("ascii")
 
 
+#: The two parent folders the inbox CLR host may report for the v4 compiler:
+#: x64 Windows reports ``Framework64``; Windows on ARM64 reports ``FrameworkArm64``.
+_WINDOWS_FRAMEWORK_FOLDERS = frozenset({"framework64", "frameworkarm64"})
+
+
+def _expected_framework_directory(framework: Path, system_root: Path, version: str) -> bool:
+    """True only for an absolute, normalized ``<SystemRoot>/.../<folder>/<version>``."""
+    return (framework.is_absolute() and framework == Path(os.path.normpath(framework))
+            and framework.is_relative_to(system_root)
+            and framework.name.casefold() == version
+            and framework.parent.name.casefold() in _WINDOWS_FRAMEWORK_FOLDERS)
+
+
 def _windows_framework_directory(system_root: Path) -> Path:
     """Ask the inbox CLR host for the exact v4 compiler directory."""
     import ctypes as C
@@ -2674,10 +2687,7 @@ def _windows_framework_directory(system_root: Path) -> Path:
             if interface:
                 method(interface, 2, W.ULONG)(interface)  # IUnknown::Release
     framework = Path(directory.value)
-    if (not framework.is_absolute() or framework != Path(os.path.normpath(framework))
-            or not framework.is_relative_to(system_root)
-            or framework.name.casefold() != version
-            or framework.parent.name.casefold() != "framework64"):
+    if not _expected_framework_directory(framework, system_root, version):
         raise Degraded("the Windows CLR returned an unexpected compiler directory")
     return framework
 
