@@ -38,7 +38,7 @@ A tightening release: the carried defects first, then the cost of testing (it sa
 | 2 | ~~Port the complete test graph with focused starts and pass reuse~~ | done | [archived port plan](plans/archive/2026-11-24-port-test-graph.md) |
 | 2 | ~~Qualify parallel runs on each platform and check historical selection (#103, #81)~~ | done | [archived qualification](plans/archive/2026-11-24-qualify-test-graph.md), [#81](https://github.com/MSUHydrogeology/cairn/issues/81) |
 | 2 | ~~Bring in the latest modflow_tools graph updates~~ | done | [archived plan](plans/archive/2026-11-27-sync-test-graph-updates.md) |
-| 2 | The graph is how Cairn tests: lead the testing rules with it, drop the older selector | two reviews, then your Decision | [proposal](proposals/2026-11-30-claude-the-graph-is-how-cairn-tests.md) |
+| 2 | The graph is how Cairn tests: lead the testing rules with it, drop the older selector | both reviews answered; your Decision, including three choices | [proposal](proposals/2026-11-30-claude-the-graph-is-how-cairn-tests.md) |
 | 2 | Narrow guards, cap runs and port guard history fixes | implementing | [plan](plans/2026-11-28-whole-file-guards-and-run-limit.md) |
 | 2 | Wire release certification to the graph on Mac, Linux and Windows | template promise selection done; resolve remaining host gaps | [certification plan](plans/2026-11-24-graph-release-certification.md) |
 | 2 | ~~Prepare installer lock and AST corrections using the prior signed tools~~ | done | [archived plan](plans/archive/2026-11-24-terra-transition-pin-preparation.md) |
