@@ -1,0 +1,197 @@
+# Leave a linked Claude Code folder alone in adopters' projects, say so clearly, and make Cairn's own repository strict
+
+**Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation. Opened on 2026-11-30 as "Refuse the install when the Claude Code folder is a link or not a folder"; the Maintainer changed the direction the same day (see "Scope the Maintainer changed" below), and this text replaces the opening one.
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy. It changes what two refusal tests of the scaffold engine assert, and (part 2) one message the engine prints.
+**Plan review**: not required(no plan: trivial heavy change under plan triage: one commit, one area, no follow-ups; the same two tests reproduce it)
+**Opened**: 2026-11-30
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+
+## Decision summary
+
+When an adopter's `.claude` entry is a link or not an ordinary folder, the installer keeps leaving it alone and succeeding, but says so in a clear warning; Cairn's own repository gets a test that fails when its own `.claude` is a link.
+
+**Terms.** The *installer* is `install/scaffold.py`. *Fan-out* is its step that copies Cairn's skills into `.claude/skills`, the folder the Claude Code tool reads. The *vendor parent* is `.claude`.
+
+**The Maintainer's direction** (chat, 2026-11-30):
+
+> "I want Cairn to refuse symlinks but adopters not so much"
+
+Asked which of four readings was meant, the Maintainer chose "Lenient installer, strict Cairn check", and added: "I mean, we don't ship these tests to adopters, right?" (Right: none of Cairn's `tests/` files is in the install set; measured from the install lock.)
+
+**What people notice today.** Two tests have failed since commit `4602d9f0` (2026-11-25), because they expect the installer to refuse a linked `.claude` and it does not: `tests/test_skills_fanout.py::test_redirected_copy_parent_is_not_written_through` and `tests/test_skills_install.py::test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero`. The installer prints one "preserved" row among its results and exits 0.
+
+**The change.** (1) The two tests assert what the installer does: nothing is written through or beside the link, a warning names it, exit 0. (2) The warning says what it means for the user. (3) A new Cairn-only test fails when Cairn's own `.claude` or `.claude/skills` is a link.
+
+**Costs.** Part 2 edits one function body in the engine: `FunctionDef:fan_out_skills` is baselined and outside `_UPDATE_ALLOWLIST`, so it is a CHANGED item only the Maintainer re-baselines (`release/AST_BASELINE_RUNBOOK.md`); gate `ast-attest-verify` and `tests/test_ast_attest.py` stay red until then (they already are, for other pending engine edits). It joins the step 2 signing. Dropping part 2 removes that cost. The residual risk stays: with a linked `.claude`, Claude Code reads whatever the link points to, and the install still reports success.
+
+## Context
+
+Read at `a7180dce`; the Security Review measured the on-disk facts in a scratch worktree.
+
+- `fan_out_skills` (`install/_scaffold/install.py:781`) checks the vendor parent with `os.lstat`. If it exists and is not a directory (a link, a regular file or a FIFO), it appends "preserved: vendor parent is not an ordinary directory" and goes on (lines 831 to 833). Nothing is written through or beside it. The caller prints that row with the others and exits 0.
+- Before `4602d9f0` the engine refused here. That commit's code preserves while its own rewritten test expects the refusal; its plan (`dev/plans/archive/2026-11-25-skill-copy-refresh.md`) says a redirect "is reported without writes through it" and never decided the exit code. The Maintainer has now decided it.
+- The upgrade path (`install/_scaffold/upgrade.py`, near line 4230) calls the same function after the upgrade is applied and prints its rows.
+- A link at the leaf, `.claude/skills`, is already "preserved and reported" (`install/UPGRADE.md`, `tests/test_skills_self_heal.py`).
+- None of Cairn's 193 files under `tests/` is shipped: the install lock lists no `tests/` destination.
+
+## Proposal
+
+1. **The two tests.** `test_redirected_copy_parent_is_not_written_through` keeps its name and asserts: no error; the result row for the vendor names the non-ordinary parent; the outside marker is unchanged; `outside/skills` does not exist. `test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero` keeps its name and its purpose (a containment failure during fan-out exits non-zero without a traceback and leaves the interpreter binding in Git's own folder), with a planted fault that the engine still refuses; the Security Review names that fault. A new case beside it plants the linked `.claude` and asserts exit 0, the warning, the outside folder unchanged and the binding in Git's own folder.
+2. **The warning.** The result text becomes: "left alone: `.claude` is a link or not a folder. Cairn's skills were not copied there, and Claude Code will read whatever that entry points to. Make `.claude` an ordinary folder and run the installer again to get Cairn's copies." It is printed as a warning on standard error by install and upgrade.
+3. **Cairn's own repository.** One new test in `tests/test_skills_fanout.py`, `test_cairns_own_claude_folder_is_not_a_link`: in Cairn's checkout, `.claude` and `.claude/skills`, where present, are ordinary folders. It passes when they are absent (a fresh clone).
+4. **Words.** `install/UPGRADE.md` gains: "When `.claude` is a link or not a folder, the installer and upgrade leave it alone, warn, and write nothing through it." Its session-start sentence gains "at `.claude/skills`".
+
+## Rationale
+
+An adopter may link `.claude` on purpose, and a failed install is a poor answer to a choice that is theirs. Cairn's own repository is where a planted link would matter to Cairn's own development, and a Cairn-only test covers that without shipping anything.
+
+## Alternatives considered
+
+1. **Refuse for everyone** (the opening text). The Maintainer declined it for adopters.
+2. **A strict switch in the installer, on for Cairn.** It adds a setting to the shipped contract; the Maintainer chose the Cairn-only check.
+3. **Change only the tests, keep today's quiet row** (drop part 2). No engine edit and no re-baseline; the Decision can choose it.
+
+## Documentation / doctrine surface
+
+`install/UPGRADE.md` (two small edits); the function's docstring if part 2 is kept. No change under `docs/methodology/`.
+
+## Evidence / verification plan
+
+### Tests required
+
+The two existing tests, changed as in part 1, with one new case; one new Cairn-only test (part 3). Plain `pytest` on `tests/test_skills_fanout.py` and `tests/test_skills_install.py`, once each after the change.
+
+### Examples / smoke checks
+
+`--dry-run` does not reach fan-out (exit 0, measured by the Security Review). Smoke check: a real install on a scratch project with `.claude` linked outside exits 0, prints the warning, leaves the outside folder unchanged and writes the lock file; after replacing the link with a folder, a rerun writes the copies.
+
+#### Security preflight — five questions, answered in writing
+
+- **S1.** The decision reads the type of `.claude` in the target project, which whoever writes the checkout supplies. The check is today's; only its message changes.
+- **S2.** The changed tests fail if the installer writes through or beside the link (plant a copy to `outside/skills`). The Cairn-only test fails when `.claude` in a scratch copy of Cairn is made a link.
+- **S3.** Install and upgrade through `fan_out_skills`; input: the one known vendor row. The Cairn-only test runs in Cairn's suite only.
+- **S4.** A non-ordinary parent leads to no copy and a warning: less is written, never more. A missing `.claude` stays "skipped", exit 0.
+- **S5.** Still wins: someone who can write an adopter's checkout can point `.claude` at skills of their choosing, and the install succeeds with a warning. This is the residual risk the Maintainer accepted for adopters. In Cairn's own repository the new test catches it when the suite runs, not before.
+
+### Independent scientific check
+
+N/A: no scientific assumption or result touched.
+
+## Signals the change is wrong
+
+A report that an adopter's agent ran planted skills after an install that "succeeded"; the Cairn-only test failing on a legitimate Cairn working setup.
+
+## Scope delta
+
+**Scope delta**: degraded
+- The opening text's refusal (exit 2 for a non-ordinary `.claude` on install). **disposition**: wontfix, by the Maintainer's direction quoted above.
+
+## Assurance path
+
+**Assurance path**: high-assurance (refusal tests of the scaffold engine; one engine message).
+
+**Not checked.** I ran nothing and wrote no code. I did not check Windows junctions, or which planted fault the changed exit-code test should use.
+
+## Review -- Claude Sonnet 5.5 (Reviewer, usual) -- 2026-11-30
+
+```
+Reviewed commit: 58cc571e
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 6 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. One raise in `fan_out_skills` (`install/_scaffold/install.py:831`) reaches the existing handler (`cli.py:581-584`, exit 2) and fixes both tests; `test_redirected_copy_parent_is_not_written_through` uses `pytest.raises`, the install test needs `rc != 0` with the binding already written (`write_local_env` runs first). No other test expects the old row: "not an ordinary directory" matches only `install.py:832` and leaf messages in `skill_copy_receipts.py`; `test_legacy_link_is_preserved_for_its_owner` plants the link at the leaf, so it is unaffected.
+2. **Best alternative.** Doing nothing, or "preserve", was declined by the Maintainer; none better -- the leaf/parent split matches `UPGRADE.md` and the self-heal tests.
+3. **What would show it wrong.** A test or adopter that links `.claude` and expects a clean install or upgrade -- grep of `tests/` found none.
+
+Steelman: a silent partial install that exits 0 is the worse failure, and the fix is one line.
+
+**Findings**
+
+1. **Blocking: the upgrade does not exit 2.** `upgrade.py:4230` wraps `fan_out_skills` in `except Exception`, prints "[warn] skills copy refresh incomplete (ScaffoldSecurityError)" and returns 0 after the upgrade is applied. No traceback and no half-applied state (the apply and lockfile finish first), but proposal item 3's "installer and upgrade refuse, with exit 2" is false, and S3/S4 overstate. Replace item 3's sentence with: "The installer refuses with exit 2 when `.claude` is a link or not a folder; an upgrade finishes applying, then warns that the skills copy refresh is incomplete and exits 0." Delete "I did not check the upgrade path's caller" and add the same fact to Context.
+2. **Blocking (wording): the "defect repair" claim contradicts the header.** `lifecycle.md` says an edit that changes what a surface does is not a defect repair, and the Proposed tier line says exactly that. Change the Plan review line to: "not required(no plan: trivial heavy change under plan triage: one commit, one area, no follow-ups; the same two tests reproduce it)". Name the cost in the Decision summary: the engine edit alters the AST baseline and signed hashes (it already does).
+3. Non-blocking: `UPGRADE.md` line 660 ("a link ... there is preserved") should say "at `.claude/skills`", so the leaf rule is not read as covering the parent.
+4. Non-blocking: the Decision summary should say plainly that a deliberate `.claude` link now blocks install (it does, under Costs).
+
+**Not covered**: ran nothing; Windows junctions; the AST baseline mechanics; Security Review questions.
+
+## Response -- Claude Fable 5.2 (author) -- 2026-11-30
+
+1. **Fixed (blocking).** The upgrade path is now a Context fact, and item 3 carries the reviewer's sentence: install refuses with exit 2; an upgrade finishes applying, warns and exits 0. S3 and S4 say the same. Whether an applied upgrade should also exit non-zero is not proposed here; the Decision can add it.
+2. **Fixed (blocking).** The Plan review line uses the reviewer's words; the "defect repair" claim is gone.
+3. **Fixed.** `install/UPGRADE.md`'s session-start sentence gains "at `.claude/skills`".
+4. **Fixed.** The Decision summary states the cost of a deliberate link in "The change".
+
+The Security Review pass is still owed, on this revised text.
+
+**Not checked.** I ran nothing. Elapsed: about 5 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "The installer and upgrade refuse, with exit 2" is replaced: only the installer exits 2 (finding 1).
+
+## Review -- Claude Opus 5.5 (Reviewer, Security Review) -- 2026-11-30
+
+```
+Reviewed commit: 9d6a1138
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 2 minutes (measured from my first command)
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen?** Yes. Attacker or mistake: whoever writes the checkout links `.claude` elsewhere. Today install exits 0 while Claude Code reads that folder; this matches `install/SAFETY.md` Layer 4 (no write through a link, no false success). Measured in a scratch worktree with the raise planted: both test files pass (19); a linked, regular-file or FIFO `.claude` exits 2, nothing outside written. Left on disk: `dev/` tree, core templates, `.agents/skills`, `.gitignore`, Git-admin binding; **no lockfile**. After `.claude` becomes a folder, a rerun exits 0 and writes lockfile and copies.
+2. **Best alternative.** Only deleting the branch is weaker: `_assert_ordinary_skill_path` tests only link or reparse at the leaf, so a file or FIFO reaches the reconciler, which reports "no copy attempted", exit 0. Keep the proposal's raise: `if not stat.S_ISDIR(parent_info.st_mode):` / `raise ScaffoldSecurityError("refusing a non-ordinary vendor parent for alternate skills")`. A junction passes `S_ISDIR` and `_assert_ordinary_skill_path` already refuses it (read, not run on Windows). A swap after the check meets the reconciler's own parent re-check; residual race as accepted in SAFETY.md.
+3. **Wrong if** an adopter's working setup needs a linked `.claude`.
+
+**Findings**
+
+1. **Blocking: the smoke check is false.** `--dry-run` returns 0 before fan-out (measured). Replace the Examples sentence with: "`--dry-run` does not predict this refusal (exit 0). Smoke check: a real install on a scratch project with `.claude` linked outside exits 2 with the outside folder unchanged; after replacing the link with a folder, a rerun exits 0 and writes the lockfile and copies."
+2. **Blocking: the signing cost is incomplete.** Replace "The engine's AST baseline and signed hashes change, so the edit joins the Maintainer's step 2 signing." with: "`FunctionDef:fan_out_skills` is baselined and outside `_UPDATE_ALLOWLIST`, so this is a CHANGED item only the Maintainer re-baselines (`release/AST_BASELINE_RUNBOOK.md`); gate `ast-attest-verify` and `tests/test_ast_attest.py` stay red until then. No frozen file changes. It joins the step 2 signing."
+3. Non-blocking, Maintainer's choice: upgrade exit. Exit 0 keeps "applied" truthful; non-zero (or a distinct code) tells scripts the skills are not live, at the cost of signalling failure for an applied upgrade. I lean to exit 0, but the warning prints only the class name and its remedy (`session-start`) cannot fix a link: print the reason and "make `.claude` an ordinary folder".
+4. Non-blocking: leaf. The same harm applies when `.claude/skills` points anywhere but `.agents/skills`; the owner reason covers only Cairn's old link. The line should say Claude Code reads the link's target, not Cairn's copies.
+5. Non-blocking: S1 to S3 right; S4 should state the on-disk state above; S5 should cite the re-check.
+
+**Not covered**: Windows; session-start; upgrade not run; HEAD failures not reproduced.
+
+## Scope the Maintainer changed -- chat, 2026-11-30
+
+Scribed by Claude Fable 5.2. After the usual review's response and while the Security Review was running, the Maintainer said:
+
+> "I want Cairn to refuse symlinks but adopters not so much"
+
+Asked which reading was meant, for a linked `.claude` folder, among "Lenient installer, strict Cairn check", "A strict switch, on for Cairn", "Refuse on install, lenient on upgrade" and "Something else", the Maintainer chose:
+
+> "Lenient installer, strict Cairn check"
+
+and then said: "I mean, we don't ship these tests to adopters, right?" The operative text above is rewritten to that direction, and the file is renamed from `2026-11-30-claude-refuse-a-linked-skills-parent.md`. Both reviews below were written against the refusal design; under "Review rules" the changed text gets one further usual pass and one further Security Review pass, from the first reviewers.
+
+## Response to the Security Review -- Claude Fable 5.2 (author) -- 2026-11-30
+
+The design the review read is withdrawn by the Maintainer's direction, so its findings are answered against the new text.
+
+1. **Kept (blocking).** The smoke-check correction is in the new Examples text: `--dry-run` does not reach fan-out.
+2. **Kept (blocking).** The signing cost uses the reviewer's words (a CHANGED item only the Maintainer re-baselines), now for part 2's message edit.
+3. **Used.** The warning gives the reason and the real remedy ("make `.claude` an ordinary folder"), on install and upgrade.
+4. **Used.** The warning says Claude Code reads what the entry points to. The leaf's own line is unchanged here.
+5. **Used.** S4 and S5 are rewritten for the new design; the measured on-disk state is in Context.
+
+**Not checked.** I ran nothing. Elapsed: about 10 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "The installer refuses with exit 2 when `.claude` is a link or not a folder" is withdrawn by the Maintainer's direction.
