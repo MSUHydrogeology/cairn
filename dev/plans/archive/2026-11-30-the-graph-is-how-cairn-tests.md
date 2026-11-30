@@ -1,7 +1,7 @@
 # Plan: The graph is how Cairn tests
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-the-graph-is-how-cairn-tests.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/development-environment.md
@@ -239,3 +239,11 @@ The plan's agent-owned scope, reviews and applicable checks are complete; Linux,
 ### Withdrawn / superseded commitments
 
 - "Seven are release-only" and "26 of 46" in the implementation record are replaced by 12 release-only, 21 recorded and 20 unrecorded (finding 1).
+
+## Plan costs
+
+Saved Meter report age 3142 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
