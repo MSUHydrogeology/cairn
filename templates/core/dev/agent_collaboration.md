@@ -340,7 +340,7 @@ A fresh reviewer, not the author, reads a committed version, with one exception 
 
 For each proposed new refusal in the upgrade path, identify the attacker, the input they control, the harmful action, how it connects to the existing threat model, and evidence or a test that distinguishes the threat. If it falls outside that model, name the residual risk and get the Maintainer's explicit disposition. An unexplained threat or unmet protection stays open. Keep existing refusals and checks; this rule does not authorize removing or weakening them.
 
-A plan states the outcome and the checks that show it; the implementer designs the rest. Plan review checks that the outcome and its checks are clear, not that the design is written out.
+A plan is the implementer's work list: the files to edit and what changes in each.
 
 A follow-up is cheap if it takes a few person-steps, adds no Decision or public name beyond the plan, and needs only a test in an existing test file. Code review names cheap findings and advice; before archive the response fixes each, or defers it with the Maintainer's verbatim authorization. Cheapness waives no scope, boundary or check. Failed required checks stay implementation work. This is not the narrower cheap defect fix in "Working tree and commits".
 
