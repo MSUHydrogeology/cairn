@@ -364,9 +364,17 @@ def _fixture_tree(tmp_path: Path, body: str) -> Path:
     return tmp_path
 
 
-def _child_pytest(root: Path, token: str | None) -> subprocess.CompletedProcess:
+def _child_env() -> dict:
+    """This process's environment without the approval variables a graph run sets."""
     env = dict(os.environ)
-    env.pop("CAIRN_RELEASE_GATE_ACTIVE", None)
+    for name in ("CAIRN_APPROVED_TEST_FILES", "CAIRN_FULL_SUITE",
+                 "CAIRN_RELEASE_GATE_ACTIVE"):
+        env.pop(name, None)
+    return env
+
+
+def _child_pytest(root: Path, token: str | None) -> subprocess.CompletedProcess:
+    env = _child_env()
     if token is not None:
         env["CAIRN_RELEASE_GATE_ACTIVE"] = token
     return subprocess.run(
@@ -473,7 +481,8 @@ def test_fixed_policy_skips_only_exact_opposite_platform_ids(tmp_path) -> None:
     proc = subprocess.run(
         [sys.executable, "-B", "-m", "pytest", "tests", "-q",
          "-p", "no:cacheprovider"],
-        cwd=str(root), capture_output=True, text=True, check=False,
+        cwd=str(root), env=_child_env(), capture_output=True, text=True,
+        check=False,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
     if os.name == "posix":
