@@ -33,9 +33,9 @@ Measured from the template and the rules as they stood:
 
 The Maintainer on limits: "if we add a hard limit on the plan, agents will find a way around it. It's about what incentivizes them, and how they define success", and "Every constraint is something to win." The word targets already in the template had been routed around: 78,000 of the words were in appendix files.
 
-## The Decision
+## Decision
 
-The Maintainer, chat, 2026-11-30:
+**Accepted** by the Maintainer, chat, 2026-11-30:
 
 > "How about instead of breaking things on purpose we just show that it works to do the thing it's supposed to. If something breaks in the future we'll find it then."
 
