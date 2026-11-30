@@ -1849,17 +1849,45 @@ _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
 })
 
 
-def _whole_guards_without_blocks(root, config):
+def _tracked_files(root):
+    """Return the paths Git tracks under ``root``, or None where Git cannot say."""
+    try:
+        listed = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {name for name in listed.stdout.decode("utf-8", "surrogateescape").split("\0") if name}
+
+
+def _has_module_block(graph, raw):
+    """Say whether a Python file's module docstring has a ``Promises:`` section with words in it."""
+    opaque, digests = graph._module_definitions(raw, promises=True)
+    if graph._MODULE_PROMISE_UNIT not in digests:
+        return False
+    try:
+        tree = ast.parse(raw)
+    except (SyntaxError, ValueError):
+        return False
+    texts = graph._promise_texts(tree, []).get(graph._MODULE_PROMISE_UNIT, [])
+    return any(character.isalnum() for text in texts for character in text)
+
+
+def _whole_guards_without_blocks(root, config, tracked=None):
     """Return the Python and Markdown files some test under ``root`` guards whole that have no promise block.
 
     Reads the ``Guards:`` lists with the graph's parser, the Python module block with its definition reader
-    and the Markdown block with its document reader.
+    and the Markdown block with its document reader. A block with no words in it is no block. With
+    ``tracked``, only tracked test files and tracked guarded files count, so a local untracked file
+    cannot change the answer.
     """
     from dev.tools import test_graph as graph
 
     guarded = set()
     for path in sorted((root / config["testsPrefix"].rstrip("/")).rglob("*.py")):
-        if not graph._is_test_file(path.relative_to(root).as_posix(), config):
+        relative = path.relative_to(root).as_posix()
+        if tracked is not None and relative not in tracked:
+            continue
+        if not graph._is_test_file(relative, config):
             continue
         try:
             tree = ast.parse(path.read_bytes())
@@ -1871,10 +1899,11 @@ def _whole_guards_without_blocks(root, config):
         path = root / name
         if not path.is_file() or not name.lower().endswith((".py", ".md")):
             continue
+        if tracked is not None and name not in tracked:
+            continue
         raw = path.read_bytes()
         if name.endswith(".py"):
-            opaque, digests = graph._module_definitions(raw, promises=True)
-            has_block = graph._MODULE_PROMISE_UNIT in digests
+            has_block = _has_module_block(graph, raw)
         else:
             try:
                 has_block = graph._read_document(raw, notebook=False) is not None
@@ -1897,15 +1926,20 @@ def test_a_whole_file_guard_names_a_file_with_a_promise_block(tmp_path):
     (scratch / "dev/blocked.py").write_text(
         '"""A module.\n\nPromises:\n- It answers.\n"""\n', encoding="utf-8")
     (scratch / "dev/bare.py").write_text('"""A module."""\n', encoding="utf-8")
+    (scratch / "dev/empty.py").write_text('"""A module.\n\nPromises:\n"""\n', encoding="utf-8")
     (scratch / "docs/blocked.md").write_text("<!-- promises: it answers -->\n# Page\n", encoding="utf-8")
     (scratch / "docs/bare.md").write_text("# Page\n", encoding="utf-8")
     (scratch / "tests/test_scratch.py").write_text(
-        '"""A test.\n\nGuards:\n- dev/blocked.py\n- dev/bare.py\n- docs/blocked.md\n- docs/bare.md\n"""\n',
+        '"""A test.\n\nGuards:\n- dev/blocked.py\n- dev/bare.py\n- dev/empty.py\n- docs/blocked.md\n- docs/bare.md\n"""\n',
         encoding="utf-8")
-    assert _whole_guards_without_blocks(scratch, config) == {"dev/bare.py", "docs/bare.md"}
+    assert _whole_guards_without_blocks(scratch, config) == {"dev/bare.py", "dev/empty.py", "docs/bare.md"}
+    # With a tracked list, an untracked guarded file and an untracked test file do not count.
+    assert _whole_guards_without_blocks(
+        scratch, config, tracked={"tests/test_scratch.py", "dev/blocked.py", "dev/bare.py"}) == {"dev/bare.py"}
+    assert _whole_guards_without_blocks(scratch, config, tracked={"dev/bare.py"}) == set()
 
     # The real tree: no unlisted file is guarded whole without a block, and no listed file is stale.
-    lacking = _whole_guards_without_blocks(ROOT, config)
+    lacking = _whole_guards_without_blocks(ROOT, config, tracked=_tracked_files(ROOT))
     unlisted = sorted(lacking - _WHOLE_GUARDS_AWAITING_BLOCKS)
     assert not unlisted, f"guarded whole with no promise block; add the block: {unlisted}"
     stale = sorted(_WHOLE_GUARDS_AWAITING_BLOCKS - lacking)
