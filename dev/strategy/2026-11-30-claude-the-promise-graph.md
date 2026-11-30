@@ -25,7 +25,7 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 
 1. **A promise** is behavior a caller can rely on, including what is refused. The artifact the caller uses owns it, in a promise block: a `Promises:` section in the docstring of a public function, class or module, or a `promises:` comment in a Markdown file. Each block is one unit.
 2. **A test exists to keep a promise true.** Its docstring opens with `Guards:` and names what it checks. A test may guard a whole file, but then that file needs its own promise block (Maintainer, 2026-11-30).
-3. **Green belongs to the guarded promises** (Maintainer, 2026-11-30). The tests that guard a promise block turn it green when they pass.
+3. **Green belongs to a promise block**, not to a single promise in it and not to a test file (Maintainer, 2026-11-30). The tests that guard a block turn it green when they pass.
 4. **Each result stores the hashes of the promise blocks it guards** (Maintainer, 2026-11-30). A result stays current while those hashes and the test's own inputs are unchanged.
 5. **A changed promise block** makes its guards stale, and the tests of direct callers, one level. A changed guard list refreshes that test alone. A changed test file, fixture or helper makes the tests that use it stale.
 6. **A body edit to a code file or a Markdown file triggers the tests that assure its promises are still met** (Maintainer, 2026-11-30). It does not spread to callers. The Maintainer, 2026-11-25: "Graph invalidation due to an implementation change is exactly the behavior we are eliminating. We are testing promises not changed code." A fresh failure that contradicts a green result is a miss: investigate the promise and the guard.
@@ -36,7 +36,7 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 ## Where the code differs from the concept
 
 - **What is stored.** Both copies store a snapshot of every file and keep copies of old files, then compare promises later. The first proposal stored hashes; the board plan replaced them on purpose, and its review rejected a per-file key (review). Item 4 reverses that.
-- **What turns green.** Both copies record a test file as green, not a promise.
+- **What turns green.** Both copies record a test file as green, not a promise block.
 - **Markdown.** A `promises:` comment counts only in a folder the settings mark `declared`. Elsewhere a non-Python file is plain data: any byte change makes every test that names it stale.
 - **Body edits.** Since 2026-11-25 a body edit leaves saved results current, and the author runs the guarding tests by name outside the graph. Item 6 needs the Maintainer's confirmation of how the graph should carry this (see the open question).
 - **Environment.** Cairn's settings watch pytest, against item 7 (review). No code holds results after a failed canary: modflow_tools records nothing, Cairn's copy records them, and `status` shows old passes green without checking the environment (review).
@@ -63,14 +63,14 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 
 **5. The store was never filled.** Of the 137 stale files, 106 had no pass at all. modflow_tools keeps its store full by rule: every plan returns what it made stale to green before archive.
 
-**The result.** Of the 38 commits, 25 selected no test and ten selected one. Three selected 36, 56 and 57 files: two lock-file edits and one shared test helper.
+**The result.** Of the 38 commits, 25 selected no test and ten selected one. Three selected 36, 56 and 57: two lock-file edits and one shared test helper.
 
 **The copies differ.** 2,463 runner lines differ; only the certifier is identical (review).
 
 ## What modflow_tools gets by circumstance
 
 - **The mid-run check** exists to catch a test that rewrites a tracked file, and compares every file the tool reads. No modflow_tools run has been lost to a document edit: its planning documents are outside the graph's folders and its agents use separate worktrees (review).
-- **Path text over-selects there too.** Of its 187 data files, 75 select tests through text, and one selects 94 test files. Those files rarely change (review).
+- **Path text over-selects there too.** Of its 187 data files, 75 select tests through text, and one selects 94 test files. Those rarely change (review).
 
 ## Recommendation
 
@@ -78,7 +78,7 @@ Hold new graph design until this note is agreed. Then:
 
 1. Check the four held documents against the concept, and correct or withdraw each.
 2. Reconcile the two copies of the tool.
-3. Propose the three decided changes once, for the shared tool: promise-block hashes stored with each result, green shown for promises, and promise blocks for Markdown outside declared folders.
+3. Propose the three decided changes once, for the shared tool: promise-block hashes stored with each result, green shown per promise block, and promise blocks for Markdown outside declared folders.
 4. In Cairn, give every wholly guarded file a promise block, and narrow the rest to promise owners.
 5. Take planning documents out of the graph's folders, and measure any change to path-text guards on modflow_tools first (review).
 6. Land the failed-canary rule in both copies, then fill Cairn's store on each host.
