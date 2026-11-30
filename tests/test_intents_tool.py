@@ -25,6 +25,8 @@ Covers, per the executing plan (cairn-v0.2-p5-intents-tool):
 * the installed tool is standard-library only (no ``yaml`` import).
 
 Guards:
+- dev/tools/board.py
+- templates/skills/_lib/board.py
 - dev/tools/intent.py
 - dev/tools/_intent/__init__.py
 - dev/tools/_intent/cli.py
@@ -400,9 +402,11 @@ def test_next_installed_plan_review_and_identity_stops(tmp_path: Path) -> None:
             cwd=tmp_path, env=env, capture_output=True, text=True, check=True)
         return json.loads(result.stdout)
 
+    # A review carries findings, not a verdict: even one that lists problems
+    # lets the author apply it and go on (no "author response required" stop).
     plan.write_text(header + review.format("REVISE") + "Blocking issue remains.\n",
                     encoding="utf-8")
-    assert "stop" in run(_clean_env(CAIRN_AGENT="known"))
+    assert run(_clean_env(CAIRN_AGENT="known"))["role"] == "implementer"
     plan.write_text(header + review.format("ACCEPT") + " -- plan only\n",
                     encoding="utf-8")
     assert run(_clean_env(CAIRN_AGENT="known"))["role"] == "implementer"
