@@ -694,3 +694,40 @@ Reviewed commit: e61efd29
 
 - "When a `fail` record is replaced by a failure with a different key, `floors[path]` becomes the replaced failure's `seq`" (too narrow; the release plan's Security Review, finding 2).
 - Case `same-key` "(no floor)" is narrowed to "no receipt: no floor".
+
+## Security Review of the amended floor rule -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 6df1577f
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (1 blocking)
+**Elapsed**: about 20 minutes
+**Tokens**: unknown
+
+**Model (measured, 300,000 random sequences each).** I added to my four-pass model:
+- one receipt per file, written by certification saves and possibly arriving late;
+- failures, 40% of them dirty (from an uncommitted tree);
+- the release plan's rows 10 and 11 as receipt validity.
+
+Results:
+- Without the new clause, 19,285 sequences break. The shortest is the release reviewer's case: receipt B (1), dirty fail D (2), clean fail D (3); the dirty failure vanishes and receipt B stays usable.
+- With the clause, (a) to (d) hold except in 80 sequences.
+
+**Findings**
+
+1. **Blocking: a dirty failure replaced before any receipt exists leaves nothing behind.** The shortest case is: certification of E launched at 0; dirty fail D (2); clean fail D (3), with no receipt yet, so no floor; then the certification arrives and receipt E is written at 4. The dirty failure came after the certification launched and is lost. In the drop rule, after "if the new failure has a different key," add: "or if the replaced failure is from an uncommitted tree (`clean` false),". Add case `dirty-replaced-same-key` to `test_a_replaced_failure_never_revives_an_older_pass`. With this clause the model found 0 breaks. Removing the floor is still detected (9,006 breaks).
+   That 0 assumes the release plan refuses a receipt when the stored failure is dirty or has the receipt's key with a `seq` above the run's launch cutoff, or when the cutoff is below the floor. Without that admission rule, 4,305 sequences break on the release side. The release plan must state that rule.
+
+2. Non-blocking: a `certification` row's `seq` should be an int with `0 < seq <= board['seq']` in `_valid_board`. A larger value would silently disable the receipt clause.
+
+**Checked.**
+- The clause is decidable from the `certification` rows that C2 validates, and it only reads them.
+- The per-path floor makes older passes of other keys rerun. Once a host holds receipts, that happens on every failure replaced after the receipt, and the dirty clause adds every replaced dirty failure. These are files that just failed, so this is acceptable as the strict direction.
+- The fix for my four-pass finding is in the cells.
+- The restated rule is consistent in the Build summary, drop rule, C2, the acceptance criterion, the docstring and C5.
+
+**Not covered.** I ran no tests or graph commands. The model leaves out D9's holds and environments, and it is not the release plan's code.
