@@ -894,12 +894,17 @@ def check_layout(root: Path) -> list[str]:
             errors.append(f"unused template: {path}")
     owned = {destination for _source, destination, _verbatim in manifest
              if destination.startswith("dev/tools/")}
-    # These tools belong to Cairn's own release process; the installer has no
-    # source twin to own. Keep the exception to the exact graph tool paths.
+    # These tools belong to Cairn's own process; the installer has no source
+    # twin to own. Keep the exception to exact paths: the graph tools, and the
+    # two Cairn-only tools the Maintainer kept unshipped on 2026-11-30.
     owned.update({
+        "dev/tools/archive.py",
+        "dev/tools/consumer.py",
         "dev/tools/graph_release.py",
         "dev/tools/test_graph.py",
         "dev/tools/test_graph_certify.py",
+        "dev/tools/test_graph_coverage.py",
+        "dev/tools/test_graph_environment.py",
         "dev/tools/test_graph_plugin.py",
         "dev/tools/test_graph_roster.py",
         "dev/tools/test_graph_run.py",

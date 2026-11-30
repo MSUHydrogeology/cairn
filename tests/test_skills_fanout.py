@@ -194,9 +194,9 @@ def test_cairns_own_claude_folder_is_not_a_link() -> None:
 
     `.claude` is untracked, so this guards local setups only: it catches a
     link when the suite runs on that checkout. `.agents` and `.agents/skills`
-    must be ordinary folders; `.claude`, where present, likewise;
-    `.claude/skills`, where present, is an ordinary folder or the link
-    `../.agents/skills` that resolves to this repository's `.agents/skills`.
+    must be ordinary folders; `.claude` and `.claude/skills`, where present,
+    likewise. No link is allowed, the older `../.agents/skills` link included
+    (the Maintainer, 2026-11-30); `tests/check_cairn.py` refuses it too.
     """
     def ordinary_folder(path: Path) -> bool:
         info = os.lstat(path)
@@ -214,8 +214,4 @@ def test_cairns_own_claude_folder_is_not_a_link() -> None:
     skills = claude / "skills"
     if not os.path.lexists(skills):
         return
-    if os.path.islink(skills):
-        assert os.readlink(skills) == "../.agents/skills", os.readlink(skills)
-        assert os.path.realpath(skills) == os.path.realpath(agents / "skills")
-    else:
-        assert ordinary_folder(skills), ".claude/skills is not an ordinary folder"
+    assert ordinary_folder(skills), ".claude/skills is not an ordinary folder"
