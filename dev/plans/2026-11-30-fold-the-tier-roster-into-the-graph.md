@@ -1,6 +1,6 @@
 # Plan: Fold the tier roster into the graph
 
-**Source proposal**: [accepted proposal](../proposals/2026-11-30-claude-fold-the-tier-roster-into-the-graph.md)
+**Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-fold-the-tier-roster-into-the-graph.md)
 **Status**: awaiting-plan-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
