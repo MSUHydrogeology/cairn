@@ -139,10 +139,10 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
   per-run checkouts, copies, archives or logs in the user's folder; remove what
   you made when its result is committed, and delete nothing else without the
   Maintainer's approved list.
-- **Moving code.** On the Mac run `git bundle create <name>.bundle 0.9-dev`,
+- **Moving code.** On the Mac run `git bundle create <name>.bundle 0.9-dev --tags`,
   `scp` it into `Transfer`, and compare SHA-256 on both ends. Clone from the
   bundle the first time. To update, copy a new bundle into `Transfer`, run
-  `git fetch <new bundle> 0.9-dev` and `git merge --ff-only FETCH_HEAD` in the
+  `git fetch <new bundle> 0.9-dev 'refs/tags/*:refs/tags/*'` (some upgrade tests read release tags) and `git merge --ff-only FETCH_HEAD` in the
   checkout, then delete the older bundle, so `Transfer` holds only Cairn's
   newest. On Windows clone with `-c core.autocrlf=false` and keep it false
   (issue #95).
