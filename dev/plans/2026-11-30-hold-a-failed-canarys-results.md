@@ -14,15 +14,13 @@ When the graph's environment check fails, the run's results will be saved as hel
 
 **Format step: 11, after the stored-hash plan (recommended).** That plan (`dev/plans/2026-11-30-results-store-promise-block-hashes.md`, ready to implement, earlier in the queue) creates format 10 in its C2. Landing both changes in that one commit would reopen a reviewed plan and put the riskiest edits of two plans in one commit; taking step 11 changes nothing there, and its Verification already says this plan takes 11. Here, C1 sets `FORMAT = 11` and validates both new board keys in the same commit, so no format number gains a key after a commit that writes it.
 
-**Detail taken from the uncommitted draft** (failed-canary-draft-2026-11-30.md in the ignored dev/scratch folder): the field names and caps of `held` (two snapshots, 16 marks, the `none` outcome); keeping `held` apart from the resume recipe; the shared failure message, the preview line and the `next: run --files` hint (its item 6); `--files`, the run limit and skipping promoted files after acceptance (item 7); discards and the 16 MiB rule (item 8); the documentation sentences; the test names, the changed tests and the docstrings to edit. Where the accepted proposal and its reviews differ, this plan follows them: format 11 (the draft said 10); held canary failures stay required and each part needs a pass (Security Review finding 1); newer held or ordinary failures block promotion (finding 2); which saves add to the receipt list (finding 4).
-
-**No question for the Maintainer.** I found nothing in the accepted design that cannot be built. One ordering recommendation (land before the step 2 signing) is in Sequence.
+**From the uncommitted draft** (failed-canary-draft-2026-11-30.md, ignored dev/scratch): the `held` field names and caps, the `none` outcome, the messages and preview line, the `--files` and run-limit rules, the documentation sentences and the test names. Where it differs, the accepted proposal and its reviews win (format 11; Security Review findings 1, 2 and 4).
 
 **Line numbers** are at `22d02abe`; the runner and its test file are unchanged at `59769a12`. The roster and stored-hash plans will move them, so functions are named.
 
 ## Source proposal
 
-Accepted 2026-11-30, heavy tier, one plan: a failed canary holds the run's results, not green and not usable for a release; only the failed canary files rerun, whole; once they pass, the environment is accepted and held results that still apply count; a release refuses a receipt from an environment that never passed. The Decision confirms the environment is accepted only once the failed canary files pass on a rerun, and that "the few tests that failed" means the failed test files.
+Accepted 2026-11-30, heavy, one plan: hold a failed canary's results; rerun only the failed canary files, whole; accept once they pass and count the held results that still apply; refuse receipts from environments that never passed.
 
 ## Scope
 
@@ -30,11 +28,11 @@ Surfaces: `dev/tools/test_graph_run.py`, `dev/tools/graph_release.py` (`gap_reas
 
 Useful result: a failed canary costs a rerun of the failed files, not of the whole run (25 minutes for one 6-second file on the modflow_tools Windows host, measured there), and a release can no longer count a receipt from an environment that never passed.
 
-**Reuse.** Held records are judged by `board_report` on a held view (below), so there is no second staleness rule; they are written by `_certify_core().merge_outcomes`; newer failures use `_positive_block_reason`; the plan of parts comes from `_canary_plan`, `_canary_batch` and `run_command`'s part loop; the receipt-list hash is `_binding`. Search: `git grep -n -F -e held -e certification_environments -e receipt_environments 22d02abe -- dev/tools` finds only the unrelated guard-only hold (`held_failure`, the known positive) and words in other tools.
+**Reuse.** Held records are judged by `board_report` on a held view (below), so there is no second staleness rule; they are written by `_certify_core().merge_outcomes`; newer failures use `_positive_block_reason`; the plan of parts comes from `_canary_plan`, `_canary_batch` and `run_command`'s part loop; the receipt-list hash is `_binding`. Search (`git grep -F` for `held` and the list's names in `dev/tools`): only the unrelated `held_failure`.
 
 ### The held record (C1)
 
-Board key `held`, valid only at format 11:
+Board key `held`, valid at format 11 and later (checked as `board['format'] >= 11`, never `== 11`):
 
 | Field | Content | Cap |
 |---|---|---|
@@ -56,9 +54,9 @@ A held record has the board record's keys (`_RECORD_KEYS`, plus `key` once store
 
 ### The receipt list (C1; checked from C3)
 
-Board key `certification_environments`, format 11 only (deleted alone below): unique 64-hex bindings, at most 64, oldest first. A malformed list is replaced by `[]`, so every receipt becomes a gap. `_receipt_environments(board)` returns the stored list; when the key is absent it derives one: `_binding` of each accepted fingerprint (the entry without `seq`), kept only if some receipt's `origin.environment` names it. `write_board`, right after its read and before `change`, stores the derived list when the key is absent, so the derivation happens once. In `run_command`'s `record`, a save that stamps the environment (a passed canary, the first `--full` build, or a run in an accepted environment, which today's `stamp` covers) adds `origin['environment']`, moving it to the end, then keeps only bindings some receipt names and drops the oldest above 64. `register` (`--collect-roster`), `reserve` and a holding save add nothing.
+Board key `certification_environments`, format 11 and later (`>= 11`; deleted alone below 11): unique 64-hex bindings, at most 64, oldest first. A malformed list is replaced by `[]`, so every receipt becomes a gap. `_receipt_environments(board)` returns the stored list; when the key is absent it derives one: `_binding` of each accepted fingerprint (the entry without `seq`), kept only if some receipt's `origin.environment` names it. `write_board`, right after its read and before `change`, stores the derived list when the key is absent, so the derivation happens once. In `run_command`'s `record`, a save that stamps the environment (a passed canary, the first `--full` build, or a run in an accepted environment, which today's `stamp` covers) adds `origin['environment']`, moving it to the end, then keeps only bindings some receipt names and drops the oldest above 64. `register` (`--collect-roster`), `reserve` and a holding save add nothing.
 
-`gap_reason(..., environments=None)`: right after the origin shape check, a receipt whose `environment` is not in `environments` returns "the receipt's environment did not pass the graph canary". `_release_gap` passes `_receipt_environments(board)` for the board it is given. The rest of the release verdict stays on the snapshot comparison, as the stored-hash proposal's Security Review requires.
+`gap_reason(..., environments)`, a required keyword with no default, so a caller that omits it fails with `TypeError`: right after the origin shape check, a receipt whose `environment` is not in `environments` returns "the receipt's environment did not pass the graph canary". `_release_gap` passes `_receipt_environments(board)` for the board it is given. The rest of the release verdict stays on the snapshot comparison, as the stored-hash proposal's Security Review requires.
 
 ### Which parts are owed (C2)
 
@@ -77,7 +75,7 @@ Every save decides under the writer lock, after today's binding checks: it accep
 
 - increments board `seq`; replaces `held` when absent or for another binding;
 - adds this run's snapshot to `held.snapshots`, evicting the least recently used above two with the records naming it (never `canaryFailures`);
-- writes general results to `held.files` and marked outcomes to `held.parts[text]` with `merge_outcomes` on the held view, then sets `cutoff` and `key` on each new record; sets `canaryFailures[text][path]` to this `seq` for each canary file that failed in that part; drops keys no record names; writes the snapshot's blobs as `_save_run`'s `prepare` does;
+- writes general results to `held.files` and marked outcomes to `held.parts[text]` with `merge_outcomes` on the held view, then sets `cutoff` (the board `seq` read at the launch that produced that result) and `key` on each new record; a later save never rewrites an existing held record's `cutoff`; sets `canaryFailures[text][path]` to this `seq` for each canary file that failed in that part; drops keys no record names; writes the snapshot's blobs as `_save_run`'s `prepare` does;
 - writes nothing to `files`, `misses`, `fingerprints`, `certification`, `certification_base` or the receipt list, and leaves the recipe file alone. A save that would pass 16 marks replaces `held` with this run's results only.
 
 After a hold the run exits 4 and prints to `err`: "environment not accepted: <label> did not pass; <n> result(s) held for this environment, not counted", then "  canary still owed: <path>" for up to ten owed files, and "next: run --files <owed files>" when they fit the run limit. A recheck that fails says "the canary is still owed after the board changed" in place of "<label> did not pass". The release path also prints "release receipts not kept: the environment did not pass its canary" and discards `evidence`.
@@ -93,7 +91,7 @@ An accepting save that is not `--resume`, with `held` for this binding:
 3. Adds survivors to `results` as `{outcome, skipped, seconds}`, with `cutoffs[path]` set to the held cutoff and, for `merge_run`'s keys, the held record's key (none if it had none). They then pass the existing late-pass check, are recorded by `merge_run` at the current snapshot with this save's `seq` (as a carried record moves today), go through the evidence-preserving check (`protected` leaves out paths in `results`), and go through `find_misses(plan.report, ..., promoted, ...)` inside `change`.
 4. Drops marked records and held results that do not apply, then deletes `held`.
 
-An accepting save under another binding leaves `held` alone; only a holding save replaces it. A `--resume` save leaves `held` byte-identical. `run_command`'s `record` does the same steps; promoted results become ordinary records, never receipts.
+An accepting save under another binding leaves `held` alone; only a holding save replaces it. A `--resume` save leaves `held` byte-identical. `run_command`'s `record` does the same steps; promoted results become ordinary records, never receipts, and with a candidate a held result for a path in `expected` is never promoted.
 
 ### Edges
 
@@ -110,35 +108,49 @@ Descriptive and development layers only (C4). No change under `docs/methodology/
 
 ## Sequence
 
-**Start condition.** C1 begins after the stored-hash plan's C5 commit (its implementation complete), which follows the roster plan. Check `git log` and claims on `dev/tools/test_graph_run.py` and `dev/tools/graph_release.py` first. At that point `FORMAT` must be 10, `board_report` must take the comparison mode and `RunPreparation` must carry `keys`; if not, stop and ask the Maintainer. Each chunk is one commit by explicit paths. Interpreter: the `cairn` environment's Python 3.13. Code review follows C5.
+**Start condition.** C1 begins after the stored-hash plan's C5 commit (its implementation complete), which follows the roster plan. Check `git log` and claims on `dev/tools/test_graph_run.py` and `dev/tools/graph_release.py` first. At that point `FORMAT` must be 10, `board_report` must take the comparison mode and `RunPreparation` must carry `keys`; if not, stop and ask the Maintainer. Any other stored-hash name this plan uses that has landed under a different name or meaning: stop and report to the Maintainer; do not adapt the design. Each chunk is one commit by explicit paths. Interpreter: the `cairn` environment's Python 3.13. Code review follows C5.
 
-**Step 2 signing (recommendation).** Land this plan before the step 2 signing is prepared. The next signing's glob pins every `dev/tools/*.py`, so a later edit to the runner or to `graph_release.py` would wait for the step 6 signing; and step 2 is certified through the release verdict, whose receipt gap this plan closes. If the Maintainer signs first, nothing here changes except that its two pinned files join the step 6 signing. Promise-blocks plan 1 does not touch the runner, so the two can land in either order.
+**Step 2 signing.** This plan lands before the step 2 signing is prepared. The Maintainer, in chat on 2026-11-30 (scribed by the coordinating session, Claude Fable 5.2):
+
+> "I'd prefer the step 2 signing to reflect our "complete" promise-graph implementation."
+
+Promise-blocks plan 1 does not touch the runner, so the two can land in either order.
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|
 | C1 | Format 11: `held` and receipt-list shapes, derivation, size rule, pruning, list upkeep. Sonnet. | start condition | store format 11 |
-| C2 | Coverage, owed launches and holding in both paths; printing. Accepting saves delete `held`. Sonnet. | C1 | held results |
+| C2 | Two commits. C2a: coverage, owed launches and holding in the ordinary path; printing. C2b: the release path. Accepting saves delete `held`. Sonnet. | C1 | held results |
 | C3 | Promotion in both paths; `gap_reason` list check. Sonnet. | C2 | promotion, release check |
 | C4 | Rule text by exact replacement, then closing runs. Sonnet. | C3 | rule text; recorded results |
 | C5 | Security Review of C1 to C4. A fresh agent on a larger model; plants cases in a scratch copy; commits only its review. | C4 | appended review |
 
-**Stop points.** After C1 nothing writes `held` and failed canaries behave as today. After C2 a hold works and acceptance discards held results (fewer results kept, never more). C3 completes it.
+**Stop points.** After C1 nothing writes `held` and failed canaries behave as today. After C2a ordinary runs hold, and the release path still saves a failed canary as today. After C2b a hold works in both paths and acceptance discards held results (fewer results kept, never more). C3 completes it.
 
-**C1.** In `dev/tools/test_graph_run.py`: `FORMAT = 11`; `_READ_FORMATS` gains 11; the comment above `FORMAT` names formats 4 to 11; the two keys join the optional set in `_valid_board`; `_valid_held`; `_receipt_environments`; the derivation in `write_board`; the size rule; pruning; the list upkeep in `record`. Docstrings: `_valid_board`, `write_board`, `_store_blob_references` (its Promises). Tests (fixture `graph_root`):
+**C1.** In `dev/tools/test_graph_run.py`: `FORMAT = 11`; `_READ_FORMATS` gains 11; the comment above `FORMAT` names formats 4 to 11; the two keys join the optional set in `_valid_board`; the stored-hash plan's `keys` and `key` checks become `board['format'] >= 10` (it states them as "format 10 only", which would make every format 11 board with keys read as empty and be erased at the next write); `_valid_held`; `_receipt_environments`; the derivation in `write_board`; the size rule; pruning; the list upkeep in `record`. Docstrings: `_valid_board`, `write_board`, `_store_blob_references` (its Promises). Tests (fixture `graph_root`):
 - `test_a_malformed_held_entry_is_dropped_and_the_board_kept`, parametrized: wrong `environment`; three snapshots; a record naming a missing snapshot; an unknown record key; `cutoff` not below `seq`; 17 marks; a 201-character mark; `held` on a board rewritten as format 10; a malformed receipt list. Each asserts that `read_board` keeps `files`, `snapshots` and `fingerprints` and has no `held` (the list reads as `[]`). Mutation that fails it: `_valid_board` returning False for a bad `held`.
-- `test_an_older_format_board_reads_without_held_and_derives_receipt_environments`: a hand-written format 10 board with two accepted fingerprints and three receipts, two naming accepted bindings and one `"1" * 64`. It asserts the derived list holds exactly the two, that `_binding(entry)` equals `Candidate.origin(entry)['environment']`, and that one no-op `write_board` stores format 11 with that list. Mutations: dropping the "some receipt names it" filter; not storing at write.
+- `test_an_older_format_board_reads_without_held_and_derives_receipt_environments`: a hand-written format 10 board with two accepted fingerprints and three receipts, two naming accepted bindings and one `"1" * 64`. It asserts the derived list holds exactly the two, that `_binding(entry)` equals `Candidate.origin(entry)['environment']`, and that one no-op `write_board` stores format 11 with that list. Case `keyed-11`: a format 11 board with a `keys` table and a keyed record, which `read_board` returns whole. Mutations: dropping the "some receipt names it" filter; not storing at write; `== 10` for the key checks.
 - `test_pruning_keeps_the_blobs_held_results_name`: a planted `held` naming a blob found nowhere else, and a `board-other_platform.json` whose `held` names another; a no-op write keeps both; a 41-character id in the other board's `held` prints "test graph blobs not pruned". Mutation: counting only `snapshots`.
 - A `held-first` case in the stored-hash plan's size test (patched `_BOARD_LIMIT`): the board saves without `held` and with its keys, and prints the line. Mutation: stripping keys first.
 - Changed: `test_named_resume_validates_recipe_without_changing_the_board_format` asserts `board["format"] == 11`.
 
-**C2.** Helpers `_held_for`, `_held_view`, `_canary_coverage` and `_hold` as specified; `RunPreparation` gains `held`. `_prepare_run` builds owed batches and adds held-covered files to `whole`. `_run_ordinary` replaces the "nothing recorded" branch with a holding save. `_save_run` gains the accept-or-hold decision and returns whether it held. `run_command`'s part loop and `record` work the same way, with `cutoffs` read for every start, not only for a candidate. `_print_held` and the preview line. Docstrings: `run_command`, `_run_ordinary`, `certify_command`, `main`, and the module docstring's canary line. Tests:
+**C2a** (first commit). Helpers `_held_for`, `_held_view`, `_canary_coverage` and `_hold` as specified; `RunPreparation` gains `held`. `_prepare_run` builds owed batches and adds held-covered files to `whole`. `_run_ordinary` replaces the "nothing recorded" branch with a holding save. `_save_run` gains the accept-or-hold decision and returns whether it held. `_print_held` and the preview line. Docstrings: `_run_ordinary`, `certify_command`, `main`, and the module docstring's canary line. Stop point: the release path still saves a failed canary as today.
+
+**C2b** (second commit), `run_command`:
+- Its part loop computes required and owed parts with the C2a helpers; marked outcomes go to the per-text map; `cutoffs` is read for every start, not only for a candidate.
+- A held-covered file is not added to `ran`, so the normal batch still launches it and it gets its receipt.
+- `record(moves, stamp)` gains a `hold` mode that skips the `candidate` block, `_certify_core().merge`, `_stamp_environment` and the receipt list, and writes only `held` as C2a's holding save does; a failing part calls it, and so does an accepting `record` whose recheck fails.
+- `canaryPassed` is true only by the coverage rule.
+- Docstring: `run_command`.
+
+Tests (C2a unless marked C2b):
 - Changed: `test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets`. It must still assert: the first two refusals and the untracked-canary case create no store and start nothing; after the failed canary, status 4, `canary-ran` exists, `target-ran` and `neighbor-ran` do not, and the board holds empty `files`, `snapshots` and `fingerprints`, no `certification`, no recipe, and a `held` for the current fingerprint holding only CANARY's failure; a plain `run` then still returns 3; the canary that untracks TARGET leaves `held` byte-identical and `target-ran` absent.
 - `test_held_results_are_never_green_before_acceptance`. Accept E0 with `run --files CANARY TARGET`. Add a dependency line to `[project]` in `pyproject.toml` and commit (E1); edit TARGET; fail CANARY; the run holds. Plant a TARGET pass in `held.files` at the held snapshot. It asserts that `status` shows TARGET stale and prints "held, not counted: 1 passed, 0 skipped, 1 failed; canary still owed:" with CANARY's path, and that `certify` exits 1 with TARGET not green. Then E2 (a second dependency line): fix CANARY and run it: accepted; TARGET still stale; `held` unchanged. Mutation: `board_report` reading `held`.
 - `test_a_fingerprint_change_replaces_held_results_and_ignores_ordinary_passes`, with a second passing file CANARY2 under the fixture's canary folder. Accept E0 with both. In E1 with CANARY failing, `run --preview --files CANARY CANARY2` lists both as owed; the run holds; after the fix, the preview lists only CANARY. In E2 the preview lists both; a failing run leaves `held` with E2's binding and no E1 record. Mutations: counting board `files`; reading another binding's `held`.
 - `test_a_general_pass_does_not_cover_a_marked_canary_part`, with the program marker setup of the release test (`programs` in `pyproject.toml`, the probe on `PATH`) and a file MARKED with one marked and one plain test. Case `general-pass`: the marked test fails and the run holds; after the fix, with a general MARKED pass planted in `held.files`, the preview still lists MARKED under "marked canary" and the run accepts. Case `all-none`: MARKED names the marker only in a comment and CANARY fails; `held.parts` has MARKED `none`; after the fix `run --files CANARY` accepts. Mutations: crediting a marked part from `held.files`; treating `none` as owed.
 - `test_the_run_limit_counts_only_launches_after_a_held_canary`: eleven canary files, one failing, run with `--allow-whole-graph`; after the fix `run --files CANARY` without approval launches one file (only its marker reappears) and accepts. Mutation: counting held-covered files in `initial`.
 - `test_a_plan_without_part_g_still_requires_a_held_g_failure` (Security Review finding 1): with the marker setup, CANARY fails in E1 and is held in part G. Plant in `fingerprints` an accepted entry equal to E1's fingerprint except the probe's `programs` digest. As the known positive, assert first that `_canary_plan` for E1 now has no general part. Then `run --files MARKED` exits 4 naming CANARY as required, and `run --files CANARY MARKED` with CANARY still failing exits 4 with no fingerprint stamped. Mutation: leaving `canaryFailures` out of the required parts.
-- Changed: `test_documented_release_verdict_keeps_only_complete_named_receipts`. At its environment-change step it first fails CANARY's probe test. The fill run exits 4 and prints "release receipts not kept"; the board's `certification` and `files` equal the ones before, byte for byte as JSON; `held` holds CANARY's marked failure. Then the test restores CANARY and goes on as today. Mutation: keeping `record({}, False)`.
+- `test_an_all_skip_canary_part_still_needs_a_pass`: CANARY, the only canary file, skips its test; `run --files CANARY` holds (exit 4); a second identical run launches CANARY again (no file owed but no pass, so all are owed) and holds again; once CANARY passes, the run accepts. Mutation: dropping the one-pass rule (the first run accepts).
+- C2b. Changed: `test_documented_release_verdict_keeps_only_complete_named_receipts`. At its environment-change step it first fails CANARY's probe test. The fill run exits 4 and prints "release receipts not kept"; the board's `certification`, `files` and `certification_environments` equal the ones before, byte for byte as JSON; `held` holds CANARY's marked failure. Then the test restores CANARY and goes on as today. After that, one added `run --certification --collect-roster --files TARGET` leaves `certification_environments` byte-identical. Mutations: keeping `record({}, False)`; adding to the list in `register` or a hold.
 
 **C3.** Promotion in `_save_run`'s `change` and `record`'s `change`; `gap_reason` and `_release_gap`; `gap_reason`'s docstring. Tests:
 - `test_a_failed_canary_holds_results_and_rerunning_only_the_failed_file_accepts`. On an empty store, `run --files CANARY CANARY2` with CANARY failing exits 4; `files` is empty; `held` has both. After the fix, with CANARY2's marker deleted, `run --files CANARY` exits 0 and prints "environment accepted". CANARY2's marker stays absent; `files` has passes for both; there is no `held`, one fingerprint, and `status` shows both green. Mutations: not promoting; launching covered files.
@@ -153,15 +165,15 @@ Descriptive and development layers only (C4). No change under `docs/methodology/
 
 Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`. Then, from a clean detached worktree outside the repo at that commit: plain `pytest` on `tests/test_test_graph_port.py` (record the command and result); `coverage BASE HEAD`, and `run --cross-platform --files` for the files it names (over ten needs the Maintainer's approval of host and list). Last, the smoke check in a fresh clone in a scratch folder, which has its own store. Fail Cairn's canary file on purpose and commit; `run --files` it (exit 4, `held`). Fix it and `run --files` it again: one launch, "environment accepted", and `certify` shows the environment accepted and no held line.
 
-**C5.** In a scratch copy: plants Security Review finding 1's shrinking plan and finding 2's newer held failure. Runs a format 10 runner against a format 11 board (nothing is written). Tries a forged mark text in `held`, a 16 MiB board, and held blobs on another board during pruning. Checks that `held` reaches no reader in the never-green list. If C5 changes code, rerun C4's runs.
+**C5.** In a scratch copy: plants Security Review finding 1's shrinking plan and finding 2's newer held failure. Runs a format 10 runner against a format 11 board (nothing is written). Tries a forged mark text in `held`, a 16 MiB board, and held blobs on another board during pruning. Checks that `held` reaches no reader in the never-green list. It appends one record with `**Obligation**: Internal Security Review`: ACCEPT, or findings fixed with exact words. If C5 changes code, rerun C4's runs.
 
 ## Acceptance criteria
 
-- **C1.** A format 10 board reads with no `held` and the derived list, and its first write stores format 11 with that list. A malformed `held` or list is dropped alone and the board's records survive. Held blobs survive pruning on this and other boards. An oversized board loses `held` before keys. The resume test expects 11.
-- **C2.** The changed refusal test passes with every assertion listed. A failing part holds and exits 4 with the owed files named. Only owed files launch, and the limit counts only them. Board `files` and other bindings' `held` never count. A general pass never covers a marked part, and an all-`none` part needs part G. A held G failure stays required when the plan drops G. `status` and `certify` print the held line and never count it. A failed release canary leaves `certification` and `files` unchanged.
+- **C1.** A format 10 board reads with no `held` and the derived list, and its first write stores format 11 with that list. A malformed `held` or list is dropped alone and the board's records survive. Held blobs survive pruning on this and other boards. An oversized board loses `held` before keys. A format 11 board with keys reads whole. The resume test expects 11.
+- **C2a.** The changed refusal test passes with every assertion listed. A failing part holds and exits 4 with the owed files named. Only owed files launch, and the limit counts only them. Board `files` and other bindings' `held` never count. A general pass never covers a marked part, an all-`none` part needs part G, and an all-skip part needs a pass. A held G failure stays required when the plan drops G. `status` and `certify` print the held line and never count it.
+- **C2b.** A failed release canary leaves `certification`, `files` and the receipt list unchanged; a collect-roster save leaves the list unchanged.
 - **C3.** Rerunning only the failed file accepts and promotes the held passes. A held pass whose inputs changed is not promoted. A newer held or ordinary failure blocks promotion. A receipt from an unlisted binding is a gap.
 - **C4.** The three replacements are present and the four gates exit 0. Plain `pytest`, the coverage runs and the Mac smoke are recorded. Linux and Windows are named as waiting.
-- **C5.** One record with `**Obligation**: Internal Security Review`: ACCEPT, or findings fixed with exact words.
 
 ## Scope delta
 
@@ -171,14 +183,13 @@ Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_do
 
 **Changed promises.** What `run` does after a failed canary (the `run_command`, `_run_ordinary` and `main` docstrings, and the module docstring); what `status` and `certify` print (`certify_command`); store format 11 (`_valid_board`, `write_board`, `_store_blob_references`); what the release verdict accepts (`gap_reason`); the two rule documents.
 
-**Older code.** A runner of format 10 or 9 (any worktree that has not updated) refuses to write the board ("nothing recorded: the board was written by newer tool code (format 11); use that code", exit 4). Its `status` prints "the board is empty" and exits 0; its `certify` exits 3; its `certify --release` shows every file as a gap and exits 1. Its pruning declines when it meets another platform's format 11 board. Nothing goes green and nothing is overwritten. Format 11 code reads formats 4 to 10 with no `held` and the derived list. Every worktree sharing a store should update at C1.
+**Older code.** A format 9 or 10 runner refuses to write a format 11 board (exit 4); its `status` reads it as empty (exit 0), `certify` exits 3, `certify --release` shows only gaps, and its pruning declines. Nothing goes green or is overwritten. Format 11 code reads formats 4 to 10. Every worktree sharing a store should update at C1.
 
-**Signing list.** The next signing's glob pins every `dev/tools/*.py`, so `test_graph_run.py` and `graph_release.py` join the step 2 signing if this lands first (recommended), or the step 6 signing otherwise. This plan edits no manifest. Not pinned: the test file and the documents.
+**Signing list.** The next signing's glob pins every `dev/tools/*.py`; this plan adds `test_graph_run.py` and `graph_release.py` to the step 2 signing. It edits no manifest. Not pinned: the test file and the documents.
 
 **Board waits (owner: the Maintainer-side Cairn Developer session).** Linux and Windows: plain `pytest` on the runner's test file, the smoke check, and changed-file runs; the release receipt gaps on those boards after the first format 11 write (none expected on the Mac: the Security Review read 141 of 141 receipts naming an accepted environment); the step 2 signing.
 
-**Not checked.** I ran no test and no graph `run`, `status` or `certify`, and wrote no code. I read the code at `22d02abe` and checked that it is unchanged at `59769a12`. The stored-hash plan's names (`keys`, `plan.keys`, the comparison mode, the size test) come from its text, not code. The 141-receipt count is the Security Review's; Linux and Windows boards were not read; modflow_tools was not read. The new tests' running time is unmeasured. That the two Cairn bindings match after promise-blocks plan 1 is read from `_ordinary_fingerprint`, not run. Length: about 4,900 words by `wc -w` against the 1,000-word target, because the brief asks the plan to settle the record shape, every rule and every test, leaving no design to a Sonnet implementer.
-
+**Not checked.** I ran no test and no graph `run`, `status` or `certify`, and wrote no code. I read the code at `22d02abe` and checked that it is unchanged at `59769a12`. The stored-hash plan's names (`keys`, `plan.keys`, the comparison mode, the size test) come from its text, not code. The 141-receipt count is the Security Review's; Linux and Windows boards were not read; modflow_tools was not read. The new tests' running time is unmeasured. That the two Cairn bindings match after promise-blocks plan 1 is read from `_ordinary_fingerprint`, not run.
 ## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
 
 ```
@@ -213,3 +224,29 @@ Reviewed commit: 9634e9e17fc08849ddd91f15744313d2e8e6ec7c
 **Start condition.** A prerequisite on shipped capability, not a wait on another plan's review (the gate is a commit; this plan can finish alone). The board row for step 2 already says it waits for all four plans (Maintainer, 2026-11-30). Agreeing means about twenty chunks before step 2 (roster 5, stored-hash 5, this 5, promise-blocks plan 1 five), plus second plans and the three-host fill, and two forced worktree updates (formats 10 and 11).
 
 **Not covered.** No test or graph command run; `_prepare_run` owed-batch logic read, not traced; Linux and Windows not read. Over 350 words because findings 1 and 2 need exact words.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-11-30
+
+Both blocking findings are fixed in the operative cells, the five non-blocking ones are applied, and the Maintainer's timing decision replaces my recommendation.
+
+1. **Blocking, fixed.** C1 now changes the stored-hash plan's `keys` and `key` checks to `board['format'] >= 10`, and the older-format test gains case `keyed-11` (a format 11 board with keys reads whole; mutation `== 10`). I searched this plan, the stored-hash plan, the roster plan, promise-blocks plan 1 and the code for format-pinned validity:
+   - Stored-hash plan C2: "Board key `keys` (format 10 only)" and "`key` (format 10 only)". This is the fault. C1 fixes it in code here, whatever that plan's text says.
+   - This plan: "`held`, valid only at format 11" and the receipt list "format 11 only". Both now say "format 11 and later (`>= 11`, never `== 11`)".
+   - Downward rules (`keys` on format 9 is malformed; `held` and the list below 11 are dropped alone) are safe and stay.
+   - Code at `22d02abe`: every format test in `_valid_board` and `_is_admitted` is already `<` or `>=`; the two `== _OLD_FORMAT` tests concern the format 3 import only.
+2. **Blocking, fixed.** C2 is one Sequence row with two commits, C2a (the ordinary path) and C2b (`run_command`), with a named stop point between them. The three release rules are in C2b in the reviewer's words. Five rows are kept.
+3. **Applied.** `gap_reason`'s `environments` is a required keyword.
+4. **Applied.** I added `test_an_all_skip_canary_part_still_needs_a_pass` (C2a). The changed release test now byte-checks the receipt list after a hold and after one added `--collect-roster` save.
+5. **Applied.** Each held record keeps the `cutoff` of its own launch, and a later save never rewrites it.
+6. **Applied, with the coordinator's correction.** If any other stored-hash name differs, the implementer stops and reports; it does not adapt the design.
+7. **Applied in part.** Cut: the Search sentence (shortened), "No question", the Length sentence, the Older-code repeat (shortened) and Acceptance C5 (its record moves into the C5 cell). Shortened rather than cut: the draft list (the brief requires naming what came from an uncommitted draft) and Source proposal (the template requires the section).
+
+**Timing.** The Maintainer's quoted preference is in Sequence. The signing list is now a plain list.
+
+**Not checked.** I ran no tests or graph commands and edited only this plan. The stored-hash plan's own text still says "format 10 only". Elapsed: about 20 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "Land before the step 2 signing (recommendation)" and its "if the Maintainer signs first" alternative are replaced by the Maintainer's decision.
+- "`run_command`'s part loop and `record` work the same way" is replaced by C2b's three rules.
+- `gap_reason(..., environments=None)` is replaced by a required argument.
