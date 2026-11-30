@@ -75,3 +75,31 @@ Agents still verify with plain `pytest`. The Cairn graph store stays near-empty 
 ## Assurance path
 
 **Assurance path**: normal. It edits rules and removes one verb of a pinned tool.
+
+## Review -- Claude Sonnet 5.5 -- 2026-11-30
+
+```
+Reviewed commit: f670eca01413a3e2ab41aec1f28dbb0e052d99d4
+```
+
+**Tier**: usual
+
+**Steelman.** One written way to check a change, with the dead alternative removed, is cheaper than two. Claims 1, 2 and 5 hold: `dev/rules/testing.md` opens "Run the fewest checks" and calls the graph run "optional pytest-xdist workers", the named run sits in "Refresh graph evidence before archive"; `agent_collaboration.md` line 419 still says "at most five test files that can see it"; the board's step 2 rows are done.
+
+**Findings**
+
+1. **Blocking. C is not specific enough to plan, and it reaches protected code.** The proposal names "the verb and its parser entry". In `tests/tier_inventory.py`, `for` is `tests_for_paths`, `_resolve_reviewed_range`, `drop_unrelated_release_only` and `_requested_paths`; the verified `git_read` loader (lines 98-202) is used only there (lines 598, 703). `tests/test_security_marker.py:202` calls `tests_for_paths`, and `tests/security_manifest.py:480` lists `test_tiers_governing_diff_refuses_target_local_path_git_route` as a native-only security test. The `git_read` pin also appears in `release/security_check.py:140` and `tests/test_security_stack.py:2261`. Closing words: "C removes `tests_for_paths`, its helpers, the `git_read` loader and `hosts.release_paths`, or keeps each named item and says why; it names the security tests (`test_tiers_governing_diff_refuses_...`, 17 `test_for_*` functions, `test_release_exclusions_select_each_file_from_its_subject`) it removes or rewrites, and the Security Review pass owns that cut."
+2. **Blocking. D misses two live copies.** `templates/core/dev/agent_collaboration.md:434` (shipped; a test pins it) and `docs/methodology/plans.md:372` carry the same "five test files that can see it" wording. Adopters have no graph. Closing words: "The shipped template and `docs/methodology/plans.md` keep that sentence, because adopters do not receive the graph; the Maintainer's Decision confirms."
+3. **Non-blocking. D has no stopping point.** Closing words: "One pass of `git grep -n -i` for `can see it`, `at most five`, `optional`, `release-only` and `tier_inventory.py for` over the listed files, with the hits listed in the plan; no further search."
+4. **Non-blocking. The cause is one explanation, not shown.** Measured: `board-darwin.json` has 28 `files` records, modified 2026-11-25 08:31, and 141 `certification` rows. Of 101 plans archived since 11-25, none mention `test_graph_run`, and most are prose or rule plans that run no test file, which would also leave the store unwritten. Say "consistent with" rather than "because".
+5. **Non-blocking. Choice 2's line is soft.** Define "developmental" as "a test deleted before archive"; "iterating on any test" is open-ended. Only the code reviewer can enforce the closing run; the existing "Refresh graph evidence before archive" already asks for it, so say what changes.
+
+**Verdict**: REVISE (findings 1 and 2).
+
+**Foundations.** (1) Yes, as framed: the old selector and "five files" rule compete with the graph (`testing.md`, `agent_collaboration.md:419`). (2) Best alternative: A, B and D now; C after the signing (choice 1b), because C touches a pinned tool, a security test and a pin. (3) Wrong if a plan still passes review with an unwritten store, or if removing `for` leaves `git_read` dead under a live pin.
+
+**Checked myself**: items 1-6 above by reading and `git grep`; `check`, `cert-files` and `release-only` do not call `for`'s functions, and neither `RELEASE_PROCESS.md` nor `certifying-runs.md` names `tier_inventory`. `tests/gauge.py` and `tests/test_security_stack.py` do not call `for`; the latter lists the file in its binding set. Gate manifest: `frozen_files` pins the tool, and the 26 `for` test IDs sit in `collection`.
+
+**Not covered**: no test was run; `RULES.md` does not exist here (`dev/rules/README.md` is the index); the Windows and Linux stores; whether the 28 records' contents are right. This pass is over 300 words because it checks six claims.
+
+Elapsed: unknown. Tokens: unknown.
