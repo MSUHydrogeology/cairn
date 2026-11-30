@@ -239,6 +239,8 @@ def _prepare(root, names):
         target = targets[path]
         _check_target(root, target)
         raw, identity, _ = git_read._checked_bytes(str(source), FILE_LIMIT)
+        if os.name == "nt":  # a Windows handle stat reports other timestamps than the path stat
+            identity = git_read._stat_key(git_read._lstat_chain(str(source), leaf_regular=True)[-1])
         mode, oid = tree[str(path)]
         framed = f"blob {len(raw)}\0".encode() + raw
         digest = hashlib.new("sha1" if len(oid) == 40 else "sha256", framed,
@@ -307,12 +309,12 @@ def main(argv=None):
         for move in pending:
             _move(root, move)
             done += 1
-            print(f"{move.source.relative_to(root)} -> {move.target.relative_to(root)}")
+            print(f"{move.source.relative_to(root).as_posix()} -> {move.target.relative_to(root).as_posix()}")
         return 0
     except (OSError, ValueError, git_read.GitReadError) as exc:
         print(f"archive: {exc}", file=sys.stderr)
         for unfinished in pending[done:]:
-            print(f"Pending: {unfinished.source.relative_to(root)}", file=sys.stderr)
+            print(f"Pending: {unfinished.source.relative_to(root).as_posix()}", file=sys.stderr)
         return 1
 
 

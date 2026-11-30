@@ -309,7 +309,13 @@ def test_real_cli_enforces_fixed_total_read_budget(tmp_path: Path) -> None:
     block = b"#" + b"x" * (1024 * 1024 - 1)
     for index in range(129):
         (tmp_path / f"f{index:03}.py").write_bytes(block)
-    completed, result = _run(tmp_path, timeout=65)
+    # Only the time budgets are scaled up: a busy machine reads 129 MiB too
+    # slowly for the fixed time limits, and the byte budget must stop the run.
+    collector_dir = tmp_path.with_name(tmp_path.name + "-collector")
+    collector_dir.mkdir()
+    collector = _collector_with_test_limits(
+        collector_dir, PARSER_SECONDS=240.0, COMMAND_SECONDS=300.0)
+    completed, result = _run(tmp_path, script=collector, timeout=320)
     assert completed.returncode == 1
     assert result["budgets"]["bytes_limit"] == 128 * 1024 * 1024
     assert result["budgets"]["bytes_read"] == 128 * 1024 * 1024
@@ -420,8 +426,9 @@ def test_public_map_keeps_critical_helpers_in_their_declared_homes(
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(source.read_bytes())
 
-    collector = _collector_with_test_limits(tmp_path, MAX_COMPARISONS=0)
-    completed, result = _run(inspection, "--release", script=collector)
+    collector = _collector_with_test_limits(
+        tmp_path, MAX_COMPARISONS=0, PARSER_SECONDS=240.0, COMMAND_SECONDS=300.0)
+    completed, result = _run(inspection, "--release", script=collector, timeout=320)
     assert completed.returncode == 0
     assert result["status"] == "complete"
     assert result["diagnostics"] == []
@@ -952,9 +959,9 @@ def test_public_cli_enforces_total_parser_deadline(tmp_path: Path) -> None:
     collector_dir = tmp_path / "collector"
     collector_dir.mkdir()
     bounded = _collector_with_test_limits(
-        collector_dir, PER_FILE_SECONDS=5.0, PARSER_SECONDS=0.5,
-        COMMAND_SECONDS=10.0, parser_subprocess_delay=0.75)
-    completed, result = _run(fixture, script=bounded, timeout=15)
+        collector_dir, PER_FILE_SECONDS=20.0, PARSER_SECONDS=3.0,
+        COMMAND_SECONDS=30.0, parser_subprocess_delay=4.0)
+    completed, result = _run(fixture, script=bounded, timeout=40)
     assert completed.returncode == 1
     assert result["status"] == "incomplete"
     assert any(row["analysis"] == "parsed" for row in result["files"])

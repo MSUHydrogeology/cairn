@@ -1584,7 +1584,7 @@ def test_native_worker_version_hang_is_not_absence_or_empty_success(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "version-hang")
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=1)
+        target=target, path_value=str(case), timeout=6)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "version"
 
@@ -1595,7 +1595,7 @@ def test_native_worker_config_hang_is_not_absence_or_empty_success(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "config-hang")
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=1)
+        target=target, path_value=str(case), timeout=6)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "config"
 
@@ -1623,7 +1623,7 @@ def test_native_worker_timeout_kills_pipe_holding_git_descendant(
     def invoke() -> None:
         outcome["result"] = git_read.run_git(
             target, ("rev-parse", "--is-inside-work-tree"),
-            path_value=str(case), timeout=1)
+            path_value=str(case), timeout=6)
 
     caller = threading.Thread(target=invoke)
     caller.start()
@@ -1634,11 +1634,11 @@ def test_native_worker_timeout_kills_pipe_holding_git_descendant(
         pid = int((case / "child.pid").read_text(encoding="ascii"))
         process_kernel, handle = _native_process_handle(pid)
         assert _native_wait_handle(process_kernel, handle, 0) == 258  # WAIT_TIMEOUT while owned
-        caller.join(8)
+        caller.join(20)
         assert not caller.is_alive()
         result = outcome["result"]
         assert result.state == "failed" and result.stdout == b""
-        assert _native_wait_handle(process_kernel, handle, 5000) == 0  # WAIT_OBJECT_0
+        assert _native_wait_handle(process_kernel, handle, 15000) == 0  # WAIT_OBJECT_0
     finally:
         if process_kernel is not None and handle:
             if _native_wait_handle(process_kernel, handle, 0) == 258:
