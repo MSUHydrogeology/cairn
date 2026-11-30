@@ -65,6 +65,6 @@ A plan has six parts: what exists; the work (files to edit and what changes in e
 
 Kept on purpose: the installer's slot markers in the shipped template; the sentence about an independent scientific check a proposal names; the headings and status names the board tool reads.
 
-Commits: `2ebab251`, `1d9b9bf6`, `ad38cb06` (review rules), `8d8d6c52` (amendment chain removed; no verdict on plan reviews), `8e5a49fe` (documents brought into line), and the template rewrite that follows this record.
+Commits: `2ebab251`, `1d9b9bf6`, `ad38cb06` (review rules), `8d8d6c52` (amendment chain removed; no verdict on plan reviews), `8e5a49fe` (documents brought into line), and `d5c70b26` (the template rewrite: 3,912 words to 729 in Cairn's copy, 3,901 to 755 in the shipped copy).
 
 **Not checked.** Whether the shorter plan does make authors look at existing code; that will show in the next few plans. Proposal reviews still carry verdicts; the Maintainer has not said whether those go too.
