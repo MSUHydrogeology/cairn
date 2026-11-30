@@ -376,3 +376,27 @@ Status: `ready-to-implement`. Both required passes are answered, and the start c
 ### Withdrawn / superseded commitments
 
 - Row 11's "the file's one `fail` record above the receipt: dirty, gap" alone, which missed a dirty failure at or below the cutoff.
+
+## Security Review of the floor-related refusals -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 624d8f9e
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: ACCEPT
+**Findings**: raised (0 blocking)
+**Elapsed**: about 10 minutes
+**Tokens**: unknown
+
+**The three refusals against my model's assumption.** Each is at least as strict, and none is weaker:
+- `change` drops a certification pass when the stored failure is above the cutoff for any key; my model assumed only the receipt's key.
+- It drops one when the stored failure is dirty, at any `seq`; my model assumed only above the cutoff.
+- It drops one when `floors[path]` is above the cutoff, which matches my model.
+
+Both the write and the later use are covered. `change` refuses the write. A stored receipt is a gap below the floor (row 10), for a dirty failure at any `seq`, and for an applicable clean failure above it (row 11).
+
+**Model (measured).** I used these rules and plan 1's floor rule as worded at 48ac195c. Over 300,000 sequences, 0 broke. Removing the different-key clause or the receipt clause of the floor rule is detected (10,942 and 7,545 broken).
+
+**Not covered.** I did not read the rest of this plan's change or its other reviews. I ran no tests or graph commands.
