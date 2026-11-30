@@ -141,6 +141,40 @@ It does not apply to `repin.py ceremony`: its signing stage receives only
 `HOME`, `PATH`, `TERM` and `LANG`, so the passphrase is typed in the terminal
 (see the card at the top of the runbook).
 
+## The VMs: Transfer, Code and the `cairn` environment
+
+Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
+(its steps are on the developer environment page in that project's docs).
+
+- **`Transfer`** (`C:\Users\cairn\Transfer`, `/home/cairn/Transfer`) holds files
+  moved from the Mac: Git bundles and copies of environment files. Leave other
+  projects' files there alone.
+- **`Code`** holds each project's one long-lived checkout, here
+  `C:\Users\cairn\Code\cairn` and `/home/cairn/Code/cairn`. Do not leave
+  per-run checkouts, copies, archives or logs in the user's folder; remove what
+  you made when its result is committed. Delete only what you made, or what the
+  Maintainer approved on a list, and leave other projects' folders to their owners.
+- **Moving code.** On the Mac run `git bundle create <name>.bundle 0.9-dev`,
+  `scp` it into `Transfer`, and compare SHA-256 on both ends. Clone from the
+  bundle the first time and `git fetch` from a new bundle afterward. On Windows
+  clone with `-c core.autocrlf=false` and keep it false (issue #95).
+- **Environment.** Each VM's Miniconda (Windows `C:\ProgramData\miniconda3`,
+  Linux `/home/cairn/miniconda3`) holds an environment named `cairn`, made from
+  `environment.yml` at the project root: conda-forge only, with `nodefaults`.
+  Call its Python by absolute path, because conda is not on the SSH `PATH`:
+  Linux `/home/cairn/miniconda3/envs/cairn/bin/python3.13`, Windows
+  `C:\ProgramData\miniconda3\envs\cairn\python.exe`. If `conda env create` does
+  not accept channel flags, use `conda create --override-channels -c conda-forge`
+  with the file's package list.
+- **Shared Miniconda.** Do not change a base `.condarc` or accept Anaconda's
+  channel terms for the project. Run one `conda create` at a time per Miniconda,
+  since concurrent runs share a package cache. The `modflow_tools` environment
+  sits beside `cairn`; leave it alone.
+- **Status, 2026-11-30.** The Linux `cairn` environment exists (Python 3.13.13,
+  pytest 9.0.3, pytest-xdist 3.8.0). The Windows `cairn` environment does not
+  exist yet; until it does, run Cairn's tests there with the x64 `lhm`
+  environment described below.
+
 ## Windows VM
 
 UTM hosts Windows ARM64. The configured SSH alias is `cairn-windows`.
@@ -168,12 +202,13 @@ is an x64 (emulated) Python 3.13.18 with pytest 9.2.0, so a Windows run can use
 either the native ARM64 or the x64 build. The 2026-11-13 rerun used both; its
 steps and results are in `dev/measurement/windows-native-rerun-2026-11-13.md`.
 Run files with `-rfsE` so setup errors are listed with the failures. Use the
-x64 `lhm` environment for Windows runs of Cairn's tests: the ARM64 base Python
-has no PyYAML, which `test_model_selection_stub.py` needs.
+x64 `lhm` environment for Windows runs of Cairn's tests until the `cairn`
+environment exists: the ARM64 base Python has no PyYAML, which
+`test_model_selection_stub.py` needs.
 
-Use a new disposable validation folder rather than overwriting an existing
-project checkout. Record the Windows interpreter separately from the macOS
-canonical one; a simulated Windows path test is not native Windows evidence.
+Run in `C:\Users\cairn\Code\cairn` (above). Use a separate disposable folder
+only for a measurement that must not touch it, and delete the folder afterward.
+Record the Windows interpreter separately from the macOS canonical one; a simulated Windows path test is not native Windows evidence.
 
 ### Meter profile ownership
 
@@ -255,8 +290,8 @@ ssh linux-dev
 This is a general development VM for projects on this Mac. The SSH alias in
 the Mac's configuration selects the `cairn` guest account, dedicated key and
 loopback-only connection at `127.0.0.1:2228`. No mouse or keyboard capture is
-needed. Concurrent SSH sessions work; use separate project folders under
-`~/projects` and a separate `.venv` for each project. Independent test runs
+needed. Concurrent SSH sessions work; keep each project's checkout under
+`~/Code/<project>` and its environment in Miniconda, as above. Independent test runs
 should use separate working folders. Follow the project's coordination rules
 when agents edit a shared checkout, and coordinate shutdown with other users.
 
@@ -264,6 +299,7 @@ when agents edit a shared checkout, and coordinate shutdown with other users.
 |---|---|
 | Guest | Ubuntu 24.04 LTS, ARM64 (`aarch64`) |
 | Python | 3.12.3; `python3 -m venv` works |
+| Miniconda | `/home/cairn/miniconda3` (conda 26.9.4, installed 2026-11-30); Cairn's `cairn` environment is Python 3.13.13 |
 | Base pytest | 7.4.4; install each project's test dependencies in its venv |
 | Git | 2.56.1, selected in SSH sessions |
 | Capacity | 2 CPU cores, 3 GiB RAM, 64 GiB virtual disk |
@@ -272,7 +308,7 @@ Git is built from checksum-verified official upstream source in
 `~/opt/git-2.56.1` and selected by the guest's `.bashrc`. Ubuntu's stock Git
 and package sources remain intact. This separate Git build needs its own
 updates; Ubuntu's package updater does not update it. No host directory is
-shared automatically. Transfer each project's files to its own working folder.
+shared automatically. Move files through `Transfer` and `Code`, as above.
 
 Cairn's Linux Python 3.12 compatibility checks use this VM. Cairn's certifying
 run continues to use the canonical macOS Python 3.13 interpreter above.
