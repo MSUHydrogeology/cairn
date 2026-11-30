@@ -1,7 +1,7 @@
 # Give every wholly guarded file in Cairn a promise block, and set Cairn's graph settings to the design
 
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy. The 48 shipped templates and the settings alone would be standard; the Python edits to `install/_scaffold/`, `tests/_gate_*`, `_oracle.py`, `_ast_attest.py`, `run_portable_security_sweeps.py` and Python templates take a Security Review under `dev/rules/protected-surfaces.md` (a module docstring does not change the AST baseline, a function or class docstring in `install/_scaffold/` does; follow `release/AST_BASELINE_RUNBOOK.md`). Dropping a guard from a test named under "Tests exempt from the promise-only cut" also needs it.
 **Plan review**: required(Internal + Internal Security Review)
@@ -62,7 +62,9 @@ A Markdown block is the existing HTML comment form, invisible when rendered. `de
 
 **5. Disentangle.** The Maintainer (chat, 2026-11-30): "do our best to disentangle the testing so that single edits don't capture so many tests." Measured: nine files are each guarded whole by ten or more test files (`install/_scaffold/install.py` 39, `install/scaffold.py` 37, `install/_scaffold/upgrade.py` 29), and 32 by five or more; eleven test files each guard ten or more files (`tests/test_reference_scripts.py` guards 43). The table gains two columns: how many test files an edit to the file reruns today, and after. For each of those nine files and eleven test files, the implementer replaces the whole-file guard with guards on the functions the test exercises, or records why the guard must stay whole. Splitting a test file is allowed only when none of its test ids is in the signed manifest; otherwise it waits for the end-of-release signing. The aim, not a gate: no single file's edit reruns more than ten test files, or the table says why.
 
-**Delivery.** One plan, at most five chunks: the table (with part 5's columns), settings and rule; guard changes, template and unsigned blocks with the install lock refreshed; the store runs; path text; then the signed Python blocks. Parts 1, 2 and 4 need no tool change. The eight Markdown files outside `templates/` count as promise owners only after the stored-hash proposal's part 4, so they and part 3 wait for it; revive them when that tool change is implemented.
+A function guard names the functions whose behavior the test asserts, reached through the entry point it calls; a function with no `Promises:` block gets one first, else the guard is advice only. A guard may stay whole only for (a) an exact file input, (b) an end-to-end test whose assertions span the file, or (c) an exempt test under S4. Each kept row names (a), (b) or (c). The "after" count is predicted in the first chunk and measured with `select` on a body edit and on a block edit at the end of the guard-change chunk. The table also lists shared test helpers and fixtures with the same two columns; one helper, `tests/security_manifest.py`, selected 36 test files in one commit (strategy note).
+
+**Delivery.** Two plans, each at most five chunks. Plan 1: the table (with part 5's columns), settings and rule; then the guard changes. Plan 2: template and unsigned blocks with the install lock refreshed; the store runs; path text; then the signed Python blocks. Parts 1, 2 and 4 need no tool change. The eight Markdown files outside `templates/` count as promise owners only after the stored-hash proposal's part 4, so they and part 3 wait for it; revive them when that tool change is implemented.
 
 **Timing.** The Python blocks change signed files. Land them after the step 2 signing, in the end-of-release signing (`dev/PLANNING.md`, "the order of work"); this proposal, its plan review and five chunks cannot finish before the step 2 signing is prepared. Until then the table, the guard removals, the templates and the settings do the work that needs no signing. Signed edits must land before the end-of-release signing is prepared.
 
@@ -236,3 +238,17 @@ Steelman: part 5 aims at what the Maintainer asked for, fewer test files rerun p
 3. **Non-blocking: chunk fit.** Twenty rewrites, many exempt, share chunk 2 with templates and the lock; split it, or state that chunk 2 may take two sessions.
 
 **Not covered**: the stored-hash tool's function-guard behavior; no test run.
+
+## Response to the review of the added scope -- Claude Fable 5.2 (author) -- 2026-11-30
+
+1. **Fixed (blocking).** Part 5 carries the reviewer's words: what a function guard names, the three cases in which a guard may stay whole, and when the "after" count is predicted and measured.
+2. **Fixed.** The table also lists shared helpers and fixtures.
+3. **Fixed.** Delivery is two plans, so the guard rewrites do not share a chunk with the templates and the lock.
+
+All required passes are answered: the usual review, the Security Review and the review of the added scope. The status is `awaiting-decision`.
+
+**Not checked.** I ran nothing. Elapsed: about 5 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "One plan, at most five chunks" is replaced by two plans (finding 3).
