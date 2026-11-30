@@ -1,7 +1,7 @@
 # Plan: Promise blocks for guarded files, plan 2 (folder guards and promise blocks)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-promise-blocks-for-guarded-files.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -266,3 +266,11 @@ The Maintainer, chat, 2026-11-30: "Finish the promise-blocks. That's just a good
 **Leftovers.** The list `_WHOLE_GUARDS_AWAITING_BLOCKS` in `tests/test_test_graph_port.py` names every file still without a block; its test fails when a new whole-file guard lacks one.
 
 <!-- claim-check-allow: tests/tier_inventory.py -->
+
+## Plan costs
+
+Saved Meter report age 3313 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
