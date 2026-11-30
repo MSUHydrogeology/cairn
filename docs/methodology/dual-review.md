@@ -17,11 +17,11 @@ polishing something that should not exist.
 
 Each stage sets its questions and the templates carry them: a proposal review asks about the idea, how it fits the project and what it would affect; a plan review asks about the specific changes. The table sets them out.
 
-| Stage | Should it happen as framed? (code: does it do what it claims?) | Best alternative | What would show it wrong |
-|---|---|---|---|
-| Proposal | Should this exist as framed? Is there a better design, doing nothing included? | The strongest, doing nothing included | What would make the author withdraw |
-| Plan | The Decision settled the premise. Does the plan deliver it? | A simpler path to the same outcomes | The result showing it cannot deliver |
-| Code | Does it really do what it claims? Try to break it, in order to fix it. | A simpler or safer build, if any | The input or run that breaks it, and what was tried; for code review this states what was checked directly and its outcome concisely |
+| Stage | Questions | Reviews |
+|---|---|---|
+| Proposal | Should this happen as framed? How does it fit the project? What is the best alternative, doing nothing included? What would show it wrong? | One usual review. Heavy work adds one Security Review here only when no plan follows. |
+| Plan | What already exists? Is the arc complete? Is there a simpler set of changes? The Decision settled the premise; a plan review does not reopen it. | One usual review. Heavy work adds one Security Review here. |
+| Code | Does it really do what it claims? Try to break it, in order to fix it. State what was checked directly and what came of it. | One usual review. No Security Review unless the Maintainer authorizes one. |
 
 **What "outside the frame" means depends on the artifact.** For a
 proposal it is the design and the problem statement. For an

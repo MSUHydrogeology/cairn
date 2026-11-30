@@ -165,8 +165,8 @@ the named-gap rule to later runs.
 **Independent release checks.** The Maintainer's
 [accepted spot-check proposal](../proposals/archive/2026-11-28-codex-shuffled-release-spot-check.md)
 supersedes this plan's strict record and join scope. Follow the
-[release process](../../release/RELEASE_PROCESS.md#shuffled-release-spot-check)
-for the three spot checks, Bandit and the portable sweep. This plan
+[release process](../../release/RELEASE_PROCESS.md#the-cut)
+for Bandit and the portable sweep. This plan
 continues to own the three-platform graph and named certification gaps.
 
 ### Documentation / doctrine surface

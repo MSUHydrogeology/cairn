@@ -30,7 +30,6 @@ flowchart TD
     RVP --> RTI
     RTI --> IMP["implementing<br/>(the implementer holds it)"]
     IMP --> ACR["awaiting-code-review<br/>(a code reviewer, never the implementer)"]
-    IMP -. substantive plan amendment .-> RVP
     ACR --> RVC["revising-code<br/>(the implementer holds it)"]
     ACR --> RTA["ready-to-archive"]
     RVC --> RTA
@@ -54,11 +53,10 @@ not rename existing archived records. Each status names who holds it next.
   the plan-review precondition below)* the plan exists but
   implementation has not started, waiting for its plan-review section
   to land.
-* **revising-plan** — before implementation, the author folds plan-review
-  findings into operative cells and carries the plan to `ready-to-implement`;
-  the original review has one round. During implementation, this status also
-  holds a substantive amendment while affected work is stopped pending review,
-  author disposition and return to `ready-to-implement`.
+* **revising-plan** — before implementation, the author applies the
+  plan-review findings in place and carries the plan to `ready-to-implement`;
+  the review has one round. Revising the plan during implementation changes
+  no status.
 * **ready-to-implement** — the review gate is satisfied and work may
   begin. A plan marked `Plan review: not required` may open directly
   here, or at `implementing` when the opening commit already carries
@@ -76,11 +74,11 @@ not rename existing archived records. Each status names who holds it next.
 
 ### Completion and human operations
 
-Set a goal first in the existing sections. Scope names the specific result and
-why it matters to the accepted objective. Acceptance criteria make completion
-observable. Sequence shows available capabilities and prerequisites and gives
-a realistic work-window estimate with uncertainty; the estimate is not a
-deadline or a waiver. A plan is independently finishable: its implementation,
+Set a goal first in the existing sections. The Build summary names the specific
+result and why it matters to the accepted objective. Shown working makes
+completion observable. The work shows available capabilities and prerequisites
+and gives a realistic work-window estimate with uncertainty; the estimate is
+not a deadline or a waiver. A plan is independently finishable: its implementation,
 required checks, reviews and archive finish without another unfinished plan.
 Internal chunks may depend on one another, and a coherent helper plus consumer
 may share a plan, in at most five chunks; larger work becomes several plans. Do not split work by default or lose accepted scope. A
@@ -304,18 +302,14 @@ the same review-before-archive guardrail.
 
 ## Mutability rule
 
-Plans keep four operative cells current throughout active work: Scope, Sequence,
-Acceptance criteria and Verification. Status, progress markers, commit IDs,
-verification notes and moved link targets also update in place. Reviews,
-responses and decisions append and are never edited.
-An archived plan is closed except for link maintenance.
+A plan is a working document: revise it in place as the work goes, so it always
+shows the current plan. Status, progress markers, commit IDs, verification
+notes and moved link targets update in place too. Reviews, responses and
+decisions append and are never edited. A plan is not read again after
+archiving, and an archived plan is closed except for link maintenance.
 
-A substantive change to an operative cell during implementation stops affected
-and dependent work. Return the plan to `revising-plan`, append a change-log
-entry, review the changed design, record the author's disposition, then return
-to `ready-to-implement` before resuming. Wording or status changes that alter
-no obligation need no amendment review. Missing design returns to the existing
-operative cells; no sidecar is created.
+Revising a plan during implementation needs no review and no status change.
+Missing design returns to the plan; no sidecar is created.
 
 A plan response applies the review's exact words, and the plan advances; no review is held to clear a fix. A plan is reviewed again only when the implementer adds scope mid-flight and the plan quotes the Maintainer's words approving that scope: append one `## Plan change -- <author> -- <date>` entry holding the quote and what was added, with no commit-ID chain and no verdict.
 
@@ -531,7 +525,7 @@ draining an accepted proposal inherits most of them):
 * What docs, examples, or checks show the change is right?
 * **What must explicitly *not* change in this pass** — the scope fence?
 
-The `## Scope` section in the plan template is where these land: it
+The `## The work` section in the plan template is where these land: it
 names what the plan executes *and* what it deliberately leaves alone.
 The scope fence is the load-bearing one — an unstated "not this pass"
 is how a bounded plan quietly grows.
@@ -616,8 +610,8 @@ Use the marker when:
 * The plan moves a file — the future archive path is forward-reference
   until the move happens.
 
-Marker shape (preferred): one or more `Proposed paths:` lines near the
-top of the plan (after `## Plan triage rule`, before `## Scope`), each
+Marker shape (preferred): one or more `Proposed paths:` lines in the
+plan's `## Build summary`, each
 listing a batch of related tokens. Multiple tokens per line are fine;
 each backticked token on the marker line declares a path. The line's
 declared literal paths may recur anywhere else in the same document, and
@@ -737,8 +731,8 @@ ignored.
 ## Plan review — doctrine and format
 
 *A fresh-context review pass on the plan itself before implementation commits
-land. The original plan review has one round; findings are appended and folded
-into operative cells.*
+land. The plan review has one round; findings are appended and applied in
+place.*
 
 ### Internal, always — the plan review is one fresh-context pass
 
@@ -771,9 +765,8 @@ Two consequences worth stating plainly:
 
 * **Maintainer-requested** ("I'd like a review or two before this moves
   forward").
-* **Plan revised mid-flight** — when a discovery-driven revision
-  materially expands scope or adds chunks, a review pass on
-  the revised plan is worth running before chunks land.
+* **Scope added mid-flight** — only when the plan quotes the
+  Maintainer's words approving it (see the mutability rule above).
 * **Scope is large or load-bearing** — many chunks, multiple modules,
   scientific / architectural risk that the proposal review didn't fully
   resolve.
@@ -810,30 +803,16 @@ evidence, gives its findings, and names coverage and omissions.
 The author responds to findings; readers check that each required obligation
 is met. No retired checker attests that a review occurred.
 
-### Multi-round review
+### One round
 
-A plan review has one round; the fold carries the plan forward and no
-second plan-review pass is run, except for scope the Maintainer adds. A
-**Security Review** takes one pass to close the obligation it was raised
-against. A further pass requires a specific unresolved
-security question or newly changed material, why earlier passes and evidence
-cannot resolve it, expected value, the named artifact and scope, and explicit
-Maintainer authorization for that pass; each later pass needs new
-authorization. Without these, the cap stands. An unresolved blocker or unmet
-accepted criterion/check at the cap goes to the Maintainer by name and does not
-clear automatically. A further pass, when one is allowed, gets its own dated
-subsection with a round suffix:
-
-```
-## Plan review -- <reviewer> -- YYYY-MM-DD (round 2)
-...
-### Sharpening -- <author> -- YYYY-MM-DD (round 2)
-...
-```
-
-Finding numbering restarts per round (`N1`, `N2`, ... in each round);
-cross-round disposition citations reference the round explicitly
-(`N1.r2 accept`).
+A plan review has one round; the author applies its exact words and the plan
+advances. No second plan-review pass is run, except for scope the Maintainer
+adds. A **Security Review** takes one pass to close the obligation it was
+raised against. A further pass needs the Maintainer's explicit authorization,
+with a brief naming the unresolved question, why earlier passes and evidence
+cannot resolve it, and the artifact and scope. An unresolved blocker or unmet
+accepted criterion or check goes to the Maintainer by name and does not clear
+automatically.
 
 ### Distinct from discovery-driven plan revision
 

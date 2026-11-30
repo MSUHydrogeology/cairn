@@ -76,7 +76,7 @@ Plan triage applies only to standard/heavy proposals. Ordinary uncertainty elsew
 takes the lighter lane with a one-line reason. No agent
 raises a tier on its own. See `dual-review.md` for review caps and obligations.
 
-**Lowering a tier.** Only the Maintainer lowers a tier, in chat or a Decision; an author or reviewer may recommend it. The plan records it in one appended `Plan change`: the Maintainer's words verbatim with their source, the cancelled chunks, the obligations that lapse (those whose only source was a cancelled chunk, such as a Security Review of code no longer written) and those that remain (fences, Maintainer-reserved steps, model floors, anything tied to a remaining chunk), the new header values, and that the remaining scope does not alter a high-risk surface or widen a boundary. A review already held stays valid for the scope it covered and transfers to nothing else. A raise follows the same pattern. The amendment review checks the lapse list against the cancelled chunks.
+**Lowering a tier.** Only the Maintainer lowers a tier, in chat or a Decision; an author or reviewer may recommend it. The plan records it in one appended `Plan change`: the Maintainer's words verbatim with their source, the cancelled chunks, the obligations that lapse (those whose only source was a cancelled chunk, such as a Security Review of code no longer written) and those that remain (fences, Maintainer-reserved steps, model floors, anything tied to a remaining chunk), the new header values, and that the remaining scope does not alter a high-risk surface or widen a boundary. A review already held stays valid for the scope it covered and transfers to nothing else. A raise follows the same pattern. A reader checks the lapse list against the cancelled chunks.
 
 ### Operative text and append-only records
 
@@ -237,7 +237,6 @@ flowchart TD
     RVP --> RTI
     RTI --> IMP["implementing<br/>(the implementer holds it)"]
     IMP --> ACR["awaiting-code-review<br/>(a code reviewer, never the implementer)"]
-    IMP -. substantive plan amendment .-> RVP
     ACR --> RVC["revising-code<br/>(the implementer holds it)"]
     ACR --> RTA["ready-to-archive"]
     RVC --> RTA
@@ -254,11 +253,9 @@ holder.
   but implementation has not started; it waits for its plan-review
   section (see the plan-review precondition below).
 * **revising-plan** — held by the author. Before implementation, the author
-  folds plan-review findings into operative cells and carries the plan to
-  `ready-to-implement`; plan review has one round. During implementation this
-  status also holds a substantive amendment: affected and dependent work stops
-  until the amended cells are reviewed, the author records disposition, and
-  the plan returns to `ready-to-implement`.
+  applies the plan-review findings in place and carries the plan to
+  `ready-to-implement`; plan review has one round. Revising the plan during
+  implementation changes no status.
 * **ready-to-implement** — held by the implementer: the review gate is
   satisfied and work may begin. A plan marked `Plan review: not
   required` may **open** directly here, or at `implementing` when the
@@ -280,9 +277,9 @@ holder.
 
 ### Implementation completion and human operations
 
-Start a plan with a useful, goal-first outcome: Scope states the specific
-result and its relevance to the accepted objective; Acceptance criteria state
-observable evidence; Sequence establishes achievability from available
+Start a plan with a useful, goal-first outcome: The Build summary states the specific
+result and its relevance to the accepted objective; Shown working states
+observable evidence; The work establishes achievability from available
 capabilities and prerequisites, with a realistic work-window estimate and
 uncertainty. The estimate is not a deadline or a waiver. One plan may contain
 dependent internal chunks when its implementation, required evidence, reviews

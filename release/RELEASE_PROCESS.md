@@ -1,5 +1,5 @@
 # Cairn's release process
-<!-- promises: Defines the release process, including the checkout link gate, three native shuffled spot checks, the candidate-bound Bandit and portable security scans, and the trigger and authoritative route for the guarded removal pass after tagging. -->
+<!-- promises: Defines the release process, including the checkout link gate, the candidate-bound Bandit and portable security scans, and the trigger and authoritative route for the guarded removal pass after tagging. -->
 
 **What this is.** The procedure Cairn follows before and during a version cut.
 It is version-independent: the roster, the method, and the cut steps below are
@@ -155,22 +155,9 @@ automatic release gate. Scanner silence is not proof of safety.
 These are the mechanical gates; a sweep is judgement on top of them, not a
 substitute for them.
 
-**A green graph certifies.** On each required host, `python -B dev/tools/test_graph_run.py certify` exits 0 when every applicable test file is green and the environment is accepted. That is the certification. Results from runs with workers count. The release-receipt steps below (`certify --release`, `run --certification` and the shuffled spot check) are no longer required.
+**A green graph certifies.** On each required host (Mac, Linux and Windows), in a clean checkout of the candidate with Python 3.13, every applicable test file is green and `python -B dev/tools/test_graph_run.py certify` exits 0. The [certifying-run procedure](../dev/rules/certifying-runs.md) says what to do when a file is not green. Keep each host's verdict for the release notes.
 
-On each native host, use canonical Python 3.13 from a clean candidate
-checkout. Check whether the release graph is green before running any tests:
-
-```bash
-python -B dev/tools/test_graph_run.py certify --release
-```
-
-A nonzero verdict keeps the host unpassed. Fill named gaps with
-`python -B dev/tools/test_graph_run.py run --certification --files` followed
-by the required file paths, then read the verdict again. The
-[certifying-run procedure](../dev/rules/certifying-runs.md) covers the initial
-build, which tests each host certifies, and how a receipt carries forward.
-Confirm that each host's required graph is green for the release inputs. On
-the Mac, after the verdict succeeds, run the independent gates:
+On the Mac, after the verdict succeeds, run the independent gates:
 
 ```bash
 python tests/quality_gate.py --sub neutrality --sub redundancy
@@ -185,37 +172,8 @@ The graph checks the independent platform roster. The Mac additionally
 requires the `SECURITY_FAMILY` files and `tests/test_security_marker.py`, with
 at least one passing case in each. A skip in that family needs the exact
 opposite-host ID and reason from the policy in `tests/security_manifest.py`.
-The reviewed family pin still runs through the marker test. Retain the
-host verdicts and record the cases skipped and their reasons. Each separate
+The reviewed family pin still runs through the marker test. Each separate
 safety, security and release check remains due at its existing trigger.
-
-## Shuffled release spot check
-
-As part of the cut, run this quality-control check on Mac, Linux and Windows
-after each host's graph is green. Use a clean candidate checkout and native
-Python 3.13:
-
-```bash
-python -B dev/tools/test_graph_run.py run --release-spot-check
-```
-
-The command samples 10 percent of the host's certified test files, rounded up,
-and shuffles the selected tests in one serial batch. Mac, Linux and Windows
-can run their batches at the same time. If a check fails, fix the problem
-and rerun it on the affected host before proceeding. Use `--seed N` with the
-seed printed by the failed run to reproduce its sample and order on the
-same test roster.
-
-The green graphs supply the release test evidence. Spot checks need no
-separate release record. A new commit alone does not restart a passing
-spot check.
-
-Cairn has no configured slow-file roster. An adopter using an independently
-owned required-file list can supply it with `--required-files <json-path>` and
-`--root <project-root>`; this explicit mode replaces Cairn's required set with
-that project's nonempty JSON list of project-relative Python test paths. The
-list must come from the project's authoritative configuration, never the
-observed report. This creates no Cairn registry or new test run. Cairn's graph certification uses its own reviewed security family.
 
 Name the interpreter alongside every suite figure — see
 `install/DEPENDENCY_BUDGET.md` for the canonical one. Security-capability
@@ -267,13 +225,8 @@ and publication stay with the Maintainer.
 2. Merge that commit into `master` with `git merge --ff-only`, so the tagged
    commit is on the protected branch. Do not push yet.
 3. Follow [Checks to run](#checks-to-run) on Mac, Linux and Windows using
-   Python 3.13. Fill only the named graph gaps and save the green verdicts
-   and exact skips with reasons. The
-   [certifying-run procedure](../dev/rules/certifying-runs.md) governs any
-   exception. Run the
-   [shuffled release spot check](#shuffled-release-spot-check) on each host
-   and fix and rerun any failures. If the candidate changes, confirm the
-   graphs still cover the release inputs and run the security scans on
+   Python 3.13, and save each host's green verdict. If the candidate changes,
+   confirm the graphs are green for it and run the security scans on
    the commit to be signed.
    On the Mac, make a fresh `git clone` of the Mac's repository at
    `/private/tmp/cairn-cut` (remove an earlier one first) and check out the

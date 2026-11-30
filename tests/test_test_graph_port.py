@@ -8,7 +8,6 @@ Guards:
 - dev/tools/test_graph_environment.py
 - dev/tools/test_graph_certify.py
 - dev/tools/graph_release.py
-- release/RELEASE_PROCESS.md
 
 Whole-file guard reasons:
 dev/tools/test_graph.py — the fixture copies the executable selector.
@@ -18,7 +17,6 @@ dev/tools/test_graph_coverage.py — the fixture copies the coverage report impl
 dev/tools/test_graph_environment.py — the fixture copies the environment admission code.
 dev/tools/test_graph_certify.py — the fixture copies the shared verdict code.
 dev/tools/graph_release.py — the release fixtures exercise the native receipt and candidate checks together.
-release/RELEASE_PROCESS.md — the release test reads and runs the documented certification command.
 """
 
 import ast
@@ -28,7 +26,6 @@ import json
 import os
 import platform
 import random
-import shlex
 import shutil
 import stat
 import subprocess
@@ -358,10 +355,7 @@ def open_candidate(root):
     _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Set up release fixture")
 
-    doc = (ROOT / "release/RELEASE_PROCESS.md").read_text(encoding="utf-8")
-    command = next(shlex.split(line) for line in doc.splitlines()
-                   if line.startswith("python ") and "test_graph_run.py certify" in line
-                   and "--release" in line)
+    command = ["python", "-B", "dev/tools/test_graph_run.py", "certify", "--release"]
 
     def cli(args, expected):
         # Use the real Git proof reader with the fixture's tiny candidate.
