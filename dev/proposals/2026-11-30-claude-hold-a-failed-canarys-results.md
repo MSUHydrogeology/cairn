@@ -169,3 +169,37 @@ The Security Review pass is still owed, on this revised text.
 ### Withdrawn / superseded commitments
 
 None.
+
+## Review -- Claude Opus 5.5 (Reviewer, Security Review) -- 2026-11-30
+
+```
+Reviewed commit: a9f1f482
+```
+
+**Tier**: Security Review
+**Findings**: raised (3 blocking, 3 non-blocking)
+**Verdict**: REVISE
+
+**Elapsed**: about 4 minutes of wall-clock time (measured with `date` from first read to append)
+**Tokens**: unknown
+
+**Steelman.** Held results sit where no reader looks, so "not green" holds by construction, and the receipt list closes the release gap the graph-features Security Review found.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes; it builds strategy item 7 and keeps held results out of `merge_run`. -- `test_graph_run.py:2338` (release fail path records), `:3249` (ordinary records nothing).
+2. **Best alternative.** None better; an environment field per record loses to `merge_run`, as part 5 of Alternatives says. -- reasoning.
+3. **What would show it wrong.** An environment accepted while a held canary failure in it never passed again. Finding 1 shows a path. -- `_canary_plan` (`:1478`).
+
+**Findings**
+
+1. **Blocking: the plan can shrink and drop a held failure.** `_canary_plan` compares against the *newest* accepted environment and the current tree. Another environment's acceptance, or a marked part that now collects tests where it collected nothing, removes part G from the plan; a held G failure is then never rechecked. Part 3 also allows all-skip coverage, where the code today needs one pass (`:2331`, `:3230`). Add to part 3: "The required files also include every canary file with a held failure in this fingerprint, whatever the current plan; only a later pass of that file that applies clears it. Each part still needs at least one pass among its counted results." Add a test: "a plan that drops part G after a held G failure does not accept."
+2. **Blocking: a held newer failure does not block an older held pass.** `_positive_block_reason` (`:2937`) reads only ordinary records; `held` keeps one record per kind per snapshot, so file F can hold a pass on snapshot 1 and a later failure on snapshot 2. Add to part 4: "Per file, promotion keeps only the newest held result that applies; a held pass or skip is dropped when any applicable held or ordinary failure of that file has a sequence above its `cutoff`."
+3. **Blocking: two shapes under one format number can erase the board.** `_valid_board` (`:341`) refuses unknown keys, `read_board` then returns an empty board, and `write_board` saves over it; `_reject_newer_board` checks only a higher number. Replace "Whichever plan lands first creates step 10; the other adds its fields." with: "Both format changes land in one commit that creates step 10; otherwise the second plan takes step 11. No format number gains board keys after a commit that writes it."
+4. Non-blocking: say which saves add to the receipt list: "a release save that stamps its environment (passed canary, first `--full` build) or runs in an accepted one; a `--collect-roster` save (it runs before any canary, `:2085`) and a non-accepting save add nothing."
+5. Non-blocking: Cairn's ordinary fingerprint adds the measured pytest (`pyproject.toml:17`, `:2411`), so ordinary and release runs on one machine have different fingerprints; "a new fingerprint replaces `held`" then lets them discard each other's `held`. Derivation fails safe (gaps, not blessings). Mac probe: 141 of 141 receipts name one of 2 accepted fingerprints; Linux and Windows not read.
+6. Non-blocking: S4 is wrong for finding 3 (lost records, not less credit); S5 should add "an edit to the failed canary file clears its hold" and "receipts from an earlier failed release canary in an environment later accepted".
+
+**The changed refusal test must still assert:** the first two refusals and the untracked-canary case create no store and start nothing; after the failed canary, status 4, `canary-ran` exists, `target-ran` and `neighbor-ran` do not, and the board holds empty `files`, `snapshots` and `fingerprints`, no `certification`, no recipe, and a `held` for the current fingerprint holding only CANARY's failure; a plain `run` then still returns 3; the canary that untracks TARGET leaves `held` byte-identical and `target-ran` absent.
+
+**Not covered**: tests (none run), `test_graph_certify.py` beyond its size, `_prepare_run` canary batches, the lock plan's pruning, Linux and Windows boards. Over 300 words: three blocking findings need exact words, and the brief gave this pass the refusal test.
