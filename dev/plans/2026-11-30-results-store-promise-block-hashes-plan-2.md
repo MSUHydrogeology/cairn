@@ -14,7 +14,9 @@ The graph will treat a `promises:` comment in any Markdown file as a promise blo
 
 **Fits one plan.** Five chunks: sets in the tool, parts 4 and 5, the block report, Cairn's sets and closing runs, Security Review. Each chunk is a safe stop.
 
-**Format: no step.** This plan adds no board key and no record field. Its new key entries use plan 1's existing prefixes (`file:`, `guard:`, `declared:`) and value forms (C1 shows each). Older code reads these boards whole. Its own key lacks the new entries, so the affected results show stale there, never green.
+**Format: no step.** This plan adds no board key and no record field. Its new key entries use plan 1's existing prefixes (`file:`, `guard:`, `declared:`) and value forms (C1 shows each). This assumes plan 1's C2 carries the amendment the Internal review gave (a `guard:` value is `unresolved` or 64-hex; a token may contain `:`); the coordinating session records it as a plan change to plan 1. Older code reads these boards whole. Its own key lacks the new entries, so the affected results show stale there, never green.
+
+**Older tools and `set:` guards.** Today's parser drops a `set:` entry silently (it is no path and fails `_GUARD_NAME`), so an older checkout or modflow_tools' copy would lose that guard without a message. The protection is a settings marker: Cairn adds `file_sets = true` to `[tool.test_graph]`. Older code refuses any unknown key there (`_validate_table`), so every graph command in an older checkout exits 2 with "unknown key 'file_sets'" and records nothing. New code accepts `set:` entries and a `[tool.test_graph_sets]` table only when the marker is set. The marker changes the settings hash, so each host runs the canary once.
 
 **Questions for the Maintainer.** None. The one judgement call is how a test names a set. I recommend a `Guards:` entry over a new `Inputs:` section; the reasons are under C1.
 
@@ -52,7 +54,7 @@ Surfaces: `dev/tools/test_graph.py` (sets, `text_guards`, keys), `dev/tools/test
 
 ## Sequence
 
-**Order.** The roster plan, then plan 1, then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11), then this plan. Promise-blocks plan 2 (`dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2.md`) runs beside it; this plan's C4 waits for that plan's C2 (folder rows). All of it lands before the Maintainer prepares the step 2 signing.
+**Order.** The roster plan, then plan 1, then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11), then this plan. Promise-blocks plan 2 (`dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2.md`) runs beside it; this plan's C4 proceeds whether or not that plan's C2 has landed (see C4). All of it lands before the Maintainer prepares the step 2 signing.
 
 **Start condition.** C1 begins when the failed-canary plan's C5 is committed. Check `git log` and claims on each path first. If `read_pyproject`, `result_keys` or `board_report(compare=...)` is absent or differs, stop and ask the Maintainer.
 
@@ -63,7 +65,7 @@ Surfaces: `dev/tools/test_graph.py` (sets, `text_guards`, keys), `dev/tools/test
 | C1 | Named file sets in the tool: table, matcher, `Guards:` entry, selection, key, coverage. Sonnet. | start condition | sets usable |
 | C2 | Part 4 in the key; part 5 `text_guards`. Sonnet. | C1 | Markdown blocks anywhere; setting |
 | C3 | `status --blocks`. Sonnet. | C2 | block report |
-| C4 | Cairn's sets, the agreement test, five tests moved to sets, rule text; closing runs and timing. Sonnet. | C3 and promise-blocks plan 2's C2 | sets in use; results |
+| C4 | Cairn's sets, the agreement test, five tests moved to sets, rule text; closing runs and timing. Sonnet. | C3 | sets in use; results |
 | C5 | Security Review of C1 to C4. A fresh agent on a larger model; it plants cases in a scratch copy and commits nothing but its review. | C4 | appended review |
 
 **C1. Named file sets.**
@@ -77,9 +79,9 @@ include = ["templates/**/*.py"]
 exclude = []
 ```
 
-*Fields.* A name matches `[a-z][a-z0-9-]{0,39}`. `about` is required, 1 to 400 printable characters; it is the set's promise, and the block report shows it. `include` holds 1 to 32 patterns; `exclude` holds 0 to 32. There are at most 64 sets. Any other key is refused. A duplicate name is already a TOML error.
+*Fields.* A name matches `[a-z][a-z0-9-]{0,39}`. `about` is required, 1 to 400 printable characters; it says what the set covers; a set is an input, never a promise. `include` holds 1 to 32 patterns; `exclude` holds 0 to 32. There are at most 64 sets. Any other key is refused. A duplicate name is already a TOML error.
 
-*Pattern language.* Segments are separated by `/`. `*` matches within one segment and never matches `/`. `**`, and only as a whole segment, matches zero or more segments. Everything else is literal: there is no `?`, `[]`, `{}` or `!`. A pattern is refused (`ValueError`, so commands exit 2, as for the rest of the table) when:
+*Pattern language.* Segments are separated by `/`. Matching is case-sensitive. `*` matches within one segment, may match the empty string, and never matches `/`; `*` and `**` match names that start with a dot (the `.github/` templates are among the 76). `**`, and only as a whole segment, matches zero or more segments. Everything else is literal: there is no `?`, `[]`, `{}` or `!`. A pattern is refused (`ValueError`, so commands exit 2, as for the rest of the table) when:
 - it is empty, longer than 200 characters, or starts with `/`;
 - it has an empty, `.` or `..` segment, or a backslash;
 - its first segment has a wildcard;
@@ -91,16 +93,16 @@ The last rule means every member is a tracked file: the selector lists non-walke
 - a set with no members, or with over 2,048, gives `guard:set:<name>` the value `unresolved`, so every test naming it stays stale (plan 1's rule);
 - an `exclude` pattern that matches nothing is a coverage issue, `stale-set-exclude`.
 
-*How a test names a set.* As the entry `set:<name>` in `Guards:`. `_test_guards` accepts a `set:` entry whose name passes the name rule; it goes into a new summary field `sets`. Anything else starting `set:` is a guard issue, which `coverage` reports. I recommend this over an `Inputs:` section for three reasons:
+*How a test names a set.* As the entry `set:<name>` in `Guards:`. `_test_guards` returns `(symbols, files, sets)`; both callers (`_summarize`, which stores `sets` in the summary, and `_guard_declaration`, which returns `(promises, paths, sets, issues)`) carry `sets`, so a guard-only swap of one set for another is a guard edit. The `set:` test runs before the `'/' in entry` test, so `set:a/b` is an issue, not a file path. Anything else starting `set:`, or any `set:` entry without the `file_sets` marker, is a guard issue, which `coverage` reports. I recommend this over an `Inputs:` section for three reasons:
 - the five Cairn tests check a property of every member, which is guarding;
 - one parser branch suffices, and `dev/tools/test_coupling.py` (counts non-empty `Guards:` lists) and the guard-format checks keep working;
 - an `Inputs:` section needs a second parser, coupling-report changes and a rule for tests with inputs but no guards.
 
-Plan 1's whole-file rule (strategy item 2) does not apply to set members; the set's `about` is the block.
+A `set:` entry needs a `Whole-file guard reasons:` line saying which input the test reads. Plan 1's whole-file rule (strategy item 2) does not apply to set members, and a set is never a promise block.
 
 *Selection (`select_tests`, new branch).* For each set a test names, compute the members on both trees. The test is selected when any member's tree value differs between the trees, or the member lists differ. `_declared_path_guards(index, path)` also returns tests that name a set containing `path` on that index's tree. So under a `declared` root, a refused declaration marks those tests `unverified` exactly as a folder entry does today. The set definitions come from the current `config` on both trees. A definition edit that changes members is therefore seen by the key (row 19), not by `select`: D13.
 
-*Key.* A test naming set S holds `file:<member>` (the `ids` value) for each member, exactly as plan 1 keys a folder entry. It also holds `guard:set:<S>`, whose value is the SHA-256 of S's canonical JSON (`about`, sorted `include`, sorted `exclude`), or `unresolved`. Plan 1's validator already accepts both forms: the `guard:` prefix with a token of at most 200 characters, and a 64-hex or `unresolved` value. If plan 1's implemented `_valid_board` refuses either form, stop and ask the Maintainer: the entry would then need format 12. The stale reason names the member's entry and adds "(set S)".
+*Key.* A test naming set S holds `file:<member>` (the `ids` value) for each member, exactly as plan 1 keys a folder entry. It also holds `guard:set:<S>`, whose value is the SHA-256 of the canonical JSON of S's sorted `include`, sorted `exclude` and sorted member paths (`about` excluded), or `unresolved`. Plan 1's validator, as amended, accepts both forms; C1 checks that once, as a check only. Stale reasons, with `guard:set:` entries listed first: an added member prints "set S changed; file:<m> added (set S)"; a removed member prints "set S changed; file:<m> removed"; an edited member prints "file:<m> changed (set S)". "(set S)" is appended to a `file:` mismatch whose path is a current member of S.
 
 *Coverage.* `_index_guards` resolves `set:<name>` to `{(member, '')}` edges, and to an `unresolved-guard` issue when unknown or empty. It reports each folder entry with no line naming it under `Whole-file guard reasons:` as a `folder-guard` issue: "name a set instead". This is advice, never a refusal: the tool is shared with modflow_tools.
 
@@ -114,7 +116,7 @@ Plan 1's whole-file rule (strategy item 2) does not apply to set members; the se
 
 **C2. Parts 4 and 5.**
 
-*Part 4 (key and coverage; selection unchanged).* Plan 1's `declared:<path>` entry now covers every Markdown file under the roots, root files and `tests/` included, not only `declared` roots. Its value is unchanged: the SHA-256 of `_read_document` text, `none`, or `unverified:<blob>`. Its holders are `_declared_path_guards`. Outside `declared` roots, `select_tests` stays as it is. The prose rule (plan 1 row 14) already selects a guarding test on any byte edit of the file, which covers every block change. Keeping it leaves release selection, which shares the selector, unchanged. Its effect:
+*Part 4 (key and coverage; selection unchanged).* Plan 1's `declared:<path>` entry now covers every Markdown file under the roots, root files and `tests/` included, not only `declared` roots. Its value is unchanged: the SHA-256 of `_read_document` text, `none`, or `unverified:<blob>`. Its holders are `_declared_path_guards`. Outside a `declared` root only `_declared_path_guards` holds it, never every test, even when the comment is refused and nobody guards the file. Outside `declared` roots, `select_tests` stays as it is. The prose rule (plan 1 row 14) already selects a guarding test on any byte edit of the file, which covers every block change. Keeping it leaves release selection, which shares the selector, unchanged. Its effect:
 - a malformed comment (two comments, unterminated, empty) outside a `declared` root makes its guarding tests never current in `status` until it is fixed. One file at HEAD has one: `dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-2.md`, which no test guards;
 - the block report sees those blocks;
 - the stale reason names the block.
@@ -134,15 +136,17 @@ The selector and the key call the same function, so parity holds by construction
 - `test_text_guards_off_keeps_only_listed_guards` (in-memory trees, a config copy): a data file named only in a test's strings selects nothing and changes no key; listed in `Guards:`, it does both. Mutation: ignore the setting in `_data_guards`.
 - The settings refusal test gains case `text-guards-not-bool`.
 - Parity cases: `markdown-block-outside-declared` (extra: none) and `markdown-invalid-block` (extra: D10).
+- `test_a_malformed_unguarded_markdown_block_changes_no_key` (in-memory trees): a malformed comment in a Markdown file under `dev/` that no test guards changes no test's key. Mutation: holding a refused `declared:` entry by every test outside `declared` roots.
 
 **C3. `status --blocks`.** A read-only report; exit 0. `run`, `certify` and `certify --release` never read it.
 
 *What counts as a block:*
 - each Python promise unit outside the tests root (`_block_digests`);
-- each Markdown file under the roots with a comment;
-- each named set.
+- each Markdown file under the roots with a comment.
 
-*Guarding tests.* For Python, `coverage._explicit(edges, (path, name))`, which takes named guards and whole-file guards, never importers or callers. For Markdown, `_declared_path_guards`. For a set, the tests naming it.
+Sets are inputs, not blocks: they appear on a separate `sets:` list (name, member count, naming tests) outside the green and not-green counts.
+
+*Guarding tests.* For Python, `coverage._explicit(edges, (path, name))`, which takes named guards and whole-file guards, never importers or callers. For Markdown, `_declared_path_guards`, which includes tests naming a set that holds the file.
 
 *State* comes from the keyed `board_report` (plan 1): green when every guarding test file is green; not green otherwise, listing each test and its state; unguarded when none.
 
@@ -174,20 +178,23 @@ whole-file guards with no promise block:
 | `module-docs` | `templates/modules/*/*.md` | 30 | `tests/test_module_roster.py` (`glob("*.md")` per module folder; its `README.md` filter matches no file today) | `templates/modules/` after promise-blocks plan 2, else `templates/` |
 | `template-python` | `templates/**/*.py` | 42 | `tests/test_security_lint.py` (`_templates_py_on_disk`) | `templates/` |
 | `skill-sources` | `templates/skills/*/SKILL.md` | 2 | `tests/test_skills_security.py` (`SKILL_SOURCES`) | `templates/skills/` |
+| `installed-templates` | `templates/**/*`; exclude `templates/onboarding/**/*`, `templates/optional/**/*`, `templates/modules/team-gated/issue-capture/reference/**/*` | 119 | `tests/test_upgrade.py` (`TestLockfile` checks every lock record; whole-install `verify_integrity` assertions) | `templates/` (kept by promise-blocks plan 2 until sets exist) |
 
-In each test, replace the folder line with `- set:<name>` and remove that folder's `Whole-file guard reasons:` line. Two of these files, `tests/test_security_lint.py` and `tests/test_skills_security.py`, are frozen and in the security family, so the edit stands until the signing and C5 reviews it.
+In each of these six tests, replace the folder line with `- set:<name>` and replace that folder's `Whole-file guard reasons:` line with one naming the set as the input the test reads. Add `file_sets = true` to `[tool.test_graph]`. By-name lines promise-blocks plan 2 added stay. Two of these files, `tests/test_security_lint.py` and `tests/test_skills_security.py`, are frozen and in the security family, so the edit stands until the signing and C5 reviews it.
 
-If promise-blocks plan 2's C2 has not landed when C4 starts, C4 still replaces these five lines. It leaves the `templates/` entries of `tests/test_upgrade.py` and `tests/test_upgrade_module_additions.py` to that plan; coverage then reports them as folder guards. The C4 commit body says so for that plan's author.
+C4 proceeds whether or not promise-blocks plan 2's C2 has landed. It replaces the six lines above either way, and leaves `tests/test_upgrade_module_additions.py`'s `templates/` entry, if still there, to that plan.
 
-*Agreement test.* Add `tests/contract/test_shipped_file_sets.py`, which ships to nobody (the installer maps `templates/` only). Its `Guards:` names `install._scaffold.install.install_manifest` and `set:core-mergeable`, `set:module-docs`, `set:template-python`, `set:skill-sources`; a set is "shipped" exactly when this test names it. `test_each_shipped_set_equals_the_installed_sources` does this:
+*No folder entries in Cairn.* Extend promise-blocks plan 1's `test_a_whole_file_guard_names_a_file_with_a_promise_block` (`tests/test_test_graph_port.py`) so it fails on any `Guards:` entry ending in `/` that is not in a new constant `_FOLDER_GUARDS_ALLOWED`. The constant is empty after C4, or holds only `tests/test_upgrade_module_additions.py`'s entry while that plan's C2 is open; that plan empties it. If that test does not exist, add `test_no_cairn_guard_names_a_whole_folder` there with the same rule. Mutation: a planted `- templates/` line fails it. This applies the Maintainer's "we shouldn't guard a whole tree unless it needs to" in Cairn; the shared tool only flags.
+
+*Agreement test.* Add `tests/contract/test_shipped_file_sets.py`, which ships to nobody (the installer maps `templates/` only). Its `Guards:` names `install._scaffold.install.install_manifest` and the five shipped sets (`set:core-mergeable`, `set:module-docs`, `set:template-python`, `set:skill-sources`, `set:installed-templates`), each with a reason line. `test_each_shipped_set_equals_the_installed_sources` does this:
 1. Reads the configuration with `load_config`, and the tracked listing with `read_worktree`.
 2. Calls `install_manifest(None)`, with no shell.
-3. For each named set, asserts that its members equal `{"templates/" + source}` for the manifest sources its patterns match, naming each extra or missing path.
-4. Asserts that the set names in its own `Guards:` equal its constant `SHIPPED`.
+3. Every set in `[tool.test_graph_sets]` is in `SHIPPED` or in `NOT_SHIPPED = {"template-markdown": "14 members are not installed: 8 issue-capture reference files, 5 onboarding files, 1 optional file"}`; the test fails on an unclassified set.
+4. For each `SHIPPED` set, `file_set_members` over `["templates/" + source for each manifest source]` equals the set's tracked members, naming each extra or missing path.
 
-Measured at HEAD: 123 manifest rows, 119 distinct sources, 135 tracked files under `templates/`; the 16 not installed are 10 issue-capture reference files, 5 onboarding files and `templates/optional/CONTRIBUTING.md`. All four shipped sets have every member installed; `template-markdown` does not (14 members are not installed), so it is not a shipped set. Run `roster check`; if the new file is unclassified, add it to `system_independent`. Mutation (C5): an uninstalled `.py` planted under `templates/` fails the test.
+Measured at HEAD: 123 manifest rows, 119 distinct sources, 135 tracked files under `templates/`; the 16 not installed are 10 issue-capture reference files, 5 onboarding files and `templates/optional/CONTRIBUTING.md`. The five shipped sets have every member installed (`installed-templates` is exactly the 119); `template-markdown` has 14 that are not, so it is in `NOT_SHIPPED`. Mutations (C5): an uninstalled file planted under `templates/` matching a shipped set, and a new set in neither constant, each fail the test. Run `roster check`; if the new file is unclassified, add it to `system_independent`. Mutation (C5): an uninstalled `.py` planted under `templates/` fails the test.
 
-*Commit B, by exact replacement.* After the `testing.md` sentence "Use a directory path ending in `/` only when the test checks that collection of documents.", add: "To guard a collection, declare a named file set in `[tool.test_graph_sets]` of `pyproject.toml` and name it as `- set:<name>`. A folder entry stays valid but needs a `Whole-file guard reasons:` line; `coverage` reports one without. `status --blocks` lists each promise block as green, not green or unguarded; it is advice." Add one Minor `Changed` entry under Unreleased in `CHANGELOG.md`, and the `text_guards` sentence to the `test_graph.py` module docstring. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
+*Commit B, by exact replacement.* After the `testing.md` sentence "Use a directory path ending in `/` only when the test checks that collection of documents.", add: "To guard a collection, declare a named file set in `[tool.test_graph_sets]` of `pyproject.toml` and name it as `- set:<name>`. A set is an input, not a promise; give it a `Whole-file guard reasons:` line. A folder entry stays valid in the tool but needs that line too, and Cairn's own tests allow none. An older graph checkout refuses the `file_sets` marker, so update every worktree first. `status --blocks` lists each promise block as green, not green or unguarded; it is advice." Add one Minor `Changed` entry under Unreleased in `CHANGELOG.md`, and the `text_guards` sentence to the `test_graph.py` module docstring. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
 
 *Runs.* In a clean detached worktree outside the repo at commit B:
 - plain `pytest` on `tests/test_test_graph_port.py` and the new test file (record command and result);
@@ -216,6 +223,7 @@ If C5 changes code, rerun C4's runs.
 - D10: a malformed Markdown comment outside a `declared` root keeps its guards stale in `status`. Release still uses the selector, as today.
 - D11: a set definition edit that keeps the same members changes `guard:set:` and reruns its tests; `select` picks none.
 - D12: results saved before C2 go stale once where `declared:` entries are added.
+- D14: `tests/test_module_roster.py` reads member names only, yet goes stale on content edits of its 30 members. Accepted: a narrower set kind is not worth a second entry form. Predicted by reading, not measured: a body edit to one `templates/core` Markdown file selects four tests (`tests/contract/test_cairn_prefix_links.py`, `tests/test_review_stance_in_shipped_files.py`, `tests/test_upgrade.py`, the agreement test); promise-blocks plan 2's "4 and 3" counted none of these. C4 measures it.
 - D13: a definition edit that changes members is seen by the key only. `select BASE HEAD` uses one definition for both trees. A release receipt is then kept while the content it read is unchanged, which is the receipt's own claim.
 
 Adding a set that no test names reruns nothing.
@@ -225,7 +233,7 @@ Adding a set that no test names reruns nothing.
 - **C1.** Each refusal case refuses; members come only from tracked paths; set edits move neither hash nor fingerprint; every new parity case passes and fails with its entry removed; coverage reports a folder entry with no reason.
 - **C2.** With `text_guards = false` a text-only data file selects nothing and changes no key; Markdown blocks outside `declared` roots enter keys and `select` output is unchanged on the existing selector tests.
 - **C3.** `status --blocks` shows each planted block in its state, the whole-file guard with no block and the folder entry, and exits 0; `certify` output is unchanged.
-- **C4.** The agreement test passes and fails on a planted uninstalled template; the five tests name sets and no folder entry; the gates exit 0; runs, times and counts recorded; Linux and Windows named as waiting.
+- **C4.** The agreement test passes, and fails on a planted uninstalled template and on an unclassified set; the six tests name sets; the folder rule fails on a planted folder entry; older checkouts refuse the marker; the gates exit 0; runs, times and counts recorded; Linux and Windows named as waiting.
 - **C5.** One record with `**Obligation**: Internal Security Review`, ACCEPT or findings fixed.
 
 ## Scope delta
@@ -254,7 +262,7 @@ The list is derived at the signing, not here. This plan edits no manifest.
 
 **Board waits (owner: the Maintainer-side session).** Linux and Windows results (C4); the step 2 signing; promise-blocks plan 2's two upgrade-test rows, if they are still open at C4.
 
-**Not checked.** I ran no test and no graph `run`, `status` or `certify`. The member counts and the manifest counts are read-only probes on a scratch copy of HEAD under Python 3.13.13, with a scratch matcher written to the C1 rules, not the real one. I did not read modflow_tools' guards or settings. I did not confirm plan 1's implemented validator, which is not written yet (C1 stops if it differs). I did not count how many results D12 makes stale.
+**Not checked.** I ran no test and no graph `run`, `status` or `certify`. The member counts and the manifest counts are read-only probes on a scratch copy of HEAD under Python 3.13.13, with a scratch matcher written to the C1 rules, not the real one. I did not read modflow_tools' guards or settings. Plan 1's validator is not written yet; this plan assumes the amendment above. The `installed-templates` count (119, equal to the manifest's sources) is from the same scratch matcher. The four-test prediction in D14 is by reading. I did not count how many results D12 makes stale.
 
 Proposed paths:
 - `tests/contract/test_shipped_file_sets.py`
@@ -284,3 +292,25 @@ Proposed paths:
 - Order: each dependency is shipped by the C1 start condition; interim states only add stale results. Plan wrong if: `file_set_members` reaches an untracked file, or a removed member gives no named reason.
 
 **Not covered.** Modflow_tools; the five tests beyond their walks; plan 1's code (unbuilt); promise-blocks plan 1. Elapsed about 10 minutes; tokens unknown.
+
+## Response -- Claude Opus 5.5 (author) -- 2026-11-30
+
+All six blocking findings are fixed in the operative cells with the reviewer's words. I also applied each non-blocking finding and the coordinator's folder-entry decision.
+
+1. **Fixed.** C1 gives `_test_guards`' return shape and both call sites, and runs the `set:` test before the `'/' in entry` test. Today's parser drops a `set:` entry silently. To stop an older tool from doing that, a settings marker, `file_sets = true` in `[tool.test_graph]`, makes older checkouts refuse every graph command ("unknown key"). New code accepts `set:` entries only with the marker. Cost: one canary per host. The Build summary and the `testing.md` words say so.
+2. **Fixed.** A set is an input, never a promise. A `set:` entry needs a reason line. C3 lists sets on their own line, outside the block counts.
+3. **Fixed.** `guard:set:<S>` hashes the sorted `include`, `exclude` and member paths (`about` excluded). The stale reasons for an added, removed and edited member are spelled out.
+4. **Fixed.** The agreement test uses `SHIPPED` and `NOT_SHIPPED` and fails on an unclassified set. I added the `installed-templates` set for `tests/test_upgrade.py`, as promise-blocks plan 2's Security Review requires: 119 members, measured equal to the manifest's sources.
+5. **Fixed.** Outside a `declared` root, only `_declared_path_guards` holds a `declared:` entry. New test `test_a_malformed_unguarded_markdown_block_changes_no_key`.
+6. **Fixed by assumption.** This plan assumes plan 1's C2 amendment in the reviewer's words; the coordinating session records it on plan 1. C1's stop is now a one-time check.
+
+Non-blocking: I added the pattern words. C4 now proceeds without promise-blocks plan 2's C2. D14 records `tests/test_module_roster.py`'s extra staleness and the four-test prediction. I added the folder rule for Cairn (`_FOLDER_GUARDS_ALLOWED`, empty after C4). The note on `set:` placement holds now that finding 2 is applied.
+
+**Not checked.** I ran no tests or graph commands. The set counts come from a scratch matcher on a copy of HEAD. I did not read modflow_tools. Elapsed: about 20 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "the set's promise" and sets as blocks in the report (finding 2).
+- C1's "stop and ask" over the format (finding 6).
+- A set is "shipped" when the agreement test names it (finding 4).
+- C4 "waits for promise-blocks plan 2's C2", and "five tests" (now six, with `tests/test_upgrade.py`).
