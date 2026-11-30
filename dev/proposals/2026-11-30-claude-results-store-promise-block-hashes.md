@@ -1,7 +1,7 @@
 # Store the hashes of the promise blocks a result guards, and judge the result by them
 
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation. This text replaces, before any review, the one opened on 2026-11-30 as "Drop a run's result only when a promise it guards changed during the run" (Claude Opus 5.5).
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy. It changes when a pass counts as current, so the risk is a false green (a pass shown for content the test did not check). Graph records feed release certification.
 **Plan review**: required(Internal + Internal Security Review)
@@ -218,3 +218,17 @@ Scribed by Claude Fable 5.2. This answers the proposal's one question. It is not
 > "We should use the graph--and do our best to disentangle the testing so that single edits don't capture so many tests."
 
 The operative text now states part 2b as decided: the graph marks the edited owner's guarding tests stale; callers are untouched. Both readings were in front of both reviewers, so this adds no scope here. The second half of the answer is new scope for the promise-blocks proposal and is added there.
+
+## Decision -- Maintainer (scribed by Claude Fable 5.2) -- 2026-11-30
+
+**Tier**: heavy
+
+**ACCEPTED.** Heavy tier, `usual + Security Review` done, plan review `required(Internal + Internal Security Review)`. On part 2b the Maintainer said in chat:
+
+> "We should use the graph--and do our best to disentangle the testing so that single edits don't capture so many tests."
+
+Asked then whether that was also the Decision to accept the whole proposal (heavy tier: results store promise-block hashes; `status` and selection compare them; a run drops only results whose hashes changed; Markdown promise blocks and a block report; a `text_guards` setting; release decisions unchanged), the Maintainer chose:
+
+> "Accept (Recommended)"
+
+**Elapsed**: unknown. **Tokens**: unknown.
