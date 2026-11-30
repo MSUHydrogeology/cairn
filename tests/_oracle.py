@@ -54,6 +54,14 @@ across a refactor (the baseline runs the OLD extracted code, never the current).
 Run::
 
     python tests/_oracle.py run --baseline-ref <sha> --trusted-ref <ref> --report /tmp/oracle.json
+
+Promises:
+- Refuses a gated pass that measures the trusted checkout itself.
+- Requires an explicit target root for a gated pass.
+- Refuses a baseline with no out-of-band trusted reference.
+- Reports an error, not a skip, when a required scenario cannot be carried
+  out because version control is unavailable.
+- Reports a behavioral difference in the target engine as not ok.
 """
 from __future__ import annotations
 

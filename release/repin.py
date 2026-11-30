@@ -27,6 +27,14 @@ compared byte for byte with the signed anchor's manifest before it is
 imported, the ten listed files are loaded by file location and the extraction is
 never on the import path, and the process itself runs isolated (``-I``) with a
 fresh bytecode folder.  A same-user edit to this file is outside what it can detect.
+
+Promises:
+- Refuses a baseline preparation whose external roster is substituted,
+  before collecting anything.
+- Refuses a missing or malformed reader record, with no traceback.
+- Requires the reader record argument for a baseline preparation.
+- Refuses a ceremony that changes an authority file, and writes nothing.
+- Refuses a transition package for the wrong signer.
 """
 import os
 import sys

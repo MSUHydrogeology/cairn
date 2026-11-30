@@ -30,6 +30,14 @@ cannot undo that. What it can and does guarantee is that the engine the rest of
 Cairn uses, and every child it imports, is the verified one under the Cairn root.
 
 Stdlib only; import-pure (defining it installs nothing — `install()` is explicit).
+
+Promises:
+- Refuses a cached child module that has no source path.
+- Refuses a cached child module that sits outside the engine folder.
+- Refuses a submodule linked from outside the Cairn root, without loading
+  it.
+- Refuses a directly imported child that is a link leaving the Cairn root.
+- Needs no Python newer than 3.11.
 """
 from __future__ import annotations
 

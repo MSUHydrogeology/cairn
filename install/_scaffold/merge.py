@@ -14,6 +14,12 @@ cluster migrating at Stage 5); it stays in the engine for now.
 Pure motion from the pre-split monolith (Stage 3): the symbols are unchanged; only
 their home moved. Loaded via the engine's verifying finder, so this file's real
 path is confirmed within the Cairn root before it executes.
+
+Promises:
+- Refuses a malformed slot layout, such as nested or unclosed slots.
+- Merges three ways cleanly, and asks for a value when a token has none.
+- Imports nothing beyond the standard library and the slot leaf.
+- Needs no Python newer than 3.11.
 """
 from __future__ import annotations
 

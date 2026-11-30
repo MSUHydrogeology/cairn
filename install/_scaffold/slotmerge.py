@@ -19,6 +19,11 @@ leaf provides the helpers it calls (``parse_module_merge_directives``,
 
 Loaded via the engine's verifying finder, so this file's real path is confirmed
 within the Cairn root before it executes.
+
+Promises:
+- Defers a merge to a side file, and warns, when the slot already holds
+  project text.
+- Needs no Python newer than 3.11.
 """
 from __future__ import annotations
 

@@ -5,6 +5,10 @@ destination), with sources relative to the Cairn repository root. A row is
 an allowlist, not proof that it existed at a particular revision. Historical
 membership and regular-blob evidence must be established separately from the
 exact trusted revision. Project lock and profile data cannot add rows.
+
+Promises:
+- Lists, for each installed file, a source that exists under the templates.
+- Needs no Python newer than 3.11.
 """
 
 LAYOUT_INSTALLS = (

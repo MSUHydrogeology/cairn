@@ -27,6 +27,12 @@ Usage:
 
     python tools/audit_report.py                 # all archived plans and review evidence
     python tools/audit_report.py --sample 3      # the rule-picked sample
+
+Promises:
+- Never claims independent review, and flags what the ledger lacks.
+- Draws the audit sample from a fixed salt, not from input order.
+- Reports only the last real verification record of each plan, marking a
+  malformed or duplicate line as unknown.
 """
 
 from __future__ import annotations

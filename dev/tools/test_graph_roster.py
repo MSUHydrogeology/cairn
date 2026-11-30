@@ -48,6 +48,15 @@ Linux or Windows, so the two lists cannot drift.
 It reads files and writes nothing. It reads ``pyproject.toml`` only through
 ``test_graph.read_pyproject``, so the table is read by the same code that reads
 the graph's own settings.
+
+Promises:
+- Refuses a tier that has no patterns, saying so plainly.
+- Fails the check on a test file that no pattern places.
+- Fails the check on a pattern that an earlier tier shadows.
+- Refuses a duplicate tier name.
+- Fails the check on a release-excluded file that no release-only group
+  places.
+- Refuses a certification file list that names untracked paths.
 """
 from __future__ import annotations
 

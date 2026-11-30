@@ -46,6 +46,11 @@ failure message.
    Exit 0 = every baselined symbol is accounted for unchanged (and nothing
    changed identity); non-zero = a CHANGED / MISSING / DUPLICATE symbol — i.e.
    a non-pure-motion edit rode an extraction commit.
+
+Promises:
+- Refuses to record an injected new symbol, leaving the baseline unchanged.
+- Refuses a changed body behind an allowed key.
+- Refuses a baseline update that deletes a known-new key.
 """
 from __future__ import annotations
 

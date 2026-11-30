@@ -17,6 +17,15 @@ their home moved (``run_module_merge_pass`` / ``write_install_lockfile`` /
 ``_lock_file_list`` / ``create_dev_tree`` / ``seed_gitignore`` land here as
 foretold by Stages 2/4/5). Loaded via the engine's verifying finder, so this
 file's real path is confirmed within the Cairn root before it executes.
+
+Promises:
+- Refuses to install over a destination that is a symbolic link.
+- Refuses two modules that claim the same destination.
+- Refuses a seed exclusion file that is a link leading outside the project.
+- Refuses to refresh a skill copy whose receipt is tracked, leaving the copy
+  and receipt as they were.
+- Prints an unknown module name with hidden characters escaped.
+- Needs no Python newer than 3.11.
 """
 from __future__ import annotations
 

@@ -32,10 +32,20 @@ This module is a thin prologue + verifying loader + **pure re-export facade**: i
 defines no functions or classes of its own; it installs ``_guard`` and re-exports
 each submodule's public surface so ``from install.scaffold import X`` and every
 historical internal reference are unchanged.
-"""
 
-# Promises: verifies the guard path before loading it, installs the engine
-# boundary before other children, and preserves one canonical re-export surface.
+Promises:
+- Refuses to load a guard module that is a symbolic link, and runs nothing
+  from it.
+- Refuses an engine package preloaded by a hostile start-up hook.
+- Loads the real engine, never a decoy placed ahead of it on the search
+  path.
+- Leaves no half-loaded module behind when a load fails, so a retry starts
+  clean.
+- Needs no Python newer than 3.11.
+- Verifies the guard path before loading it.
+- Installs the engine boundary before other children.
+- Preserves one canonical re-export surface.
+"""
 
 from __future__ import annotations
 

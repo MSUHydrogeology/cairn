@@ -27,6 +27,14 @@ roster in :func:`apply_now`, not a per-commit census over the range, which
 holder** -- not the human, and not the process. Every agent operating on this
 machine commits as the Maintainer and signs with the Maintainer's key, so this
 detects a second *person*, not a second *process*.
+
+Promises:
+- Refuses a protected roster that is present but malformed.
+- Refuses a file in the protected surface that is absent from the git index.
+- Refuses an anchor equal to the head, since there is nothing to bless.
+- Refuses an anchor that is not an ancestor of the head.
+- Refuses evidence for the wrong candidate.
+- Refuses evidence whose manifest body does not match its digest.
 """
 from __future__ import annotations
 

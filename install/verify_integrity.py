@@ -23,6 +23,16 @@ the schema is single-sourced (this command never writes the lockfile;
 
 Exit codes: ``0`` every recorded file matches; ``1`` an integrity violation
 or a fail-closed condition; ``2`` usage error.
+
+Promises:
+- Reports a file whose hash differs from its record as modified, and fails.
+- Counts a living-state flag outside the authorised set as failed, without
+  reading the file.
+- Reports a deleted core file as missing even when its record has been
+  tampered with.
+- Reports a deleted wrapper as missing and names the retire command, and
+  accepts the absence once retired.
+- Reports a fresh install with the core folders as intact.
 """
 from __future__ import annotations
 

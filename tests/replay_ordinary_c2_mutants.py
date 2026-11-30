@@ -6,6 +6,13 @@ Git cleanliness cannot prove a checkout is disposable. The utility refuses
 its own repository root, overlapping checkouts and output inside either tree.
 A hard kill may interrupt restoration; dispose both supplied checkouts after
 any interrupted or failed replay.
+
+Promises:
+- Refuses overlapping roots and an output folder nested inside a root.
+- Refuses a target whose parent is linked or whose file has another hard
+  link.
+- Refuses to restore over a target that was replaced, keeping the
+  replacement.
 """
 from __future__ import annotations
 

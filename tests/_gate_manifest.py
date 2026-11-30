@@ -55,6 +55,13 @@ Usage
 All gate work runs under the canonical interpreter (lhm / Python 3.13); the
 verifier HOLDs if the running interpreter's *minor* differs from the pinned one
 (``ast.dump`` / oracle digests are interpreter-minor sensitive). Stdlib only.
+
+Promises:
+- Refuses a manifest whose protected roster is present but null.
+- Reports a manifest hash that has been altered.
+- Refuses to write a package through a symbolic link.
+- Refuses a repository whose object id width it cannot establish, rather
+  than assuming one.
 """
 from __future__ import annotations
 

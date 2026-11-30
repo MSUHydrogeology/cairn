@@ -53,6 +53,14 @@ AST walk), unified at the CLI + report surface.
 Each sub-gate's failure mode is independent: a
 neutrality regression does not block a redundancy report, and
 vice versa.
+
+Promises:
+- Exits 2 for a root it cannot use.
+- Exits 1 when the neutrality sub-gate fails.
+- Fails a vendor or project token that no sanctioned exception covers, and
+  echoes the reason of one that does.
+- Names the shuffle seed that fails.
+- Surfaces file pairs above the overlap threshold, and goes silent below it.
 """
 from __future__ import annotations
 

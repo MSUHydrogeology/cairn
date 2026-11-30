@@ -27,6 +27,13 @@ filesystem, process and network access -- the module says so itself, in a
 banner it writes on every run, and Cairn accepts the residual under its
 trusted-contributor model. This tool prints that banner rather than swallowing
 it. Do not point `--candidate` at a branch you have not read.
+
+Promises:
+- Refuses a packet rewritten between its two reads.
+- Refuses an anchor entry that is not a plain regular file.
+- Names an absent packet and says the ceremony cannot start without both
+  packets.
+- Refuses a launcher form that lacks a required piece, naming the refusal.
 """
 
 from __future__ import annotations

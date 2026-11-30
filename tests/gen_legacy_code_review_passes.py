@@ -64,6 +64,13 @@ Two modes, and the only thing that runs either is a person typing the command
 
     python scripts/gen_legacy_code_review_passes.py            # the literal
     python scripts/gen_legacy_code_review_passes.py --report   # the inventory
+
+Promises:
+- Refuses to start when its pinned version-control helper has been changed,
+  and starts no helper from anywhere else.
+- Reads history through the verified reader, so a version-control program in
+  the target never starts.
+- Starts its pinned version-control helper from the expected place.
 """
 from __future__ import annotations
 

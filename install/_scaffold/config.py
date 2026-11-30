@@ -22,6 +22,15 @@ only their home moved. ``_MODULE_MAPPINGS`` migrates here as its owning module
 (plan 0B.3); ``release/security_check.py`` imports the trust anchor from this
 narrow owner. Loaded via the engine's verifying finder, so this file's real path
 is confirmed within the Cairn root before it executes.
+
+Promises:
+- Refuses a conditional region that is never closed.
+- Refuses a stray conditional end marker.
+- Refuses an unrecognized profile key, naming it.
+- Refuses a profile written for a newer schema, with a version message.
+- Refuses a profile line led by an invisible character, naming its code
+  point.
+- Needs no Python newer than 3.11.
 """
 from __future__ import annotations
 

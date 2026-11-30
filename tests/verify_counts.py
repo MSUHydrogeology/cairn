@@ -44,6 +44,12 @@ Exit codes: ``0`` clean (every annotation verified, nothing skipped);
 ``1`` at least one drift / unregistered-key refusal / measurement error;
 ``2`` usage error (no file / file not found); ``3`` no failures but at
 least one visible skip (so a caller can detect the non-clean state).
+
+Promises:
+- Reports a snapshot whose value differs as drift.
+- Never measures a snapshot again.
+- Separates a failure from a visible skip in its exit status.
+- Passes a correct annotation and says it matches.
 """
 from __future__ import annotations
 

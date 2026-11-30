@@ -34,6 +34,15 @@ measurement is a cheap, bounded stdlib scan or a bounded ``git log``
 range, and the registry stays small (soft cap ~10 keys).  If it ever
 wants a cache to stay fast, that is the curation-tax kill-signal -- shrink
 or freeze the registry, do not accelerate it.
+
+Promises:
+- Refuses a line count whose target is a link escaping the root.
+- Refuses a file count over a linked folder that escapes the root.
+- Refuses a revision range that carries unsafe characters, before version
+  control starts.
+- Refuses a measurement function that is not on its allowlist.
+- Reports unavailable version-control history as an error, never as zero
+  commits.
 """
 from __future__ import annotations
 

@@ -8,6 +8,13 @@ Check publication state and the remote annotated-tag target. With --archive,
 also check the uploaded asset against the ZIP verified from the local tag.
 Signature verification and GitHub's automatic source archives have their own
 checks in the Maintainer's release procedure.
+
+Promises:
+- Refuses a path component that is not safe, before any remote read.
+- Refuses a gate commit that is not a full 40-character id, before any read.
+- Refuses an invalid tag name before reading the release.
+- Reports an absent release as a failure.
+- Keeps its internal child option out of its help.
 """
 from __future__ import annotations
 

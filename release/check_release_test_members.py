@@ -14,6 +14,13 @@ must be unique. A listed skip is never the passing case a required file needs.
 Use the native release graph verdicts to check which platform-only tests ran
 and passed on their own hosts.
 An adopter-owned list stays strict and never reads the manifest.
+
+Promises:
+- Refuses a test file identity written as a network path.
+- Refuses a report whose file and class identities disagree.
+- Refuses a release exclusion table that is not valid.
+- Keeps a pytest failure reported even when the membership comparison
+  passes.
 """
 from __future__ import annotations
 

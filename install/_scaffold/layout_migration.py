@@ -1,4 +1,12 @@
-"""Private revision evidence and durable publication for layout upgrades."""
+"""Private revision evidence and durable publication for layout upgrades.
+
+Promises:
+- Refuses to stage a layout move it cannot reconcile, leaving the lock and
+  the old files as they were.
+- Resumes an interrupted layout move to its end, removing the old paths and
+  keeping an adopter's changed copy.
+- Needs no Python newer than 3.11.
+"""
 from __future__ import annotations
 
 import ast

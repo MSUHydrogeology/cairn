@@ -30,6 +30,11 @@ the verify succeed; a failure before the CAS leaves authority untouched.
 
 Run from the trusted ``master`` checkout. *Advancing the designated ref* is the
 Maintainer's supervised act — guarded by explicit confirmation. Stdlib only.
+
+Promises:
+- Refuses a pinned preflight that the pinned manifest does not authenticate.
+- Refuses a package hash that the launcher reports differently, before the
+  second summary.
 """
 from __future__ import annotations
 

@@ -28,6 +28,15 @@ their home moved. ``read_lockfile`` + the lock constants migrate here as their
 owning module (plan 0B.3); ``verify_integrity`` imports them from this narrow
 owner. Loaded via the engine's verifying finder, so this file's real path is
 confirmed within the Cairn root before it executes.
+
+Promises:
+- Refuses a lock record whose source is not a plain relative file name,
+  naming the record.
+- Reports a deleted core file as missing even when its record has been
+  tampered with.
+- Reports a forked facade with no trusted upstream as unconfirmed.
+- Reports a verbatim file changed in place as locally modified.
+- Needs no Python newer than 3.11.
 """
 from __future__ import annotations
 

@@ -15,6 +15,17 @@ reads ``_cairn_root`` from here.
 Pure motion from the pre-split monolith (Stage 7): the symbols are unchanged; only
 their home moved. Loaded via the engine's verifying finder, so this file's real
 path is confirmed within the Cairn root before it executes.
+
+Promises:
+- Stops an apply when the ancestor changes between writes, naming the files
+  already applied.
+- Refuses an upstream path outside the templates before reading anything.
+- Refuses to stage over a linked exclusion file, staging nothing.
+- Refuses invalid UTF-8 in a tracked file before writing the stage, with no
+  traceback.
+- Refuses to record a moved documentation plan while the file is still at
+  its old place.
+- Needs no Python newer than 3.11.
 """
 from __future__ import annotations
 

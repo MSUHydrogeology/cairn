@@ -45,6 +45,16 @@ root (defaults to the directory two levels above this script's
 location: ``install/scaffold.py`` → ``bootstrap/`` → ``cairn/``).
 
 The ``--dry-run`` flag prints the plan without writing any files.
+
+Promises:
+- Refuses a profile that combines an explicit module list with a preset.
+- Prints a forged Cairn version as one escaped line, never as extra lines.
+- Names the real session-start invocation and no command that does not
+  exist.
+- Reports an absent alternate-harness folder as a calm skip, not an error.
+- Resolves a preset with its team setting and its add and remove lists to
+  one module set.
+- Needs no Python newer than 3.11.
 """
 
 from __future__ import annotations

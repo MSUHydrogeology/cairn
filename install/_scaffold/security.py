@@ -11,6 +11,13 @@ disk (see the SR6 mutation inventory, ``SECURITY_MUTATIONS.md``).
 Pure motion from the pre-split monolith (Stage 1): the symbols are unchanged;
 only their home moved. Loaded via the engine's verifying finder, so this file's
 real path is confirmed within the Cairn root before it executes.
+
+Promises:
+- Refuses a destination that is a symbolic link.
+- Refuses a seed file that is not a regular file.
+- Refuses an upstream path outside the templates before reading anything.
+- Refuses to write a lock through a link swapped in after the check.
+- Needs no Python newer than 3.11.
 """
 from __future__ import annotations
 

@@ -31,6 +31,11 @@ Usage:
 
     python tools/gauge.py --since 2026-04-27
     python tools/gauge.py --since 2026-08-01 --snapshot
+
+Promises:
+- Reports a path that no rule covers as unclassified, not as product.
+- Fails without writing a measurement when version-control history cannot be
+  read.
 """
 
 from __future__ import annotations
