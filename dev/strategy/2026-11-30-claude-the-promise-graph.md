@@ -59,7 +59,7 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 
 **3. Path text counts as a guard, and Cairn's tests build copies of Cairn.** A two-line hash edit to Cairn's own lock file selected 57 of 144 test files; 40 name the lock file in text, and in the two I read it names a fixture project's lock.
 
-**4. Planning documents are graph inputs.** All of `dev/` is a code folder in Cairn's settings. The runner drops a run when any file under its folders changes during it; several passing runs were lost that way that day.
+**4. Planning documents are graph inputs.** All of `dev/` is a code folder in Cairn's settings. The runner drops a run when any file under its folders changes during it; several passing runs were lost that day.
 
 **5. The store was never filled.** Of the 137 stale files, 106 had no pass at all. modflow_tools keeps its store full by rule: each plan returns what it made stale to green before archive.
 
