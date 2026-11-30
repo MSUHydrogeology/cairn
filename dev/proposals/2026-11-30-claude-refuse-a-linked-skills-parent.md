@@ -87,3 +87,33 @@ Adopters whose working setups link `.claude` report failed upgrades; a path wher
 **Assurance path**: high-assurance (the scaffold engine).
 
 **Not checked.** I ran nothing and wrote no code. I did not check the upgrade path's caller for the same handling as the install path, or Windows junctions.
+
+## Review -- Claude Sonnet 5.5 (Reviewer, usual) -- 2026-11-30
+
+```
+Reviewed commit: 58cc571e
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 6 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. One raise in `fan_out_skills` (`install/_scaffold/install.py:831`) reaches the existing handler (`cli.py:581-584`, exit 2) and fixes both tests; `test_redirected_copy_parent_is_not_written_through` uses `pytest.raises`, the install test needs `rc != 0` with the binding already written (`write_local_env` runs first). No other test expects the old row: "not an ordinary directory" matches only `install.py:832` and leaf messages in `skill_copy_receipts.py`; `test_legacy_link_is_preserved_for_its_owner` plants the link at the leaf, so it is unaffected.
+2. **Best alternative.** Doing nothing, or "preserve", was declined by the Maintainer; none better -- the leaf/parent split matches `UPGRADE.md` and the self-heal tests.
+3. **What would show it wrong.** A test or adopter that links `.claude` and expects a clean install or upgrade -- grep of `tests/` found none.
+
+Steelman: a silent partial install that exits 0 is the worse failure, and the fix is one line.
+
+**Findings**
+
+1. **Blocking: the upgrade does not exit 2.** `upgrade.py:4230` wraps `fan_out_skills` in `except Exception`, prints "[warn] skills copy refresh incomplete (ScaffoldSecurityError)" and returns 0 after the upgrade is applied. No traceback and no half-applied state (the apply and lockfile finish first), but proposal item 3's "installer and upgrade refuse, with exit 2" is false, and S3/S4 overstate. Replace item 3's sentence with: "The installer refuses with exit 2 when `.claude` is a link or not a folder; an upgrade finishes applying, then warns that the skills copy refresh is incomplete and exits 0." Delete "I did not check the upgrade path's caller" and add the same fact to Context.
+2. **Blocking (wording): the "defect repair" claim contradicts the header.** `lifecycle.md` says an edit that changes what a surface does is not a defect repair, and the Proposed tier line says exactly that. Change the Plan review line to: "not required(no plan: trivial heavy change under plan triage: one commit, one area, no follow-ups; the same two tests reproduce it)". Name the cost in the Decision summary: the engine edit alters the AST baseline and signed hashes (it already does).
+3. Non-blocking: `UPGRADE.md` line 660 ("a link ... there is preserved") should say "at `.claude/skills`", so the leaf rule is not read as covering the parent.
+4. Non-blocking: the Decision summary should say plainly that a deliberate `.claude` link now blocks install (it does, under Costs).
+
+**Not covered**: ran nothing; Windows junctions; the AST baseline mechanics; Security Review questions.
