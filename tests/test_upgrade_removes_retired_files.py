@@ -977,6 +977,9 @@ def _tree_state(root: Path) -> dict[str, str]:
     state: dict[str, str] = {}
     for path in sorted(root.rglob("*")):
         rel = path.relative_to(root).as_posix()
+        # Git's background maintenance creates this lock for a moment.
+        if path.parent == root / ".git" / "objects" and path.suffix == ".lock":
+            continue
         if path.is_symlink():
             state[rel] = "link->" + os.readlink(path)
         elif path.is_file():

@@ -909,7 +909,10 @@ def test_a_failure_in_a_later_group_is_cannot_tell(
     # This path must finish the startup/prelude and first 100-name group before
     # the injected second-group failure. Keep the fake hang (5 seconds) above
     # this bound, while allowing a loaded host time to start the Git stand-in.
-    monkeypatch.setattr(U, "_GIT_TIMEOUT_SECONDS", 2.0)
+    # Only the hang needs the short bound; the other failures answer at once, so
+    # a long bound keeps a loaded host from timing out the first group before the
+    # stand-in has written its counter.
+    monkeypatch.setattr(U, "_GIT_TIMEOUT_SECONDS", 2.0 if failure == "hang" else 30.0)
     snippet = (f"n=$({shlex.quote(_CAT)} '{counter}' 2>/dev/null || echo 0); "
                f"echo $((n+1)) > '{counter}'; "
                f"if [ \"$n\" -ge 1 ]; then {fail}; fi; exec '{REAL_GIT}' \"$@\"")
