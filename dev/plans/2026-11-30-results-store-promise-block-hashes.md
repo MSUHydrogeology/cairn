@@ -1,36 +1,117 @@
-# Plan: Results store promise-block hashes (parts 1 to 3)
+# Plan: Results store promise-block hashes (parts 1 to 3), with no stored tree states
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: ready-to-implement
+**Status**: awaiting-plan-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
 
 ## Build summary
 
-Each new graph result will store a key, the hashes of what its test file guards and uses, and `status`, run selection and plain `certify` will call a result current exactly while its key matches the current tree.
+Each graph result will be one record per test file and outcome, naming the commit it ran at and the key of hashes it rests on; the store will keep no tree states, and a result will be current exactly while its key matches the current tree.
 
-Terms. A *key* is a map from *entry* names to hashes. An entry's *holders* are the test files whose keys contain it. *Stale* means not current. The *snapshot comparison* is today's rule: `select_tests(record snapshot, current tree)` (`dev/tools/test_graph.py`). This plan delivers parts 1 to 3: the key, "current means the key matches" with the body-edit rule (part 2b), and the mid-run rule. It writes store format 10. Release decisions stay on the snapshot comparison. Plan 2 (parts 4 and 5) is a pointer below.
+**Questions for the Maintainer.** None. I recommend one record per outcome kind per test file (below); the bounded alternative is described so the reviews can weigh it.
 
-**How parity is kept.** Holders are computed on one tree by calling the selector's own guard functions for each entry. A test that `select OLD NEW` picks for a change to item X holds X's entry on the old tree, the new tree, or both, and X's hash changes when the selector sees a change. The whole map is compared, so a changed value, an added entry and a removed entry are each a mismatch. The mapping table names, per branch, the function and the planted case.
+**Split.** The redesign does not fit five chunks, so it is two plans sharing one certification run, both before the step 2 signing:
+- this plan: the key, ordinary results without tree states, the new store, the mid-run rule;
+- `dev/plans/2026-11-30-results-store-promise-block-hashes-release.md`: release receipts in key terms.
 
-No question for the Maintainer: I found no branch a per-test key cannot carry. Every difference below errs toward more stale, except the failure rule (difference D9), which mirrors today's holds. Test helpers and setup files are keyed per top-level name, each entry also held by the guards of every name nested in it, so a single edit reruns only the tests that use that name or something under it.
+**Between the two plans,** from this plan's C2 commit until the release plan's C2 commit, `certify --release`, the release spot check and `run --certification` refuse before reading evidence: "release certification is unavailable until the release-receipt change lands". No release decision ever rests on a weaker comparison; for that span there is none.
 
-**Line numbers.** Every line number in this plan is at 096dbef2. At HEAD, lines in `dev/tools/test_graph_run.py` sit 118 later (lock plan commits 7c41bcc5 and 156abfed); `dev/tools/test_graph.py` is unchanged.
+**Terms.** The *graph* is `dev/tools/test_graph.py` (the *selector*) and `dev/tools/test_graph_run.py` (the *runner*). A *key* is a map from *entry* names to hashes; an entry's *holders* are the test files whose keys contain it. A *record* is one saved outcome of one test file. A tree is *clean* when every path under the graph's roots equals its blob at `HEAD` and nothing else is there. *Stale* means not current.
+
+**How parity is kept** (unchanged). Holders come from the selector's own guard functions. A test that `select OLD NEW` picks for a change to item X holds X's entry on the old tree, the new tree or both, and X's hash changes when the selector sees a change. The whole map is compared, so a changed, added or removed entry is a mismatch.
+
+**Line numbers.** `dev/tools/test_graph.py` lines are at 096dbef2, unchanged at HEAD. Runner and release-code lines are at HEAD `c9ac0159`; functions are named throughout.
+
+## Scope the Maintainer changed
+
+On 2026-11-30 a Maintainer-approved run on the Mac (59 test files, 3,010 tests, all passed, 33 minutes) recorded nothing: "nothing recorded: this run would change evidence it must preserve". Saving needed a ninth snapshot. Evicting the least-used one set `failure_evicted` on five receipts, and `_save_run` refuses any receipt change; the same snapshot is chosen every time (rejected proposal `dev/proposals/archive/2026-11-30-claude-ordinary-save-may-flag-an-evicted-failure.md`). The Maintainer, in chat on 2026-11-30 (scribed by Claude Fable 5.2):
+
+> "This \"oldest tree state\" is not something that should exist. A master tree is what we want"
+> "Green test: commit ID, hashed promise, etc. Doesn't have a \"tree state\""
+
+On the stuck Mac store meanwhile:
+
+> "Leave it; verify with plain runs (Recommended)"
+
+The design note records it (`dev/strategy/2026-11-30-claude-the-promise-graph.md`, item 4, at a8ea113a). This overrides three parts of the accepted proposal: "What stays" (records keep their snapshot), its Security Review finding 1 (release stays on snapshots), and the queued outcome (remove snapshots after the release-certification plan). That finding's concern still binds: a release decision must not move silently onto a weaker comparison. The release plan shows, case by case, that its rules are at least as strict.
 
 ## Source proposal
 
-Accepted 2026-11-30, heavy tier: results store promise-block hashes; `status`, selection and plain `certify` compare them; an edit under an unchanged block makes only that owner's guards stale (Maintainer: "We should use the graph"); a run drops only results whose key changed; release decisions unchanged. Up to two plans.
+Accepted 2026-11-30, heavy tier: results store promise-block hashes; `status`, selection and plain `certify` compare them; an edit under an unchanged block makes only that owner's guards stale (Maintainer: "We should use the graph"); a run drops only results whose key changed. Up to two plans, now three: this one, the release plan, and plan 2 (`dev/plans/2026-11-30-results-store-promise-block-hashes-plan-2.md`, parts 4 and 5 and named file sets).
 
 ## Scope
 
-Surfaces: `dev/tools/test_graph.py` (key builder; two extractions), `dev/tools/test_graph_run.py` (format 10, keyed `board_report`, mid-run rule), `tests/test_test_graph_port.py`, `dev/rules/testing.md`, `dev/rules/certifying-runs.md`, `CHANGELOG.md`. Unchanged: `dev/tools/test_graph_certify.py`, `dev/tools/graph_release.py`, `dev/tools/test_graph_coverage.py` (read, not edited), what `select` prints, release receipts.
+Surfaces: `dev/tools/test_graph.py` (key builder; two extractions; `read_revision`), `dev/tools/test_graph_run.py` (store, records, comparison, mid-run rule; snapshot and blob code removed), `dev/tools/test_graph_certify.py` (`merge_outcomes` record shape), `tests/test_test_graph_port.py`, `dev/rules/testing.md`, `CHANGELOG.md`. The release plan owns `dev/tools/graph_release.py`, `gap_reason`, receipts and `dev/rules/certifying-runs.md`.
 
-**Reuse.** Holders come from existing selector functions (named in the table) and `test_graph_coverage._resolve` for Guards owners. Two loop bodies are extracted, not copied: `_data_guards(index, path, prose)` from `_select_for_data`, and `_export_guards(oldIndex, index, path, name, declarations)` from `_changed_exports`. Search: `git grep -n -F -e result_keys -e "def _key" -e key_mismatch 096dbef2 -- dev/tools tests` finds only unrelated `_key_is_inert` and `_keypair` (the known positive), so no key builder exists.
+**Reuse.** Holders come from the selector functions named in the key table, and Guards owners from `test_graph_coverage._resolve`. Two loop bodies are extracted, not copied: `_data_guards(index, path, prose)` from `_select_for_data`, and `_export_guards(oldIndex, index, path, name, declarations)` from `_changed_exports`. Old content is read from Git through the selector's existing reader: `_list_revision` and `_read_blobs`, the path `select BASE HEAD` already uses, wrapped as a public `read_revision(root, sha, config)` returning `(tree, ids)`. The writer lock (`_writer_lock`) stays. Search: `git grep -n -F -e result_keys -e "def _key" -e key_mismatch 096dbef2 -- dev/tools tests` finds only the unrelated `_key_is_inert` and `_keypair` (the known positive).
 
 ### Documentation / doctrine surface
 
-Descriptive and development layers only (C4). No change under `docs/methodology/`.
+Development layer only (C4). No change under `docs/methodology/`.
+
+### The record and the store (C2)
+
+**One record per outcome kind per test file.** `files[path]` holds at most one `pass`, one `fail` and one `skip`, each:
+
+```
+{"commit": <40-hex HEAD at launch>, "clean": <bool>, "key": <64-hex id in the keys table>,
+ "environment": <64-hex binding of the run's fingerprint>, "seq": <int>, "seconds": <float>,
+ "skipped": <int>, "worktree": <name, at most 200 characters>}
+```
+
+A new outcome replaces the old record of the same kind. There is no `snapshot` field, no `snapshots` table, no blob folder and no eviction. Board keys: `format` (10), `pytestIni`, `seq`, `fingerprints`, `files`, `keys`, `floors`, and the optional `misses`, `certification` and `certification_base` (the last two in the release plan's shape, validated from this plan's C2 so no key is added to format 10 later).
+
+*Why one, not a bounded few.* One store serves every worktree (note item 8), and the Maintainer asked for "a master tree". With one record per kind, two worktrees on different content overwrite each other's passes, so switching between them reruns those tests. A bounded number of keyed records per file (say four) would remember more content, but it brings back a choice of which record to drop, which is where today's defect lived. One per kind is simpler and has a single drop rule.
+
+*The drop rule (`floors`).* Dropping a record must never revive an older pass or hide a failure a receipt needs. A record is dropped only when a newer one of the same kind replaces it. When a `fail` record is replaced by a failure with a different key, `floors[path]` becomes the replaced failure's `seq` (it never goes down). Two consequences:
+- ordinary: a `pass` or `skip` with `seq` below `floors[path]` never counts;
+- release (in the release plan): a receipt with `seq` below `floors[path]` is a gap.
+
+A replaced pass or skip needs no floor: a positive never hides anything. `floors` replaces `failure_evicted`. It lives on ordinary data, so an ordinary save never changes a receipt, and today's refusal ("this run would change evidence it must preserve") can no longer be triggered by the store's own housekeeping.
+
+*Clean and dirty results.* `clean` is computed once at launch from `read_worktree` ids and `_list_revision(HEAD)`. A dirty result (uncommitted edits, or an untracked file under a walked root) records `HEAD` as `commit`, and its key describes the content it actually ran. It serves `status`, run selection and plain `certify` exactly like a clean one, since the key decides. It is never a release receipt (receipts come only from certification runs on a verified clean candidate). A dirty failure always counts against a release receipt (release plan).
+
+*Keys table.* `keys` maps a 64-hex id (SHA-256 of `json.dumps(sorted(entries.items()), separators=(',', ':'))`, which `_valid_board` recomputes) to the entry map; records and receipts name an id. `merge_run` deletes ids no record or receipt names. Limits: at most `_MAX_PATHS` ids; 1 to `_MAX_KEY_ENTRIES = 4096` entries. A result whose key exceeds 4,096 entries is not recorded; the run names it ("nothing recorded for <test>: key over 4,096 entries"). Entry names are checked against the key table's prefixes, with paths shape-checked by `_valid_path(path, ('',), config=config)` and kept when under no root (they then mismatch). A `guard:` value is `unresolved` or 64-hex; a token may contain `:` (`guard:set:<name>`). Names and tokens are at most 200 characters. Keys are valid at format 10 or later. Board size, estimated: one to three records per file and about 8 KB per key gives about 1 to 5 MB for Cairn. Over 16 MiB, `write_board` records nothing ("the board would exceed 16 MiB").
+
+*The store and old stores: start fresh.* Format 10 lives in a new folder, `graph-store/`, in the shared Git folder. `test-graph/` (format 9, with its blobs) and any `promise-board*` folder are never read, moved or deleted by new code. I recommend starting fresh over converting:
+- a format-9 snapshot has no commit to record, so ordinary records cannot be converted;
+- receipts could be keyed from their origin commits, but the work before the step 2 signing changes most guarded files, so most would be gaps anyway;
+- conversion is code that runs once and would need its own Security Review.
+
+What is lost:
+- every ordinary result on every host;
+- the 141 Mac release receipts, and Linux's and Windows' receipts.
+
+What each host reruns, after the release plan lands: its ordinary roster, with the Maintainer's approval of the exact host and list, and the first release graph build (`dev/rules/certifying-runs.md`, "build Cairn's first release graph once per platform"). The Mac records nothing new until this plan's C2 lands, as the Maintainer accepted.
+
+*Older code.* An older runner (format 9) looks only in `test-graph/`, so it never sees the new store and cannot read it as empty or save over it. New code meeting a board with `format` above 10 refuses as today (`_reject_newer_board` in `read_board(refuse_newer=True)`, `write_board`, `_prepare_run`), and the failed-canary plan's format 11 uses the same folder. `find_store` applies today's plain-folder and link refusals to `graph-store/`.
+
+### Readers of snapshots and blobs (at HEAD)
+
+I listed every top-level function in the three files whose body names `snapshot`, `read_blob`, `write_blob` or `blobs`: 30 in `test_graph_run.py` (193 lines), 6 in `graph_release.py` (49), 1 in `test_graph_certify.py` (5).
+
+| Function | Reads today | After |
+|---|---|---|
+| `_store_is_plain`, `find_store`, `_valid_path` | store folder; snapshot path shape | `graph-store/`; path shape for `files` and key entries only |
+| `_move_earlier_store`, `_read_old_board`, `_old_blob_ids`, `_import_old_board` | earlier stores and their blobs | deleted (old stores are never read) |
+| `_valid_board`, `_empty_board` | `snapshots` table and record `snapshot` | the C2 record, `keys` and `floors` shapes |
+| `read_blob`, `write_blob`, `snapshot_tree` | blob files | deleted |
+| `_store_blob_references` | other boards' blob ids for pruning | deleted (no blobs to prune) |
+| `write_board` | rollback list `_BLOBS_MADE`, pruning | lock, `prepare` and `published` stay; rollback and pruning deleted |
+| `_guard_overlap` | guard text of an evicted failure's snapshot | deleted (no eviction; `floors` takes its place) |
+| `merge_run`, `merge_outcomes` (certify) | snapshot naming, moves, eviction | one record per kind, `floors`, key pruning; no moves |
+| `_newest_snapshot`, `board_report`'s `unguarded` | select from the newest snapshot | `select_tests(read_revision(newest clean record's commit), tree)['unguarded']`; empty when no clean record or the commit is unreadable |
+| `board_report` | `select_tests(snapshot, tree)` per record | key comparison only (C3); no `selected` callable |
+| `find_misses` | changed definitions since the live pass's snapshot | same, from `read_revision(pass commit)` when the pass is clean; a dirty pass prints "pass recorded from an uncommitted tree; changes not listed" |
+| `environment_gate`, `certify_command`, `main` | `board['snapshots']` as "board is empty" | `board['files']` |
+| `_oldest_retained_sequence` | eviction cutoff | `floors[path]` (C3) |
+| `_prepare_run`, `_save_run`, `_run_ordinary` | blob folder, `carry` moves, snapshot paths | keys and records; no moves, no blob writes |
+| `run_command`, `_release_gap`, `_release_verdict` | receipts against snapshots | refuse until the release plan (C2), then that plan |
+| `graph_release`: `open_candidate`, `recover_legacy_snapshots`, `verify_snapshot_code`, `verified_acquisition_tests`, `validate_current_base`, `gap_reason` | snapshot rows, recovered trees | release plan |
+
+A dirty record has no commit holding its content. Its readers are `find_misses` (lists nothing, says why), `unguarded` (skips it), and release (counts its failure against receipts).
 
 ### The key's shape (C1)
 
@@ -54,7 +135,7 @@ Descriptive and development layers only (C4). No change under `docs/methodology/
 
 A value matches `[0-9a-f]{64}|[0-9a-f]{40}|md-(file|other):[0-9a-f]{40}|(unverified|opaque):[0-9a-f]{40}|unresolved|none|1`. A current value `unresolved` or `unverified:*` is always a mismatch. Measured on a scratch copy of 096dbef2 (Python 3.13.13): `_build_index` with all 956 data needles took 4.7 s; `_declared_guards` for all 156 promise units, 2.5 s; at most 47 promise entries per test; 2 test files hold an unresolved token (D8).
 
-"Tests below" a conftest are the tests under its folder; for a plugin module, under each registering conftest's folder (`index['setupRoots']`). A key over 4,096 entries is not stored: the record has no key, is judged as format 9, and `status` names it. Board size, estimated, not measured: about 70 entries a test at about 110 bytes is about 8 KB a key; with one to three live records per Cairn test file, about 1 to 4 MB. If a serialized board exceeds 16 MiB, `write_board` removes `key` from records in ascending `seq` (deleting keys left unreferenced) until it fits, which only makes results more stale; if it still does not fit it records nothing. C4 records the actual size.
+"Tests below" a conftest are the tests under its folder; for a plugin module, under each registering conftest's folder (`index['setupRoots']`). Key limits, the 16 MiB rule and the keys table are under "The record and the store".
 
 ### The mapping table (C1 parity cases)
 
@@ -81,64 +162,134 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 | 17 | undeclared document under a code root | prose rule (row 14) | `data:` | covered by `markdown-prose`; none |
 | 18 | body of a guarded owner (part 2b; new) | nothing | `body:`, `file:` | `owner-body`, `whole-file-body`; D7 |
 
-**Differences, each toward more stale unless stated.** D1: comment, whitespace and function-docstring edits of a test file. D2: a setup edit that the selector only reports (`setupReview`) makes the tests that use that fixture, hook or constant stale (strategy note item 5: a changed fixture or helper makes its users stale). A hook or constant in `tests/conftest.py` holds all tests below it, so a `tests/conftest.py` edit still reruns 144 (measured by the reviewer at HEAD: it has no fixtures, only hooks and constants); `tests/_repo_root.py` reaches 130 files under both rules; other helpers reach 6 or fewer. Fixtures reached through `usefixtures`, `getfixturevalue` or a fixture's `name=`, and names reached through `import *` or `getattr`, are missed by both the selector and the key, so D2 is an upper bound. D3: tests that only mention a helper's top name (`_deleted_guards`). D4: an unparseable module makes every test stale, though the selector picks fewer when the old side parsed. D5: a public name rebound to an owner with equal blocks. D6: a new or lost guard relation (an import, a new caller, a new promised file) adds or removes entries. D7: part 2b, by decision: an edit reruns each edited owner's guards, up to 39 test files (an edit to `install/_scaffold/install.py`, which 39 test files guard whole; reviewer's count). The cut is part 5 of the companion proposal `dev/proposals/archive/2026-11-30-claude-promise-blocks-for-guarded-files.md` (awaiting the Decision); C4 records the count. D8: a test with an unresolved Guards token is never current until its token is fixed: 2 files at 096dbef2 by `_index_guards`, `tests/test_security_stack.py` (absent `dev/measurement/pip-audit-closure-ratio.md`) and `tests/test_review_stance_in_shipped_files.py` (`.agents/skills/session-start/SKILL.md`, outside every root). D9: a key mismatch clears a failure to stale, except two holds that mirror lines 1111-1115 and 1133-1135: mismatches only in entries whose current value is `unverified:*`, and the guard-only case (`guards:` differs, `test:` equal, every other differing entry only added or removed). Release keeps today's holds.
+**Differences, each toward more stale unless stated.** D1: comment, whitespace and function-docstring edits of a test file. D2: a setup edit that the selector only reports (`setupReview`) makes the tests that use that fixture, hook or constant stale (strategy note item 5: a changed fixture or helper makes its users stale). A hook or constant in `tests/conftest.py` holds all tests below it, so a `tests/conftest.py` edit still reruns 144 (measured by the reviewer at HEAD: it has no fixtures, only hooks and constants); `tests/_repo_root.py` reaches 130 files under both rules; other helpers reach 6 or fewer. Fixtures reached through `usefixtures`, `getfixturevalue` or a fixture's `name=`, and names reached through `import *` or `getattr`, are missed by both the selector and the key, so D2 is an upper bound. D3: tests that only mention a helper's top name (`_deleted_guards`). D4: an unparseable module makes every test stale, though the selector picks fewer when the old side parsed. D5: a public name rebound to an owner with equal blocks. D6: a new or lost guard relation (an import, a new caller, a new promised file) adds or removes entries. D7: part 2b, by decision: an edit reruns each edited owner's guards, up to 39 test files (an edit to `install/_scaffold/install.py`, which 39 test files guard whole; reviewer's count). The cut is part 5 of the companion proposal `dev/proposals/archive/2026-11-30-claude-promise-blocks-for-guarded-files.md` (awaiting the Decision); C4 records the count. D8: a test with an unresolved Guards token is never current until its token is fixed: 2 files at 096dbef2 by `_index_guards`, `tests/test_security_stack.py` (absent `dev/measurement/pip-audit-closure-ratio.md`) and `tests/test_review_stance_in_shipped_files.py` (`.agents/skills/session-start/SKILL.md`, outside every root). D9: a key mismatch clears a failure to stale, except two holds that mirror `board_report`'s failure holds (lines 1111-1115 and 1133-1135 at 096dbef2): mismatches only in entries whose current value is `unverified:*`, and the guard-only case (`guards:` differs, `test:` equal, every other differing entry only added or removed). The release plan applies the same holds in its Git comparison of failures.
 
 ## Sequence
 
-**Start condition.** C1 begins after `dev/plans/archive/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md` and `dev/plans/2026-11-30-fold-the-tier-roster-into-the-graph.md` are implemented (accepted Delivery), with `git log` and claims checked first. Each chunk is one commit by explicit paths. Interpreter: the `cairn` environment's Python 3.13. Code review follows C5.
+**Order.** The roster plan (`dev/plans/2026-11-30-fold-the-tier-roster-into-the-graph.md`), then this plan, then the release plan, then the failed-canary plan (`dev/plans/2026-11-30-hold-a-failed-canarys-results.md`, format 11, which needs its own amendment: its held view uses `held.snapshots`), then plan 2. All of them land before the step 2 signing.
+
+**Start condition.** C1 begins after the roster plan's C5 commit. Check `git log` and claims on each path first.
+
+**Commits and stop points.** Each chunk is one commit by explicit paths. Interpreter: the `cairn` environment's Python 3.13. Code review follows C5. Each chunk ends at a safe stop:
+- C1 is selector-only;
+- after C2, ordinary runs record into the new store and release refuses;
+- after C3, the mid-run rule is narrowed.
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|
-| C1 | Key builder, extractions, parity and version tests. Sonnet. | start condition | `result_keys`, `key_mismatch` |
-| C2 | Format 10 and the store; `board_report` unchanged. Sonnet. | C1 | keys stored with results |
-| C3 | Keyed comparison, legacy rule, call sites, mid-run rule, tests. Sonnet. | C2 | keyed `status` and runs |
-| C4 | Rule text by exact replacement (prose gates only), then closing runs and timing. Sonnet. | C3 | rule text; recorded results |
+| C1 | Key builder, extractions, `read_revision`, parity and version tests. Sonnet. | start condition | `result_keys`, `key_mismatch` |
+| C2 | Format 10 store with no tree states: records, `floors`, keys table, keyed `board_report` and call sites, snapshot and blob code removed, release refusal; tests. Sonnet. | C1 | ordinary results in `graph-store/` |
+| C3 | Mid-run rule; `find_misses` and `unguarded` from Git; tests. Sonnet. | C2 | narrowed mid-run check |
+| C4 | Rule text, then closing checks with plain `pytest` and the first named run on the new store. Sonnet. | C3 | rule text; results |
 | C5 | Security Review of C1 to C4. A fresh agent on a larger model; it plants cases in a scratch copy and commits nothing but its review. | C4 | appended review |
 
-**Stop points.** C1 stops safely after the two extractions with the selector tests green; it then builds entries in the order of the key table. After C2, results carry keys but every comparison is today's, so any later stop leaves behavior unchanged. C3 switches the comparison.
-
 **C1.** Add the two extractions; `select_tests` keeps its output for every case (the existing selector tests are the check). Add `_block_digests`, `result_keys` and `key_mismatch` as specified above. Tests in `tests/test_test_graph_port.py`, in-memory trees with `load_config(ROOT / "dev/tools")` as in `test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes`, and ids from a test helper that hashes code bytes as Git blobs: `test_select_picks_only_files_whose_key_changes` (parametrized, the case ids in the table); `test_keys_are_independent_of_the_python_version` (computes one fixed tree's keys, recomputes them with `test_graph.ast.dump` patched to return an empty string and asserts the two are equal, then asserts the canonical-JSON SHA-256 equals a literal recorded in the test); `test_key_comparison_names_each_difference` (changed, added, removed, `unresolved`, `unverified`).
+ Also add `read_revision(root, sha, config)`, returning `(tree, ids)` for a commit through `_verify_revision`, `_list_revision` and `_read_blobs`, as `select BASE HEAD` builds its HEAD side. It returns None for a commit Git cannot read.
 
-**C2.** In `test_graph_run.py`: `FORMAT = 10`; `_READ_FORMATS` gains 10. Board key `keys` (format 10 or later): `{key id: {entry: value}}`, the id being SHA-256 of `json.dumps(sorted(entries.items()), separators=(',', ':'))`, which `_valid_board` recomputes. Limits: `_MAX_KEYS = _MAX_PATHS`; 1 to `_MAX_KEY_ENTRIES = 4096` entries; entry names checked against the table's prefixes, with paths shape-checked by `_valid_path(path, ('',), config=config)` and kept when under no root (they then mismatch); names and tokens up to 200 characters. A record may hold `key` (format 10 or later), naming a key in the table. `merge_run(..., keys=None)` sets `key` on each new record after `merge_outcomes` (a key over 4,096 entries is left off) and deletes unreferenced keys after eviction; a moved record keeps its key. When eviction drops a keyed failure, it also drops that file's records with no key and a lower `seq`. `write_board` applies the 16 MiB rule above ("nothing recorded: the board would exceed 16 MiB" when stripping keys is not enough). Stored key: `_prepare_run` computes `result_keys` on `plan.tree` and keeps it on `RunPreparation` as `keys`; `_save_run` stores `plan.keys[path]`, the pre-run key; `run_command` stores keys from the tree it reads before launch. `board_report` and every call site stay as today.
-Tests (fixture `graph_root`): `test_a_malformed_key_board_reads_as_empty` (bad id, bad value, over limits, unknown key, `keys` on format 9); `test_a_board_over_the_size_limit_drops_keys_then_records_nothing` (patched `_BOARD_LIMIT`); a run's records carry their pre-run key (asserted in the malformed-key test's valid case).
+**C2. The store.** In `test_graph_run.py`:
+- `FORMAT = 10`, `_READ_FORMATS = (10,)`, `_STORE_NAME = 'graph-store'`.
+- `_RECORD_KEYS` becomes the C2 record fields; `_BOARD_KEYS` loses `snapshots` and gains `keys` and `floors`; `_MISS_KEYS` swaps `snapshot` for `commit`.
+- `_valid_board` checks the record, `keys`, `floors` (path to count, at most `_MAX_PATHS`) and the release plan's receipt and base shapes. `certification` rows: `origin`, `nodes`, `collection`, `phases`, `skips`, `runtime`, `test`, `seq` and `key`, with no `snapshot` and no `failure_evicted`. `certification_base`: `version` 2, `head`, `tree`, `host`, `python`, `environment`, `seq`. A malformed board reads as empty, and a write over it refuses (`_reject_newer_board` and `write_board`'s re-read).
+- `merge_run(board, results, keys, commit, clean, environment, worktreeName, misses=())` replaces each result's record of that kind, applies the floor rule and prunes `keys`. `merge_outcomes` in `test_graph_certify.py` takes the record fields instead of a snapshot name. Delete the functions the readers table marks deleted.
+- `_save_run` keeps its receipt-and-base comparison (now nothing in `merge_run` can change receipts) and its verdict-protection check; `carry` and moves go.
+- `board_report(board, tree, ids, *, config, keys)` uses only the key: plan 1's D9 holds for failures, the floor rule for positives, the first mismatched entry in the reason.
+- Call sites `_prepare_run`, `_recipe_still_applies`, `_save_run`, `certify_command` and `status` pass `plan.keys` or a fresh `result_keys`.
+- `_positive_block_reason`'s `oldest` argument becomes `floors.get(path, 0)`.
+- `run_command`, `_release_verdict` and the spot check print the refusal in the Build summary and exit 4.
 
-**C3.** `board_report(..., compare='snapshot', keys=None)`. With `compare='key'`, `unchanged(record, kind)` is: a keyed record matches when `key_mismatch` is empty, or for a failure under D9's holds (the guard-only hold sets state stale, reason `guard declaration changed`, `held_failure`). A record with no key counts only while the file has no keyed record with a higher `seq`, and only if the snapshot comparison (today's code, holds included) leaves it unselected and every `body:` or `file:` path in the test's current key has the snapshot's blob ID ("guarded owner changed since this result"). The stale reason names the first mismatched entry. `selected` stays the snapshot callable.
-Call sites (at 096dbef2): `compare='key'` at 2734 (`_prepare_run`, which keeps `keys` on `RunPreparation`), 2913, 2984, 3015, 3354 (`certify_command`) and 3644 (`status`). Snapshot at 2044, 2098, 2219, 2248 (`run_command`, certification runs) and 3411 (`_release_verdict`, so `certify --release`, the spot check and `gap_reason`). In `_save_run`, `carry` keeps only records that are key-live and unselected by `report['selected'](record['snapshot'])`, so a moved record stays where release would also put it. `find_misses` is unchanged: it still names changes through `select_tests`, for display only.
-Mid-run (part 3): `_run_binding_refusal(..., keyed=False)`; with `keyed=True` (the non-canary batches in `_run_ordinary`, and `_save_run`; a canary batch keeps `keyed=False`, the full changed-file check) it skips only the changed-path return; its tracked-list, launched-test, graph-table and environment refusals stay. Then `_key_drops(root, plan, results)` recomputes keys on the tree read now, drops each result whose key differs from `plan.keys`, prints "dropped, key changed during the run: <test> (<entry>)", and names each changed path in no key ("changed during the run, in no key: ..."). `_key_drops` runs after each non-canary batch and again inside `change`, under the writer lock, right after `_run_binding_refusal`. `run_command` keeps its whole-tree check.
-Tests (fixture `graph_root`): `test_a_body_edit_under_an_unchanged_block_makes_only_the_owners_guards_stale`; `test_an_older_pass_with_no_key_does_not_outrank_a_newer_keyed_failure` (a format 9 board file written by hand; cases `newer-keyed-failure`, `owner-blob-changed`, `evicted-keyed-failure` with `_MAX_SNAPSHOTS` patched to 2); `test_a_run_drops_only_results_whose_key_changed_while_it_ran` (patched `start_pytest`; cases `unguarded-document`, `guarded-input`, `canary-input` where a canary's guarded input changes and nothing is recorded or admitted). Changed: `test_documented_release_verdict_keeps_only_complete_named_receipts` asserts after its body-edit commit that `status` shows `NEIGHBOR` stale and `certify --release` still reuses it, and after the input removal that a record with a matching key leaves the gap; and a failure for `NEIGHBOR`, planted after its receipt with a key from the tree before the body edit, is key-stale but snapshot-live, so the certification fill run for `NEIGHBOR` prints "kept newer applicable failure". Unchanged and still required: `test_unnamed_pass_cannot_displace_a_newer_failure`, `test_an_evicted_guard_failure_cannot_restore_an_older_pass` (records with no key). Existing tests that expect green after a guarded owner's body edit change to stale, each named in the commit body.
+Tests (fixture `graph_root`), each with the mutation that must fail it:
+- `test_a_board_records_one_result_per_kind_and_no_tree_state`: no `snapshots`, no blob folder; `commit` is HEAD; `clean` is false after an uncommitted edit. Mutation: writing a blob.
+- `test_a_replaced_failure_never_revives_an_older_pass`: cases `same-key` (no floor) and `other-key` (floor set; the older pass stays stale; a positive launched before the replaced failure is refused). Mutation: no floor.
+- `test_a_body_edit_under_an_unchanged_block_makes_only_the_owners_guards_stale`. Mutation: holding `body:` by callers.
+- `test_a_malformed_board_reads_as_empty`, parametrized: bad key id; bad value; over limits; unknown key id; a record with `snapshot`; a non-integer floor; `keys` on format 9. The valid case `guard:set:x` with a 64-hex value reads whole. Mutation: dropping any check.
+- `test_a_board_over_the_size_limit_records_nothing` (patched `_BOARD_LIMIT`).
+- `test_the_format_9_store_is_never_read_or_changed`: a format 9 board and blob in `test-graph/` are byte-identical after `run` and `status`.
+- `test_graph_store_with_a_link_is_refused_and_left_in_place`, adapted from `test_earlier_store_with_a_link_is_refused_and_left_in_place`.
+- `test_release_certification_refuses_until_the_receipt_change`, which the release plan deletes.
 
-**C4.** First the rule text, by exact replacement (`dev/tools/exact_replace.py`), as C4's one commit; the runs that follow commit nothing. `testing.md`: replace "Saved passes stay current across implementation edits when the declared promises and test inputs stay the same." with "Each saved result stores a key: the hashes of the promise blocks, owners and inputs its test file guards or uses. A result stays current while its key matches the tree. An edit to a guarded owner makes only that owner's guarding tests stale; it does not spread to callers." `certifying-runs.md`: "when the same selector used for development leaves the test unselected" becomes "when the selector's snapshot comparison leaves the test unselected"; "A function body edit leaves saved results intact" becomes "A function body edit leaves release receipts intact". `CHANGELOG.md`: one Minor `Changed` entry under Unreleased. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
+Changed tests:
+- `test_a_writer_that_cannot_lock_in_time_records_nothing`, `test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written` and `test_newer_graph_store_is_left_intact_at_both_boundaries` (blob assertions removed; `graph-store/`; format 11).
+- `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup` becomes `test_overlapping_writers_serialize_publication`.
+- `test_unnamed_pass_cannot_displace_a_newer_failure` and `test_markdown_edits_use_declared_inputs_and_keep_structural_discovery` take the new `merge_run`.
+- `test_release_reuses_a_verified_base_after_retiring_a_root_file` and `test_documented_release_verdict_keeps_only_complete_named_receipts` assert the refusal at their first release call; the release plan restores them.
 
-Then, in a clean detached worktree outside the repo at that commit: plain `pytest` on `tests/test_test_graph_port.py` (record command and result); `test_keys_are_independent_of_the_python_version` also under a Python 3.12 interpreter; time `status` on Cairn before (67 s measured 2026-11-30) and after, recording the after time from that worktree; count stale files before and after, the D8 files, the D7 rerun count for one edit to `install/_scaffold/install.py`, and the board's size; then `coverage BASE HEAD` and `run --cross-platform --files <list>` (over ten files needs the Maintainer's approval of the exact host and list).
+Retired, because they guard removed behavior (C5 reviews each):
+- `test_a_failed_write_removes_the_blobs_it_made`;
+- `test_pruning_is_declined_with_one_stderr_line`;
+- `test_pruning_never_follows_a_link_in_the_blob_folder`;
+- `test_an_evicted_guard_failure_cannot_restore_an_older_pass` (its protection is the floor test);
+- `test_earlier_store_is_moved_once_and_its_records_stay_usable`;
+- `test_both_stores_use_the_new_one_and_leave_the_old_one_alone`;
+- `test_fresh_repository_creates_only_the_new_store`, whose check moves into the no-tree-state test.
 
-**C5.** In a scratch copy, plants each case with its entry kind removed and shows the parity test failing; checks that no `compare='key'` result reaches `graph_release.py`; tries a write during a run to a file in another result's key. If C5 changes code, rerun C4.
+**C3. Mid-run and Git readers.** Mid-run (part 3), without snapshots. The stored key is the key computed before the run (`plan.keys`). After the tests finish, keys are computed again on the tree read then; a result is kept only if its key is unchanged.
+- `_run_binding_refusal(..., keyed=False)`. With `keyed=True` (non-canary batches in `_run_ordinary`, and `_save_run`) it skips only the changed-path return. A canary batch keeps `keyed=False`. Its tracked-list, launched-test, graph-table and environment refusals stay.
+- `_key_drops(root, plan, results)` drops each result whose key changed, printing "dropped, key changed during the run: <test> (<entry>)", and names each changed path in no key. It runs after each non-canary batch and inside `change`, under the writer lock.
+- `run_command` keeps its whole-tree check.
+- `find_misses` and `unguarded` read old content through `read_revision`, as in the readers table.
+
+Tests (`graph_root`):
+- `test_a_run_drops_only_results_whose_key_changed_while_it_ran` (patched `start_pytest`; cases `unguarded-document`, `guarded-input`, `canary-input`). Mutation: `keyed=True` for canaries.
+- `test_a_miss_names_changes_from_the_pass_commit`: cases `clean-pass` and `dirty-pass`. Mutation: reading the working tree for the old side.
+
+**C4.** First the rule text, by exact replacement, as C4's commit. In `dev/rules/testing.md`, replace "Saved passes stay current across implementation edits when the declared promises and test inputs stay the same." with:
+
+> "Each saved result names the commit it ran at and stores a key: the hashes of the promise blocks, owners and inputs its test file guards or uses. A result stays current while its key matches the tree; the store keeps no tree states. An edit to a guarded owner makes only that owner's guarding tests stale; it does not spread to callers."
+
+Add one Minor `Changed` entry under Unreleased in `CHANGELOG.md`. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
+
+Closing checks (the Maintainer chose plain runs while the Mac store cannot record), in a clean detached worktree outside the repo at that commit:
+1. Plain `pytest` on `tests/test_test_graph_port.py`, recording the command and result.
+2. `test_keys_are_independent_of_the_python_version` under Python 3.12 as well.
+3. The first recorded run on the new store: `run --files` with this plan's test files and the canary, at most ten files.
+4. `status` timed with those records (67 s measured 2026-11-30 on the old store).
+5. Record: the board size, the D7 rerun count for one edit to `install/_scaffold/install.py`, and the D8 files.
+
+**C5.** In a scratch copy, C5 does each of the following:
+- plants each parity case with its entry kind removed;
+- replaces a failure with one of another key and tries to revive the older pass;
+- writes during a run to a file in another result's key;
+- points `graph-store/` at a link;
+- runs a format 9 runner against both stores.
+
+It reviews each retired test against the protected-surfaces rule. If C5 changes code, rerun C4's checks.
 
 ## Acceptance criteria
 
-- **C1.** Every parity case passes and fails with its entry kind removed, `helper-private-method` included; every line of a support file belongs to exactly one entry; `select` output is unchanged on the existing selector tests; keys are equal with `ast.dump` patched to return an empty string; in case `conftest-fixture`, only that fixture's users' keys change.
-- **C2.** A format 9 board reads and its records are judged as today; new records carry their pre-run key; a malformed key refuses the board; an oversized board drops keys first, then records nothing; `status` output is unchanged.
-- **C3.** A key change alone neither opens nor closes a release gap, and a certification run keeps a key-stale, snapshot-live failure; an evicted keyed failure does not revive an older pass with no key; a canary whose input changed during the run records and admits nothing; a body edit under an unchanged block makes its owner's guards stale and no caller's; an unguarded edit during a run leaves every result recorded and named; a guarded edit drops only that result.
-- **C4.** The replacements are present and the four gates exit 0; results, both interpreters, both times, the counts and the board size recorded; Linux and Windows named as waiting.
+- **C1.** Every parity case passes and fails with its entry kind removed; every line of a support file is in exactly one entry; keys are equal with `ast.dump` patched to return an empty string; `select` output is unchanged on the existing selector tests; `read_revision` matches `select BASE HEAD`'s tree for one commit.
+- **C2.** The board holds no tree state and no blob is written; one record per kind; a replaced failure with another key sets the floor and no older pass revives; the format 9 store is untouched; release commands refuse; a malformed board refuses; the valid `guard:set:` case reads.
+- **C3.** An unguarded edit during a run leaves every result recorded and the path named; a guarded edit drops only that result; a canary whose input changed records and admits nothing; a miss lists changes for a clean pass and says why not for a dirty one.
+- **C4.** The replacement is present, the gates exit 0, and the closing checks are recorded; Linux and Windows named as waiting.
 - **C5.** One record with `**Obligation**: Internal Security Review`, ACCEPT or findings fixed.
 
-## Plan 2 (parts 4 and 5): pointer, not a chunk
+## Plans 2 and release: pointers, not chunks
 
-Markdown promise blocks in any root, the `status --blocks` report, and `text_guards` keep the accepted proposal's words. Plan 2 opens when this plan is finished as "Plans and records" defines; its board row comes from the Maintainer-side session. Queued outcome kept: remove snapshots and file copies from ordinary results, revived when `dev/plans/2026-11-24-graph-release-certification.md` is archived.
+Release receipts in key terms: `dev/plans/2026-11-30-results-store-promise-block-hashes-release.md`, opened with this revision. Parts 4 and 5 and named file sets: `dev/plans/2026-11-30-results-store-promise-block-hashes-plan-2.md`. The queued outcome "remove snapshots and file copies" is withdrawn: this plan does it.
 
 ## Scope delta
 
-**Scope delta**: preserved
-Parts 4 and 5: **disposition**: defer. The proposal: "Up to two plans: parts 1 to 3, then parts 4 and 5"; the Decision: "Accept (Recommended)".
+**Scope delta**: preserved. Parts 1 to 3 as accepted; tree states removed and release moved to keys by the Maintainer's decision (above). Parts 4 and 5: **disposition**: defer, to plan 2 (the proposal: "Up to two plans: parts 1 to 3, then parts 4 and 5"; the Decision: "Accept (Recommended)").
 
 ## Verification
 
-**Changed promises.** When a result is current (owner: `board_report` and the `test_graph_run.py` module docstring); `result_keys` (its docstring); store format 10; the mid-run rule; the two rule documents. **Format.** This plan creates format 10 alone, in C2's commit (C2 writes it, with keys, before any comparison uses them); the failed-canary proposal (`dev/proposals/archive/2026-11-30-claude-hold-a-failed-canarys-results.md`) then takes 11 unless both land in that commit. No format number gains board keys after a commit that writes it. Every worktree sharing a store must update at C2. An older runner (format 9; three worktrees have one) refuses to write a format 10 board (`_reject_newer_board`); its `status` prints "the board is empty" and exits 0, and its `certify` exits 3. Nothing goes green there and nothing is overwritten.
+**Changed promises.**
+- When a result is current (`board_report`, the module docstring).
+- The record and store (`_valid_board`, `merge_run`, `merge_outcomes`, `find_store`).
+- `result_keys` and `read_revision`.
+- The mid-run rule.
+- `testing.md`.
 
-**Signing list.** The next signing's glob pins every `dev/tools/*.py`, so `test_graph.py` and `test_graph_run.py` join the step 2 signing in effect. This plan edits no manifest. Not pinned: the test file and the documents.
+**Format.** This plan creates format 10, alone, in C2's commit, in a new folder. It defines the receipt and base shapes the release plan writes, so no key is added to format 10 later. The failed-canary plan takes 11.
 
-**Board waits (owner: the Maintainer-side session).** Linux and Windows results (C4); the step 2 signing; plan 2's row.
+**Signing rule** (the Maintainer: "I'd prefer the step 2 signing to reflect our \"complete\" promise-graph implementation."). The step 2 signing pins every `dev/tools/*.py` this plan edits. This plan edits no manifest.
 
-**Not checked.** I ran no test and no graph `run`, `status` or `certify`. The 4.7 s and 2.5 s figures are read-only probes on a scratch copy, not a timed `status`; the whole key build is unmeasured. I did not run select against planted cases or read modflow_tools. The D2 counts (144, 130, 6) and the D7 count (39) are the reviewer's measurements, which I did not repeat; the board size is an estimate. Length: 4,059 words by `wc -w` (everything above the reviews) against 1,000, because the Decision requires the mapping table and the brief the key's shape.
+**Board waits (owner: the Maintainer-side session).**
+- Each host's ordinary roster on the new store, which needs the Maintainer's approval of the exact host and list.
+- Linux and Windows closing checks.
+- The step 2 signing.
+- The failed-canary plan's amendment for no snapshots.
+
+**Not checked.** I ran no test and no graph `run`, `status` or `certify`, and touched no store. Function and reference counts come from a read-only `ast` scan of HEAD. The board size is estimated. I did not measure how often worktrees on different content overwrite each other's records.
 
 ## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
 
@@ -253,3 +404,34 @@ Both required plan reviews are now answered, so the status is `ready-to-implemen
 ## Plan change -- Claude Fable 5.2 (Implementation) -- 2026-11-30
 
 Two words in C2, changed before implementation starts: the board key `keys` and the record field `key` are valid at "format 10 or later", where the cell said "format 10 only". Source: the Internal plan review of `dev/plans/2026-11-30-hold-a-failed-canarys-results.md` (commit `eb8d9253`, finding 1). That plan moves the store to format 11; under "format 10 only" every format-11 board carrying keys would read as empty and the next write would erase it. No other obligation changes. The planted test for a format-11 board with keys is in that plan's C1. Status stays `ready-to-implement`.
+
+## Plan change -- Claude Opus 5.5 (author) -- 2026-11-30
+
+**Prior reviewed commit**: `e2667bff` (plan file as last reviewed and amended).
+**Replacement commit**: this commit.
+**Affected cells and dependencies**: Build summary, Scope, Sequence, Acceptance criteria, Verification, C2, C3, C4, C5.
+**Change**: The Maintainer's decision on 2026-11-30 (quoted under "Scope the Maintainer changed") removes stored tree states. In the cells:
+- the record is commit, clean flag, key and environment, one per outcome kind, with a `floors` drop rule;
+- the store is a fresh `graph-store/` and the format 9 store is never read;
+- snapshot and blob code is removed (readers table);
+- old content is read from Git;
+- release receipts move to a new plan, and release commands refuse between the two plans;
+- the chunks are re-cut (C2 store and comparison, C3 mid-run and Git readers).
+
+Folded in:
+- keys are valid at format 10 or later (the earlier Plan change);
+- plan 2's words, "A `guard:` value is `unresolved` or 64-hex; a token may contain `:` (`guard:set:<name>`)", with that valid case in `test_a_malformed_board_reads_as_empty`.
+
+**Reason**: Maintainer, chat 2026-11-30: "This \"oldest tree state\" is not something that should exist. A master tree is what we want"; "Green test: commit ID, hashed promise, etc. Doesn't have a \"tree state\"".
+
+**Superseded by the decision**:
+- the proposal's "What stays" and its Security Review findings 1 and 2 (release on snapshots; a record with no key). The concern of finding 1 still binds, and the release plan answers it case by case;
+- this plan's Security Review finding 2 (eviction drops older keyless records): there is no eviction and no keyless record; `floors` gives the protection;
+- C3's former `carry` rule: there are no moves.
+
+**Still binding**:
+- Internal review findings 1 to 3 (per-name support entries, the split, dump-free digests);
+- Security Review findings 1 (nested names) and 3 (canaries keep the full check), and the non-blocking findings of both;
+- the key table, the mapping table, D1 to D9, and the parity rule.
+
+**Required obligations**: Internal + Internal Security Review
