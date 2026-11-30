@@ -1,7 +1,7 @@
 # Plan: Bring modflow_tools' graph features into Cairn
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -38,24 +38,24 @@ Each chunk is one commit, by explicit paths; nobody runs the whole graph while o
 | C4 | Closing runs. Sonnet. | C3 | results per host |
 | C5 | Security Review of C1 to C4. A fresh agent on a larger model; edits nothing. | C4 | appended review |
 
-**C1.** In `write_board`: add `import contextlib`; replace the `xb` open and the lock deletion with `_writer_lock(pathStore)`, a context manager. It keeps `_store_is_plain` and `_is_plain`; refuses a lock path that is neither absent nor a regular file (`_stat_regular`) before opening; opens with `O_CREAT | O_RDWR` and `O_NOFOLLOW` where it exists, never `O_TRUNC`; never writes to or deletes the lock file; takes `fcntl.flock` (`msvcrt.locking` on Windows); compares the handle with `os.lstat` of the path (not `Path.stat`) by `os.path.samestat` before and after waiting; gives up after `_LOCK_TIMEOUT = 10.0` s. A leftover lock file is reused and stays. `prepare` and `published` run inside it.
-`_writer_lock` raises only `OSError`; `write_board` prints `nothing recorded:` for it and lets a `ValueError` from `change` or `prepare` propagate after rollback (callers catch it).
-Rollback: `write_blob` appends the path it creates (absent before) to the module list `_BLOBS_MADE` when that is a list. `write_board` sets it to `[]` after it holds the lock and to `None` in `finally`, before releasing the lock. It sets `replaced = True` right after `os.replace`; in `finally`, if not replaced and the store is plain, it deletes the listed blobs, whatever the exception.
+**C1.** In `write_board`: add `import contextlib`; replace the `xb` open and the lock deletion with `_writer_lock(pathStore)`, a context manager. It keeps `_store_is_plain` and `_is_plain`; refuses a lock path that is neither absent nor a regular file (`_stat_regular`) before opening; opens with `O_CREAT | O_RDWR` and `O_NOFOLLOW` where it exists, never `O_TRUNC`; never writes to or deletes the lock file; takes `fcntl.flock` (`msvcrt.locking` on Windows); compares the handle with `os.lstat` of the path (not `Path.stat`) by `os.path.samestat` before waiting; after waiting, checks `_store_is_plain` and `_is_plain` again, then `samestat`; refuses when `os.fstat(fd).st_nlink != 1`; gives up after `_LOCK_TIMEOUT = 10.0` s. A leftover lock file is reused and stays. `prepare` and `published` run inside it. At C1's commit, tell the other sessions: any run from this checkout leaves `writer.lock`, and an older worktree then refuses to record until it updates.
+`_writer_lock` raises only `OSError`; `write_board` prints `nothing recorded:` for it and lets a `ValueError` from `change` or `prepare` propagate after rollback (callers catch it). `_NewerBoardError` keeps its handler: `nothing recorded:` and False.
+Rollback: `write_blob` appends the path it creates (absent before) to the module list `_BLOBS_MADE` when that is a list. First inside `with _writer_lock(pathStore):`, `write_board` sets `made = []` and `_BLOBS_MADE = made`. The rollback `try`/`finally` lies wholly inside that `with`; it deletes the paths in `made`, never the global, then sets `_BLOBS_MADE = None`. `write_blob` appends right after its own `os.replace` succeeds, never on its `except OSError` path. `write_board` sets `replaced = True` right after its `os.replace`; the `finally` deletes the paths in `made` only if not replaced and the store is plain, whatever the exception.
 Tests in `tests/test_test_graph_port.py` (fixture `graph_root`):
 - `test_a_leftover_writer_lock_does_not_block_a_write_and_stays` (0 bytes; `b"held"`).
-- `test_a_writer_that_cannot_lock_in_time_records_nothing` (patch `_LOCK_TIMEOUT`; a second handle holds the lock).
-- `test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written` (link, dangling link, folder, FIFO, and a swap during the wait made by a patched `time.sleep`; the FIFO case skips where the host has none, with that reason).
+- `test_a_writer_that_cannot_lock_in_time_records_nothing` (patch `_LOCK_TIMEOUT`; a second handle holds the lock). With a `"1" * 40` blob present and a `prepare` that would write a new blob, `write_board` returns False, `err` holds `nothing recorded`, no board file exists, the blob folder lists only `"1" * 40`, and the lock file's bytes are unchanged.
+- `test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written` (link, dangling link, folder, FIFO, and a swap during the wait made by a patched `time.sleep`; the dangling-link case asserts that no target file appears; the FIFO case skips where the host has none, with that reason).
 - `test_a_failed_write_removes_the_blobs_it_made` (cases `replace-refused`, `change-raises-valueerror` with `pytest.raises(ValueError)`, `prepare-raises`, `release-record`: patch `merge_run` to raise after the blob loop in `record`'s `change`, which every `run` reaches, so no release candidate is needed).
 - Changed: the held-lock part of `test_newer_graph_store_is_left_intact_at_both_boundaries` is cut; the leftover-lock test takes it over. A refusal test changes, so the Security Review owns it.
 
-**C2.** Add `_MAX_PLATFORM_BOARDS = 16` and `_store_blob_references(pathStore, pathBoard, board)`. Pruning in `write_board` deletes only 40-hex regular files named by neither this board nor any other platform's board. It strips `md-file:`; an `md-other:` id is valid and names no blob. No pruning, and one stderr line, when any other board is unreadable (`_read_json` gives None, `format` outside `_READ_FORMATS`, snapshots over `_MAX_SNAPSHOTS`, or paths over `_MAX_PATHS`), is a link, there are over 16 boards, or an id is not 40-hex.
+**C2.** Add `_MAX_PLATFORM_BOARDS = 16` and `_store_blob_references(pathStore, pathBoard, board)`. Pruning in `write_board` deletes only 40-hex regular files named by neither this board nor any other platform's board. It strips `md-file:` and `md-other:` and counts the hex of both. Other boards are not passed to `_valid_board`; every id in their snapshots counts. No pruning, and one stderr line, when any other board is unreadable (`_read_json` gives None, `format` outside `_READ_FORMATS`, snapshots over `_MAX_SNAPSHOTS`, or paths over `_MAX_PATHS`), is a link, there are over 16 boards, or an id is not 40-hex.
 Tests: `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup`, ported from modflow_tools' `test_test_board_run_cli.py` (in its `tests/integration/` folder; `blobs=` becomes `prepare=`; it runs two threads, so `_BLOBS_MADE` is set inside the lock), cases `same-board`, `separate-boards`, `rollback`; `test_pruning_is_declined_with_one_stderr_line` (unreadable board, 17 boards, bad id). In `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history` add `assert runner._positive_block_reason({"state": "stale", "held_failure": 2}, 1, 0, 12) == "kept newer applicable failure"`.
 
-**C3.** After the paragraph in `certifying-runs.md` ending "which a shallow checkout may omit.", insert exactly: "The graph's writer lock waits up to 10 seconds, then records nothing. It does not serialise two operating systems that share one `.git` folder, because their locks cannot see each other, so pruning narrows that race but does not close it. An older graph writer that creates and deletes the lock file defeats the lock for as long as it runs; a checkout from before this change refuses to record while the lock file exists, and one from before commit c9505cd7 takes no lock. Keep one graph version per store." Gates: `claim_check` (one file, capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
+**C3.** After the paragraph in `certifying-runs.md` ending "which a shallow checkout may omit.", insert exactly: "The graph's writer lock waits up to 10 seconds, then records nothing. It does not serialise two operating systems that share one `.git` folder, because their locks cannot see each other, so pruning and rollback narrow that race but do not close it. An older graph writer that creates and deletes the lock file defeats the lock for as long as it runs; a checkout from before this change refuses to record while the lock file exists, and one from before commit c9505cd7 takes no lock. Keep one graph version per store." Gates: `claim_check` (one file, capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
 
 **C4.** From a clean detached worktree outside the repo at the C3 commit (`git worktree add --detach <path> <sha>`; the store is shared through the git common directory, and changed tracked files void a run): plain `pytest` on `tests/test_test_graph_port.py` (the runner cannot check itself), recording command and result; then `python -B dev/tools/test_graph.py coverage BASE HEAD` (BASE: the commit before C1) and `python -B dev/tools/test_graph_run.py run --cross-platform --files <list>`; over ten files needs the Maintainer's approval of the exact files first. Linux and Windows are not reachable here: a board wait (owner: the Maintainer-side session) syncs the checkout to each VM, runs the lock tests and reports; those hosts stay unpassed until then, and it does not hold up finishing. Remove the worktree afterwards.
 
-**C5.** Plants each case with its check removed: lock path as link, dangling link, FIFO, folder; swap during the wait; a prune meeting a link; an unreadable other board; rollback meeting a blob that existed before.
+**C5.** If C5 changes code, rerun C4 at the fixed commit; earlier results do not count. Plants each case with its check removed: lock path as link, dangling link, FIFO, folder; swap during the wait; a prune meeting a link; an unreadable other board; rollback meeting a blob that existed before.
 
 ## Acceptance criteria
 
@@ -173,3 +173,24 @@ Reviewed commit: e38341fbf48d221f995fc0165ae85c3b1efb9848 (plan file unchanged s
 **Probe** (scratch copy, macOS, Python 3.13): a second `flock` on another descriptor in one process was refused (`BlockingIOError`); `O_NOFOLLOW | O_CREAT` on a dangling link failed (errno 62) and made no target; locking through a hard link left the board's bytes unchanged.
 
 **Not covered.** Over 300 words because the brief asked five questions. No Windows or network-folder run; `msvcrt` behaviour on an empty file is from its documentation. I wrote no implementation and ran no Cairn test or ported test. A 0-byte `tmpbjih_8ss.tmp` in the live store (06:55) shows temp files survive a killed writer; out of scope.
+
+## Response to the Internal Security Review -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+I answer for the plan's author, a subagent of this session that has ended. All eight findings are fixed in the operative cells by the reviewer's own words.
+
+1. **Fixed (blocking).** C1 now puts the rollback wholly inside the lock and deletes only the local `made` list.
+2. **Fixed (blocking).** `test_a_writer_that_cannot_lock_in_time_records_nothing` carries the cut test's three checks, in the reviewer's words.
+3. **Fixed.** `_NewerBoardError` keeps its handler.
+4. **Fixed.** C1 rechecks `_store_is_plain` and `_is_plain` after the wait; the dangling-link case asserts no target file appears.
+5. **Fixed.** Other boards are read raw; both tagged id kinds count.
+6. **Fixed.** C3's paragraph says "pruning and rollback narrow that race".
+7. **Fixed.** C1 refuses a lock file with more than one hard link. Not run on Windows.
+8. **Fixed.** C5 reruns C4 if it changes code; C1 tells the other sessions about the lock file.
+
+Both required plan reviews are answered, so the status is `ready-to-implement`. This plan does not conflict with the promise-graph note (`dev/strategy/2026-11-30-claude-the-promise-graph.md`): it changes how the store is locked and cleaned, not what makes a result current.
+
+**Not checked.** I ran nothing. Elapsed: about 5 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+None.
