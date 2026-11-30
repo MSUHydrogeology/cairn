@@ -236,3 +236,28 @@ The further Security Review pass on the changed text is still owed.
 ### Withdrawn / superseded commitments
 
 - "Printed as a warning on standard error by install and upgrade" is narrowed: standard error on upgrade, standard output on install (finding 2).
+
+## Review of the changed direction -- Claude Opus 5.5 (Reviewer, Security Review) -- 2026-11-30
+
+```
+Reviewed commit: 9245bc0b
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 1 minute (measured from my first command)
+**Tokens**: unknown
+
+**Measured** (scratch project outside the repository, unmodified engine at `9245bc0b`): a link at `.agents/skills` or `.agents` is refused by `install_skills`, before the binding, as an uncaught `ScaffoldSecurityError` (no binding written): it cannot keep the test's purpose. A link at the adopter's skill-copy receipt, dev/.cairn/skill-copy-receipt.json (or its skill-copy.lock), to a missing outside file is refused at fan-out: exit 2, "skills fan-out refused (containment)", binding in Git's folder, nothing created outside. A linked `.claude`: exit 0, lockfile written, outside unchanged.
+
+**Findings**
+
+1. **Blocking: the planted fault.** Replace the usual reviewer's suggestion in part 1 with: "Plant the adopter's skill-copy receipt (dev/.cairn/skill-copy-receipt.json) as a link to a missing file outside the project; assert `rc == 2`, the 'skills fan-out refused (containment)' line, the binding in Git's folder and not in the checkout, no new file outside, and the link unchanged." The fan-out test also asserts no receipt written and `os.readlink(.claude)` unchanged; the new case asserts `rc == 0`, the warning, the outside listing unchanged, the binding in Git's folder.
+2. **Blocking: the warning's remedy.** Upgrade appends "then run `session-start`" after a status that says "run the installer again", and a regular-file `.claude` points nowhere. Use: "preserved: `.claude` is a link or not a folder, so Cairn's skills were not copied there; if it is a link, Claude Code reads what it points to. Make `.claude` an ordinary folder, then run `python dev/tools/session.py session-start`."
+3. **Blocking: part 3's check.** `.agents/skills` is tracked; a committed link there is the real Cairn threat, and link text can match while resolving elsewhere. Replace part 3's rule with: "`.agents` and `.agents/skills` are ordinary folders (`os.lstat`, no reparse point); `.claude`, where present, likewise; `.claude/skills`, where present, is an ordinary folder or a link whose `os.readlink` is exactly `../.agents/skills` and whose `realpath` equals the repository's `.agents/skills`. The root comes from `__file__`."
+4. **Blocking: costs and record.** Add to Costs: "Both test files are frozen, so parts 1 and 3 join the step 2 signing even without part 2. Claude Code then loads skills, settings and hooks from the link's target, which may lie outside the project and outside review." Add the same tolerance, by Maintainer decision, to `install/SAFETY.md` "Documented residual risks", so nobody restores the refusal as a fix.
+5. Non-blocking: S1, S3, S4 right; S2 should name the receipt fault; S5 should cite part 3 as local-only.
+
+**Not covered**: Windows; upgrade not run; tests not run this pass.
