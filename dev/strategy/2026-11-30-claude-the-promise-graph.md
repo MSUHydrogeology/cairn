@@ -9,7 +9,7 @@
 
 ## Summary
 
-Read this before any work on the test graph. The graph is a settled design, written down over three weeks in modflow_tools and adopted by Cairn on 2026-11-24. Do not re-derive it from the code.
+Read this before any work on the test graph. The graph is a settled design, written down over three weeks in modflow_tools and adopted by Cairn on 2026-11-24; do not re-derive it from the code.
 
 **Conclusion.** The graph works in modflow_tools because its tests guard promises in Python and its store is kept full. It fails in Cairn for five measured reasons: Cairn's tests guard files, most of Cairn is Markdown that the graph treats as plain data, path text is read as a guard, planning documents are graph inputs, and the store was never filled. Three decisions the Maintainer made on 2026-11-30 are not yet in either copy.
 
@@ -19,7 +19,7 @@ The Maintainer (chat, 2026-11-30): the promise graph "has been working well" in 
 
 ## Method
 
-I read both design records and measured both repositories on the Mac on 2026-11-30: guard declarations, saved results, Cairn's `status`, and what `select` picks for each of 38 Cairn commits. The modflow_tools session reviewed this note against its own record and code with a read-only Opus reviewer; statements marked (review) are its measurements, which I did not repeat. Nobody ran tests. The note is wrong if narrowing Cairn's guards leaves selection as broad as it is now.
+I read both design records and measured both repositories on the Mac on 2026-11-30: guard declarations, saved results, Cairn's `status`, and what `select` picks for each of 38 Cairn commits. The modflow_tools session reviewed this note against its own record and code with a read-only Opus reviewer; statements marked (review) are its measurements, which I did not repeat. Nobody ran tests. The note is wrong if narrowing Cairn's guards leaves selection this broad.
 
 ## The concept
 
@@ -29,7 +29,7 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 4. **Each result stores the hashes of the promise blocks it guards** (Maintainer, 2026-11-30). A result stays current while those hashes and the test's own inputs are unchanged.
 5. **A changed promise block** makes its guards stale, and the tests of direct callers, one level. A changed guard list refreshes that test alone. A changed test file, fixture or helper makes the tests that use it stale.
 6. **A body edit to a code file or a Markdown file triggers the tests that assure its promises are still met** (Maintainer, 2026-11-30). It does not spread to callers. The Maintainer, 2026-11-25: "Graph invalidation due to an implementation change is exactly the behavior we are eliminating. We are testing promises not changed code." A fresh failure that contradicts a green result is a miss: investigate the promise and the guard.
-7. **The environment is checked by a canary, not by discarding results.** A new fingerprint (dependencies, watched library versions, Python, pytest settings, named programs, the settings table) runs the canary first. Once it passes, older comparable passes stay usable. If the canary fails, the run's other results wait, neither green nor usable for a release, until the failed canary tests pass on a rerun (Maintainer, 2026-11-30).
+7. **The environment does not invalidate results by default; it escalates on evidence** (Maintainer, 2026-11-21). A change to test tooling such as pytest, or a library version inside the allowed range, has no effect. A library outside that range, a changed program file or a new Python runs the canary first; once it passes, older comparable passes stay usable. If the canary fails, the run's other results wait, neither green nor usable for a release, until the failed canary tests pass on a rerun (Maintainer, 2026-11-30).
 8. **One store per repository**, in the shared Git folder, serves every worktree. Each operating system and each machine keeps its own record. A whole run always needs the Maintainer's approval, a platform's first run included.
 9. **Unguarded** is a list, never a state: a changed promise or input that no test guards. **Security tests are ordinary tests**: "Security tests should be just like everything else. Run by the board" (Maintainer, 2026-11-21).
 
@@ -39,7 +39,7 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 - **What turns green.** Both copies record a test file as green, not a promise.
 - **Markdown.** A `promises:` comment counts only in a folder the settings mark `declared`. Elsewhere a non-Python file is plain data: any byte change makes every test that names it stale.
 - **Body edits.** Since 2026-11-25 a body edit leaves saved results current, and the author runs the guarding tests by name outside the graph. Item 6 needs the Maintainer's confirmation of how the graph should carry this (see the open question).
-- **Failed canary.** No code holds results. modflow_tools records nothing after a failed canary; Cairn's copy records the results; `status` shows old passes green without checking the environment (review).
+- **Environment.** Cairn's settings watch pytest, against item 7 (review). No code holds results after a failed canary: modflow_tools records nothing, Cairn's copy records them, and `status` shows old passes green without checking the environment (review).
 - **Whole-file guards.** Nothing requires the guarded file to carry a promise block.
 
 ## Why it works there and not here
@@ -65,11 +65,11 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 
 **The result.** Of the 38 commits, 25 selected no test and ten selected one. Three selected 36, 56 and 57 files: two lock-file edits and one shared test helper.
 
-**The copies differ.** 2,463 runner lines differ between the repositories; only the certifier is identical (review).
+**The copies differ.** 2,463 runner lines differ; only the certifier is identical (review).
 
 ## What modflow_tools gets by circumstance
 
-- **The mid-run check** exists to catch a test that rewrites a tracked file, and compares every file the tool reads. No modflow_tools run has been lost to a document edit, because its planning documents are outside the graph's folders and its agents use separate worktrees. A README edit during a run would still discard it (review).
+- **The mid-run check** exists to catch a test that rewrites a tracked file, and compares every file the tool reads. No modflow_tools run has been lost to a document edit: its planning documents are outside the graph's folders and its agents use separate worktrees (review).
 - **Path text over-selects there too.** Of its 187 data files, 75 select tests through text, and one selects 94 test files. It is harmless only because those files rarely change (review).
 
 ## Recommendation
