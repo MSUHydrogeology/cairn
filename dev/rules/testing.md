@@ -8,7 +8,7 @@ Check a change with the test graph, from the `cairn` environment ([development e
 
 The runner applies the host's roster and its canary to the named files. More than ten distinct files on one host needs the Maintainer's approval ([approved named run guidance](../../tests/README.md#approve-a-larger-run)).
 
-Plain `pytest` is for a developmental check (a test deleted before the plan archives) and while writing a test. Each plan then closes with a graph run of every permanent test it touched, on the host where the work was done; other hosts catch up at certification. The runner's own test files, `dev/tools/test_graph*.py`, run with plain `pytest`, because the runner cannot check itself: the plan records the command and result. They still need release graph verdicts.
+Plain `pytest` is for a developmental check (a test deleted before the plan archives) and while writing a test. Each plan then closes with a graph run of those tests selected by its edits, using the selector (`python -B dev/tools/test_graph.py select BASE HEAD`), on the host where the work was done; other hosts catch up at certification. The runner's own test files, `dev/tools/test_graph*.py`, run with plain `pytest`, because the runner cannot check itself: the plan records the command and result. They still need release graph verdicts.
 
 For a focused development run, `python -B dev/tools/test_graph_run.py run -n 2 --files` followed by the test paths uses pytest-xdist workers in load mode. Serial graph runs refuse worker settings inherited from pytest. A run with workers records results like any other, and certification reads them.
 
