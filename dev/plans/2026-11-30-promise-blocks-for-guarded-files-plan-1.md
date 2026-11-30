@@ -250,3 +250,29 @@ Both blocking findings are fixed in the operative cells, which now describe only
 - The `--help` check, the unresolved-path repair, the pinned-and-twin rule and the step 2 signing wait lapse with C3 and C4 (finding 3).
 
 <!-- claim-check-allow: tests/test_tiers.json -->
+
+## Code Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+**Obligation**: Internal Security Review
+**Verdict**: ACCEPT. No blocking findings.
+
+```
+Reviewed commit: 633fecf8b0f6861346702b041eb1675c144defda (diffs fda79bf4 and 0f0883b7)
+```
+
+**Foundations.** (1) It does what it claims. In a clean worktree the test passed in 2.4 s. Three plants each failed it: (a) dropping the `dev/PLANNING.md` entry gave "guarded whole with no promise block"; (b) listing `dev/tools/board.py`, which has a block, gave "listed, but now has a block"; (c) adding `dev/tools/run_portable_security_sweeps.py` to the `Guards:` list of `tests/test_consumer.py` gave "guarded whole". It reads files with the graph's own `_test_guards`, `_module_definitions` and `_read_document`. (2) Alternative: read only tracked files. (3) What would show it wrong: see the non-blocking findings below.
+
+**Setting.** With an empty list, ordinary runs no longer put pytest's version in the fingerprint. They also no longer check that pytest was imported from its installation (`test_graph_environment.check_observation`, which has nothing left to check). Release certification is separate. It records `pytest` (`graph_release.py:229`) and checks its origin (`:404`), so no refusal is lost there. Each host's one canary is recorded as a wait (Verification).
+
+**`0f0883b7`.** No evidence is lost. The file is untracked and ignored (`.gitignore:21`) and was removed by `390ea1d8`. `_CLOSURE_RATIO_RECORD` is never read (`git grep -F`, checked against `CAIRN_ROOT`). This review is the Security Review that the exempt test needs. However, `tests/test_security_stack.py` is frozen, so "adds nothing to the step 2 signing" is no longer exact. The file joins the many frozen files already changed.
+
+**Rule.** The rule is placed as planned and leaves `Whole-file guard reasons:` intact. It says "carries" while 96 files still do not. Only Python and Markdown files are checked.
+
+**Spot-check.** I checked eight entries: `install/_scaffold/__init__.py`, `install/_scaffold/layout_migration.py`, `templates/core/AGENTS.md`, `templates/modules/team-gated/architecture_review_template.md`, `tests/_ast_attest.py`, `tests/gauge.py`, `dev/PLANNING.md` and `dev/tools/meter.py`. Each is tracked, guarded whole and has no block. I used the guard and block results, not the appendix columns.
+
+**Non-blocking.**
+1. An empty `Promises:` heading counts as a block (planted: the entry went stale), but `_declared_input` refuses one. In plan 2, require non-empty text.
+2. A `promises:` comment counts in any Markdown file, including files the selector does not read.
+3. The test reads untracked files, so the problem `0f0883b7` fixed can return. A local test file or ignored target makes it fail on one host only (planted: an untracked test failed it). It fails loudly and never passes wrongly. Restricting it to `git ls-files` would close this.
+
+**Not covered.** I did not test Windows or Linux, or read the appendix. Elapsed: 7 minutes. Tokens: unknown.
