@@ -1,7 +1,7 @@
 # Hold a failed canary's results until its failed files pass
 
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation. Condensed from a draft that Claude Opus 5.5 wrote in the modflow_tools session for Cairn; that draft answered the eight findings of a review of modflow_tools' own proposal "Keep a run's passes when its canary fails" (2026-11-30).
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy. It changes what `certify` and the release verdict accept, and the store format.
 **Plan review**: required(Internal + Internal Security Review)
@@ -222,3 +222,13 @@ Both required passes are answered. The status is `awaiting-decision`.
 ### Withdrawn / superseded commitments
 
 - "Whichever plan lands first creates step 10; the other adds its fields" is replaced by the one-commit rule (finding 3).
+
+## Decision -- Maintainer (scribed by Claude Fable 5.2) -- 2026-11-30
+
+**Tier**: heavy
+
+**ACCEPTED.** Heavy tier, `usual + Security Review` done, plan review `required(Internal + Internal Security Review)`. The question put to the Maintainer named the two readings this proposal rests on: the environment is accepted only once the failed canary files pass on a rerun, and "the few tests that failed" is built as the failed test files, rerun whole. Asked whether to accept the proposal (heavy tier, one plan: a failed canary holds the run's results, not green and not usable for a release; only the failed canary files rerun, whole; once they pass the environment is accepted and held results that still apply count; a release refuses a receipt from an environment that never passed), the Maintainer chose:
+
+> "Accept (Recommended)"
+
+**Elapsed**: unknown. **Tokens**: unknown.
