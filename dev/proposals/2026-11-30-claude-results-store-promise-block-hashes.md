@@ -147,3 +147,32 @@ Reviewed commit: 8f42c0fbd2fc9b019fb429803a5e6d85fe0ee218
 **Elapsed**: about 4 minutes (read-only probes).
 **Tokens**: unknown.
 **Not covered**: tests, runs and profiling; the 3.12 versus 3.13 dump claim; the 827-pair count; the Python `select` rules past line 2290; `graph_release.py` beyond lines 528 and 627.
+
+## Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: bf3bd4b63d765ea1d116b366d026479e5acc91e9
+```
+
+**Tier**: Security Review
+**Findings**: raised
+**Verdict**: REVISE
+
+**Steelman.** A result that names the hashes it rests on can be judged in a second and explained by name, as the strategy note's item 4 decides. The risk is a key narrower than the selector, which is a false green.
+
+**Foundations.**
+1. *Should this happen as framed?* Yes, if release decisions stay on committed bytes; today they ride on `board_report` (finding 1). -- `test_graph_run.py:3415`, `graph_release.py:821,831`.
+2. *Best alternative.* Keys for `status` and run selection only, snapshots for every release decision. That is finding 1's fix, not a new design.
+3. *What would show it wrong.* A planted edit that `select` picks while the key is unchanged, or a key change alone opening or closing a release gap.
+
+**Findings.**
+1. **Blocking: release must stay on snapshots.** `_release_verdict` passes `board_report`'s `selected` to `gap_reason`, so a keyed `board_report` silently moves receipts and the "newer matching run failed" check onto keys. In 2a replace "`status`, run selection and `certify`" with "`status`, run selection and plain `certify`". Add to "What stays": "`certify --release`, the spot check and `gap_reason` keep today's snapshot comparison, including the failure rule that holds unverified and guard-only differences (`test_graph_run.py:1100-1110`). A test shows a key change alone neither opens nor closes a release gap."
+2. **Blocking: an old record can mask a newer keyed one.** Under "the graph", a pass with no key at body A stays green after a body edit to C, though a keyed run failed at B: the failure's key no longer matches, and today's selector ignores body edits. Add to "What stays": "A record with no key counts only while the same test file has no keyed record with a higher `seq`. If 2b is answered 'the graph', it also goes stale when a guarded owner's blob ID differs from its snapshot."
+3. **Blocking: the comparison must cover added and removed entries.** Re-hashing only stored names misses a new `conftest.py` or plugin module, a deleted owner and a guard that resolves to nothing. After "compare it with the stored one" add: "The whole recomputed map is compared, names and hashes; an added, removed or unresolved entry is a mismatch." In Part 1 replace "enters the key as its blob ID" with "enters, as its blob ID, the key of every test file the selector would pick for it, and of every test file when it names none (`test_graph.py:2251-2259`)".
+4. **Blocking: Part 3 must narrow one check only, and S1 understates it.** Today any write under the roots drops the run; after Part 3 a write to a file in no key is recorded, so a test writing a file another test reads unlisted (S5) leaves a result for changed content. Append to Part 3's second sentence: "Only the changed-path check of `_run_binding_refusal` narrows; its tracked-list, launched-test, graph-table and environment refusals stay, and each changed path in no key is named." Replace S1's second sentence with: "Part 3 records a run in which a test wrote a file outside every key; the run names that file."
+5. **Blocking: `text_guards = false` narrows release evidence too**, because release uses the same selector. Add to Part 5: "A repository sets `false` only after each test file that names a data file in text without listing it (Cairn: 690 of 827 pairs, from the proposal's counts) has that file added to `Guards:` or recorded as unread, and after a measurement on modflow_tools (strategy note, step 5)."
+6. Non-blocking: S4 is wrong for failure records: a mismatch clears a failure, so "more stale" is less safe there; finding 1 covers release. I agree with the usual review's finding 1.
+
+**Elapsed**: about 3 minutes, measured from first to last command (read-only).
+**Tokens**: unknown.
+**Not covered**: tests, runs and planted cases; `merge_outcomes` moves under keys; old-format writers on a shared format-10 store; `test_graph_certify.py` (not read); selector rules before line 2225. Over 300 words: five blocking findings each need exact words.
