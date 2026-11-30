@@ -1,7 +1,7 @@
 # Store the hashes of the promise blocks a result guards, and judge the result by them
 
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation. This text replaces, before any review, the one opened on 2026-11-30 as "Drop a run's result only when a promise it guards changed during the run" (Claude Opus 5.5).
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy. It changes when a pass counts as current, so the risk is a false green (a pass shown for content the test did not check). Graph records feed release certification.
 **Plan review**: required(Internal + Internal Security Review)
@@ -20,9 +20,9 @@ Each saved test result should carry the hashes of the promise blocks it guards, 
 
 **The change**, in five parts: (1) each result stores a *key*, the hashes of what it guards; (2) `status` and run selection compare keys; (3) a run drops only the results whose key changed while it ran; (4) a `promises:` comment counts in any Markdown file, and a report lists each promise block as green, not green or unguarded; (5) a setting stops path text from acting as a guard.
 
-**One question for the Maintainer** (part 2b). When code or prose under an unchanged promise block is edited, should the graph itself mark that owner's guarding tests stale and rerun them (I recommend this), or should the author run them by name outside the graph, as since 2026-11-25?
+**One question for the Maintainer** (part 2b). When code or prose under an unchanged promise block is edited, should the graph itself mark that owner's guarding tests stale and rerun them (I recommend this), or should the author run them by name outside the graph, as since 2026-11-25? With "by name", a body edit leaves the owner's tests green though they never saw the new text, and only the author's memory closes that gap. With "the graph", the same edit makes those tests stale and the next run reruns them. I have not counted how many Cairn tests that affects; 469 guard entries name whole Python files, so expect many.
 
-**Costs.** Store format 10: every worktree that shares a store updates together, modflow_tools' included. File copies stay until release certification stops reading them. Two tools that the next signing pins change.
+**Costs.** Store format 10: every worktree that shares a store updates together, modflow_tools' included. Two comparison rules live side by side until release certification moves to keys. Two tools that the next signing pins change.
 
 ## Context
 
@@ -42,19 +42,22 @@ Measured on the Mac on 2026-11-30 at `83181243`, by reading the code and timing 
 
 - each promise block the test file guards, and each block its guarded owners call directly (one level, as today), found through the selector's existing index, so there is one rule set;
 - the test file, and each fixture, helper and data file it uses or lists;
-- if 2b is answered "the graph", the source text of each guarded owner.
+- if 2b is answered "the graph", the source text of each guarded owner;
+- a guarded Markdown file with no promise block, as its blob ID.
 
-Hashes are of text or Git blob IDs, never of Python's syntax-tree dump: that dump differs between Python 3.12 and 3.13 (measured for the first draft), and a Python upgrade must leave keys unchanged. A file the selector cannot parse enters the key as its blob ID, so any change to it makes every test that reads it stale.
+A key also holds an entry for every other branch of `select_tests`: setup roots and plugin registration, exported names, removed imports and helpers, `broad_folders` triggers and unparseable files.
 
-**2. Current means the key matches.** (a) `status`, run selection and `certify` compute each test file's key on the current tree and compare it with the stored one. A mismatch is stale, and the reason names the entry that changed. `select BASE HEAD` keeps its two-tree form; a new test holds the two forms together. (b) The Maintainer's choice above. With "the graph", an edit under an unchanged block makes only that owner's guards stale; callers are untouched. With "by name", bodies stay out of the key.
+Hashes are of text or Git blob IDs, never of Python's syntax-tree dump: that dump differs between Python 3.12 and 3.13 (measured for the first draft), and a Python upgrade must leave keys unchanged. A file the selector cannot parse enters, as its blob ID, the key of every test file the selector would pick for it, and of every test file when it names none (`test_graph.py:2251-2259`).
 
-**3. Mid-run.** After the tests finish, the runner computes the keys again. It records each result whose key is unchanged, and drops and names the rest. A changed environment still records nothing, until the failed-canary rule lands (a separate proposal). A certification run keeps today's whole-tree check.
+**2. Current means the key matches.** (a) `status`, run selection and plain `certify` compute each test file's key on the current tree and compare it with the stored one. The whole recomputed map is compared, names and hashes; an added, removed or unresolved entry is a mismatch. A mismatch is stale, and the reason names the entry that changed. `select BASE HEAD` keeps its two-tree form and calls the same key-entry functions on each tree. The plan lists each branch of `select_tests` with the key entry that carries it. For every planted case, the files `select` picks must be a subset of the files whose key changes; any extra key change is named in the plan. (b) The Maintainer's choice above. With "the graph", an edit under an unchanged block makes only that owner's guards stale; callers are untouched. With "by name", bodies stay out of the key.
+
+**3. Mid-run.** After the tests finish, the runner computes the keys again. The stored key is the one computed before the run; the second only decides keep or drop. The runner records each result whose key is unchanged, and drops and names the rest. Only the changed-path check of `_run_binding_refusal` narrows; its tracked-list, launched-test, graph-table and environment refusals stay, and each changed path in no key is named. A changed environment still records nothing, until the failed-canary rule lands (a separate proposal). A certification run keeps today's whole-tree check.
 
 **4. Markdown and the block report.** A `promises:` comment is a promise block in any Markdown file under the roots. `status --blocks` lists each block as green (every guarding test file is green), not green, or unguarded, and lists each guard that names a whole file with no promise block. The list is advice; `certify` stays per test file.
 
-**5. Path text.** A new setting, `text_guards` (default `true`, today's behaviour). With `false`, a data file affects only the tests that list it in `Guards:`.
+**5. Path text.** A new setting, `text_guards` (default `true`, today's behaviour). With `false`, a data file affects only the tests that list it in `Guards:`. A repository sets `false` only after each test file that names a data file in text without listing it (Cairn: 690 of 827 pairs) has that file added to `Guards:` or recorded as unread, and after a measurement on modflow_tools (strategy note, step 5).
 
-**What stays.** Records keep their snapshot, and release receipts are untouched. A result saved before this change has no key and is judged by today's comparison until its test reruns; nothing reruns only for the format.
+**What stays.** Records keep their snapshot, and release receipts are untouched. `certify --release`, the spot check and `gap_reason` keep today's snapshot comparison, including the failure rule that holds unverified and guard-only differences (`test_graph_run.py:1100-1110`). A result saved before this change has no key and is judged by today's comparison until its test reruns; nothing reruns only for the format. A record with no key counts only while the same test file has no keyed record with a higher `seq`. If 2b is answered "the graph", it also goes stale when a guarded owner's blob ID differs from its snapshot.
 
 **Delivery.** Up to two plans: parts 1 to 3, then parts 4 and 5. They start after `dev/plans/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md` and `dev/plans/2026-11-30-fold-the-tier-roster-into-the-graph.md` are implemented, because all three edit the runner. modflow_tools adopts the files as shipped. One later outcome is queued: remove snapshots and file copies from ordinary results. Revive it when `dev/plans/2026-11-24-graph-release-certification.md` is archived.
 
@@ -80,7 +83,9 @@ The risk is a key that leaves out something the test depends on; that result wou
 
 In `tests/test_test_graph_port.py`, planted cases in the fixture repository:
 
-- parity: for each planted edit (promise block, guard list, fixture, data file, unparseable module), `select` picks exactly the test files whose key changes;
+- parity: for each planted edit (one per branch of `select_tests` the plan lists), the test files `select` picks are a subset of those whose key changes;
+- a key change alone neither opens nor closes a release gap;
+- an older pass with no key does not outrank a newer keyed failure;
 - an edit under an unchanged block behaves as 2b is answered;
 - an unguarded document committed during a run: every result is recorded; a guarded block edited during a run: that result is dropped;
 - a `promises:` comment outside a `declared` root counts;
@@ -94,10 +99,10 @@ In `tests/test_test_graph_port.py`, planted cases in the fixture repository:
 
 #### Security preflight — five questions, answered in writing
 
-- **S1.** The key is computed from the working tree, which a test can write. The same holds for snapshots today.
+- **S1.** The key is computed from the working tree, which a test can write. Part 3 records a run in which a test wrote a file outside every key; the run names that file.
 - **S2.** Each planted case fails when its key entry is left out; that is the mutation.
 - **S3.** `run`, `status` and `certify`; input: every file under the roots.
-- **S4.** A parse error or unreadable declaration makes more results stale, never fewer. A missing key falls back to today's comparison.
+- **S4.** A parse error or unreadable declaration makes more results stale, never fewer. For a failure record that is the less safe side, because a mismatch clears the failure; so release decisions stay on today's comparison, which holds such failures. A missing key falls back to today's comparison.
 - **S5.** A test that reads a file it neither imports nor lists is not made stale by an edit to that file. That holds today for prose; `text_guards = false` widens it to data files, and listing them closes it. Closed by enumeration.
 
 ### Independent scientific check
@@ -176,3 +181,32 @@ Reviewed commit: bf3bd4b63d765ea1d116b366d026479e5acc91e9
 **Elapsed**: about 3 minutes, measured from first to last command (read-only).
 **Tokens**: unknown.
 **Not covered**: tests, runs and planted cases; `merge_outcomes` moves under keys; old-format writers on a shared format-10 store; `test_graph_certify.py` (not read); selector rules before line 2225. Over 300 words: five blocking findings each need exact words.
+
+## Response -- Claude Fable 5.2 (author) -- 2026-11-30
+
+Both reviews are answered by exact replacement in the operative text. Every blocking finding is fixed with the reviewer's words.
+
+**Usual review.**
+1. **Fixed (blocking).** Part 2a now makes `select` call the same key-entry functions, has the plan list each `select_tests` branch with its key entry, and states parity as a subset. Part 1 names the other branches.
+2. **Fixed (blocking).** The question to the Maintainer states what each answer costs.
+3. **Fixed.** Part 3 says the stored key is the pre-run key.
+4. **Fixed.** Plain `certify` uses keys; release decisions do not. A record with no key yields to a newer keyed record.
+5. **Fixed.** A guarded Markdown file with no block enters the key as its blob ID.
+Cut suggestion: the Costs paragraph no longer repeats Delivery.
+
+**Security Review.**
+1. **Fixed (blocking).** `certify --release`, the spot check and `gap_reason` stay on the snapshot comparison, with a test that a key change alone moves no release gap.
+2. **Fixed (blocking).** An older record with no key cannot mask a newer keyed one.
+3. **Fixed (blocking).** The whole map is compared; an unparseable file enters every key the selector would pick for it.
+4. **Fixed (blocking).** Part 3 narrows only the changed-path check; S1 says what is newly recorded.
+5. **Fixed (blocking).** Part 5 states what must hold before a repository turns `text_guards` off.
+6. **Fixed.** S4 says a mismatch is the less safe side for a failure record.
+
+Additions made for findings: usual 1, 2, 3, 5; Security 1 to 6. The text is about 2,000 words, over the 1,000-word target; each addition is a reviewer's exact words.
+
+**Not checked.** I ran nothing. Elapsed: about 10 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "`select` picks exactly the test files whose key changes" is replaced by the subset rule (usual finding 1).
+- "`certify` compares keys" is narrowed to plain `certify` (Security finding 1).
