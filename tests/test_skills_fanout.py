@@ -6,7 +6,6 @@ Guards:
 - install/_scaffold/security.py
 - install/_scaffold/skill_copy_receipts.py
 - templates/skills/_data/vendor_targets.yml
-- .agents/skills/
 
 Checks:
 - Alias and manual targets emit no alternate copy.

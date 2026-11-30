@@ -829,7 +829,7 @@ def fan_out_skills(
             results.append((name, "copy", "skipped-vendor-absent"))
             continue
         if not stat.S_ISDIR(parent_info.st_mode):
-            results.append((name, "copy", "preserved: `.claude` is a link or not a folder, so Cairn's skills were not copied there; if it is a link, Claude Code reads what it points to. Make `.claude` an ordinary folder; session-start then makes the copies"))
+            results.append((name, "copy", "preserved: `.claude` is a link or not a folder, so Cairn's skills were not copied there; if it is a link, Claude Code reads what it points to. Make `.claude` an ordinary folder; `python dev/tools/session.py session-start` then makes the copies"))
             continue
         _assert_ordinary_skill_path(dst.parent, target)
         _assert_safe_write(dst.parent, target)

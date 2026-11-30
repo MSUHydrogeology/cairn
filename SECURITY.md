@@ -256,6 +256,12 @@ path):
   rebinding resolver could change the answer between the check and
   `urllib`'s own connect. The probe is opt-in/off-by-default and blind (HEAD,
   response discarded); the residual is documented on the flag.
+* **A linked `.claude` in an adopter's project is tolerated** (the Maintainer's
+  decision, 2026-11-30) — when `.claude` is a link or not a folder, the
+  installer and upgrade write nothing through or beside it and warn, and the
+  install reports success. Claude Code then loads skills, settings and hooks
+  from the link's target, which may lie outside the project and outside
+  review. Restoring a refusal there is a contract change, not a fix.
 * **Lifecycle orientation escaping constrains shape, not meaning.** Externally
   sourced fields cannot create control sequences or imitate the stream's line
   and section grammar, but printable text is unchanged. An escaped payload is
