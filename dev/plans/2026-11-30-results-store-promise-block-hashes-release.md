@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes, release receipts in key terms
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -9,6 +9,12 @@
 ## Build summary
 
 A release receipt will name its commit and key instead of a stored tree state. A receipt applies to a candidate only when its key matches the candidate's key, computed from Git objects at the candidate commit, and today's selector comparison, now read from Git, also leaves it unselected; so every release rule is at least as strict as today's.
+
+**Questions for the Maintainer before the step 2 signing.** These are not this plan's to decide. Each could let the signing proceed on unverified evidence if left open.
+1. *Linux Git-reference verification failed a protected mutation fixture* (stopped plan, 2026-11-25, "unpassed pending disposition"). Known: it failed on `a8f99107`. Not known: whether it was fixed since. A pass on the fresh store would erase the failure without a record. Recommended: before Linux's first build, run that file once with plain `pytest` on Linux and record the result; if it still fails, it is a defect to fix before signing.
+2. *The `templates/skills/_lib/` guard for `tests/security/test_code_map.py`* (stopped plan's 2026-11-26 Security Review; disposed of then under the "promises only" rule). Known: the test walks every `.py` in `_lib/`, and its guard names only `session.py`. Not known: whether the Maintainer wants `_lib` edits to gap its receipt. Recommended: keep it, as a named set in plan 2's C4 (with `content_scan_allowlist.txt` for `tests/test_security_stack.py`).
+3. *The stopped plan's selector fixes that no reviewer re-read* (`b947e1fe`, `0db8abf1`). Known: each was committed with a response claiming the fix; the diff summaries match. Not known: whether they are right. Recommended: this plan's C4 plants their cases against the selector the release uses; sign only after C4 is ACCEPT.
+4. *Step 2 installer-lock and AST corrections* (stopped plan, 2026-11-24: "awaits the Maintainer's decision"). Known: blocked then on a transaction path that refuses changed release checkers. Not known: the current state. Recommended: the Maintainer-side session reports its state before the signing is prepared.
 
 **Terms.** *Plan 1* is `dev/plans/2026-11-30-results-store-promise-block-hashes.md`. It defines the key, the record, `floors`, the store and the receipt and base shapes (its C2). A *receipt* is release evidence for one test file. The *candidate* is the commit being certified. The *baseline* is the last certified commit (`certification_base.head`), or the receipt's own commit when no base exists. `tree(c)` is the content at commit `c`, read through the release code's verified Git reader.
 
@@ -20,7 +26,7 @@ That plan stops at its current code (its Plan change, commit `4b6bbed7`). Its op
 
 **Cost of the fresh start.** Every host reruns its ordinary roster and its first release build. The Maintainer approves each host and file list before it starts. `test-graph/` is never read.
 
-**The release path never reads the working tree.** Every tree and key it uses comes from `committed_tree`, at the candidate or at an older commit (C2 states it and tests it).
+**What the release path reads.** Selector trees, ids and keys come only from `committed_tree`, at the candidate or at an older commit. Every other checkout read (`accepts_skip`'s test source, `open_candidate`'s roster, `pyproject.toml` and gate manifest, `environment_fingerprint`, pytest itself) is protected by `Candidate.verify`'s exact-byte check, before and after evidence is read (C2 states it and tests it).
 
 **Between plan 1 and this plan,** release commands refuse (plan 1, C2). This plan's C2 removes that refusal in the same commit that installs the new rules.
 
@@ -36,7 +42,7 @@ Accepted 2026-11-30, heavy. This plan carries the release side that the Maintain
 
 Surfaces: `dev/tools/graph_release.py` (`committed_tree`, `validate_current_base`, `gap_reason`; `recover_legacy_snapshots` and `verify_snapshot_code` removed), `dev/tools/test_graph_run.py` (`run_command`'s certification path, `_release_gap`, `_release_verdict`, the spot check), `dev/tools/test_graph_certify.py` (`merge` with base version 2), `tests/test_test_graph_port.py`, `dev/rules/certifying-runs.md`, `CHANGELOG.md`. Unchanged: the acquisition, collection, runtime, phase, skip and native-case checks, and `project`.
 
-**Reuse.** `committed_tree(candidate, head, config)` is `recover_legacy_snapshots`' body without its snapshot-digest matching. It is the release path's one reader for any commit. It calls `test_graph._run_git`, which sets `GIT_NO_LAZY_FETCH=1`, `GIT_NO_REPLACE_OBJECTS=1` and an empty `GIT_ALLOW_PROTOCOL`, passing `--no-replace-objects` to `ls-tree -rz` and `cat-file --batch`. It refuses any mode but 100644, 100755 and 120000, and checks each blob's Git hash. A missing blob, a refused mode, a hash mismatch or any `OSError`, `RuntimeError` or `ValueError` makes it return None; it never substitutes a sentinel, as plan 1's `read_revision` does. `_origin_path_config` and `verified_acquisition_tests` read old commits through it too, so `security_check`'s reader (which drops every `GIT_*` variable and so leaves lazy fetch on) no longer serves the release path for old trees. It keeps the 20,000-path and 16 MiB bounds and `_origin_path_config`, and returns `(tree, ids)`; results are cached per commit. The candidate's key is `test_graph.result_keys(*committed_tree(candidate, candidate.head, config), config)`, never computed from the working tree.
+**Reuse.** `committed_tree(candidate, head, config)` is `recover_legacy_snapshots`' body without its snapshot-digest matching. It is the release path's one reader for any commit. It runs Git with `release/security_check.py`'s closed environment (every `GIT_*` variable dropped, its `-c` overrides) plus `GIT_NO_LAZY_FETCH=1`, `GIT_NO_REPLACE_OBJECTS=1`, an empty `GIT_ALLOW_PROTOCOL` and `GIT_TERMINAL_PROMPT=0`, and passes `--no-replace-objects` to `rev-parse`, `ls-tree` and `cat-file`. It does not reuse `_read_blobs`, `_list_revision` or `_verify_revision`, which honor replace refs and may fetch. It lists with `ls-tree -rz --full-tree` exactly at the commit. `rev-parse --verify X^{commit}` must equal X, else None: a tree id passes `X^{tree}` and must not pass as a commit. For a receipt it also requires `X^{tree}` to equal `origin.tree`, and the receipt's test blob to be the one listed at X. It refuses any mode but 100644, 100755 and 120000, and checks each blob's Git hash. A missing blob, a refused mode, a hash mismatch or any `OSError`, `RuntimeError` or `ValueError` makes it return None; it never substitutes a sentinel, as plan 1's `read_revision` does. `_origin_path_config` and `verified_acquisition_tests` read old commits through it too, so `security_check`'s reader (which drops every `GIT_*` variable and so leaves lazy fetch on) no longer serves the release path for old trees. It keeps the 20,000-path and 16 MiB bounds and `_origin_path_config`, and returns `(tree, ids)`; results are cached per commit. The candidate's key is `test_graph.result_keys(*committed_tree(candidate, candidate.head, config), config)`, never computed from the working tree.
 
 **Ordering against `dev/plans/2026-11-24-graph-release-certification.md`.** The Maintainer stopped it at its current code (above). Its open items are carried below. `dev/tools/graph_release.py` was last changed by the roster plan's C2 (`15f4e79f`: `required`, `_import_roster`, `open_candidate`); this plan builds on that.
 
@@ -47,7 +53,7 @@ Surfaces: `dev/tools/graph_release.py` (`committed_tree`, `validate_current_base
 | # | Case | Today | New |
 |---|---|---|---|
 | 1 | No receipt | gap | gap |
-| 2 | Host, commit, Python, pytest or environment differs, or the commit's tree does not verify | gap | gap (unchanged code) |
+| 2 | Host, commit or Python differs; pytest absent; environment malformed (not compared); or the commit's tree does not verify | gap | gap (unchanged code) |
 | 3 | Collection missing or different | gap | gap |
 | 4 | Snapshot identity malformed | gap | the receipt's `key` id is malformed or absent from `keys`: gap |
 | 5 | Sequence invalid | gap | gap |
@@ -58,9 +64,10 @@ Surfaces: `dev/tools/graph_release.py` (`committed_tree`, `validate_current_base
 | 8 | Stored snapshot bytes do not match Git (`verify_snapshot_code`) | gap | `committed_tree` checks every blob's hash; any failure: gap |
 | 9 | Test or guarded input changed: `select(baseline snapshot, candidate)` picks the file | gap | gap when `key_mismatch(receipt key, candidate key)` is not empty, or `select(tree(baseline), tree(candidate))` picks it. Same selector, same baseline, read from Git, plus the key. Stricter: a body edit to a guarded owner (plan 1 D7) and every D1 to D8 case now also make a gap |
 | 10 | A newer failure was evicted (`failure_evicted`) | gap | receipt `seq` below `floors[path]`: gap. Stricter: fires whenever a failure is replaced by one of another key, not only at eviction |
-| 11 | A newer failure applies: for each `fail` record above the receipt, `select(failure snapshot, candidate, failure=True)` (unverified and guard-only differences held) does not pick it | gap | the file's one `fail` record above the receipt: dirty, gap; clean but its commit unreadable, gap; clean, the same `select(tree(failure commit), tree(candidate), failure=True)` with the same holds; not picked, gap. Replaced failures are covered by row 10. A later pass does not clear the failure record for release: receipt at `seq` 10, failure at 12 with the same key, pass at 14 with the same key is a gap, as today's loop gives (case `same-key-failure-then-pass`). A dirty failure costs this: any failing run from an uncommitted tree on any worktree gaps that file's older receipts until re-acquired |
+| 11 | A newer failure applies: for each `fail` record above the receipt, `select(failure snapshot, candidate, failure=True)` (unverified and guard-only differences held) does not pick it | gap | the file's one `fail` record above the receipt: dirty, gap; clean but its commit unreadable, gap; clean, the same `select(tree(failure commit), tree(candidate), failure=True)` with the same holds; not picked, gap. A replaced failure that sat above the receipt raises the floor whatever its key, so row 10 gaps the receipt (plan 1's drop rule, as amended; case `same-key-dirty-failure-replaced`). A later pass does not clear the failure record for release: receipt at `seq` 10, failure at 12 with the same key, pass at 14 with the same key is a gap, as today's loop gives (case `same-key-failure-then-pass`). A dirty failure costs this: any failing run from an uncommitted tree on any worktree gaps that file's older receipts until re-acquired |
 | 12 | Newer failure's snapshot missing or unverifiable | gap | covered by row 11 (unreadable commit, dirty record) |
 | 13 | Runtime origins, native cases, phases, skips, no passing case on a required file | gap | gap (unchanged code) |
+| 14 | Verdict level: candidate refusal (exit 2), an environment the board has not accepted (exit 1), the final `candidate.verify()` | as listed | unchanged |
 
 No case moves from gap to no gap. Three cases move from no gap to gap: rows 9, 10 and the dirty failure in row 11. A key match alone never closes a gap the selector opens; a key change alone opens one.
 
@@ -86,6 +93,15 @@ Read from that plan's sections from 2026-11-25 ("Native graph progress") to its 
 | "The second project's command still needs wiring" (2026-11-24 evidence) | Unknown from the record. To the Maintainer: modflow_tools adopts the files as shipped |
 | Step 2: installer-lock and AST corrections, "awaits the Maintainer's decision" (2026-11-24 pin section) | Unknown from the record; not this plan's (Step 2 signing work). To the Maintainer |
 | That plan's code review and archive closeout | Moot: stopped by the Maintainer's decision |
+| 2026-11-24 scoped code Security Review, Blocking 1 (initial build claimed atomically under the lock) | Closed by `955bc38d` (`reserve` inside `write_board`; read in its diff). Kept by C2: `run_command`'s `reserve` is unchanged |
+| Same review, Blocking 2 (keep each applicable failure while its receipt lives, or gap) | Replaced by the floor rule (plan 1, as amended here) and row 10; test `same-key-dirty-failure-replaced` |
+| Same review, Blocking 3 (persist acceptance after a marked-only canary) | Closed by `955bc38d` (the save runs on `canaryPassed`; read in its diff). Unchanged by this plan |
+| Same review, Blocking 4 (runtime origins and pytest with the receipt; identity rechecked inside the writer) | Closed by `955bc38d` (`_validate_runtime`, the `runtime` field, the origin recheck in the writer; read in its diff). Row 13 and C2's `change` keep them |
+| 2026-11-25 rolling graph Security Review, 1 (carry from the locked board) | Closed by `e46039e1` (`fresh_report`, `fresh_recovered` inside the writer; read in its diff). C2's `change` keeps it: carried rows come from `project` over the fresh board |
+| Same review, 2 (legacy receipt test blob id) | Moot: no legacy receipt survives the fresh start; row 6a drops the `test is None` branch |
+| Same review, 3 (release core imported before the checkout check) | Closed: `_certify_core` is imported lazily after admission at HEAD, and `_verify_readers` checks `dev/tools` bytes. C4 checks it |
+| Same review, 4 (verified code bytes; an incomplete proof stays a gap) | Replaced: `committed_tree` hashes every blob and returns None on any gap, which rows 7, 8 and 11 turn into gaps |
+| 2026-11-25 promise selector port Security Review (a path-only caller of a lost declaration) | Closed by `b947e1fe` per its response (diff summary: `dev/tools/test_graph.py`, 31 lines); never re-reviewed. C4 plants the case against the selector the release uses (Maintainer question 3) |
 
 ## Sequence
 
@@ -93,6 +109,7 @@ Read from that plan's sections from 2026-11-25 ("Native graph progress") to its 
 - the roster plan's C1 and C2 are committed (`67a9e17c`, `15f4e79f`);
 - plan 1's C2 is committed (the shipped capability this plan needs; gating on plan 1's C5 would be prudence only);
 - the older release-certification plan is stopped by the Maintainer's decision (`4b6bbed7`);
+- plan 1 carries the floor rule as amended (the drop rule's words in this plan's response to its Security Review);
 - `dev/tools/graph_release.py` is clean in the working tree, and `claim_check` shows no claim on it. Each chunk is one commit by explicit paths. Interpreter: Python 3.13 in the `cairn` environment. Code review follows C4.
 
 | # | Chunk | Gate | Ships |
@@ -106,21 +123,22 @@ Read from that plan's sections from 2026-11-25 ("Native graph progress") to its 
 
 Tests (fixture `graph_root`):
 - `test_committed_tree_matches_the_selectors_revision_reader` (`committed_tree` equals plan 1's `read_revision` for one commit). Mutation: skipping the blob-hash check, with a planted bad payload.
-- `test_committed_tree_reads_with_lazy_fetch_and_replace_objects_off` (patched `subprocess.run` records the environment and arguments). Mutation: dropping either setting.
+- `test_committed_tree_reads_with_lazy_fetch_and_replace_objects_off` (patched `subprocess.run` records the environment and arguments; `GIT_CONFIG_COUNT` and `GIT_OBJECT_DIRECTORY` are planted in the parent and must not reach the child). Mutation: dropping either setting, or keeping `GIT_*` variables.
+- `test_a_tree_id_is_not_accepted_as_a_commit` (`graph_root`): a receipt whose `origin.head` is a tree id is a gap. Mutation: dropping the `X^{commit}` check.
 - `test_a_certification_run_writes_the_receipt_key` (the release fixture of `test_documented_release_verdict_keeps_only_complete_named_receipts`, with the release refusal patched off): the new receipt's `key` names the key computed from the candidate commit. Mutation: computing it from the working tree, with an uncommitted edit to a guarded file.
 - `test_release_reuses_a_verified_base_commit`, rewritten from `test_release_reuses_a_verified_base_after_retiring_a_root_file`: a base whose commit verifies; one whose tree differs is a gap.
 
 **C2.** `gap_reason(candidate, path, receipt, board, base, *, config, candidate_key, trees, ...)` applies the table rows in order. `trees(head)` is the cached `committed_tree`. The `selected` callable and `recovered` arguments go. Delete `test_release_certification_refuses_until_the_receipt_change`.
 
-After C2, `_release_verdict`, `_run_release_spot_check` and the certification path of `run_command` call neither `read_worktree` nor `board_report`; every tree and key comes from `committed_tree`. `run_command`'s certification closures:
+After C2, `_release_verdict`, `_run_release_spot_check` and the certification path of `run_command` call neither `read_worktree` nor `board_report`. Selector trees, ids and keys come only from `committed_tree`; every other checkout read is protected by `Candidate.verify`, before and after evidence is read. `trees(head)` caches the selection result per commit pair (not the tree), at most 256 entries. `run_command`'s certification closures:
 - `register` (`--collect-roster`) writes collection-only receipts with `key` and no snapshot.
-- `change` drops a result when a newer failure of another key sits above its cutoff, or when the file's floor passed its cutoff. It no longer verifies a failure's commit through `verify_snapshot_code`. Its carried rows come from `project` under the new `gap_reason`.
+- `change` runs under the writer lock on the fresh board. It first rechecks `candidate.verify()` and the origin environment, as today. It drops a pass or skip when the board `seq` went back after launch; when the file's `fail` record has `seq` above its cutoff, whatever its key, commit or `clean`; or when `floors.get(path, 0)` is above its cutoff. Carried rows come from `project` over the fresh board under the new `gap_reason`. Today's removals stay: a row whose test blob is not verified from its commit, and a row for a file that this run acquired or recorded as anything but a pass. It no longer calls `verify_snapshot_code`.
 - The base write is version 2, through `merge`.
 
 **Tier.** C2 goes to a larger model (Opus) for the writing, not Sonnet. It rewrites what release evidence accepts in one commit, across `gap_reason` and three closures that interlock. Every earlier chunk in these plans was Sonnet with a larger-model Security Review, but here a design slip in the writing would itself be a release defect.
 
 Tests (fixture `graph_root`, receipts written by hand with a `graph_release.Candidate(...)` as the rewritten base test does):
-- `test_release_gap_rules_in_key_terms`, parametrized: `guarded-input-changed`, `owner-body-changed`, `test-comment-changed`, `reverted-after-base`, `replaced-failure-floor`, `newer-clean-failure-matching`, `newer-clean-failure-other-content` (no gap), `same-key-failure-then-pass`, `test-blob-not-at-commit`, `unsupported-git-mode`, `newer-dirty-failure`, `guard-only-failure-held`, `unverified-failure-held`, `baseline-commit-unreadable`, `receipt-key-missing`. Each asserts the table's new outcome. Mutation: removing the row's check makes that case fail.
+- `test_release_gap_rules_in_key_terms`, parametrized: `guarded-input-changed`, `owner-body-changed`, `test-comment-changed`, `reverted-after-base`, `replaced-failure-floor`, `newer-clean-failure-matching`, `newer-clean-failure-other-content` (no gap), `same-key-failure-then-pass`, `same-key-dirty-failure-replaced`, `same-key-failure-during-the-run` (the run's cutoff is 20; another worktree records a same-key failure at 21; the certification pass at 22 is dropped, "kept newer applicable failure"; mutation: dropping only for another key), `test-blob-not-at-commit`, `unsupported-git-mode`, `newer-dirty-failure`, `guard-only-failure-held`, `unverified-failure-held`, `baseline-commit-unreadable`, `receipt-key-missing`. Each asserts the table's new outcome. Mutation: removing the row's check makes that case fail.
 - `test_release_verdict_ignores_the_working_tree` (`graph_root`). With `Candidate.verify_bytes` patched to pass, an uncommitted edit to a guarded file and an untracked file under a root leave the verdict equal to the clean one. A second case, without the patch, expects refusal, exit 2. Mutation: passing the working tree to `select`.
 - `test_documented_release_verdict_keeps_only_complete_named_receipts`, restored. After its body-edit commit, `NEIGHBOR` is a gap, since it guards the fixture's component file whole; a hand-set matching key leaves the input-removal gap open.
 
@@ -132,6 +150,8 @@ Add one Minor `Changed` entry in `CHANGELOG.md`. Gates: `claim_check` per file (
 
 **C4.** In a scratch copy:
 - removes each row's check and shows its case failing;
+- plants the stopped plan's unreviewed selector cases against the release selector: a path-only caller of a lost declaration (`b947e1fe`), unreadable Markdown and NUL-led guide bytes (`0db8abf1`);
+- checks that `_certify_core` is still imported only after admission;
 - plants a candidate whose working tree differs from its commit;
 - garbage-collects a failure's commit;
 - runs `certify --release` with no base.
@@ -301,3 +321,37 @@ I am a fresh Reviewer (Claude Opus 5.5) doing the Internal Security Review. I re
 **Chunks.** C1 is safe to stop after, because the refusal stays. C2 is one commit. With findings 1 and 2 worded, no closure leaves a security choice to the implementer.
 
 **Not covered.** I ran no tests or graph commands. I did not read `_save_run`, `find_misses`, `_valid_board` or the C3 rule text against the code. I did not try to construct a non-transitive selector case for finding 2. I read the stopped plan's Security Reviews, not its whole record. I gave no further time to proving forged-board equivalence.
+
+## Response to the Internal Security Review -- Claude Opus 5.5 (author) -- 2026-11-30
+
+All four blocking findings are fixed in this plan's cells; finding 2 rests on a change to plan 1, stated below. The non-blocking findings are applied. Under the coordinator's instruction I did not edit plan 1, which is with its Internal reviewer.
+
+1. **Blocking, fixed.** C2's `change` bullet now carries the reviewer's words: it drops a positive when the file's failure is above the cutoff whatever its key, or the floor passed the cutoff. New case `same-key-failure-during-the-run`, with its mutation.
+2. **Blocking, fixed here; requires this change in plan 1.** In plan 1's drop rule, replace "When a `fail` record is replaced by a failure with a different key, `floors[path]` becomes the replaced failure's `seq` (it never goes down)." with:
+
+   > "When a `fail` record is replaced, `floors[path]` rises to the replaced failure's `seq` (it never goes down) if the new failure has a different key, or if the file's release receipt has a `seq` below the replaced failure's. A same-key replacement with no receipt below it raises no floor: the new failure already outranks every older positive of that key by `seq`."
+
+   In plan 1's property test, add the assertions "a receipt below a replaced failure always ends below the floor" and "a same-key replacement with no receipt below never raises the floor". The model must add receipts (one per file, written by certification saves at their own `seq`) and same-key replacements, including dirty failures. Cost: when a receipt exists, passes of other keys below the replaced failure also stop counting; that is rare and needs only a rerun.
+
+   Here: row 11 says a replaced failure above the receipt raises the floor whatever its key; new case `same-key-dirty-failure-replaced`; the start condition requires plan 1 to carry the amended rule.
+3. **Blocking, fixed.** `committed_tree` uses the closed release environment plus the four variables, and passes `--no-replace-objects`. It does not reuse the selector's readers. It lists exactly, keeps the size caps and returns None on any error. A commit must be a commit (`X^{commit}` equals X), whose tree equals `origin.tree` and which holds the receipt's test blob. Tests: the planted-environment case, and `test_a_tree_id_is_not_accepted_as_a_commit`.
+4. **Blocking, fixed.** The carried table gains nine rows, one per finding of the three reviews. Six are closed by `955bc38d`, `e46039e1`, `b947e1fe` or a lazy import at HEAD, each checked against its diff. Three are replaced by this plan's rules. None goes to the Maintainer as a finding, but the unreviewed selector fixes are a question before the signing. C4 plants their cases.
+5. **Applied.** The commit verification sentence is in the Reuse paragraph.
+6. **Applied.** Row 2's words.
+7. **Applied.** Row 14 records the verdict-level rules as unchanged.
+8. **Applied.** "Never reads the working tree" is corrected to the reviewer's wording.
+9. **Applied.** The selection cache is per commit pair, at most 256 entries.
+10. **Noted.** The interim refusal is confirmed by the reviewer's search; no change.
+11. **Applied.** The four items are the "Questions for the Maintainer before the step 2 signing", each with my recommendation; I decided none.
+12. **Noted.** Plan 1's four-pass rule leaves the single failure and floor; these findings stand.
+
+Status: `ready-to-implement`. Both required passes are answered, and the start condition requires plan 1 to carry the amended floor rule.
+
+**Not checked.** I ran no tests or graph commands. I read the diffs of `955bc38d` and `e46039e1` by grep for the named changes, not in full, and `b947e1fe` by its summary only. I did not model the amended floor rule. Elapsed: about 30 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- C2's `change`: "drops a result when a newer failure of another key sits above its cutoff" (backwards; finding 1).
+- Row 11: "Replaced failures are covered by row 10" (false for same-key replacement; finding 2).
+- The reader on `test_graph._run_git` (finding 3).
+- "The release path never reads the working tree" (overclaimed; non-blocking 8).
