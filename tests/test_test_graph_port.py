@@ -1910,3 +1910,283 @@ def test_a_whole_file_guard_names_a_file_with_a_promise_block(tmp_path):
     assert not unlisted, f"guarded whole with no promise block; add the block: {unlisted}"
     stale = sorted(_WHOLE_GUARDS_AWAITING_BLOCKS - lacking)
     assert not stale, f"listed, but now has a block, is not guarded whole, or is gone; remove the entry: {stale}"
+
+
+# ---------------------------------------------------------------------------
+# Result keys: what each test file's saved result rests on
+# ---------------------------------------------------------------------------
+
+
+def _guarded(*names, body="def test_it():\n    pass\n", imports=""):
+    head = '"""Check.\n\nGuards:\n' + "".join(f"- {name}\n" for name in names) + '"""\n' if names else '"""Check."""\n'
+    return (head + imports + body).encode()
+
+
+def _promised(name, text, body="return 1"):
+    return (f'def {name}():\n    """Return it.\n\n    Promises:\n    - {text}\n    """\n    {body}\n').encode()
+
+
+def _key_files():
+    """The fixture tree every parity case edits: product code, callers, helpers, setup and data."""
+    return {
+        "dev/component.py": (
+            b'"""Component.\n\nPromises:\n- The module returns integers.\n"""\n\n'
+            + _promised("result", "Return one.") + b"\n\n"
+            + b"def _private():\n    return result() + 1\n\n\n"
+            + _promised("public", "Return two.", "return _private()")),
+        "dev/caller.py": b"from dev.component import result\n\n\ndef read():\n    return result()\n",
+        "dev/outer.py": b"from dev.caller import read\n\n\ndef outer():\n    return read()\n",
+        "dev/other.py": b"def plain():\n    return 3\n",
+        "dev/whole.py": b'"""Whole.\n\nPromises:\n- It answers.\n"""\n\n\ndef whole():\n    return 4\n',
+        "dev/second.py": _promised("result", "Return one."),
+        "dev/third.py": _promised("result", "Return three."),
+        "dev/middle.py": b"from dev.component import result\n",
+        "dev/facade.py": b"from dev.middle import result\n\n__all__ = ['result']\n",
+        "dev/data.json": b"{}\n",
+        "dev/text.json": b"{}\n",
+        "docs/page.txt": b"page\n",
+        "docs/guide.md": b"# Guide\n",
+        "README.md": b"# Readme\n",
+        "templates/docs/guide.md": b"<!-- promises: It guides. -->\n# Guide\n",
+        "templates/orphan.md": b"<!-- promises: Nobody guards it. -->\n",
+        "templates/mod.py": b'"""Mod.\n\nPromises:\n- It answers.\n"""\n',
+        "tests/test_target.py": _guarded(
+            "dev.component.result", imports="from dev.component import result\n\n\n",
+            body="def test_target():\n    assert result() == 1\n"),
+        "tests/test_caller.py": _guarded("dev.caller.read"),
+        "tests/test_outer.py": _guarded("dev.outer.outer"),
+        "tests/test_plain.py": _guarded("dev.other.plain"),
+        "tests/test_importer.py": _guarded(imports="from dev.other import plain\n\n\n", body="def test_importer():\n    assert plain() == 3\n"),
+        "tests/test_whole.py": _guarded("dev/whole.py"),
+        "tests/test_facade.py": _guarded(
+            imports="from dev.facade import result\n\n\n", body="def test_facade():\n    assert result() == 1\n"),
+        "tests/test_data.py": _guarded("dev/data.json"),
+        "tests/test_text.py": _guarded(body="NAME = 'dev/text.json'\n\n\ndef test_text():\n    pass\n"),
+        "tests/test_listed.py": _guarded(
+            imports="from pathlib import Path\n\n\n",
+            body="def test_listed():\n    assert list(Path('docs').glob('*.txt')) == []\n"),
+        "tests/test_root.py": _guarded("README.md"),
+        "tests/test_prose.py": _guarded("docs/guide.md"),
+        "tests/test_prose_text.py": _guarded(body="NAME = 'docs/guide.md'\n\n\ndef test_prose_text():\n    pass\n"),
+        "tests/test_declared.py": _guarded("templates/docs/guide.md"),
+        "tests/test_templates_dir.py": _guarded("templates/docs/"),
+        "tests/test_mod.py": _guarded("templates/mod.py"),
+        "tests/test_support.py": _guarded(
+            imports="from tests.support import build, Maker\n\n\n",
+            body="def test_support():\n    assert build() == 1 and Maker().run() == 2\n"),
+        "tests/test_maker.py": _guarded(
+            imports="from tests.support import Maker\n\n\n", body="def test_maker():\n    assert Maker().run() == 2\n"),
+        "tests/test_mention.py": _guarded(body="build = 1\n\n\ndef test_mention():\n    assert build\n"),
+        "tests/support.py": (
+            b"def build():\n    return 1\n\n\nclass Maker:\n    def run(self):\n        return self._step()\n\n"
+            b"    def _step(self):\n        return 2\n"),
+        "tests/unit/conftest.py": (
+            b'import pytest\n\nLIMIT = 3\n\n\n@pytest.fixture\ndef box():\n    return LIMIT\n\n\n'
+            b'def make_limit():\n    """Make one.\n\n    Promises:\n    - It makes a limit.\n    """\n    return 4\n\n\n'
+            b'def pytest_configure(config):\n    pass\n'),
+        "tests/unit/test_box.py": _guarded(body="def test_box(box):\n    assert box == 3\n"),
+        "tests/unit/test_boxed.py": _guarded("tests.unit.conftest.make_limit"),
+        "tests/unit/test_below.py": _guarded(),
+        "tests/unit/plug.py": b"VALUE = 1\n",
+    }
+
+
+def _key_inputs(graph, config, files):
+    """Build ``(tree, ids)`` as ``read_revision`` would, hashing every file as Git does."""
+    tree, ids = {}, {}
+    for path, raw in files.items():
+        kind = None
+        if isinstance(raw, tuple):
+            raw, kind = raw
+        blob = _blob_of(raw)
+        if graph._is_code_path(path, config):
+            tree[path] = graph._declared_input(path, raw, blob) if graph._is_declared_source(path, config) else raw
+            ids[path] = blob
+            continue
+        value = graph._data_value(path, blob, None).decode("ascii")
+        if kind == "md-other":
+            value = "md-other:" + blob
+        ids[path] = value
+        tree[path] = (graph._declared_input(path, raw, blob) if graph._is_declared_markdown(path, config)
+                      else value.encode("ascii"))
+    return tree, ids
+
+
+def _sub(path, old, new):
+    def edit(files):
+        text = files[path].decode()
+        assert old in text, (path, old)
+        files[path] = text.replace(old, new, 1).encode()
+    return edit
+
+
+def _put(path, raw):
+    def edit(files):
+        files[path] = raw
+    return edit
+
+
+def _remove(path):
+    def edit(files):
+        del files[path]
+    return edit
+
+
+# Case id: (entry kind it exercises, edits, extra tests whose key changes though select picks nothing for them
+# (a difference of the plan, D1 to D9) or "rest" for every other test, whether select picks a file, config change).
+_KEY_CASES = {
+    "promise-edit": ("promise", [_sub("dev/component.py", "- Return one.", "- Return an integer.")], set(), True, None),
+    "promise-added": ("promise", [_sub("dev/other.py", "def plain():\n", 'def plain():\n    """Plain.\n\n    Promises:\n    - Return three.\n    """\n')], set(), True, None),
+    "promise-lost": ("promise", [_sub("dev/component.py", "\n\n    Promises:\n    - Return one.", "")], set(), True, None),
+    "module-block": ("promise", [_sub("dev/component.py", "- The module returns integers.", "- The module returns numbers.")], set(), True, None),
+    "no-second-level": ("promise", [_sub("dev/component.py", "- Return one.", "- Return a one.")], set(), True, None),
+    "test-edit": ("test", [_sub("tests/test_target.py", "== 1", "== 2")], set(), True, None),
+    "test-comment": ("test", [_sub("tests/test_target.py", "def test_target", "# a comment\ndef test_target")], {"tests/test_target.py"}, False, None),
+    "guard-edit": ("guards", [_sub("tests/test_plain.py", "dev.other.plain", "other.plain")], set(), True, None),
+    "new-test": ("absent", [_put("tests/test_new.py", _guarded())], set(), True, None),
+    "conftest-fixture": ("support", [_sub("tests/unit/conftest.py", "return LIMIT", "return LIMIT + 0")], {"tests/unit/test_box.py"}, False, None),
+    "conftest-hook": ("support", [_sub("tests/unit/conftest.py", "(config):\n    pass", "(config):\n    return None")], {"tests/unit/test_box.py", "tests/unit/test_boxed.py", "tests/unit/test_below.py"}, False, None),
+    "conftest-promise": ("support", [_sub("tests/unit/conftest.py", "- It makes a limit.", "- It makes a number.")], set(), True, None),
+    "plugin-registration": ("support", [_sub("tests/unit/conftest.py", "LIMIT = 3", "LIMIT = 3\npytest_plugins = ['tests.unit.plug']")], {"tests/unit/test_box.py", "tests/unit/test_boxed.py", "tests/unit/test_below.py"}, False, None),
+    "helper-edit": ("support", [_sub("tests/support.py", "return 1\n\n\nclass", "return 5\n\n\nclass")], {"tests/test_mention.py"}, True, None),
+    "helper-private-method": ("support", [_sub("tests/support.py", "return 2", "return 7")], set(), True, None),
+    "helper-deleted": ("support", [_sub("tests/support.py", "def build():\n    return 1\n\n\n", "")], set(), True, None),
+    "helper-module-removed": ("support", [_remove("tests/support.py")], set(), True, None),
+    "export-rebound": ("export", [_sub("dev/facade.py", "from dev.middle import result", "from dev.component import result")], {"tests/test_facade.py"}, False, None),
+    "all-entry-lost": ("export", [_sub("dev/facade.py", "__all__ = ['result']", "__all__ = []")], set(), True, None),
+    "becomes-opaque": ("opaque", [_sub("dev/other.py", "def plain():", "def plain(:")], "rest", True, None),
+    "was-opaque": ("opaque", [_sub("dev/other.py", "def plain():", "def plain(:"), "SWAP"], "rest", True, None),
+    "declared-refused": ("opaque", [_put("templates/mod.py", b'"""Mod.\n\nPromises:\n"""\n')], "rest", True, None),
+    "conftest-opaque": ("support", [_sub("tests/unit/conftest.py", "def box():", "def box(:")], set(), True, None),
+    "data-guarded": ("data", [_put("dev/data.json", b'{"a": 1}\n')], set(), True, None),
+    "data-in-text": ("data", [_put("dev/text.json", b'{"a": 1}\n')], set(), True, None),
+    "listed-folder": ("data", [_put("docs/page.txt", b"changed\n")], set(), True, None),
+    "root-file": ("data", [_put("README.md", b"# Changed\n")], set(), True, None),
+    "markdown-prose": ("data", [_put("docs/guide.md", b"# Changed\n")], set(), True, None),
+    "markdown-irregular": ("data", [_put("docs/guide.md", (b"# Changed\n", "md-other"))], set(), True, None),
+    "broad": ("data", [_put("docs/page.txt", b"changed\n")], set(), True, "broad"),
+    "declared-comment": ("declared", [_sub("templates/docs/guide.md", "It guides.", "It guides well.")], set(), True, None),
+    "declared-added": ("declared", [_put("templates/docs/extra.md", b"<!-- promises: It adds. -->\n")], set(), True, None),
+    "declared-unreadable": ("declared", [_sub("templates/orphan.md", "<!-- promises: Nobody guards it. -->", "<!-- promises: a -->\n<!-- promises: b -->")], set(), True, None),
+    "owner-body": ("body", [_sub("dev/component.py", "    return 1\n", "    return 11\n")], {"tests/test_target.py"}, False, None),
+    "whole-file-body": ("file", [_sub("dev/whole.py", "return 4", "return 44")], {"tests/test_whole.py"}, False, None),
+}
+
+
+def _key_stale(graph, config, edits, configChange=None):
+    """Return ``(selected, stale)`` for one edit: what ``select`` names, and what a key comparison would."""
+    config = {**config, "broad_folders": ["unit"]} if configChange == "broad" else config
+    before = _key_files()
+    after = _key_files()
+    for edit in edits:
+        if edit == "SWAP":
+            before, after = after, before
+            continue
+        edit(after)
+    oldTree, oldIds = _key_inputs(graph, config, before)
+    newTree, newIds = _key_inputs(graph, config, after)
+    selected = set(graph.select_tests(oldTree, newTree, config)["selected"])
+    oldKeys = graph.result_keys(oldTree, oldIds, config)
+    newKeys = graph.result_keys(newTree, newIds, config)
+    stale = {test for test in newKeys
+             if test not in oldKeys or graph.key_mismatch(oldKeys[test], newKeys[test])}
+    return selected, stale, set(newKeys)
+
+
+@pytest.mark.parametrize("case", list(_KEY_CASES))
+def test_select_picks_only_files_whose_key_changes(case):
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(ROOT / "dev/tools")
+    _kind, edits, extra, mustSelect, configChange = _KEY_CASES[case]
+    selected, stale, tests = _key_stale(graph, config, edits, configChange)
+    assert not mustSelect or selected, "select picks nothing, so the case checks nothing"
+    assert selected <= stale, f"select picked files whose key did not change: {sorted(selected - stale)}"
+    expected = tests - selected if extra == "rest" else extra
+    assert stale - selected == expected, sorted((stale - selected) ^ expected)
+
+
+_KEY_FIXTURE_DIGEST = "e83192d1fe6c85894501f1436cfed9ed3988ae6dfdf094e0e01401af24ff2d3d"
+
+
+def test_keys_are_independent_of_the_python_version(monkeypatch):
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(ROOT / "dev/tools")
+    tree, ids = _key_inputs(graph, config, _key_files())
+    keys = graph.result_keys(tree, ids, config)
+    assert len(keys) > 20 and max(len(key) for key in keys.values()) > 5
+    monkeypatch.setattr(graph.ast, "dump", lambda *args, **kwargs: "")
+    assert graph.result_keys(tree, ids, config) == keys
+    canonical = json.dumps(keys, sort_keys=True, separators=(",", ":"))
+    assert hashlib.sha256(canonical.encode()).hexdigest() == _KEY_FIXTURE_DIGEST
+
+
+def test_key_comparison_names_each_difference():
+    from dev.tools import test_graph as graph
+
+    blob = "a" * 40
+    stored = {"graph:key": "1", "test:t": "1" * 64, "file:gone": blob, "body:b": "2" * 64}
+    current = {"graph:key": "1", "test:t": "4" * 64, "file:new": blob, "guard:g": "unresolved",
+               "body:b": "2" * 64, "opaque:o": "unverified:" + blob}
+    assert graph.key_mismatch(stored, current) == sorted(
+        ["test:t", "file:gone", "file:new", "guard:g", "opaque:o"])
+    changed = graph.key_mismatch(stored, dict(stored, **{"test:t": "4" * 64}))
+    removed = graph.key_mismatch(stored, {name: value for name, value in stored.items() if name != "file:gone"})
+    added = graph.key_mismatch(stored, dict(stored, **{"file:extra": blob}))
+    assert (changed, removed, added) == (["test:t"], ["file:gone"], ["file:extra"])
+    # A current value that cannot be compared differs even when it equals the stored one.
+    assert graph.key_mismatch({"declared:d": "unverified:" + blob}, {"declared:d": "unverified:" + blob}) == ["declared:d"]
+    assert graph.key_mismatch({"guard:g": "unresolved"}, {"guard:g": "unresolved"}) == ["guard:g"]
+    assert graph.key_mismatch({"graph:key": "1"}, {"graph:key": "1"}) == []
+
+
+def test_read_revision_ignores_replace_refs(graph_root):
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(graph_root / "dev/tools")
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=graph_root, check=True,
+                          capture_output=True, text=True).stdout.strip()
+    tree, ids = graph.read_revision(graph_root, head, config)
+    listing = graph._list_revision(graph_root, head)
+    assert tree == graph._build_trees(graph_root, {}, listing, False, config)[1]
+    assert ids["dev/component.py"] == listing["dev/component.py"][0] and set(tree) == set(listing)
+    assert graph.read_revision(graph_root, "HEAD", config) is None
+    assert graph.read_revision(graph_root, head.upper(), config) is None
+
+    # Replace the component's blob and the commit itself.
+    blob = ids["dev/component.py"]
+    other = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=graph_root, check=True, capture_output=True,
+                           input=b"def result():\n    return 99\n").stdout.decode().strip()
+    _git(graph_root, "replace", blob, other)
+    assert graph._read_blobs(graph_root, [blob])[blob] == b"def result():\n    return 99\n"
+    assert graph.read_revision(graph_root, head, config) == (tree, ids)
+    (graph_root / "later.txt").write_text("later\n", encoding="utf-8")
+    _git(graph_root, "add", "later.txt")
+    _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Later")
+    later = subprocess.run(["git", "rev-parse", "HEAD"], cwd=graph_root, check=True,
+                           capture_output=True, text=True).stdout.strip()
+    _git(graph_root, "replace", head, later)
+    assert "later.txt" in graph._list_revision(graph_root, head)
+    assert graph.read_revision(graph_root, head, config) == (tree, ids)
+
+
+def test_every_line_of_a_support_file_is_in_exactly_one_entry():
+    from dev.tools import test_graph as graph
+
+    sources = {path.name: path.read_bytes() for path in sorted((ROOT / "tests").glob("*.py"))
+               if not path.name.startswith("test_")}
+    sources["shared-lines"] = (b"import os, sys\nA = 1; B = 2\nif os:\n    C = 3\nelse:\n    D = 4\n"
+                               b"# note\n\n@decorate\ndef f():\n    return A\n\n\nX['k'] = 1\nA = 5\n")
+    assert len(sources) > 5
+    for name, raw in sources.items():
+        layout = graph._source_layout(raw)
+        if layout is None:
+            continue
+        groups, rest = graph._line_groups(layout)
+        numbers = sorted(number for covered in groups.values() for number in covered) + sorted(rest)
+        assert sorted(numbers) == list(range(1, len(layout["lines"]) + 1)), name
+        assert len(numbers) == len(set(numbers)), name
+    groups, rest = graph._line_groups(graph._source_layout(sources["shared-lines"]))
+    assert {",".join(sorted(names)) for names in groups} == {"A,B", "C", "D", "f", "os,sys", "X"}

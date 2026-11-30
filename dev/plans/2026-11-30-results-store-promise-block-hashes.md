@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes (parts 1 to 3), with no stored tree states
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
@@ -789,3 +789,29 @@ The roster link stays as repointed at `633fecf8`.
 **Status**: `ready-to-implement`.
 
 **Not checked.** I ran no tests or graph commands. Elapsed: about 10 minutes. Tokens: unknown.
+
+## Implementation record: C1 -- Claude Sonnet 5.5 (Implementation) -- 2026-11-30
+
+**Conclusion.** C1 is built and passes. `select_tests` gave the same output on every existing selector test and on 8 real commit pairs (108 picks) against HEAD's copy.
+
+**Built** (`dev/tools/test_graph.py`): `_data_guards` (1846) and `_export_guards` (1922) are the two extractions; `_block_digests` (366); `result_keys` (2622); `key_mismatch` (2761); `read_revision` (2774); `local=True` keyword on `_verify_revision` (596), `_read_blobs` (618), `_list_revision` (689). The two Promises lines are inserted in the module docstring.
+
+**Criteria.**
+- Every parity case passes: `test_select_picks_only_files_whose_key_changes`, 35 case ids, all pass.
+- Every case fails with its entry kind removed: 35 of 35 caught. Six needed two kinds removed (`conftest-promise`: `support:` and `body:`; `data-guarded`, `root-file`, `markdown-prose`: `data:` and `file:`; `declared-comment`, `declared-added`: `declared:` and `file:`), because a named guard also holds the same test.
+- Keys equal with `ast.dump` patched, and the digest literal holds on Python 3.13 and 3.12: `test_keys_are_independent_of_the_python_version`.
+- Every line in one entry: `test_every_line_of_a_support_file_is_in_exactly_one_entry` (added; real support files and a shared-line case).
+- `read_revision` equals `select BASE HEAD`'s tree and ignores a replaced blob: `test_read_revision_ignores_replace_refs`. Also `test_key_comparison_names_each_difference`.
+
+**Commands** (Python 3.13.13): `python -B -m pytest tests/test_test_graph_port.py tests/contract/test_test_graph_roster.py -q -p no:cacheprovider`: 134 passed, 0 failed, 0 skipped, 82 s (port file 100, of which 39 new; baseline before edits 61 passed, 79 s).
+
+**Mutations**: 43 tried, 43 caught (35 parity; 2 `ast.dump` in a hash; 2 `read_revision` without `local` or `exact`; 2 `key_mismatch`; 2 line partition). My first case design let 11 parity mutations survive; I redesigned the cases, not the code.
+
+**Read differently.**
+- Blank and comment-only lines between statements go with the entry above, not `@rest`; the literal reading made `helper-deleted` stale an unrelated test.
+- Rows whose selector picks nothing by design (D1 comment, D2, D5 equal blocks, D7) do not assert "picks at least one".
+- `_build_trees` also takes `local`, passed through to `_read_blobs`.
+- A replaced commit is invisible to `rev-parse`; the blob replace catches a dropped `local`.
+- The `export:` value includes `__all__` membership.
+
+**Not checked.** Linux and Windows ran nothing; no graph run, `status` or `certify`. At HEAD `result_keys` takes 9.7 s and one test (not two) has an unresolved token. Elapsed: about 35 minutes. Tokens: unknown.

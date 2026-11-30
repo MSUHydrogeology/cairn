@@ -49,6 +49,9 @@ Promises:
   names. Values use portable paths and consistent spelling. Package-free tables
   require a code root and empty package settings. The table stays within its
   checkout and the tool refuses a link for a configured root file.
+- ``result_keys`` gives each test file the hashes of what it guards and uses, built from the
+  selector's own guard rules; no hash depends on ``ast.dump``.
+- ``read_revision`` reads one commit's tree as ``select`` does, or returns None.
 """
 
 import argparse
@@ -360,6 +363,30 @@ def _module_definitions(rawBytes, *, promises):
     return False, digests
 
 
+def _block_digests(rawBytes):
+    """Return ``{unit key: SHA-256}`` for each promise block of a source file, read from its text alone.
+
+    The unit keys are the selector's (``@__promises__`` for the module block,
+    ``<qualified name>#promises`` for a definition) and each digest is the
+    selector's: the SHA-256 of the unit's promise texts joined by a newline.
+    No ``ast.dump`` text goes into a digest. A file that is absent, over the
+    size limit or cannot be parsed has none.
+    """
+    if rawBytes is None or len(rawBytes) > _SIZE_LIMIT_BYTES:
+        return {}
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            tree = ast.parse(_normalize_newlines(rawBytes))
+            texts = _promise_texts(tree, _collect_definitions(tree.body, '', []))
+    except _OPAQUE_ERRORS:
+        return {}
+    return {
+        unit: hashlib.sha256('\n'.join(parts).encode('utf-8', 'surrogatepass')).hexdigest()
+        for unit, parts in texts.items()
+    }
+
+
 def _changed_definitions(oldTree, newTree, config):
     """Report which definitions differ between two trees.
 
@@ -566,10 +593,11 @@ def _run_git(root, args, stdin=None, *, local=False):
     )
 
 
-def _verify_revision(root, rev):
+def _verify_revision(root, rev, *, local=False):
     """Return the full commit id of a revision, or None if it is refused.
 
     A revision that is empty, starts with ``-`` or does not verify is refused.
+    ``local`` is passed to ``_run_git``.
     """
     if not rev or rev.startswith('-'):
         return None
@@ -577,6 +605,7 @@ def _verify_revision(root, rev):
         result = _run_git(
             root,
             ['rev-parse', '--verify', '--quiet', '--end-of-options', rev + '^{commit}'],
+            local=local,
         )
     except (OSError, ValueError):
         return None
@@ -586,7 +615,7 @@ def _verify_revision(root, rev):
     return sha
 
 
-def _read_blobs(root, listIds):
+def _read_blobs(root, listIds, *, local=False):
     """Return ``{blob id: bytes}`` from one ``git cat-file --batch`` call.
 
     Only 40-hex ids taken from ``ls-tree`` are fed to git. A blob git cannot
@@ -595,7 +624,7 @@ def _read_blobs(root, listIds):
     ids = sorted(set(listIds))
     if not ids:
         return {}
-    result = _run_git(root, ['cat-file', '--batch'], stdin=('\n'.join(ids) + '\n').encode('ascii'))
+    result = _run_git(root, ['cat-file', '--batch'], stdin=('\n'.join(ids) + '\n').encode('ascii'), local=local)
     if result.returncode != 0:
         raise RuntimeError('git cat-file failed')
     data = result.stdout
@@ -657,7 +686,7 @@ def _read_local_blob(root, blobId):
         return None
 
 
-def _list_revision(root, sha, *, exact=False):
+def _list_revision(root, sha, *, exact=False, local=False):
     """Return ``{path: (blob id, content or None)}`` for the blobs of a commit.
 
     Content is None until it is read. A git symlink, or an entry whose mode is
@@ -665,7 +694,7 @@ def _list_revision(root, sha, *, exact=False):
     which is opaque.
     """
     args = ['--no-replace-objects'] if exact else []
-    result = _run_git(root, [*args, 'ls-tree', '-r', '-z', '--full-tree', sha])
+    result = _run_git(root, [*args, 'ls-tree', '-r', '-z', '--full-tree', sha], local=local)
     if result.returncode != 0:
         raise RuntimeError('git ls-tree failed')
     entries = {}
@@ -913,7 +942,7 @@ def read_worktree(root, config, err=None):
     return tree, ids
 
 
-def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
+def _build_trees(root, baseEntries, headEntries, worktreeUsed, config, *, local=False):
     """Return ``(oldTree, newTree)`` as ``{path: bytes}`` from two listings.
 
     Every ``.py`` file of a code root (see ``config['kinds']``) is read on the HEAD side;
@@ -938,7 +967,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
         entry[0] for path, entry in headEntries.items()
         if _has_source_bytes(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
     ]
-    blobs = _read_blobs(root, needHead)
+    blobs = _read_blobs(root, needHead, local=local)
     newTree = {}
     for path, (blobId, content) in headEntries.items():
         if path in config['rootFiles'] and _refused_source(content) and not content.startswith(_TRACKED_MARKDOWN):
@@ -952,7 +981,7 @@ def _build_trees(root, baseEntries, headEntries, worktreeUsed, config):
         if _has_source_bytes(path, config) and _kind(path, config) not in ('plain', 'declared') and entry[1] is None
         and (path not in headEntries or headEntries[path][0] != entry[0])
     ]
-    blobs = _read_blobs(root, needBase)
+    blobs = _read_blobs(root, needBase, local=local)
     oldTree = {}
     for path, (blobId, content) in baseEntries.items():
         if path in config['rootFiles'] and _refused_source(content) and not content.startswith(_TRACKED_MARKDOWN):
@@ -1806,41 +1835,50 @@ def _select_for_data(index, paths, proseEdits, selected, unguarded, fallbacks):
     change or an unverifiable declaration.
     """
     for path in paths:
-        kind = _kind(path, index['config'])
-        guards = {path}
-        if kind == 'declared' or path.lower().endswith('.md'):
-            parts = path.split('/')
-            guards.update('/'.join(parts[:depth]) + '/' for depth in range(1, len(parts)))
-        elif kind == 'listed':
-            guards.update(prefix for prefix, rootKind in index['config']['kinds'].items()
-                          if rootKind == 'listed' and path.startswith(prefix))
-        found = {name for name, test in index['tests'].items() if guards & test['fileGuards']}
-        if kind == 'declared' or path in proseEdits:
-            selected |= found
-            if not found:
-                unguarded.append((path, ''))
-            continue
-        needle = _needle(path, index['config'])
-        named = [
-            (summary['path'], False) for summary in index['modules'].values()
-            if needle in summary['dataNames']
-        ]
-        if kind != 'root_file':
-            named.extend((opaquePath, True) for opaquePath in index['opaque'].values())
-        for pathModule, opaque in named:
-            if _is_test_file(pathModule, index['config']):
-                found.add(pathModule)
-            elif _is_conftest(pathModule, index['config']):
-                found |= _tests_below(index, pathModule)
-            else:
-                found |= _opaque_guards(index, pathModule) if opaque else _module_guards(index, pathModule)
-        if kind == 'listed':
-            found |= {name for name, test in index['tests'].items() if path.split('/')[0] in test['lists']}
+        found, broad = _data_guards(index, path, path in proseEdits)
         selected |= found
-        if named:
+        if broad:
             fallbacks.append((path, ''))
         if not found:
             unguarded.append((path, ''))
+
+
+def _data_guards(index, path, prose):
+    """Return ``(tests, broad)`` for one changed data file.
+
+    ``prose`` is True for an edit to regular Markdown, which keeps only the
+    explicit file and folder guards. ``broad`` is True when a module named the
+    file by its strings (or could not be parsed), which the caller reports as a
+    fallback. The rules are those described for ``_select_for_data``.
+    """
+    kind = _kind(path, index['config'])
+    guards = {path}
+    if kind == 'declared' or path.lower().endswith('.md'):
+        parts = path.split('/')
+        guards.update('/'.join(parts[:depth]) + '/' for depth in range(1, len(parts)))
+    elif kind == 'listed':
+        guards.update(prefix for prefix, rootKind in index['config']['kinds'].items()
+                      if rootKind == 'listed' and path.startswith(prefix))
+    found = {name for name, test in index['tests'].items() if guards & test['fileGuards']}
+    if kind == 'declared' or prose:
+        return found, False
+    needle = _needle(path, index['config'])
+    named = [
+        (summary['path'], False) for summary in index['modules'].values()
+        if needle in summary['dataNames']
+    ]
+    if kind != 'root_file':
+        named.extend((opaquePath, True) for opaquePath in index['opaque'].values())
+    for pathModule, opaque in named:
+        if _is_test_file(pathModule, index['config']):
+            found.add(pathModule)
+        elif _is_conftest(pathModule, index['config']):
+            found |= _tests_below(index, pathModule)
+        else:
+            found |= _opaque_guards(index, pathModule) if opaque else _module_guards(index, pathModule)
+    if kind == 'listed':
+        found |= {name for name, test in index['tests'].items() if path.split('/')[0] in test['lists']}
+    return found, bool(named)
 
 
 def _declared_guards(index, path, name):
@@ -1869,15 +1907,87 @@ def _is_promise_unit(name):
     return name == _MODULE_PROMISE_UNIT or name.endswith(_PROMISE_SUFFIX)
 
 
+def _export_aliases(oldIndex):
+    """Return ``{(module, member): {(module, alias)}}`` for the import bindings of one index, read once."""
+    if 'exportAliases' not in oldIndex:
+        aliases = {}
+        for module, summary in oldIndex['modules'].items():
+            for alias, (target, member) in summary['imports'].items():
+                if member is not None:
+                    aliases.setdefault((target, member), set()).add((module, alias))
+        oldIndex['exportAliases'] = aliases
+    return oldIndex['exportAliases']
+
+
+def _export_guards(oldIndex, index, path, name, declarations):
+    """Return the tests a public binding reaches when its promise changed or disappeared, or None.
+
+    ``name`` is a public import binding or ``__all__`` member of the module at
+    ``path``. It is judged against ``oldIndex`` (where it is bound) and
+    ``index`` (the newer side); None means the selector would not report it:
+    it resolves to no definition with a promise, or its promise is the same.
+    """
+    config = index['config']
+    facade = config['packageName'] + '.' + config['reexport_module'] if config['reexport_module'] else None
+    aliases = _export_aliases(oldIndex)
+    module = _dotted_name(path, config)
+    old = oldIndex['modules'].get(module)
+    if old is None:
+        return None
+    new = index['modules'].get(module, {})
+    lost = old['exports'] - new.get('exports', set())
+    owner = _resolve_member(oldIndex, module, name, set())
+    if owner is None or owner[0] != 'def':
+        return None
+    before = declarations(owner, old=True)
+    if not before:
+        return None
+    current = _resolve_member(index, module, name, set())
+    if name not in lost and before == declarations(current, old=False):
+        return None
+    # Follow old exposed names, including unchanged facades that import the lost name.
+    addresses = {}
+    seen = set()
+    pending = [(module, name)]
+    while pending:
+        address = pending.pop()
+        if address in seen:
+            continue
+        seen.add(address)
+        home, member = address
+        addresses.setdefault(member, set()).add(home)
+        pending.extend(aliases.get(address, ()))
+        if home == facade:
+            pending.append((config['packageName'], member))
+
+    def uses_export(summary):
+        return any(_reaches_name(summary, modules, member) for member, modules in addresses.items())
+
+    owners = [
+        (oldIndex['modules'][home]['path'], alias)
+        for alias, modules in addresses.items()
+        for home in modules if home in oldIndex['modules']
+    ]
+    direct = {
+        test for test, summary in oldIndex['tests'].items()
+        if uses_export(summary)
+        or any(_name_matches(home, alias, guard, config)
+               for home, alias in owners for guard in summary['promises'])
+    }
+    callers = set()
+    for callerPath, callerName in _users(oldIndex, owner[1], owner[2]):
+        caller = oldIndex['modules'].get(_dotted_name(callerPath, config))
+        if caller is not None and uses_export(caller):
+            callers |= _definition_guards(oldIndex, callerPath, callerName, 'changed', strict=True)[0]
+    if name in lost or module == facade or direct or callers:
+        direct |= {test for test, summary in oldIndex['tests'].items() if path in summary['fileGuards']}
+        return direct | callers
+    return None
+
+
 def _changed_exports(oldIndex, index, paths, declarations):
     """Yield public bindings whose previous promise changed or disappeared."""
     config = index['config']
-    facade = config['packageName'] + '.' + config['reexport_module'] if config['reexport_module'] else None
-    aliases = {}
-    for module, summary in oldIndex['modules'].items():
-        for alias, (target, member) in summary['imports'].items():
-            if member is not None:
-                aliases.setdefault((target, member), set()).add((module, alias))
     for path in sorted(paths):
         module = _dotted_name(path, config)
         old = oldIndex['modules'].get(module)
@@ -1890,52 +2000,9 @@ def _changed_exports(oldIndex, index, paths, declarations):
             if _is_public(name) and new.get('imports', {}).get(name) != binding
         }
         for name in sorted(lost | rebound):
-            owner = _resolve_member(oldIndex, module, name, set())
-            if owner is None or owner[0] != 'def':
-                continue
-            before = declarations(owner, old=True)
-            if not before:
-                continue
-            current = _resolve_member(index, module, name, set())
-            if name not in lost and before == declarations(current, old=False):
-                continue
-            # Follow old exposed names, including unchanged facades that import the lost name.
-            addresses = {}
-            seen = set()
-            pending = [(module, name)]
-            while pending:
-                address = pending.pop()
-                if address in seen:
-                    continue
-                seen.add(address)
-                home, member = address
-                addresses.setdefault(member, set()).add(home)
-                pending.extend(aliases.get(address, ()))
-                if home == facade:
-                    pending.append((config['packageName'], member))
-
-            def uses_export(summary):
-                return any(_reaches_name(summary, modules, member) for member, modules in addresses.items())
-
-            owners = [
-                (oldIndex['modules'][home]['path'], alias)
-                for alias, modules in addresses.items()
-                for home in modules if home in oldIndex['modules']
-            ]
-            direct = {
-                test for test, summary in oldIndex['tests'].items()
-                if uses_export(summary)
-                or any(_name_matches(home, alias, guard, config)
-                       for home, alias in owners for guard in summary['promises'])
-            }
-            callers = set()
-            for callerPath, callerName in _users(oldIndex, owner[1], owner[2]):
-                caller = oldIndex['modules'].get(_dotted_name(callerPath, config))
-                if caller is not None and uses_export(caller):
-                    callers |= _definition_guards(oldIndex, callerPath, callerName, 'changed', strict=True)[0]
-            if name in lost or module == facade or direct or callers:
-                direct |= {test for test, summary in oldIndex['tests'].items() if path in summary['fileGuards']}
-                yield path, direct | callers
+            affected = _export_guards(oldIndex, index, path, name, declarations)
+            if affected is not None:
+                yield path, affected
 
 
 def _coverage_module():
@@ -2307,6 +2374,426 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         'opaque': sorted(index['opaque'].values()) if index else [],
         'worktreeLimited': bool(worktreeLimited),
     }
+
+
+def _sha256(text):
+    """Return the SHA-256 of text as hex."""
+    return hashlib.sha256(text.encode('utf-8', 'surrogatepass')).hexdigest()
+
+
+def _span(node):
+    """Return the first and last line of a statement, a definition's decorators included."""
+    return min([node.lineno, *(item.lineno for item in getattr(node, 'decorator_list', ()))]), node.end_lineno
+
+
+def _bound_names(node):
+    """Return the names a module-level statement binds, as the selector's module units name them."""
+    if isinstance(node, _DEFINITION_TYPES):
+        return (node.name,)
+    if isinstance(node, ast.Import):
+        return tuple(alias.asname or alias.name.split('.')[0] for alias in node.names)
+    if isinstance(node, ast.ImportFrom):
+        return tuple(alias.asname or alias.name for alias in node.names if alias.name != '*')
+    if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+        names = _assigned(node)
+        if names:
+            return tuple(dict.fromkeys(names))
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        if all(isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name) for target in targets):
+            return tuple(dict.fromkeys(target.value.id for target in targets))
+    return ()
+
+
+def _source_layout(rawBytes):
+    """Return the lines of a source file and where its names are bound, or None if it cannot be parsed.
+
+    The result is a dict: ``lines`` (bytes, newline-normalized), ``tree``,
+    ``named`` (``[(names, first line, last line)]`` for each statement outside
+    function and class bodies that binds names) and ``qualified`` (``{qualified
+    definition name: [(first line, last line)]}``).
+    """
+    if rawBytes is None or len(rawBytes) > _SIZE_LIMIT_BYTES:
+        return None
+    normalized = _normalize_newlines(rawBytes)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            tree = ast.parse(normalized)
+            named = [
+                (frozenset(names), *_span(node)) for node in _walk_statements(tree.body)
+                if hasattr(node, 'lineno') and (names := _bound_names(node))
+            ]
+            qualified = {}
+            for qualName, node in _collect_definitions(tree.body, '', []):
+                qualified.setdefault(qualName, []).append(_span(node))
+    except _OPAQUE_ERRORS:
+        return None
+    return {'lines': normalized.split(b'\n'), 'tree': tree, 'named': named, 'qualified': qualified}
+
+
+def _lines_hash(lines, numbers):
+    """Return the SHA-256 of the numbered lines (1-based), in file order."""
+    digest = hashlib.sha256(b'\n'.join(lines[number - 1] for number in sorted(numbers)))
+    return digest.hexdigest()
+
+
+def _line_groups(layout):
+    """Partition a file's lines into entries, so that every line is in exactly one.
+
+    Returns ``({frozenset of names: set of line numbers}, rest line numbers)``.
+    Statements that bind the same names form one entry, and statements that
+    share a line form one entry named by all their names. ``rest`` is every
+    code line no name covers. A blank or comment-only line outside every
+    statement goes with the entry of the code line above it (``rest`` when
+    that line is in ``rest`` or there is none), so adding or removing a
+    function does not change its neighbours.
+    """
+    groups = {}
+    for names, first, last in layout['named']:
+        groups.setdefault(names, set()).update(range(first, last + 1))
+    while True:
+        owner, clash = {}, None
+        for names, covered in groups.items():
+            for number in covered:
+                if owner.setdefault(number, names) != names:
+                    clash = (owner[number], names)
+                    break
+            if clash:
+                break
+        if clash is None:
+            break
+        merged = groups.pop(clash[0]) | groups.pop(clash[1])
+        key = clash[0] | clash[1]
+        groups[key] = groups.get(key, set()) | merged
+    rest = set()
+    current = None
+    for number, line in enumerate(layout['lines'], 1):
+        if number in owner:
+            current = owner[number]
+        elif line.strip() and not line.lstrip().startswith(b'#'):
+            current = None
+            rest.add(number)
+        elif current is None:
+            rest.add(number)
+        else:
+            groups[current].add(number)
+    return groups, rest
+
+
+def _owner_hash(layout, name):
+    """Return the SHA-256 of the lines of the owner ``name`` (qualified, or a bound name), or None."""
+    spans = set(layout['qualified'].get(name, ()))
+    spans.update((first, last) for names, first, last in layout['named'] if name in names)
+    if not spans:
+        return None
+    numbers = [number for first, last in sorted(spans) for number in range(first, last + 1)]
+    return hashlib.sha256(b'\n'.join(layout['lines'][number - 1] for number in numbers)).hexdigest()
+
+
+def _test_hash(raw, layout):
+    """Return the SHA-256 of a test file without its module docstring, or of all of it if it reads ``__doc__``."""
+    normalized = _normalize_newlines(raw)
+    first = layout['tree'].body[0] if layout['tree'].body else None
+    if b'__doc__' in raw or not (
+        isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
+    ):
+        return hashlib.sha256(normalized).hexdigest()
+    starts = [0]
+    for line in layout['lines']:
+        starts.append(starts[-1] + len(line) + 1)
+    start = starts[first.lineno - 1] + first.col_offset
+    end = starts[first.end_lineno - 1] + first.end_col_offset
+    return hashlib.sha256(normalized[:start] + normalized[end:]).hexdigest()
+
+
+def _blob_of(path, ids):
+    """Return the 40-hex blob id inside a path's id value."""
+    return ids.get(path, '').rpartition(':')[2]
+
+
+def _fixture_kinds(tree):
+    """Return ``{name: 'fixture' | 'autouse' | 'hook'}`` for the fixtures and ``pytest_`` hooks of a setup module."""
+    kinds = {}
+    fixtures = _fixture_args(tree)
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if node.name in fixtures:
+            autouse = any(
+                isinstance(decorator, ast.Call) and any(
+                    keyword.arg == 'autouse' and isinstance(keyword.value, ast.Constant) and keyword.value.value is True
+                    for keyword in decorator.keywords)
+                for decorator in node.decorator_list)
+            kinds[node.name] = 'autouse' if autouse else 'fixture'
+        elif node.name.startswith('pytest_'):
+            kinds[node.name] = 'hook'
+    return kinds
+
+
+def _nests_outside_functions(summary, name, qualName):
+    """Return True if ``qualName`` is nested in the top-level ``name`` with no function between them."""
+    if not qualName.startswith(name + '.'):
+        return False
+    parts = qualName.split('.')
+    return all(summary['kinds'].get('.'.join(parts[:end])) == 'class' for end in range(1, len(parts)))
+
+
+def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
+    """Yield ``(entry name, value, holders)`` for one non-test Python file under the tests root.
+
+    There is one entry for each name the file binds at its top level (names
+    bound together, or on one line, share an entry), plus ``@rest`` for the
+    lines no name covers. A file that cannot be parsed has ``@rest`` alone.
+    """
+    from_coverage = _coverage_module()._explicit
+    setup = path in index['setupRoots']
+    below = set()
+    for conftest in index['setupRoots'].get(path, ()):
+        below |= _tests_below(index, conftest)
+    fileGuards = {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
+    dotted = _dotted_name(path, index['config'])
+    summary = index['modules'].get(dotted)
+    layout = _source_layout(raw) if summary is not None and path not in opaque else None
+    prefix = f'support:{path}::'
+    if summary is None or layout is None:
+        holders = _opaque_guards(index, path) | fileGuards | from_coverage(edges, (path, ''))
+        if setup:
+            folders = tuple(root.rsplit('/', 1)[0] + '/' for root in index['setupRoots'].get(path, ()))
+            possible = {test for test, found in index['tests'].items() if found['promises'] or path in found['fileGuards']}
+            possible.update(opaque for opaque in index['opaque'].values())
+            holders |= below | {test for test in testPaths if not folders or test.startswith(folders) or test in possible}
+        yield prefix + '@rest', 'opaque:' + _blob_of(path, ids), holders
+        return
+    kinds = _fixture_kinds(layout['tree']) if setup else {}
+    groups, rest = _line_groups(layout)
+
+    def direct(name):
+        if kinds.get(name) == 'fixture':
+            return {test for test, closure in closures().items() if name in closure}
+        return below
+
+    def holders_of(name):
+        tests = set(from_coverage(edges, (path, name)))
+        for qualName in summary['kinds']:
+            if qualName.startswith(name + '.'):
+                tests |= from_coverage(edges, (path, qualName))
+        if setup:
+            if name in kinds or name not in summary['topDefs']:
+                return tests | direct(name)
+            reached = {name}
+            grown = True
+            while grown:
+                grown = False
+                for qualName, refs in summary['refs'].items():
+                    top = qualName.split('.')[0]
+                    if top not in reached and refs & reached:
+                        reached.add(top)
+                        grown = True
+            for other in reached - {name}:
+                if other in kinds:
+                    tests |= direct(other)
+            return tests
+        nested = [name, *(qualName for qualName in summary['kinds'] if _nests_outside_functions(summary, name, qualName))]
+        if name in summary['kinds']:
+            for qualName in nested:
+                tests |= _definition_guards(index, path, qualName, 'changed')[0]
+        if name in summary['topNames'] or name in summary['imports']:
+            tests |= _unit_guards(index, path, '@' + name, 'changed')[0]
+            if name == '__all__':
+                for exported in sorted(summary['exports']):
+                    tests |= _unit_guards(index, path, f'@__all__[{exported!r}]', 'changed')[0]
+        for qualName in [name, *(q for q in summary['kinds'] if q.startswith(name + '.'))]:
+            tests |= _deleted_guards(index, path, qualName)
+        return tests
+
+    for names, numbers in sorted(groups.items(), key=lambda item: sorted(item[0])):
+        holders = set()
+        for name in names:
+            holders |= holders_of(name)
+        yield prefix + ','.join(sorted(names)), _lines_hash(layout['lines'], numbers), holders
+    holders = _module_guards(index, path) | fileGuards | from_coverage(edges, (path, ''))
+    if b'__doc__' in raw:
+        holders |= _unit_guards(index, path, '@__doc__', 'changed')[0]
+    if setup:
+        holders |= below
+    yield prefix + '@rest', _lines_hash(layout['lines'], rest), holders
+
+
+def result_keys(tree, ids, config):
+    """Return ``{test path: {entry: value}}``: what each test file's saved result rests on.
+
+    ``tree`` and ``ids`` are as ``read_worktree`` and ``read_revision`` return
+    them. An entry is held by every test file the selector would pick if that
+    entry's content changed, and its value is a hash of that content (or an
+    id Git gave it). No value depends on ``ast.dump``, so keys do not change
+    with the Python version.
+    """
+    codeTree = {path: raw for path, raw in tree.items() if _is_code_path(path, config)}
+    allPaths = {path for path in tree if _kind(path, config) is not None}
+    dataPaths = sorted(path for path in allPaths if _is_data(path, config) and _kind(path, config) != 'declared')
+    needles = {_needle(path, config) for path in dataPaths}
+    index = _build_index(codeTree, config, needles)
+    index['added'] = set()
+    opaque = set(index['opaque'].values()) | {
+        path for path, raw in codeTree.items() if _module_definitions(raw, promises=False)[0]}
+    index['retainedModules'] = set(codeTree) - opaque
+    testPaths = sorted(path for path in codeTree if _is_test_file(path, config))
+    testSet = set(testPaths)
+    keys = {path: {'graph:key': '1'} for path in testPaths}
+    broad = [path for path in testPaths if path.startswith(
+        tuple(config['testsPrefix'] + folder + '/' for folder in config['broad_folders']))]
+    broadEntries = []
+    packagePrefix = config['packagePrefix']
+
+    def put(entry, value, holders, path=None):
+        for test in sorted(holders & testSet):
+            keys[test][entry] = value
+        kind = _kind(path, config) if path is not None else None
+        if path is not None and (kind in ('plain', 'listed') or packagePrefix and path.startswith(packagePrefix)):
+            broadEntries.append((entry, value))
+
+    # The test files' own entries.
+    for path in testPaths:
+        raw = codeTree[path]
+        layout = None if path in opaque else _source_layout(raw)
+        declaration = None if layout is None else _guard_declaration(raw, config)
+        blob = _blob_of(path, ids)
+        keys[path]['test:' + path] = 'opaque:' + blob if layout is None else _test_hash(raw, layout)
+        keys[path]['guards:' + path] = 'opaque:' + blob if declaration is None else _sha256(json.dumps(
+            [sorted(declaration[0]), sorted(declaration[1]), sorted(declaration[2])]))
+
+    # Promise blocks and the public names that carry them.
+    def declarations(owner, *, old):
+        if owner is None or owner[0] != 'def' or owner[1] in opaque:
+            return {}
+        _tag, ownerPath, qualName = owner
+        return {
+            name[len(qualName):]: digest for name, digest in _block_digests(codeTree.get(ownerPath)).items()
+            if name.endswith(_PROMISE_SUFFIX) and (name == qualName + _PROMISE_SUFFIX or name.startswith(qualName + '.'))
+        }
+
+    emptyIndex = _build_index({}, config)
+    for path in sorted(codeTree):
+        if path.startswith(config['testsPrefix']):
+            continue
+        declared = _kind(path, config) == 'declared'
+        if path in opaque:
+            value = 'unverified:' + _blob_of(path, ids) if declared and _refused_source(codeTree[path]) else ids[path]
+            put('opaque:' + path, value, testSet, path)
+            continue
+        for unit, digest in _block_digests(codeTree[path]).items():
+            tests = _declared_guards(index, path, unit)[0]
+            if declared:
+                tests = tests | _declared_path_guards(index, path)
+            put(f'promise:{path}::{unit.removesuffix(_PROMISE_SUFFIX)}', digest, tests, path)
+        summary = index['modules'].get(_dotted_name(path, config))
+        if summary is None:
+            continue
+        for name in sorted(summary['exports'] | {name for name in summary['imports'] if _is_public(name)}):
+            owner = _resolve_member(index, _dotted_name(path, config), name, set())
+            tests = _export_guards(index, emptyIndex, path, name, declarations)
+            if tests is None:
+                continue
+            binding = summary['imports'].get(name)
+            put(f'export:{path}::{name}', _sha256(json.dumps(
+                [[list(binding) if binding else None, name in summary['exports']], owner[1], owner[2],
+                 sorted(declarations(owner, old=True).items())])), tests, path)
+
+    # Markdown in a declared root.
+    for path in sorted(allPaths):
+        if _kind(path, config) != 'declared' or path.endswith('.py'):
+            continue
+        raw = tree[path]
+        guards = _declared_path_guards(index, path)
+        if not path.lower().endswith('.md'):
+            put('declared:' + path, ids[path], guards)
+            continue
+        try:
+            document = None if _refused_source(raw) else _read_document(raw, notebook=False)
+            value = 'unverified:' + _blob_of(path, ids) if _refused_source(raw) else (
+                'none' if document is None else _sha256(document[0]))
+        except _OPAQUE_ERRORS:
+            value = 'unverified:' + _blob_of(path, ids)
+        put('declared:' + path, value, guards or (testSet if value.startswith('unverified:') else set()))
+
+    # Whole files, owners and tokens a test names.
+    coverage = _coverage_module()
+    edges, _resolutions, _tokens, issues = coverage._index_guards(index, allPaths, coverage._owner_names(index))
+    layouts = {}
+    for (ownerPath, ownerName), tests in sorted(edges.items()):
+        if ownerName == '':
+            put(f'file:{ownerPath}', ids[ownerPath], tests)
+            continue
+        if ownerPath not in layouts:
+            layouts[ownerPath] = None if ownerPath in opaque else _source_layout(codeTree.get(ownerPath))
+        layout = layouts[ownerPath]
+        digest = None if layout is None else _owner_hash(layout, ownerName)
+        put(f'body:{ownerPath}::{ownerName}', digest or _sha256(ids.get(ownerPath, '')), tests)
+    for kind, test, token in sorted(issues):
+        if kind in ('unresolved-guard', 'ambiguous-guard', 'unreadable-guard') and test in keys:
+            keys[test]['guard:' + token] = 'unresolved'
+
+    # Data files.
+    for path in dataPaths:
+        found, _broad = _data_guards(index, path, tree[path].startswith(_MARKDOWN_FILE))
+        put('data:' + path, ids[path], found, path if not tree[path].startswith(_MARKDOWN_FILE) else None)
+
+    # Helpers, fixtures and plugins under the tests root.
+    closures = {}
+
+    def fixture_closures():
+        if not closures:
+            closures.update({test: _fixture_closure(index, summary['fixtureNames'])
+                             for test, summary in index['tests'].items()})
+        return closures
+
+    for path in sorted(codeTree):
+        if path.startswith(config['testsPrefix']) and not _is_test_file(path, config):
+            for entry, value, holders in _support_entries(
+                    index, path, codeTree[path], ids, fixture_closures, edges, testPaths, opaque):
+                put(entry, value, holders)
+
+    for test in broad:
+        keys[test].update(broadEntries)
+    return keys
+
+
+def key_mismatch(stored, current):
+    """Return the sorted names of the entries in which two keys differ.
+
+    An entry that is in only one key differs. An entry of ``current`` whose value
+    is ``unresolved`` or starts with ``unverified:`` always differs, since it
+    cannot be compared.
+    """
+    names = {name for name in stored.keys() | current.keys() if stored.get(name) != current.get(name)}
+    names.update(
+        name for name, value in current.items() if value == 'unresolved' or value.startswith('unverified:'))
+    return sorted(names)
+
+
+def read_revision(root, sha, config):
+    """Return ``(tree, ids)`` for one commit, as ``select`` builds its newer side, or None.
+
+    Every Git call is local: it fetches nothing and honors no replace ref. None
+    unless ``sha`` is a 40-hex commit id that Git returns unchanged, or if Git
+    fails. A blob over the size limit reads as an unparseable stand-in.
+    """
+    if not isinstance(sha, str) or not re.fullmatch(_HEX40, sha):
+        return None
+    try:
+        if _verify_revision(root, sha, local=True) != sha:
+            return None
+        listing = _list_revision(root, sha, exact=True, local=True)
+        _old, tree = _build_trees(root, {}, listing, False, config, local=True)
+    except (OSError, RuntimeError):
+        return None
+    ids = {}
+    for path, (blobId, content) in listing.items():
+        ids[path] = blobId if _is_code_path(path, config) else _data_value(path, blobId, content).decode('ascii')
+    for path, raw in tree.items():
+        if len(raw) > _SIZE_LIMIT_BYTES:
+            tree[path] = b'\0oversized ' + ids[path].rpartition(':')[2].encode('ascii')
+    return tree, ids
 
 
 def failure_spread(tree, failedFiles, config):
