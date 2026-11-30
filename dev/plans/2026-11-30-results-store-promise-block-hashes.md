@@ -10,7 +10,7 @@
 
 Each graph result will be a record in one master store, naming the commit it ran at and the key of hashes it rests on; the store will keep no tree states, and a result will be current exactly while its key matches the current tree.
 
-**Questions for the Maintainer.** None. Each test file keeps up to four pass records (and up to four skip records), each tied to its own key, and at most one failure, all in the one master store. Two worktrees on different content no longer overwrite each other's passes: up to four contents per test are remembered. After a merge, a test is green at once if either side already passed on that exact content. A fifth content drops the oldest pass, and that test then reruns once on the dropped content.
+**Questions for the Maintainer.** None. Each test file keeps up to four pass records (and up to four skip records), each tied to its own key, with at most one positive (pass or skip) per key, and at most one failure, all in the one master store. Two worktrees on different content no longer overwrite each other's passes: up to four contents per test are remembered. After a merge, a test is green at once if either side already passed on that exact content. A fifth content drops the oldest pass, and that test then reruns once on the dropped content.
 
 **Split.** The redesign does not fit five chunks, so it is two plans sharing one certification run, both before the step 2 signing:
 - this plan: the key, ordinary results without tree states, the new store, the mid-run rule;
@@ -67,13 +67,13 @@ Development layer only (C4). No change under `docs/methodology/`.
  "skipped": <int>, "worktree": <name, at most 200 characters>}
 ```
 
-A new pass (or skip) whose key is already held replaces that entry. A new pass with a new key, when four are held, drops the one with the lowest `seq`. A new failure replaces the one failure. There is no `snapshot` field, no `snapshots` table, no blob folder and no eviction. Board keys: `format` (10), `pytestIni`, `seq`, `fingerprints`, `files`, `keys`, `floors`, and the optional `misses`, `certification` and `certification_base` (the last two in the release plan's shape, validated from this plan's C2 so no key is added to format 10 later).
+A new pass (or skip) whose key is already held replaces that entry. A new pass also removes a skip with the same key, and a new skip removes a pass with the same key: each key holds at most one positive. A new pass with a new key, when four are held, drops the one with the lowest `seq`. A new failure replaces the one failure. There is no `snapshot` field, no `snapshots` table, no blob folder and no eviction. Board keys: `format` (10), `pytestIni`, `seq`, `fingerprints`, `files`, `keys`, `floors`, and the optional `misses`, `certification` and `certification_base` (the last two in the release plan's shape, validated from this plan's C2 so no key is added to format 10 later).
 
 *Why four passes and one failure.* One store serves every worktree (note item 8), and the Maintainer wants "a single master that is current". Four keyed passes let worktrees on different content keep their passes. One failure keeps the floor rule as reviewed.
 
 *Why dropping a pass can never revive an older pass or hide a failure:*
 - At most one pass per key exists, so a pass competes only with records of its own key: only records whose key matches the current key are live.
-- Dropping the pass of key K leaves no positive for K, so K's state becomes stale or failed, never a different positive.
+- Each key holds at most one positive (a pass or a skip, never both), so dropping the positive of key K leaves no positive for K, and K's state becomes stale or failed, never an older positive of either kind. Without the same-key removal this was false: skip B, pass B, then four more pass keys dropped pass B and skip B counted again (the Security Review of the four-pass rule, 71 of 300,000 modelled sequences); the one-record design had the same fault.
 - Only passes and skips are dropped by the count. Failures are dropped only by replacement, under the floor rule.
 
 The redesign's Security Review modelled the one-record rule over 200,000 random sequences with none broken, and confirmed "a positive never hides anything". C2's property test extends that model to four passes.
@@ -214,7 +214,7 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 - `FORMAT = 10`, `_READ_FORMATS = (10,)`, `_STORE_NAME = 'graph-store'`.
 - `_RECORD_KEYS` becomes the C2 record fields; `_BOARD_KEYS` loses `snapshots` and gains `keys` and `floors`; `_MISS_KEYS` swaps `snapshot` for `commit`.
 - `_valid_board` checks the record, `keys`, `floors` (path to count, at most `_MAX_PATHS`) and the release plan's receipt and base shapes. `certification` rows: `origin`, `nodes`, `collection`, `phases`, `skips`, `runtime`, `test`, `seq` and `key`, with no `snapshot` and no `failure_evicted`. `certification_base`: `version` 2, `head`, `tree`, `host`, `python`, `environment`, `seq`. A malformed board reads as empty. `write_board` refuses when the board file exists and fails `_read_json` or `_valid_board` ("nothing recorded: the stored board did not pass its checks; it is left in place"); a missing file is "no board yet" and writes. `_valid_board` keeps, unchanged, the records and `floors` entry of a well-shaped path that is no test file of this table; `board_report` lists files from the tree, so they never read green here. `pass` and `skip` lists over four, two entries with one key, or `fail` over one: malformed.
-- `merge_run(board, results, keys, commit, clean, environment, worktreeName, misses=())` replaces each result's record of that kind, applies the floor rule and prunes `keys`. `merge_outcomes` in `test_graph_certify.py` takes the record fields instead of a snapshot name. Delete the functions the readers table marks deleted.
+- `merge_run(board, results, keys, commit, clean, environment, worktreeName, misses=())` replaces each result's record of that kind and key, removes a same-key positive of the other kind (a pass removes a skip, a skip removes a pass), drops the lowest-`seq` positive of a full list, applies the floor rule and prunes `keys`. `merge_outcomes` in `test_graph_certify.py` takes the record fields instead of a snapshot name and applies the same per-key rules (same-kind replacement, cross-kind same-key removal, lowest-`seq` drop, one failure); `merge_run` calls it and adds the floor and key pruning. Delete the functions the readers table marks deleted.
 - `_save_run` keeps its receipt-and-base comparison (now nothing in `merge_run` can change receipts) and its verdict-protection check; `carry` and moves go.
 - `board_report(board, tree, ids, *, config, keys)` uses only the key. `files[path]['pass']` and `['skip']` are lists of at most four records, and `['fail']` a list of at most one, so `_certify_core().green` (`test_graph_certify.py`) is unchanged in code. It iterates the at most nine records newest first and returns the first live one: the newest record whose key matches the current key, whose `seq` is at or above the floor (positives), and which is above any applicable failure. `board_report`'s callback returns False for a record whose key differs (D9's holds for failures) and for a pass or skip with `seq` below `floors.get(path, 0)`. `reason` is "no pass yet" when no record exists; "guarded definition changed" when the file's `test:` entry is equal; otherwise "own file edited"; then the first mismatched entry is appended. `flag` is as in the readers table.
 - Call sites `_prepare_run`, `_recipe_still_applies`, `_save_run`, `certify_command` and `status` pass `plan.keys` or a fresh `result_keys`.
@@ -224,7 +224,7 @@ Each case asserts that `select` picks at least one file, that its picks are a su
 Tests (fixture `graph_root`), each with the mutation that must fail it:
 - `test_a_board_records_keyed_results_and_no_tree_state`: no `snapshots`, no blob folder; `commit` is HEAD; `clean` is false after an uncommitted edit. Mutation: writing a blob.
 - `test_a_replaced_failure_never_revives_an_older_pass`: cases `same-key` (no floor); `other-key` (floor set; the older pass stays stale; a positive launched before the replaced failure is refused); `foreign-table` (a worktree whose settings do not list the file saves, and the failure and floor survive). Mutation: no floor; dropping unknown paths.
-- `test_records_never_let_a_pass_count_over_a_newer_failure_of_its_key`: property-style, a seeded `random.Random` over 2,000 sequences of up to 12 saves from three worktrees with two or three keys and late arrivals. It asserts that a pass never counts when a failure for the same key has a higher `seq`, that a floor never falls, and that no list exceeds its bound. Mutations: no floor; two passes with one key; dropping the highest `seq` instead of the lowest.
+- `test_records_never_let_a_pass_count_over_a_newer_failure_of_its_key`: property-style, a seeded `random.Random` over 2,000 sequences of up to 12 saves from three worktrees with two or three keys and late arrivals. It asserts that a pass never counts when a failure for the same key has a higher `seq`; that a floor never falls; that no list exceeds its bound; that a dropped or replaced record never lets an older record of either kind count that did not count before; and that the kept keys of a full list are the newest four. It includes the fixed cases `skip-then-pass-dropped` (skip B, pass B, then passes D, E, A and C: skip B must not count) and `pass-then-skip-dropped` (the reverse, with skips). Mutations: no floor; two passes with one key; no same-key removal across kinds; dropping the highest `seq` instead of the lowest.
 - `test_a_write_over_a_malformed_board_refuses_and_leaves_it`: a malformed `board-<platform>.json` is byte-identical after `run`, which prints the refusal. Mutation: writing over it.
 - `test_a_body_edit_under_an_unchanged_block_makes_only_the_owners_guards_stale`. Mutation: holding `body:` by callers.
 - `test_a_malformed_board_reads_as_empty`, parametrized: bad key id; bad value; over limits; unknown key id; a record with `snapshot`; a non-integer floor; `keys` on format 9. The valid case `guard:set:x` with a 64-hex value reads whole. Mutation: dropping any check.
@@ -308,7 +308,7 @@ Release receipts in key terms: `dev/plans/2026-11-30-results-store-promise-block
 Further replacements in the same docstring:
 - "(find it, read it, write it with a merge, keep snapshots and evict)" becomes "(find it, read it, write it with a merge)".
 - The `read_board` promise becomes: "``read_board`` validates bounded JSON. An unusable board reads empty; ``write_board`` refuses to write over one."
-- The `write_board` promise becomes: "``write_board`` merges concurrent writes under the writer lock and keeps up to four keyed passes and skips and one failure per test file. A replaced failure with another key raises that file's floor. A failed replacement retains the old file. Newer formats are left untouched."
+- The `write_board` promise becomes: "``write_board`` merges concurrent writes under the writer lock and keeps up to four keyed passes and skips, at most one positive per key, and one failure per test file. A replaced failure with another key raises that file's floor. A failed replacement retains the old file. Newer formats are left untouched."
 - "Format 3 imports are package-mode only." is deleted.
 - "and an unchanged snapshot." becomes "and an unchanged key."
 - The promise beginning "The first package-mode run can import" loses its first two sentences.
@@ -629,3 +629,19 @@ Reviewed commit: 7041c416
 - My blocking finding 2 is in C1 as worded: `local=True`, `exact=True`, the unchanged id, the size cap, and the replace-ref test.
 
 **Not covered.** I ran no tests or graph commands. The model leaves out D9's holds and environments.
+
+## Response to the Security Review of the four-pass rule -- Claude Opus 5.5 (author) -- 2026-11-30
+
+The blocking finding is fixed in the operative cells with the reviewer's sentence. The non-blocking finding is applied.
+
+1. **Blocking, fixed.** The record rule now reads: "A new pass also removes a skip with the same key, and a new skip removes a pass with the same key: each key holds at most one positive."
+   - `merge_outcomes` applies the same per-key rules, and `merge_run` calls it.
+   - The false claim is corrected in the no-revival argument, which now names the fault and notes that the one-record design shared it. The Build summary and the `write_board` docstring words carry "at most one positive per key".
+   - The property test gains the assertion "a dropped or replaced record never lets an older record of either kind count that did not count before", the fixed cases `skip-then-pass-dropped` and `pass-then-skip-dropped`, and the mutation "no same-key removal across kinds".
+2. **Fixed.** The property test also asserts that the kept keys of a full list are the newest four, so the mutation "dropping the highest `seq`" now fails.
+
+**Not checked.** I ran no tests or graph commands; the rule's soundness rests on the reviewer's model and C2's property test. Elapsed: about 5 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "Dropping the pass of key K leaves no positive for K" (false without the cross-kind removal).
