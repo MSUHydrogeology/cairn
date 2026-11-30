@@ -129,3 +129,38 @@ A Cairn `status` count changes at item 4. A second writer still loses results. A
 **Assurance path**: high-assurance for items 2 and 3 (store writes and deletion); standard for the rest.
 
 **Not checked:** I ran no test. I did not run the lock code on Windows. I did not trace whether Cairn's coverage already reports links under walked roots (item 5). I did not check how an older Cairn checkout reacts to the persistent lock file beyond reading line 793: it would refuse with the existing message until updated.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: e1010c2e (proposal file unchanged since)
+```
+
+**Tier**: standard as proposed (ordinary pass only; Security Review separate)
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** One upstream tool beats two drifting forks, and each item is real. Item 1 is a live crash. Item 2 is a lock a killed writer or an adopted store can jam for good.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, as plan 1 (items 1 to 3) now and plan 2 (item 4) after the roster plan.
+2. **Best alternative.** Land item 1 alone as its own cheap defect fix today. The rest stays as framed.
+3. **What would show it wrong.** A `status` count change after item 4, or a second writer still losing results.
+
+**Findings**
+
+1. **Blocking. The "not moving" items lack the evidence the Maintainer's condition requires.** `_protect_named_results`: the three tests cited exist and pass (I ran them, plus the newer-store test: 5 passed). None names `held_failure`, which no Cairn test mentions (`git grep` of `tests`); modflow_tools covers it by `test_an_older_named_result_cannot_replace_a_failure` (pass/skip by guards changed). Rollback: only a claim. Link probe: not run. Closing: add `_positive_block_reason({"state": "stale", "held_failure": 2}, 1, 0, 12) == "kept newer applicable failure"` beside `test_a_late_positive_is_refused...` (`tests/test_test_graph_port.py:1235`); port modflow_tools' `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup` (in modflow_tools, file test_test_board_run_cli.py under tests/integration, three scenarios, `blobs=` becomes `prepare=`) as the item 2 and 3 test and the rollback evidence; record the link probe result before accept. Any one that fails moves.
+2. **Non-blocking. Item 1 confirmed.** On a scratch repo with one committed rename, `_renames` raised `TypeError: _run_git() got an unexpected keyword argument 'local'`. The fix matches modflow_tools (its `tools/test_graph.py` lines 505-512); `graph_release.py` callers pass no keyword and are unaffected.
+3. **Non-blocking. Item 2 correct; Choice 2(a) right.** modflow_tools' store holds a 0-byte `writer.lock` (26 Nov); the move at `test_graph_run.py:188` would jam `xb` (line 793) forever, and the new open reuses the file. `msvcrt.locking` past end of file of an empty file is allowed; not run on Windows. Add `import contextlib`. State two limits: an OS lock does not serialise two OSes on a shared folder, the case item 3 exists for; and an older writer that creates then deletes the file can overlap a new writer. The held-lock test at line 1267 is the only test that must change; no other test lists the store.
+4. **Non-blocking. Item 3 is safe, not needed in Cairn's practice.** `_read_json` refuses links and caps size, and a doubt means no pruning. `certifying-runs.md:10` gives each host its own repository. Keep it; add one stderr line when pruning is declined, or an unreadable board disables it silently. It does not close a cross-OS prune race.
+5. **Non-blocking. Item 4 precedence wording.** Every ordinary run already reads `release_only` (`test_graph_run.py:3616`), so "roster not consulted" is wrong; say "when `ordinaryPlatform` is None". Name `_is_listed` sites left unchanged (3323 acceptance lines, 3379 count). My `ast` scan of 174 files under `tests/` found 50 module `pytestmark`, none an OS skip alone; the two mixed files hold `not MODULE_PATH.exists()`, which modflow_tools' recognizer refuses (its `tools/test_graph_run.py` lines 1051-1085). A shared file must not import Cairn-only `test_graph_roster` (roster review, finding 4), or modflow_tools cannot copy it.
+6. **Non-blocking. Top and header.** "Question 1 is not yet decided" contradicts its answer. "Review: usual + Security Review" and `Plan review` with tier standard disagree (Security Review is the heavy tier; `protected-surfaces.md` lists no graph file). Choose one, with the reason.
+7. **Non-blocking. Length.** 2,116 words (not 1,950). Cut to about 1,600: "Out of scope" (modflow_tools' backlog), the named-run paragraph to the test list, the lock described once.
+
+**For the Security Review.** The Windows open has no `O_NOFOLLOW`; S1 should require the `samestat` re-check. Derived exclusion hides a file from `status` and ordinary `certify`; the printed count is the only visible trace.
+
+**Not covered.** No Windows run. No modflow_tools test run (read only). The link probe, cross-OS locking and `status` counts after item 4 are unmeasured. `flock` on network folders is not checked.
