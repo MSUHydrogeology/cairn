@@ -1,6 +1,6 @@
 # Operator route
 
-<!-- promises: Routes operators to run rules and defines authority stops when guidance or checks are unavailable. -->
+<!-- promises: Routes operators to the project's operating rules and defines where their authority stops when guidance or checks are unavailable. -->
 
 Operators run existing software under project run rules. Before acting, read
 this page, `AGENTS.md`, and any applicable project `RULES.md`. Operators do not edit tracked
