@@ -62,6 +62,11 @@ What changes, in a sentence or two. The header and this summary are rewritten wh
 What it would take to build, what it touches that already exists, what could go
 wrong, and what it costs to keep.
 
+What should change, specific enough that a reviewer can disagree with it. If a
+revision drops anything the proposal opened with, say so here as
+`**Scope delta**: preserved | degraded | lost`, one line per removed unit with
+its `**disposition**: <accept | guard | wontfix | defer>`.
+
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
 [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md):
