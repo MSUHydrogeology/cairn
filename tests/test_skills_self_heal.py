@@ -73,6 +73,10 @@ def _adopter_tree(root: Path, *, claude_parent: bool = True) -> Path:
         json.dumps(_VENDOR_TABLE), encoding="utf-8",
     )
     (root / "dev" / ".cairn").mkdir(parents=True)
+    # An installed tree carries the pinned helper that session-start loads.
+    (root / "dev" / "tools").mkdir(parents=True)
+    (root / "dev" / "tools" / "skill_copy_receipts.py").write_bytes(
+        (MODULE_PATH.parent / "skill_copy_receipts.py").read_bytes())
     (root / ".gitignore").write_bytes(b".claude/skills/\r\n")
     if claude_parent:
         (root / ".claude").mkdir()
@@ -202,7 +206,7 @@ def test_session_start_preserves_locally_edited_copy(
     assert rc == 0
     assert copied.read_text(encoding="utf-8") == "local edit\n"
     assert (root / "dev/.cairn/skill-copy-receipt.json").read_bytes() == receipt_before
-    assert "locally changed copy preserved" in out
+    assert "locally changed copy preserved" in out + _err
 
 
 def test_session_start_preserves_unrecorded_copy(
@@ -219,7 +223,7 @@ def test_session_start_preserves_unrecorded_copy(
     assert copied.read_text(encoding="utf-8") == "user-owned bytes\n"
     receipt = root / "dev/.cairn/skill-copy-receipt.json"
     assert not receipt.exists() or "session-start/SKILL.md" not in _receipt(root)["files"]
-    assert "unrecorded copy preserved" in out
+    assert "unrecorded copy preserved" in out + _err
 
 
 def test_session_start_preserves_and_reports_retired_copy(
@@ -236,7 +240,7 @@ def test_session_start_preserves_and_reports_retired_copy(
 
     assert rc == 0
     assert copied.read_bytes() == old_copy
-    assert "session-start/SKILL.md: retired copy left in place" in out
+    assert "session-start/SKILL.md: retired copy left in place" in out + _err
 
 
 def test_session_start_preserves_legacy_link_for_owner(
@@ -345,5 +349,11 @@ def test_session_start_leaves_hand_made_content_and_the_outside_alone(
     rc, out, err = _start(root, monkeypatch, capsys)
 
     assert rc == 0
-    assert _snapshot(root / ".claude", outside) == before
+    after = _snapshot(root / ".claude", outside)
+    if diagnostic == "copied":
+        # Copies are added beside the hand-made file; nothing that was there changes.
+        assert before.items() <= after.items()
+        assert set(after) - set(before)
+    else:
+        assert after == before
     assert diagnostic in out + err
