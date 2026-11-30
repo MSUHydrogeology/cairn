@@ -25,20 +25,20 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 
 1. **A promise** is behavior a caller can rely on, including what is refused. The artifact the caller uses owns it, in a promise block: a `Promises:` section in the docstring of a public function, class or module, or a `promises:` comment in a Markdown file. Each block is one unit.
 2. **A test exists to keep a promise true.** Its docstring opens with `Guards:` and names what it checks. A test may guard a whole file, but then that file needs its own promise block (Maintainer, 2026-11-30).
-3. **Green belongs to a promise block**, not to a single promise in it and not to a test file (Maintainer, 2026-11-30). The tests that guard a block turn it green when they pass. Operationally the runner may start and record whole test files, not single test functions (Maintainer, 2026-11-30).
+3. **A test file turns green; a promise block is green when every test file that guards it is green** (Maintainer, 2026-11-30). The runner, the records and the verdict stay per test file: an integration test that guards no block can fail while every block is green.
 4. **Each result stores the hashes of the promise blocks it guards** (Maintainer, 2026-11-30). A result stays current while those hashes and the test's own inputs are unchanged.
 5. **A changed promise block** makes its guards stale, and the tests of direct callers, one level. A changed guard list refreshes that test alone. A changed test file, fixture or helper makes the tests that use it stale.
 6. **A body edit to a code file or a Markdown file triggers the tests that assure its promises are still met** (Maintainer, 2026-11-30). It does not spread to callers. The Maintainer, 2026-11-25: "Graph invalidation due to an implementation change is exactly the behavior we are eliminating. We are testing promises not changed code." A fresh failure that contradicts a green result is a miss: investigate the promise and the guard.
 7. **The environment does not invalidate results by default; it escalates on evidence** (Maintainer, 2026-11-21). A change to test tooling such as pytest, or a library version inside the allowed range, has no effect. A library outside that range, a changed program file or a new Python runs the canary first; once it passes, older comparable passes stay usable. If the canary fails, the run's other results wait, neither green nor usable for a release, until the failed canary tests pass on a rerun (Maintainer, 2026-11-30).
 8. **One store per repository**, in the shared Git folder, serves every worktree. Each operating system and each machine keeps its own record. A whole run always needs the Maintainer's approval, a platform's first run included.
-9. **Unguarded** is a list, never a state: a changed promise or input that no test guards. **Security tests are ordinary tests**: "Security tests should be just like everything else. Run by the board" (Maintainer, 2026-11-21).
+9. **Unguarded** is a list, never a state: a promise block or input that no test guards. Such a block is never green; the list is advice and never blocks the verdict (Maintainer, 2026-11-30). **Security tests are ordinary tests**: "Security tests should be just like everything else. Run by the board" (Maintainer, 2026-11-21).
 
 ## Where the code differs from the concept
 
 - **What is stored.** Both copies store a snapshot of every file and keep copies of old files, then compare promises later. The first proposal stored hashes; the board plan replaced them on purpose, and its review rejected a per-file key (review). Item 4 reverses that.
-- **What turns green.** Both copies run and record whole test files, as allowed, but show green per test file, not per promise block.
+- **What turns green.** Both copies record green per test file, as item 3 says. Neither reports which promise blocks are green.
 - **Markdown.** A `promises:` comment counts only in a folder the settings mark `declared`. Elsewhere a non-Python file is plain data: any byte change makes every test that names it stale.
-- **Body edits.** Since 2026-11-25 a body edit leaves saved results current, and the author runs the guarding tests by name outside the graph. Item 6 needs the Maintainer's confirmation of how the graph should carry this (see the open question).
+- **Body edits.** Since 2026-11-25 a body edit leaves saved results current, and the author runs the guarding tests by name outside the graph. How the graph should carry item 6 is the open question.
 - **Environment.** Cairn's settings watch pytest, against item 7 (review). No code holds results after a failed canary: modflow_tools records nothing, Cairn's copy records them, and `status` shows old passes green without checking the environment (review).
 - **Whole-file guards.** Nothing requires the guarded file to carry a promise block.
 
@@ -74,15 +74,15 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 
 ## Recommendation
 
-Hold new graph design until this note is agreed. Then:
+In order:
 
 1. Check the four held documents against the concept, and correct or withdraw each.
 2. Reconcile the two copies of the tool.
-3. Propose the three decided changes once, for the shared tool: promise-block hashes stored with each result, green shown per promise block, and promise blocks for Markdown outside declared folders.
+3. Propose the three decided changes once, for the shared tool: promise-block hashes stored with each result, a promise-block report built from the test-file states, and promise blocks for Markdown outside declared folders.
 4. In Cairn, give every wholly guarded file a promise block, and narrow the rest to promise owners.
 5. Take planning documents out of the graph's folders, and measure any change to path-text guards on modflow_tools first (review).
 6. Land the failed-canary rule in both copies, then fill Cairn's store on each host.
 
 ## Open question
 
-How should the graph carry item 6? One reading: a body edit makes only the tests that guard that owner's promise block stale, the runner reruns and records them, and callers are untouched. The other: those tests are run by name outside the graph, as since 2026-11-25. I recommend the first, because only a graph run records a result.
+How should the graph carry item 6? One reading: a body edit makes only the tests that guard that owner's promise block stale, the runner reruns and records them, and callers are untouched. The other: those tests are run by name outside the graph, as since 2026-11-25. I recommend the first: only a graph run records a result.
