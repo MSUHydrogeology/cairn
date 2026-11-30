@@ -11,6 +11,8 @@ keeps its results in that repository's shared `.git` directory.
 Use a checkout with Git history available. The upgrade tests read historical
 file contents from Git, which a shallow checkout may omit.
 
+The graph's writer lock waits up to 10 seconds, then records nothing. It does not serialise two operating systems that share one `.git` folder, because their locks cannot see each other, so pruning and rollback narrow that race but do not close it. An older graph writer that creates and deletes the lock file defeats the lock for as long as it runs; a checkout from before this change refuses to record while the lock file exists, and one from before commit c9505cd7 takes no lock. Keep one graph version per store.
+
 ```sh
 python -B dev/tools/test_graph_run.py certify --release
 ```
