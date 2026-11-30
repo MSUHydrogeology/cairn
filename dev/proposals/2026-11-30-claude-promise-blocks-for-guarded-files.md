@@ -107,3 +107,33 @@ Promise blocks that restate file names without behavior; a reviewer's sample fin
 **Assurance path**: standard. Docstring and comment text and two graph settings; no security surface's behavior, trust root or install contract changes. Template text does ship to adopters.
 
 **Not checked.** I ran no tests. I read two of the 158 path-text cases. I did not count how many install-lock entries the template edits change, or check whether the changelog rule records them.
+
+## Review -- Claude Sonnet 5.5 (`claude-sonnet-5-5`), Reviewer -- 2026-11-30
+
+```
+Reviewed commit: e9bc0e167db4e5e3c699f0b045d69f52500e05ff
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 15 minutes
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes in aim, no on the tier. Steelman: a graph that selects by promise needs a promise to hold, and writing the block shows which guards are real. The author's script reproduces the table (54 Python, 42 Markdown, 122 of 144 test files, 827 and 690 pairs, 158 files). By the gate manifest 35 of the 54 are frozen and `install/_scaffold/config.py` is cascade-mutable: 36 signed. But 13 `install/_scaffold/` files, `tests/_gate_*`, `_oracle.py`, `_ast_attest.py` and `run_portable_security_sweeps.py` are named high-risk surfaces in `dev/rules/protected-surfaces.md` lines 10-19, and its engine rule says a one-line engine change needs Security Review unless it is a cheap defect repair. See finding 1.
+2. **Best alternative.** Do the audit first, then write. Sample evidence: `tests/test_reference_scripts.py` guards 21 files only because it installs them verbatim (a promise belongs to the installer, not those payloads); `tests/test_python_floor.py` guards 12 engine files for one repository-wide property; `tests/test_review_stance_in_shipped_files.py` guards template pairs for copy parity. A truthful block cannot be written from those tests, so the guard should go. `_guard.py` can get a true block from `tests/test_scaffold_substrate.py` (refusal of a polluted cached child). The "likely cases" list (PLANNING.md and three more) understates how many of the 96 are guards to drop. Doing nothing leaves 7 of 144 green.
+3. **What would show it wrong.** The listed signals work. "Each promise maps to an assertion" is checkable fully only for a few files (`install.py` has 39 guarding tests). See finding 3.
+
+**Does any rule weaken or disappear?** No, provided the new sentence sits beside `Whole-file guard reasons:` and replaces nothing. They do different jobs (why this test needs the file; what the file promises), but 2 of the 3 test files I opened carry no reasons block, so say which survives.
+
+**Findings**
+
+1. **Blocking: tier.** Replace line 6's last two sentences and the Assurance path with: "Proposed tier: standard for the 48 shipped templates and the settings; the Python edits to `install/_scaffold/`, `tests/_gate_*`, `_oracle.py`, `_ast_attest.py`, `run_portable_security_sweeps.py` and Python templates take a Security Review under `protected-surfaces.md` (docstring edits change the AST baseline; follow `release/AST_BASELINE_RUNBOOK.md`). Dropping a guard from a test named under 'Tests exempt from the promise-only cut' also needs it." I did not read the baseline runbook.
+2. **Non-blocking: timing.** Replace "or wait until after it" with: "Land the Python blocks after the step 2 signing, in the end-of-release signing (`PLANNING.md` line 19); this proposal, its plan review and five chunks cannot finish before the signing is prepared." The board row already counts the 36 as joining step 2, so reconcile it.
+3. **Non-blocking: verification.** Add a first chunk: a keep/drop table, then the implementer records each promise's test and assertion in the plan. A reviewer checks the 36 signed files fully and samples the rest.
+4. **Non-blocking:** name the "existing guard-declaration test" (I found none that counts this). The `c4e2023e` approval covers an earlier plan's run, so ask again. Note that shipped blocks must state the file's promise to adopters, not Cairn's tests.
+
+**Not covered**: ran no tests; opened three guard/test pairs, no Markdown template; install-lock and changelog effects; the stored-hash proposal beyond parts 4 and 5.
