@@ -345,7 +345,7 @@ The proposal Decision sets the tier: `light` (one short review, no plan), `stand
 
 Proposals move `awaiting-review -> revising -> awaiting-decision -> accepted | rejected | superseded`. Plans move `awaiting-plan-review -> revising-plan -> ready-to-implement -> implementing -> awaiting-code-review <-> revising-code -> ready-to-archive -> archived`. A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work.
 
-Each review stage is one round: one usual pass and, where the tier requires it, one Security Review pass. A further pass needs scope the Maintainer added, a substantive plan amendment, or the Maintainer's explicit authorization and a specific unresolved security question; each later pass needs new authorization. At a cap, send only unresolved blocking findings or unmet accepted checks to the Maintainer.
+Each review stage is one round: one usual pass and, where the tier requires it, one Security Review pass. A further pass needs scope the Maintainer added, a substantive plan amendment that no review asked for, or the Maintainer's explicit authorization and a specific unresolved security question; each later pass needs new authorization. A review already says how to fix what it found: the author applies its exact words and the work advances. Applying them is not an amendment, a `REVISE` verdict does not ask for another look, and no review is held to clear a fix. At a cap, send only unresolved blocking findings or unmet accepted checks to the Maintainer.
 
 Revise a proposal's operative text in place; append its reviews, responses and decisions. Plan cells remain editable during active work. Substantive amendments stop
 affected/dependent work pending review and disposition, then return to
