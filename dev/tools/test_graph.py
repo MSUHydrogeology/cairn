@@ -549,13 +549,17 @@ _GIT_LOCATION_VARIABLES = (
 )
 
 
-def _run_git(root, args, stdin=None):
+def _run_git(root, args, stdin=None, *, local=False):
     """Run one git command as an argument list, with no shell.
 
     The variables that tell git where a repository is are removed, so that
-    ``-C root`` alone decides which repository is read.
+    ``-C root`` alone decides which repository is read. With ``local`` true,
+    git also may not fetch missing objects, use a transport or honor replace
+    refs.
     """
     env = {k: v for k, v in os.environ.items() if k not in _GIT_LOCATION_VARIABLES}
+    if local:
+        env.update(GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='', GIT_NO_REPLACE_OBJECTS='1')
     return subprocess.run(
         ['git', '-C', str(root), *args],
         input=stdin, capture_output=True, check=False, shell=False, env=env,

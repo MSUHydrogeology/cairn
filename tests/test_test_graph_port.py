@@ -792,6 +792,15 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph
     assert not (graph_root / "target-ran").exists()
 
 
+def test_coverage_compares_two_commits_across_a_committed_rename(graph_root):
+    _git(graph_root, "mv", NEIGHBOR, "tests/test_renamed_neighbor.py")
+    _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Rename a test")
+    result = _graph(graph_root, "coverage", "HEAD~1", "HEAD")
+    assert "tests/test_renamed_neighbor.py" in result.stdout
+    assert "internal error" not in result.stderr
+
+
 def test_lost_public_promise_and_changed_test_helper_select_their_readers(graph_root):
     from dev.tools import test_graph
 
