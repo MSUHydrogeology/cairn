@@ -10,83 +10,82 @@
 
 Cairn's test graph will wait for a busy store lock instead of losing results, clean up after a failed write, and prune blobs only after reading the other operating systems' boards.
 
-These are items 2 and 3 of the accepted proposal, all in `dev/tools/test_graph_run.py`. Item 4 (leaving out a file whose own skip mark skips it here) waits for the roster plan and gets its own plan; it is fenced below. The result lets modflow_tools adopt Cairn's files unchanged.
+Terms. The *store* is the folder `test-graph/` in the shared `.git` directory: one *board* (JSON test results) per operating system, and *blobs* (source copies named by Git hash). This plan is items 2 and 3 of the accepted proposal, in `dev/tools/test_graph_run.py`; item 4 is plan 2 (pointer below). modflow_tools can then adopt Cairn's files unchanged.
 
 ## Source proposal
 
-Accepted 2026-11-30, heavy tier: lock 2(a), pruning 3(a), applicability 4(a). Items 2 and 3 land first; item 4 after the roster change. Item 1 is already fixed (3d490c43).
+Accepted 2026-11-30 (heavy): lock 2(a), pruning 3(a), applicability 4(a); items 2 and 3 first. Item 1 is fixed (3d490c43).
 
 ## Scope
 
-Surfaces: `write_board` and the code it calls in `test_graph_run.py`; `tests/test_test_graph_port.py`; `dev/rules/certifying-runs.md`. Not touched: `dev/PLANNING.md`, `_move_earlier_store` (the new lock reuses the 0-byte `writer.lock` it carries over), the roster code, `gate_manifest.json`.
+Surfaces: `write_board` and the code it calls in `test_graph_run.py`; `tests/test_test_graph_port.py`; `dev/rules/certifying-runs.md`. Not touched: `dev/PLANNING.md`, `_move_earlier_store` (the new lock reuses the 0-byte `writer.lock` it carries over), `gate_manifest.json`.
 
-**Reuse.** The lock and the reference list are ports of `_writer_lock` and `_store_blob_references` in `/Users/kendal30/Code/modflow_tools/tools/test_graph_run.py`, rewritten for Cairn's names. Search: `git grep -n -F -e flock -e "msvcrt.locking" dev/tools` finds one other file lock, in `skill_copy_receipts.py`; it writes a binding into the lock file and waits without a limit, so it does not fit (this lock never writes and gives up after 10 s). Pruning reuses `_BLOB_ID`, `_MARKDOWN_ID`, `_read_json` and `_is_plain`.
+**Reuse.** The lock and the reference list are ports of `_writer_lock` and `_store_blob_references` in `/Users/kendal30/Code/modflow_tools/tools/test_graph_run.py`, rewritten for Cairn's names. Search: `git grep -n -F -e flock -e "msvcrt.locking" dev/tools` finds one other lock, in `skill_copy_receipts.py`; it writes into the lock file and waits without a limit on POSIX (about 10 s on Windows), so it does not fit.
 
 ### Documentation / doctrine surface
 
-Descriptive layer only: `dev/rules/certifying-runs.md`. No doctrine change.
+Descriptive layer only (`certifying-runs.md`); no doctrine change.
 
 ## Sequence
 
-Each chunk is one commit, by explicit paths. Nobody runs the whole graph while a chunk is edited. Interpreter: the `cairn` environment's Python 3.13.
+Each chunk is one commit, by explicit paths; nobody runs the whole graph while one is edited. Interpreter: the `cairn` environment's Python 3.13. This plan and the roster plan both edit `test_graph_run.py`: this plan's C1 and C2 commit first; the roster plan starts from them (it edits `_tier_files`, far from `write_board`). Code review follows C5.
 
 | # | Chunk | Gate | Ships |
 |---|---|---|---|
 | C1 | Lock and rollback, with tests. Sonnet. | plan review | `_writer_lock`; blob rollback |
 | C2 | Pruning, overlap test, `held_failure` assertion. Sonnet. | C1 | `_store_blob_references` |
 | C3 | Prose, Sonnet; prose gates only. | C1, C2 | `certifying-runs.md` paragraph |
-| C4 | Security Review of C1 to C3. A fresh agent on a larger model; edits nothing. | C3 | appended review |
-| C5 | Closing runs. Sonnet. | C4 | results per host |
+| C4 | Closing runs. Sonnet. | C3 | results per host |
+| C5 | Security Review of C1 to C4. A fresh agent on a larger model; edits nothing. | C4 | appended review |
 
-**C1.** In `write_board`: add `import contextlib`; replace the `xb` open and the lock deletion with `_writer_lock(pathStore)`, a context manager. It keeps `_store_is_plain` and `_is_plain`; refuses a lock path that is not a regular file (or absent) before opening; opens with `O_CREAT | O_RDWR`, `O_NOFOLLOW` where it exists, never `O_TRUNC`; never writes to the lock file; takes `fcntl.flock` (`msvcrt.locking` on Windows); compares the open handle with `os.lstat` of the path by `os.path.samestat` before and after waiting; retries for `_LOCK_TIMEOUT = 10.0` s; never deletes the file; failure prints `nothing recorded: ...`. `prepare` and `published` run inside it. A leftover lock file, empty or not, is reused and stays.
-Rollback: `write_board` records every blob `write_blob` creates during the call, from `change` or `prepare`, sets `replaced = True` right after `os.replace`, and in `finally`, if not replaced and the store is plain, deletes those blobs, whatever the exception.
+**C1.** In `write_board`: add `import contextlib`; replace the `xb` open and the lock deletion with `_writer_lock(pathStore)`, a context manager. It keeps `_store_is_plain` and `_is_plain`; refuses a lock path that is neither absent nor a regular file (`_stat_regular`) before opening; opens with `O_CREAT | O_RDWR` and `O_NOFOLLOW` where it exists, never `O_TRUNC`; never writes to or deletes the lock file; takes `fcntl.flock` (`msvcrt.locking` on Windows); compares the handle with `os.lstat` of the path (not `Path.stat`) by `os.path.samestat` before and after waiting; gives up after `_LOCK_TIMEOUT = 10.0` s. A leftover lock file is reused and stays. `prepare` and `published` run inside it.
+`_writer_lock` raises only `OSError`; `write_board` prints `nothing recorded:` for it and lets a `ValueError` from `change` or `prepare` propagate after rollback (callers catch it).
+Rollback: `write_blob` appends the path it creates (absent before) to the module list `_BLOBS_MADE` when that is a list. `write_board` sets it to `[]` after it holds the lock and to `None` in `finally`, before releasing the lock. It sets `replaced = True` right after `os.replace`; in `finally`, if not replaced and the store is plain, it deletes the listed blobs, whatever the exception.
 Tests in `tests/test_test_graph_port.py` (fixture `graph_root`):
 - `test_a_leftover_writer_lock_does_not_block_a_write_and_stays` (0 bytes; `b"held"`).
-- `test_a_writer_that_cannot_lock_in_time_records_nothing` (patch `_LOCK_TIMEOUT`; second handle holds the lock).
-- `test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written` (link, dangling link, folder, FIFO, swapped during the wait; the FIFO case skips where the host has no FIFO, with that reason).
-- `test_a_failed_write_removes_the_blobs_it_made` (cases `replace-refused`, `change-raises-valueerror`, `prepare-raises`, `release-record`; the last raises inside the release `record`'s `change`).
-- Changed: the held-lock part of `test_newer_graph_store_is_left_intact_at_both_boundaries` is cut; the leftover-lock test above takes it over. This is a refusal-test change, so the Security Review owns it.
+- `test_a_writer_that_cannot_lock_in_time_records_nothing` (patch `_LOCK_TIMEOUT`; a second handle holds the lock).
+- `test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written` (link, dangling link, folder, FIFO, and a swap during the wait made by a patched `time.sleep`; the FIFO case skips where the host has none, with that reason).
+- `test_a_failed_write_removes_the_blobs_it_made` (cases `replace-refused`, `change-raises-valueerror` with `pytest.raises(ValueError)`, `prepare-raises`, `release-record`: patch `merge_run` to raise after the blob loop in `record`'s `change`, which every `run` reaches, so no release candidate is needed).
+- Changed: the held-lock part of `test_newer_graph_store_is_left_intact_at_both_boundaries` is cut; the leftover-lock test takes it over. A refusal test changes, so the Security Review owns it.
 
-**C2.** Add `_MAX_PLATFORM_BOARDS = 16` and `_store_blob_references(pathStore, pathBoard, board)`. Pruning in `write_board` deletes only 40-hex regular files named by neither this board nor any other board. It strips `md-file:` and accepts `md-other:` as `_MARKDOWN_ID` does. An unreadable board, a link, more than 16 boards, or an id that is not 40-hex means no pruning, and one stderr line says so.
-Tests: `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup`, ported from modflow_tools' `test_test_board_run_cli.py` (in its `tests/integration/` folder; `blobs=` becomes `prepare=`), cases `same-board`, `separate-boards`, `rollback`; `test_pruning_is_declined_with_one_stderr_line` (unreadable board, 17 boards, bad id). In `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history` add `assert runner._positive_block_reason({"state": "stale", "held_failure": 2}, 1, 0, 12) == "kept newer applicable failure"`.
+**C2.** Add `_MAX_PLATFORM_BOARDS = 16` and `_store_blob_references(pathStore, pathBoard, board)`. Pruning in `write_board` deletes only 40-hex regular files named by neither this board nor any other platform's board. It strips `md-file:`; an `md-other:` id is valid and names no blob. No pruning, and one stderr line, when any other board is unreadable (`_read_json` gives None, `format` outside `_READ_FORMATS`, snapshots over `_MAX_SNAPSHOTS`, or paths over `_MAX_PATHS`), is a link, there are over 16 boards, or an id is not 40-hex.
+Tests: `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup`, ported from modflow_tools' `test_test_board_run_cli.py` (in its `tests/integration/` folder; `blobs=` becomes `prepare=`; it runs two threads, so `_BLOBS_MADE` is set inside the lock), cases `same-board`, `separate-boards`, `rollback`; `test_pruning_is_declined_with_one_stderr_line` (unreadable board, 17 boards, bad id). In `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history` add `assert runner._positive_block_reason({"state": "stale", "held_failure": 2}, 1, 0, 12) == "kept newer applicable failure"`.
 
-**C3.** After the paragraph in `certifying-runs.md` ending "which a shallow checkout may omit.", add by exact insertion: "The graph's writer lock waits up to 10 seconds, then records nothing. It does not serialise two operating systems that share one `.git` folder, because their locks cannot see each other, so pruning narrows that race but does not close it. An older graph writer that creates and deletes the lock file defeats the lock for as long as it runs, and checkouts from before commit c9505cd7 take no lock; keep one graph version per store." Prose gates: `claim_check` one file at a time (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
+**C3.** After the paragraph in `certifying-runs.md` ending "which a shallow checkout may omit.", insert exactly: "The graph's writer lock waits up to 10 seconds, then records nothing. It does not serialise two operating systems that share one `.git` folder, because their locks cannot see each other, so pruning narrows that race but does not close it. An older graph writer that creates and deletes the lock file defeats the lock for as long as it runs; a checkout from before this change refuses to record while the lock file exists, and one from before commit c9505cd7 takes no lock. Keep one graph version per store." Gates: `claim_check` (one file, capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
 
-**C4.** Reads the committed diff against S1 and S2 of the proposal and plants each case with its check removed: the lock-path cases, the swap during the wait, and a prune that touches a link.
+**C4.** From a clean detached worktree outside the repo at the C3 commit (`git worktree add --detach <path> <sha>`; the store is shared through the git common directory, and changed tracked files void a run): plain `pytest` on `tests/test_test_graph_port.py` (the runner cannot check itself), recording command and result; then `python -B dev/tools/test_graph.py coverage BASE HEAD` (BASE: the commit before C1) and `python -B dev/tools/test_graph_run.py run --cross-platform --files <list>`; over ten files needs the Maintainer's approval of the exact files first. Linux and Windows are not reachable here: a board wait (owner: the Maintainer-side session) syncs the checkout to each VM, runs the lock tests and reports; those hosts stay unpassed until then, and it does not hold up finishing. Remove the worktree afterwards.
 
-**C5.** Plain `pytest` on `tests/test_test_graph_port.py` on the Mac, recorded with command and result (the runner cannot check itself). Then `python -B dev/tools/test_graph.py coverage BASE HEAD` and `python -B dev/tools/test_graph_run.py run --cross-platform --files <list>` on the Mac; a list over ten files needs the Maintainer's approval of the exact files first. Linux and Windows are not reachable from this session: a board wait (owner: the Maintainer-side session) syncs the checkout to each VM, runs the lock tests there and reports; those hosts stay unpassed until it does. It is not a condition of finishing.
+**C5.** Plants each case with its check removed: lock path as link, dangling link, FIFO, folder; swap during the wait; a prune meeting a link; an unreadable other board; rollback meeting a blob that existed before.
 
 ## Acceptance criteria
 
-- **C1.** A second writer waits and then records; one that cannot lock in 10 s records nothing and says so; no lock file is ever written, truncated or deleted; a failed write leaves no blob it made. `test_a_failed_write_removes_the_blobs_it_made` and `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup` fail on today's code (run once, unchanged, before and after).
-- **C2.** Blobs named by another board survive a prune; a doubt prunes nothing and prints one line; the `held_failure` assertion passes.
+- **C1.** A second writer waits and then records; one that cannot lock in 10 s records nothing and says so; the lock file is never written, truncated or deleted; a `ValueError` from `change` reaches the caller; a failed write leaves no blob it made, and `test_a_failed_write_removes_the_blobs_it_made` fails on today's code.
+- **C2.** `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup` passes (it fails on today's code); a doubt prunes nothing and prints one line; the `held_failure` assertion passes.
 - **C3.** The paragraph is present; the four prose gates exit 0.
-- **C4.** One appended record, `**Obligation**: Internal Security Review`, ACCEPT, or findings fixed.
-- **C5.** Results recorded per host; Linux and Windows named as waiting.
+- **C4.** Results recorded per host; Linux and Windows named as waiting.
+- **C5.** One appended record, `**Obligation**: Internal Security Review`, ACCEPT, or findings fixed.
 
-No new permanent test beyond those named; each fails if its rule is removed.
 
-## Fenced: plan 2, item 4 (not a chunk of this plan)
+## Plan 2 (item 4): pointer, not a chunk
 
-Plan 2 opens only when the fold-the-roster plan (`2026-11-30-fold-the-tier-roster-into-the-graph.md`) is complete, because item 4 rewrites what that plan replaces (`_tier_files`, `_ordinary_roster`). This plan finishes without it. Plan 2 will carry: `_platform_comparison`, `_plain_platform_imports`, `_excluded_on_platform`, `_platform_companions`, `_applicable_paths`, reusing `_pytest_settings` and `_setting_args`.
-- Recognizer: only a docstring, `from __future__` and plain imports may come before `pytestmark`; a module naming `globals`, `vars`, `setattr`, `delattr`, `exec`, `eval`, `compile`, `__import__`, `importlib`, `sys.modules`, `__dict__` or `__builtins__` stays listed. Both planted files are tests.
-- Precedence: the roster alone decides unless `ordinaryPlatform` is None. The new config key is set only after the release-candidate branch, so release paths never see it. A test shows a release-required left-out file still as a gap. `certify` lists the left-out paths.
-- `test_graph_run.py` imports nothing Cairn-only, so modflow_tools can adopt it unchanged.
+Item 4 (leaving out a test file whose own skip mark skips it here) keeps the accepted proposal's words, recognizer and precedence rule. It opens when the roster plan (`2026-11-30-fold-the-tier-roster-into-the-graph.md`) is finished as "Plans and records" defines (not archived), because it rewrites what that plan replaces. This plan finishes without it; the Maintainer-side session adds plan 2's board row first.
 
 ## Scope delta
 
 **Scope delta**: preserved
-Item 4: **disposition**: defer. The proposal says "item 4 lands second, written once against the new module"; the Decision accepted "items 2 and 3 landing first and item 4 after the roster change". Board row (owner: the Maintainer-side session): open plan 2 after the roster plan completes.
+Item 4: **disposition**: defer. The proposal says "item 4 lands second, written once against the new module"; the Decision accepted "items 2 and 3 landing first and item 4 after the roster change".
 
 ## Verification
 
-**Changed promises.** The store's writer lock, failed-write cleanup and pruning (owner: `test_graph_run.py` docstrings, updated in C1 and C2), and the paragraph in `certifying-runs.md`.
+**Changed promises.** Lock, cleanup and pruning (owner: `test_graph_run.py` docstrings, updated in C1 and C2); the `certifying-runs.md` paragraph.
 
-**Signing list.** The graph tool files are not in the signed gate manifest today, but the next signing's glob pins every non-test `dev/tools/*.py` file. So `dev/tools/test_graph_run.py` joins the Maintainer's step 2 signing in effect (the roster plan edits it too). This plan edits no manifest. Not pinned, no action: `tests/test_test_graph_port.py`, `dev/rules/certifying-runs.md`. Test functions added: the six named above; one assertion added; the held-lock part cut.
+**Evidence for what does not move (the Decision's condition).** `_protect_named_results`: `test_unnamed_pass_cannot_displace_a_newer_failure` (`tests/test_test_graph_port.py:1133`), `test_an_evicted_guard_failure_cannot_restore_an_older_pass` (1209) and `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history` (1244) plus the new assertion; C4 reruns them. Link reporting: the proposal's 2026-11-30 probe (macOS, Python 3.12.9), not rerun.
 
-**Board waits (owner: the Maintainer-side session).** Linux and Windows results (C5); the step 2 signing; plan 2.
+**Signing list.** No graph file is in the signed gate manifest today, but the next signing's glob (`tests/_gate_manifest.py:466`) pins every `dev/tools/*.py` file outside `tests/`. So `dev/tools/test_graph_run.py` joins the Maintainer's step 2 signing in effect (the roster plan edits it too). This plan edits no manifest. Not pinned: `tests/test_test_graph_port.py`, `dev/rules/certifying-runs.md`. Added: six test functions and one assertion; cut: the held-lock part.
 
-**Not checked.** No Windows run, network folder or Linux run; I ran nothing while writing this plan. Cross-system locking is stated as a limit, not tested.
+**Board waits (owner: the Maintainer-side session).** Linux and Windows results (C4); the step 2 signing; plan 2's row.
+
+**Not checked.** No Windows, network-folder or Linux run; nothing run while writing this plan.
 
 ## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
 
@@ -122,3 +121,19 @@ Reviewed commit: f78cf760a9c901a070ef6e26d3b61f65aff13217
 9. **Non-blocking. Plain language.** Define blob, board and store once; replace "S1 and S2" in C4 with the cases.
 
 **Not covered.** No Windows or Linux run; `msvcrt.locking` is unread. I did not run the ported test or the detached-worktree step. `prepare` clears the old recipe (3057) before the replace and rollback does not restore it: existing, not a blob. This pass runs over 300 words because the brief asked six questions.
+
+## Response -- Claude Sonnet 5.5 (author) -- 2026-11-30
+
+All nine findings are fixed in place (Build summary through Verification); none rejected or deferred. The operative text is now about 1,450 words against the 1,300 asked: findings 1 to 4, 5 and 9 added about 250, and I cut about 150 elsewhere.
+
+1. **Blocking, fixed.** C1 uses the reviewer's words: `write_blob` appends new blobs to the module list `_BLOBS_MADE`; `write_board` sets it to `[]` after taking the lock and `None` in `finally`. C2 notes the two-thread test sets it inside the lock.
+2. **Blocking, fixed.** `_writer_lock` raises only `OSError`; a `ValueError` from `change` or `prepare` propagates after rollback. Case `change-raises-valueerror` asserts `pytest.raises(ValueError)`; `release-record` patches `merge_run` to raise after the blob loop, no release candidate.
+3. **Blocking, fixed.** The overlapping-writers test moved to C2's criterion.
+4. **Blocking, fixed.** Verification carries the three named tests with lines 1133, 1209, 1244, the new assertion, a C4 rerun and the proposal's link probe (not rerun).
+5. **Fixed.** `_stat_regular`, `os.lstat`, the definition of an unreadable board, `md-other:` ids and a patched `time.sleep` for the swap.
+6. **Fixed.** The fence is a pointer; "complete" means finished, not archived; the Maintainer-side session adds plan 2's board row.
+7. **Fixed, with one choice to check.** Closing runs are now C4 and the Security Review is C5, so the review reads the results (this reverses the coordinator's "C5 runs" numbering). Runs use a clean detached worktree. This plan's C1 and C2 commit before the roster plan.
+8. **Fixed.** Signing wording says "`dev/tools/*.py` files outside `tests/`"; C3 adds the older-checkout refusal; the Reuse note says the `skill_copy_receipts.py` wait is unlimited on POSIX only.
+9. **Fixed.** Store, board and blob defined once; C5 lists the cases.
+
+**Disposition**: the Internal review is answered. The status stays `awaiting-plan-review` for the Internal Security Review pass, which has not run; the plan moves to `ready-to-implement` after that pass and its response.
