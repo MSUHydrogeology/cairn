@@ -11,6 +11,6 @@ A record of two full certifying runs on the Mac and the repairs between them. In
 
 **Run 2** has one failure: `tests/test_ast_attest.py::test_committed_baseline_accounted_for_across_the_engine_package`. Cause, measured: one symbol, `FunctionDef:main` in `install/_scaffold/cli.py`, changed (baseline `98d08f97621544ba`, now `7fe8882cf74adcdc`) because the repairs corrected three installer hint strings (`python tools/intent.py ...` to `python dev/tools/intent.py ...`). The test passed in run 1. It needs a reviewed AST baseline correction, not a code revert (the old hints named a path that no longer exists).
 
-**Not run here.** The strict native records (Mac and Windows) and their join; the candidate secrets scans; the Windows full suite. The 9 older Windows contract-test failures named in `dev/proposals/2026-11-19-codex-native-release-membership.md` are unchanged (8 need `bash`, one timing flake).
+**Not run here.** The strict native records (Mac and Windows) and their join; the candidate secrets scans; the Windows full suite. The 9 older Windows contract-test failures named in `dev/proposals/archive/2026-11-19-codex-native-release-membership.md` are unchanged (8 need `bash`, one timing flake).
 
 **Open after this record.** The AST baseline correction for the one symbol; then the Maintainer's grouped re-anchor.

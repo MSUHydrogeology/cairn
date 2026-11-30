@@ -62,6 +62,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
 - How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84). Moved from v0.9 step 3 by the Maintainer, 2026-11-30.
+- Look up known vulnerabilities in conda-forge packages (Basilisk): [proposal](proposals/2026-11-28-codex-basilisk-conda-forge-audit.md), reviewed, awaiting the Maintainer's Decision.
 - One local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
 - The four-view comparison on Cairn's code map: long board, v0.10 table.
 
@@ -70,6 +71,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 Not scheduled; each returns when its trigger fires. Detail and records: long board, "Deferred follow-ups".
 
 - Review-load check: measure on 2026-11-30.
+- A session-start marker for the meter: [held proposal](proposals/2026-11-22-claude-meter-session-marker.md); when the Maintainer asks, or when a delegated agent's usage is mislabelled again.
 - Watch the new review header, and proposals written at medium tier: keep watching.
 - Report only live install-report slots: with the next change to that test.
 - Decision rights after the collaboration agreement's removal: when a real conflict reaches a decision.
