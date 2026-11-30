@@ -117,3 +117,33 @@ A green result that a clean rerun turns red, traced to a missing key entry; the 
 **Assurance path**: high-assurance (changes what evidence the graph accepts).
 
 **Not checked.** I wrote no code and ran no tests. I did not profile `status`, measure the cost of computing keys, or trace every selector rule into key form; the plan must show that mapping rule by rule.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 8f42c0fbd2fc9b019fb429803a5e6d85fe0ee218
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Steelman.** A saved pass should say what it depends on, so "why is this stale" has a named answer and an unrelated document commit stops costing a run. Keys do that, and they follow the Maintainer's 2026-11-30 decision.
+
+**Foundations.**
+1. *Should this happen as framed?* Yes: the note (item 4) decides stored hashes, and `board_report` (`test_graph_run.py:1026`) calls `select_tests` per snapshot, which needs the 428 copies. The per-test key is the least cost, if it covers every selector branch (finding 1).
+2. *Best alternative?* Keep snapshots and add only the mid-run narrowing (Alternative 1). Cheaper, but it keeps the form the Maintainer rejected and leaves `status` at 67 s.
+3. *What would show it wrong?* A test file selected by `select BASE HEAD` whose key did not change (a false green); or computing keys is no faster than 67 s. The proposal's own signals cover both.
+
+**Findings.**
+1. **Blocking: "one rule set" is not yet specified.** `select_tests` (`test_graph.py:2054-2290`) applies rules that Part 1 does not name: setup roots and `pytest_plugins` registration, exported-name changes, removed imports and helpers, `broad_folders` triggers (line 2279) and opaque-file fallbacks. A plan author could omit one and pass the parity test. Replace the 2a sentence "`select BASE HEAD` keeps its two-tree form; a new test holds the two forms together" with: "`select BASE HEAD` keeps its two-tree form and calls the same key-entry functions on each tree. The plan lists each branch of `select_tests` with the key entry that carries it. For every planted case, the files `select` picks must be a subset of the files whose key changes; any extra key change is named in the plan." Add to Part 1: "A key also holds an entry for each of those branches."
+2. **Blocking: the one question to the Maintainer omits its stakes.** Replace the question with: "With 'by name', a body edit leaves the owner's tests green though they never saw the new text, and only the author's memory closes that gap. With 'the graph', the same edit makes those tests stale and the next run reruns them. I have not counted how many Cairn tests that affects; 469 guard entries name whole Python files, so expect many."
+3. Non-blocking: say the stored key is the one computed before the run, and the post-run key only decides drop or keep (Part 3).
+4. Non-blocking: 2a lists `certify` among key users, yet Delivery says certification keeps snapshots. Name which. Also say which record wins when one test has a legacy and a keyed record (highest `seq`).
+5. Non-blocking: what enters the key for a guarded Markdown file with no promise block is unstated; use its blob ID.
+
+**Cuttable.** The Costs paragraph repeats Delivery.
+
+**Elapsed**: about 4 minutes (read-only probes).
+**Tokens**: unknown.
+**Not covered**: tests, runs and profiling; the 3.12 versus 3.13 dump claim; the 827-pair count; the Python `select` rules past line 2290; `graph_release.py` beyond lines 528 and 627.
