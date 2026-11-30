@@ -4,7 +4,7 @@
 **Status**: awaiting-review
 **Review**: usual + Security Review
 **Proposed tier**: heavy. It changes what the scaffold engine does (a named high-risk surface): a case it now reports and passes becomes a refusal.
-**Plan review**: not required(no plan: a defect repair that meets the three conditions in `docs/methodology/lifecycle.md`: two existing tests reproduce it; the fix restores the fail-closed behavior those tests and the security record state; the surface's own two test files run once after the fix)
+**Plan review**: not required(no plan: trivial heavy change under plan triage: one commit, one area, no follow-ups; the same two tests reproduce it)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
 
@@ -20,7 +20,7 @@ When a project's `.claude` entry is a link or anything other than an ordinary fo
 
 **What people notice today.** Two tests have failed since commit `4602d9f0` (2026-11-25): `tests/test_skills_fanout.py::test_redirected_copy_parent_is_not_written_through` expects a security error, and `tests/test_skills_install.py::test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero` expects a non-zero exit. The installer does neither. A partial install, with no skill copies, reports success, and the Claude Code tool then reads whatever the linked folder holds.
 
-**The change.** One branch in `fan_out_skills`. No test changes.
+**The change.** One branch in `fan_out_skills`. No test changes. A project whose `.claude` is a link on purpose can no longer be installed until that entry is an ordinary folder. An upgrade of such a project still applies, then warns and exits 0 (see Context).
 
 **Costs.** A user who links `.claude` on purpose gets a failed install until they make it an ordinary folder. The engine's AST baseline and signed hashes change, so the edit joins the Maintainer's step 2 signing.
 
@@ -31,13 +31,14 @@ Read at `a7180dce`.
 - `fan_out_skills` (`install/_scaffold/install.py:781`) checks the vendor parent with `os.lstat`. If it exists and is not a directory (a link counts), it appends "preserved: vendor parent is not an ordinary directory" and goes on (lines 831 to 833). The caller prints that line and exits 0.
 - The caller already handles the refusal: `ScaffoldSecurityError` prints "error: skills fan-out refused (containment)" and returns 2 (`install/_scaffold/cli.py:582`).
 - Before `4602d9f0` the engine failed closed here, by the Security read of 2026-11-30 (not re-run by me). That commit's own rewritten test expects the error while its code preserves. Its plan (`dev/plans/archive/2026-11-25-skill-copy-refresh.md`) says a redirect "is reported without writes through it" and never decides the exit code.
+- The upgrade path differs. `install/_scaffold/upgrade.py` (near line 4230) calls `fan_out_skills` after the upgrade is applied, inside `except Exception`: it prints "[warn] skills copy refresh incomplete (ScaffoldSecurityError)" and still returns 0. There is no traceback and no half-applied state, because the apply and the lock file finish first.
 - A missing `.claude` stays as today: "skipped-vendor-absent", exit 0. That is the normal first install.
 
 ## Proposal
 
 1. In `fan_out_skills`, replace the "preserved" result for a vendor parent that exists and is not an ordinary directory with `raise ScaffoldSecurityError("refusing a non-ordinary vendor parent for alternate skills")`. The function's docstring says so.
 2. **Not changed:** a link at the leaf, `.claude/skills` itself, stays "preserved and reported", as `install/UPGRADE.md` and `tests/test_skills_self_heal.py` state: it may be the user's own older link. Session-start's refresh is not changed; it already reports an unresolved parent and never exits non-zero for it.
-3. `install/UPGRADE.md` gains one sentence beside its fan-out text: the installer and upgrade refuse, with exit 2, when `.claude` is a link or not a folder.
+3. `install/UPGRADE.md` gains one sentence beside its fan-out text: "The installer refuses with exit 2 when `.claude` is a link or not a folder; an upgrade finishes applying, then warns that the skills copy refresh is incomplete and exits 0." Its session-start sentence ("A link or other unowned redirect there is preserved and reported") gains "at `.claude/skills`", so the leaf rule is not read as covering the parent.
 
 ## Rationale
 
@@ -66,8 +67,8 @@ None new. The two failing tests are the guard. After the fix, plain `pytest` on 
 
 - **S1.** The decision reads the type of `.claude` in the target project, which the project's owner (or whoever wrote the checkout) supplies. The same check exists today; only its outcome changes.
 - **S2.** Both tests fail today and pass after; restoring the old branch makes them fail again.
-- **S3.** Install and upgrade through `fan_out_skills`; input: the one known vendor row.
-- **S4.** It breaks toward refusal: a non-ordinary parent stops the install with exit 2.
+- **S3.** Install and upgrade both call `fan_out_skills`; input: the one known vendor row. Install exits 2 on the refusal. Upgrade catches it after applying, warns and exits 0.
+- **S4.** It breaks toward refusal: a non-ordinary parent stops the install with exit 2. On upgrade it breaks toward a warning with no skill copies written, where today it is one quiet "preserved" row.
 - **S5.** Still wins: someone who can write the project can make any install fail by planting a link (a denial, not a write). A check-then-write race on `.claude` is as today.
 
 ### Independent scientific check
@@ -86,7 +87,7 @@ Adopters whose working setups link `.claude` report failed upgrades; a path wher
 
 **Assurance path**: high-assurance (the scaffold engine).
 
-**Not checked.** I ran nothing and wrote no code. I did not check the upgrade path's caller for the same handling as the install path, or Windows junctions.
+**Not checked.** I ran nothing and wrote no code. I did not check Windows junctions.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer, usual) -- 2026-11-30
 
@@ -117,3 +118,18 @@ Steelman: a silent partial install that exits 0 is the worse failure, and the fi
 4. Non-blocking: the Decision summary should say plainly that a deliberate `.claude` link now blocks install (it does, under Costs).
 
 **Not covered**: ran nothing; Windows junctions; the AST baseline mechanics; Security Review questions.
+
+## Response -- Claude Fable 5.2 (author) -- 2026-11-30
+
+1. **Fixed (blocking).** The upgrade path is now a Context fact, and item 3 carries the reviewer's sentence: install refuses with exit 2; an upgrade finishes applying, warns and exits 0. S3 and S4 say the same. Whether an applied upgrade should also exit non-zero is not proposed here; the Decision can add it.
+2. **Fixed (blocking).** The Plan review line uses the reviewer's words; the "defect repair" claim is gone.
+3. **Fixed.** `install/UPGRADE.md`'s session-start sentence gains "at `.claude/skills`".
+4. **Fixed.** The Decision summary states the cost of a deliberate link in "The change".
+
+The Security Review pass is still owed, on this revised text.
+
+**Not checked.** I ran nothing. Elapsed: about 5 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "The installer and upgrade refuse, with exit 2" is replaced: only the installer exits 2 (finding 1).
