@@ -169,18 +169,37 @@ def test_apply_never_creates_a_profile_through_a_link(world, tmp_path, how):
     """`--apply` writes `dev/.cairn/profile.yml` when it is absent.  A name that
     is a link to a file not there yet counts as absent, and the write followed
     the link and created the file outside the project -- one command, no staged
-    upgrade, delivered by an ordinary `git clone`."""
+    upgrade, delivered by an ordinary `git clone`.
+
+    Since f146ac1d the profile is written only inside a staged `--apply`, so
+    for a linked profile the refusal comes at `--stage`, and a bare `--apply`
+    stops at "no staged upgrade found" (exit 1) before it reaches the profile."""
     if how == "dangling-relative-delivered-by-clone" and shutil.which("git") is None:
         pytest.skip("git is not available")
     world = _profile_link_world(world, how, tmp_path)
     outside_before = snapshot(world.outside)
-    proc = upgrade(world.project, "--apply")
-    assert_plain_refusal(proc)
-    assert snapshot(world.outside) == outside_before, "something outside the project changed"
     if how == "cairn-folder-is-a-link":
+        proc = upgrade(world.project, "--apply")
+        assert_plain_refusal(proc)
+        assert snapshot(world.outside) == outside_before, "something outside the project changed"
         assert (world.project / "dev" / ".cairn").is_symlink()
-    else:
-        assert (world.project / PROFILE_REL).is_symlink(), "the link must be left as it was"
+        return
+    profile = world.project / PROFILE_REL
+    dangling = how != "existing-outside-file"
+    staged = upgrade(world.project, "--stage")
+    assert_plain_refusal(staged)
+    assert "profile" in staged.stderr
+    assert snapshot(world.outside) == outside_before, "something outside the project changed"
+    assert profile.is_symlink(), "the link must be left as it was"
+    assert not (dangling and profile.exists()), "a profile was created through the link"
+    applied = upgrade(world.project, "--apply")
+    said = applied.stdout + applied.stderr
+    assert applied.returncode == 1, said[-900:]
+    assert "no staged upgrade found" in applied.stderr
+    assert "Traceback" not in said and "\x1b" not in said
+    assert snapshot(world.outside) == outside_before, "something outside the project changed"
+    assert profile.is_symlink(), "the link must be left as it was"
+    assert not (dangling and profile.exists()), "a profile was created through the link"
 
 
 @pytest.mark.parametrize("where", ["preset", "axis", "token"])
