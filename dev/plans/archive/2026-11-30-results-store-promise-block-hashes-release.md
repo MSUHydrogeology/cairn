@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes, release receipts in key terms
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -431,3 +431,11 @@ The forward note for row 15 carries plan 2's final words, supplied by plan 2's a
 
 Not built. A green graph certifies (`python -B dev/tools/test_graph_run.py certify`); the Maintainer said earlier: "A green graph certifies. That's it. Nothing fancier than that."
 
+
+## Plan costs
+
+Saved Meter report age 3290 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |

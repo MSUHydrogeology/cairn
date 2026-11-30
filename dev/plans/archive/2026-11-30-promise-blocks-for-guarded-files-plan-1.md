@@ -1,7 +1,7 @@
 # Plan: Promise blocks for guarded files, plan 1 (the table, settings and closing)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-promise-blocks-for-guarded-files.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md
@@ -283,3 +283,11 @@ Reviewed commit: 633fecf8b0f6861346702b041eb1675c144defda (diffs fda79bf4 and 0f
 
 Finished. Its code landed at `fda79bf4`, `0f0883b7` and `3df29f75`; its code Security Review (`1b73d3ba`) found nothing blocking; four test files passed in a clean checkout (548 passed, 8 workers, Mac).
 
+
+## Plan costs
+
+Saved Meter report age 3290 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |

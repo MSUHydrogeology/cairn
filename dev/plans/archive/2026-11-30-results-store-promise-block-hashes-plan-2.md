@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes, plan 2 (Markdown blocks, the block report, text guards, named file sets)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
@@ -482,3 +482,11 @@ Reviewed commit: ba510bdb
 
 Not built as a plan (Markdown blocks, block report, file sets). Kept as a small separate change: a path that only appears in a test's text is no longer a guard.
 
+
+## Plan costs
+
+Saved Meter report age 3290 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |

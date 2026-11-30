@@ -2055,7 +2055,7 @@ Elapsed and tokens unknown.
 
 ## Plan change -- the Maintainer, chat, 2026-11-30 (scribed by Claude Fable 5.2, Cairn Developer session)
 
-**This plan stops at its current code.** On 2026-11-30 the Maintainer decided that the graph's store keeps no tree states: "This \"oldest tree state\" is not something that should exist. A master tree is what we want" and "Green test: commit ID, hashed promise, etc. Doesn't have a \"tree state\"". A new plan, `dev/plans/2026-11-30-results-store-promise-block-hashes-release.md`, replaces how release receipts are stored and starts each host's store fresh, so receipts gathered under this plan would sit in a store nothing reads. Asked what should happen to this plan, the Maintainer chose:
+**This plan stops at its current code.** On 2026-11-30 the Maintainer decided that the graph's store keeps no tree states: "This \"oldest tree state\" is not something that should exist. A master tree is what we want" and "Green test: commit ID, hashed promise, etc. Doesn't have a \"tree state\"". A new plan, `dev/plans/archive/2026-11-30-results-store-promise-block-hashes-release.md`, replaces how release receipts are stored and starts each host's store fresh, so receipts gathered under this plan would sit in a store nothing reads. Asked what should happen to this plan, the Maintainer chose:
 
 > "Stop it; carry its open items (Recommended)"
 
