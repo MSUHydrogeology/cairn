@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes, release receipts in key terms
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -424,3 +424,10 @@ Checked and consistent:
 ## Plan change -- Claude Fable 5.2 (Implementation) -- 2026-11-30
 
 The forward note for row 15 carries plan 2's final words, supplied by plan 2's author after its Security Review (`a63e8e16`). The note is still not a rule of this plan: plan 2 adds the row when file sets exist. No obligation of this plan changes. Status stays `ready-to-implement`.
+
+## Plan change -- the Maintainer, chat, 2026-11-30 (scribed by Claude Sonnet 5.5)
+
+> "Get rid of release receipts and failed canary--provided the code we have now does what we need it to green graph certifies"
+
+Not built. A green graph certifies (`python -B dev/tools/test_graph_run.py certify`); the Maintainer said earlier: "A green graph certifies. That's it. Nothing fancier than that."
+

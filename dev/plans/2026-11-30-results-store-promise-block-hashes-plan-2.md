@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes, plan 2 (Markdown blocks, the block report, text guards, named file sets)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
@@ -475,3 +475,10 @@ Reviewed commit: ba510bdb
 **Status**: `ready-to-implement`. R1 takes the reviewer's exact words. The other additions use existing mechanisms (Guards lines and assertions inside the agreement test) and change no rule of the tool.
 
 **Not checked.** I ran no tests or installs. Elapsed: about 10 minutes. Tokens: unknown.
+
+## Plan change -- the Maintainer, chat, 2026-11-30 (scribed by Claude Sonnet 5.5)
+
+> "From the markdown blocks, keep what you need"
+
+Not built as a plan (Markdown blocks, block report, file sets). Kept as a small separate change: a path that only appears in a test's text is no longer a guard.
+

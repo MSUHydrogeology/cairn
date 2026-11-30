@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes (parts 1 to 3), with no stored tree states
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
@@ -815,3 +815,10 @@ The roster link stays as repointed at `633fecf8`.
 - The `export:` value includes `__all__` membership.
 
 **Not checked.** Linux and Windows ran nothing; no graph run, `status` or `certify`. At HEAD `result_keys` takes 9.7 s and one test (not two) has an unresolved token. Elapsed: about 35 minutes. Tokens: unknown.
+
+## Plan change -- the Maintainer, chat, 2026-11-30 (scribed by Claude Sonnet 5.5)
+
+> "Keep the useful parts of the store redesign."
+
+This plan stops after its first chunk. Kept: the key builder that landed at `d4569b3e`, which the selector now uses. Not built: the redesigned store.
+

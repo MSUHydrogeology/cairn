@@ -1,7 +1,7 @@
 # Plan: Hold a failed canary's results until its failed files pass
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-hold-a-failed-canarys-results.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
@@ -492,3 +492,10 @@ Reviewed commit: be2b3dcf
 The reviewer's words are folded unchanged, so the status is `ready-to-implement`.
 
 **Not checked.** I ran no tests or graph commands and did not rerun the reviewer's model. Elapsed: about 10 minutes. Tokens: unknown.
+
+## Plan change -- the Maintainer, chat, 2026-11-30 (scribed by Claude Sonnet 5.5)
+
+> "a failed canary should be rerun using only the tests that failed to update the environment."
+
+Not built. Cairn's canary is one test file, so a failed canary reruns that one file.
+
