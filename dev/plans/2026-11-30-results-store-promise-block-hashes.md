@@ -526,3 +526,36 @@ The blocking finding is fixed in the operative cells with the reviewer's words. 
 
 - "`board_report` ... key comparison only (C3)" becomes C2.
 - The unstated record container is now a list of at most one record.
+
+## Internal Security Review of the redesign -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 7a185696
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (2 blocking)
+**Elapsed**: about 30 minutes
+**Tokens**: unknown
+
+**Steelman.** With one record per kind and a floor that only rises, the only drop is a replacement. Git reads feed only display (`flag`, `unguarded`, `find_misses`), never a state.
+
+**Floor sequences tried.** I modelled `green`, the floor and `_positive_block_reason` as the cells give them: one file, two keys, late positives arriving in any order, 200,000 random sequences of up to 12 saves. No positive counted while the latest-launched result at its key was a failure (measured). With the floor removed the model broke 13,866 times (the known positive). By hand: a pass at K2 replacing a pass at K1, with a failure at K1, leaves K1 failed, so "a positive never hides anything" holds. A same-key failure from another commit or environment outranks by `seq`. A deleted and re-added test file revives records only when its `test:` entry is equal. Two paths outside the cells lose a failure with no floor (finding 1).
+
+**Findings**
+
+1. **Blocking: two whole-record losses bypass the floor.** (a) `write_board` re-reads through `read_board`, which returns an empty board for a malformed file; only a newer format refuses. So "a write over it refuses" is false of the functions named: `seq` restarts, `floors` vanish, and a positive launched before a lost failure counts once `seq` passes its cutoff. (b) `_valid_board` deletes, in place, the records of a path that is no test file of the reading table, and the next write publishes that: a worktree on another table erases a failure and its floor. Add to C2 after "A malformed board reads as empty": "`write_board` refuses when the board file exists and fails `_read_json` or `_valid_board` ('nothing recorded: the stored board did not pass its checks; it is left in place'). `_valid_board` keeps, unchanged, the records and `floors` entry of a well-shaped path that is no test file of this table; `board_report` lists files from the tree, so they never read green here." Add `test_a_write_over_a_malformed_board_refuses_and_leaves_it`, and case `foreign-table` in `test_a_replaced_failure_never_revives_an_older_pass`.
+
+2. **Blocking: `read_revision` reuses readers without the local guards.** `_verify_revision`, `_list_revision` (without `exact`) and `_read_blobs` call `_run_git` without `local=True`. A commit named in the board can then trigger a lazy fetch in a partial clone, replace refs are honoured, and `_read_blobs` has no size cap. Add to C1: "`read_revision` passes `local=True` to every Git call (a keyword added to `_verify_revision`, `_list_revision` and `_read_blobs`, default unchanged), lists with `exact=True`, returns None unless `_verify_revision` returns the input 40-hex id unchanged, and reads a blob over `_SIZE_LIMIT_BYTES` as the opaque stand-in. Any `OSError` or `RuntimeError` returns None." Add a C1 case: a planted replace ref leaves `read_revision`'s tree unchanged. Missing and hostile ids are already decided: None, so nothing is listed or flagged.
+
+3. Non-blocking: compute `clean` from `plan.ids` against one HEAD id resolved once, and record that id. Two reads can disagree if a commit lands between them (display only).
+4. Non-blocking: parametrize the refusal test over `certify --release`, `run --certification --files`, `--collect-roster` and `run --release-spot-check`, asserting exit 4 and an unchanged board file. These are the only release entry points: `graph_release` is reached only through `_release_support`, and nothing in `dev/tools/consumer.py`, `release/` or `install/` imports it (`git grep -F`; known positive `test_graph_run.py:1989`).
+5. Non-blocking: `flag` reads one tree per distinct clean commit on every `status`. Bound it, for example to the 8 newest commits, with older records unflagged.
+6. Non-blocking, superseded findings: earlier Security finding 2 is covered by the floor (model above); findings 1 and 3 are carried in row 10 and C3. Finding 4 (certification keeps a key-stale failure) now lives only in release tests this plan sets to refuse; the release plan must name it when it restores them.
+7. Non-blocking: run C2 on the larger model. It is one coupled commit of about 30 functions, where one wrong choice (a floor applied in `merge_run` but bypassed through `merge_outcomes`) would show only at C5.
+
+**Checked, no finding.** Every board write stays in `write_board` under `_writer_lock` with the re-read; without blobs only `prepare` (recipe clear) and `published` remain. Per-platform board files end the cross-system pruning race, and older runners lock `test-graph/`, never `graph-store/`. An old worktree certifies only its own old candidate, on snapshots, never on a weaker comparison. No command reads a missing new store as green: `status` lists every file stale and `certify` exits 3.
+
+**Not covered.** I ran no tests or graph commands. The model ignores D9's holds and environments. I did not read the release plan, re-probe the key table or check Windows. Over 450 words: two blocking findings need exact words.
