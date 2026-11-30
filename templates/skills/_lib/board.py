@@ -198,7 +198,8 @@ def _next_review_state(text: str, stage: str) -> Tuple[int, int]:
             continue
         is_security = _next_is_security_review(heading, body)
         verdicts = re.findall(r"^\*\*Verdict\*\*:\s*(\S+)", body, re.M)
-        if len(verdicts) != 1 or verdicts[0] not in {"ACCEPT", "SHIP", "REVISE"}:
+        if verdicts and (len(verdicts) != 1
+                         or verdicts[0] not in {"ACCEPT", "SHIP", "REVISE"}):
             raise _NextStop("review record is incomplete or unrecognized")
         if is_security:
             security += 1
@@ -432,8 +433,10 @@ def _next_require_responses(text: str, stage: str) -> None:
                 "code": ("Code review --", "Security Review --")}[stage]
     responses = ("Response --", "Author response --", "Plan response --")
     for index, (heading, body) in enumerate(sections):
+        verdict_lines = re.findall(r"^\*\*Verdict\*\*:\s*(\S+)", body, re.M)
         if (heading.startswith(prefixes)
-                and re.search(r"^\*\*Verdict\*\*:\s*REVISE\b", body, re.M)
+                and (not verdict_lines
+                     or re.search(r"^\*\*Verdict\*\*:\s*REVISE\b", body, re.M))
                 and not any(
                     h.startswith(responses) and b.strip()
                     and not (stage == "plan" and all(
@@ -732,23 +735,20 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
     if status in {"ready-to-implement", "implementing"}:
         return "implementer", "low", "start or continue the reviewed plan", "plan"
     ordinary, security = _next_review_state(text, "code")
-    need_security = tier == "heavy"
-    if ordinary > 1 or security > int(need_security):
+    # The Security Review is held once, at the plan stage; the final code
+    # review carries none. An old plan's code-stage Security Review is tolerated.
+    if ordinary > 1:
         raise _NextStop("code-review evidence conflicts with the Decision")
     if status == "awaiting-code-review":
         if not ordinary:
             return "code reviewer", "medium", "review", "plan"
-        if need_security and not security:
-            return "Security reviewer", "high", "Security Review", "plan"
         raise _NextStop("code-review status is inconsistent")
     if status == "revising-code":
         if not ordinary:
             raise _NextStop("revising code lacks ordinary review evidence")
-        if need_security and not security:
-            return "Security reviewer", "high", "Security Review", "plan"
         return "implementer", "low", "fix findings and respond", "plan"
     if status == "ready-to-archive":
-        if not ordinary or need_security and not security:
+        if not ordinary:
             raise _NextStop("archive status lacks required code reviews")
         _next_require_responses(text, "code")
         return "implementer", "low", "complete archive preparation", "plan"

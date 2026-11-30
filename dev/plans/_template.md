@@ -37,47 +37,7 @@ editable throughout active work.**
 **Revise operative text in place.** A proposal Response revises the proposal's
 current text; reviews, earlier responses and decisions remain appended. A plan
 response disposes of findings and points to corrected plan cells.
-Substantive plan changes during implementation stop affected and dependent
-work, return the plan to `revising-plan`, and use the amendment record below.
-Wording or status edits that change no obligation need no amendment review;
-missing design returns to the existing operative cells.
-
-**Plan amendments.** Append a `## Plan change -- <author> -- <date>` entry
-with `**Prior reviewed commit**`, `**Replacement commit**`, `**Affected cells
-and dependencies**`, `**Change**`, `**Reason**`, and `**Required obligations**` (exact `Internal` and/or `Internal Security
-Review` strings, joined with ` + `).
-IDs are full 40- or 64-hex Git object IDs. The revision commit may use `this
-commit` for Replacement commit while status is `revising-plan`; the next
-plan-only metadata-fill commit replaces that marker with the revision SHA in
-the same entry before review. This fill is not another revision. The first
-Prior reviewed commit is the original full-review target; later ones name the
-preceding amendment replacement, never a review or disposition commit. Affected
-work stays stopped until the ID is bound, reviews and author disposition are
-complete, and the plan returns to `ready-to-implement`.
-
-List affected operative headings and dependent chunk IDs as a comma-separated
-set without duplicates; each review repeats that exact set. Each required
-obligation gets one `## Plan amendment review -- <reviewer> -- <date>` record
-with the same prior/replacement pair and set, one `**Obligation**` (`Internal`
-or `Internal Security Review`) and one `**Verdict**` (`ACCEPT` or `REVISE`).
-The first prior ID must match the full ID in the original plan review;
-subsequent entries link directly to the preceding replacement. Preserve the
-original review and all prior amendment records. A short legacy `Reviewed
-commit` remains valid for ordinary review, but cannot establish an amendment
-baseline, so that chain stops rather than guessing.
-
-Every attempt needs a complete, unambiguous set of reviews. A latest set with
-REVISE selects only author revision while status is `revising-plan`. A
-successor must name that rejected replacement as its prior, carry forward the
-union of unresolved affected entries and required obligations, and add its own
-changes. Its reviews are fresh; no earlier ACCEPT transfers. Missing, extra,
-duplicate, conflicting, mismatched, narrowed or skipped records stop selection.
-The latest revision is actionable only after every required review is ACCEPT
-and its paired author Response records `**Disposition**: ready-to-implement`.
-Security Review passes across all replacements count toward the existing cap;
-a successor does not reset it. The advisory reader compares committed text and
-record order without Git or SHA ownership proof; consistently forged IDs are
-not detectable. Changed Verification or dependencies cannot inherit approval.
+A plan response applies the review's exact words, and the plan advances; no review is held to clear a fix. A plan is reviewed again only when the implementer adds scope mid-flight and the plan quotes the Maintainer's words approving that scope: append one `## Plan change -- <author> -- <date>` entry holding the quote and what was added, with no commit-ID chain and no verdict.
 
 **Deviating from an accepted plan takes the Maintainer's word** — new scope, a
 contract review never saw, an acceptance criterion you cannot meet, **or
@@ -106,8 +66,9 @@ every artifact that carries it.
 write the work, on the work's side: it makes the work better by questioning
 its foundations, and it answers in writing. No agent picks a kind of review.
 A plan review is fresh-context and one round: the fold carries the plan to
-`ready-to-implement`, and there is no second plan-review pass, except for scope the Maintainer adds (`dev/agent_collaboration.md` > "Review rules"). Plan review and
-code review each ask three questions:
+`ready-to-implement`, and there is no second plan-review pass, except for scope added mid-flight (`dev/agent_collaboration.md` > "Review rules"). Plan review and
+code review each ask four questions, in this order, the first being: *what
+here can be cut and still deliver the outcome?* Then:
 
 * **Plan review.** *Should this happen as framed?* The Decision settled the
   premise. Does the plan deliver it? *Best alternative:* a simpler path to the
@@ -120,14 +81,14 @@ code review each ask three questions:
   remaining uncertainty.
 
 For functional-prose changes, plan and code reviews also ask: **Does any rule
-weaken or disappear?** This is a reading question, not a fourth Foundations
+weaken or disappear?** This is a reading question, not a fifth Foundations
 answer.
 
-Each pass opens with a **Foundations** block of three lines, one answer per
+Each pass opens with a **Foundations** block of four lines, one answer per
 question, each ending in the file, line, reasoning or direct check that backs it. Each
 answer states its point in a sentence; it may also point to a finding. Question
-3 names what would show it wrong even when there are no findings.
- "No defects found" is allowed only with the three answers
+4 names what would show it wrong even when there are no findings.
+ "No defects found" is allowed only with the four answers
 evidenced and the gaps named.
 
 Code review's floor is not the implementing agent, and it never reopens the Decision.
@@ -135,7 +96,7 @@ Code review's floor is not the implementing agent, and it never reopens the Deci
 For test additions or removals, the reviewer asks: **Are permanent tests
 limited to external promises worth their runtime (the Pareto 80/20 rule), with
 developmental and private-helper tests removed?** This is a coverage question,
-not a fourth Foundations answer.
+not a fifth Foundations answer.
 
 **More distance is the Maintainer's call, and only theirs.** See `dev/agent_collaboration.md` > "Review rules".
 
@@ -426,7 +387,7 @@ updates. Use the usual scoped archive commit.
 
 ## Plan review -- <reviewer> -- <YYYY-MM-DD>
 
-Target 300 words for this pass, preserving its verdict, findings and coverage gap.
+Target 300 words for this pass, preserving its findings and coverage gap.
 Explain any over-target pass in its coverage line.
 Record elapsed time and reported or defensibly estimated token use; write
 `unknown` when unavailable.
@@ -450,9 +411,10 @@ words beneath them, verbatim and apart:*
 **Foundations** (the plan row; one line per answer, each ending in the file,
 line, reasoning or direct check that backs it):
 
-1. **Should this happen as framed?** <the Decision settled the premise; does the plan deliver it> -- <evidence>
-2. **Best alternative.** <a simpler path to the same outcomes> -- <evidence>
-3. **What would show it wrong.** <the result showing it cannot deliver> -- <evidence>
+1. **What can be cut?** <what here can be cut and still deliver the outcome> -- <evidence>
+2. **Should this happen as framed?** <the Decision settled the premise; does the plan deliver it> -- <evidence>
+3. **Best alternative.** <a simpler path to the same outcomes> -- <evidence>
+4. **What would show it wrong.** <the result showing it cannot deliver> -- <evidence>
 
 When the plan changes functional prose, also answer the reading question:
 **Does any rule weaken or disappear?**
@@ -462,7 +424,7 @@ the left margin is what the checker reads.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
-Target 300 words for this pass, preserving its verdict, findings and coverage gap.
+Target 300 words for this pass, preserving its findings and coverage gap.
 Explain any over-target pass in its coverage line.
 Record elapsed time and reported or defensibly estimated token use; write
 `unknown` when unavailable. Report what was read and checked directly and any
@@ -484,9 +446,10 @@ Reviewed commit: <full commit id>
 **Foundations** (the code row; one line per answer, each ending in the file,
 line, reasoning or direct check that backs it):
 
-1. **Should this happen as framed?** <does it really do what it claims; try to break it, in order to fix it> -- <evidence>
-2. **Best alternative.** <a simpler or safer build, if any> -- <evidence>
-3. **What would show it wrong.** <the input or case that breaks it, and what was tried> -- see the review evidence (`dev/agent_collaboration.md` > "The review sweep")
+1. **What can be cut?** <what here can be cut and still deliver the outcome> -- <evidence>
+2. **Should this happen as framed?** <does it really do what it claims; try to break it, in order to fix it> -- <evidence>
+3. **Best alternative.** <a simpler or safer build, if any> -- <evidence>
+4. **What would show it wrong.** <the input or case that breaks it, and what was tried> -- see the review evidence (`dev/agent_collaboration.md` > "The review sweep")
 
 When the reviewed change edits functional prose, also answer the reading
 question: **Does any rule weaken or disappear?**

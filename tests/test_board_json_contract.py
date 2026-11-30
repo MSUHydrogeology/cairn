@@ -2947,8 +2947,8 @@ def test_next_heavy_review_floor_is_not_downshifted(
     _write(tmp_path, plan, prefix)
     assert board.main(["--next", "--json", "--root", str(tmp_path)]) == 0
     unresolved = json.loads(capsys.readouterr().out)
-    assert unresolved["role"] == "Security reviewer"
-    assert unresolved["tier"] == "high"
+    # The Security Review is held once, at the plan stage; none is asked for here.
+    assert (unresolved["role"], unresolved["tier"]) == ("implementer", "low")
 
     completed = prefix + (
         "\n## Security Review -- Security Reviewer -- 2026-01-04\n"
