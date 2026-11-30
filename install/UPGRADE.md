@@ -659,7 +659,7 @@ Use the existing conflict steps below before applying.
   it with a real folder; the full handoff refuses before it prunes anything, and
   `dev/tools/prune_reflections.py` refuses the same way (exit 2). Session-start
   refreshes receipt-owned regular copies only at the known `.claude/skills`
-  path. A link or other unowned redirect there is preserved and reported. The
+  path. A link or other unowned redirect there, at `.claude/skills`, is preserved and reported. The
   installed vendor table accepts only its known copy target; other copy rows
   are reported without writes. Installer and upgrade seed the required ignore
   entries, while session-start never edits `.gitignore`.
@@ -684,7 +684,7 @@ Use the existing conflict steps below before applying.
   exclusively. An existing file is refreshed only when its bytes match the
   receipt's last installed digest. Unrecorded files, local edits, redirects and
   retired paths are preserved and reported; byte equality alone does not prove
-  ownership. If a write succeeds but receipt publication fails, the next run
+  ownership. When `.claude` is a link or not a folder, the installer and upgrade leave it alone, warn, and write nothing through it. If a write succeeds but receipt publication fails, the next run
   preserves the now-unrecorded bytes and asks you to reconcile them with the
   canonical `.agents/skills/` source. Resolve the warning, then run
   `python dev/tools/session.py session-start` to retry. An old link without a

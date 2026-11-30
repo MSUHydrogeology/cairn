@@ -208,7 +208,7 @@ def test_install_does_not_create_meter_consent_or_ledger(scaffolded: Path):
     assert not (scaffolded / "dev" / ".cairn" / "meter.json").exists()
 
 
-def test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero(tmp_path):
+def test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero(tmp_path, capsys):
     # A containment failure during fan-out must not put machine state in
     # checkout content, and main() returns a crisp non-zero, not a traceback.
     import os
@@ -221,20 +221,66 @@ def test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero(tmp_path):
     )
     outside = target.parent / (target.name + "-outside")
     outside.mkdir()
-    os.symlink(outside, target / ".claude", target_is_directory=True)
+    # The fault: the adopter's skill-copy receipt is a link to a missing file
+    # outside the project. Fan-out refuses it (measured by the Security Review
+    # of the 2026-11-30 linked-.claude proposal). `.claude` must exist so
+    # fan-out reaches the receipt.
+    (target / ".claude").mkdir()
+    receipt = target / "dev" / ".cairn" / "skill-copy-receipt.json"
+    receipt.parent.mkdir(parents=True)
+    os.symlink(outside / "receipt.json", receipt)
+    link_before = os.readlink(receipt)
 
     rc = main([
         "--config", str(cfg), "--target", str(target),
         "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
     ])
 
-    assert rc != 0  # crisp non-zero, not a traceback
+    assert rc == 2  # crisp non-zero, not a traceback
+    assert "skills fan-out refused (containment)" in capsys.readouterr().err
     git_dir = subprocess.run(
         ["git", "rev-parse", "--absolute-git-dir"], cwd=target,
         check=True, capture_output=True, text=True,
     ).stdout.strip()
     env = Path(git_dir) / "cairn" / "local-env.json"
     assert env.is_file()
+    assert not (target / "dev" / ".cairn" / "local-env.json").exists()
+    assert list(outside.iterdir()) == []
+    assert os.readlink(receipt) == link_before
+
+
+def test_linked_claude_folder_is_left_alone_with_a_warning(tmp_path, capsys):
+    # By the Maintainer's decision of 2026-11-30 (install/SAFETY.md, residual
+    # risk 3), a linked `.claude` is left alone: the install warns and succeeds.
+    import os
+    target = tmp_path.resolve()
+    subprocess.run(["git", "init", "-q"], cwd=target, check=True)
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: LinkTest\ntest_command: pytest\nmodules: []\n",
+        encoding="utf-8",
+    )
+    outside = target.parent / (target.name + "-outside")
+    outside.mkdir()
+    (outside / "marker.txt").write_text("untouched", encoding="utf-8")
+    os.symlink(outside, target / ".claude", target_is_directory=True)
+    before = sorted(p.name for p in outside.iterdir())
+
+    rc = main([
+        "--config", str(cfg), "--target", str(target),
+        "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
+    ])
+
+    assert rc == 0
+    said = capsys.readouterr()
+    assert "preserved: `.claude` is a link or not a folder" in said.out + said.err
+    assert sorted(p.name for p in outside.iterdir()) == before
+    assert (outside / "marker.txt").read_text(encoding="utf-8") == "untouched"
+    git_dir = subprocess.run(
+        ["git", "rev-parse", "--absolute-git-dir"], cwd=target,
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    assert (Path(git_dir) / "cairn" / "local-env.json").is_file()
     assert not (target / "dev" / ".cairn" / "local-env.json").exists()
 
 

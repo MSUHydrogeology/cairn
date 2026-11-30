@@ -6,6 +6,7 @@ Guards:
 - install/_scaffold/security.py
 - install/_scaffold/skill_copy_receipts.py
 - templates/skills/_data/vendor_targets.yml
+- .agents/skills/
 
 Checks:
 - Alias and manual targets emit no alternate copy.
@@ -14,6 +15,10 @@ Checks:
 - A changed canonical file refreshes only an unchanged copy named by the
   digest receipt. Unrecorded and locally edited files remain unchanged.
 - An unresolved legacy link is preserved, and unsafe destinations are refused.
+- A linked or non-folder `.claude` is left alone with a warning row; nothing
+  is written through or beside it.
+- Cairn's own `.agents`, `.agents/skills` and `.claude` are not links
+  (local setups only; `.claude` is untracked).
 
 Run from the Cairn repo root:
     python -m pytest tests/test_skills_fanout.py
@@ -173,8 +178,45 @@ def test_redirected_copy_parent_is_not_written_through(
         os.symlink(outside, repo / ".claude", target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("creating a symbolic link is unavailable on this host")
+    link_before = os.readlink(repo / ".claude")
 
-    with pytest.raises(s.ScaffoldSecurityError):
-        _run(repo, targets=[COPY_ROW])
+    # A linked `.claude` is left alone with a warning, by the Maintainer's
+    # decision of 2026-11-30 (install/SAFETY.md, residual risk 3): no error.
+    rows = _run(repo, targets=[COPY_ROW])
+    assert "preserved: `.claude` is a link or not a folder" in _claude_result(rows)[2]
     assert (outside / "marker.txt").read_text(encoding="utf-8") == "untouched"
     assert not (outside / "skills").exists()
+    assert not (repo / "dev/.cairn/skill-copy-receipt.json").exists()
+    assert os.readlink(repo / ".claude") == link_before
+
+
+def test_cairns_own_claude_folder_is_not_a_link() -> None:
+    """Cairn's own checkout keeps its harness skill folders ordinary.
+
+    `.claude` is untracked, so this guards local setups only: it catches a
+    link when the suite runs on that checkout. `.agents` and `.agents/skills`
+    must be ordinary folders; `.claude`, where present, likewise;
+    `.claude/skills`, where present, is an ordinary folder or the link
+    `../.agents/skills` that resolves to this repository's `.agents/skills`.
+    """
+    def ordinary_folder(path: Path) -> bool:
+        info = os.lstat(path)
+        return stat.S_ISDIR(info.st_mode) and not (
+            getattr(info, "st_file_attributes", 0)
+            & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+    agents = CAIRN_ROOT / ".agents"
+    assert ordinary_folder(agents), ".agents is not an ordinary folder"
+    assert ordinary_folder(agents / "skills"), ".agents/skills is not an ordinary folder"
+    claude = CAIRN_ROOT / ".claude"
+    if not os.path.lexists(claude):
+        return
+    assert ordinary_folder(claude), ".claude is not an ordinary folder"
+    skills = claude / "skills"
+    if not os.path.lexists(skills):
+        return
+    if os.path.islink(skills):
+        assert os.readlink(skills) == "../.agents/skills", os.readlink(skills)
+        assert os.path.realpath(skills) == os.path.realpath(agents / "skills")
+    else:
+        assert ordinary_folder(skills), ".claude/skills is not an ordinary folder"

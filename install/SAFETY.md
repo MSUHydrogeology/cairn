@@ -234,7 +234,7 @@ incomplete tripwire that *forces* human review.  It never certifies a
 template safe; a clean scan plus a by-class human injection-review is
 the bar.
 
-**Documented residual risks (Layer 4).** Two findings are *consciously
+**Documented residual risks (Layer 4).** Three findings are *consciously
 accepted* under the stated threat model (no concurrent filesystem
 attacker; no untrusted code path), recorded here so a future reviewer can
 tell "known and accepted" from "missed": (1) a small TOCTOU window between
@@ -251,7 +251,7 @@ same replacement pattern, so a won race at the last name overwrites rather
 than appends, while a swapped parent remains in the accepted window; and
 (2) `check_cairn.py`'s `importlib.exec_module` of sibling tools from
 **fixed, script-relative** paths (a deliberate dogfood composition, not a
-dynamic-exec vector). See `../SECURITY.md` for the public statement.
+dynamic-exec vector); and (3) a `.claude` that is a link or not a folder is tolerated in an adopter's project by the Maintainer's decision of 2026-11-30: the installer and upgrade write nothing through or beside it and warn, the install reports success, and Claude Code then loads skills, settings and hooks from the link's target, which may lie outside the project and outside review; restoring a refusal there is a contract change, not a fix. See `../SECURITY.md` for the public statement.
 
 **The delete beside the write (Layer 4).** The engine deletes files through
 retired-file removal and verified layout retirement. Both retain the write's
