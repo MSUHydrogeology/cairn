@@ -3,7 +3,7 @@
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation
 **Status**: awaiting-review
 **Review**: usual + Security Review
-**Proposed tier**: heavy. The 48 shipped templates and the settings alone would be standard; the Python edits to `install/_scaffold/`, `tests/_gate_*`, `_oracle.py`, `_ast_attest.py`, `run_portable_security_sweeps.py` and Python templates take a Security Review under `dev/rules/protected-surfaces.md` (docstring edits change the AST baseline; follow `release/AST_BASELINE_RUNBOOK.md`). Dropping a guard from a test named under "Tests exempt from the promise-only cut" also needs it.
+**Proposed tier**: heavy. The 48 shipped templates and the settings alone would be standard; the Python edits to `install/_scaffold/`, `tests/_gate_*`, `_oracle.py`, `_ast_attest.py`, `run_portable_security_sweeps.py` and Python templates take a Security Review under `dev/rules/protected-surfaces.md` (a module docstring does not change the AST baseline, a function or class docstring in `install/_scaffold/` does; follow `release/AST_BASELINE_RUNBOOK.md`). Dropping a guard from a test named under "Tests exempt from the promise-only cut" also needs it.
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md
@@ -18,9 +18,9 @@ Cairn's tests should guard promises that are written down: every file that a tes
 
 **What people notice today.** The graph works in modflow_tools and not in Cairn. One measured cause is on Cairn's side: 122 of Cairn's 144 test files guard at least one file that states no promise, so the graph cannot tell a changed promise from any other edit.
 
-**The change.** (1) Decide, file by file in one table, whether each of 96 files gets a promise block or loses its guard, then do it. (2) Set `watched_distributions = []`. (3) Once the tool allows it, set `text_guards = false` and list real data reads in `Guards:`. (4) Then fill the graph's store on the Mac, Linux and Windows.
+**The change.** (1) Decide, file by file in one table, whether each of 96 files gets a promise block or loses its guard, then do it. (2) Set `watched_distributions = []`. (3) Once the tool allows it, set `text_guards = false` and list real data reads in `Guards:`. (4) Then fill the graph's store on the Mac, Linux and Windows. (5) Disentangle the most-shared guards, so that one edit reruns few test files (scope the Maintainer added, 2026-11-30).
 
-**Costs.** Thirty-six of the files are signed, and a docstring edit to an engine file also changes its AST baseline, so those edits wait for the end-of-release signing. Forty-eight are shipped templates, so adopters see added text on upgrade. Every edited file's guarding tests rerun once.
+**Costs.** Thirty-six of the files are signed, so those edits wait for the end-of-release signing. Forty-eight are shipped templates, so adopters see added text on upgrade. Every edited file's guarding tests rerun once.
 
 ## Context
 
@@ -50,7 +50,7 @@ Measured on the Mac on 2026-11-30 at `19972b9f`, from the selector's own index (
 - Writes a promise block that states, in plain words, the behavior those tests check. Each promise must map to at least one assertion; a promise no test checks is left out, not invented.
 - Removes or replaces the guard, when the test does not check that file's behavior. The review's sample suggests this is common: `tests/test_reference_scripts.py` guards 21 files it only installs verbatim, and `tests/test_python_floor.py` guards 12 engine files for one repository-wide property.
 
-For each block kept, the implementer records in the plan the test and assertion behind each promise. The code reviewer checks the signed files fully and samples the rest. A block in a shipped file states what the file promises its adopter, not what Cairn's tests do.
+For each block kept, the implementer records in the plan the test and assertion behind each promise. The code reviewer checks the signed files fully and samples the rest. A block in a shipped file states what the file promises its adopter, not what Cairn's tests do. A shipped promise comment describes the file in the third person. It uses none of the scanner's imperative words and names no vendor. The plan runs `content_scan.py` on each edited Markdown file and expects exit 0. `promises:` never joins the scanner's exempt markers. In 10 of the 54 Python files the module docstring is the tool's `--help` text; the table marks them, and for each the plan narrows the guard or shows the help output with the block and checks it against `tests/test_profile_grammar.py`'s promise of no adopter-visible marker.
 
 A Markdown block is the existing HTML comment form, invisible when rendered. `dev/rules/testing.md` gains one sentence beside the `Whole-file guard reasons:` rule, which stays: a whole-file guard needs a promise block in the guarded file. One new test function, in an existing test file the plan names, keeps the count at zero.
 
@@ -60,9 +60,13 @@ A Markdown block is the existing HTML comment form, invisible when rendered. `de
 
 **4. Fill the store.** After 1 and 2, run the graph on each host for every test file that is not green. The Maintainer approved a whole-graph run on 2026-11-30 for an earlier plan (recorded at `c4e2023e`); this run is asked for again, with the preview's file counts, before it starts.
 
-**Delivery.** One plan, at most five chunks: the table, settings and rule; template and unsigned blocks with the install lock refreshed; the store runs; path text; then the signed Python blocks. Parts 1, 2 and 4 need no tool change. The eight Markdown files outside `templates/` count as promise owners only after the stored-hash proposal's part 4, so they and part 3 wait for it; revive them when that tool change is implemented.
+**5. Disentangle.** The Maintainer (chat, 2026-11-30): "do our best to disentangle the testing so that single edits don't capture so many tests." Measured: nine files are each guarded whole by ten or more test files (`install/_scaffold/install.py` 39, `install/scaffold.py` 37, `install/_scaffold/upgrade.py` 29), and 32 by five or more; eleven test files each guard ten or more files (`tests/test_reference_scripts.py` guards 43). The table gains two columns: how many test files an edit to the file reruns today, and after. For each of those nine files and eleven test files, the implementer replaces the whole-file guard with guards on the functions the test exercises, or records why the guard must stay whole. Splitting a test file is allowed only when none of its test ids is in the signed manifest; otherwise it waits for the end-of-release signing. The aim, not a gate: no single file's edit reruns more than ten test files, or the table says why.
 
-**Timing.** The Python blocks change signed files. Land them after the step 2 signing, in the end-of-release signing (`dev/PLANNING.md`, "the order of work"); this proposal, its plan review and five chunks cannot finish before the step 2 signing is prepared. Until then the table, the guard removals, the templates and the settings do the work that needs no signing.
+**Delivery.** One plan, at most five chunks: the table (with part 5's columns), settings and rule; guard changes, template and unsigned blocks with the install lock refreshed; the store runs; path text; then the signed Python blocks. Parts 1, 2 and 4 need no tool change. The eight Markdown files outside `templates/` count as promise owners only after the stored-hash proposal's part 4, so they and part 3 wait for it; revive them when that tool change is implemented.
+
+**Timing.** The Python blocks change signed files. Land them after the step 2 signing, in the end-of-release signing (`dev/PLANNING.md`, "the order of work"); this proposal, its plan review and five chunks cannot finish before the step 2 signing is prepared. Until then the table, the guard removals, the templates and the settings do the work that needs no signing. Signed edits must land before the end-of-release signing is prepared.
+
+A file whose bytes another file pins by SHA-256 (`git_read.py` and `prose_diff.py`, both copies, measured 2026-11-30) is marked `pinned` in the table. For each, the table narrows the guard with no file edit, or the plan lists every pin holder and lands the edit, every pin, both twins and the install lock (`scaffold.py upgrade --finalize`) in one commit. A changed pin in `install/_scaffold/` is a REKEYED known-new item; the Maintainer handles it under `release/AST_BASELINE_RUNBOOK.md`. The first chunk reruns the pin search.
 
 ## Rationale
 
@@ -90,7 +94,7 @@ One new test function: no test guards a whole file that has no promise block. No
 
 #### Security preflight — five questions, answered in writing
 
-No trust boundary is added or widened, and no engine behavior changes; the Security Review is owed because protected engine files and exempt tests are edited. **S1.** Nothing new decides anything. **S2.** The new test fails when one block is removed. **S3.** Plain `pytest` on the named file; input: every `Guards:` list. **S4.** A dropped guard means fewer reruns for that file, the less safe side; each drop is in the reviewed table, and a drop from an exempt test goes through the Security Review. **S5.** The `text_guards` risk (a data file read but not listed) is answered in the stored-hash proposal; part 3 lists the reads first.
+No trust boundary is added or widened, and no engine behavior changes; the Security Review is owed because protected engine files and exempt tests are edited. **S1.** Nothing new decides anything. Ten module docstrings are also `--help` text, so a block there is user-visible output (part 1). **S2.** The new test fails when one block is removed. **S3.** Plain `pytest` on the named file; input: every `Guards:` list. **S4.** A whole-file guard in an exempt test is never dropped outright. It is kept with a block, or replaced by function guards naming every function the test exercises in that file. A guard of a test that needs a release receipt is kept. Each drop row names how an edit to the file still makes the test stale, or says none. **S5.** The `text_guards` risk (a data file read but not listed) is answered in the stored-hash proposal; part 3 lists the reads first.
 
 ### Independent scientific check
 
@@ -188,3 +192,26 @@ Reviewed commit: 08ef6049b05710fee0d8f000889aeaf780a7619e
 S2, S3 and S5 hold.
 
 **Not covered**: ran nothing; did not count the exempt tests among the 96; skill-copy receipts beyond the `SKILL.md` lock entry; twin parity tests. Over target: three blocking findings need exact words.
+
+## Response to the Security Review -- Claude Fable 5.2 (author) -- 2026-11-30
+
+1. **Fixed (blocking).** Timing carries the reviewer's words on hash-pinned files: marked in the table; guard narrowed, or every pin, both twins and the lock in one commit; a changed engine pin goes to the Maintainer under the AST runbook.
+2. **Fixed (blocking).** S4 is the reviewer's rule: no outright drop from an exempt test; a test that needs a release receipt keeps its guard; each drop row says how the test still goes stale.
+3. **Fixed (blocking).** Part 1 carries the scanner rule for shipped promise comments.
+4. **Fixed.** The tier line now says a module docstring does not change the AST baseline.
+5. **Fixed.** The ten `--help` docstrings are marked in the table; S1 is corrected.
+6. **Fixed.** Signed edits land before the end-of-release signing is prepared.
+
+**Not checked.** I ran nothing. Elapsed: about 10 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "A drop from an exempt test goes through the Security Review" is replaced by the stricter rule in S4.
+
+## Scope the Maintainer added -- chat, 2026-11-30
+
+Scribed by Claude Fable 5.2. Answering the stored-hash proposal's question, the Maintainer said:
+
+> "We should use the graph--and do our best to disentangle the testing so that single edits don't capture so many tests."
+
+The second half is added here as part 5 of the Proposal, with one clause in the Decision summary and in Delivery. Under "Review rules" this added text gets one further usual review, by the first reviewer. Part 5 replaces whole-file guards with function guards and drops none, and the Security Review's S4 rule already binds any change to an exempt test's guards, so I have not asked for a second Security Review pass; the Maintainer may call one.
