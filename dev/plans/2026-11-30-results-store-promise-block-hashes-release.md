@@ -69,7 +69,7 @@ Surfaces: `dev/tools/graph_release.py` (`committed_tree`, `validate_current_base
 | 13 | Runtime origins, native cases, phases, skips, no passing case on a required file | gap | gap (unchanged code) |
 | 14 | Verdict level: candidate refusal (exit 2), an environment the board has not accepted (exit 1), the final `candidate.verify()` | as listed | unchanged |
 
-*Forward note, not a rule of this plan:* row 15 is added by plan 2 when file sets exist. Its proposed words: "| 15 | Named file set: a member added, removed or edited between the baseline and the candidate | no sets today; a folder entry under a `declared` root selects only on promise or membership changes | gap: the selector picks the naming test on any member change between the two Git trees, using the candidate's set definitions, and the key's `file:<member>` and `guard:set:<name>` entries also gap. Stricter |".
+*Forward note, not a rule of this plan:* row 15 is added by plan 2 when file sets exist. Its proposed words: "| 15 | Named file set: a member added, removed or edited between the baseline and the candidate | no sets today; a folder entry under a `declared` root selects only on promise or membership changes | gap: the selector picks the naming test on any member change between the two Git trees, using the candidate's set definitions, and the key's `file:<member>` and `guard:set:<name>` entries also gap. Stricter for each member; a file under the former folder that is no member no longer selects, and the agreement test's `WALKS` limits that to files the test does not read; an unresolvable `set:` entry keys as `guard:unresolved-set` = `unresolved`, a gap until fixed |".
 
 No case moves from gap to no gap. Three cases move from no gap to gap: rows 9, 10 and the dirty failure in row 11. A key match alone never closes a gap the selector opens; a key change alone opens one.
 
@@ -420,3 +420,7 @@ Checked and consistent:
 **Status**: `ready-to-implement`.
 
 **Not checked.** I ran no tests or graph commands. Elapsed: about 10 minutes. Tokens: unknown.
+
+## Plan change -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+The forward note for row 15 carries plan 2's final words, supplied by plan 2's author after its Security Review (`a63e8e16`). The note is still not a rule of this plan: plan 2 adds the row when file sets exist. No obligation of this plan changes. Status stays `ready-to-implement`.
