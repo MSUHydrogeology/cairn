@@ -27,10 +27,12 @@ Four things that only modflow_tools' copy of the test graph does move into Cairn
 
 **Choices** (recommendations first; question 1 is not yet decided):
 
-1. **Is Cairn's copy the single upstream for the test graph tool, with modflow_tools copying it byte for byte?** Default: yes. If no, this proposal is unnecessary and the items below go to modflow_tools' own backlog. The Maintainer's words, relayed by the modflow_tools session on 2026-11-30 and to be confirmed at the Decision: "Cairn's copy should be the single source, provided it completely implements what we have here. The goal will be eventually that we adopt the shipped version of Cairn's." So yes comes with a condition: Cairn must cover everything modflow_tools' copy does. Each "not moving" item (`_protect_named_results`, the `rollback` writer case, the link-reporting probe in item 5) therefore needs evidence that Cairn's equivalent fully covers it, shown by a named test or a probe result, not a claim; the plan records that evidence, and an item without it moves.
+1. **Is Cairn's copy the single upstream for the test graph tool, with modflow_tools copying it byte for byte?** Default: yes. If no, this proposal is unnecessary and the items below go to modflow_tools' own backlog. **Answered by the Maintainer in chat, 2026-11-30: yes, Cairn's version is the single upstream source, once complete.** Their earlier words, relayed by the modflow_tools session: "Cairn's copy should be the single source, provided it completely implements what we have here. The goal will be eventually that we adopt the shipped version of Cairn's." So yes comes with the condition "once complete": Cairn must cover everything modflow_tools' copy does. Each "not moving" item (`_protect_named_results`, the `rollback` writer case, the link-reporting probe in item 5) therefore needs evidence that Cairn's equivalent fully covers it, shown by a named test or a probe result, not a claim; the plan records that evidence, and an item without it moves.
 2. **Lock design.** (a) Hold an operating-system lock on a file that stays in place (recommended). (b) Keep exclusive create and only add waiting.
 3. **Pruning.** (a) Include the other-board read (recommended; small). (b) Skip it, since Cairn certifies from a separate clone on each host.
 4. **Applicability.** (a) Derived from the file's own skip mark when no roster is consulted; the roster alone decides when it is (recommended). (b) Merge the two per file.
+
+The Maintainer said choices 2 to 4 are not theirs to answer (chat, 2026-11-30): the author and reviewers settle them, and the recommendations stand unless a review changes one.
 
 ## Context
 
