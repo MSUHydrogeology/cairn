@@ -1,7 +1,7 @@
 # Let an ordinary graph run flag a release receipt when it drops a newer failure, and say so before launch
 
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation
-**Status**: awaiting-review
+**Status**: rejected
 **Review**: usual + Security Review
 **Proposed tier**: heavy. It changes what an ordinary graph run may do to release evidence.
 **Plan review**: not required(no plan: trivial heavy change under plan triage: one commit, one area, no follow-ups; one planted test reproduces it)
@@ -88,3 +88,21 @@ A release verdict that counts a receipt whose newer failure was dropped; an ordi
 **Assurance path**: high-assurance (release evidence).
 
 **Not checked.** I wrote no code and ran no tests. I did not read the Linux or Windows boards, or modflow_tools' copy of the runner. I did not check whether the two unedited files' receipts are otherwise current.
+
+## Decision -- Maintainer (scribed by Claude Fable 5.2) -- 2026-11-30
+
+**Tier**: heavy
+
+**REJECTED.** No review was held. Shown the cause of the refused run, the Maintainer said in chat:
+
+> "This "oldest tree state" is not something that should exist. A master tree is what we want"
+
+> "Green test: commit ID, hashed promise, etc. Doesn't have a "tree state""
+
+Asked what should happen to the Mac store meanwhile, with this proposal offered as "Small patch to the old mechanism", the Maintainer chose instead:
+
+> "Leave it; verify with plain runs (Recommended)"
+
+So the eviction rule is not patched. The store's stored tree states are removed by revising `dev/plans/2026-11-30-results-store-promise-block-hashes.md`; until that lands, nothing new is recorded on the Mac store and changes are checked with plain `pytest` runs reported in the plans. The measurements in this proposal's Context stay as the record of the defect.
+
+**Elapsed**: unknown. **Tokens**: unknown.
