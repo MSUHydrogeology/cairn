@@ -1,9 +1,9 @@
 # Bring modflow_tools' test graph features into Cairn's copy
 
 **Author**: Claude Sonnet 5.5 (`claude-sonnet-5-5`), Implementation
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
-**Proposed tier**: heavy. The graph is not a listed high-risk surface, but items 2 to 4 change how it locks, deletes and omits evidence that release certification reads, and `dev/rules/protected-surfaces.md` says to take the Security Review in doubt. The Security Review pass is next.
+**Proposed tier**: heavy. The graph is not a listed high-risk surface, but items 2 to 4 change how it locks, deletes and omits evidence that release certification reads, and `dev/rules/protected-surfaces.md` says to take the Security Review in doubt. Both reviews are in.
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -16,21 +16,23 @@ Three things that only modflow_tools' copy of the test graph does move into Cair
 
 **What moves** (items 2 to 4; item 1 left this proposal).
 
-2. **A lock that waits and survives a crash, and rollback.** Cairn's lock is a file made with exclusive create: a second writer fails at once and loses its results, and a writer killed mid-write leaves a file that blocks every later write. A write whose board replace fails also leaves the blobs it wrote; modflow_tools removes them.
+2. **A lock that waits and survives a crash, and rollback.** Cairn's lock is a file made with exclusive create: a second writer fails at once and loses its results, and a writer killed mid-write leaves a file that blocks every later write. A write that fails after writing blobs also leaves them; modflow_tools removes them.
 3. **Safer pruning.** Cairn deletes every blob its own board does not name; modflow_tools first reads the other operating systems' boards.
-4. **Applicability from the test file.** A file whose module-level `pytestmark` plainly skips the whole file on this operating system is left out of `status`, `run` and non-release `certify`.
+4. **Applicability from the test file.** A file whose module-level `pytestmark` plainly skips the whole file on this operating system is left out of `status`, `run` and non-release `certify`, which lists what it left out. The recognizer is strict: a module that could rebuild its own marks stays listed.
 
-**Not moving, with evidence.** The Maintainer's condition (choice 1) means each needs a named test or probe result.
+**Not moving, with evidence.** Each needs a named test or probe result (choice 1).
 
-- `_protect_named_results`: Cairn's `_positive_block_reason` and `_save_run` protect every run. Evidence: `test_unnamed_pass_cannot_displace_a_newer_failure`, `test_an_evicted_guard_failure_cannot_restore_an_older_pass` and `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history` (the review ran them: pass), plus one new assertion for the case none names, a failure held by a stale record: `_positive_block_reason({"state": "stale", "held_failure": 2}, 1, 0, 12) == "kept newer applicable failure"`. I ran that call: it returns that string (`''` with cutoff 2).
-- Link and unreadable-folder reporting: probe, 2026-11-30, macOS, Python 3.12.9, in a scratch folder outside both repositories. Both copies got one layout (a walked code root and a listed docs root with a linked file, a linked folder, an unreadable folder holding a tracked file, an unreadable untracked folder and a linked docs file, then all committed). `coverage --current` and `coverage BASE HEAD` gave the same `incomplete` paths, and the readable link target was never marked incomplete, as modflow_tools' `test_guard_audit_reports_links_even_when_their_blob_matches_a_readable_document` asserts. I did not run that test (it imports modflow_tools' modules) or its "uncovered" advisory. The walk code differs; no report does. Nothing moves.
+- `_protect_named_results`: Cairn's `_positive_block_reason` and `_save_run` protect every run. Evidence: `test_unnamed_pass_cannot_displace_a_newer_failure`, `test_an_evicted_guard_failure_cannot_restore_an_older_pass` and `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history` (the review ran them: pass), plus one new assertion for a failure held by a stale record: `_positive_block_reason({"state": "stale", "held_failure": 2}, 1, 0, 12) == "kept newer applicable failure"` (I ran it: it returns that string).
+- Link and unreadable-folder reporting: probe, 2026-11-30, macOS, Python 3.12.9, in a scratch folder outside both repositories: the same layout in each copy (linked files and folders, unreadable folders, a linked docs file; committed and not). `coverage --current` and `coverage BASE HEAD` gave the same `incomplete` paths, as modflow_tools' `test_guard_audit_reports_links_even_when_their_blob_matches_a_readable_document` asserts; I did not run that test itself. The walk code differs; no report does. Nothing moves.
 - Rollback fails its evidence, so it moves (item 2). With `os.replace` refused for the board file only, Cairn's blob stays.
 
 **Costs.** One test changes meaning (below). Older Cairn checkouts sharing a store refuse to write while the lock file stays.
 
+**Deferred, not worsened.** `record({}, False)` (`dev/tools/test_graph_run.py` line 2344, release path 3612) stores a failed-canary run's records and release receipts, and `_release_gap` (`dev/tools/graph_release.py` line 771) only checks that a receipt's `environment` field is well formed. A later verdict in an accepted environment can reuse passes from a canary-failed one. This change does not worsen it; it is for a separate issue or proposal, which the Maintainer-side session decides whether to file.
+
 **Choices** (recommendations first):
 
-1. **Is Cairn's copy the single upstream for the tool?** **Decided by the Maintainer in chat, 2026-11-30: yes, once complete.** Their earlier words, relayed by the modflow_tools session: "Cairn's copy should be the single source, provided it completely implements what we have here. The goal will be eventually that we adopt the shipped version of Cairn's." Cairn must cover everything modflow_tools' copy does; an item without evidence moves, and rollback did. modflow_tools keeps its own backlog.
+1. **Is Cairn's copy the single upstream for the tool?** **Decided by the Maintainer in chat, 2026-11-30: yes, once complete.** Their earlier words, relayed by the modflow_tools session: "Cairn's copy should be the single source, provided it completely implements what we have here. The goal will be eventually that we adopt the shipped version of Cairn's." An item without evidence moves, and rollback did. modflow_tools keeps its own backlog.
 2. **Lock.** (a) An operating-system lock on a file that stays (recommended). (b) Exclusive create plus waiting.
 3. **Pruning.** (a) Read the other boards (recommended; small). (b) Skip it, since Cairn certifies from a separate clone per host.
 4. **Applicability.** (a) Derived from the file's skip mark when no roster decides (recommended). (b) Merge the two per file.
@@ -39,23 +41,23 @@ The Maintainer left choices 2 to 4 to the author and reviewers (chat, 2026-11-30
 
 ## Context
 
-Read 2026-11-30. Cairn's `write_board` makes `writer.lock` with `pathLock.open('xb')` (`dev/tools/test_graph_run.py` line 793), refuses if it exists (796) and deletes it at the end (855). For adoption this matters: modflow_tools' live store holds a 0-byte `writer.lock`, and `_move_earlier_store` (line 188) moves that folder to `test-graph/`, where exclusive create would fail forever. Cairn's `prepare` callback (in `_save_run`, line 3046) writes blobs that nothing removes until a later write prunes. Pruning matters only when two systems share a `.git` folder, which `dev/rules/certifying-runs.md` avoids; unlikely, but it deletes evidence. For applicability, Cairn lists every test file (`_is_listed`, line 999). The review scanned 174 files under `tests/` with `ast`: 50 have a module `pytestmark`, none an OS skip alone. Two mixed files pair `os.name == "nt"` with `not MODULE_PATH.exists()`, which modflow_tools' recognizer refuses, so they stay listed.
+Read 2026-11-30. Cairn's `write_board` makes `writer.lock` with `pathLock.open('xb')` (`dev/tools/test_graph_run.py` line 793), refuses if it exists (796) and deletes it at the end (855). For adoption this matters: modflow_tools' live store holds a 0-byte `writer.lock`, and `_move_earlier_store` (line 188) moves that folder to `test-graph/`, where exclusive create would fail forever. Blobs are written inside `change` (lines 934 and 2243) and in `prepare` (3049, 3054), and nothing removes them if the write fails. Pruning matters only when two systems share a `.git` folder, which `dev/rules/certifying-runs.md` avoids. Cairn lists every test file (`_is_listed`, line 999). The review scanned 174 files under `tests/`: 50 have a module `pytestmark`, none an OS skip alone; two mixed files pair `os.name == "nt"` with `not MODULE_PATH.exists()` and stay listed.
 
 ## Proposal
 
 **1. Landed elsewhere.** The `_run_git(..., local=True)` fix is committed as 3d490c43, with the regression test `test_coverage_compares_two_commits_across_a_committed_rename` in `tests/test_test_graph_port.py`. This proposal edits none of it.
 
-**2. Lock and rollback.** Add `import contextlib`. Replace the `xb` block and the lock deletion in `write_board` with a `_writer_lock(pathStore)` context manager. It keeps Cairn's `_store_is_plain` and `_is_plain` checks, opens without following links, takes `fcntl.flock` (`msvcrt.locking` on Windows), re-checks the handle against the path with `os.path.samestat` before and after waiting, retries for `_LOCK_TIMEOUT` = 10 s, fails with the same message, and never deletes the file. `prepare` and `published` run inside it. `prepare` returns the paths of blobs it newly made; `write_board` deletes them if the board file was not replaced and the store is still plain. If 2(b) wins, keep `xb`, add the wait and record the stale-file hole; rollback still moves.
+**2. Lock and rollback.** Add `import contextlib`. Replace the `xb` block and the lock deletion in `write_board` with a `_writer_lock(pathStore)` context manager. It keeps Cairn's `_store_is_plain` and `_is_plain` checks, opens without following links, refuses a lock path that is not a regular file before opening, opens without `O_TRUNC` and never writes to the lock file, takes `fcntl.flock` (`msvcrt.locking` on Windows), compares the open handle with `os.lstat` of the path (not `Path.stat`, which follows links) by `os.path.samestat` before and after waiting, retries for `_LOCK_TIMEOUT` = 10 s, fails with the same message, and never deletes the file. `prepare` and `published` run inside it. Rollback, in the Security Review's words: "`write_board` records every blob that `write_blob` creates during the call, from `change` or `prepare`. It sets `replaced` immediately after `os.replace`. In `finally`, if `replaced` is false and the store is plain, it deletes those blobs, whatever the exception type." If 2(b) wins, keep `xb`, add the wait and record the stale-file hole; rollback still moves.
 
-*Two limits, to be stated in `dev/rules/certifying-runs.md`.* An operating-system lock does not serialise two operating systems on a shared folder (POSIX and Windows locks do not see each other), so item 3 narrows but does not close a cross-system prune race. And an older Cairn writer that creates then deletes the file can overlap a new writer once: the new one then holds a deleted file and a third writer locks a fresh one.
+*Two limits, to be stated in `dev/rules/certifying-runs.md`.* An operating-system lock does not serialise two operating systems on a shared folder (POSIX and Windows locks do not see each other), so item 3 narrows but does not close a cross-system prune race. And every overlap with an older `xb` writer defeats the lock: the new writer locks the file the old one holds, and once the old writer deletes it two new writers can hold locks at once. The later replace can then drop the earlier writer's failure row while that writer reports success, so a file may show green in ordinary status. This is contained: release clones do not share a store (`certifying-runs.md` line 10), `writer.lock` was added at c9505cd7 and is in no tag, and checkouts from before it take no lock.
 
-**3. Prune.** Add `_store_blob_references(pathStore, pathBoard, board)` and `_MAX_PLATFORM_BOARDS`. It strips Cairn's `md-file:` tag and accepts `md-other:` IDs as `_MARKDOWN_ID` (line 110) does. Any doubt means no pruning, and then one stderr line says so, so an unreadable board does not disable pruning silently.
+**3. Prune.** Add `_store_blob_references(pathStore, pathBoard, board)` and `_MAX_PLATFORM_BOARDS`. It strips Cairn's `md-file:` tag and accepts `md-other:` IDs as `_MARKDOWN_ID` (line 110) does. Any doubt means no pruning, and then one stderr line says so, so an unreadable board does not disable pruning silently. A rollback or cross-system race can leave a board naming a missing blob; selection then reruns more tests and never passes a file on that board's word.
 
-**4. Applicability.** Port `_platform_comparison`, `_plain_platform_imports`, `_excluded_on_platform`, `_platform_companions` and `_applicable_paths`, reusing Cairn's `_pytest_settings` and `_setting_args`. Compute the excluded set once from the tree, with `ast` only, and carry it in `config` under one new key, as Cairn does for `ordinaryPlatform` and `ordinaryReleaseOnly`.
+**4. Applicability.** Port `_platform_comparison`, `_plain_platform_imports`, `_excluded_on_platform`, `_platform_companions` and `_applicable_paths`, reusing Cairn's `_pytest_settings` and `_setting_args`. Compute the excluded set once from the tree, with `ast` only, and carry it in `config` under one new key, as Cairn does for `ordinaryPlatform` and `ordinaryReleaseOnly`. Set the key only after the release-candidate branch: `_release_verdict` and `_run_release_spot_check` share `board_report` with `certify` (line 3404) and are reached with the plain `config` (3624 to 3633). In the Security Review's words: "Only a docstring, `from __future__` and plain `import` statements may come before `pytestmark`. A module that names `globals`, `vars`, `setattr`, `delattr`, `exec`, `eval`, `compile`, `__import__`, `importlib`, `sys.modules`, `__dict__` or `__builtins__` anywhere stays listed."
 
 *Which wins.* The derived exclusion applies when `ordinaryPlatform` is None: any ordinary `run`, `status` and non-release `certify` without `--cross-platform`. When `--cross-platform` sets `ordinaryPlatform`, and on every release path, the roster alone decides and the key is not set, so a file the roster requires still runs and records its skip evidence. `ordinaryReleaseOnly` keeps working. A per-file merge is rejected: the roster has no "runs everywhere" entry, so a merge cannot tell a declaration from a default. A roster that places a file on a host its own mark skips fails loud (every case skips, so it never passes).
 
-*Sites.* Use the set in `board_report` (line 1120), the canary parts (1459, 1475), `_test_paths` (1532) and `_ordinary_roster` (2418). Leave `_is_listed` unchanged at lines 3323 (acceptance-line validation) and 3379 (the listed count). `_named_paths` validates against the full listing, then filters: a named excluded file is "deselected", not refused. `status` and `certify` print a "left out by platform skip mark" count.
+*Sites.* Use the set in `board_report` (line 1120), the canary parts (1459, 1475), `_test_paths` (1532) and `_ordinary_roster` (2418). Leave `_is_listed` unchanged at lines 3323 (acceptance-line validation) and 3379 (the listed count). `_named_paths` validates against the full listing, then filters: a named excluded file is "deselected", not refused. `certify` lists the left-out paths, not only a count, and its verdict line names the count; `status` prints the count. The stale-acceptance warning (line 3391) reads "not in the tree or left out by its platform skip mark" for such a path.
 
 **Sequencing.** Items 2 and 3 touch only `write_board` and what it calls: plan 1, which may land now. Item 4 rewrites `_ordinary_roster`, beside `_tier_files`, which the roster proposal (also under review) replaces with in-process calls, and it moves the roster to a sibling table in `pyproject.toml`; so item 4 lands second, written once against the new module. `test_graph_run.py` must import `test_graph_roster` lazily, only when the config has a roster, and the module ships with the tool files, so modflow_tools (no roster) can copy `test_graph_run.py` unchanged.
 
@@ -82,9 +84,9 @@ Run `tests/test_test_graph_port.py` with targeted plain `pytest` (`dev/rules/tes
 New, in `tests/test_test_graph_port.py` (fixture `graph_root`):
 
 - The `held_failure` assertion, in `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history`.
-- A port of modflow_tools' `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup` (in its `test_test_board_run_cli.py`; `blobs=` becomes `prepare=`) with its three scenarios `same-board`, `separate-boards` and `rollback`: the test for items 2 and 3 and the rollback evidence. It fails on Cairn today.
-- A leftover lock file (0 bytes, and `b"held"`) does not block a write and remains; a writer that cannot lock in time records nothing; a lock path that is a link, a folder or swapped during the wait is refused; an unreadable other board means no pruning and one stderr line.
-- Item 4: a whole-module OS skip leaves the file out of `status`, `run` and `certify` (LF and CRLF); a disputed declaration stays listed (tuple, no reason, rebound name, bad companion mark, skipping disabled); a named excluded file is deselected, not refused; the roster decides under `--cross-platform` and on release collection.
+- A port of modflow_tools' `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup` (in its `test_test_board_run_cli.py`; `blobs=` becomes `prepare=`) with its three scenarios `same-board`, `separate-boards` and `rollback`, plus a case where `change` raises `ValueError`: the test for items 2 and 3 and the rollback evidence. It fails on Cairn today. One more case raises inside the release `record`'s `change` and checks that no blob it wrote remains.
+- A leftover lock file (0 bytes, and `b"held"`) does not block a write and remains; a writer that cannot lock in time records nothing; a lock path that is a link, a dangling link, a FIFO, a folder or swapped during the wait is refused, and the lock file is never written; an unreadable other board means no pruning and one stderr line.
+- Item 4: a whole-module OS skip leaves the file out of `status`, `run` and `certify` (LF and CRLF); a disputed declaration stays listed (tuple, no reason, rebound name, bad companion mark, skipping disabled, and the Security Review's two planted files: `globals()['os'] = types.SimpleNamespace(name='nt')` before the mark, and `setattr(__import__(__name__), 'pytestmark', [])` after it); a named excluded file is deselected, not refused; the roster decides under `--cross-platform` and on release collection; a release-required file the mark leaves out still shows as a gap in release `certify`, the release verdict and the spot check; `certify` lists the left-out path.
 
 Changed: the held-lock part of `test_newer_graph_store_is_left_intact_at_both_boundaries`; the review found no other test that lists the store.
 
@@ -94,9 +96,9 @@ Changed: the held-lock part of `test_newer_graph_store_is_left_intact_at_both_bo
 
 #### Security preflight
 
-- **S1.** A lock path that is a link, a folder or swapped while waiting is refused. The Windows open has no `O_NOFOLLOW`, so the `samestat` re-check before and after the wait is required.
+- **S1.** A lock path that is a link, a folder, a FIFO or swapped while waiting is refused; the regular-file check comes before the open, and the `os.lstat` comparison before and after the wait is required, because the Windows open has no `O_NOFOLLOW`.
 - **S2.** Pruning deletes only 40-hex regular files, never links, and only after a valid read of every other board.
-- **S3.** The excluded set reads source with `ast` only. It hides a file from `status` and ordinary `certify`; the printed count is its trace, and release paths never use it.
+- **S3.** The excluded set reads source with `ast` only. It hides a file from `status` and ordinary `certify`; `certify` lists the paths, and release paths never use it. Residual risk: a `conftest.py` hook can remove marks at run time, and the recognizer cannot see that.
 
 ### Independent scientific check
 
@@ -108,7 +110,7 @@ A `status` count changes at item 4; a second writer still loses results; a faile
 
 ## Scope delta
 
-**Scope delta**: item 1 left (fixed in 3d490c43); rollback joined item 2 (review finding 1).
+**Scope delta**: item 1 left (fixed in 3d490c43); rollback joined item 2 (review finding 1) and now covers blobs written in `change`; the recognizer is stricter (Security Review finding 2).
 
 ## Assurance path
 
@@ -202,3 +204,18 @@ Reviewed commit: 3cf73fea (proposal file unchanged since 01e3f98e)
 **Maintainer step and signing.** Nothing here needs a Maintainer-only step beyond the signing that is already due. The next signing pins `test_graph_run.py` (and any other `dev/tools/*.py` file this touches) through the glob (`tests/_gate_manifest.py:466-489`). `tests/test_test_graph_port.py` is not on the roster.
 
 **Not covered.** This pass runs over the 300-word target because it answers four security questions. I did not run Windows, network folders, the Cairn test suite or the ported test. I did not check whether `pending-*.json` names blobs.
+
+## Response to the Security Review -- Claude Sonnet 5.5 (author-side) -- 2026-11-30
+
+One round on the Security Review (`474a1f1b`). The operative text above is revised in place, using the reviewer's exact words where given. Both reviews are in, so the status is `awaiting-decision`.
+
+1. **Blocking. Fixed.** Item 2 now uses the reviewer's rollback words: every blob `write_blob` creates during the call, from `change` or `prepare`, is tracked; `replaced` is set right after `os.replace`; `finally` deletes them if not replaced, whatever the exception. The context names the writes at lines 934, 2243, 3049 and 3054. The ported test adds a `ValueError` raised in `change`, and one case raises inside the release `record`'s `change`. Not run: it needs the new code.
+2. **Blocking. Fixed.** Item 4 carries the reviewer's allow-list and banned-names rule verbatim. Both planted files are test cases. S3 names the residual `conftest.py` hook risk.
+3. **Accepted.** The older-writer limit now says every overlap defeats the lock, that two new writers can then hold it, and that a failure row can be dropped so a file shows green in ordinary status. Containment: separate release clones, `writer.lock` in no tag (c9505cd7), older worktrees take no lock.
+4. **Accepted.** `certify` lists left-out paths; the key is set only after the candidate branch; the gap test is added; the stale-acceptance warning is reworded.
+5. **Accepted.** S1 and item 2: `os.lstat` comparison, no `O_TRUNC`, no write to the lock file, regular-file check before the open, FIFO and dangling-link tests.
+6. **Out of scope, deferred.** Recorded under "Deferred, not worsened". I filed nothing; the Maintainer-side session decides.
+
+**Item 3** needs no change; I added the reviewer's note that a rollback or cross-system race can leave a board naming a missing blob, which only causes reruns. **Signing:** nothing beyond the signing already due. Length: the opening text is now about 2,240 words; findings 1 to 5 added about 330, and I cut probe and context detail to offset them.
+
+**For the Maintainer's Decision.** Approve the tier (heavy) and the three recommended choices (2a, 3a, 4a), or change one. Whether to file the deferred canary-reuse issue. Sequencing: items 2 and 3 now, item 4 after the roster plan. Not checked by anyone: Windows, network folders, the ported test, and the full Cairn suite.
