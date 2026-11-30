@@ -63,6 +63,7 @@ Promises:
 
 import argparse
 import ast
+import contextlib
 import copy
 import dataclasses
 import hashlib
@@ -99,6 +100,8 @@ _OLD_STORE_NAME = 'promise-board'
 _OLD_FORMAT = 3
 _BOARD_NAME = f'board-{sys.platform}.json'
 _WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
+_LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it records nothing
+_BLOBS_MADE = None  # a list while a write holds the lock: the blobs that write created; else None
 _BOARD_LIMIT = 16 * 1024 * 1024
 _BLOB_LIMIT = 2 * 1024 * 1024
 _MAX_SNAPSHOTS = 8
@@ -606,7 +609,9 @@ def write_blob(pathBlobs, blobId, data):
     The id must match the git hash of ``data`` and the data must be at most
     2 MiB; otherwise nothing is written. The store folder is checked again first (it must
     still be neither a link nor outside the common directory). The write goes to a temporary
-    file in the same folder and is moved into place.
+    file in the same folder and is moved into place. A blob this call creates (it was absent) is
+    added to the module list ``_BLOBS_MADE`` when that is a list, right after the move succeeds
+    and never on the error path, so a write that fails can remove what it made.
     """
     pathBlobs = Path(pathBlobs)
     if not (isinstance(blobId, str) and _BLOB_ID.fullmatch(blobId)) or len(data) > _BLOB_LIMIT:
@@ -629,6 +634,8 @@ def write_blob(pathBlobs, blobId, data):
         with os.fdopen(handleId, 'wb') as handle:
             handle.write(data)
         os.replace(pathTemp, pathBlob)
+        if isinstance(_BLOBS_MADE, list):
+            _BLOBS_MADE.append(pathBlob)
         return True
     except OSError:
         return pathBlob.is_file()
@@ -748,12 +755,74 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=(), *, 
     return name
 
 
+class _LockRefused(OSError):
+    """The writer lock could not be taken: its path is not plain, or it stayed busy for ``_LOCK_TIMEOUT``."""
+
+
+@contextlib.contextmanager
+def _writer_lock(pathStore):
+    """Hold the store's writer lock for the ``with`` block, waiting up to ``_LOCK_TIMEOUT`` seconds.
+
+    Promises:
+    - The lock is an operating-system lock (``fcntl.flock``; ``msvcrt.locking`` on Windows) on the
+      0-byte file ``writer.lock``. The file is never written, truncated or deleted: a leftover one
+      is reused and stays.
+    - A lock path that is neither absent nor a regular file (a link, a dangling link, a folder, a FIFO),
+      a file with more than one hard link, or a store that is not plain is refused before anything is
+      written. The path is judged before it is opened, and again after any wait: the held handle must
+      still be the file at the path (``os.path.samestat`` against ``os.lstat``).
+    - A busy lock is retried every ``_REPLACE_PAUSE`` seconds; after ``_LOCK_TIMEOUT`` seconds the lock
+      is given up and nothing is written.
+    - It raises only ``OSError`` (``_LockRefused`` for these refusals).
+    """
+    pathStore = Path(pathStore)
+    pathLock = pathStore / _WRITER_LOCK
+    if not (_store_is_plain(pathStore) and _is_plain(pathLock, pathStore)
+            and _stat_regular(pathLock) in ('absent', 'regular')):
+        raise _LockRefused('the writer lock path is not a plain file')
+    fd = os.open(pathLock, os.O_CREAT | os.O_RDWR | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+    try:
+        held = os.fstat(fd)
+        if not (stat.S_ISREG(held.st_mode) and held.st_nlink == 1
+                and os.path.samestat(held, os.lstat(pathLock))):
+            raise _LockRefused('the writer lock is not a plain regular file')
+        if os.name == 'nt':
+            import msvcrt
+
+            def acquire():
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            def acquire():
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        deadline = time.monotonic() + _LOCK_TIMEOUT
+        while True:
+            try:
+                acquire()
+                break
+            except OSError as error:
+                if time.monotonic() >= deadline:
+                    raise _LockRefused('the test graph store has a writer lock') from error
+                time.sleep(_REPLACE_PAUSE)
+        if not (_store_is_plain(pathStore) and _is_plain(pathLock, pathStore)
+                and os.path.samestat(held, os.lstat(pathLock))):
+            raise _LockRefused('the writer lock path changed while waiting')
+        yield
+    finally:
+        os.close(fd)
+
+
 def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None, published=None):
     """Re-read the board, apply ``change`` to what was read, and replace the file.
 
-    A store-wide lock serializes the fresh board read, blob writes, board
-    replacement and deletion of old blobs with cooperating graph writers.
-    A busy writer is refused. The new text goes to a temporary file and is
+    A store-wide lock (``_writer_lock``) serializes the fresh board read, blob writes, board
+    replacement and deletion of old blobs with cooperating graph writers. A busy writer waits up
+    to ``_LOCK_TIMEOUT`` seconds, then records nothing and prints why. The lock file is never
+    written or deleted. While the lock is held, ``_BLOBS_MADE`` lists the blobs this write creates;
+    if the board is not replaced (a refusal, or any exception, ``ValueError`` from ``change`` or
+    ``prepare`` included, which reaches the caller after the cleanup) those blobs are deleted, and
+    blobs that existed before are never touched. The new text goes to a temporary file and is
     checked again at replacement. On ``PermissionError`` the replace is retried 5 times,
     0.2 s apart; then the temporary file is deleted and nothing is recorded.
     The result must pass the same shape rules as a read, or it is not written, and it is written as
@@ -788,77 +857,84 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     if not _store_is_plain(pathStore):
         print('nothing recorded: the store folder is not plain any more', file=err)
         return False
-    pathLock = pathStore / _WRITER_LOCK
+    global _BLOBS_MADE
     try:
-        with pathLock.open('xb'):
-            pass
-    except FileExistsError:
-        print('nothing recorded: the test graph store has a writer lock', file=err)
-        return False
-    except OSError as error:
-        print(f'nothing recorded: {type(error).__name__}', file=err)
-        return False
-    try:
-        handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
-        pathTemp = Path(nameTemp)
-        with os.fdopen(handleId, 'wb') as handle:
-            board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
-            if change(board) is False:
-                return False
-            board['format'] = FORMAT
-            board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
-            if not _valid_board(board, config=config):
-                print('nothing recorded: the new board did not pass its own checks', file=err)
-                return False
-            handle.write(json.dumps(board, sort_keys=True, allow_nan=False).encode('utf-8'))
-        if not _store_is_plain(pathStore):
-            print('nothing recorded: the store folder is not plain any more', file=err)
-            return False
-        if os.path.isdir(pathBoard):
-            print(f'nothing recorded: a folder is at the board file name {test_graph._safe(str(pathBoard))}', file=err)
-            return False
-        _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
-        if prepare is not None:
-            prepare()
-        for attempt in range(_REPLACE_RETRIES + 1):
-            _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
+        with _writer_lock(pathStore):
+            made = []
+            _BLOBS_MADE = made
+            replaced = False
             try:
-                os.replace(pathTemp, pathBoard)
-                break
-            except PermissionError:
-                if attempt == _REPLACE_RETRIES:
-                    print('nothing recorded: the board file is in use', file=err)
+                handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
+                pathTemp = Path(nameTemp)
+                with os.fdopen(handleId, 'wb') as handle:
+                    board = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+                    if change(board) is False:
+                        return False
+                    board['format'] = FORMAT
+                    board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
+                    if not _valid_board(board, config=config):
+                        print('nothing recorded: the new board did not pass its own checks', file=err)
+                        return False
+                    handle.write(json.dumps(board, sort_keys=True, allow_nan=False).encode('utf-8'))
+                if not _store_is_plain(pathStore):
+                    print('nothing recorded: the store folder is not plain any more', file=err)
                     return False
-                time.sleep(_REPLACE_PAUSE)
-        if published is not None:
-            published()
-        if _store_is_plain(pathStore):
-            named = {blobId.removeprefix('md-file:') for snapshot in board['snapshots'].values()
-                     for blobId in snapshot['paths'].values()}
-            try:
-                for pathBlob in (pathStore / 'blobs').iterdir():
-                    if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
-                            and not pathBlob.is_symlink() and not pathBlob.is_junction()
-                            and pathBlob.is_file()):
-                        pathBlob.unlink(missing_ok=True)
-            except OSError:
-                pass
-        return True
+                if os.path.isdir(pathBoard):
+                    print(f'nothing recorded: a folder is at the board file name {test_graph._safe(str(pathBoard))}', file=err)
+                    return False
+                _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
+                if prepare is not None:
+                    prepare()
+                for attempt in range(_REPLACE_RETRIES + 1):
+                    _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
+                    try:
+                        os.replace(pathTemp, pathBoard)
+                        replaced = True
+                        break
+                    except PermissionError:
+                        if attempt == _REPLACE_RETRIES:
+                            print('nothing recorded: the board file is in use', file=err)
+                            return False
+                        time.sleep(_REPLACE_PAUSE)
+                if published is not None:
+                    published()
+                if _store_is_plain(pathStore):
+                    named = {blobId.removeprefix('md-file:') for snapshot in board['snapshots'].values()
+                             for blobId in snapshot['paths'].values()}
+                    try:
+                        for pathBlob in (pathStore / 'blobs').iterdir():
+                            if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
+                                    and not pathBlob.is_symlink() and not pathBlob.is_junction()
+                                    and pathBlob.is_file()):
+                                pathBlob.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                return True
+            finally:
+                try:
+                    if _store_is_plain(pathStore):
+                        if not replaced:
+                            for pathBlob in made:
+                                try:
+                                    pathBlob.unlink(missing_ok=True)
+                                except OSError as error:
+                                    print(f'test graph blob cleanup failed: {type(error).__name__}', file=err)
+                        if pathTemp is not None:
+                            try:
+                                pathTemp.unlink(missing_ok=True)
+                            except OSError as error:
+                                print(f'test graph store cleanup failed: {type(error).__name__}', file=err)
+                finally:
+                    _BLOBS_MADE = None
     except _NewerBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return False
+    except _LockRefused as error:
+        print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+        return False
     except OSError as error:
         print(f'nothing recorded: {type(error).__name__}', file=err)
         return False
-    finally:
-        if _store_is_plain(pathStore):
-            for path in (pathTemp, pathLock):
-                if path is None:
-                    continue
-                try:
-                    path.unlink(missing_ok=True)
-                except OSError as error:
-                    print(f'test graph store cleanup failed: {type(error).__name__}', file=err)
 
 
 def _older_board_note(pathStore, config):

@@ -29,6 +29,7 @@ import platform
 import random
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -1273,13 +1274,6 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     assert not (root / "target-ran").exists()
 
     path.unlink()
-    lock = store / "writer.lock"
-    lock.write_bytes(b"held")
-    _graph(root, "run", "--files", CANARY, TARGET, status=4)
-    assert not path.exists()
-    assert lock.read_bytes() == b"held"
-    assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
-    lock.unlink()
     (root / "target-ran").unlink(missing_ok=True)
     (root / TARGET).write_text(
         _test_body("target-ran", 1) + f"    Path({path.relative_to(root).as_posix()!r}).write_bytes({newer!r})\n",
@@ -1289,6 +1283,212 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     assert (root / "target-ran").is_file()
     assert path.read_bytes() == newer
     assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
+
+
+def _blob_of(raw):
+    from dev.tools import test_graph
+
+    digest = test_graph._blob_digest(len(raw))
+    digest.update(raw)
+    return digest.hexdigest()
+
+
+@pytest.mark.parametrize(
+    "case", ["replace-refused", "change-raises-valueerror", "prepare-raises", "release-record"])
+def test_a_failed_write_removes_the_blobs_it_made(graph_root, monkeypatch, case):
+    from dev.tools import test_graph, test_graph_run as runner
+
+    config = test_graph.load_config(graph_root / "dev/tools")
+    store = runner.find_store(graph_root, create=True)
+    blobs = store / "blobs"
+    pytest_hash = runner.pytest_hash(graph_root, config=config)
+    kept = b"kept = 1\n"
+    (blobs / _blob_of(kept)).write_bytes(kept)  # present before the write: never ours to delete
+    made = b"made = 1\n"
+
+    if case == "release-record":
+        calls = []
+
+        def refuse(*args, **kwargs):
+            calls.append(1)
+            raise ValueError("simulated merge failure")
+
+        monkeypatch.setattr(runner, "merge_run", refuse)
+        with pytest.raises(ValueError, match="simulated merge failure"):
+            runner.run_command(graph_root, False, None, io.StringIO(), io.StringIO(),
+                               config=config, named=[CANARY, TARGET])
+        assert calls
+    else:
+        def write_both():
+            assert runner.write_blob(blobs, _blob_of(kept), kept)
+            assert runner.write_blob(blobs, _blob_of(made), made)
+
+        def change(board):
+            write_both()
+            if case == "change-raises-valueerror":
+                raise ValueError("simulated change failure")
+
+        def prepare():
+            write_both()
+            raise RuntimeError("simulated prepare failure")
+
+        if case == "replace-refused":
+            replace = os.replace
+
+            def refuse(source, target):
+                if Path(target).name == runner._BOARD_NAME:
+                    raise OSError("simulated replace refusal")
+                replace(source, target)
+
+            monkeypatch.setattr(os, "replace", refuse)
+        err = io.StringIO()
+        call = lambda: runner.write_board(  # noqa: E731
+            store, pytest_hash, change, err, config=config,
+            prepare=prepare if case == "prepare-raises" else None)
+        if case == "change-raises-valueerror":
+            with pytest.raises(ValueError, match="simulated change failure"):
+                call()
+        elif case == "prepare-raises":
+            with pytest.raises(RuntimeError, match="simulated prepare failure"):
+                call()
+        else:
+            assert call() is False and "nothing recorded" in err.getvalue()
+    assert not (store / runner._BOARD_NAME).exists()
+    assert [path.name for path in blobs.iterdir()] == [_blob_of(kept)]
+    assert runner._BLOBS_MADE is None
+
+
+def _lock_fixture(graph_root):
+    from dev.tools import test_graph, test_graph_run as runner
+
+    config = test_graph.load_config(graph_root / "dev/tools")
+    store = runner.find_store(graph_root, create=True)
+    return runner, config, store, runner.pytest_hash(graph_root, config=config)
+
+
+def _hold_lock(path):
+    """Lock ``path`` the way the graph does, from a second handle; return it (close it to release)."""
+    fd = os.open(path, os.O_RDWR)
+    if os.name == "nt":
+        import msvcrt
+
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return fd
+
+
+@pytest.mark.parametrize("held", [b"", b"held"], ids=["empty", "bytes"])
+def test_a_leftover_writer_lock_does_not_block_a_write_and_stays(graph_root, held):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    lock = store / "writer.lock"
+    lock.write_bytes(held)
+    assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
+    assert (store / runner._BOARD_NAME).is_file()
+    assert lock.read_bytes() == held
+    assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
+    assert lock.read_bytes() == held
+
+
+def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypatch):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    blobs = store / "blobs"
+    (blobs / ("1" * 40)).write_bytes(b"retain")
+    lock = store / "writer.lock"
+    lock.write_bytes(b"held")
+    new = b"new = 1\n"
+
+    def prepare():
+        assert runner.write_blob(blobs, _blob_of(new), new)
+
+    monkeypatch.setattr(runner, "_LOCK_TIMEOUT", 0.3)
+    holder = _hold_lock(lock)
+    try:
+        err = io.StringIO()
+        assert runner.write_board(store, pytest_hash, lambda board: None, err,
+                                  config=config, prepare=prepare) is False
+    finally:
+        os.close(holder)
+    assert "nothing recorded" in err.getvalue()
+    assert not (store / runner._BOARD_NAME).exists()
+    assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
+    assert lock.read_bytes() == b"held"
+    assert runner._BLOBS_MADE is None
+    assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
+
+
+@pytest.mark.parametrize("case", ["link", "dangling-link", "folder", "fifo", "swap-file", "swap-link"])
+def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph_root, monkeypatch, case):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    blobs = store / "blobs"
+    lock = store / "writer.lock"
+    outside = graph_root / "outside.txt"
+    outside.write_bytes(b"outside")
+    new = b"new = 2\n"
+
+    def prepare():
+        assert runner.write_blob(blobs, _blob_of(new), new)
+
+    def link(target):
+        try:
+            os.symlink(target, lock)
+        except (OSError, NotImplementedError, AttributeError):
+            pytest.skip("symbolic links are not available here")
+
+    holder = None
+    if case == "link":
+        link(outside)
+    elif case == "dangling-link":
+        link(graph_root / "never-made.txt")
+    elif case == "folder":
+        lock.mkdir()
+    elif case == "fifo":
+        if not hasattr(os, "mkfifo"):
+            pytest.skip("this host has no FIFOs (os.mkfifo)")
+        os.mkfifo(lock)
+    else:
+        lock.write_bytes(b"")
+        holder = _hold_lock(lock)
+        monkeypatch.setattr(runner, "_LOCK_TIMEOUT", 5.0)
+        swapped = []
+
+        def swap(seconds):
+            if swapped:
+                return
+            swapped.append(seconds)
+            os.replace(lock, store / "moved.lock")
+            if case == "swap-link":
+                link(outside)
+            else:
+                lock.write_bytes(b"")
+            os.close(holder)
+
+        monkeypatch.setattr(runner.time, "sleep", swap)
+    err = io.StringIO()
+    try:
+        assert runner.write_board(store, pytest_hash, lambda board: None, err,
+                                  config=config, prepare=prepare) is False
+    finally:
+        if holder is not None:
+            try:
+                os.close(holder)
+            except OSError:
+                pass
+    assert "nothing recorded" in err.getvalue()
+    assert not (store / runner._BOARD_NAME).exists()
+    assert list((store / "blobs").iterdir()) == []
+    assert outside.read_bytes() == b"outside"
+    assert not (graph_root / "never-made.txt").exists()
+    if case in ("swap-file", "swap-link"):
+        assert swapped
+    if case == "folder":
+        assert lock.is_dir()
+    if case in ("link", "dangling-link", "swap-link"):
+        assert lock.is_symlink()
+    if case == "fifo":
+        assert stat.S_ISFIFO(os.lstat(lock).st_mode)
 
 
 def _old_store_after_a_run(root):
