@@ -79,3 +79,43 @@ Permanent test added: none new. The one rewritten test keeps its id. Development
 ## Verification
 
 Changed promises: the testing opening (owner `dev/rules/testing.md`), the pointer in `dev/agent_collaboration.md`, the shipped wording, and the `tier_inventory.py` command set (`for` gone). Prose chunks run the prose gates only (`python dev/tools/claim_check.py <file>` one file at a time, `python dev/tools/link_check.py`); no test selection for prose. C3 and C5 use plain `pytest` while building and the graph run to close. Name the interpreter (the `cairn` environment's Python 3.13) with every figure. Not checked: gate-manifest verification (waits for the signing).
+
+## Plan review -- Claude Sonnet 5.5 -- 2026-11-30
+
+```
+Reviewed commit: 86be83e75bb8a952ab800944aa15c2c452e7ab06
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Findings**: raised (1 and 2 blocking)
+**Verdict**: REVISE
+**Elapsed**: unknown
+**Tokens**: unknown
+
+The plan makes the graph command the one written way to check a change and deletes the old selector with what only it uses; it is faithful to the accepted proposal, including choice 3(b), but its removal list is short and one rewrite drops two rules. (The plan file is unchanged since `48f8b183`.)
+
+**Findings**
+
+1. **Blocking. C3 misses nine security tests.** `tests/contract/test_test_tiers.py:1060` `TestTestTiersPhysicalBinding` (9 manifest ids: one positive, one linked-parent, seven mutations) asserts that `tests/tier_inventory.py` runs its pinned `git_read` helper (`tests/test_verify_counts.py:456` checks a "helper-ran" marker). They fail once the loader goes. They are refusal tests, so `protected-surfaces.md` allows the cut only through the Security Review. Also unnamed: `test_the_real_configuration_keeps_each_excluded_file_selectable_from_its_subject` (:593, calls `drop_unrelated_release_only`), helpers `_seed_tier_route_repo` and `_tier_route_driver`, the `_FIRST_BINDING_IDS` row (`test_security_stack.py:2286`) and the `Guards:` line `tests/tier_inventory.py` in `test_security_marker.py:15`. Closing words: "C3 also removes `TestTestTiersPhysicalBinding` (9 ids), the :593 test (its check moves to the rewritten marker test), the two route helpers and the imports they leave unused, the `_FIRST_BINDING_IDS` row and the marker `Guards:` line; the Security Review owns these cuts and the signing list names their ids."
+2. **Blocking. C1 drops rules.** The two paragraphs it replaces also say that serial graph runs refuse worker settings inherited from pytest, that release graph runs and shuffled spot checks are serial, and the `-n 2` option, and they link the verification rules and the certifying-run procedure. The new opening lists none, and it omits choice 2(a)'s clause that the runner's own test files still need release graph verdicts. Closing words: "After the new opening keep those sentences and both links verbatim, minus the word 'optional', and add 'The runner's own test files still need release graph verdicts.'"
+3. **Non-blocking. The counts are manifest entries.** The live `test_security_check.py` has no id to remove (the join test went in `91fe996e`; the manifest lists one stale id); `test_security_stack.py` has 3 live ids, each listed in `node_ids` and `skip_xfail_marked` (6 entries). Say "one stale and three live ids". The 17 `test_for_*` functions are 26 manifest ids. `test_security_check.py` leaves C5.
+4. **Non-blocking. `load_release_only` is unspecified** (`tier_inventory.py:353`, returns groups and paths; callers at 499, 508, 757 and `test_test_tiers.py` :582, :595, :616, `_config(release_paths=)`). Closing words: "It returns only the groups; callers drop `[0]`; delete `_LIVING_FILES`, `_PATH_READERS`, `_REPO_ROOT`, the imports `os`, `re`, `stat`, `types`, `hashlib`, the docstring lines naming `for`, `main`'s `Promises` clause and `\"for\"` at :757." The C3 `git grep` also finds this plan and two live proposals (`2026-11-21-claude-three-host-certification.md`, `2026-11-30-claude-fold-the-tier-roster-into-the-graph.md`), not only archives: exclude `dev/plans` and `dev/proposals`. "No stale-entry refusal" names no command; it is `python -B release/security_check.py --bandit <commit>` (`release/RELEASE_PROCESS.md:277`).
+5. **Non-blocking. C2 gives no new words.** Name old and new strings: new clause "see `dev/rules/testing.md`" in Cairn's file; in the shipped copy and `plans.md` "Run the fewest tests that show the change is right, once. Keep your project's own test guidance in `dev/rules/`." Also name the `tests/README.md` line receiving its pointer. `grep graph` in the shipped file matches "paragraph" (`templates/core/dev/agent_collaboration.md:198`); use `-w`. Drop the plan's lock step: the lock records the installed `dev/agent_collaboration.md`, not the template, and `verify_integrity.py` already reports 39 violations at HEAD; `upgrade --finalize` would accept them all.
+6. **Non-blocking. C5.** Sixteen test files declare `tier_inventory.py`, `test_tiers.json`, `security_manifest.py` or `security_check.py` as guards; the four-file list misses most. `testing.md:18` asks for `test_graph.py coverage BASE HEAD`; take the list from it, with approval above ten. Linux and Windows are not reachable here: name a board wait with owner. Name the tier for C3 and C5. Name the snippet and neutrality gates besides claim and link.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. `testing.md:10` calls the graph "optional" and `agent_collaboration.md:419` still carries "five test files", as the Decision found.
+2. **Best alternative.** Keep the plan; add findings 1 and 2 to C3 and C1.
+3. **What would show it wrong.** C3 fails on the nine binding tests, or a serial-run rule is lost without notice.
+
+**Does any rule weaken or disappear?** Yes, finding 2.
+
+**Pinned files (asked).** The plan may commit C3 before the signing. `AGENTS.md` reserves only signing and re-anchoring to the Maintainer; `agent_collaboration.md` > "Plans and records" keeps a routine human trust operation out of completion; `PLANNING.md:31` and the archived 2026-11-16 plan did the same. Measured: the gate manifest (last committed `fd6a4388`) already differs from the tree on 167 of 185 frozen files, all six C3 files included, so those checks are red at HEAD. Add `tests/contract/test_test_tiers.py` (`ordinary_test_files`) to the signing list, and derive removed ids from `pytest --collect-only` before and after, not from a failing run.
+
+**Template pins (asked).** Confirmed: no test pins the sentence. A six-word-run scan of the three paragraphs over `tests/`, `dev/tools/`, `install/`, `release/`, `templates/`, `docs/` and `dev/rules/` found no hit. `scanner-check-allow.json` keys on link pairs, so it is unaffected unless a methodology link changes.
+
+**D pass.** One missing hit: `dev/agent_collaboration.md:354` ("at most five chunks"; keep). Other dispositions are right, and `planning-board.md:30` matches no term (checked). `lifecycle.md:54` and both `session-start/SKILL.md:346` say "at most five files" for the defect-fix lane, a different rule.
+
+**Coverage.** Over the 300-word target because eight areas were asked. Read the plan, proposal, rules, and by `git grep -n -F`, `pytest --collect-only` (Python 3.12.9) and `python3` scripts the files above. Did not run: any test, `security_check.py`, `test_graph.py coverage`, a Windows or Linux host, or the Security Review. Length: plan is 1,385 words against a 1,000 target, acceptable.
