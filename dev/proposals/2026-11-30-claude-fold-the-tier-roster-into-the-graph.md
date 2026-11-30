@@ -102,3 +102,39 @@ Host lists differ from today's for the same commit. A roster edit quietly needs 
 **Assurance path**: high-assurance. It moves a pinned file and edits the release reader.
 
 **Not checked:** I ran no test, and ran the roster commands only under Python 3.12. I did not check whether removing the target of `install/_scaffold/layout_catalog.py`'s historical `('tools/test_tiers.py', 'tests/tier_inventory.py')` move row breaks anything. Not checked either: the doctrine rate-limit gate for the methodology line; the Windows and Linux stores; modflow_tools' copy of the graph beyond its table.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: e1010c2e
+```
+
+**Tier**: heavy (ordinary pass only; Security Review separate)
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** Two configs for one suite drift. One roster module, pinned as before, read by the graph and release reader, removes a subprocess and a pinned file with its own CLI.
+
+**Foundations**
+
+1. **Should this happen as framed?** The goal yes; "pyproject.toml goes away" no, see finding 1. Context says the roster, not the graph settings, drifts.
+2. **Best alternative.** Keep `pyproject.toml`, add a sibling table (for example `[tool.test_roster]`) that only the new module reads. `load_config` takes only `tool.test_graph` (`test_graph.py:2619`), `pytest_hash` only `tool.pytest` (`test_graph_run.py:1269-1274`), `_deps_part` only `[project]` (`:1351-1369`). No loader, modflow_tools, fingerprint or historical-config change. The file is 0.8 KB plus the 9.2 KB roster, under the 64 KiB cap (`test_graph.py:2354`).
+3. **What would show it wrong.** A graph run after the move that cannot start pytest, or an old origin head that cannot load its config (findings 1, 2).
+
+**Findings**
+
+1. **Blocking. The graph needs a root pytest config file; "no other file configures the graph" is wrong.** `pytest_config` must be a root file name (`test_graph.py:2485`), exist (`:2631`), is passed to pytest as `-c` (`test_graph_run.py:1679`) and read for startup refusals (`:2580`). Deleting `pyproject.toml` therefore needs a new root `pytest.ini` (a swap, not a removal) or a shared-loader change. Bytes of that file feed `pytestIni` (`:1276`), so it must not carry the roster. Closing: name the value and the swap in Choice 1, or add the sibling-table alternative as 1(c).
+2. **Non-blocking. Consumers of `pyproject.toml` the proposal leaves to "one search".** `graph_release.py:497` (`_origin_path_config` reads historical blobs by path; needs both names across the move), `test_graph_run.py:1264-1276, 1351` (deps hash becomes `absent`: one canary rerun), `test_graph.py:18, 2550-2600` (also the walk-up that refuses a table below the root), `tests/test_test_graph_port.py` (10 sites), `environment.yml:10`. The hash claim holds: `config['hash']` covers the `tool.test_graph` table only, if the roster sits outside it and `pytest_config` is not the roster file.
+3. **Non-blocking. Stale numbers.** The `for` removal landed (`9e376881`). Measured now: `tier_inventory.py` 554 lines (not 926), `test_test_tiers.py` collects 33 (not 69 or about 40). 144 files, 88 on Linux and 20 release-only match. Rewrite Sequencing and Costs.
+4. **Non-blocking. Sequencing with the graph-features proposal.** It targets byte-identical copies for modflow_tools; `test_graph_run.py` importing Cairn-only `test_graph_roster` breaks that unless the import is lazy or the module travels. Its item 4 changes host applicability near `_platform_files` (`:1897-1935`). State which lands first.
+5. **Non-blocking. Consumer.** `consumer.py` and `consumer.md` are in `_PROTECTED` (`consumer.py:30-33`): a sweep whose base predates this change refuses (`:335`), and JSON-to-TOML changes the duplicate-key test (`tests/test_consumer.py:112`). Say the first sweep starts after it.
+6. **Non-blocking, for the Security Review.** `_tier_files` today runs the checked-out file as a subprocess (`test_graph_run.py:1897-1904`); in-process import changes that trust path, and the pin guards the module, not its unpinned caller. S3 matches today only inside `require_tracked` (`tier_inventory.py:336-358`).
+7. **Non-blocking. `layout_catalog.py:151`.** Leave the row. It maps prior-tree paths (`release/repin.py:1950-1990`) and editing it changes the pinned AST entry (`scaffold_ast_known_new.json:32`). Read, not run.
+8. **Non-blocking. Plain language.** Top is clear. Choice 1 is recorded as already directed; ask only the part finding 1 reopens.
+
+Placed-once guarantee: `check`, the `require_tracked` branch, and `tests/contract/test_test_tiers.py:71`, which moves with the renamed file and `gate_manifest.json`. Tier heavy and review lines are right (release reader, Consumer files).
+
+**Not covered.** I ran no tests or signing steps, no Windows or Linux, no modflow_tools. Copying `tests/test_tiers.json` into a scratch worktree, `select` fell back to four test files. Not run: `repin`, the roster module, pytest with a new root file.
