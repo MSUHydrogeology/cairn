@@ -21,8 +21,14 @@ from collections import defaultdict
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-import git_read
+import link_check
 from claim_check import scannable_lines
+
+# A plain ``import git_read`` is unbound: on Windows its ``run_git`` refuses
+# until the helper was loaded from its literal pin and bound. link_check loads
+# the pinned helper that way, so archive uses that same bound module instead
+# of carrying a second loader.
+git_read = link_check._GIT_READ
 
 
 KINDS = {"plans", "proposals", "strategy"}
