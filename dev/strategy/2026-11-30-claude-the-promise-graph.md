@@ -53,11 +53,11 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 | Applicable test files that are green | 276 of 276 (review) | 7 of 144 |
 | `status` time | 0.7 s (review) | 67 s |
 
-**1. Cairn guards files, not promises.** Its tests guard 112 distinct Python files whole; 53 of them have no module promise block. Cairn has no package folder, so the tool's import inference does little and file guards stand in for it (review).
+**1. Cairn guards files, not promises.** Its tests guard 112 distinct Python files whole; 53 of them have no module promise block. Cairn has no package folder, so import inference does little (review).
 
 **2. Most of Cairn is Markdown, and the graph treats it as data.** Eighty-six Markdown files carry a `promises:` comment, but only six are in a declared folder. Tests guard 68 distinct Markdown files; 43 have no comment at all.
 
-**3. Path text counts as a guard, and Cairn's tests build copies of Cairn.** A two-line hash edit to Cairn's own lock file selected 57 of 144 test files; 40 name the lock file in text, and in the two I read the text is about a fixture project in a temporary folder.
+**3. Path text counts as a guard, and Cairn's tests build copies of Cairn.** A two-line hash edit to Cairn's own lock file selected 57 of 144 test files; 40 name the lock file in text, and in the two I read it names a fixture project's lock.
 
 **4. Planning documents are graph inputs.** All of `dev/` is a code folder in Cairn's settings. The runner drops a run when any file under its folders changes during it, and several passing runs were lost that way on 2026-11-30.
 
