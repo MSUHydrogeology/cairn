@@ -70,7 +70,7 @@ I read both design records and measured both repositories on the Mac on 2026-11-
 ## What modflow_tools gets by circumstance
 
 - **The mid-run check** exists to catch a test that rewrites a tracked file, and compares every file the tool reads. No modflow_tools run has been lost to a document edit: its planning documents are outside the graph's folders and its agents use separate worktrees (review).
-- **Path text over-selects there too.** Of its 187 data files, 75 select tests through text, and one selects 94 test files. It is harmless only because those files rarely change (review).
+- **Path text over-selects there too.** Of its 187 data files, 75 select tests through text, and one selects 94 test files. Those files rarely change (review).
 
 ## Recommendation
 
