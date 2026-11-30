@@ -45,7 +45,7 @@ sufficiently capable agent can fill:
   plan: the code, the docs, and a test only where none covers the change.
 * **Reviewer** — a fresh reviewer who did not write the work, on the
   work's side (`dual-review.md`): it questions the work's foundations
-  and answers the stage's three questions in writing. Also carries
+  and answers the stage's four questions in writing. Also carries
   **post-review decision-support**: a *neutral briefing* that lays out
   the decision space for the Maintainer — the trade-offs, what each
   option changes on disk, and a defensible recommendation — **without
@@ -142,7 +142,7 @@ heuristics, by the kind of work:
   before altering it. Legacy is a *precondition discipline*, not a
   separate task: it gates the Implementation that follows.
 * **The Reviewer** — when a substantive change is ready to be
-  questioned: a fresh session, asking the stage's three questions
+  questioned: a fresh session, asking the stage's four questions
   (`dual-review.md`). The dispatch does not pick a kind of review. The
   Maintainer may ask for more distance on one named artifact; that call is
   theirs, never inferred from the change's risk or size.
@@ -199,7 +199,7 @@ non-executable wording: no executable token, and no bytes that a test, manifest
 or attestation pins. It lowers the writing step only. The review keeps its
 stage's floor (medium for code review), and where the edit touches a surface
 this project's `AGENTS.md` names as high-risk it also owes any Security Review
-the heavy-tier rule requires for that edit, at high. When in doubt, take the Security Review (`dev/agent_collaboration.md` > "Review rules"). Nothing in this row lowers a review or
+the heavy-tier rule requires for that edit, at high. When in doubt, take the lighter lane and say why (`dev/agent_collaboration.md` > "Review rules"). Nothing in this row lowers a review or
 removes a Security Review.
 
 An adopter maps these generic tiers to its own model lineup. The

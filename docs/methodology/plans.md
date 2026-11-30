@@ -307,7 +307,7 @@ the same review-before-archive guardrail.
 Plans keep four operative cells current throughout active work: Scope, Sequence,
 Acceptance criteria and Verification. Status, progress markers, commit IDs,
 verification notes and moved link targets also update in place. Reviews,
-responses, plan amendment reviews and decisions append and are never edited.
+responses and decisions append and are never edited.
 An archived plan is closed except for link maintenance.
 
 A substantive change to an operative cell during implementation stops affected
@@ -317,46 +317,7 @@ to `ready-to-implement` before resuming. Wording or status changes that alter
 no obligation need no amendment review. Missing design returns to the existing
 operative cells; no sidecar is created.
 
-Each `## Plan change -- <author> -- <date>` entry uses `**Prior reviewed
-commit**`, `**Replacement commit**`, `**Affected cells and dependencies**`,
-`**Change**`, `**Reason**` and `**Required obligations**` (exact `Internal` and/or `Internal Security Review`
-strings joined by ` + `). IDs are full 40- or
-64-hex Git object IDs. The revision commit may mark the
-replacement `this commit` while status is `revising-plan`; the next plan-only
-metadata-fill commit replaces the marker with that revision SHA in the same
-entry before review. The fill is not another revision. The first prior ID is
-the original full-review target; each later prior ID is the preceding amendment
-replacement, not a review or disposition commit.
-
-List affected operative headings and dependent chunk IDs as a comma-separated
-set without duplicates; each review repeats that exact set. Each required
-obligation gets one `## Plan amendment review -- <reviewer> -- <date>` record
-with the same prior/replacement pair and set, one exact `**Obligation**` and
-one `**Verdict**`. The first prior ID must match the full ID in the original
-plan review; later entries link directly to the preceding replacement. A short
-legacy `Reviewed commit` remains valid for ordinary review, but cannot
-establish an amendment baseline, so selection stops rather than guessing.
-
-Every attempt needs a complete, unambiguous set of reviews. A latest set with
-REVISE selects only author revision while status is `revising-plan`. A
-successor must name that rejected replacement as its prior, carry forward the
-union of unresolved affected entries and required obligations, and add its own
-changes. Its reviews are fresh; earlier ACCEPTs never transfer. Missing,
-extra, duplicate, conflicting, mismatched, narrowed or skipped records stop
-selection. The latest revision is actionable only after every required review
-is ACCEPT and its paired author Response records
-`**Disposition**: ready-to-implement`. Security Review passes across
-replacements count toward the existing cap; a successor does not reset it.
-The text-only advisory reader compares IDs and order without Git or proof of
-SHA ownership; consistently forged IDs are not detectable. Changed
-Verification or dependencies cannot inherit approval. Original and historical
-reviews remain distinct and unchanged.
-
-Plan reviews still have one round. This amendment path is for substantive
-changes during active implementation, including changed Verification or
-dependencies; a prior ACCEPT cannot be inherited for those changes. Plan
-review findings before implementation are folded into operative cells under
-the ordinary plan-review transition.
+A plan response applies the review's exact words, and the plan advances; no review is held to clear a fix. A plan is reviewed again only when the implementer adds scope mid-flight and the plan quotes the Maintainer's words approving that scope: append one `## Plan change -- <author> -- <date>` entry holding the quote and what was added, with no commit-ID chain and no verdict.
 
 ---
 
@@ -777,8 +738,7 @@ ignored.
 
 *A fresh-context review pass on the plan itself before implementation commits
 land. The original plan review has one round; findings are appended and folded
-into operative cells. Substantive amendments during implementation use the
-separate amendment review path in the Mutability rule above.*
+into operative cells.*
 
 ### Internal, always — the plan review is one fresh-context pass
 
@@ -789,10 +749,7 @@ there is one review to declare. A plan that only translates
 already-reviewed decisions does not pay for a second read of the same
 design.
 
-Within the three stage questions, check that each chunk has enough design for
-its assigned model tier to execute without the implementer making design
-decisions. Name any missing specification and return the chunk to its author;
-a stronger implementer is not a substitute for a complete plan.
+A plan is the implementer's work list: the files to edit and what changes in each.
 
 Two consequences worth stating plainly:
 
@@ -848,8 +805,8 @@ never inferred from the plan's size or subject.
 ### Format
 
 The current plan template supplies the review record. Each pass identifies its
-reviewer, basis and obligation, answers the three Foundations questions with
-evidence, gives its findings and verdict, and names coverage and omissions.
+reviewer, basis and obligation, answers the four Foundations questions with
+evidence, gives its findings, and names coverage and omissions.
 The author responds to findings; readers check that each required obligation
 is met. No retired checker attests that a review occurred.
 

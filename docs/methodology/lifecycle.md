@@ -69,8 +69,8 @@ The proposal path starts with a proposal; standard/heavy work opens a plan
 when triage requires one. The proposal Decision sets
 its ceremony tier: `light` is one short review and no plan even when execution
 spans multiple areas or needs wide Boundary B; `standard` is one
-pass per stage; `heavy` adds Security Review. Light is the default. The
-author's higher proposed tier stands unless the Decision changes it. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the Security Review. A project rule that names its own Security Review still applies. If an
+pass per stage; `heavy` adds one Security Review, at the plan stage. Light is the default. The
+author's higher proposed tier stands unless the Decision changes it. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. A project rule that names its own Security Review still applies. If an
 agent discovers a new boundary, it stops and reports it for reassessment.
 Plan triage applies only to standard/heavy proposals. Ordinary uncertainty elsewhere
 takes the lighter lane with a one-line reason. No agent

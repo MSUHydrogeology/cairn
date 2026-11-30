@@ -140,7 +140,7 @@ without a proposal or code review. Other substantive work starts with a
 proposal; the Maintainer's Decision sets its light, standard or heavy tier.
 Light keeps implementation and final verification on the accepted proposal,
 even across multiple chunks. Standard and heavy work retain plan triage and
-all required reviews, checks and fences; heavy adds Security Review. Ordinary
+all required reviews, checks and fences; heavy adds one Security Review, at the plan stage. Ordinary
 ceremony uncertainty takes the lighter lane with a reason. Stop on a newly
 discovered trust boundary. The full rules are in
 [`methodology/lifecycle.md`](methodology/lifecycle.md).

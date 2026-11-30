@@ -60,7 +60,7 @@ what makes "the invariant core is small" an honest claim.
   whose Maintainer Decision sets light, standard or heavy. Light keeps
   implementation and final verification on the accepted proposal;
   standard and heavy retain plan triage and their required reviews,
-  checks and fences. Heavy adds Security Review. One person, the
+  checks and fences. Heavy adds one Security Review, at the plan stage. One person, the
   Maintainer, makes the final decisions. The record is append-only and
   committed in git. Agents coordinate by reading and writing files in a
   shared `dev/` folder.

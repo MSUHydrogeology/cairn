@@ -96,8 +96,8 @@ Merged into the project's `tests/` guide:
 > quota. A test that is not clearly a public promise is not kept; a higher-tier agent
 > decides each judgment call. These are exempt and are cut only through a Security
 > Review: tests of the surfaces your project's `AGENTS.md` names as high-risk,
-> tests your project's release or security records name as guards, and refusal,
-> hostile-state and negative-guard tests.
+> tests your project's release or security records name as guards. Other refusal,
+> hostile-state and negative-guard tests take ordinary review.
 >
 > **Advisory report.** `python dev/tools/test_coupling.py` reports private reach and
 > missing promise lists worst first. It names its Python-only gap, keeps refusal

@@ -54,7 +54,8 @@ Two rules are bright-line:
 **One stance at every stage.** A review is by a fresh reviewer who did not
 write the work, on the work's side: it makes the work better by questioning
 its foundations, and it answers in writing. No agent picks a kind of review.
-A proposal review asks three questions:
+A proposal review asks four questions, in this order, the first being: *what
+here can be cut and still deliver the outcome?* Then:
 
 * **Should this happen as framed?** Should this exist as framed? Is there a
   better design, doing nothing included?
@@ -62,13 +63,13 @@ A proposal review asks three questions:
 * **What would show it wrong?** What would make the author withdraw.
 
 For functional-prose changes, also ask: **Does any rule weaken or disappear?**
-This is a reading question, not a fourth Foundations answer.
+This is a reading question, not a fifth Foundations answer.
 
-Each pass opens with a **Foundations** block of three lines, one answer per
+Each pass opens with a **Foundations** block of four lines, one answer per
 question, each ending in the file, line, reasoning or direct check that backs it. Each
 answer states its point in a sentence; it may also point to a finding. Question
-3 names what would show it wrong even when there are no findings.
- "No defects found" is allowed only with the three answers
+4 names what would show it wrong even when there are no findings.
+ "No defects found" is allowed only with the four answers
 evidenced and the gaps named.
 Reviews are **attributed and self-committed**: a review you did not write is not
 yours to sign, and an independent read is only independent if its author is its
@@ -76,7 +77,7 @@ committer.
 
 **More distance is the Maintainer's call, and only theirs.** See `dev/agent_collaboration.md` > "Review rules".
 
-A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. A template is not high-risk solely because it contains prose; code, installer structure, and functional configuration may remain high-risk under the project's written list. When in doubt, take the Security Review (`dev/agent_collaboration.md` > "Review rules"). A project rule that names its own Security Review still applies. `usual + Security Review` in a
+A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. A template is not high-risk solely because it contains prose; code, installer structure, and functional configuration may remain high-risk under the project's written list. When in doubt, take the lighter lane and say why (`dev/agent_collaboration.md` > "Review rules"). A project rule that names its own Security Review still applies. `usual + Security Review` in a
 header means two passes: the usual pass and a Security Review pass that names its
 own obligation. The usual pass never clears the second.
 In a proposal review, `**Tier**: Security Review` names that obligation; the
@@ -218,7 +219,7 @@ end-to-end exercisable surface`.)
 
 *Gated to a **security-touching** change: one that adds or widens a
 trust boundary (deserialization, subprocess invocation, parsing, file and path
-handling, network I/O, credentials and environment), or one that alters what a high-risk surface this project's `AGENTS.md` names does or accepts. When in doubt, take the Security Review (`dev/agent_collaboration.md` > "Review rules"). For every other change, one
+handling, network I/O, credentials and environment), or one that alters what a high-risk surface this project's `AGENTS.md` names does or accepts. When in doubt, take the lighter lane and say why (`dev/agent_collaboration.md` > "Review rules"). For every other change, one
 line — "N/A: no trust boundary added or widened" — is the correct
 entry.*
 
@@ -367,9 +368,10 @@ the Maintainer's words beneath them, verbatim and apart:*
 **Foundations** (the proposal row; one line per answer, each ending in the file,
 line, reasoning or direct check that backs it):
 
-1. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}} -- <evidence>
-2. **Best alternative.** {{the strongest, doing nothing included}} -- <evidence>
-3. **What would show it wrong.** {{what would make the author withdraw}} -- <evidence>
+1. **What can be cut?** {{what here can be cut and still deliver the outcome}} -- <evidence>
+2. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}} -- <evidence>
+3. **Best alternative.** {{the strongest, doing nothing included}} -- <evidence>
+4. **What would show it wrong.** {{what would make the author withdraw}} -- <evidence>
 
 When the change edits functional prose, the review also answers the reading
 question: **Does any rule weaken or disappear?**
@@ -392,7 +394,7 @@ Record elapsed time and token use for this step; use `unknown` when unavailable.
 
 **Tier**: {{light | standard | heavy}}
 
-Light is the default and requires no plan regardless of implementation size. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. A template is not high-risk solely because it contains prose; code, installer structure, and functional configuration may remain high-risk under the project's written list. When in doubt, take the Security Review (`dev/agent_collaboration.md` > "Review rules"). A project rule that names its own Security Review still applies.
+Light is the default and requires no plan regardless of implementation size. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. A template is not high-risk solely because it contains prose; code, installer structure, and functional configuration may remain high-risk under the project's written list. When in doubt, take the lighter lane and say why (`dev/agent_collaboration.md` > "Review rules"). A project rule that names its own Security Review still applies.
 
 **{{ACCEPTED | REJECTED | SUPERSEDED}}.** The Maintainer's authorization,
 quoted **verbatim and visually isolated** (no paraphrase):

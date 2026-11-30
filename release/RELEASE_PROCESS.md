@@ -103,7 +103,7 @@ automatic release gate. Scanner silence is not proof of safety.
   starts with a proposal and a Maintainer Decision sets its tier. Light keeps
   implementation and final verification on the accepted proposal, including
   multi-chunk work. Standard and heavy retain plan triage and their required
-  reviews, checks and fences; heavy adds Security Review. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the Security Review. A project rule that names its own Security Review still applies.
+  reviews, checks and fences; heavy adds one Security Review, at the plan stage. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. A project rule that names its own Security Review still applies.
   Deferred work goes to a durable home with a revival condition — never to an untracked
   note.
 * **Close out lifecycle records before the cut.** Review the latest committed
@@ -154,6 +154,8 @@ automatic release gate. Scanner silence is not proof of safety.
 
 These are the mechanical gates; a sweep is judgement on top of them, not a
 substitute for them.
+
+**A green graph certifies.** On each required host, `python -B dev/tools/test_graph_run.py certify` exits 0 when every applicable test file is green and the environment is accepted. That is the certification. Results from runs with workers count. The release-receipt steps below (`certify --release`, `run --certification` and the shuffled spot check) are no longer required.
 
 On each native host, use canonical Python 3.13 from a clean candidate
 checkout. Check whether the release graph is green before running any tests:

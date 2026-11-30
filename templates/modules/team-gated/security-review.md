@@ -74,13 +74,14 @@ exempt because the code looks familiar.
 
 The heavy-tier narrowing reaches no further than these limits: editing, moving
 or calling a guard drops out of Security Review only when none of them changes.
-When in doubt, take the Security Review.
+When in doubt, take the lighter lane and say why.
 Wide means the mapped change-verification mode for contract and trust-ceremony
 changes; it does not mean run the full suite.
 Existing Foundations may question an unsupported declaration before Decision.
 After acceptance, changing a required review follows Maintainer authority and
 plan fences; a reviewer cannot waive it.
-The proposal's `heavy` tier adds this pass to the usual review. Security Review
+The proposal's `heavy` tier adds one Security Review, at the plan stage; a final code review carries
+none. Security Review
 stops after one pass. Each further pass requires a specific
 unresolved security question or newly changed material, why prior passes and
 evidence cannot resolve it, expected value, the named artifact and scope, and

@@ -21,7 +21,7 @@ and its needed test. Other substantive work starts with a proposal; its
 Maintainer Decision sets *light*, *standard* or *heavy*. Light keeps the
 implementation and final verification on the accepted proposal, even across
 multiple chunks. Standard and heavy retain plan triage and every review, check
-and fence required by their Decision. Heavy adds Security Review. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the Security Review. A project rule that names its own Security Review still applies. A new boundary stops work
+and fence required by their Decision. Heavy adds one Security Review, at the plan stage. A change gets the heavy tier when it alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not. When in doubt, take the lighter lane and say why. A project rule that names its own Security Review still applies. A new boundary stops work
 for reassessment.
 
 **Implementation record** — the evidence of how accepted work was carried
