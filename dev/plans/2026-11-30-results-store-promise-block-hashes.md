@@ -435,3 +435,43 @@ Folded in:
 - the key table, the mapping table, D1 to D9, and the parity rule.
 
 **Required obligations**: Internal + Internal Security Review
+
+## Plan review of the redesign -- Claude Sonnet 5.5 (Reviewer, Internal) -- 2026-11-30
+
+```
+Reviewed commit: 2073dd53
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (1 blocking)
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** One commit-and-key record per outcome removes the eviction that blocked the 59-file run. `floors` sits on ordinary data, so a save can no longer touch a receipt. The new folder cannot be misread by a format 9 runner.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. No tree state, file copy or eviction remains for ordinary results: the record has `commit` and `key`, `keys` holds hashes only, and the only drop is "replaced by a newer record of the same kind". An `ast` scan of `test_graph_run.py` at HEAD finds 30 functions naming snapshots or blobs, as the plan says. Of ten checked, nine are in the table. `read_board` is not (a docstring only). `_certify_core().green` (`test_graph_certify.py:15`) takes the record lists and is not named (finding 1).
+2. **Best alternative.** Keep it. A fresh folder is the cheapest way to "leave it".
+3. **What would show it wrong.** A planted case where a failure vanishes and an older pass turns green. I found none by hand (cases below). `status` timing above 67 s would also count, once `flag` reads Git.
+
+**Cases (by hand, from the cells).**
+- (a) A passes K1; B overwrites with K2; A's `status` is stale, reruns. Decided, nothing revives, no floor.
+- (b) fail K1 s1, pass K1 s2, fail K2 s3 (floor 1), back to K1: green from s2 (s2 above the floor; the K2 failure is stale by D9). Decided, same as today.
+- (c) Pass K1 s1, fail K1 s2 from B: A's `status` shows failed, because s2 is higher. The saved K1 pass is refused if launched before s2. Decided.
+- No sequence revives a pass below the floor or hides a failure. A replaced failure only turns its file stale.
+
+**Findings**
+
+1. **Blocking: record shape, `green` and `flag` are not decided.** The plan says "at most one pass" and does not say whether `files[path][kind]` is a list or an object. `green` iterates lists. `board_report` also builds a per-file `flag` and a `reason` ("own file edited") from the record's snapshot; the table covers only `unguarded`. Add to C2: "`files[path][kind]` stays a list of at most one record, so `green` is unchanged. `board_report`'s callback returns False for a record whose key differs (D9 holds for failures) and for a pass or skip with `seq` below `floors.get(path, 0)`. `reason` is 'guarded definition changed' when the file's `test:` entry is equal, else 'own file edited'. `flag` is computed once per distinct clean record commit, from `select_tests(read_revision(commit), tree)['unguarded']`, False when the commit is unreadable or the record is dirty." Add the `flag` row to the readers table.
+2. **Non-blocking: old-store behaviour is implicit.** Add: "With only `test-graph/` present, `status` says the board is empty and lists every test stale (exit 0); `run` creates `graph-store/`; plain `certify` refuses on the empty board. The Maintainer deletes `test-graph/` by hand after the step 2 signing (a board wait)." Otherwise the old tree states stay on disk with no owner.
+3. **Non-blocking: unreadable commit.** `unguarded` is decided. `find_misses` is not: add "a clean pass whose commit Git cannot read (rebased, deleted branch, shallow clone) prints 'pass commit not found; changes not listed'".
+4. **Non-blocking: overwrite cost.** Say it plainly: only tests whose key differs between two trees are rerun on a switch; worst cases are 144 (a `tests/conftest.py` edit) and 39 (`install.py`). Add a C4 closing check: a pass in two worktrees, recording how many files rerun.
+5. **Non-blocking: C2 is one large chunk** (30 functions, 8 new, 5 changed, 7 retired tests) and cannot split, since deleting snapshots and keying the comparison are coupled. Say: commit it whole; if it does not finish, commit nothing.
+6. **Non-blocking: module docstring.** The plan lists it as a changed promise but gives no words. Rule text for `testing.md` is exact; the `certifying-runs.md` sentence is in the release plan (C3).
+
+**Kept intact:** key shape, mapping table, parity rule, D1 to D9, per-name support entries, dump-free digests, format 10 or later, `guard:set:<name>`. The mid-run rule is restated without snapshots. The release refusal covers `certify --release`, the spot check and `run --certification`; `status` and plain `certify` work.
+
+**Not covered.** Ran no tests or graph commands. Did not probe the key table. Did not read `graph_release.py` or the release plan beyond its C3 words. Did not check removal of a test file's records. Over 300 words: finding 1 needs exact words.
