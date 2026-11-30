@@ -101,8 +101,14 @@ Historical tracked records are available from the Git snapshot in
 ## macOS
 
 The canonical project interpreter is
-`$HOME/conda_envs/lhm/bin/python3.13` (Python 3.13.13). Invoke that interpreter
-explicitly for Cairn checks rather than relying on the shell's `python`.
+`$HOME/conda_envs/cairn/bin/python3.13` (Python 3.13.13), from the `cairn`
+environment that `environment.yml` at the project root describes. Create it
+with `mamba env create -p ~/conda_envs/cairn -f environment.yml`. It holds
+pytest 9.0.3, `pytest-xdist`, PyYAML, vermin, bandit and pip-audit, and is
+separate from the `lhm` environment. Invoke that interpreter explicitly for
+Cairn checks rather than relying on the shell's `python`. Keep Python and
+pytest at the versions in `environment.yml`: the test graph's saved results are
+tied to them.
 
 For Python 3.12 compatibility runs, `$HOME/conda_envs/miniforge3/bin/python3.12`
 (Python 3.12.9, pytest 9.0.3) was used on 2026-11-13. It is not the certifying
@@ -110,7 +116,7 @@ interpreter.
 
 ### Optional parallel graph runs
 
-Install `pytest-xdist` only in an isolated development environment. From the
+`pytest-xdist` is in the `cairn` environment, and only there. From the
 checkout root, run the graph with `python dev/tools/test_graph_run.py run -n 2`.
 The graph runner records a result only when pytest and each worker report
 complete collection, outcomes and checkout-local origins. Native certification

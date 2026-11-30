@@ -1,0 +1,21 @@
+# Cairn's development environment: the interpreter and tools its tests and
+# release checks use. Dev-only; never part of what Cairn installs for adopters.
+#
+# Create:  mamba env create -p ~/conda_envs/cairn -f environment.yml
+# Update:  mamba env update -p ~/conda_envs/cairn -f environment.yml --prune
+#
+# Python and pytest are pinned to the certifying versions, because the test
+# graph's saved results are tied to them (pyproject.toml: watched_distributions).
+# pytest-xdist is for optional parallel runs only (dev/rules/development-environment.md).
+# The pip-style list of the same tools is tests/requirements-dev.txt.
+name: cairn
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13.13
+  - pytest=9.0.3
+  - pytest-xdist
+  - pyyaml
+  - vermin
+  - bandit>=1.9.0
+  - pip-audit>=2.10.0
