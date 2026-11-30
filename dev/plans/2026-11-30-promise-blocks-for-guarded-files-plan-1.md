@@ -172,3 +172,30 @@ All three blocking findings are fixed in the operative cells; each non-blocking 
 - "A docstring edit in `install/scaffold.py` changes the AST baseline" and "every changed symbol is a known-new item" are withdrawn (finding 2).
 - "The implementer names the install functions whose output the test asserts" is withdrawn (finding 3).
 - The 132-of-143 exempt count is superseded; C1 recounts under the corrected rule.
+
+## Internal Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: cd9062e1
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (2 blocking)
+**Elapsed**: about 8 minutes by wall clock
+**Tokens**: unknown
+
+**Steelman.** The plan carries the proposal's three Security Review limits (pins, S4, scanner) and the AST corrections, and puts every row before an early Security Review.
+
+**Narrowing loses security evidence (measured by reading; no test run).** `cmd_upgrade`'s block promises only dispatch and the dirty-tree and receipt checks (`upgrade.py:5089`). After narrowing, a body edit to `_refuse_if_linked` or `_contained_lockfile_path` makes no test stale, so `run`, `status` and `certify` stay green: `certify` reads records only (`test_graph_run.py:3457`), and release certification keeps receipts across body edits (`certifying-runs.md`). Still caught: the AST check flags the edit (both helpers are in the known-new file, so REKEYED; `test_ast_attest.py` is already red, so the flag hides among expected drift until the Maintainer's trace); the re-anchor runbook's step 4 runs the full suite by plain `pytest`; the release spot check reruns a random 10 percent. Not caught at all outside `install/_scaffold/`. Rule 2 also breaks S4, which requires "every function the test exercises".
+
+1. **Blocking. Refusal owners.** Replace rule 2 with: "2. Exempt: `FN` only if the named functions include the imported names, the entry handler and, for each refusal or hostile-state outcome the test asserts, the function that owns it: the message literal or exception class the test asserts, located by AST in the guarded file; the one function containing it is named (`FN`, or `FN-NEW` for C3). If an asserted refusal has no literal, or matches no function or several, the row is `WHOLE-c`. Unreadable route: `WHOLE-b`. Never `DROP`; the stale-after cell of an exempt row is never `none`."
+2. **Blocking. Rule 3 drops engine tests; X4 misses containment tests.** `test_agreement_retired.py:101` calls `main(["upgrade", ...])` and never names `upgrade.py` outside its docstring, so rule 3 (first match) drops it. Replace rule 3 with: "3. Not exempt, and the test neither imports a name of the file, reads it, nor reaches it through `main`, `scaffold.py` or a subprocess of either: `DROP`; stale-after: none. A test that reaches `install/scaffold.py` or `install/_scaffold/` by any route is never `DROP`." In X4, after "`negative`" add: "`symlink`, `escape`, `outside`, `contain`, `travers`, `linked` or `tamper`, or an assertion that a path does not exist after the run" (X1's "runs its refusal" then needs no judgment).
+3. **Non-blocking. Block wording.** An `FN` row on an existing block needs that block to state what the test asserts, else C3 adds the promise or the row stays `WHOLE-*`. Per block, both reviews check: it names the refused input and the outcome (exit code, no write); each sentence maps to an assertion that fails if it is false. A narrow block hides no body edit from the owner's guards, but a behavior change under unchanged text reruns no callers.
+4. **Non-blocking. Signing list.** Add to Verification (3): "and `tests/fixtures/scaffold_ast_known_new.json`, which is in `frozen_files`, for any REKEYED item."
+5. **Non-blocking. Help text.** `cli.__doc__` is adopters' `--help` (`test_profile_grammar.py:743`). Replace the C3 help-text check with: "The ten `--help` module docstrings take no block in plan 1; their files stay on the C2 list."
+
+**Checked.** No engine file is hash-pinned (search of three hashes found none; known positive `git_read.py`: 21 files); no `install/_scaffold` path is in the install lock; plan 1 writes no Markdown block; one commit per file is safe while pinned files and twins take no edit.
+
+**Not covered.** Ran no test or graph command; did not read all 29 upgrade tests, `dev/rules/testing.md` in full, or the REANCHOR runbook's forward-baseline path. Over target (about 620 words) because two blocking findings need exact words.
