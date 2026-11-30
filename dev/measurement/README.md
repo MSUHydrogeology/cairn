@@ -32,7 +32,7 @@ them.
 
 * **Public test reports** — `tests/gauge.py --pulse` reads explicitly named
   JUnit XML reports and optional aggregate before/after inventories from
-  `tests/tier_inventory.py list --json`. It prints case-record, outcome, duration,
+  `python -B dev/tools/test_graph_run.py roster list --json`. It prints case-record, outcome, duration,
   and tier file/line deltas. Case records are not unique tests or collected
   nodes, and equal run labels do not establish equivalence. Missing reports,
   inventories, labels, timings, and tool usage remain unknown. The pulse does

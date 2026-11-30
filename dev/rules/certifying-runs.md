@@ -20,10 +20,10 @@ python -B dev/tools/test_graph_run.py certify --release
 The command reports required files, retained outcomes and named gaps without
 running tests. The Mac certifies platform-independent tests and its applicable
 platform-dependent tests. Linux and Windows certify only their applicable
-platform-dependent tests. Use `hosts.system_independent` in
-[`tests/test_tiers.json`](../../tests/test_tiers.json) for whole files whose
+platform-dependent tests. Use `system_independent` in `[tool.test_graph_roster]` of
+[`pyproject.toml`](../../pyproject.toml) for whole files whose
 assertions and fixtures do not depend on the host. Leave mixed and unclassified
-files on all applicable hosts. The `hosts.release_only` groups retain their
+files on all applicable hosts. The `release_only` groups retain their
 named platforms. Each graph verdict uses only its own required roster.
 After writing the promises and guards, build Cairn’s first release graph once per platform
 with `python -B dev/tools/test_graph_run.py run --certification --full` and
