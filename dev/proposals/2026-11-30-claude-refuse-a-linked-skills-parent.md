@@ -1,0 +1,89 @@
+# Refuse the install when the Claude Code folder is a link or not a folder
+
+**Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy. It changes what the scaffold engine does (a named high-risk surface): a case it now reports and passes becomes a refusal.
+**Plan review**: not required(no plan: a defect repair that meets the three conditions in `docs/methodology/lifecycle.md`: two existing tests reproduce it; the fix restores the fail-closed behavior those tests and the security record state; the surface's own two test files run once after the fix)
+**Opened**: 2026-11-30
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
+
+## Decision summary
+
+When a project's `.claude` entry is a link or anything other than an ordinary folder, the installer should stop with an error and a non-zero exit, where today it prints one "preserved" line and reports success.
+
+**Terms.** The *installer* is `install/scaffold.py`. *Fan-out* is its step that copies Cairn's skills into `.claude/skills`, the folder the Claude Code tool reads. The *vendor parent* is `.claude`.
+
+**The Maintainer's direction** (chat, 2026-11-30). Asked to choose between "preserve and report (today's behaviour)" and "refuse", after seeing that nothing is written through the link either way:
+
+> "Refuse with a non-zero exit"
+
+**What people notice today.** Two tests have failed since commit `4602d9f0` (2026-11-25): `tests/test_skills_fanout.py::test_redirected_copy_parent_is_not_written_through` expects a security error, and `tests/test_skills_install.py::test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero` expects a non-zero exit. The installer does neither. A partial install, with no skill copies, reports success, and the Claude Code tool then reads whatever the linked folder holds.
+
+**The change.** One branch in `fan_out_skills`. No test changes.
+
+**Costs.** A user who links `.claude` on purpose gets a failed install until they make it an ordinary folder. The engine's AST baseline and signed hashes change, so the edit joins the Maintainer's step 2 signing.
+
+## Context
+
+Read at `a7180dce`.
+
+- `fan_out_skills` (`install/_scaffold/install.py:781`) checks the vendor parent with `os.lstat`. If it exists and is not a directory (a link counts), it appends "preserved: vendor parent is not an ordinary directory" and goes on (lines 831 to 833). The caller prints that line and exits 0.
+- The caller already handles the refusal: `ScaffoldSecurityError` prints "error: skills fan-out refused (containment)" and returns 2 (`install/_scaffold/cli.py:582`).
+- Before `4602d9f0` the engine failed closed here, by the Security read of 2026-11-30 (not re-run by me). That commit's own rewritten test expects the error while its code preserves. Its plan (`dev/plans/archive/2026-11-25-skill-copy-refresh.md`) says a redirect "is reported without writes through it" and never decides the exit code.
+- A missing `.claude` stays as today: "skipped-vendor-absent", exit 0. That is the normal first install.
+
+## Proposal
+
+1. In `fan_out_skills`, replace the "preserved" result for a vendor parent that exists and is not an ordinary directory with `raise ScaffoldSecurityError("refusing a non-ordinary vendor parent for alternate skills")`. The function's docstring says so.
+2. **Not changed:** a link at the leaf, `.claude/skills` itself, stays "preserved and reported", as `install/UPGRADE.md` and `tests/test_skills_self_heal.py` state: it may be the user's own older link. Session-start's refresh is not changed; it already reports an unresolved parent and never exits non-zero for it.
+3. `install/UPGRADE.md` gains one sentence beside its fan-out text: the installer and upgrade refuse, with exit 2, when `.claude` is a link or not a folder.
+
+## Rationale
+
+The record before 2026-11-25 and both tests say refuse; the Maintainer has confirmed it. Success with a silent partial result is the worse failure for scripts and automated runs.
+
+## Alternatives considered
+
+1. **Keep today's behaviour and change the tests.** The Maintainer declined it.
+2. **Refuse the leaf link too.** It would break projects that still carry Cairn's own older link; out of scope.
+
+## Documentation / doctrine surface
+
+`install/UPGRADE.md` (one sentence); the function's docstring. No change under `docs/methodology/`.
+
+## Evidence / verification plan
+
+### Tests required
+
+None new. The two failing tests are the guard. After the fix, plain `pytest` on `tests/test_skills_fanout.py` and `tests/test_skills_install.py`, once each.
+
+### Examples / smoke checks
+
+`python install/scaffold.py --dry-run` on a scratch project with `.claude` linked outside: exit 2, the outside folder unchanged.
+
+#### Security preflight — five questions, answered in writing
+
+- **S1.** The decision reads the type of `.claude` in the target project, which the project's owner (or whoever wrote the checkout) supplies. The same check exists today; only its outcome changes.
+- **S2.** Both tests fail today and pass after; restoring the old branch makes them fail again.
+- **S3.** Install and upgrade through `fan_out_skills`; input: the one known vendor row.
+- **S4.** It breaks toward refusal: a non-ordinary parent stops the install with exit 2.
+- **S5.** Still wins: someone who can write the project can make any install fail by planting a link (a denial, not a write). A check-then-write race on `.claude` is as today.
+
+### Independent scientific check
+
+N/A: no scientific assumption or result touched.
+
+## Signals the change is wrong
+
+Adopters whose working setups link `.claude` report failed upgrades; a path where the refusal leaves the project half-installed in a way the old behaviour did not.
+
+## Scope delta
+
+**Scope delta**: preserved. N/A: opening text.
+
+## Assurance path
+
+**Assurance path**: high-assurance (the scaffold engine).
+
+**Not checked.** I ran nothing and wrote no code. I did not check the upgrade path's caller for the same handling as the install path, or Windows junctions.
