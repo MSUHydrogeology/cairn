@@ -113,6 +113,13 @@ existing homes.
 One review of the plan. Say what you did, what did not work, and what would fix
 it.
 
+**Foundations** (one line each):
+
+1. **What can be cut?** <what here can go and still deliver the outcome>
+2. **Should this happen as framed?** <and is there a better design, doing nothing included>
+3. **Best alternative.** <the strongest, doing nothing included>
+4. **What would show it wrong.** <what would make the author change the plan>
+
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 
 One review of the code, in the same form.

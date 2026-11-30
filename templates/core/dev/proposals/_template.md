@@ -76,9 +76,17 @@ triggers`. An unfilled slot is a review finding.)
 
 **Tier**: {{usual | Security Review}}
 
-What you did, what did not work, and what would fix it. Answer first: what here
-can be cut and still deliver the outcome? Then: should this happen as framed,
-what is the best alternative, and what would show it wrong?
+Lead with the strongest version of what the proposal is trying to do. Then say
+what you did, what did not work, and what would fix it.
+
+**Foundations** (one line each):
+
+1. **What can be cut?** {{what here can go and still deliver the outcome}}
+2. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}}
+3. **Best alternative.** {{the strongest, doing nothing included}}
+4. **What would show it wrong.** {{what would make the author withdraw}}
+
+When the change edits functional prose, also answer: **Does any rule weaken or disappear?**
 
 ## Response -- <author> -- <YYYY-MM-DD>
 
