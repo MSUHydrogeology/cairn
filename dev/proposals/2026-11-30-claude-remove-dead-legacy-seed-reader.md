@@ -87,3 +87,18 @@ N/A: no scientific assumption or result touched.
 **Assurance path**: high-assurance
 
 The scaffold engine is a mandatory high-assurance surface.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+**Tier**: usual
+
+The proposal aims to stop the Maintainer signing a fingerprint for code that never runs, and to stop every later trace of "what reads the onboarding files" from re-proving it is dead. It is sound. I wrote nothing and ran no tests.
+
+What I did. `git grep -F` over `install`, `dev/tools`, `release`, `tests`, `templates` gives two hits: the definition and `tests/fixtures/scaffold_ast_known_new.json:410`. An `ast` pass over every tracked `.py` there (Name, Attribute, string, def) finds one hit, the definition; the same pass finds 42 for `install_manifest`. History: added in a6c151f1, last touched by the move commit c139612b; no planned use or migration needs it.
+
+Two corrections. (a) The function reads all three `onboarding/<preset>.md` files (line 314 loops `_ONBOARDING_PRESETS`), not only `high-rigor-legacy.md`; live readers remain at `install.py` 1563 and 2259. Fix the Rationale line accordingly. (b) The definition is at lines 310 to 324 now, not 301 to 315.
+
+1. **Should this happen as framed?** Yes.
+2. **How does it fit?** It is one more name on the removed-symbol list the Maintainer is correcting today; it touches nothing else.
+3. **Best alternative.** Do nothing; cheap, but the list is open now, and waiting defers it to the next signing.
+4. **What would show it wrong.** A caller I could not see: a name built from pieces, or an adopter import.
