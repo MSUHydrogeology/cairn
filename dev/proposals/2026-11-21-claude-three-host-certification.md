@@ -393,3 +393,5 @@ About running Cairn's own release tests on Linux, the Maintainer wrote (chat, 20
 **Left out, and why.** Judged to test code an adopter or a developer runs, or only partly the cut: `tests/test_ast_attest.py` (the baseline pin on the shipped engine; the closest call, and a one-line addition if the Maintainer wants it), `tests/test_security_marker.py` (the `-m security` split developers use, besides its checks of the exclusion list), `tests/test_security_lint.py` (Bandit over shipped code), `tests/test_verify_ref.py` (adopters run `verify-ref.sh`), `tests/contract/test_verification_boundaries.py` (half is a shipped-copy match), `tests/test_replay_ordinary_c2_mutants.py` (a review helper), `tests/test_broad_run_guard.py` (the guard the certifying run itself meets), and the other files the release membership check requires, which test code adopters run.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+<!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->

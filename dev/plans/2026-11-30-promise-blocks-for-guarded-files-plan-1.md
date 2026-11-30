@@ -248,3 +248,5 @@ Both blocking findings are fixed in the operative cells, which now describe only
 - Every commitment of C3 and C4 (blocks, guard edits, measurement, signing-list additions) and the early Security Review are withdrawn by the Maintainer's plan change; the response sections above remain as history.
 - "Starting contents: the Files table's block-less rows" is replaced by the exact column rule (finding 2).
 - The `--help` check, the unresolved-path repair, the pinned-and-twin rule and the step 2 signing wait lapse with C3 and C4 (finding 3).
+
+<!-- claim-check-allow: tests/test_tiers.json -->

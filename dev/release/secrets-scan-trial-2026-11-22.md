@@ -43,3 +43,5 @@ My recommendation: raise the cap, review the fingerprints, and scan, since the h
 ## Not checked
 
 Whether any of the 20 tree hits differs in kind from the history hits; the hits under a different rule set (the runner may add rules: it matched gitleaks' defaults at v0.4.0 only); a run on the release commit itself; Linux and Windows. The clone was made from the local repository, so a fresh clone from GitHub was not tried. Nothing was committed to Cairn's own files for this trial.
+
+<!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->

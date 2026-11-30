@@ -1068,3 +1068,4 @@ Seventeen pairs, chosen to cover every outcome the script produced (`DROP`, `FN`
 
 **Not hand-checked:** the other 511 pairs. The exemption columns for rows other than those above, the pin search for rows other than those listed in "Pin search: every holder", and the owner resolution of refusal literals other than pairs 2, 3, 7 and 15 were not read by hand.
 
+<!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->
