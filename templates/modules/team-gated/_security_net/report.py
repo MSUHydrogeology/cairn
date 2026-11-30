@@ -29,6 +29,16 @@ that.  Three properties it exists to hold, each of which has a named test in
 Deliberately absent, because each is an authority this engine must not have:
 no environment override, no plugin path, no verbosity switch that widens output,
 and no way to reach the raw value of anything observed.
+
+Promises:
+- Refuses a temporary directory that lies inside the checkout.
+- Carries no planted peer, credential or policy text to any output channel.
+- Writes its report to a private folder outside the repository, readable by
+  its owner only.
+- Refuses to replace a report that already exists.
+- Reports a value's size only as one of five coarse buckets, so values in
+  one bucket give identical findings, and a finding holds no integer.
+- Installs byte for byte as shipped in both capability folders.
 """
 from __future__ import annotations
 

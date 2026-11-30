@@ -28,6 +28,15 @@ No observed header, cookie value, certificate subject, body, redirect URL or
 query crosses any output channel.  Where a check needs to name what it looked
 for, it names a **normalized token from the policy's own reviewed expectation
 set** — never what the peer actually sent.
+
+Promises:
+- Refuses a local target that is not loopback.
+- Refuses a deployed target that points at loopback.
+- Refuses a deployed target that differs from the authorized target in any
+  way.
+- Sends only the requests the policy declares, with no request body.
+- Presents a local clean as loopback evidence, never as a deployed clean.
+- Installs only when selected explicitly.
 """
 from __future__ import annotations
 

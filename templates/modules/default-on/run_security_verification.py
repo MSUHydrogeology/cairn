@@ -52,6 +52,19 @@ agent with the operator's terminal and credentials could run any script
 directly. This dispatcher's authority is strictly narrowing -- it can only
 ever refuse or downgrade, never grant a capability an adopter file did not
 already select and Cairn's own registry did not already admit.
+
+Promises:
+- Reports a capability it does not recognize as incomplete, and launches no
+  child for it.
+- Degrades a leg without launching its runner when the runner or policy
+  digest does not match.
+- Degrades, before the runner launches, when the interpreter binding has
+  been tampered with.
+- Reports a misbehaving or timed-out child as degraded, and prints nothing
+  raw from it.
+- Hands a child no proxy setting and no credential.
+- With no capability selected, prints the not-applicable line, exits 0 and
+  claims no security coverage.
 """
 from __future__ import annotations
 

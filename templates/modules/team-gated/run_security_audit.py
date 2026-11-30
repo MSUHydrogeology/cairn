@@ -60,6 +60,16 @@ tier is the **worst applicable** reason under the precedence above.
 
 The injection pass being NOT-APPLICABLE (content-security not installed) is
 printed loudly as its own line; it never silently reads as a clean scan.
+
+Promises:
+- Degrades, without choosing a threshold, when the python-security policy
+  file is unusable.
+- Fails the audit on any finding when no threshold file exists.
+- Counts a finding of undefined severity as failing.
+- Reports unusable scanner output as degraded.
+- Passes, labelled clean below the threshold, a finding set that the
+  adopter's threshold does not reach.
+- Installs with python-security alone, without the content-security runner.
 """
 from __future__ import annotations
 

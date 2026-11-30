@@ -36,6 +36,17 @@ suite can substitute a stub resolver or a socket layer that connects somewhere
 other than where it was asked to.  They are the *oracle* for A-1/A-2/A-11 and
 they are deliberately **not** used by criterion A-12, which runs the same code
 against a real loopback socket with nothing in the transport path substituted.
+
+Promises:
+- Refuses a connection whose peer is not one of the addresses it validated.
+- Refuses a response body over its size cap.
+- Refuses a secure connection whose certificate chain is untrusted, whose
+  hostname differs or that has expired, and accepts a trusted matching
+  certificate.
+- Refuses an unsafe target before any name lookup or socket is opened.
+- Never follows a redirect: it returns the redirect with its destination
+  withheld.
+- Installs byte for byte as shipped in both capability folders.
 """
 from __future__ import annotations
 

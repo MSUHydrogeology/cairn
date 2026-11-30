@@ -31,6 +31,19 @@ Nothing observed ever reaches an output channel.  Findings carry fixed check,
 operation, case and assertion identifiers, ordinal principal ids, a status
 *class*, and a five-value magnitude bucket — never a value, a length, a member
 count, a header, a body fragment, or a credential.
+
+Promises:
+- Refuses a local target that is not loopback, whatever the environment
+  label.
+- Refuses a deployed target that differs from the authorized target in any
+  way, before a credential is looked up.
+- Refuses a mutating method against a deployed target.
+- Reports a missing engine file as degraded, with exit 20, before any policy
+  is read.
+- Writes no credential to standard output, standard error, the report or any
+  other file.
+- Reports clean only when the declared cross-principal denial held, and
+  names what failed otherwise.
 """
 from __future__ import annotations
 

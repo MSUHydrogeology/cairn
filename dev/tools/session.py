@@ -62,6 +62,18 @@ Standard-library only, vendor-neutral.  Usage:
     python tools/session.py session-start
     python tools/session.py session-end \
         [--prepare-handoff | --handoff] [--dry-run]
+
+Promises:
+- Refuses an unreadable interpreter binding with a plain message, never a
+  traceback.
+- Stops trusting an interpreter inside the project once a checkout replaces
+  it, and falls back audibly.
+- Refuses to write a reflection through a linked folder.
+- Refuses a handoff that lacks the designation marker, without waiting for
+  input.
+- Refuses a second handoff while a live holder keeps the handoff lock, even
+  past the lease time.
+- Prints project-supplied text with display-unsafe characters escaped.
 """
 
 from __future__ import annotations

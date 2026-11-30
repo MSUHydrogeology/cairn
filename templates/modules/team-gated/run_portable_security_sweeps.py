@@ -42,6 +42,17 @@ so a hostile path cannot become a terminal control or forge a status line, and
 **no child stdout or stderr is ever relayed verbatim**.  No secret-bearing
 adapter field -- ``Secret``, ``Match``, ``Author``, ``Email``, ``Message`` -- is
 selected into any sink.
+
+Promises:
+- Refuses an executable found inside the tree under check, without starting
+  it.
+- Refuses a candidate suppression file in the tree before the scanner
+  starts.
+- Reports a missing scanner as incomplete, never clean.
+- Degrades when the scanner's recorded digest does not match, starting only
+  the version check.
+- Never reports clean in reduced mode.
+- Relays none of the scanner's own output in its report.
 """
 from __future__ import annotations
 

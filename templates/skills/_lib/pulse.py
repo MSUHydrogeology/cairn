@@ -2,7 +2,19 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Shared bounded pulse readers and reducers for Gauge, Audit and Meter."""
+"""Shared bounded pulse readers and reducers for Gauge, Audit and Meter.
+
+Promises:
+- Refuses a meter aggregate that holds paths or unknown fields, without
+  echoing the input.
+- Refuses a linked report file or a named pipe, without echoing the path.
+- Refuses more than eight reports.
+- Starts neither a version-control program nor Python code found in the
+  inspected tree.
+- Reports a missing report or baseline as unknown, never as zero.
+- Fails, rather than reporting an empty measurement, when the history cannot
+  be read.
+"""
 
 from __future__ import annotations
 

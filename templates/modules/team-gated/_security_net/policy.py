@@ -27,6 +27,16 @@ Two schema decisions carry most of the security weight:
 A protected operation must declare **both** an allowed and a denied case.  A
 matrix of positive cases alone cannot report CLEAN, because a fixture that
 authorizes everything would satisfy it -- criterion B-1's hazard exactly.
+
+Promises:
+- Refuses a policy file that is a symbolic link, unreadable or malformed.
+- Refuses an unsafe or malformed policy with one fixed reason for each kind
+  of refusal.
+- Refuses a policy before any name lookup or socket is opened.
+- Derives each credential name from a principal's number, with no overlap
+  between local and deployed names.
+- Accepts a policy marked unconfigured as valid, with no operations.
+- Installs byte for byte as shipped in both capability folders.
 """
 from __future__ import annotations
 

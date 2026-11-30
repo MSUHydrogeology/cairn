@@ -21,6 +21,10 @@ member declares the same :data:`ENGINE_CONTRACT`.  Both raise
 :class:`EngineIncomplete`, which the facades map to exit **20 / DEGRADED**
 *before any policy is read* — so a partial engine reports degraded evidence
 rather than partial evidence.
+
+Promises:
+- Installs byte for byte as shipped in both capability folders.
+- Is among the files the release security scan covers.
 """
 from __future__ import annotations
 
