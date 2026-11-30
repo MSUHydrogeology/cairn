@@ -27,7 +27,5 @@ the run.
 
 **Readers.** The draft proposal on release tests
 (`dev/proposals/archive/2026-11-16-claude-release-tests-shipped-only.md`) takes its
-Cairn-side share from this table. [Slowest test files](archive/slowest-test-owners-2026-11-13.md)
-lists the 51 files above ten seconds from the same run, and
-a local suite-cost file, which Git ignores and a fresh clone does not carry,
-gives the longer account.
+Cairn-side share from this table. A local suite-cost file, which Git ignores
+and a fresh clone does not carry, gives the longer account.
