@@ -170,10 +170,6 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
   channel terms for the project. Run one `conda create` at a time per Miniconda,
   since concurrent runs share a package cache. The `modflow_tools` environment
   sits beside `cairn`; leave it alone.
-- **Status, 2026-11-30.** The Linux `cairn` environment exists (Python 3.13.13,
-  pytest 9.0.3, pytest-xdist 3.8.0). The Windows `cairn` environment does not
-  exist yet; until it does, run Cairn's tests there with the x64 `lhm`
-  environment described below.
 
 ## Windows VM
 
@@ -197,14 +193,14 @@ interpreter path, for example:
 ssh cairn-windows "C:\ProgramData\miniconda3\python.exe -m pytest --version"
 ```
 
-The VM's `lhm` conda environment, `C:\ProgramData\miniconda3\envs\lhm\python.exe`,
-is an x64 (emulated) Python 3.13.18 with pytest 9.2.0, so a Windows run can use
-either the native ARM64 or the x64 build. The 2026-11-13 rerun used both; its
-steps and results are in `dev/measurement/windows-native-rerun-2026-11-13.md`.
-Run files with `-rfsE` so setup errors are listed with the failures. Use the
-x64 `lhm` environment for Windows runs of Cairn's tests until the `cairn`
-environment exists: the ARM64 base Python has no PyYAML, which
-`test_model_selection_stub.py` needs.
+Run Cairn's tests with the `cairn` environment above, which has the same
+Python and pytest versions as the Mac and Linux. The ARM64 base Python has no
+PyYAML, which `test_model_selection_stub.py` needs, so do not use it for Cairn's
+tests. Record whether a run used the native ARM64 or the emulated x64 build of
+the `cairn` environment. The VM's `lhm` environment belongs to LHM; Cairn does
+not use it. The 2026-11-13 native and x64 rerun is in
+`dev/measurement/windows-native-rerun-2026-11-13.md`. Run files with `-rfsE` so
+setup errors are listed with the failures.
 
 Run in `C:\Users\cairn\Code\cairn` (above). Use a separate disposable folder
 only for a measurement that must not touch it, and delete the folder afterward.
