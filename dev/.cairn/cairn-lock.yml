@@ -489,7 +489,7 @@
     {
       "base_hash": "sha256:e3ae4cc8caa3f2d4fd24b2da7dbaa91b92d5dad24a5163481153a411057c24ab",
       "dst": "dev/tools/run_portable_security_sweeps.py",
-      "hash": "sha256:2322185c0ec3f516fa3cdba8705dcb2105a4e762ea94f139e238505cc9da61ca",
+      "hash": "sha256:bf74328844c7f8e45de4b17110cfba486d04824d2839dbf84ef5ddb75cce85af",
       "src": "modules/team-gated/run_portable_security_sweeps.py",
       "verbatim": true
     },
@@ -585,7 +585,7 @@
     {
       "base_hash": "sha256:fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7",
       "dst": "dev/tools/skill_copy_receipts.py",
-      "hash": "sha256:fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7",
+      "hash": "sha256:c483db3b5227306a0e34edb4eaefc27156143d927c071a90e46ec61a76dd8474",
       "src": "skills/_lib/skill_copy_receipts.py",
       "verbatim": true
     }
