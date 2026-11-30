@@ -2,7 +2,7 @@
 
 Guards:
 - docs/templates.md
-- templates/
+- templates/modules/
 
 `docs/templates.md` carries a table of modules an adopter can select.
 It is curated, not exhaustive -- there are more module files than rows -- so the

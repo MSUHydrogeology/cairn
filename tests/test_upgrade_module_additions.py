@@ -16,7 +16,15 @@ Guards:
 - install/_scaffold/install.py
 - install/_scaffold/config.py
 - install/_scaffold/lockfile.py
-- templates/
+- templates/core/AGENTS.md
+- templates/core/CHANGELOG.md
+- templates/core/RULES.md
+- templates/core/dev/PLANNING.md
+- templates/core/dev/modules/README.md
+- templates/core/dev/upstream/foldback.md
+- templates/modules/team-gated/dual-review.md
+- templates/modules/team-gated/intent.py
+- templates/modules/team-gated/_intent/
 
 Checks:
 - Stage reports files newly shipped inside an already-adopted module, and

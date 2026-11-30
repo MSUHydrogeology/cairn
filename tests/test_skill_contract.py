@@ -13,7 +13,6 @@ skill text protects them, not this test.
 Guards:
 - templates/skills/session-start/SKILL.md
 - templates/skills/session-end/SKILL.md
-- templates/skills/_lib/session.py
 
 Checks:
 - Ships the `session-start` and `session-end` skills, each named after its directory with a non-empty description.
