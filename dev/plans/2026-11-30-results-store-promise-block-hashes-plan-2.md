@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes, plan 2 (Markdown blocks, the block report, text guards, named file sets)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
@@ -192,11 +192,11 @@ whole-file guards with no promise block:
 - `onboarding/agent-team-onboarding.md` and `onboarding/dev-tour.md`: `install_onboarding` writes `ONBOARDING_GUIDES` whenever a preset is selected.
 - `optional/CONTRIBUTING.md`: installed and read at test lines 367 to 384.
 
-It does not read the other 11, which the set leaves out:
+Its installer path does not read the other 11; `shutil.copytree` at test lines 232 and 1326 copies them, and no assertion depends on their bytes. An edit that breaks the copy itself (for example the path becoming a link) is caught, because a link member makes `all-templates` unresolved; an edit to their contents changes no assertion. The set leaves them out:
 - `onboarding/high-rigor-legacy.md`: no test installs that preset. Its only other reader, `_legacy_module_seed_ids`, is called nowhere. `git grep -F` finds only its definition; the same search for `install_onboarding(` finds its call at `cli.py:620`, the known positive.
 - the 10 files under `modules/team-gated/issue-capture/reference/`: read only when a profile sets `forge` and selects issue-capture (`cli.py` 650 to 663). The test file never says `forge` (`grep -F`, 0 hits; `preset`, many, the known positive).
 
-If the test later installs that preset or a forge, `installed-templates` must widen in the same commit; C4's commit body says so.
+The agreement test names `tests/test_upgrade.py` in `Guards:`, with a reason line, and fails while that file's text contains `forge`, `high-rigor-legacy`, `_ONBOARDING_PRESETS` or `install/profiles`. Each is a way the test could reach the 11 files `installed-templates` leaves out; widen the set before removing the check. In plain words: this is a tripwire on the test's source text, not proof of what the test reads. It misses a read reached through a helper in another file. Its failure message tells the editor what to do: add the file to `installed-templates` and classify the set in `SHIPPED` or `NOT_SHIPPED` with its reason.
 
 *The rule for security-exempt tests.* In a test exempt from the promise-only cut, a set that replaces a folder entry holds every tracked file under that folder that the test or the code it runs reads. The C4 table names each file it drops and why the test does not read it; C5 checks that list. The drops are:
 - `installed-templates`: the 11 above;
@@ -209,7 +209,7 @@ C4 proceeds whether or not promise-blocks plan 2's C2 has landed. It replaces th
 
 *No folder entries in Cairn.* The two checks agree: promise-blocks plan 1's `_WHOLE_GUARDS_AWAITING_BLOCKS` covers whole-guarded Python and Markdown files, and `set:` entries are neither (C1 returns them in their own field), while the folder rule covers only entries ending in `/`. Extend promise-blocks plan 1's `test_a_whole_file_guard_names_a_file_with_a_promise_block` (`tests/test_test_graph_port.py`) so it fails on any `Guards:` entry ending in `/` that is not in a new constant `_FOLDER_GUARDS_ALLOWED`. The constant is empty after C4, or holds only `tests/test_upgrade_module_additions.py`'s entry while that plan's C2 is open; that plan empties it. If that test does not exist, add `test_no_cairn_guard_names_a_whole_folder` there with the same rule. Mutation: a planted `- templates/` line fails it. This applies the Maintainer's "we shouldn't guard a whole tree unless it needs to" in Cairn; the shared tool only flags.
 
-*Agreement test.* Add `tests/contract/test_shipped_file_sets.py`, which ships to nobody (the installer maps `templates/` only). Its `Guards:` names `install._scaffold.install.install_manifest` and `set:all-templates`, with a reason line. That set equals the tree, which is allowed here: the test checks every tracked file under `templates/` against each set's walk, so it reads the whole tree, and the set is still declared by name. Adding any file under `templates/` selects it. `test_each_shipped_set_equals_the_installed_sources` does this:
+*Agreement test.* Add `tests/contract/test_shipped_file_sets.py`, which ships to nobody (the installer maps `templates/` only). Its `Guards:` names `install._scaffold.install.install_manifest`, `tests/test_upgrade.py`, `set:all-templates` and every other configured set, each with a reason line. Naming every set gives the test each set's `guard:set:<name>` entry, which hashes the set's `include`, `exclude` and member list (plan 2 C1), so a definition change makes this test stale at once. The test also asserts that the set names in its `Guards:` equal the configured set names. A newly added set is caught when the test next runs, not before, because the table lies outside every hashed input until a test names the set. That set equals the tree, which is allowed here: the test checks every tracked file under `templates/` against each set's walk, so it reads the whole tree, and the set is still declared by name. Adding any file under `templates/` selects it. `test_each_shipped_set_equals_the_installed_sources` does this:
 1. Reads the configuration with `load_config`, and the tracked listing with `read_worktree`.
 2. Calls `install_manifest(None)`, with no shell.
 3. Every set in `[tool.test_graph_sets]` is in `SHIPPED` (`core-mergeable`, `module-docs`, `template-python`, `skill-files`) or in `NOT_SHIPPED`; the test fails on an unclassified set. `NOT_SHIPPED` holds:
@@ -228,7 +228,7 @@ C4 proceeds whether or not promise-blocks plan 2's C2 has landed. It replaces th
 
    Each set's tracked members must equal the tracked paths its predicate accepts; a set without a predicate fails.
 
-Measured at HEAD: 123 manifest rows, 119 distinct sources, 135 tracked files under `templates/`; the 16 not installed are 10 issue-capture reference files, 5 onboarding files and `templates/optional/CONTRIBUTING.md`. The four shipped sets have every member installed (`skill-files` 9). Mutations (C5), each of which must fail the test: an uninstalled file planted under `templates/` matching a shipped set; a new set in neither constant; an `exclude` added to `template-python`; then an uninstalled `.py` added under the excluded folder. Run `roster check`; if the new file is unclassified, add it to `system_independent`. Mutation (C5): an uninstalled `.py` planted under `templates/` fails the test.
+Measured at HEAD: 123 manifest rows, 119 distinct sources, 135 tracked files under `templates/`; the 16 not installed are 10 issue-capture reference files, 5 onboarding files and `templates/optional/CONTRIBUTING.md`. The four shipped sets have every member installed (`skill-files` 9). Mutations (C5), each of which must fail the test: an uninstalled file planted under `templates/` matching a shipped set; a new set in neither constant; an `exclude` added to `template-python`; then an uninstalled `.py` added under the excluded folder; a planted `forge: github` line in `tests/test_upgrade.py`. Run `roster check`; if the new file is unclassified, add it to `system_independent`. Mutation (C5): an uninstalled `.py` planted under `templates/` fails the test.
 
 *Commit B, by exact replacement.* After the `testing.md` sentence "Use a directory path ending in `/` only when the test checks that collection of documents.", add: "To guard a collection, declare a named file set in `[tool.test_graph_sets]` of `pyproject.toml` and name it as `- set:<name>`. A set is an input, not a promise; give it a `Whole-file guard reasons:` line. A folder entry stays valid in the tool but needs that line too, and Cairn's own tests allow none. An older graph checkout refuses the `file_sets` marker, so update every worktree first. `status --blocks` lists each promise block as green, not green or unguarded; it is advice." Add one Minor `Changed` entry under Unreleased in `CHANGELOG.md`, and the `text_guards` sentence to the `test_graph.py` module docstring. Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`.
 
@@ -465,3 +465,13 @@ Reviewed commit: ba510bdb
 - `all-templates` is named only by the agreement test, which reads the whole tree. That fits "unless it needs to".
 
 **Not covered.** I did not run an install or trace one at run time. Elapsed: about 15 minutes. Tokens: unknown.
+
+## Author response to the Security Review of the response -- Claude Opus 5.5 (author) -- 2026-11-30
+
+- **R1, accepted with the reviewer's words unchanged.** The agreement test names `tests/test_upgrade.py` and fails while that file contains `forge`, `high-rigor-legacy`, `_ONBOARDING_PRESETS` or `install/profiles`, with C5's planted `forge: github` mutation. One added plain sentence says what this is: a tripwire on the test's source, not proof of what it reads. It misses a read through a helper in another file. Its message tells the editor to widen the set and classify it.
+- **Wording correction, accepted.** The sentence now says the test copies the 11 files and asserts nothing on them. A copy-breaking edit (a link) is caught through `all-templates` going unresolved; a content edit changes no assertion.
+- **Non-blocking, folded.** The agreement test names every configured set in `Guards:`. Each set's existing `guard:set:<name>` entry hashes its definition and members, so a definition change makes the test stale; no new key form is needed. The test also asserts its named sets equal the configured ones. A newly added set is caught only when the test next runs, since the table is outside every hashed input until a test names the set.
+
+**Status**: `ready-to-implement`. R1 takes the reviewer's exact words. The other additions use existing mechanisms (Guards lines and assertions inside the agreement test) and change no rule of the tool.
+
+**Not checked.** I ran no tests or installs. Elapsed: about 10 minutes. Tokens: unknown.
