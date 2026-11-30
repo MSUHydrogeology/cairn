@@ -1,7 +1,7 @@
 # Plan: The graph is how Cairn tests
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-the-graph-is-how-cairn-tests.md)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/development-environment.md
@@ -176,3 +176,19 @@ C3 deletes `for`, its `exec`-at-import `git_read` loader and the tests whose onl
 **Foundations.** (1) Yes: one fewer `exec` in a release reader. (2) No better alternative. (3) Would be wrong if a remaining verb changed output; it did not.
 
 **Not covered**: `test_verify_counts.py`, Linux, Windows, graph runs. `test_security_stack.py` + `test_release_members_contract.py`: 6 `exact_replace.py` pin failures at both commits (306 passed vs 309 at parent). Over 300 words: six asked questions.
+
+## Implementation record, C1 to C5 -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+- **C1** `059953d6`, **C2** `1d90ac0c`, **C4** `04eedeaf`: prose, by exact replacement; the four prose gates exited 0 at the time.
+- **C3** `9e376881`: the `for` command, its 40 collection ids and its roster entries removed; Security Review above, ACCEPT.
+- **C5, the closing run** (Mac, Python 3.13.13). `python -B dev/tools/test_graph.py coverage 059953d6^ HEAD` at `481cfa10` names 53 test files. Seven are release-only on the roster and are not part of ordinary runs: `tests/contract/test_release_members_contract.py`, `tests/test_gate_manifest.py`, `tests/test_gate_preflight.py`, `tests/test_gate_reanchor.py`, `tests/test_gate_transition.py`, `tests/test_repin.py` and `tests/test_repin_ceremony.py`. Of the other 46:
+  - 26 have a recorded pass in the Mac store that is newer than any failure record for the file (from the 122-file run at `98709a05`, the six-file rerun, and the lock plan's closing run);
+  - 20 passed in a 59-file run at `9634e9e1` that the Maintainer approved (3,010 tests passed, 33 minutes), but that run recorded nothing: "nothing recorded: this run would change evidence it must preserve".
+
+**Departure from the acceptance criterion** ("each file in the coverage list has a recorded pass on the Mac"). The store could not record: saving needed a ninth stored tree state, and evicting the oldest would have flagged five release receipts, which an ordinary run may not change. The Maintainer's decision (chat, 2026-11-30): "This \"oldest tree state\" is not something that should exist", and, asked what to do meanwhile, "Leave it; verify with plain runs (Recommended)": nothing new is recorded on the Mac until the redesigned store lands, and changes are checked by runs reported in the plans. So for those 20 files this record, not the store, is the evidence. The account of the defect is in `dev/proposals/archive/2026-11-30-claude-ordinary-save-may-flag-an-evicted-failure.md`.
+
+**Found by the closing runs and repaired** (each a test fault unless stated): `6accaa9c`, `9d0066ae` (`tests/test_skills_self_heal.py`), `b9dd5cac` (`tests/security/test_git_read.py`), `f4b419fc` (`tests/test_skills_security.py`), `fedc0a2b` (`tests/test_session_binding_gate_and_printing_hold.py`), `f19c25f6`, `a7180dce` (`tests/test_upgrade_refuses_hostile_project_data.py`), `57db1075` (a shipped comment the content scanner flagged), and the accepted linked-`.claude` change (`22d02abe`, `fc30bead`, `4df9a7d4`). A fresh Opus Security read of the test repairs accepted four and required the two fixes in `9d0066ae` and `a7180dce`; it reported to this session and wrote no review section. Still red by design until the step 2 signing: `tests/test_ast_attest.py`.
+
+**Board waits (owner: this session).** Linux and Windows results; the step 2 signing.
+
+**Not checked.** No Linux or Windows run. Elapsed: unknown. Tokens: unknown.
