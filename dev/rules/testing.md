@@ -2,14 +2,13 @@
 
 <!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. Gives the implementing agent a read-only coverage check, a named verification decision for unclear setup changes at handoff, and a scoped graph refresh before archive. -->
 
-Run the fewest checks that show a change is right, once. The
-[verification rules](../agent_collaboration.md#verification) govern run scope.
-The [certifying-run procedure](certifying-runs.md) governs release checks.
+Check a change with the test graph, from the `cairn` environment ([development environments](development-environment.md)): `python -B dev/tools/test_graph_run.py run --files <paths>`. Only a graph run records a result; plain `pytest` records nothing. Run the fewest checks that show a change is right, once. The [verification rules](../agent_collaboration.md#verification) govern run scope. The [certifying-run procedure](certifying-runs.md) governs release checks.
 
-For a focused development run, `python -B dev/tools/test_graph_run.py run -n 2 --files`
-followed by the test paths uses optional pytest-xdist workers in load mode.
-Serial graph runs refuse worker settings inherited from pytest. Both release
-graph runs and shuffled release spot checks use serial execution.
+The runner applies the host's roster and its canary to the named files. More than ten distinct files on one host needs the Maintainer's approval ([approved named run guidance](../../tests/README.md#approve-a-larger-run)).
+
+Plain `pytest` is for a developmental check (a test deleted before the plan archives) and while writing a test. Each plan then closes with a graph run of every permanent test it touched, on each required host. The runner's own test files, `dev/tools/test_graph*.py`, run with plain `pytest`, because the runner cannot check itself: the plan records the command and result. They still need release graph verdicts.
+
+For a focused development run, `python -B dev/tools/test_graph_run.py run -n 2 --files` followed by the test paths uses pytest-xdist workers in load mode. Serial graph runs refuse worker settings inherited from pytest. Both release graph runs and shuffled release spot checks use serial execution.
 
 Saved passes stay current across implementation edits when the declared
 promises and test inputs stay the same. A change to a test's guard list
