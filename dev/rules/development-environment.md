@@ -2,8 +2,7 @@
 
 <!-- promises: Gives maintainers local platform guidance, the Cairn checkout no-link rule, and the procedure for preserving measurements when tracked paths change. -->
 
-Project-local reference, not shipped methodology. Verified 2026-11-03; check
-versions before a new validation run.
+Project-local reference. Verified 2026-11-03; check versions before a new validation run.
 
 ## Refuse links in Cairn's own checkout
 
@@ -89,9 +88,6 @@ copy(original, backup)
 print(f"Verified copy: {backup}")
 ```
 
-Historical tracked records are available from the Git snapshot in
-`dev/release/README.md`.
-
 ## macOS
 
 The canonical project interpreter is
@@ -125,11 +121,8 @@ export SSH_ASKPASS=/opt/homebrew/bin/ssh-askpass
 export SSH_ASKPASS_REQUIRE=force
 ```
 
-These settings apply to that Terminal and its children and load no key into
-`ssh-agent`. The existing
-[Maintainer-only signing procedure](../../release/REANCHOR_RUNBOOK.md)
-still applies. Both signing paths worked with this prompt on 2026-11-03.
-It does not apply to `repin.py ceremony`: its signing stage receives only
+The [Maintainer-only signing procedure](../../release/REANCHOR_RUNBOOK.md)
+still applies. The prompt does not apply to `repin.py ceremony`: its signing stage receives only
 `HOME`, `PATH`, `TERM` and `LANG`, so the passphrase is typed in the terminal
 (see the card at the top of the runbook).
 
@@ -169,15 +162,13 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
   unchanged. Python's patch version differs from the Mac and Linux; the minor
   version and pytest match.
 - **Shared Miniconda.** Do not change a base `.condarc` or accept Anaconda's
-  channel terms for the project. Run one `conda create` at a time per Miniconda,
-  since concurrent runs share a package cache. The `modflow_tools` environment
-  sits beside `cairn`; leave it alone.
+  channel terms. Run one `conda create` at a time per Miniconda. Leave the
+  `modflow_tools` environment alone.
 
 ## Windows VM
 
 UTM hosts Windows ARM64. The configured SSH alias is `cairn-windows`.
-Authentication stays in the host's SSH configuration; no credentials belong
-in this note. Transfers to and from the VMs are authorized (Maintainer, chat
+Authentication stays in the host's SSH configuration. Transfers to and from the VMs are authorized (Maintainer, chat
 2026-11-12: "All transfers to and from VM are authorized").
 
 The existing base Miniconda interpreter is:
@@ -208,16 +199,11 @@ test is not native Windows evidence.
 
 ### Meter profile ownership
 
-Checked 2026-11-17: the VM account's profile directory, `C:\Users\cairn`,
-is owned by SYSTEM, and Meter requires it to be owned by the account, so Meter
-refuses on this VM. Native Meter validation uses disposable account-owned
-synthetic profiles, not the account's real profile. No ownership or permission
-policy was changed. See the Windows existing-failures record in the historical
-snapshot described by `dev/release/README.md`.
+The VM account's profile directory, `C:\Users\cairn`, is owned by SYSTEM, and
+Meter requires it to be owned by the account, so Meter refuses on this VM.
+Native Meter validation uses disposable account-owned synthetic profiles.
 
 ### Tools and packages the VM does not put on `PATH`
-
-Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
 
 - **OpenSSL.** Certificate fixtures need `openssl`; with none on `PATH` the
   tests stop with "openssl is required to generate the A-7 certificate
@@ -253,8 +239,6 @@ Checked 2026-11-13 by a read-only directory listing and `where` over SSH.
   the `cairn` environment.
 
 ### Compiler, transfers and temporary folders
-
-Measured 2026-11-16 over SSH.
 
 - **.NET compiler.** `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`
   exists. It accepts C# 5 only (no string interpolation, no `?.`). The native

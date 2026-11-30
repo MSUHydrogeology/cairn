@@ -10,15 +10,6 @@ Developers read `AGENTS.md`, `dev/agent_collaboration.md`, and the applicable
 rules below. No rule grants authority where required guidance or evidence is
 missing.
 
-## What does NOT live here
-
-* **Descriptive software docs** — style explanations, library pitfalls and
-  architecture belong in `docs/`.
-* **Coordination / lifecycle process** — the proposal/plan lifecycle, review
-  tiers and work-intents stay in `dev/agent_collaboration.md`.
-* **General agent doctrine.** A rule that generalizes beyond this project is a
-  Cairn fold-back candidate (a Cairn issue), not a project rule.
-
 Keep Maintainer direction in its operative record, never only in an agent's
 memory.
 

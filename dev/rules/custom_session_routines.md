@@ -38,9 +38,6 @@ the agent executing it (see the [Meter instructions](../measurement/README.md)
 if the runtime does not supply its ID). Never record raw run IDs or `run_key`
 digests in plans, reports, or commits.
 
-Goodnight does not defer or replace slow tests, change-specific checks or
-Boundary B.
-
 ## Names that may be shown
 
 `type`, `message`, `id`, `model`, `usage`, `sessionId`, `requestId`, `cwd`,
