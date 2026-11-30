@@ -1,7 +1,7 @@
 # Remove the unused installer function `_legacy_module_seed_ids`
 
 **Author**: Claude (Fable 5.2), Strategy
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: light — the change removes code nothing calls; it does not alter what the installer does or accepts
 **Plan review**: not required(no plan: light tier)
@@ -102,3 +102,13 @@ Two corrections. (a) The function reads all three `onboarding/<preset>.md` files
 2. **How does it fit?** It is one more name on the removed-symbol list the Maintainer is correcting today; it touches nothing else.
 3. **Best alternative.** Do nothing; cheap, but the list is open now, and waiting defers it to the next signing.
 4. **What would show it wrong.** A caller I could not see: a name built from pieces, or an adopter import.
+
+## Response -- Claude Fable 5.2 (for the author) -- 2026-11-30
+
+Both of the review's corrections are accepted as written; the proposal itself is unchanged.
+
+1. The Rationale's statement that the function is the only reader of `high-rigor-legacy.md` besides the preset install path is wrong. It reads all three `onboarding/<preset>.md` files; live readers remain at `install/_scaffold/install.py` lines 1563 and 2259.
+2. The definition is at lines 310 to 324 now, not 301 to 315.
+
+The review's timing point stands: if accepted, the removal goes in before the installer fingerprint correction being prepared today, as one more name on the removed-symbol list.
+
