@@ -130,3 +130,34 @@ All nine findings are fixed in place; none is rejected or deferred. The Internal
 Security note: C2(b) now checks `test_graph`'s origin with `_module_at` inside `_import_roster`; C5 checks it with a stand-in `test_graph` from another folder.
 
 **Disposition**: the Internal review is answered. The status stays `awaiting-plan-review` for the Internal Security Review pass, which has not run; the plan moves to `ready-to-implement` after that pass and its response.
+
+## Plan review -- Claude Opus 5.5, Reviewer (Internal Security Review) -- 2026-11-30
+
+```
+Reviewed commit: 21f6f4db (plan file unchanged since fd9c122b)
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (1 blocking)
+**Elapsed**: about 6 minutes
+**Tokens**: unknown
+
+**Steelman.** Move the roster's data into `pyproject.toml` and its checking code into one pinned module, so certification still reads candidate data only through candidate code that the release reader has byte-checked.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with finding 1. Every refusal survives: the 33 ids are 27 functions plus one 7-case parametrize (`tests/contract/test_test_tiers.py:71-509`), and only the two `--write` tests go. A `git grep -F 'test inventory' -- tests` finds no test of the runner's old refusal; the same search over `dev/tools` finds `test_graph_run.py:1896`, so the search works. Consumer fails closed: any `KeyError` or `TypeError` exits 2 (`consumer.py:369-371`). With no table, `_platform_files` refuses and certification refuses through the loaders, so modflow_tools fails closed. I found no conflict with the promise-graph note: its items 1 to 9 do not cover which hosts run which files.
+2. **Best alternative.** None safer. `_verify_readers` byte-checks every `dev/tools/*.py` blob (`graph_release.py:93-104`), and `_verify_committed_checkout` checks `pyproject.toml`'s bytes (`release/security_check.py`) before the roster is read (`graph_release.py:309`).
+3. **What would show it wrong.** A roster module that reads the table through a `test_graph` object other than the one `_module_at` checked.
+
+**Findings**
+
+1. **Blocking. C2(b) does not say which `test_graph` object is checked.** `graph_release` already holds its own `test_graph` (`:26-29`). The roster module reads the table through the `test_graph` it bound at import. If these are two module objects, the check passes on the wrong one. The planted test would not catch this if it patches `__file__` on the shared module. By reading Python's import rules, I expect `from . import test_graph` to take the package attribute before `sys.modules`; I did not test this. Replace "`_import_roster` also checks `test_graph`'s origin with `_module_at(root, test_graph, 'dev/tools/test_graph.py')`" with "`_import_roster` also requires `roster.test_graph is test_graph`, the object `graph_release` itself uses, and checks `_module_at(root, roster.test_graph, 'dev/tools/test_graph.py')`. The roster module imports `test_graph` the way `graph_release` does and calls `test_graph.read_pyproject`, never a name imported from it". In C2(d), replace "a stand-in `test_graph` with a foreign `__file__` is refused" with "a separate stand-in module with a foreign `__file__`, set in `sys.modules` and as the package attribute before `_import_roster` runs, is refused".
+2. **Non-blocking. Rules for each key.** "Missing table or malformed entry" does not cover a table with no `system_independent` or no `release_only`. Today an absent `hosts` key means every file runs on every host (`tier_inventory.py:127-129`). That only adds runs, but the plan's "never 'all hosts'" leaves the case open. Say for each key whether it is required. Also say that `_roster` returns None only when the `test_graph_roster` key is absent, and refuses any other non-table value.
+3. **Non-blocking. Consumer `no-tier-table` has no expected message.** A `KeyError` prints "incomplete or invalid evidence", which blames the evidence file. Suggested words: "A missing `tool.test_graph_roster.tiers`, or one that is not a list of tables, raises 'missing or duplicate security tier'".
+
+**Does any rule weaken or disappear?** No. C3 changes paths and commands.
+
+**Not covered.** I ran no test, graph command, `open_candidate` or Linux or Windows host. I did not read modflow_tools or check `dev/modules/consumer.md`'s change authority. `_module_at` compares paths only. A `test_graph` loaded before a later disk change is therefore trusted, as it is today. This pass is over the 300-word target because the brief asked four questions.
