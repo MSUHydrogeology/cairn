@@ -9,9 +9,9 @@
 
 ## Summary
 
-Read this before any work on the test graph. The graph is a settled design, written down over three weeks in modflow_tools and adopted by Cairn on 2026-11-24. It is not to be re-derived from the code.
+Read this before any work on the test graph. The graph is a settled design, written down over three weeks in modflow_tools and adopted by Cairn on 2026-11-24. Do not re-derive it from the code.
 
-**Conclusion.** The same tool works in modflow_tools and fails in Cairn because Cairn's tests declare what they guard by file, and modflow_tools' tests declare it by promise. Three further Cairn settings make that worse. The tool is not the main fault. Part of what works in modflow_tools works by circumstance, not by rule, and this note names those parts.
+**Conclusion.** The graph works in modflow_tools because its tests guard promises in Python and its store is kept full. It fails in Cairn for five measured reasons: Cairn's tests guard files, most of Cairn is Markdown that the graph treats as plain data, path text is read as a guard, planning documents are graph inputs, and the store was never filled. Three decisions the Maintainer made on 2026-11-30 are not yet in either copy.
 
 ## The question
 
@@ -19,62 +19,70 @@ The Maintainer (chat, 2026-11-30): the promise graph "has been working well" in 
 
 ## Method
 
-I read modflow_tools' design record (ten archived proposals from 2026-11-13 to 2026-11-28, its testing rules and its developer testing page) and Cairn's (the faster-testing proposal and its four plans). I measured both repositories on the Mac on 2026-11-30: guard declarations by parsing every test file's docstring, the saved results in each store, Cairn's `status`, and what `select` picks for each of the 38 Cairn commits made after that morning's first test repair. I ran no tests. This note is wrong if narrowing Cairn's guards leaves the selection as broad as it is now.
+I read both design records and measured both repositories on the Mac on 2026-11-30: guard declarations, saved results, Cairn's `status`, and what `select` picks for each of 38 Cairn commits. The modflow_tools session reviewed this note against its own record and code with a read-only Opus reviewer; statements marked (review) are its measurements, which I did not repeat. Nobody ran tests. The note is wrong if narrowing Cairn's guards leaves selection as broad as it is now.
 
 ## The concept
 
-1. **A promise** is behavior a caller can rely on, including what is refused. The artifact the caller uses owns it: a `Promises:` block in the docstring of a public function, class or module, or a `promises:` comment in a Markdown file. Each block is one unit.
-2. **A test exists to keep a promise true.** Its module docstring opens with `Guards:` and names the owners whose promises it checks, by qualified name. It names a path only for a real data input, and a whole Python file only with a written reason.
-3. **The graph** joins each promise block to the tests that guard it. A file's tests turn green when they pass, and that pass is evidence about those promises.
-4. **Only three things make a saved pass stale:** a promise block it guards changed, appeared or disappeared (this reaches the tests of direct callers, one level); the test's own inputs changed (the test file, its fixtures and helpers, data it names); or the test's guard list changed, which refreshes that test alone. An edit to an implementation, a comment or ordinary prose changes nothing. The Maintainer, 2026-11-25: "Graph invalidation due to an implementation change is exactly the behavior we are eliminating. We are testing promises not changed code."
-5. **Implementation edits are checked another way.** Before review, the author runs the tests that guard what was edited, by name, and records the result. `coverage` and `lookup` find those tests. A fresh failure that contradicts a green result is a miss: investigate the promise and the guard, and fix what the investigation confirms. A rare miss is accepted.
-6. **The environment is checked by a canary, not by discarding results.** The fingerprint covers dependencies, Python, the pytest settings, named programs and the graph's settings table. A new fingerprint runs the canary first. Once it passes, older comparable passes stay usable. If the canary fails, the environment is not accepted and the run's other results wait, neither green nor usable for a release, until the failed canary tests pass on a rerun (Maintainer, 2026-11-30).
-7. **One store per repository**, in the shared Git folder, serves every worktree. Each operating system and each machine keeps its own record. A whole run happens once to start a platform, and otherwise only when the Maintainer approves it.
-8. **Unguarded** is a list, never a state: a changed promise or input that no test guards. It is never green.
-9. **Security tests are ordinary tests.** The Maintainer, 2026-11-21: "Security tests should be just like everything else. Run by the board." `certify` and a release judge the same saved evidence that `status` shows.
+1. **A promise** is behavior a caller can rely on, including what is refused. The artifact the caller uses owns it, in a promise block: a `Promises:` section in the docstring of a public function, class or module, or a `promises:` comment in a Markdown file. Each block is one unit.
+2. **A test exists to keep a promise true.** Its docstring opens with `Guards:` and names what it checks. A test may guard a whole file, but then that file needs its own promise block (Maintainer, 2026-11-30).
+3. **Green belongs to the guarded promises** (Maintainer, 2026-11-30). The tests that guard a promise block turn it green when they pass.
+4. **Each result stores the hashes of the promise blocks it guards** (Maintainer, 2026-11-30). A result stays current while those hashes and the test's own inputs are unchanged.
+5. **A changed promise block** makes its guards stale, and the tests of direct callers, one level. A changed guard list refreshes that test alone. A changed test file, fixture or helper makes the tests that use it stale.
+6. **A body edit to a code file or a Markdown file triggers the tests that assure its promises are still met** (Maintainer, 2026-11-30). It does not spread to callers. The Maintainer, 2026-11-25: "Graph invalidation due to an implementation change is exactly the behavior we are eliminating. We are testing promises not changed code." A fresh failure that contradicts a green result is a miss: investigate the promise and the guard.
+7. **The environment is checked by a canary, not by discarding results.** A new fingerprint (dependencies, watched library versions, Python, pytest settings, named programs, the settings table) runs the canary first. Once it passes, older comparable passes stay usable. If the canary fails, the run's other results wait, neither green nor usable for a release, until the failed canary tests pass on a rerun (Maintainer, 2026-11-30).
+8. **One store per repository**, in the shared Git folder, serves every worktree. Each operating system and each machine keeps its own record. A whole run always needs the Maintainer's approval, a platform's first run included.
+9. **Unguarded** is a list, never a state: a changed promise or input that no test guards. **Security tests are ordinary tests**: "Security tests should be just like everything else. Run by the board" (Maintainer, 2026-11-21).
+
+## Where the code differs from the concept
+
+- **What is stored.** Both copies store a snapshot of every file and keep copies of old files, then compare promises later. The first proposal stored hashes; the board plan replaced them on purpose, and its review rejected a per-file key (review). Item 4 reverses that.
+- **What turns green.** Both copies record a test file as green, not a promise.
+- **Markdown.** A `promises:` comment counts only in a folder the settings mark `declared`. Elsewhere a non-Python file is plain data: any byte change makes every test that names it stale.
+- **Body edits.** Since 2026-11-25 a body edit leaves saved results current, and the author runs the guarding tests by name outside the graph. Item 6 needs the Maintainer's confirmation of how the graph should carry this (see the open question).
+- **Failed canary.** No code holds results. modflow_tools records nothing after a failed canary; Cairn's copy records the results; `status` shows old passes green without checking the environment (review).
+- **Whole-file guards.** Nothing requires the guarded file to carry a promise block.
 
 ## Why it works there and not here
 
-Measured on the Mac, 2026-11-30.
-
-| | modflow_tools | Cairn |
+| Measured on the Mac | modflow_tools | Cairn |
 |---|---|---|
 | Test files | 284 | 144 |
-| Guard entries that name a promise owner | 1,279 of 1,340 (95%) | 87 of 760 (11%) |
+| Guard entries that name a symbol | 1,279 of 1,340 (95%) | 87 of 760 (11%) |
 | Guard entries that name a Python file | 16 | 469 |
-| Guard entries that name Markdown or other paths | 45 | 204 |
-| Test files with a saved pass | 276 | 38 |
-| Planning documents inside the graph's folders | no | yes (all of `dev/`) |
+| Python files; Markdown files | 550; not counted | 283; 817 |
+| Applicable test files that are green | 276 of 276 (review) | 7 of 144 |
+| `status` time | 0.7 s (review) | 67 s |
 
-**1. Cairn guards files, not promises.** A test that guards a whole file goes stale when any promise in that file changes, and a path to a data file goes stale on any byte. This is the largest cause.
+**1. Cairn guards files, not promises.** Its tests guard 112 distinct Python files whole; 53 of them have no module promise block. Cairn has no package folder, so the tool's import inference does little and file guards stand in for it (review).
 
-**2. Text that names a path counts as a guard, and Cairn's tests build copies of Cairn.** The selector treats a string that names a tracked data file as a guard. In modflow_tools such a string names a real input. Cairn's tests build fixture projects whose paths repeat Cairn's own. A two-line hash edit to Cairn's own lock file selected 57 of the 144 test files; 40 of them name the lock file in text, and in the two I read, the text is about a fixture project in a temporary folder. I did not read the other 38 or trace the 17 that do not name it. Forty-six test files name `AGENTS.md` the same way, the problem that began this work.
+**2. Most of Cairn is Markdown, and the graph treats it as data.** Eighty-six Markdown files carry a `promises:` comment, but only six are in a declared folder. Tests guard 68 distinct Markdown files; 43 have no comment at all.
 
-**3. Planning documents are graph inputs.** Cairn's settings make all of `dev/` a code folder, so every plan, proposal and board edit is an input. They show as unguarded changes, and they discard runs: the runner drops a whole run when any tracked file under its folders changes during it. Several passing runs were lost that way on 2026-11-30.
+**3. Path text counts as a guard, and Cairn's tests build copies of Cairn.** A two-line hash edit to Cairn's own lock file selected 57 of 144 test files; 40 name the lock file in text, and in the two I read the text is about a fixture project in a temporary folder.
 
-**4. The store was never filled.** `status` showed 7 green and 137 stale; 106 of the stale files had no pass at all. Until today the rules called the graph optional, and plans closed with plain `pytest`, which records nothing.
+**4. Planning documents are graph inputs.** All of `dev/` is a code folder in Cairn's settings. The runner drops a run when any file under its folders changes during it, and several passing runs were lost that way on 2026-11-30.
 
-**The result.** Of the 38 commits, 25 selected no test and ten selected one. The other three selected 36, 56 and 57 files: two were lock-file edits, and one changed a shared test helper. Across all 38, `select` picked 76 of 144. `status` took 67 seconds.
+**5. The store was never filled.** Of the 137 stale files, 106 had no pass at all. modflow_tools keeps its store full by rule: every plan returns what it made stale to green before archive.
+
+**The result.** Of the 38 commits, 25 selected no test and ten selected one. Three selected 36, 56 and 57 files: two lock-file edits and one shared test helper.
+
+**The copies differ.** 2,463 runner lines differ between the repositories; only the certifier is identical (review).
 
 ## What modflow_tools gets by circumstance
 
-- **The mid-run check.** It exists to catch a test that rewrites a tracked file. It compares every file in the graph's folders, so it would also discard runs for unrelated edits. modflow_tools' planning documents sit outside those folders, so it does not meet that case.
-- **Path text as a guard.** It is right only while such text names a real input.
-- **What a result is stored under.** The 2026-11-21 design says a pass is stored under the hashes of what it guards. The code stores a snapshot of every file and keeps copies of old files so that it can compare promises later. An agent's reading, which I did not verify: the promise blocks are already separated and hashed during that comparison, and the hashes are not saved.
-- **A failed canary.** A Security Review reported that the release path still saves results from a run whose canary failed. I did not verify it.
+- **The mid-run check** exists to catch a test that rewrites a tracked file, and compares every file the tool reads. No modflow_tools run has been lost to a document edit, because its planning documents are outside the graph's folders and its agents use separate worktrees. A README edit during a run would still discard it (review).
+- **Path text over-selects there too.** Of its 187 data files, 75 select tests through text, and one selects 94 test files. It is harmless only because those files rarely change (review).
 
 ## Recommendation
 
-Hold new graph design until this note is corrected and agreed. Then, in this order:
+Hold new graph design until this note is agreed. Then:
 
-1. Check the four held documents against the concept above. The voiding-rule proposal recommends that an implementation edit still makes tests stale, which contradicts item 4.
-2. In Cairn, narrow guards to promise owners. The whole-file-guards plan already starts this.
-3. Stop fixture path text from acting as a guard in Cairn, and take planning documents out of the graph's folders.
-4. Make the three circumstantial behaviors explicit in the shared tool, so that modflow_tools is right by rule.
-5. Only then fill Cairn's store on each host. Filled today, it would be mostly stale within a day.
+1. Check the four held documents against the concept, and correct or withdraw each.
+2. Reconcile the two copies of the tool.
+3. Propose the three decided changes once, for the shared tool: promise-block hashes stored with each result, green shown for promises, and promise blocks for Markdown outside declared folders.
+4. In Cairn, give every wholly guarded file a promise block, and narrow the rest to promise owners.
+5. Take planning documents out of the graph's folders, and measure any change to path-text guards on modflow_tools first (review).
+6. Land the failed-canary rule in both copies, then fill Cairn's store on each host.
 
-## Open questions
+## Open question
 
-1. Does "green" belong to the test file, as the tool records it, or to the guarded file, shown green when all its guards are?
-2. Should each result store the hashes of the promise blocks it guards, as first designed?
-3. Cairn's instructions to agents are Markdown. Should a body edit to such a file leave its tests green when its `promises:` comment is unchanged, as `templates/` already does?
+How should the graph carry item 6? One reading: a body edit makes only the tests that guard that owner's promise block stale, the runner reruns and records them, and callers are untouched. The other: those tests are run by name outside the graph, as since 2026-11-25. I recommend the first, because only a graph run records a result.
