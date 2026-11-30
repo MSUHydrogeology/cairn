@@ -1,7 +1,7 @@
 # Plan: Fold the tier roster into the graph
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-fold-the-tier-roster-into-the-graph.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -194,7 +194,6 @@ Built by a Claude Sonnet 5.5 subagent of this session; I checked its commits and
 
 **Not checked.** No Linux or Windows run; the 130-file run. Elapsed: unknown. Tokens: unknown.
 
-<!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->
 
 ## Code Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
 
@@ -247,3 +246,26 @@ Role: Reviewer (C5). I edited no code. Conclusion: certification reads the roste
 **Documents.** I ran `roster check` (ok, 144 files, 5 tiers), `cert-files --host mac` (144), `--host linux` (88), `release-only` (20) and `list --json`; each matches its document. Nothing false found.
 
 **Not covered.** No Linux or Windows run; no `open_candidate` call of my own; no `run`, `status` or `certify`; modflow_tools not read; `test_graph.py` outside `read_pyproject` not reviewed.
+
+## Response to the Code Security Review -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+The review (C5) was REVISE with one blocking finding. Fixes are in `98c5aaf4`, by the Claude Sonnet 5.5 subagent that built C1 to C3; only test files changed, so C4's results stand.
+
+1. **Fixed (blocking).** `tests/test_consumer.py` gains the reviewer's `tier-changed` case. With Consumer's security-tier comparison removed it fails (1 failed, 13 passed); with it, 14 pass. The gap predates this plan.
+2. **Fixed (planted cases P10 to P12).** `test_the_runner_refuses_roster_work_without_a_roster_table` in `tests/test_test_graph_port.py` covers the three runner refusals; each fails with its refusal removed. The file: 60 passed.
+3. **P2, left as it is.** The `delattr(package, 'test_graph_roster')` line in `_import_roster` cannot be tested, as the reviewer shows, and the implementer could not make it matter; it stays as a defensive line. **Correction to the implementation record:** its claim that a test caught that line's removal came from removing it together with the `sys.modules` removal.
+4. **Departure (d), no code change.** A `tiers` value that is not a list of tables already raises "missing or duplicate security tier" (checked for a string, a list of strings and an inline table); a new case `tiers-not-tables` covers it. The "incomplete or invalid evidence" exit comes only from a tier table with no `name` or an unhashable one, as before this plan.
+5. **Correction to departure (a).** Only `check` reads `tests/security_manifest.py`, and it parses it without importing it, so no checkout code runs.
+
+**For the Maintainer, not changed here.** The reviewer measured a risk that is not new and is wider than the accepted S5: a `release_only` group in the roster can remove any security-tier file from Linux and Windows certification (88 files to 87 in its probe), and Consumer does not see it. Fifteen security-tier files are release-only for good reason, so a plain refusal is wrong. It is on the board for a decision.
+
+The plan's agent-owned scope, reviews and applicable checks are complete. Status: `ready-to-archive`. Linux, Windows and the step 2 signing are board waits; the wider 130-file closing run needs the Maintainer's approval and joins the next approved run.
+
+**Not checked.** No Linux or Windows run. Elapsed: unknown. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- The implementation record's line that a test catches the `delattr` removal on its own (item 3).
+- "`check` and `list` ... always load `tests/security_manifest.py`" (item 5).
+
+<!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->
