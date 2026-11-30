@@ -45,7 +45,7 @@ sufficiently capable agent can fill:
   plan: the code, the docs, and a test only where none covers the change.
 * **Reviewer** — a fresh reviewer who did not write the work, on the
   work's side (`dual-review.md`): it questions the work's foundations
-  and answers the stage's four questions in writing. Also carries
+  and answers the stage's questions in writing. Also carries
   **post-review decision-support**: a *neutral briefing* that lays out
   the decision space for the Maintainer — the trade-offs, what each
   option changes on disk, and a defensible recommendation — **without
@@ -142,7 +142,7 @@ heuristics, by the kind of work:
   before altering it. Legacy is a *precondition discipline*, not a
   separate task: it gates the Implementation that follows.
 * **The Reviewer** — when a substantive change is ready to be
-  questioned: a fresh session, asking the stage's four questions
+  questioned: a fresh session, asking the stage's questions
   (`dual-review.md`). The dispatch does not pick a kind of review. The
   Maintainer may ask for more distance on one named artifact; that call is
   theirs, never inferred from the change's risk or size.

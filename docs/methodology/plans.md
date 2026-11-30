@@ -805,7 +805,7 @@ never inferred from the plan's size or subject.
 ### Format
 
 The current plan template supplies the review record. Each pass identifies its
-reviewer, basis and obligation, answers the four Foundations questions with
+reviewer, basis and obligation, answers the Foundations questions with
 evidence, gives its findings, and names coverage and omissions.
 The author responds to findings; readers check that each required obligation
 is met. No retired checker attests that a review occurred.

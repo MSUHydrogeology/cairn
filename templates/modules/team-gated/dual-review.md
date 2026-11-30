@@ -19,7 +19,7 @@ Merged into `dev/agent_collaboration.md`:
 > **Staffing a read the Maintainer has called.** The Maintainer
 > names the artifact and the distance they want: a different agent
 > type, a person, or a brief to try to break the work. Whoever
-> staffs it follows that brief, answers the same four questions as
+> staffs it follows that brief, answers the same questions as
 > any review, and says in the coverage line what distance the pass
 > actually had. With one agent type, the person asked reads it;
 > with two, the other type can. This module changes who is

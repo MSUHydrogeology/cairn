@@ -45,6 +45,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Fixed** — If `.agents` or `.agents/skills` in your project is a link, the install now stops with a short message telling you to replace the link with a real folder, instead of a Python traceback. Nothing is written through the link.
+- **Changed** — The proposal and plan templates are much shorter. Proposals and plans are now reviewed with different questions: a proposal review asks about the idea, how it fits the project and what it would affect, and a plan review asks about the specific changes. The scope delta stays.
 - **Changed** — The test graph's canary, the few tests it runs first when the environment changes, now checks what actually differs between environments: Git, the test selector, a fresh install, links and unusual file names, and the Python standard library. It takes about two seconds.
 - **Changed** — Cairn's own test selector now runs the tests that guard a file, function or class when that thing is edited, even when its promises are unchanged, and no others. A path that only appears in a test's text no longer counts as a guard (`text_guards` in the graph's settings).
 - **Changed** — Cairn's own testing rules are lighter. A green test graph certifies a release; when in doubt a change takes the lighter review lane; a plan closes on the host where the work was done; and the graph no longer reads planning documents (`unread_folders` in the graph's settings). The rules now open by saying what testing is for: a good, functional mechanism, not a water-tight one.

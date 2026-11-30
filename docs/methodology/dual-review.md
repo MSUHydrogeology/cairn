@@ -15,7 +15,7 @@ not write the work, and no agent chooses a stance. The stage sets the questions,
 answers, not a mood**; without that, "wants it better" drifts into
 polishing something that should not exist.
 
-Each stage asks four questions, in this order, the first being: *what here can be cut and still deliver the outcome?* The table sets the other three.
+Each stage sets its questions and the templates carry them: a proposal review asks about the idea, how it fits the project and what it would affect; a plan review asks about the specific changes. The table sets them out.
 
 | Stage | Should it happen as framed? (code: does it do what it claims?) | Best alternative | What would show it wrong |
 |---|---|---|---|
@@ -29,10 +29,10 @@ implementation it is *should this have been built this way, and what
 breaks it* — never *should this exist*, which the Decision settled and
 which a reviewer never reopens.
 
-**Each pass opens with a `**Foundations**` block** of four lines, one
-answer per question, each ending in the file, test, line or command
+**Each pass opens with a `**Foundations**` block** with one line
+per question, each ending in the file, test, line or command
 that backs it. Each answer states its point in a sentence; it may also point
-to a finding. Question 4 names what would show it wrong even when there are no findings.
+to a finding. The last question names what would show it wrong even when there are no findings.
 A bare "yes" with nothing behind it is the "checked"
 failure the lenses can help expose. The nine lenses (below) are a reading aid,
 not a required checklist; the answers still need evidence and named gaps.
@@ -44,7 +44,7 @@ outcome test (the scope-reduction trap, below): only the Maintainer
 concedes a loss.
 
 **There is no quota of findings.** "No defects found" is allowed only
-with the four answers evidenced and the negative space named. A review
+with the answers evidenced and the negative space named. A review
 that works through the lenses, tries to break the thing and cannot has
 done its job; a review that manufactures a finding to look thorough has
 not.
@@ -64,7 +64,7 @@ reasoning behind it.
   upgrades none.
 * **Distance is information, not a rule.** A different agent type has
   different failure modes and a person has different knowledge. The
-  staffing reviewer follows the Maintainer's brief, answers the same four
+  staffing reviewer follows the Maintainer's brief, answers the same
   questions from that distance, and says so.
 * **It is recorded.** The pass carries `**Called by**: Maintainer -- Decision
   at <commit>` (or `-- chat, <date>`, with `, relayed by <who>`), followed by
@@ -392,13 +392,13 @@ A review that finds zero issues — or only minor style nits — on a
 clean pass is a known failure mode: a reviewer who reads to *confirm*
 the change works will find that it does. The discipline is to read as
 if a hidden bug exists and probe for it. The thin clean pass deserves
-the skepticism; a clean pass whose four answers are evidenced and
+the skepticism; a clean pass whose answers are evidenced and
 whose gaps are named does not.
 
 The standing form of that discipline is the **review sweep** — a fixed
 roster of lenses reviewers can use as a reading aid, not a checklist they
 must complete or report lens by lens. Each lens can suggest where evidence
-for the review's four answers may come from. The roster exists because the
+for the review's answers may come from. The roster exists because the
 most common first-pass miss is not a wrong judgment but an *unswept
 category*: the reviewer applied a narrow lens and never looked at a
 whole class of failure, and a later reader catches it not by being
@@ -666,7 +666,7 @@ required(Internal + Internal Security Review)` line runs regardless —
 
 When handing work to a reviewer — including a read the Maintainer has
 called from more distance — brief on *facts*, not *judgment*. A page or
-so, not several. A brief may state the stage's four questions: they are
+so, not several. A brief may state the stage's questions: they are
 the same for every artifact at that stage, so they do not telegraph a lens.
 
 **Include**: what shipped, where (commits + file paths), the

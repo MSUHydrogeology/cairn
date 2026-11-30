@@ -115,10 +115,11 @@ it.
 
 **Foundations** (one line each):
 
-1. **What can be cut?** <what here can go and still deliver the outcome>
-2. **Should this happen as framed?** <and is there a better design, doing nothing included>
-3. **Best alternative.** <the strongest, doing nothing included>
-4. **What would show it wrong.** <what would make the author change the plan>
+1. **What already exists?** <what in the code already does this, or part of it, that the plan could use instead of building new>
+2. **Is the arc complete?** <what else has to change for this to work end to end: callers, twins, shipped copies, documents>
+3. **Is there a simpler set of changes?** <one that delivers the same thing>
+
+A plan review does not reopen whether the idea should happen.
 
 ## Code review -- <reviewer> -- <YYYY-MM-DD>
 

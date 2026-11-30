@@ -19,6 +19,13 @@ bullets, or replace with `N/A: no project-specific triggers`. An
 unfilled slot is a review finding.)
 <!-- cairn:end triage-extra-triggers -->
 
+Statuses:
+
+```
+awaiting-review <-> revising -> awaiting-decision
+                             -> accepted / rejected / superseded
+```
+
 **The summary.** Begin `Decision summary` with one plain sentence; the board
 shows it. List a path that does not exist yet under a literal `Proposed paths:`
 line.
@@ -41,15 +48,26 @@ What changes, in a sentence or two. The header and this summary are rewritten wh
 
 ## Context
 
+What prompted this, and what exists today.
+
 ## Proposal
 
-What it would take to build, what it touches that already exists, what could go
-wrong, and what it costs to keep.
+What should change, specific enough that a reviewer can disagree with it. Then
+how it fits the project and what it would affect: what it touches that already
+exists, what it would take to build, what could go wrong, and what it costs to
+keep.
 
-What should change, specific enough that a reviewer can disagree with it. If a
-revision drops anything the proposal opened with, say so here as
-`**Scope delta**: preserved | degraded | lost`, one line per removed unit with
-its `**disposition**: <accept | guard | wontfix | defer>`.
+## Rationale
+
+Why this change.
+
+## Alternatives considered
+
+What else was considered, doing nothing included.
+
+## Documentation / doctrine surface
+
+Which rules, documents or shipped files change with this.
 
 <!-- cairn:slot documentation-tier-home -->
 (Filled from the `documentation-plan` default-on module when installed
@@ -60,6 +78,26 @@ the per-layer routing rule for doc + doctrine changes, pointing at
 replace with `N/A: documentation-plan not installed`. An unfilled
 slot is a review finding.)
 <!-- cairn:end documentation-tier-home -->
+
+## Evidence / verification plan
+
+What was measured, with the numbers and where they came from. How the change
+will be shown working: the tests or command, temporary or permanent. If it
+touches a scientific result, one check that compares a quantity with an
+expected value the code did not compute, and the plausible error (a reversed
+sign, a unit slip) it would catch.
+
+<!-- cairn:slot tests-tier-home -->
+(Name the project's test homes. Speed alone does not establish affected coverage. Name uncertainty; never claim unknown dependencies covered, and keep known unmet checks or criteria open. Certification cannot replace a missing check.
+ Fill from the project's test plan, or replace with
+`N/A: no test layout` plus the project's scoped test procedure.)
+<!-- cairn:end tests-tier-home -->
+<!-- cairn:slot examples-smoke-home -->
+(Adopter-specific examples / smoke-check surfaces — the gallery, CLI
+sanity commands, notebook smokes the change can exercise end-to-end.
+Fill with the project's runnable checks, or replace with `N/A: no
+end-to-end exercisable surface`.)
+<!-- cairn:end examples-smoke-home -->
 <!-- cairn:slot assurance-path-triggers -->
 (Adopter-specific high-assurance triggers beyond the mandatory list above —
 the project's own protected surfaces, its scientific-assumption or
@@ -68,9 +106,15 @@ project's bullets, or replace with `N/A: no project-specific high-assurance
 triggers`. An unfilled slot is a review finding.)
 <!-- cairn:end assurance-path-triggers -->
 
-## Rationale and alternatives
-
 ## Signals the change is wrong
+
+What would show it was a mistake.
+
+## Scope delta
+
+If a revision drops anything the proposal opened with, say so here:
+`**Scope delta**: preserved | degraded | lost`, one line per removed unit, each
+with its `**disposition**: <accept | guard | wontfix | defer>`.
 
 ## Review -- <reviewer> -- <YYYY-MM-DD>
 
@@ -81,8 +125,8 @@ what you did, what did not work, and what would fix it.
 
 **Foundations** (one line each):
 
-1. **What can be cut?** {{what here can go and still deliver the outcome}}
-2. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}}
+1. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}}
+2. **How does it fit the project?** {{what already exists that it overlaps or builds on, and what else it would change}}
 3. **Best alternative.** {{the strongest, doing nothing included}}
 4. **What would show it wrong.** {{what would make the author withdraw}}
 
@@ -104,17 +148,4 @@ The Maintainer's words, verbatim; reviewed again only if they ask.
 
 ## Implementation verification -- <agent> -- <YYYY-MM-DD>
 
-The tests or command that show it works; for a change with a scientific result,
-one check whose expected value the code did not compute.
-
-<!-- cairn:slot tests-tier-home -->
-(Name the project's test homes. Speed alone does not establish affected coverage. Name uncertainty; never claim unknown dependencies covered, and keep known unmet checks or criteria open. Certification cannot replace a missing check.
- Fill from the project's test plan, or replace with
-`N/A: no test layout` plus the project's scoped test procedure.)
-<!-- cairn:end tests-tier-home -->
-<!-- cairn:slot examples-smoke-home -->
-(Adopter-specific examples / smoke-check surfaces — the gallery, CLI
-sanity commands, notebook smokes the change can exercise end-to-end.
-Fill with the project's runnable checks, or replace with `N/A: no
-end-to-end exercisable surface`.)
-<!-- cairn:end examples-smoke-home -->
+Light work only, which has no plan: what was checked directly, and what was not.

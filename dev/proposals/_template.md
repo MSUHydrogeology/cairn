@@ -35,6 +35,13 @@ these opens a proposal regardless of size:
   `install/PROVENANCE.md`.
 <!-- cairn:end triage-extra-triggers -->
 
+Statuses:
+
+```
+awaiting-review <-> revising -> awaiting-decision
+                             -> accepted / rejected / superseded
+```
+
 **The summary.** Begin `Decision summary` with one plain sentence; the board
 shows it. List a path that does not exist yet under a literal `Proposed paths:`
 line.
@@ -57,15 +64,26 @@ What changes, in a sentence or two. The header and this summary are rewritten wh
 
 ## Context
 
+What prompted this, and what exists today.
+
 ## Proposal
 
-What it would take to build, what it touches that already exists, what could go
-wrong, and what it costs to keep.
+What should change, specific enough that a reviewer can disagree with it. Then
+how it fits the project and what it would affect: what it touches that already
+exists, what it would take to build, what could go wrong, and what it costs to
+keep.
 
-What should change, specific enough that a reviewer can disagree with it. If a
-revision drops anything the proposal opened with, say so here as
-`**Scope delta**: preserved | degraded | lost`, one line per removed unit with
-its `**disposition**: <accept | guard | wontfix | defer>`.
+## Rationale
+
+Why this change.
+
+## Alternatives considered
+
+What else was considered, doing nothing included.
+
+## Documentation / doctrine surface
+
+Which rules, documents or shipped files change with this.
 
 <!-- cairn:slot documentation-tier-home -->
 **Doc tier home rule** — route doc and doctrine changes by layer per
@@ -76,69 +94,14 @@ description of the software as it is → descriptive layer (`docs/`). A
 proposal that omits the doctrine-surface routing is itself a review
 finding.
 <!-- cairn:end documentation-tier-home -->
-<!-- cairn:slot assurance-path-triggers -->
-Cairn's own mandatory high-assurance surfaces, each named in `AGENTS.md` >
-"High-risk surfaces" and each a Security-Review trigger when a change alters what it does or accepts (when in doubt, take the lighter lane and say why; `dev/agent_collaboration.md` > "Review rules"):
 
-* the **scaffold / merge engine** (`install/scaffold.py` →
-  `install/_scaffold/`) — untrusted module/profile parsing, path handling,
-  and writes into a target tree;
-* the **install contract** — the fidelity manifest, the gate manifest, the
-  lockfile schema, and the published `scaffold.py --manifest`;
-* the **local interpreter binding** — `dev/.cairn/local-env.json`, its reader,
-  and every call site that executes the path it returns;
-* the **portable-sweep executable trust root** —
-  `run_portable_security_sweeps.py`, its resolve/revalidate pair, and
-  `portable_security_policy.json`;
-* **governing doctrine and lifecycle enforcement** — anything under
-  `docs/methodology/` or the lifecycle planner's gate predicates; authoring
-  template Python, installer structure, and functional configuration also stay
-  protected. Prose-only template changes do not trigger high-assurance solely
-  because they are templates.
+## Evidence / verification plan
 
-Plus the two non-surface triggers: the **by-file license split**, and the
-**vendor-neutrality boundary** (a model/vendor name reaching doctrine or a
-shipped template).
-<!-- cairn:end assurance-path-triggers -->
-
-## Rationale and alternatives
-
-## Signals the change is wrong
-
-## Review -- <reviewer> -- <YYYY-MM-DD>
-
-**Tier**: {{usual | Security Review}}
-
-Lead with the strongest version of what the proposal is trying to do. Then say
-what you did, what did not work, and what would fix it.
-
-**Foundations** (one line each):
-
-1. **What can be cut?** {{what here can go and still deliver the outcome}}
-2. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}}
-3. **Best alternative.** {{the strongest, doing nothing included}}
-4. **What would show it wrong.** {{what would make the author withdraw}}
-
-When the change edits functional prose, also answer: **Does any rule weaken or disappear?**
-
-## Response -- <author> -- <YYYY-MM-DD>
-
-## Maintainer addition -- <YYYY-MM-DD>
-
-The Maintainer's words, verbatim; reviewed again only if they ask.
-
-## Decision -- <Maintainer> -- <YYYY-MM-DD>
-
-**Tier**: {{light | standard | heavy}}
-
-**{{ACCEPTED | REJECTED | SUPERSEDED}}.** The Maintainer's words, verbatim:
-
-> "{{the authorizing words}}"
-
-## Implementation verification -- <agent> -- <YYYY-MM-DD>
-
-The tests or command that show it works; for a change with a scientific result,
-one check whose expected value the code did not compute.
+What was measured, with the numbers and where they came from. How the change
+will be shown working: the tests or command, temporary or permanent. If it
+touches a scientific result, one check that compares a quantity with an
+expected value the code did not compute, and the plausible error (a reversed
+sign, a unit slip) it would catch.
 
 <!-- cairn:slot tests-tier-home -->
 Cairn's behavioral **test homes** are:
@@ -173,3 +136,71 @@ End-to-end surfaces a change can exercise:
   (internal link resolution + claim-path check) is the doc smoke for
   any Markdown / doctrine change.
 <!-- cairn:end examples-smoke-home -->
+<!-- cairn:slot assurance-path-triggers -->
+Cairn's own mandatory high-assurance surfaces, each named in `AGENTS.md` >
+"High-risk surfaces" and each a Security-Review trigger when a change alters what it does or accepts (when in doubt, take the lighter lane and say why; `dev/agent_collaboration.md` > "Review rules"):
+
+* the **scaffold / merge engine** (`install/scaffold.py` →
+  `install/_scaffold/`) — untrusted module/profile parsing, path handling,
+  and writes into a target tree;
+* the **install contract** — the fidelity manifest, the gate manifest, the
+  lockfile schema, and the published `scaffold.py --manifest`;
+* the **local interpreter binding** — `dev/.cairn/local-env.json`, its reader,
+  and every call site that executes the path it returns;
+* the **portable-sweep executable trust root** —
+  `run_portable_security_sweeps.py`, its resolve/revalidate pair, and
+  `portable_security_policy.json`;
+* **governing doctrine and lifecycle enforcement** — anything under
+  `docs/methodology/` or the lifecycle planner's gate predicates; authoring
+  template Python, installer structure, and functional configuration also stay
+  protected. Prose-only template changes do not trigger high-assurance solely
+  because they are templates.
+
+Plus the two non-surface triggers: the **by-file license split**, and the
+**vendor-neutrality boundary** (a model/vendor name reaching doctrine or a
+shipped template).
+<!-- cairn:end assurance-path-triggers -->
+
+## Signals the change is wrong
+
+What would show it was a mistake.
+
+## Scope delta
+
+If a revision drops anything the proposal opened with, say so here:
+`**Scope delta**: preserved | degraded | lost`, one line per removed unit, each
+with its `**disposition**: <accept | guard | wontfix | defer>`.
+
+## Review -- <reviewer> -- <YYYY-MM-DD>
+
+**Tier**: {{usual | Security Review}}
+
+Lead with the strongest version of what the proposal is trying to do. Then say
+what you did, what did not work, and what would fix it.
+
+**Foundations** (one line each):
+
+1. **Should this happen as framed?** {{should this exist as framed, and is there a better design, doing nothing included}}
+2. **How does it fit the project?** {{what already exists that it overlaps or builds on, and what else it would change}}
+3. **Best alternative.** {{the strongest, doing nothing included}}
+4. **What would show it wrong.** {{what would make the author withdraw}}
+
+When the change edits functional prose, also answer: **Does any rule weaken or disappear?**
+
+## Response -- <author> -- <YYYY-MM-DD>
+
+## Maintainer addition -- <YYYY-MM-DD>
+
+The Maintainer's words, verbatim; reviewed again only if they ask.
+
+## Decision -- <Maintainer> -- <YYYY-MM-DD>
+
+**Tier**: {{light | standard | heavy}}
+
+**{{ACCEPTED | REJECTED | SUPERSEDED}}.** The Maintainer's words, verbatim:
+
+> "{{the authorizing words}}"
+
+## Implementation verification -- <agent> -- <YYYY-MM-DD>
+
+Light work only, which has no plan: what was checked directly, and what was not.
