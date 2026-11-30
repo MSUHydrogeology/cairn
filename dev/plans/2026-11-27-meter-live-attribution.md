@@ -239,3 +239,16 @@ Maintainer's direction, use existing evidence for Claude and avoid running
 the client. The next normal provider sessions can supply those
 declarations before their work. The Antigravity desktop controls timed
 out during verification. No whole suite ran.
+
+## Live verification, Claude -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+The Maintainer, chat, 2026-11-30: "You can go ahead with the meter work".
+
+**Claude main: shown.** This session declared `C2-claude-main` with `intent.py stage`, which found the run identity itself. One ordinary `meter.py refresh --report --json` (the first answered `catching_up`; the next exited 0) published a row for this plan: step `C2-claude-main`, model `claude-fable-5-2`, 5 replies.
+
+**Claude delegated: reaches the plan, but the step label is wrong.** A delegated Sonnet agent ran the same command with step `C2-claude-delegated`. Its declaration was recorded under the parent session's run identity, not its own. Result in the published summary: the agent's one reply (`claude-sonnet-5-5`) is on this plan under step `C2-claude-main`, and two of the parent's replies are under `C2-claude-delegated`. So a delegated agent's usage follows the parent's declaration, and a declaration made by the agent relabels the parent. The agent's shell had a child-session variable (`CLAUDE_CODE_CHILD_SESSION`) that the stage command does not use.
+
+**Antigravity: still open.** It needs a declaration made inside an Antigravity conversation.
+
+**Not checked.** Whether the weighted totals are right; only that rows appear with the expected plan, step and model. No tests were run.
+
