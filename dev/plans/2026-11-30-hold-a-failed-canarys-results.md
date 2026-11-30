@@ -178,3 +178,38 @@ Gates: `claim_check` per file (capture the exit code), `link_check.py`, `sync_do
 **Board waits (owner: the Maintainer-side Cairn Developer session).** Linux and Windows: plain `pytest` on the runner's test file, the smoke check, and changed-file runs; the release receipt gaps on those boards after the first format 11 write (none expected on the Mac: the Security Review read 141 of 141 receipts naming an accepted environment); the step 2 signing.
 
 **Not checked.** I ran no test and no graph `run`, `status` or `certify`, and wrote no code. I read the code at `22d02abe` and checked that it is unchanged at `59769a12`. The stored-hash plan's names (`keys`, `plan.keys`, the comparison mode, the size test) come from its text, not code. The 141-receipt count is the Security Review's; Linux and Windows boards were not read; modflow_tools was not read. The new tests' running time is unmeasured. That the two Cairn bindings match after promise-blocks plan 1 is read from `_ordinary_fingerprint`, not run. Length: about 4,900 words by `wc -w` against the 1,000-word target, because the brief asks the plan to settle the record shape, every rule and every test, leaving no design to a Sonnet implementer.
+
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 9634e9e17fc08849ddd91f15744313d2e8e6ec7c
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (2 blocking, 5 non-blocking)
+**Elapsed**: about 25 minutes (estimate)
+**Tokens**: unknown
+
+**Steelman.** The plan puts held results where no reader looks, so "not green" is true by construction. It carries all eight proposal parts and the three Security Review rules, and its stop points leave every commit safe. After C1 nothing writes `held`; after C2 acceptance discards held results (fewer results, never more).
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Strategy item 7 is built. Older code is safe: format 9 and 10 code reject a format 11 board (`_READ_FORMATS`, `_valid_board`), `run` refuses it (`refuse_newer` at five read sites), `status` and `certify` read it as empty, and pruning declines (`_store_blob_references` requires a read format). Checked in code, not run.
+2. **Best alternative.** Keep the plan; split C2 (finding 2).
+3. **What would show it wrong.** A format 11 board that reads as empty (finding 1), or a release canary file accepted with no receipt (finding 2).
+
+**Findings**
+
+1. **Blocking: format 11 code can erase every board with keys.** The stored-hash plan checks `keys` and `key` as "format 10 only", and its test treats `keys` on format 9 as malformed. Unchanged, a format 11 board with keys reads as empty and the next write erases it. Add to C1 after "the two keys join the optional set": "the stored-hash plan's `keys` and `key` checks become `board['format'] >= 10`." Add to `test_an_older_format_board_reads_...`: "and a format 11 board with a `keys` table and a keyed record, which `read_board` returns whole (mutation: `== 10`)."
+2. **Blocking: C2 is too large and leaves the release path to the implementer.** "`run_command` works the same way" hides three decisions. Replace C2's first sentence with: "C2 is two commits. C2a: the ordinary path (`_prepare_run`, `_run_ordinary`, `_save_run`, the helpers, `_print_held`, the preview) and its tests; stop point: the release path still saves a failed canary as today. C2b: `run_command`. A held-covered file is not added to `ran`, so the normal batch still launches it and it gets its receipt; with a candidate, a held result for a path in `expected` is never promoted. `record(moves, stamp)` gains a `hold` mode that skips the `candidate` block, `_certify_core().merge`, `_stamp_environment` and the receipt list. `canaryPassed` is true only by the coverage rule. Then the changed release test."
+3. Non-blocking: `gap_reason(..., environments=None)` fails open if a caller omits it. Make it required.
+4. Non-blocking: no test for "each part needs one pass" with an all-skip part, and none that a collect-roster save or a hold leaves `certification_environments` unchanged. Add both cases; add the list to the byte-for-byte check.
+5. Non-blocking: `cutoffs` is one map per path, overwritten at each launch. Say each held record keeps the cutoff read at its own launch.
+6. Non-blocking: only three stored-hash names are checked at the start. Add: "For any other name that differs, use the landed name and say so in the commit body; if its meaning differs, stop and ask."
+7. Non-blocking, cuts (about 500 words): "Detail taken from the uncommitted draft", "Source proposal", "No question for the Maintainer", the Search sentence, the "Length" sentence in Not checked, the "Older code" repeat of the format paragraph, and Acceptance C5.
+
+**Start condition.** A prerequisite on shipped capability, not a wait on another plan's review (the gate is a commit; this plan can finish alone). The board row for step 2 already says it waits for all four plans (Maintainer, 2026-11-30). Agreeing means about twenty chunks before step 2 (roster 5, stored-hash 5, this 5, promise-blocks plan 1 five), plus second plans and the three-host fill, and two forced worktree updates (formats 10 and 11).
+
+**Not covered.** No test or graph command run; `_prepare_run` owed-batch logic read, not traced; Linux and Windows not read. Over 350 words because findings 1 and 2 need exact words.
