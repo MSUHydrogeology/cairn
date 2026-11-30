@@ -20,7 +20,7 @@ Each saved test result should carry the hashes of the promise blocks it guards, 
 
 **The change**, in five parts: (1) each result stores a *key*, the hashes of what it guards; (2) `status` and run selection compare keys; (3) a run drops only the results whose key changed while it ran; (4) a `promises:` comment counts in any Markdown file, and a report lists each promise block as green, not green or unguarded; (5) a setting stops path text from acting as a guard.
 
-**The one question, answered** (part 2b; Maintainer, chat, 2026-11-30). When code or prose under an unchanged promise block is edited, the graph itself marks that owner's guarding tests stale and reruns them: "We should use the graph--and do our best to disentangle the testing so that single edits don't capture so many tests." The second half is carried by `dev/proposals/2026-11-30-claude-promise-blocks-for-guarded-files.md`.
+**The one question, answered** (part 2b; Maintainer, chat, 2026-11-30). When code or prose under an unchanged promise block is edited, the graph itself marks that owner's guarding tests stale and reruns them: "We should use the graph--and do our best to disentangle the testing so that single edits don't capture so many tests." The second half is carried by `dev/proposals/archive/2026-11-30-claude-promise-blocks-for-guarded-files.md`.
 
 **Costs.** Store format 10: every worktree that shares a store updates together, modflow_tools' included. Two comparison rules live side by side until release certification moves to keys. Two tools that the next signing pins change.
 
