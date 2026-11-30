@@ -1,7 +1,7 @@
 # Plan: The graph is how Cairn tests
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-the-graph-is-how-cairn-tests.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md, dev/rules/development-environment.md
@@ -221,3 +221,21 @@ The work makes the graph command the first thing the testing rules say and remov
 **Finished?** No: finding 1. Linux, Windows and signing are correctly board waits.
 
 Not covered: the store, the 20 files' run, C3 code beyond the diff. Over target for six asked questions.
+
+## Response to the code review -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+1. **Fixed (blocking): my release-only count was wrong.** I had inferred it from files with no store record. Measured now with `python -B tests/tier_inventory.py release-only --host mac` (20 files) against the 53 coverage files: **12** are release-only on the Mac, and 41 are ordinary. The implementation record's "seven" and "26 of 46" are superseded by this:
+   - release-only, not part of ordinary runs (12): `tests/contract/test_release_members_contract.py`, `tests/security/test_check_release_publication.py`, `tests/test_ceremony_review_report.py`, `tests/test_gate_manifest.py`, `tests/test_gate_preflight.py`, `tests/test_gate_reanchor.py`, `tests/test_gate_transition.py`, `tests/test_portable_security_sweeps.py`, `tests/test_quality_gate_order_independence.py`, `tests/test_repin.py`, `tests/test_repin_ceremony.py`, `tests/test_security_check.py`;
+   - ordinary with a recorded pass in the Mac store newer than any failure record for the file: **21**;
+   - ordinary, passed in the 59-file run at `9634e9e1` that could not be recorded: **20**, namely `tests/contract/test_cairn_prefix_links.py`, `tests/integration/test_link_check_exclusions.py`, `tests/integration/test_meter.py`, `tests/security/test_git_interpreter_binding_portable.py`, `tests/security/test_git_read_routes.py`, `tests/test_board_json_contract.py`, `tests/test_engine_copy_fallback_contained.py`, `tests/test_module_roster.py`, `tests/test_next_session_local_note.py`, `tests/test_reference_scripts.py`, `tests/test_review_stance_in_shipped_files.py`, `tests/test_scaffold_substrate.py`, `tests/test_security_lint.py`, `tests/test_security_stack.py`, `tests/test_skills_install.py`, `tests/test_skills_matrix.py`, `tests/test_skills_self_heal.py`, `tests/test_skills_upgrade.py`, `tests/test_upgrade.py`, `tests/test_upgrade_module_additions.py`.
+   Every one of the 41 ordinary files is in one of the two groups. The run's log is kept, uncommitted and ignored, at `dev/scratch/graph-run-59-files-2026-11-30.log` (the earlier 122-file run beside it); a scratch folder is not a durable record, so the counts above are the record.
+2. **Fixed.** The two findings of the C3 Security Review are now on the board row for this plan, with the Linux and Windows waits, so they are not lost: the marker test should read the parsed `Guards:` list, and two stale ids remain in the signed manifest for the step 2 signing list.
+3. **Noted for a later plan, not changed here.** Two sentences in `dev/rules/testing.md` now disagree with the Maintainer's 2026-11-30 decision that the graph carries body edits: "Saved passes stay current across implementation edits when the declared promises and test inputs stay the same." and "If the graph would keep an old pass, use `python -B -m pytest`...". They describe the tool as it is today; the first stored-hash plan changes the behavior and owns the rule text.
+
+The plan's agent-owned scope, reviews and applicable checks are complete; Linux, Windows and the signing are board waits. Status: `ready-to-archive`.
+
+**Not checked.** No Linux or Windows run. Elapsed: about 10 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- "Seven are release-only" and "26 of 46" in the implementation record are replaced by 12 release-only, 21 recorded and 20 unrecorded (finding 1).
