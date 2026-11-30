@@ -195,3 +195,55 @@ Built by a Claude Sonnet 5.5 subagent of this session; I checked its commits and
 **Not checked.** No Linux or Windows run; the 130-file run. Elapsed: unknown. Tokens: unknown.
 
 <!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->
+
+## Code Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 7041c41646b6 (reviewed files unchanged since 289858be; diff of C1 67a9e17c, C2 15f4e79f, C3 872ee68c)
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal Security Review
+**Verdict**: REVISE
+**Findings**: raised (1 blocking)
+**Elapsed**: about 25 minutes
+**Tokens**: unknown
+
+Role: Reviewer (C5). I edited no code. Conclusion: certification reads the roster only from the candidate commit, and no refusal of the old tool was lost. One Consumer check that the plan relies on has no test.
+
+**Candidate provenance (measured).** `open_candidate` runs `_verify_readers` (every `dev/tools/*.py` blob byte-checked, no extra paths), then `_import_roster`, then `_verify_committed_checkout`, which byte-checks every leaf, `pyproject.toml` included, before `certification_files` reads it. `read_pyproject(root)` reads only `root`, never a parent folder. A table in the working tree but not in the commit is an extra or changed path and refuses. In a scratch script, a foreign `test_graph` bound in the package only (not in `sys.modules`) was refused with "reads through a different test_graph", also when its `__file__` named the candidate path. As before this plan, `test_graph` is imported before `_verify_readers` checks its bytes.
+
+**Refusals kept.** Entry by entry against `git show 67a9e17c^:tests/tier_inventory.py`: every refusal is still there; the absent-`hosts` default and the absent-`release_only` default are now refusals; `files` and `--write` are gone as agreed. Departure (a) is no weakening: `security_manifest.py` is parsed with `ast` and never imported, and only `check` reads it (the record says `list` does too; it does not). (b): each key's refusal, removed alone, fails the test (P7, P8). (d): a non-list `tiers` still exits 2, but with "incomplete or invalid evidence"; no test covers that shape.
+
+**Consumer.** It reads committed blobs, imports nothing from the checkout, and replaces TOML errors with fixed text. A duplicate key is a TOML error. An inline table equals a table array after parsing. Security is tier 1, so no earlier tier can take its files.
+
+**Settings hash.** `hash` covers `tool.test_graph` only, so a roster edit stales nothing. What detects one: `roster check` and the certification refusals, the pinned `RELEASE_EXCLUDED_TESTS` and Mac-only `SECURITY_FAMILY` floors, Consumer (security entry only), and review.
+
+**Findings**
+
+1. **Blocking. Consumer's tier comparison has no test.** Removing `if before[_TIERS].mode != after[_TIERS].mode or start_tier != end_tier:` (`consumer.py:348`) leaves all 12 tests passing. The gap predates this plan, but C2's acceptance claims this comparison. Add to the parametrize in `tests/test_consumer.py` `("tier-changed", "protected security tier changed"),` and the branch `if case == "tier-changed": _put(root, "pyproject.toml", TIERS.replace("test_gate", "test_gate_other"))`. I ran it in the scratch copy: it passes, and fails with the check removed.
+2. **Non-blocking. Runner refusals untested** (P10 to P12): `_roster`'s non-table refusal, `_platform_files` and the `roster` verb without a table. The old `_tier_files` refusal had no test either.
+3. **Non-blocking. P2 is redundant.** `delattr(package, 'test_graph_roster')` in `_import_roster` cannot be noticed: `import_module` consults `sys.modules` only. The record's claim that its removal failed a test was measured with the `sys.modules` pop removed too.
+4. **Non-blocking, not new; wider than S5.** A `release_only` group `hosts = ["mac"]`, `patterns = ["test_git_read"]` passed `certification_files(require_tracked=True)`; Linux went from 88 files to 87, with the file still in the security tier. Consumer compares only the security entry, so it does not see this. Any security-tier file, not only S5's 9, can leave Linux and Windows this way. Refusing it outright would be wrong: 15 security-tier files are release-only today. The Maintainer may want this stated beside S5.
+
+| # | Check removed (function: line) | Test run | Failed as it should |
+|---|---|---|---|
+| P1 | `_import_roster`: `sys.modules.pop(name, None)` | `test_certification_loads_the_roster_module_from_the_candidate` | yes |
+| P2 | `_import_roster`: `delattr(package, 'test_graph_roster')` | same | no (finding 3) |
+| P3 | `_import_roster`: `_module_at(root, roster, ...)` | same | yes |
+| P4 | `_import_roster`: `is not test_graph` | same | yes |
+| P5 | `_import_roster`: `_module_at(root, roster.test_graph, ...)` | same | yes |
+| P6 | `_table`: missing-table refusal | `test_a_missing_roster_table_refuses_certification` | yes |
+| P7 | `load_hosts`: required key (default `[]`) | same | yes |
+| P8 | `load_release_only`: required key (`return []`) | same | yes |
+| P9 | `load_tiers`: duplicate tier name | `test_a_duplicate_tier_name_is_refused` | yes |
+| P10 | `_roster`: non-table refusal | `tests/test_test_graph_port.py` (59) | no (finding 2) |
+| P11 | `_platform_files`: no-roster refusal | same | no (finding 2) |
+| P12 | `main`, `roster` verb: no-roster refusal | same | no (finding 2) |
+| P13 | `_security_entry`: TOML error to fixed text | `[bad-tier-...]` | yes |
+| P14 | `_security_entry`: not-a-list-of-tables refusal | `[no-tier-table-...]` | yes |
+| P15 | `check`: security tier comparison | `tests/test_consumer.py` (12) | no (finding 1) |
+
+**Documents.** I ran `roster check` (ok, 144 files, 5 tiers), `cert-files --host mac` (144), `--host linux` (88), `release-only` (20) and `list --json`; each matches its document. Nothing false found.
+
+**Not covered.** No Linux or Windows run; no `open_candidate` call of my own; no `run`, `status` or `certify`; modflow_tools not read; `test_graph.py` outside `read_pyproject` not reviewed.
