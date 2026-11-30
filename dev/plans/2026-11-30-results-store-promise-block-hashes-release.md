@@ -1,7 +1,7 @@
 # Plan: Results store promise-block hashes, release receipts in key terms
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-results-store-promise-block-hashes.md)
-**Status**: ready-to-implement
+**Status**: awaiting-plan-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/certifying-runs.md, dev/rules/testing.md, dev/rules/protected-surfaces.md
@@ -64,7 +64,7 @@ Surfaces: `dev/tools/graph_release.py` (`committed_tree`, `validate_current_base
 | 8 | Stored snapshot bytes do not match Git (`verify_snapshot_code`) | gap | `committed_tree` checks every blob's hash; any failure: gap |
 | 9 | Test or guarded input changed: `select(baseline snapshot, candidate)` picks the file | gap | gap when `key_mismatch(receipt key, candidate key)` is not empty, or `select(tree(baseline), tree(candidate))` picks it. Same selector, same baseline, read from Git, plus the key. Stricter: a body edit to a guarded owner (plan 1 D7) and every D1 to D8 case now also make a gap |
 | 10 | A newer failure was evicted (`failure_evicted`) | gap | receipt `seq` below `floors[path]`: gap. Stricter: fires whenever a failure is replaced by one of another key, not only at eviction |
-| 11 | A newer failure applies: for each `fail` record above the receipt, `select(failure snapshot, candidate, failure=True)` (unverified and guard-only differences held) does not pick it | gap | the file's one `fail` record above the receipt: dirty, gap; clean but its commit unreadable, gap; clean, the same `select(tree(failure commit), tree(candidate), failure=True)` with the same holds; not picked, gap. A replaced failure that sat above the receipt raises the floor whatever its key, so row 10 gaps the receipt (plan 1's drop rule, as amended; case `same-key-dirty-failure-replaced`). A later pass does not clear the failure record for release: receipt at `seq` 10, failure at 12 with the same key, pass at 14 with the same key is a gap, as today's loop gives (case `same-key-failure-then-pass`). A dirty failure costs this: any failing run from an uncommitted tree on any worktree gaps that file's older receipts until re-acquired |
+| 11 | A newer failure applies: for each `fail` record above the receipt, `select(failure snapshot, candidate, failure=True)` (unverified and guard-only differences held) does not pick it | gap | the file's `fail` record from an uncommitted tree, at any `seq`: gap (the certification save also refuses to write a receipt over it). Otherwise the file's one `fail` record above the receipt: dirty, gap; clean but its commit unreadable, gap; clean, the same `select(tree(failure commit), tree(candidate), failure=True)` with the same holds; not picked, gap. A replaced failure that sat above the receipt raises the floor whatever its key, so row 10 gaps the receipt (plan 1's drop rule, as amended; case `same-key-dirty-failure-replaced`). A later pass does not clear the failure record for release: receipt at `seq` 10, failure at 12 with the same key, pass at 14 with the same key is a gap, as today's loop gives (case `same-key-failure-then-pass`). A dirty failure costs this: any failing run from an uncommitted tree on any worktree gaps that file's older receipts until re-acquired |
 | 12 | Newer failure's snapshot missing or unverifiable | gap | covered by row 11 (unreadable commit, dirty record) |
 | 13 | Runtime origins, native cases, phases, skips, no passing case on a required file | gap | gap (unchanged code) |
 | 14 | Verdict level: candidate refusal (exit 2), an environment the board has not accepted (exit 1), the final `candidate.verify()` | as listed | unchanged |
@@ -132,13 +132,13 @@ Tests (fixture `graph_root`):
 
 After C2, `_release_verdict`, `_run_release_spot_check` and the certification path of `run_command` call neither `read_worktree` nor `board_report`. Selector trees, ids and keys come only from `committed_tree`; every other checkout read is protected by `Candidate.verify`, before and after evidence is read. `trees(head)` caches the selection result per commit pair (not the tree), at most 256 entries. `run_command`'s certification closures:
 - `register` (`--collect-roster`) writes collection-only receipts with `key` and no snapshot.
-- `change` runs under the writer lock on the fresh board. It first rechecks `candidate.verify()` and the origin environment, as today. It drops a pass or skip when the board `seq` went back after launch; when the file's `fail` record has `seq` above its cutoff, whatever its key, commit or `clean`; or when `floors.get(path, 0)` is above its cutoff. Carried rows come from `project` over the fresh board under the new `gap_reason`. Today's removals stay: a row whose test blob is not verified from its commit, and a row for a file that this run acquired or recorded as anything but a pass. It no longer calls `verify_snapshot_code`.
+- `change` runs under the writer lock on the fresh board. It first rechecks `candidate.verify()` and the origin environment, as today. It drops a pass or skip when the board `seq` went back after launch; when the file's `fail` record has `seq` above its cutoff, whatever its key, commit or `clean`; when the file's `fail` record is from an uncommitted tree (`clean` false), whatever its `seq`; or when `floors.get(path, 0)` is above its cutoff. Carried rows come from `project` over the fresh board under the new `gap_reason`. Today's removals stay: a row whose test blob is not verified from its commit, and a row for a file that this run acquired or recorded as anything but a pass. It no longer calls `verify_snapshot_code`.
 - The base write is version 2, through `merge`.
 
 **Tier.** C2 goes to a larger model (Opus) for the writing, not Sonnet. It rewrites what release evidence accepts in one commit, across `gap_reason` and three closures that interlock. Every earlier chunk in these plans was Sonnet with a larger-model Security Review, but here a design slip in the writing would itself be a release defect.
 
 Tests (fixture `graph_root`, receipts written by hand with a `graph_release.Candidate(...)` as the rewritten base test does):
-- `test_release_gap_rules_in_key_terms`, parametrized: `guarded-input-changed`, `owner-body-changed`, `test-comment-changed`, `reverted-after-base`, `replaced-failure-floor`, `newer-clean-failure-matching`, `newer-clean-failure-other-content` (no gap), `same-key-failure-then-pass`, `same-key-dirty-failure-replaced`, `same-key-failure-during-the-run` (the run's cutoff is 20; another worktree records a same-key failure at 21; the certification pass at 22 is dropped, "kept newer applicable failure"; mutation: dropping only for another key), `test-blob-not-at-commit`, `unsupported-git-mode`, `newer-dirty-failure`, `guard-only-failure-held`, `unverified-failure-held`, `baseline-commit-unreadable`, `receipt-key-missing`. Each asserts the table's new outcome. Mutation: removing the row's check makes that case fail.
+- `test_release_gap_rules_in_key_terms`, parametrized: `guarded-input-changed`, `owner-body-changed`, `test-comment-changed`, `reverted-after-base`, `replaced-failure-floor`, `newer-clean-failure-matching`, `newer-clean-failure-other-content` (no gap), `same-key-failure-then-pass`, `same-key-dirty-failure-replaced`, `dirty-failure-before-the-run` (a dirty failure at 15, cutoff 20: no receipt is written, and a hand-written one is a gap; mutation: checking dirty failures only above the cutoff), `cutoff-below-floor` (floor 21, cutoff 20: the pass is dropped; mutation: no floor check), `same-key-failure-during-the-run` (the run's cutoff is 20; another worktree records a same-key failure at 21; the certification pass at 22 is dropped, "kept newer applicable failure"; mutation: dropping only for another key), `test-blob-not-at-commit`, `unsupported-git-mode`, `newer-dirty-failure`, `guard-only-failure-held`, `unverified-failure-held`, `baseline-commit-unreadable`, `receipt-key-missing`. Each asserts the table's new outcome. Mutation: removing the row's check makes that case fail.
 - `test_release_verdict_ignores_the_working_tree` (`graph_root`). With `Candidate.verify_bytes` patched to pass, an uncommitted edit to a guarded file and an untracked file under a root leave the verdict equal to the clean one. A second case, without the patch, expects refusal, exit 2. Mutation: passing the working tree to `select`.
 - `test_documented_release_verdict_keeps_only_complete_named_receipts`, restored. After its body-edit commit, `NEIGHBOR` is a gap, since it guards the fixture's component file whole; a hand-set matching key leaves the input-removal gap open.
 
@@ -355,3 +355,24 @@ Status: `ready-to-implement`. Both required passes are answered, and the start c
 - Row 11: "Replaced failures are covered by row 10" (false for same-key replacement; finding 2).
 - The reader on `test_graph._run_git` (finding 3).
 - "The release path never reads the working tree" (overclaimed; non-blocking 8).
+
+## Plan change -- Claude Opus 5.5 (author) -- 2026-11-30
+
+**Prior reviewed commit**: `e5e97296`.
+**Replacement commit**: this commit.
+**Affected cells and dependencies**: Build summary status, the case-by-case table (row 11), C2 (`change` and its tests).
+
+**Source**: plan 1's Security Review of the amended floor rule (`2e31ddfc`). Its model reaches zero broken sequences only if the release path refuses to write or count a receipt in three cases. Without that rule, 4,305 sequences break on the release side.
+
+**The three conditions against the cells:**
+- *Stored failure has the receipt's key with `seq` above the run's launch cutoff.* Already covered: since `e5e97296`, C2's `change` drops a pass when the file's failure is above its cutoff whatever its key. Case `same-key-failure-during-the-run`.
+- *The run's cutoff is below `floors[path]`.* Already covered by the same bullet ("`floors.get(path, 0)` is above its cutoff"). This change adds the planted case `cutoff-below-floor`.
+- *Stored failure is from an uncommitted tree.* Not covered for a dirty failure at or below the cutoff. Added to `change` (refuse at any `seq`) and to row 11 (such a failure gaps the receipt at any `seq`). Case `dirty-failure-before-the-run`, with its mutation.
+
+**Required obligations**: Internal Security Review (the same reviewer reads this with plan 1's change).
+
+**Not checked.** I ran no tests and did not run the reviewer's model against these words. Elapsed: about 10 minutes. Tokens: unknown.
+
+### Withdrawn / superseded commitments
+
+- Row 11's "the file's one `fail` record above the receipt: dirty, gap" alone, which missed a dirty failure at or below the cutoff.
