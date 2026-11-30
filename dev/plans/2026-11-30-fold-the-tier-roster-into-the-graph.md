@@ -1,7 +1,7 @@
 # Plan: Fold the tier roster into the graph
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-fold-the-tier-roster-into-the-graph.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -177,3 +177,21 @@ Both required plan reviews are answered, so the status is `ready-to-implement`. 
 ### Withdrawn / superseded commitments
 
 None.
+
+## Implementation record, C1 to C4 -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+Built by a Claude Sonnet 5.5 subagent of this session; I checked its commits and ran the lock finalize. Mac, Python 3.13.13. By the Maintainer's ruling of 2026-11-30 ("Leave it; verify with plain runs") nothing was recorded in the graph store; every check below is plain `pytest` or a direct command.
+
+- **C1** `67a9e17c`, **C2** `15f4e79f` (back to back). `test_graph.load_config(...)['hash']` is `61c30a3e4e2af5402ca37ea1ad7ea6ee62d3b7b7a119a54db4d1b27c6cc06be9` before and after, so the settings hash and the environment fingerprint did not move. `tests/contract/test_test_graph_roster.py` 34 passed; `tests/test_test_graph_port.py` 59 passed; `tests/test_consumer.py` 12 passed; `tests/test_gate_manifest.py` 34 passed. Each new check was removed in turn and its test failed: the fingerprint test; the missing-table test; and, for the release reader, the `sys.modules` and package removal, the module origin check, the `roster.test_graph is test_graph` check and the `test_graph` origin check.
+- **C3** `872ee68c`: six documents by exact replacement, plus the install lock entry for `dev/measurement/README.md` finalized in the commit after it. `claim_check` exit 0 on each file; `link_check` and `sync_doc_snippets --check` OK; `content_scan` reports one more URL flag than before (the changelog link, in the form of the existing entries). The one-clause edit in `docs/methodology/coordination.md` corrects a path and changes no rule; the implementer judged that it does not trigger the doctrine rate-limit gate.
+- **C4.** (1) Old tool against new module in a scratch worktree at `2073dd53`: standard output, standard error and exit code match byte for byte on all nine commands; `cert-files` gives 144 lines for the Mac, 88 for Linux, 89 for Windows; `release-only` 20, and 2 for Windows. (2) Collection ids: the roster file 33 before and 34 after (two `--write` tests leave; three are new); `tests/test_test_graph_port.py` 58 and 59; `tests/test_consumer.py` 11 and 12; `tests/test_gate_manifest.py` 34 and 34. (3) Prose gates as above. (4) A real `open_candidate` call in a clean detached clone at `872ee68c`: with the table, "OPEN OK mac 872ee68cf020 144 files"; after a scratch commit deleted the table, "REFUSED ValueError pyproject.toml: no [tool.test_graph_roster] table". (5) Closing run: the four named files and the roster file, plain `pytest` in a clean worktree at `872ee68c`: 80 passed and 59 passed.
+
+**Departures from the plan's words.** (a) `check` and `list` require all three keys and always load `tests/security_manifest.py`; four moved tests gained an `_excluded(folder)` helper call, and one gained a `release_only` group; names and parameters are unchanged. (b) The missing-key assertions sit inside `test_a_missing_roster_table_refuses_certification`. (c) `pyproject.toml` was not added to the roster test's `Guards:` list. (d) `no-tier-table` covers the missing-`tiers` shape only. (e) The new refusal text uses a curly apostrophe. (f) C3's acceptance search still finds one line, a history comment at `tests/security/test_git_read.py:1943` that names the old path on purpose; it stays. (g) C4's wider closing run was not done: `coverage 2073dd53 872ee68c` names 130 test files, which needs the Maintainer's approval of the exact list.
+
+**For the step 2 signing.** As the plan's signing list says, plus the two new test ids in C2 and the changed bytes of `tests/check_cairn.py` and `tests/test_gate_manifest.py`.
+
+**Waiting.** C5, the Security Review of the C1 to C3 diff; Linux and Windows; the changelog entry's link to this plan moves when the plan is archived.
+
+**Not checked.** No Linux or Windows run; the 130-file run. Elapsed: unknown. Tokens: unknown.
+
+<!-- claim-check-allow: tests/tier_inventory.py, tests/test_tiers.json, tests/contract/test_test_tiers.py -->
