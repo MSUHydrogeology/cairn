@@ -194,3 +194,21 @@ Both required plan reviews are answered, so the status is `ready-to-implement`. 
 ### Withdrawn / superseded commitments
 
 None.
+
+## Implementation record, C1 to C4 -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+The Maintainer said "Go ahead on the plans" in chat on 2026-11-30. C1 and C2 were built by a Claude Sonnet 5.5 subagent of this session; C3 and C4 are mine.
+
+- **C1** `7c41bcc5`: `_writer_lock` and blob rollback, with five test functions. `test_a_failed_write_removes_the_blobs_it_made` failed on the old code (all four cases left a blob) and passes now.
+- **C2** `156abfed`: `_store_blob_references` and pruning, with two test functions and the `held_failure` assertion (which needed no code change). On the old code two of three overlap cases and all three declined-pruning cases failed.
+- **C3** `98709a05`: the paragraph in `dev/rules/certifying-runs.md`; the four prose gates exited 0.
+- **C4**, from a clean detached worktree at `98709a05` outside the repository, Mac, Python 3.13.13:
+  - `python -B -m pytest tests/test_test_graph_port.py -q`: 53 passed in 114 s (34 tests before this plan).
+  - `python -B dev/tools/test_graph.py coverage 096dbef2 HEAD` names four test files: `tests/contract/test_test_tiers.py`, `tests/test_broad_run_guard.py`, `tests/test_quality_gate_order_independence.py`, `tests/test_test_graph_port.py`.
+  - Graph run: those four were part of the 122-file run the Maintainer approved earlier the same day ("You may do the whole-graph run (excepting the already green tests)", recorded at `c4e2023e`). All four passed and were recorded. The whole run: 113 files passed, 9 failed; none of the nine is touched by this plan, and they are being triaged separately.
+
+**Departures from the plan's words.** (1) The `release-record` case calls `run_command`, because an ordinary run records through `_save_run`, not through `record`. (2) A private `_LockRefused(OSError)` carries the refusal message; `_writer_lock` still raises only `OSError`.
+
+**Waiting.** Linux and Windows have not run the lock tests; the `msvcrt.locking` branch is written and unrun. From `7c41bcc5` on, a graph run from this checkout leaves `writer.lock` in the store, and an older worktree refuses to record until it updates. The store now holds that file.
+
+**Not checked.** No Windows, Linux or network-folder run. C5 (the Security Review of this code) is next.
