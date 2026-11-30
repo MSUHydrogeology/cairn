@@ -220,4 +220,14 @@ Both blocking findings are fixed in the operative cells. The status is `ready-to
 - "The release certification run still catches an unnamed-template edit" is withdrawn (finding 1).
 - "Comments only, no change in behavior" in the changelog entry is replaced by the pin wording (finding 3).
 
+## Plan change -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+Order only; no file's edit, guard or promise sentence changes. Status stays `ready-to-implement`.
+
+1. **C1 starts before the stored-hash plan's code chunks are committed.** The start condition holds C1 until `2026-11-30-results-store-promise-block-hashes.md` has committed its code, because that plan rewrites `dev/tools/test_graph.py`, `dev/tools/test_graph_run.py` and `tests/test_test_graph_port.py`. C1 writes one new file (the appendix) and edits nothing else, so it cannot collide. C1's first session (the 34 Markdown rows and the shipped Python-template rows) starts now. Its second session writes the rows for the three `dev/tools/test_graph_*.py` files last, after the stored-hash plan's C3 commit, from the code as it then stands. C2 to C5 keep the start condition as written.
+2. **One C2 row is already applied.** The dead guard line in `tests/test_security_stack.py` was removed at `0f0883b7`, because plan 1's guard test failed on a clean checkout while the line stayed. Plan 1's code Security Review read that commit and accepted it (`1b73d3ba`). C2 skips that row; the early review need not confirm it again.
+3. **Two items carried from plan 1's code Security Review** (`1b73d3ba`, both non-blocking) are fixed under plan 1 before it is archived, not here: the guard test reads tracked files only, and an empty `Promises:` heading does not count as a block.
+
+**Why now.** The Maintainer wants every promise-graph plan landed before the step 2 signing ("I'd prefer the step 2 signing to reflect our \"complete\" promise-graph implementation.", chat, 2026-11-30); the worksheet is the longest read-only step and waits on nothing it reads.
+
 <!-- claim-check-allow: tests/tier_inventory.py -->
