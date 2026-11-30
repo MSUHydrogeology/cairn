@@ -12,7 +12,9 @@ Serial graph runs refuse worker settings inherited from pytest. Both release
 graph runs and shuffled release spot checks use serial execution.
 
 Saved passes stay current across implementation edits when the declared
-promises and test inputs stay the same. At implementation handoff for graph
+promises and test inputs stay the same. A change to a test's guard list
+refreshes that test only. A changed promise still reaches its guards and
+known direct callers. At implementation handoff for graph
 inputs, run `python -B dev/tools/test_graph.py coverage BASE HEAD` once for
 the committed change. Resolve incomplete comparisons and record the named
 checks and why they apply when shared setup impact is unclear.

@@ -9,6 +9,16 @@ Guards:
 - dev/tools/test_graph_certify.py
 - dev/tools/graph_release.py
 - release/RELEASE_PROCESS.md
+
+Whole-file guard reasons:
+dev/tools/test_graph.py — the fixture copies the executable selector.
+dev/tools/test_graph_run.py — the fixture copies and invokes the runner.
+dev/tools/test_graph_plugin.py — the fixture loads the plugin for launch and worker evidence.
+dev/tools/test_graph_coverage.py — the fixture copies the coverage report implementation.
+dev/tools/test_graph_environment.py — the fixture copies the environment admission code.
+dev/tools/test_graph_certify.py — the fixture copies the shared verdict code.
+dev/tools/graph_release.py — the release fixtures exercise the native receipt and candidate checks together.
+release/RELEASE_PROCESS.md — the release test reads and runs the documented certification command.
 """
 
 import hashlib
@@ -508,6 +518,39 @@ def open_candidate(root):
     store.write_text(json.dumps(board_now), encoding='utf-8')
     assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
     assert "ran 0 test file(s)" in cli([*fill, NEIGHBOR], 0)
+    assert f"  {TARGET} — " in cli(command[1:], 1)
+
+    # An older successful native launch must not replace a failure published
+    # with comparable test inputs while that launch was running.
+    graph_config = test_graph_run.test_graph.load_config(root / 'dev/tools')
+    pytest_hash = test_graph_run.pytest_hash(root, config=graph_config)
+    original_start = test_graph_run.start_pytest
+    guard_edit = b'"""Guards:\n- dev.component.result\n"""\n' + (root / TARGET).read_bytes()
+    guard_blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=root,
+                                input=guard_edit, capture_output=True, check=True).stdout.decode().strip()
+    assert test_graph_run.write_blob(store.parent / 'blobs', guard_blob, guard_edit)
+
+    def publish_newer_failure(*args, **kwargs):
+        report = original_start(*args, **kwargs)
+        if kwargs.get('collect_only'):
+            return report
+        _, ids = test_graph_run.test_graph.read_worktree(root, graph_config)
+        ids[TARGET] = guard_blob
+
+        def write_failure(fresh):
+            test_graph_run.merge_run(fresh, ids, {TARGET: {'outcome': 'fail', 'skipped': 0, 'seconds': 0}},
+                                     {}, 'concurrent guard edit')
+
+        assert test_graph_run.write_board(store.parent, pytest_hash, write_failure, config=graph_config)
+        return report
+
+    with monkeypatch.context() as concurrent:
+        concurrent.setattr(test_graph_run, '_release_support', lambda: graph_release)
+        concurrent.setattr(graph_release, 'open_candidate', current_candidate)
+        concurrent.setattr(test_graph_run, 'start_pytest', publish_newer_failure)
+        out, err = io.StringIO(), io.StringIO()
+        assert test_graph_run.main([*fill[2:], TARGET], out=out, err=err, start=root / 'dev/tools') == 1
+        assert f'kept newer applicable failure: {TARGET}' in err.getvalue()
     assert f"  {TARGET} — " in cli(command[1:], 1)
     assert "ran 1 test file(s)" in cli([*fill, TARGET], 0)
     before_read_only = store.read_bytes()
@@ -1053,7 +1096,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     (graph_root / "neighbor-ran").unlink()
     (graph_root / TARGET).write_text(_test_body("target-ran", 2), encoding="utf-8")
     pending = _graph(graph_root, "run", "--files", *names, status=4)
-    assert "resume the outstanding work" in pending.stderr
+    assert "resume with --resume --allow-whole-graph and the original --files list" in pending.stderr
     recipe = store / runner._PENDING_NAME
     _graph(graph_root, "run", "--resume", "--files", TARGET, NEIGHBOR, status=4)
     assert not (graph_root / "neighbor-ran").exists()
@@ -1077,7 +1120,8 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     assert board["format"] == 9 and "pending" not in board
 
 
-def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
+@pytest.mark.parametrize("guard_edit", [False, True])
+def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch, guard_edit):
     import io
 
     from dev.tools import test_graph, test_graph_run as runner
@@ -1099,7 +1143,14 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
     def start_with_concurrent_failure(root, paths, *args, **kwargs):
         report = original(root, paths, *args, **kwargs)
         assert paths == [TARGET]
-        _, ids = test_graph.read_worktree(root, config)
+        tree, ids = test_graph.read_worktree(root, config)
+        if guard_edit:
+            failed = tree[TARGET].replace(b"- dev/component.py", b"- dev.component.result")
+            assert failed != tree[TARGET]
+            digest = test_graph._blob_digest(len(failed))
+            digest.update(failed)
+            ids[TARGET] = digest.hexdigest()
+            assert runner.write_blob(store / "blobs", ids[TARGET], failed)
 
         def add_failure(board):
             runner.merge_run(board, ids, {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0}},
@@ -1114,7 +1165,71 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
                                   spot=1, seed=1, config=config)
     assert status == 0
     assert "kept newer applicable failure" in err.getvalue()
-    assert "test_target.py: failed" in _graph(graph_root, "status").stdout
+    status_text = _graph(graph_root, "status").stdout
+    assert ("guard declaration changed" if guard_edit else "test_target.py: failed") in status_text
+
+
+def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes():
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(ROOT / "dev/tools")
+    data = "docs/source.md"
+    product = "dev/component.py"
+    caller = "dev/caller.py"
+    before = {
+        data: b"previous",
+        product: b'def result():\n    """Promises:\n    - Return one.\n    """\n    return 1\n',
+        caller: b"from dev.component import result\n\ndef read():\n    return result()\n",
+        TARGET: b'"""Guards:\n- docs/source.md\n"""\n\ndef test_target():\n    pass\n',
+        NEIGHBOR: b'"""Guards:\n- dev.caller.read\n"""\n\ndef test_neighbor():\n    pass\n',
+    }
+    header = before[TARGET]
+    formatted = {**before, TARGET: header.replace(b"docs/source.md", b"`docs/source.md`")}
+    assert graph.select_tests(before, formatted, config)["selected"] == []
+
+    edited = {**before, TARGET: header.replace(b"docs/source.md", b"dev.component.result")}
+    verdict = graph.select_tests(before, edited, config)
+    assert verdict["selected"] == verdict["guard_only"] == [TARGET]
+    verdict = graph.select_tests(before, {**edited, data: b"new"}, config)
+    assert verdict["selected"] == [TARGET] and verdict["guard_only"] == []
+
+    changed = {**edited, product: before[product].replace(b"Return one.", b"Return an integer.")}
+    assert graph.select_tests(edited, changed, config)["selected"] == [NEIGHBOR, TARGET]
+
+
+def test_an_evicted_guard_failure_cannot_restore_an_older_pass(graph_root, monkeypatch):
+    from dev.tools import test_graph as graph, test_graph_run as runner
+
+    _graph(graph_root, "run", "--files", CANARY, TARGET)
+    config = graph.load_config(graph_root / "dev/tools")
+    tree, ids = graph.read_worktree(graph_root, config)
+    store = runner.find_store(graph_root)
+    pytest_hash = runner.pytest_hash(graph_root, config=config)
+    edit = tree[TARGET].replace(b"- dev/component.py", b"- dev.component.result")
+    assert edit != tree[TARGET]
+    digest = graph._blob_digest(len(edit))
+    digest.update(edit)
+    assert runner.write_blob(store / "blobs", digest.hexdigest(), edit)
+    failure_ids = {**ids, TARGET: digest.hexdigest(), "docs/independent.md": "a" * 40}
+
+    def record_failure(board):
+        runner.merge_run(board, failure_ids, {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0}},
+                         {}, "another guard list")
+        runner.merge_run(board, ids, {}, {}, "updated snapshot age")
+
+    assert runner.write_board(store, pytest_hash, record_failure, config=config)
+    assert "guard declaration changed" in _graph(graph_root, "status").stdout
+    (graph_root / "README.md").write_text("An unrelated edit.\n", encoding="utf-8")
+    monkeypatch.setattr(runner, "_MAX_SNAPSHOTS", 2)
+    assert runner._run_ordinary(graph_root, False, None, io.StringIO(), io.StringIO(),
+                                config=config, named=[NEIGHBOR]) == 0
+    board = runner.read_board(store, pytest_hash, config=config)
+    assert failure_ids not in [entry["paths"] for entry in board["snapshots"].values()]
+    assert TARGET not in board["files"]
+    assert runner._run_ordinary(graph_root, False, None, io.StringIO(), io.StringIO(),
+                                config=config, named=[TARGET]) == 0
+    assert "test_target.py:" not in _graph(graph_root, "status").stdout
+    assert runner.read_board(store, pytest_hash, config=config)["files"][TARGET]["pass"]
 
 
 def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):

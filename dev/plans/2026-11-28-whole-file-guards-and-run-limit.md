@@ -259,6 +259,19 @@ own triggers. The guard audit keeps the reviewed preservation rules.
   files. Twelve were
   selected through callers before and after. The direct copy test remained
   selected. The test bodies and selector stayed unchanged.
+- C4 (`44b997d8`, then this commit). A guard-list edit now selects only
+  its own test. A failure keeps its place against older passes, skips and
+  dispositions: when a guard failure is evicted, earlier outcomes that could
+  resurface are expired, and a pass whose launch predates the retained
+  history is refused, in ordinary and release publication alike. Four focused
+  files passed in the `cairn` environment (119 passed, none skipped, 125
+  seconds). That run found two stale tests, now repaired: the named-resume
+  test expected the old message and now expects the ten-file rule's refusal
+  text; the new eviction test looked for a `green` line that `status` never
+  prints. The saved Mac results carry over: the environment fingerprint is
+  the same except the interpreter's install path, so the first ordinary run
+  under `cairn` runs the canary before it trusts them. No code review of C4
+  yet.
 - C3 is open. Determine the plan-caused gaps from the saved graphs before
   approving or launching named runs. The source comparison alone does
   not tell which results are already green. No full suite ran.

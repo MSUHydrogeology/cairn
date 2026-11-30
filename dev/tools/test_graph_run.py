@@ -53,6 +53,9 @@ Promises:
   table exits before Git, store creation or pytest.
 - Read a certified snapshot with its retired root file names so its original
   input identity can still be checked.
+- Guard-only edits need a fresh result. A newer applicable failure still
+  blocks an older pass, skip or disposition through concurrent publication
+  and history eviction in ordinary and native runs.
 - Run one seeded, shuffled 10 percent sample of this host's certified
   release files, rounded up, with complete outcomes and no store writes.
 """
@@ -596,7 +599,29 @@ def write_blob(pathBlobs, blobId, data):
             pathTemp.unlink(missing_ok=True)
 
 
-def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
+def _guard_overlap(board, pathBlobs, tree, ids, config):
+    """Compare guard declarations of older outcomes before evicting a failure."""
+    loaded = {}
+
+    def test_source(path, snapshot):
+        identity = board['snapshots'][snapshot]['paths'].get(path)
+        if identity is None:
+            return None
+        key = path, identity
+        if key not in loaded:
+            loaded[key] = snapshot_tree(
+                pathBlobs, {path: identity}, config=config, current=tree, currentIds=ids
+            )[path]
+        return loaded[key]
+
+    def overlap(path, failure, earlier):
+        return test_graph.guard_history_may_overlap(
+            test_source(path, failure), test_source(path, earlier), config)
+
+    return overlap
+
+
+def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=(), *, guard_overlap=None):
     """Apply one run's changes to ``board`` in place.
 
     Parameters
@@ -621,13 +646,16 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
         Records from ``find_misses``; each is stored with this run's ``seq`` and kept with the misses
         already there (a repeat of the same path, ``seq`` and worktree is stored once), at most 50, the
         oldest dropped first.
+    guard_overlap : callable, optional
+        Checks whether an earlier outcome could overlap with an evicted failure.
 
     Notes
     -----
     ``seq`` goes up by one. A file keeps at most one pass, one fail and one skip record per snapshot
     (so at most 8 of each); a new result replaces the record at its own snapshot and touches
     no other. A ninth snapshot evicts first a snapshot that no record names, then the one unused
-    longest (never the new one), and drops only the records that name it.
+    longest (never the new one or the release base), and drops its records
+    along with earlier outcomes that could revive an evicted guard failure.
     """
     board['seq'] += 1
     seq = board['seq']
@@ -659,20 +687,26 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=()):
             (key for key in board['snapshots'] if key != name and key not in
              ({base['snapshot']} if isinstance(base, dict) and isinstance(base.get('snapshot'), str) else set())),
             key=lambda key: (key in named, board['snapshots'][key]['used'], key))
-        del board['snapshots'][victim]
         for path in list(board['files']):
             entry = board['files'][path]
             receipt = receipts.get(path, {})
             acquired = receipt.get('seq')
-            if type(acquired) is int and any(record['snapshot'] == victim and record['seq'] > acquired
-                                             for record in entry.get('fail', ())):
+            failure = next((record for record in entry.get('fail', ()) if record['snapshot'] == victim), None)
+            if failure is not None and type(acquired) is int and failure['seq'] > acquired:
                 receipt['failure_evicted'] = True
             for outcome in list(entry):
-                entry[outcome] = [record for record in entry[outcome] if record['snapshot'] != victim]
+                entry[outcome] = [
+                    record for record in entry[outcome]
+                    if record['snapshot'] != victim
+                    and not (guard_overlap is not None and failure is not None
+                             and record['seq'] < failure['seq']
+                             and guard_overlap(path, victim, record['snapshot']))
+                ]
                 if not entry[outcome]:
                     del entry[outcome]
             if not entry:
                 del board['files'][path]
+        del board['snapshots'][victim]
     return name
 
 
@@ -1036,9 +1070,11 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
                                 old[path] = value
                                 break
                 comparison = test_graph.select_tests(old, tree, config)
-                if failure and comparison['unverified']:
-                    # Unknown declarations can trigger a test but cannot clear its failure.
-                    comparison['selected'] = sorted(set(comparison['selected']) - set(comparison['unverified']))
+                if failure:
+                    # Unknown or guard-only differences can require a retry
+                    # without clearing an applicable failure.
+                    held = set(comparison['unverified']) | set(comparison.get('guard_only', ()))
+                    comparison['selected'] = sorted(set(comparison['selected']) - held)
                 selected[key] = comparison
         return selected[key]
 
@@ -1056,9 +1092,13 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
             'state': 'green', 'reason': '', 'skipped': 0, 'seconds': 0.0, 'worktree': '', 'flag': False,
             'record': None}
         if failed is not None:
-            info.update(
-                state='failed', reason='failed', seconds=failed['seconds'], worktree=failed['worktree'],
-                record=failed)
+            if path in result(failed['snapshot'], failure=True).get('guard_only', ()):
+                info.update(state='stale', reason='guard declaration changed',
+                            seconds=failed['seconds'], held_failure=failed['seq'])
+            else:
+                info.update(
+                    state='failed', reason='failed', seconds=failed['seconds'], worktree=failed['worktree'],
+                    record=failed)
         elif not goods:
             info.update(state='stale', reason='no pass yet')
         elif best is None:
@@ -2013,7 +2053,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 candidate.verify()
                 if candidate.origin(environment_fingerprint(root, config=config)) != origin:
                     raise ValueError('the release environment changed during collection')
-                snap = merge_run(fresh, ids, {}, {}, name)
+                snap = merge_run(fresh, ids, {}, {}, name,
+                                 guard_overlap=_guard_overlap(fresh, store / 'blobs', tree, ids, config))
                 seq = fresh['seq']
                 fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config, chosenFiles)
                 fresh_report = board_report(fresh, store / 'blobs', tree, ids, config=config,
@@ -2069,6 +2110,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
                 return 4
     results, ran = {}, set()
+    cutoffs = {}
     general = _mark_expr(config)
 
     def start(paths, markExpr):
@@ -2082,6 +2124,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 return 4, None, 'test tracking or path eligibility changed before launch'
         if candidate is not None:
             candidate.verify()
+            latest = read_board(pathStore, pytestHash, config=config, refuse_newer=True)
+            cutoffs.update(dict.fromkeys(paths, latest['seq']))
         code, found = start_pytest(root, paths, workers, markExpr, config=config,
                                    certificate=candidate is not None, initial=initial)
         folded, why = fold_results(root, paths, code, found, workers, markExpr, config=config)
@@ -2128,20 +2172,40 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             more = f' and {len(left) - _SHOWN_CHANGED} more' if len(left) > _SHOWN_CHANGED else ''
             print(f'not stored (the store refuses the name): {shown}{more}', file=err)
         misses = find_misses(report, board, pathStore / 'blobs', tree, ids, results, name, config=config)
-        _print_misses(misses, out)
 
         def change(fresh):
             if candidate is not None:
                 candidate.verify()
                 if candidate.origin(environment_fingerprint(root, config=config)) != origin:
                     raise ValueError('the release environment changed before storing evidence')
+                current = board_report(fresh, pathMade / 'blobs', tree, ids, config=config)['files']
+                oldest = _oldest_retained_sequence(fresh)
+                verified = {}
+                for path, result in list(results.items()):
+                    if result['outcome'] not in ('pass', 'skip'):
+                        continue
+                    cutoff = cutoffs[path]
+                    reason = _positive_block_reason(current[path], cutoff, oldest)
+                    for row in fresh['files'].get(path, {}).get('fail', ()):
+                        if reason or row['seq'] <= cutoff:
+                            continue
+                        snapshot = row['snapshot']
+                        if snapshot not in verified:
+                            verified[snapshot] = release.verify_snapshot_code(candidate, fresh, snapshot, config)
+                        reason = verified[snapshot]
+                    if reason:
+                        del results[path]
+                        evidence.pop(path, None)
+                        print(f'{reason}: {test_graph._safe(path)}', file=err)
+                misses[:] = [miss for miss in misses if miss['path'] in results]
+            _print_misses(misses, out)
             for path, identity in stored.items():
                 blobId = test_graph._source_blob_id(path, identity, config)
                 if blobId is not None:
                     write_blob(pathMade / 'blobs', blobId, tree[path])
-            snap = merge_run(fresh, stored, results, moves, name, misses)
+            snap = merge_run(fresh, stored, results, moves, name, misses,
+                             guard_overlap=_guard_overlap(fresh, pathMade / 'blobs', tree, ids, config))
             if candidate is not None:
-                release = _release_support()
                 fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config, candidate.files)
                 fresh_report = board_report(fresh, pathMade / 'blobs', tree, ids, config=config,
                                             recovered=fresh_recovered)
@@ -2823,6 +2887,25 @@ def _verdict_identity(info):
     return info['state'], record['seq'] if record is not None else None, info['skipped']
 
 
+def _oldest_retained_sequence(board):
+    """Return the cutoff below which a failure-bearing snapshot may have been evicted."""
+    if len(board['snapshots']) < _MAX_SNAPSHOTS:
+        return 0
+    base = board.get(_CERTIFICATION_BASE_KEY) or {}
+    return min((entry['used'] for key, entry in board['snapshots'].items()
+                if key != base.get('snapshot')), default=0)
+
+
+def _positive_block_reason(info, cutoff, oldest):
+    """Reject a late pass or skip when newer failure evidence applies or may have expired."""
+    failure = info['record']['seq'] if info['state'] == 'failed' else 0
+    if max(failure, info.get('held_failure', 0)) > cutoff:
+        return 'kept newer applicable failure'
+    if info['state'] in ('stale', 'failed') and cutoff < oldest:
+        return 'rerun required because publication predates retained evidence'
+    return ''
+
+
 def _save_run(root, plan, results, moves, pending, launched, whole, out, err, config, *, cutoffs):
     """Commit ordinary outcomes without changing a concurrent verdict or release receipt."""
     store = find_store(root, create=True)
@@ -2861,12 +2944,15 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
                                                     current, plan.fingerprint)):
             print('nothing recorded: resume inputs changed before publication', file=err)
             return False
+        oldest = _oldest_retained_sequence(board)
         for path, result in list(results.items()):
             info = current[path]
-            if (result['outcome'] == 'pass' and info['state'] == 'failed'
-                    and info['record']['seq'] > cutoffs.get(path, -1)):
+            if result['outcome'] not in ('pass', 'skip'):
+                continue
+            reason = _positive_block_reason(info, cutoffs.get(path, -1), oldest)
+            if reason:
                 del results[path]
-                print(f'kept newer applicable failure: {test_graph._safe(path)}', file=err)
+                print(f'{reason}: {test_graph._safe(path)}', file=err)
             elif result['outcome'] == 'pass' and path in unverified:
                 if not plan.admitted:
                     print('nothing recorded: unverified declarations affect environment admission', file=err)
@@ -2880,7 +2966,8 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
                      and path not in (incumbent or {}).get('triggers', ()))}
         # Carry a still-applicable result to the new snapshot to keep it through pruning.
         receipts = json.dumps([board.get(_CERTIFICATION_KEY), board.get(_CERTIFICATION_BASE_KEY)], sort_keys=True)
-        merge_run(board, stored, results, carry, name, misses)
+        merge_run(board, stored, results, carry, name, misses,
+                  guard_overlap=_guard_overlap(board, sourceBlobs, plan.tree, plan.ids, config))
         after = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config)['files']
         if (any(_verdict_identity(after[path]) != old for path, old in protected.items())
                 or json.dumps([board.get(_CERTIFICATION_KEY), board.get(_CERTIFICATION_BASE_KEY)],
