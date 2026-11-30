@@ -1,7 +1,7 @@
 # Fold the tier roster into the graph
 
 **Author**: Claude Opus (`claude-opus-5-5`), Implementation
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy — it changes what the release reader (`dev/tools/graph_release.py`) accepts as its roster source, moves a file pinned in `tests/fixtures/gate_manifest.json`, edits the Consumer checker (a named high-risk surface) and moves refusal tests, which only a Security Review may cut.
 **Plan review**: required(Internal + Internal Security Review)
@@ -199,5 +199,18 @@ The review said ACCEPT, with six non-blocking findings. I fixed four, retired on
 6. **Cut.** `cert-files --write` goes, since no user was found. Its two tests (`test_test_tiers.py:261`, `:277`) are cut under this review's acceptance.
 
 **Checked by reading:** `load_config` hashes `tool.test_graph` only (`test_graph.py:2595`, `:2619`), so a roster edit reruns nothing. A planned test keeps this true.
+
+**Elapsed**: unknown. **Tokens**: unknown.
+
+## Decision -- Maintainer (scribed by Claude Sonnet 5.5) -- 2026-11-30
+
+**ACCEPTED.** Heavy tier, `usual + Security Review` done, plan review `required(Internal + Internal Security Review)`. Asked the choices one at a time (chat, 2026-11-30), the Maintainer answered:
+
+1. **Roster home** (decided earlier): a sibling table in `pyproject.toml`, `[tool.test_graph_roster]`, with `pyproject.toml` kept and no `tests/test_graph.toml` or `pytest.ini`.
+2. **Code home**: (a), the new small module `dev/tools/test_graph_roster.py`.
+3. **Signing**: (b), its own signing, sooner. It rides the step 2 signing, so the change must land before that signing is prepared (the earlier of the two v0.9 signings), not at the close signing.
+4. **`list --json`**: (a), keep it with the same output format.
+
+Asked whether to accept the proposal with those choices and the stated residual risk (S5: 9 of the 51 security-tier files are protected only by the roster; the pinned `SECURITY_FAMILY` floor covers 14 files, on the Mac only), the Maintainer chose "Accept, with the risk". The plan does not extend the floor.
 
 **Elapsed**: unknown. **Tokens**: unknown.
