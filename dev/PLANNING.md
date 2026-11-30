@@ -27,7 +27,6 @@ Finished rows are removed: step 1: 12, step 2: 13, step 3: 15, step 4: 1, step 5
 | 2 | Linux and Windows have not run the 2026-11-30 graph work (graph rules, roster, store lock, linked `.claude`) | at certification | `plans/archive/` |
 | 2 | Certify step 2 and sign | a green graph on each host certifies; then the Maintainer signs | [certifying runs](rules/certifying-runs.md), `release/REANCHOR_RUNBOOK.md` |
 | 3 | Existing local skill link with unverified ownership | checkout owner resolves before the gate can pass in that checkout | [accepted proposal](proposals/archive/2026-11-24-terra-step3-tightening.md) |
-| 3 | How the Maintainer delegates decisions | same proposal | [#84](https://github.com/MSUHydrogeology/cairn/issues/84) |
 | 3 | Verify live Meter attribution for Codex, Claude and Antigravity | Codex verified; remaining live provider checks open | [plan](plans/2026-11-27-meter-live-attribution.md) |
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
 | 3 | The Consumer: a removal pass after each release | prototype done; first live pass after the tag | [archived plan](plans/archive/2026-11-27-consumer-prototype.md), [module](modules/consumer.md) |
@@ -62,6 +61,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - Test the Consumer end to end on rules and test removals across current models, checking adherence, retained promises, outcome quality, and effort. Then decide whether to ship it as an optional adopter module. [Prototype decision](proposals/archive/2026-11-27-codex-consumer-prototype.md), [pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
+- How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84). Moved from v0.9 step 3 by the Maintainer, 2026-11-30.
 - One local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
 - The four-view comparison on Cairn's code map: long board, v0.10 table.
 
