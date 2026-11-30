@@ -1,0 +1,119 @@
+# Hold a failed canary's results until its failed files pass
+
+**Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation. Condensed from a draft that Claude Opus 5.5 wrote in the modflow_tools session for Cairn; that draft answered the eight findings of a review of modflow_tools' own proposal "Keep a run's passes when its canary fails" (2026-11-30).
+**Status**: awaiting-review
+**Review**: usual + Security Review
+**Proposed tier**: heavy. It changes what `certify` and the release verdict accept, and the store format.
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-11-30
+**Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md, dev/rules/protected-surfaces.md
+
+## Decision summary
+
+When the graph's environment check fails, keep that run's results as held results that count for nothing, rerun only the failed check files, and count the held results once those reruns pass.
+
+**Terms.** The *graph* is `dev/tools/test_graph_run.py` and its sibling files. The *fingerprint* is a hash of the Python version, packages, programs and graph settings; a new fingerprint is an unchecked *environment*. The *canary* is the check an unchecked environment must pass before its results count. It runs in *parts*: a general part over the canary test files, and marked parts for a changed program. A *receipt* is release evidence for one test file. *Held results* come from an environment that has not passed its canary. *Promotion* turns them into ordinary results.
+
+**The Maintainer's direction** (chat with this session, 2026-11-30):
+
+> "the environment should be accepted as correct. The canary should be rerun if it failed, but only with the few tests that failed."
+
+The modflow_tools session then asked which of two readings was meant and relays the answer "Accept once reruns pass": the environment is accepted only when the failed canary tests pass on a rerun; until then the run's other results are pending, not green and not usable for a release. I did not hear that answer myself; the strategy note's item 7 records it, and the Decision can confirm it.
+
+**What people notice today.** An ordinary run whose canary fails throws away every result. On 2026-11-30 a modflow_tools Windows run kept nothing after 136 of 137 files passed; the failed file later passed alone in 6 seconds, but the whole 25-minute run was owed again (measured there, not by me). A release run whose canary fails does the opposite: it saves the results as ordinary evidence and receipts, which a later verdict in an accepted environment can count.
+
+**The change.** A failed canary saves the run's results in one new store record, `held`. The next run in the same environment reruns only the canary files still owed, then accepts the environment and promotes the held results that still apply. `status`, `certify` and the release verdict never count held results, and a release verdict refuses a receipt whose environment never passed the canary.
+
+**Costs.** A store format step. A failed release canary's receipts are not held; those files rerun. "The few tests that failed" is read as the failed test *files*, rerun whole; the Maintainer may overrule that.
+
+## Context
+
+Read at `ac0b9341`; the code is unchanged since (document commits only).
+
+- **Ordinary runs** (`_run_ordinary`, `test_graph_run.py:3097`): a failed canary prints "environment not accepted ... nothing recorded" and saves nothing.
+- **Release runs** (`run_command`, `:1942`): a failed part still writes results into the board and the receipts; only the acceptance stamp waits.
+- **Acceptance.** `_stamp_environment` (`:1490`) lists accepted fingerprints, at most four. Records carry no environment. `status` never checks the environment; `certify` checks only the current one.
+- **The release gap.** `gap_reason` in `dev/tools/graph_release.py` checks only that a receipt's environment is well formed. The Security Review of the graph-features proposal (finding 6, commit `474a1f1b`) said a later verdict can reuse a failed-canary run's receipts. Reading the path agrees; nobody has run it.
+
+## Proposal
+
+**1. The held record.** A new board key, `held`, holds one environment's results: its fingerprint, the snapshots the runs read (at most two), general results in the board's record shape, and marked-part results per mark. It is separate from the resume recipe. Nothing goes into the ordinary results, the misses or the receipts.
+
+**2. Files, not test cases.** A failed canary file is rerun whole. The launcher refuses single-test paths, and the result reader refuses runs that hid tests; rerunning single cases would widen both checks.
+
+**3. Acceptance by part.** At each run, and again inside the writer lock before saving, the graph works out the required canary parts from the current board. Only this run's results and held results for the same fingerprint count. Each general file needs a pass or skip that still applies and no newer failure. A general pass never covers a marked part, or the reverse. The run launches only the files not yet covered.
+
+**4. Promotion.** A held result *applies* when the graph's ordinary rule for a saved result says so on the current tree, so a changed guarded helper makes a held pass stale. The accepting save, under the writer lock: rechecks coverage; stamps the environment; promotes each held result that applies and that passes the existing newer-failure check; drops the rest; deletes `held`. A save that does not accept writes only `held` and exits 4.
+
+**5. Never green before acceptance.** `status` and `certify` read `held` only to print it, for example "held, not counted: 136 passed, 1 failed; canary still owed: <file>".
+
+**6. Release receipts.** A failed release canary writes no receipt and no ordinary record. A new board key lists the receipt environments the canary accepted; `gap_reason` treats a receipt from any other environment as a gap. For receipts already written, the list is derived once from the accepted fingerprints (on the Mac board, 141 of 141 receipts name an accepted environment; Linux and Windows not read).
+
+**7. Edges.** A new fingerprint replaces `held`. A malformed `held` is dropped alone and the board kept. Two worktrees with one fingerprint share `held`, each judged by its own tree. `--files <failed canary files>` can finish acceptance; the ten-file limit counts only what this run launches.
+
+**8. Format, shared with the stored-hash proposal.** `dev/proposals/2026-11-30-claude-results-store-promise-block-hashes.md` also changes the store format. If both are accepted, one format step (10) carries both, and a held result has the same shape as an ordinary one, key included. The plans say which lands first.
+
+**Delivery.** One plan, at most five chunks, after the lock plan (`dev/plans/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md`), whose pruning must also keep the blobs `held` names. modflow_tools adopts the shipped tool.
+
+## Rationale
+
+Results count only after every required part passes in that exact environment, judged on the current files. Keeping held results outside the ordinary records makes "not green" true by construction, not a rule each reader must remember.
+
+## Alternatives considered
+
+1. **Do nothing.** A failed canary costs a full rerun, and the release gap stays open.
+2. **Record failed-canary results as ordinary evidence**, as release runs do now. They turn green once any later environment is accepted.
+3. **Rerun single test cases.** It widens the launch and result checks.
+4. **Hold release receipts too.** A second receipt store and promotion path, for batches that are already small.
+
+## Documentation / doctrine surface
+
+`dev/rules/certifying-runs.md` (four sentences on held results and receipts), `tests/README.md` (one sentence), `CHANGELOG.md` (one Changed entry), the runner's docstrings. No change under `docs/methodology/`.
+
+## Evidence / verification plan
+
+### Tests required
+
+In `tests/test_test_graph_port.py`, one planted case each:
+
+- a failed canary holds results; rerunning only the failed file accepts and promotes;
+- held results are never green before acceptance, and not after a different environment is accepted;
+- a failed release canary writes no receipt; a receipt from an unlisted environment is a gap;
+- a fingerprint change replaces held results;
+- a guarded helper edit makes a held pass stale at promotion;
+- a general pass does not cover a marked part;
+- a newer failure from another worktree blocks promotion;
+- a malformed `held` is dropped and the board kept;
+- an older-format board reads with no held results and derives the receipt environments.
+
+One refusal test changes (`test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets`: the store now exists with only `held`), so the Security Review owns that change.
+
+### Examples / smoke checks
+
+On each host: fail one canary file on purpose after an environment change, fix it, run with `--files` for that file, and see one launch, acceptance and an agreeing `certify`. `python tests/check_cairn.py`.
+
+#### Security preflight — five questions, answered in writing
+
+- **S1.** Acceptance reads the measured fingerprint, the plan (from the board and tree), held results looked up by that fingerprint, and this run's results. The environment under test supplies the outcomes; that is what a canary is. The receipt list and the receipts are written by the same release save, so the check guards old receipts and future paths, not a forged store.
+- **S2.** Each check has a mutation a listed test catches: counting ordinary records toward the canary; skipping the staleness rule on held results; crediting a marked part from a general pass; reading `held` as green; dropping the list check; skipping the newer-failure check.
+- **S3.** `run` (plain, `--files`, certification) holds and promotes; `status` and `certify` only print `held`; the release verdict applies the list to every required receipt.
+- **S4.** A malformed or missing `held`, an unmeasurable fingerprint, a missing list entry or older code all give less credit: more reruns or a gap, never a green.
+- **S5.** Still wins: a process that edits the store; a flaky canary file that passes on rerun (the Maintainer's rule); an environment difference outside the fingerprint; ordinary records saved by earlier failed release canaries, which cannot be told apart.
+
+### Independent scientific check
+
+N/A: no scientific assumption or result touched.
+
+## Signals the change is wrong
+
+An environment accepted although a required part never passed in it; a held pass shown green or counted for a release before acceptance; release reruns jumping on Linux or Windows after the format step.
+
+## Scope delta
+
+**Scope delta**: preserved. N/A: opening text.
+
+## Assurance path
+
+**Assurance path**: high-assurance. It changes what release certification accepts.
+
+**Not checked.** I ran nothing and wrote no code. The design detail (field caps, messages, line-by-line changes) is in the longer draft, which is not committed; the plan author gets it from this session or re-derives it from this text. I did not verify the Windows timing or the 141-receipt count myself.
