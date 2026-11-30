@@ -1,7 +1,7 @@
 # The graph is how Cairn tests
 
 **Author**: Claude Sonnet 5.5 (`claude-sonnet-5-5`), Implementation
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: standard — it rewrites the testing rules and removes a verb from a tool the gate manifest pins, so its edit joins the step 2 signing.
 **Plan review**: required(Internal)
@@ -11,19 +11,21 @@
 
 ## Decision summary
 
-**The problem.** Cairn ported the test graph, qualified parallel runs on each platform and synced it with modflow_tools; the planning board marks all of that done. The rules never caught up. `dev/rules/testing.md` opens with "run the fewest checks" and mentions the graph run only as "optional pytest-xdist workers"; the instruction to verify a change with the named graph run sits in its second section. `dev/agent_collaboration.md` > "Verification" still says "at most five test files that can see it", the older selector's way of choosing. The older selector, `python tests/tier_inventory.py for`, still exists. The result, measured on 2026-11-30: the Mac's graph store held records for 28 files and had not been written since 11-25, because the plans since then were verified with plain `pytest`, which records nothing.
+**The problem.** Cairn ported the test graph, qualified parallel runs on each platform and synced it with modflow_tools; the planning board marks all of that done. The rules never caught up. `dev/rules/testing.md` opens with "run the fewest checks" and mentions the graph run only as "optional pytest-xdist workers"; the instruction to verify a change with the named graph run sits in its second section. `dev/agent_collaboration.md` > "Verification" still says "at most five test files that can see it", the older selector's way of choosing. The older selector, `python tests/tier_inventory.py for`, still exists. Measured on 2026-11-30: the Mac's graph store held records for 28 files and had not been written since 11-25, consistent with plans since then being verified with plain `pytest`, which records nothing (many were prose plans that run no test file).
 
 **The change.**
 
 - **A.** `dev/rules/testing.md` opens with how to check a change: the exact graph command, the ten-file approval, the canary, and the `cairn` environment. The "Refresh graph evidence before archive" rules follow it directly.
-- **B.** The testing lines in `dev/agent_collaboration.md` > "Verification", `tests/README.md` and the routing table become one pointer to that opening. The fewest-tests principle stays; the "five files that can see it" selection goes.
-- **C.** `tier_inventory.py for`, its help line, its tests and its README mention are removed. `check`, `cert-files` and `release-only` stay; the release rosters use them.
-- **D.** Any wording that makes the graph sound optional or release-only is rewritten.
+- **B.** The testing lines in `dev/agent_collaboration.md` > "Verification", `tests/README.md` and the rules index (`dev/rules/README.md`) become one pointer to that opening. Only the clause "the tests written for it, and at most five test files that can see it" is replaced, by exact replacement; the fewest-tests principle and the sentence that it does not override the security modules and the protected-surfaces rule stay.
+- **C.** `tier_inventory.py for` is removed together with what only it uses: `tests_for_paths`, `_resolve_reviewed_range`, `drop_unrelated_release_only` and `_requested_paths`, the verified `git_read` loader in `tier_inventory.py` and `hosts.release_paths`, plus the verb's help line, tests and README mention. `check`, `cert-files` and `release-only` stay; the release rosters and the release graph use them. The cut is one change, with these parts together: the loader's `B102` allowlist entry in `release/security_check.py` (the check refuses an entry that suppresses nothing); the native-only row and the `_FIRST_BINDING_MEMBERS` row for `tests/tier_inventory.py`; the removed tests, which include `test_tiers_governing_diff_refuses_target_local_path_git_route` (its subject goes with the code), the 17 `test_for_*` tests, two `test_security_check.py` ids and six `test_security_stack.py` ids. `test_release_exclusions_select_each_file_from_its_subject` stays under its ID and asserts directly that each excluded file's source names its subject's repository path, with no selector. The step 2 signing lists `tests/tier_inventory.py`, `tests/security_manifest.py`, `release/security_check.py`, `tests/test_security_stack.py` and `tests/test_security_marker.py` and every removed collection id; the Security Review owns that cut.
+- **D.** Wording that makes the graph sound optional or release-only is rewritten, by one pass of `git grep -n -i` for `can see it`, `at most five`, `optional`, `release-only` and `tier_inventory.py for` over `AGENTS.md`, `dev/agent_collaboration.md`, `dev/rules/` and `tests/README.md`, with the hits listed in the plan; no further search. The hits named so far are the heading "Optional parallel graph runs" in `dev/rules/development-environment.md` and a line in `dev/rules/planning-board.md`. The adopter-shipped `templates/core/dev/agent_collaboration.md` and `docs/methodology/plans.md` carry the same "five test files" sentence and stay as they are, because adopters do not receive the graph (choice 3).
 
 **Choices.**
 
 1. **When to remove `for`.** (a) In this change, signed with step 2 (recommended). (b) Rules first, removal after the signing.
-2. **Plain `pytest`.** (a) Plain `pytest` for developmental checks (scratch tests, deleted before the plan archives) and for iterating on any test; each plan then closes with a graph run, so every permanent test it touched is run through `test_graph_run.py run --files` on each required host, because only a graph run records a result (recommended). The graph runner's own tests also use plain `pytest`, since a change to the runner cannot be checked through the runner. (b) Forbid plain `pytest`.
+2. **Plain `pytest`.** (a) Plain `pytest` for developmental checks (a test deleted before the plan archives) and while iterating on a test; each plan then closes with a graph run, so every permanent test it touched is run through `test_graph_run.py run --files` on each required host, because only a graph run records a result (recommended). The graph runner's own tests also use plain `pytest`, since a change to the runner cannot be checked through the runner: a plan that changes `dev/tools/test_graph*.py` records its plain `pytest` command and result, and those test files still need release graph verdicts. A plan that skips its closing graph run leaves a gap, not a false pass; the rule already exists under "Refresh graph evidence before archive", and what changes is that it is written first and the older selector is gone. (b) Forbid plain `pytest`.
+
+3. **The adopter-shipped copy.** (a) `templates/core/dev/agent_collaboration.md` and `docs/methodology/plans.md` keep the "five test files that can see it" sentence, because adopters have no graph (recommended). (b) Change them too.
 
 ## Context
 
@@ -48,7 +50,7 @@ A graph that the rules treat as optional will not be used, and a store that is n
 
 ## Documentation / doctrine surface
 
-Edited in plans: `dev/rules/testing.md`, `dev/agent_collaboration.md`, `tests/README.md`, `tests/tier_inventory.py` and its tests; the gate manifest changes at the step 2 signing.
+Edited in plans: `dev/rules/testing.md`, `dev/agent_collaboration.md`, `tests/README.md`, `tests/tier_inventory.py` and its tests; the gate manifest changes at the step 2 signing; with C also `release/security_check.py`, `tests/security_manifest.py`, `tests/test_security_stack.py`, `tests/test_security_marker.py` and `tests/test_security_check.py`.
 
 ## Evidence / verification plan
 
@@ -128,3 +130,18 @@ Reviewed commit: 87547b03b9b4ab20499828207d76571b29cce0b8
 **Not covered**: no test or `security_check.py` run; the graph store's own trust (receipt verification in `graph_release.py`); the Windows and Linux stores. I read the ordinary review after drafting; finding 1 adds to its finding 1.
 
 Elapsed: unknown. Tokens: unknown.
+
+## Response -- Claude Sonnet 5.5 -- 2026-11-30
+
+Both reviews said revise, each with two blocking findings, and every one is accepted and folded into the text above; nothing is declined.
+
+- **Ordinary 1 and Security 1, what C removes:** C now names the four functions, the loader, `hosts.release_paths`, the allowlist entry, the two roster rows, the removed test ids and the five frozen files the signing lists. The Security Review owns the cut of `test_tiers_governing_diff_refuses_target_local_path_git_route`, and accepted it because its subject is removed.
+- **Security 2, a check lost:** `test_release_exclusions_select_each_file_from_its_subject` stays under its ID and asserts directly, without a selector.
+- **Ordinary 2, two live copies:** the shipped template and `docs/methodology/plans.md` keep their sentence; choice 3 asks the Maintainer to confirm.
+- **Ordinary 3 and 4, 5; Security 3 and 4:** D has a stopping point and named hits; the store finding says "consistent with"; "developmental" means a test deleted before archive; B replaces only the clause and keeps the override sentence; the runner's tests record their command and result.
+- **A correction to the ordinary review:** its phrase "a test pins it" for the shipped sentence is inaccurate. No test asserts that sentence. Two tests read the shipped file for structure (a heading, roster slot markers, copy parity), and the install lock records its hash, so editing it costs a lock update, not a pinned text.
+- **`RULES.md` does not exist in Cairn;** B now names `dev/rules/README.md`.
+
+The proposal is ready for the Maintainer's Decision.
+
+**Elapsed**: unknown. **Tokens**: unknown.
