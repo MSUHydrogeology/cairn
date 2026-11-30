@@ -267,3 +267,14 @@ Read-only inspection of `dev/tools/meter.py`, `dev/tools/_intent/identity.py`, `
 
 **Not checked / not run.** Live Anthropic/Gemini billing comparison, code edits, `intent.py stage`, `meter.py refresh`, and `pytest`.
 
+## Live verification, Antigravity -- Antigravity (Strategy) -- 2026-11-30
+
+The Maintainer, chat, 2026-11-30: *"Go ahead and do the Antigravity checks. That's what we need"*
+
+Ran live `C2-antigravity-main` and `C2-antigravity-delegated` stage declarations followed by one ordinary `python dev/tools/meter.py refresh --report --json` (`schema: cairn-pulse/1`), with zero code edits.
+
+- **Antigravity main (`C2-antigravity-main`): shown.** Declaring `python dev/tools/intent.py stage --plan dev/plans/2026-11-27-meter-live-attribution.md --step C2-antigravity-main` inside this conversation auto-detected `ANTIGRAVITY_CONVERSATION_ID` (`run-v2`) and published the expected aggregate in the Cairn summary export: `tool=antigravity`, `model=gemini-4-hydrogen-high`, `tier=low`, `5` events (`2026-11-30T23:44:55Z`..`23:46:17Z`), kinds `fresh_input=402912`, `cache_read=1666804`, `output=3593`, `cache_write=None`, `reference_tokens.total="756325.8"`. All `5` events were still flagged `unknown_events=5` due to Gap 3 (`cache_write=None` under `cache_write_mode: "unbilled"`).
+- **Antigravity delegated (`C2-antigravity-delegated`): publishes without relabeling parent, but drops early replies (Gaps 1–2 confirmed).** Unlike Claude (`C2-claude-delegated`), the delegated Antigravity subagent shell received its **own** distinct `ANTIGRAVITY_CONVERSATION_ID` and no parent-session variable, so its self-declared `intent.py stage` wrote a separate `run-v2` stage and kept `C2-antigravity-main` intact. Published row: `tool=antigravity`, `model=gemini-4-hydrogen-high`, `tier=low`, `1` event (`2026-11-30T23:45:33Z`), kinds `fresh_input=2561`, `cache_read=20122`, `output=188`, `cache_write=None`, `reference_tokens.total="6760.65"`, `unknown_events=1`. However, its transcript held `3` usage replies (`23:45:13Z`, `23:45:22Z`, `23:45:33Z`): only the `1` reply after its stage declaration tied; the first `2` pre-declaration replies stayed untied because `meter.py:5454` sets `run_kind="session"` (`delegation=None`) rather than `subagent`/delegated. Competing-project selection via `declared_projects` was not exercised directly here because both conversations already attributed cleanly to `cairn` (`84.5 MiB` / `7,637` entries for main; `16.9 KiB` / `18` entries for child).
+
+**Not checked / not run.** Code fixes for Gaps 1–6, external billing accuracy, and `pytest`.
+
