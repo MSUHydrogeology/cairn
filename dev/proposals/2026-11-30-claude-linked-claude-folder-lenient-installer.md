@@ -1,7 +1,7 @@
 # Leave a linked Claude Code folder alone in adopters' projects, say so clearly, and make Cairn's own repository strict
 
 **Author**: Claude Fable 5.2 (`claude-fable-5-2`), Implementation. Opened on 2026-11-30 as "Refuse the install when the Claude Code folder is a link or not a folder"; the Maintainer changed the direction the same day (see "Scope the Maintainer changed" below), and this text replaces the opening one.
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy. It changes what two refusal tests of the scaffold engine assert, and (part 2) one message the engine prints.
 **Plan review**: not required(no plan: trivial heavy change under plan triage: one commit, one area, no follow-ups; the same two tests reproduce it)
@@ -280,3 +280,15 @@ All four passes are answered (usual and Security, each on the opening text and o
 
 - The suggested planted fault (a link at `.agents/skills`) is replaced by the receipt link (finding 1).
 - "Run the installer again" in the warning is replaced by session-start (finding 2).
+
+## Decision -- Maintainer (scribed by Claude Fable 5.2) -- 2026-11-30
+
+**Tier**: heavy
+
+**ACCEPTED.** Heavy tier, `usual + Security Review` done on the opening text and again on the changed direction; no plan under plan triage. The direction is the Maintainer's own (chat, 2026-11-30): "I want Cairn to refuse symlinks but adopters not so much", then "Lenient installer, strict Cairn check". Asked whether to accept the proposal (the installer leaves a linked or non-folder `.claude` alone and exits 0; the two failing tests assert that; a Cairn-only test makes Cairn's own repository strict, allowing only the existing `.claude/skills` link to `../.agents/skills`; the tolerance is recorded in `install/SAFETY.md`), and whether with the clearer warning text, the Maintainer chose:
+
+> "Accept with the warning (Recommended)"
+
+So all four parts are authorized, part 2 included. The residual risk stated under Costs is accepted for adopters.
+
+**Elapsed**: unknown. **Tokens**: unknown.
