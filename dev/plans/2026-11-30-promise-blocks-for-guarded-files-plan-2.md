@@ -1,7 +1,7 @@
 # Plan: Promise blocks for guarded files, plan 2 (folder guards and promise blocks)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-promise-blocks-for-guarded-files.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-30
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -254,5 +254,15 @@ Role: Implementation. Session 2 wrote 32 of the 35 remaining rows in the workshe
 **Not checked.** I ran no test and no graph command, only `--help` on eleven files. I read the cited assertions, not each guarding test in full. For `tests/test_verify_counts.py` the sentences describe what its helpers prove, which may not count as promises. The three waiting rows are unwritten.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+The Maintainer, chat, 2026-11-30: "Finish the promise-blocks. That's just a good thing."
+
+**Works.** 74 of the 85 worksheet files carry a promise block (`7b6205e4`, `e76b522a`, `d49a9f6c`); three test guard lists no longer guard a whole tree (`1f21c459`); the list of files still awaiting a block went from 96 to 25 (`e529802b`).
+
+**Not done.** Eleven files were skipped: six Markdown templates with no assertion to write from, the pinned pair with their twins, three graph tool files and two test helpers. Six doubtful sentences were left out. The early and final Security Reviews this plan named were not held: the Maintainer lightened the review rules the same day.
+
+**Leftovers.** The list `_WHOLE_GUARDS_AWAITING_BLOCKS` in `tests/test_test_graph_port.py` names every file still without a block; its test fails when a new whole-file guard lacks one.
 
 <!-- claim-check-allow: tests/tier_inventory.py -->
