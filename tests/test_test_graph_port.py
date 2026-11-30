@@ -1252,6 +1252,8 @@ def test_a_late_positive_is_refused_after_a_board_restart_or_expired_history():
     assert runner._positive_block_reason(stale, 5, 9, 12) == (
         "rerun required because publication predates retained evidence")
     assert runner._positive_block_reason(failed, 2, 0, 12) == "kept newer applicable failure"
+    assert runner._positive_block_reason({"state": "stale", "held_failure": 2}, 1, 0, 12) == (
+        "kept newer applicable failure")
     assert runner._positive_block_reason({"state": "green"}, 5, 9, 12) == ""
     assert runner._positive_block_reason(stale, 5, 0, 5) == ""
 
@@ -1489,6 +1491,121 @@ def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph
         assert lock.is_symlink()
     if case == "fifo":
         assert stat.S_ISFIFO(os.lstat(lock).st_mode)
+
+
+def _pass_result():
+    return {"outcome": "pass", "skipped": 0, "seconds": 0}
+
+
+@pytest.mark.parametrize("scenario", ["same-board", "separate-boards", "rollback"])
+def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph_root, monkeypatch, scenario):
+    import concurrent.futures
+    import threading
+
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    blobs = store / "blobs"
+    initial = "tests/unit/test_initial.py"
+    previous, second = "tests/unit/test_previous.py", "tests/unit/test_second.py"
+    first_board = runner._BOARD_NAME
+    other_board = "board-other_platform.json" if scenario != "same-board" else first_board
+    first_inside, second_started, second_inside, release_first = (threading.Event() for _ in range(4))
+
+    def write(path, raw, entered=None, started=None):
+        blob_id = _blob_of(raw)
+        if started is not None:
+            started.set()
+
+        def change(board):
+            if entered is not None:
+                entered.set()
+            if entered is first_inside:
+                assert release_first.wait(5)
+            elif entered is second_inside and scenario == "rollback":
+                assert not (blobs / blob_id).exists()
+            runner.merge_run(board, {"dev/m.py": blob_id}, {path: _pass_result()}, {}, "wt")
+
+        def prepare():
+            assert runner.write_blob(blobs, blob_id, raw)
+
+        return runner.write_board(store, pytest_hash, change, io.StringIO(), config=config, prepare=prepare)
+
+    seed = b"x = 1\n"
+    first = b"x = 2\n"
+    last = first if scenario == "rollback" else b"x = 3\n"
+    assert write(initial, seed)
+    before = (store / first_board).read_bytes()
+    if scenario == "rollback":
+        replace = os.replace
+
+        def reject_first_board(source, target):
+            if Path(target) == store / first_board:
+                assert (blobs / _blob_of(first)).is_file()
+                raise OSError("simulated replace refusal")
+            replace(source, target)
+
+        monkeypatch.setattr(os, "replace", reject_first_board)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        one = pool.submit(write, previous, first, first_inside)
+        assert first_inside.wait(5)
+        monkeypatch.setattr(runner, "_BOARD_NAME", other_board)
+        other = pool.submit(write, second, last, second_inside, second_started)
+        try:
+            assert second_started.wait(5) and not second_inside.wait(0.05)
+        finally:
+            release_first.set()
+        assert one.result() is (scenario != "rollback")
+        assert other.result()
+    second_files = runner.read_board(store, pytest_hash, config=config)["files"]
+    if scenario == "same-board":
+        assert set(second_files) == {initial, previous, second}
+    else:
+        assert set(second_files) == {second}
+        first_data = (store / first_board).read_bytes()
+        if scenario == "rollback":
+            assert first_data == before
+        else:
+            assert set(json.loads(first_data)["files"]) == {initial, previous}
+    assert {path.name for path in blobs.iterdir()} == {_blob_of(raw) for raw in (seed, first, last)}
+
+
+@pytest.mark.parametrize("case", ["unreadable-board", "seventeen-boards", "bad-id"])
+def test_pruning_is_declined_with_one_stderr_line(graph_root, monkeypatch, case):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    blobs = store / "blobs"
+    own, stray = b"own = 1\n", b"stray = 1\n"
+
+    def record(raw):
+        def change(board):
+            runner.merge_run(board, {"dev/m.py": _blob_of(raw)}, {"tests/unit/test_one.py": _pass_result()}, {}, "wt")
+
+        def prepare():
+            assert runner.write_blob(blobs, _blob_of(raw), raw)
+
+        err = io.StringIO()
+        assert runner.write_board(store, pytest_hash, change, err, config=config, prepare=prepare)
+        return err.getvalue()
+
+    assert record(own) == ""
+    good = (store / runner._BOARD_NAME).read_bytes()
+    if case == "unreadable-board":
+        extra = {"board-bad_platform.json": b"{not json"}
+    elif case == "seventeen-boards":
+        extra = {f"board-p{index:02d}.json": good for index in range(16)}
+    else:
+        bad = json.loads(good)
+        bad["snapshots"] = {name: dict(snap, paths={"dev/m.py": "zz" * 20}) for name, snap in bad["snapshots"].items()}
+        extra = {"board-bad_platform.json": json.dumps(bad).encode()}
+    for name, data in extra.items():
+        (store / name).write_bytes(data)
+    (blobs / _blob_of(stray)).write_bytes(stray)  # named by no board: pruned only when every board was read
+    lines = [line for line in record(own).splitlines() if line.strip()]
+    assert len(lines) == 1 and "not pruned" in lines[0]
+    assert (blobs / _blob_of(stray)).is_file()
+    for name in extra:
+        (store / name).unlink()
+    assert record(own) == ""
+    assert [path.name for path in blobs.iterdir()] == [_blob_of(own)]
 
 
 def _old_store_after_a_run(root):

@@ -107,6 +107,7 @@ _BLOB_LIMIT = 2 * 1024 * 1024
 _MAX_SNAPSHOTS = 8
 _MAX_PATHS = 20000
 _MAX_FINGERPRINTS = 4
+_MAX_PLATFORM_BOARDS = 16  # board files one store may hold before pruning is declined
 _REPLACE_RETRIES = 5
 _REPLACE_PAUSE = 0.2
 _BLOB_ID = re.compile(r'[0-9a-f]{40}')
@@ -813,6 +814,43 @@ def _writer_lock(pathStore):
         os.close(fd)
 
 
+def _store_blob_references(pathStore, pathBoard, board):
+    """Return the blob ids that this board or any other platform's board names, or None to decline pruning.
+
+    Promises:
+    - Called under the writer lock. ``board`` (this platform's, just written) counts first; then every
+      other ``board-*.json`` in the store is read by ``_read_json`` and every id in its snapshots counts.
+    - ``md-file:`` and ``md-other:`` are stripped: the hex of both counts, though the second names no blob.
+    - Other boards are not passed to ``_valid_board`` (it would drop paths outside this configuration's
+      roots, and so ids another platform still needs).
+    - None (no pruning) when any other board is unreadable (``_read_json`` gives None, ``format`` outside
+      ``_READ_FORMATS``, over ``_MAX_SNAPSHOTS`` snapshots or ``_MAX_PATHS`` paths, or not a link-free
+      file), when there are more than ``_MAX_PLATFORM_BOARDS`` board files, or when an id is not 40-hex.
+    """
+    def raw_id(blobId):
+        return blobId.partition(':')[2] if blobId.startswith(('md-file:', 'md-other:')) else blobId
+
+    named = {raw_id(blobId) for snapshot in board['snapshots'].values() for blobId in snapshot['paths'].values()}
+    for index, pathOther in enumerate(pathStore.glob('board-*.json')):
+        if index >= _MAX_PLATFORM_BOARDS:
+            return None
+        if pathOther == pathBoard:
+            continue
+        other = _read_json(pathOther, _BOARD_LIMIT)
+        if not (isinstance(other, dict) and type(other.get('format')) is int and other['format'] in _READ_FORMATS
+                and isinstance(other.get('snapshots'), dict) and len(other['snapshots']) <= _MAX_SNAPSHOTS):
+            return None
+        for snapshot in other['snapshots'].values():
+            if not (isinstance(snapshot, dict) and isinstance(snapshot.get('paths'), dict)
+                    and len(snapshot['paths']) <= _MAX_PATHS):
+                return None
+            for blobId in snapshot['paths'].values():
+                if not isinstance(blobId, str) or not _BLOB_ID.fullmatch(raw_id(blobId)):
+                    return None
+                named.add(raw_id(blobId))
+    return named
+
+
 def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None, published=None):
     """Re-read the board, apply ``change`` to what was read, and replace the file.
 
@@ -828,8 +866,9 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     The result must pass the same shape rules as a read, or it is not written, and it is written as
     ``FORMAT`` (a format-4 or format-5 board is upgraded, its records kept). A board file whose
     ``format`` is an integer above ``FORMAT`` is never replaced (it was written by newer tool code).
-    After the replace, blobs that no snapshot names are deleted (only names
-    that match ``[0-9a-f]{40}``, regular files, not links). The store folder and
+    After the replace, blobs that no snapshot of this board or of any other platform's board names are
+    deleted (``_store_blob_references``; only names that match ``[0-9a-f]{40}``, regular files, not
+    links). If another board cannot be read in full, nothing is deleted and one line says so on ``err``. The store folder and
     ``blobs/`` are checked again (``_store_is_plain``) before the temporary file is made,
     before the replace and before the deletion; a failed check means nothing is
     written (or, after the replace, nothing is deleted).
@@ -899,14 +938,17 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                 if published is not None:
                     published()
                 if _store_is_plain(pathStore):
-                    named = {blobId.removeprefix('md-file:') for snapshot in board['snapshots'].values()
-                             for blobId in snapshot['paths'].values()}
                     try:
-                        for pathBlob in (pathStore / 'blobs').iterdir():
-                            if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
-                                    and not pathBlob.is_symlink() and not pathBlob.is_junction()
-                                    and pathBlob.is_file()):
-                                pathBlob.unlink(missing_ok=True)
+                        named = _store_blob_references(pathStore, pathBoard, board)
+                        if named is None:
+                            print('test graph blobs not pruned: another platform board could not be read in full',
+                                  file=err)
+                        else:
+                            for pathBlob in (pathStore / 'blobs').iterdir():
+                                if (_BLOB_ID.fullmatch(pathBlob.name) and pathBlob.name not in named
+                                        and not pathBlob.is_symlink() and not pathBlob.is_junction()
+                                        and pathBlob.is_file()):
+                                    pathBlob.unlink(missing_ok=True)
                     except OSError:
                         pass
                 return True
