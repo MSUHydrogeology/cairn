@@ -141,13 +141,19 @@ def _load_verified_git_read():
             opened = os.fstat(fd)
 
             def key(row):
-                return (
-                    int(row.st_dev), int(row.st_ino), int(row.st_mode),
-                    int(row.st_size), int(row.st_mtime_ns), int(row.st_ctime_ns),
+                owner = (
                     int(getattr(row, "st_uid", 0) or 0),
                     int(getattr(row, "st_gid", 0) or 0),
                     int(getattr(row, "st_file_attributes", 0) or 0),
                     int(getattr(row, "st_reparse_tag", 0) or 0),
+                )
+                if stat.S_ISDIR(row.st_mode):  # folder times are noise
+                    return (int(row.st_dev), int(row.st_ino),
+                            int(row.st_mode), *owner)
+                return (
+                    int(row.st_dev), int(row.st_ino), int(row.st_mode),
+                    int(row.st_size), int(row.st_mtime_ns),
+                    int(row.st_ctime_ns), *owner,
                 )
 
             def opened_matches(path_info, descriptor_info):
