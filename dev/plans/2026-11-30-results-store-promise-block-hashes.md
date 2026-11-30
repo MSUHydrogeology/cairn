@@ -192,3 +192,32 @@ Line numbers stay at 096dbef2, and the plan says once that the runner sits 118 l
 - Whole-file `support:<path>` entries are replaced by per-name entries (finding 1).
 - The version test's "patch `ast.dump` to raise" is replaced by "patch it to return an empty string" (finding 3).
 - C3 (prose) and C4 (runs) merge into C4; C2 splits into C2 and C3 (finding 2).
+
+## Internal Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: d59ac278
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (3 blocking)
+**Elapsed**: about 8 minutes
+**Tokens**: unknown
+
+**Steelman.** A result current exactly while its key matches can only be green at content that passed; release keeps reading raw failure records (`gap_reason`, `graph_release.py:829-834`), so the risk is a key narrower than the selector.
+
+**Findings**
+
+1. **Blocking: a helper's nested definitions escape the per-name key.** Probe on 096dbef2 (scratch copy, Python 3.13): a planted tests-root helper with `class Helper` (method `_m`) and `def use(h): return h._m()`; editing `_m` makes `select` pick test A (imports `use`), through `_definition_guards(..., 'Helper._m')` and `_reaching_publics`. The holders of `Helper` are only test B (imports `Helper`), so A's key is unchanged: a false green. Row `support:<path>::<name>`, after "`_deleted_guards` for the name and each name nested in it;" add: "`_definition_guards(index, path, q, 'changed')` for each name `q` `_collect_definitions` nests in it outside a function body; `_opaque_guards` only while the file is opaque. A name bound by several statements takes all their lines in file order; every line belongs to exactly one entry, which C1 asserts." Add case `helper-private-method` to row 10.
+2. **Blocking: eviction defeats the no-key rule.** `carry` comes from the keyed report, so a keyed failure that is key-stale but snapshot-live is no longer moved (today it is); once its snapshot is evicted, an older pass with no key on a retained snapshot (the release base, or one reused by an identical tree) counts again. Add to C2's `merge_run` sentence: "When eviction drops a keyed failure, it also drops that file's records with no key and a lower `seq`." Add case `evicted-keyed-failure` to `test_an_older_pass_with_no_key_does_not_outrank_a_newer_keyed_failure`.
+3. **Blocking: canaries lose the mid-run check.** Marked canary passes never enter `results` (`test_graph_run.py:3343`) and `_stamp_environment` runs unconditionally, so with `keyed=True` in `start()` a canary whose input changed mid-batch still admits the environment. Replace "(both calls in `_run_ordinary` and `_save_run`)" with "(the non-canary batches in `_run_ordinary`, and `_save_run`; a canary batch keeps `keyed=False`)", and append: "`_key_drops` runs inside `change`, under the writer lock, right after `_run_binding_refusal`."
+
+4. Non-blocking: the C3 release test reaches only `_release_verdict`, which uses only `selected` (snapshot either way). Add: a certification run still reports "kept newer applicable failure" for a failure that is key-stale but snapshot-live (2337/2344 at HEAD).
+5. Non-blocking: other worktrees. Three have a runner (format 9). Writes refuse format 10 (`_reject_newer_board`); `status` prints "the board is empty" and exits 0; `certify` exits 3. Nothing goes green and nothing is overwritten, but say that, not "refuses".
+6. Non-blocking, checked: `_block_digests` matches the selector. Code edits enter only `body:`. `usefixtures`, `getfixturevalue`, `name=`, `import *` and `getattr` miss users in both; D2 overstates.
+
+**Verified.** All 11 call sites exist at HEAD (+118); `merge_outcomes` moves keep `key`.
+
+**Not covered.** Over 300 words: three blocking findings need exact words. Probed only finding 1; rows 13 to 17 read, not probed; no Windows; no tests or graph commands.
