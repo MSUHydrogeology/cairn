@@ -260,6 +260,8 @@ inputs and that the security scans cover the commit to be signed. The
 Maintainer may have an agent prepare steps 1 to 3. The signing key, pushes
 and publication stay with the Maintainer.
 
+**Doc drift first.** Before step 1, search the README, `docs/`, the shipped modules and the templates for rule wording that changed since the last release, and bring each into line. Rewrite, do not patch, a passage that describes a retired procedure.
+
 1. Finish every content commit on the development branch, the version bump and
    changelog below included.
 2. Merge that commit into `master` with `git merge --ff-only`, so the tagged

@@ -12,7 +12,7 @@
 - **Editing:** no session owns the board. Claim it, edit by exact replacement, run `python dev/tools/claim_check.py` and `python dev/tools/board.py`, and commit by path; one commit for a batch the Maintainer asks for.
 - **Waits:** a next move only the Maintainer can make is its own bullet under "Waiting on you", starting `**Waiting on Maintainer**: `. `python dev/tools/board.py --maintainer` reads only that line. A wait matched to a row parks that row; unmatched waits are surfaced as notices rather than blocking unrelated accepted work.
 - **Status, where a row needs one:** `queued`, `active`, `blocked` (name what it waits on), `deferred` (name its trigger), `partial`, or `done`.
-- **Completing and removing:** mark completed current-release rows `done` (strikethrough, status `done`, and archive links) so progress stays visible during the release, and remove completed and archived rows when cutting the next release. At a plan's disposition each leftover is fixed, rejected, a one- or two-line row here, or an issue. A deferral needs the Maintainer's word in its record.
+- **Completing and removing:** remove a completed row when its work is done, and add it to the count above the table; the changelog and `dev/plans/archive/` keep the history. At a plan's disposition each leftover is fixed, rejected, a one- or two-line row here, or an issue. A deferral needs the Maintainer's word in its record.
 - **Security residuals** live in the [security strategy's register](../strategy/2026-08-05-codex-security-strategy.md#live-residual-register); add a row when a trigger fires.
 - **Onboarding:** keep it; session start reads it.
 
