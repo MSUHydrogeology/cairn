@@ -447,3 +447,55 @@ when calculating the retained history floor.
 **Disposition**: ready-to-implement
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Code review — C4 — Claude Sonnet 5.5 — 2026-11-30
+
+**Reviewed commit**: 89c65d86dc57570cc9454d002b46b8ca9c49d23f
+**Tier**: ordinary
+**Verdict**: ACCEPT
+
+The code keeps the promises of "Modflow Tools graph corrections" in both
+publication paths. I found no blocking defect.
+
+**Non-blocking — retained-history refusal has no test.** With
+`_oldest_retained_sequence` forced to return 0, the eviction test and both
+cases of `test_unnamed_pass_cannot_displace_a_newer_failure` still pass, so
+"a result whose launch predates retained history is refused" is unchecked in
+the ordinary path (`_save_run`) and the native path (`change` in
+`run_command`). Add to `tests/test_test_graph_port.py` a case that sets
+`_MAX_SNAPSHOTS` to 2, evicts a failure snapshot while a named run launched
+before it is running, and asserts `publication predates retained evidence`
+in stderr and the path absent from `files`. Add a native twin beside
+`publish_newer_failure`.
+
+**Foundations.** Should this happen as framed: yes. A guard edit changes the
+test's own declaration, so refreshing that test is enough. The best
+alternative is the shared `board_report` comparison already used, which both
+publish paths and release status read. What would show it wrong: a guard
+edit selecting a caller, a held failure clearing, or an evicted failure
+reviving an older pass. The first is covered by the selector test. Forcing
+`_guard_overlap` to return None fails the eviction test, and the held-failure
+case fails without `held_failure`.
+
+**Checks.** All three `merge_run` call sites (acquisition, native publication,
+`_save_run`) pass `guard_overlap`. `_positive_block_reason` runs in both
+publishers; the native one also verifies newer failure snapshots. A missing
+or unreadable blob reads as overlap. A formatting-only guard edit keeps its
+evidence. Caller selection by a changed product promise is kept
+(`[NEIGHBOR, TARGET]`). The `testing.md` wording matches this. The two edited
+tests are legitimate repairs: the resume message is the ten-file rule's text
+(C1, the `incomplete` helper) with status 4 still asserted, and the
+eviction test's last assertions check that a fresh pass is recorded and the
+file is no longer listed.
+
+**Checked myself**: read the diff and the upstream commits; ran the four
+focused tests (4 passed, 7 s); ran the eviction test and the unnamed-pass test
+with `_guard_overlap` disabled (eviction test failed) and with
+`_oldest_retained_sequence` forced to 0 (all passed); called
+`guard_history_may_overlap` on NUL, None, equal, guard-only and code changes.
+**Not covered**: full suite, release-host runs, the native eviction path in a
+live release, Security Review, and third-checkout resurfacing where the test
+files are byte-identical.
+
+**Elapsed**: unknown
+**Tokens**: unknown
