@@ -165,3 +165,33 @@ Both blocking findings are fixed in the operative cells and each non-blocking on
 
 Proposed paths:
 - `dev/tools/test_graph_roster.py`
+
+## Internal Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 5cc7dace
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (2 blocking)
+**Elapsed**: about 15 minutes by wall clock
+**Tokens**: unknown
+
+Over the 350-word target (about 700) because both blocking findings carry replacement words. Measured by reading, a `Guards:` scan of `tests/`, a pin search and one scratch install; I ran no test or graph command.
+
+**Steelman.** The plan carries the proposal's three Security Review limits (pins, S4, scanner), keeps every exempt row in an early review, and adds no code path.
+
+1. **Blocking. `tests/test_upgrade.py` asserts on every installed template, so its list breaks the plan's own rule.** `TestLockfile` checks each lock record's hash against disk (line 122) and each mergeable record's base cache against the raw template (129-139); six assertions of `verify_integrity.verify(...) == 0` follow a whole install (277-387). That is the lock-integrity property. Also missed: `templates/optional/CONTRIBUTING.md` (content, 383-384). After C2, 49 of 135 tracked templates have no by-name guard in any other test, and none of the eight other tests that call `verify_integrity` guards them. The plan's catchers are weaker than stated: release certification keeps an earlier receipt when the selector leaves the test unselected (`dev/rules/certifying-runs.md`, "Keep an earlier receipt"), and the store fill happens once. An edit such as CRLF bytes, a stray `{{token}}` or an unbalanced `cairn:if` in an unnamed template would make a fresh install fail its own tamper check, and no test would rerun. The failure is fail-closed, not an escape, but it trains adopters to ignore the integrity check. `tests/test_upgrade_module_additions.py` may lose the tree guard: I found no whole-lock loop or `verify` call, and its refusal tests (840-975) use engine mappings and the named `_intent/__init__.py`. In the `tests/test_upgrade.py` row, replace the New `Guards:` cell with: "keep `templates/`; waits for named file sets (the installed template set: `TestLockfile` and the `verify_integrity` assertions check every installed file)". In the rule paragraph, after "only carries along is not named." add: "A test that asserts on every lock record or calls `verify_integrity` on a whole install keeps the folder guard until named file sets exist." Delete "the release certification run," from "What would still catch it".
+2. **Blocking. Per-sentence checks for agent-read promise text.** The installer keeps every comment (scratch install: `OPERATOR.md`, substituted, keeps its `promises:` line in the installed file and the base cache; verbatim Python copies byte for byte). Keep them; stripping is an engine change and breaks base-cache equality. `install/SAFETY.md` Rule 7 says scanner silence does not establish safety. After "`promises:` never joins the scanner's exempt markers." add: "The early review checks each shipped sentence, and each of the ten `--help` blocks: its subject is the file; it uses no second person, no modal addressed to a reader and no conditional directive; it names no command, URL or address; it is no weaker than the body on any rule it touches; it contains no `-->`, `{{`, `cairn:` or task syntax (otherwise it is installer structure, protected under Rule 7); the comment is one line outside any `cairn:slot`, `cairn:if` or merge region."
+
+Non-blocking:
+3. *Pins.* My search reproduces 19 holders for `git_read.py` and 2 for `prose_diff.py`; no holder is itself pinned except `prose_diff.py`. Name the classes in C4: twins under `dev/tools/` and `templates/`, the template-only holder `templates/modules/default-on/measurements.py`, the test helpers (`tests/gauge.py`, `tests/measurements.py`, `tests/gen_legacy_code_review_passes.py`), `lockfile.py` and the lock. After that commit, these stay red until the signing: `FROZEN-MODIFIED` and the REKEYED `Assign:_GIT_READ_SHA256`. Verification (3) should say the baseline and known-new JSON are the Maintainer's to regenerate (runbook lines 29-30). The changelog's "no change in behavior" is untrue for an adopter whose edited holder keeps the old pin: it refuses to load the new `git_read.py`. Say so.
+4. C5's Security Review should read the 14 shipped Python templates in full (Rule 7: template Python stays protected).
+5. A frozen `dev/tools` file with a template twin goes in series 3 with that twin; say so.
+6. Per module block, both reviews check that each sentence would fail its named assertion if false, and that refusals the exempt guarding tests assert come first within the six. A narrow block hides no body edit from its own guards, but it shows promises green that no test checks, and it skips callers' tests when behavior changes under an unchanged block.
+7. Workers: the runner refuses `-n` with `--certification` and `--release-spot-check` (`test_graph_run.py` 3680-3684, 3727-3731), so C5 cannot certify with workers.
+8. The dead guard and the `session.py` drop remove no evidence: nothing reads the ignored file, `test_skill_contract.py` only globs `SKILL.md`, and `tests/test_skills_security.py` keeps `session.py`.
+
+**Not covered.** Every one of the 3,577 lines of `tests/test_upgrade.py`; the per-sentence wording (none is drafted yet); receipts for skill copies; Linux or Windows; the 54 guarding-test sets.
