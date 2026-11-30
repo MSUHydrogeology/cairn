@@ -2309,6 +2309,12 @@ _FIRST_BINDING_FUNCTION = {
     "dev/tools/exact_replace.py": "_git_binding",
     "templates/modules/team-gated/exact_replace.py": "_git_binding",
 }
+# These members read the Git-reader fingerprint from their pinned report
+# (prose_diff.py) instead of holding a pin of their own.
+_FIRST_BINDING_REPORT_HELD = frozenset({
+    "dev/tools/exact_replace.py",
+    "templates/modules/team-gated/exact_replace.py",
+})
 
 
 def _first_binding_helper_rel(member: str) -> str:
@@ -2399,12 +2405,43 @@ def _copy_first_binding_fixture(base: Path, member: str, *, wrong_pin=False):
 
     source = caller.read_text(encoding="utf-8")
     replacement = "0" * 64 if wrong_pin else digest
-    pin_name = "_GIT_READ_SHA256" if "_GIT_READ_SHA256 =" in source else "_GIT_SHA256"
-    source, count = re.subn(
-        r'(?m)^_GIT(?:_READ)?_SHA256 = "[0-9a-f]{64}"$',
-        f'{pin_name} = "{replacement}"', source, count=1,
-    )
-    assert count == 1, f"{member} lacks its one fixed helper pin"
+    if member in _FIRST_BINDING_REPORT_HELD:
+        # The replacer holds no Git-reader pin of its own: it loads its pinned
+        # report (prose_diff.py) and takes the fingerprint from that report.
+        # Copy the matching report, put the digest under test in the report's
+        # pin, and re-pin the copied replacer to the patched report's bytes.
+        report_rel = ("templates/modules/team-gated/prose_diff.py"
+                      if member.startswith("templates/modules/team-gated/")
+                      else "dev/tools/prose_diff.py")
+        report_text = _first_binding_source(report_rel).read_bytes().decode("utf-8")
+        report_text, count = re.subn(
+            r'(?m)^_GIT_SHA256 = "[0-9a-f]{64}"$',
+            f'_GIT_SHA256 = "{replacement}"', report_text, count=1,
+        )
+        assert count == 1, f"{report_rel} lacks its one fixed helper pin"
+        report_bytes = report_text.encode("utf-8")
+        (root / report_rel).write_bytes(report_bytes)
+        source, count = re.subn(
+            r'(?m)^_REPORT_SHA256 = "[0-9a-f]{64}"$',
+            f'_REPORT_SHA256 = "{hashlib.sha256(report_bytes).hexdigest()}"',
+            source, count=1,
+        )
+        assert count == 1, f"{member} lacks its one fixed report pin"
+        if not member.startswith("templates/modules/team-gated/"):
+            lock_path = root / "dev" / ".cairn" / "cairn-lock.yml"
+            lock = json.loads(lock_path.read_text(encoding="utf-8"))
+            lock["files"].append({
+                "dst": report_rel, "verbatim": True,
+                "hash": "sha256:" + hashlib.sha256(report_bytes).hexdigest(),
+            })
+            lock_path.write_text(json.dumps(lock), encoding="utf-8")
+    else:
+        pin_name = "_GIT_READ_SHA256" if "_GIT_READ_SHA256 =" in source else "_GIT_SHA256"
+        source, count = re.subn(
+            r'(?m)^_GIT(?:_READ)?_SHA256 = "[0-9a-f]{64}"$',
+            f'{pin_name} = "{replacement}"', source, count=1,
+        )
+        assert count == 1, f"{member} lacks its one fixed helper pin"
     caller.write_text(source, encoding="utf-8")
     if wrong_pin and not member.startswith("templates/modules/team-gated/"):
         lock_path = root / "dev" / ".cairn" / "cairn-lock.yml"
@@ -2452,7 +2489,10 @@ def _load_first_binding_from_copy(root: Path, member: str):
 
     try:
         spec.loader.exec_module(module)
-        if member in _FIRST_BINDING_LAZY:
+        if member in _FIRST_BINDING_REPORT_HELD:
+            report = module._report_binding()
+            reader = module._git_binding(report._GIT_SHA256)
+        elif member in _FIRST_BINDING_LAZY:
             reader = getattr(module, _FIRST_BINDING_FUNCTION[member])()
         else:
             reader = module._GIT_READ
