@@ -2017,17 +2017,22 @@ def _release_gap(release, candidate, path, receipt, board, selected, base, confi
         verify_snapshot=verify_snapshot)
 
 
-def _tier_files(root, *args):
-    """Read paths from Cairn's test inventory."""
-    selector = root / 'tests/tier_inventory.py'
-    if not selector.is_file():
-        raise ValueError('this check requires Cairn’s test inventory')
-    run = subprocess.run([sys.executable, '-B', str(selector), *args],
-                         cwd=root, capture_output=True, text=True, encoding='utf-8',
-                         stdin=subprocess.DEVNULL, check=False)
-    if run.returncode:
-        raise ValueError(f'the test inventory could not list {args[0]}')
-    return set(run.stdout.splitlines())
+def _roster(root):
+    """Return Cairn's roster module, or None when ``pyproject.toml`` has no ``test_graph_roster`` key.
+
+    Any other value of the key that is not a table is refused. The module is imported only when the table is
+    there, so a project without a roster never loads it."""
+    parsed = test_graph.read_pyproject(root)
+    tool = parsed.get('tool') if parsed is not None else None
+    if not isinstance(tool, dict) or 'test_graph_roster' not in tool:
+        return None
+    if not isinstance(tool['test_graph_roster'], dict):
+        raise ValueError('the test roster in pyproject.toml is not a table')
+    if __package__:
+        from . import test_graph_roster
+    else:
+        import test_graph_roster
+    return test_graph_roster
 
 
 def _platform_files(root):
@@ -2035,16 +2040,18 @@ def _platform_files(root):
     host = {'darwin': 'mac', 'linux': 'linux', 'win32': 'windows'}.get(sys.platform)
     if host is None:
         raise ValueError('cross-platform graph checks require macOS, Linux or Windows')
-    files = _tier_files(root, 'cert-files', '--host', host)
+    roster = _roster(root)
+    if roster is None:
+        raise ValueError('this check requires Cairn’s test roster')
+    files = roster.files_for_host(root, host)
     if not files:
         raise ValueError('the cross-platform test roster could not be read')
     return files
 
 
 def _release_only_files(root):
-    if not (root / 'tests/test_tiers.json').is_file():
-        return frozenset()
-    return _tier_files(root, 'release-only')
+    roster = _roster(root)
+    return frozenset() if roster is None else roster.release_only_paths(root)
 
 
 def _collect_release(candidate, paths, *, config):
@@ -3639,6 +3646,9 @@ def main(argv=None, out=None, err=None, start=None):
     store folder. Status 0: printed (an empty board says so); 2: usage or an
     unexpected failure; 3: the store was refused (not a repository, not its top folder, a link).
 
+    ``roster ...`` passes its arguments to the test roster module (``check``, ``list``, ``cert-files``,
+    ``release-only``) and refuses when ``pyproject.toml`` has no ``[tool.test_graph_roster]`` table.
+
     ``certify`` says whether the tree is releasable from the records, without running a test (see
     ``certify_command``). ``run [--full] [--retry] [--spot N [--seed S]] [-n N]`` selects, runs and
     records (see ``run_command``). ``--files PATH ...`` bounds the run to named files and eligible canaries.
@@ -3654,6 +3664,9 @@ def main(argv=None, out=None, err=None, start=None):
     sub.add_parser('status', help='show which test files are green, stale or failed')
     parserCertify = sub.add_parser('certify', help='say from the records whether this tree is releasable; runs no test')
     parserCertify.add_argument('--release', action='store_true', help='check exact release certification receipts')
+    parserRoster = sub.add_parser('roster', help='list or check Cairn’s test roster: '
+                                  'check, list [TIER] [--json], cert-files [--host H], release-only [--host H]')
+    parserRoster.add_argument('rest', nargs=argparse.REMAINDER, help='the roster module’s own arguments')
     parserRun = sub.add_parser('run', help='run the test files that are not green and record the results')
     selection = parserRun.add_mutually_exclusive_group()
     selection.add_argument('--full', action='store_true', help='run every ordinary test file or build the first release roster')
@@ -3701,6 +3714,18 @@ def main(argv=None, out=None, err=None, start=None):
         print(f'refused: {test_graph._safe(str(error))}', file=err)
         return 2
     root = config['root']
+    if args.verb == 'roster':
+        try:
+            roster = _roster(root)
+            if roster is None:
+                raise ValueError('this check requires Cairn’s test roster')
+            return roster.main(args.rest, config=root / 'pyproject.toml', test_dir=root / 'tests', root=root,
+                               out=out, err=err)
+        except SystemExit as stop:
+            return stop.code if isinstance(stop.code, int) else 2
+        except (OSError, RuntimeError, ValueError, MemoryError) as error:
+            print(f'refused: {test_graph._safe(str(error))}', file=err)
+            return 2
     if args.verb == 'run' and not release_spot:
         if args.certification and (args.preview or args.resume or args.allow_whole_graph):
             print('usage: ordinary preview, resume and approval options cannot be used for certification', file=err)

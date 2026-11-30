@@ -90,6 +90,7 @@ def graph_root(tmp_path, monkeypatch):
         path = f"dev/tools/{name}.py"
         shutil.copyfile(ROOT / path, tmp_path / path)
     config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    config = config.partition("\n[tool.test_graph_roster]")[0] + "\n"
     for directory in ("install", "release", "bootstrap", "examples", "docs", "templates"):
         (tmp_path / directory).mkdir()
     for name in ("AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md",
@@ -981,15 +982,13 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
 
 
 def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
-    selector = graph_root / 'tests/tier_inventory.py'
-    (graph_root / 'tests/test_tiers.json').write_text('{}\n', encoding='utf-8')
-    selector.write_text(
-        'import sys\n'
-        'if sys.argv[1] == "cert-files":\n'
-        f'    print({TARGET!r})\n'
-        f'print({NEIGHBOR!r})\n'
-        'if sys.argv[1] == "release-only":\n'
-        f'    print({FAILURE!r}, {PARALLEL!r}, sep="\\n")\n',
+    pyproject = graph_root / 'pyproject.toml'
+    pyproject.write_text(pyproject.read_text(encoding='utf-8') + '\n[tool.test_graph_roster]\n', encoding='utf-8')
+    (graph_root / 'dev/tools/test_graph_roster.py').write_text(
+        'def files_for_host(root, host):\n'
+        f'    return {{{TARGET!r}, {NEIGHBOR!r}}}\n'
+        'def release_only_paths(root):\n'
+        f'    return {{{NEIGHBOR!r}, {FAILURE!r}, {PARALLEL!r}}}\n',
         encoding='utf-8')
 
     empty = _graph(graph_root, 'run', '--cross-platform', '--files', NEIGHBOR)
@@ -1007,6 +1006,23 @@ def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
     assert 'ran 2 test file(s)' in ordinary.stdout
     assert (graph_root / 'canary-ran').exists()
     assert not (graph_root / 'neighbor-ran').exists()
+
+
+def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fingerprint(graph_root):
+    from dev.tools import test_graph, test_graph_run as runner
+
+    pyproject = graph_root / 'pyproject.toml'
+    base = pyproject.read_text(encoding='utf-8')
+
+    def measured():
+        config = test_graph.load_config(graph_root / 'dev/tools')
+        return config['hash'], config['nativeHash'], runner.environment_fingerprint(graph_root, config=config)
+
+    plain = measured()
+    pyproject.write_text(base + '\n[tool.test_graph_roster]\nsystem_independent = ["test_one"]\n', encoding='utf-8')
+    with_table = measured()
+    pyproject.write_text(base + '\n[tool.test_graph_roster]\nsystem_independent = ["test_two"]\n', encoding='utf-8')
+    assert measured() == with_table == plain
 
 
 def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_root):

@@ -17,6 +17,7 @@ from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import sys
+import tomllib
 from typing import NamedTuple
 from urllib.parse import unquote, urlsplit
 
@@ -25,7 +26,7 @@ from link_check import _LINK_RE, _REFDEF_RE, file_anchors
 
 
 _RECORD = "dev/release/consumer.md"
-_TIERS = "tests/test_tiers.json"
+_TIERS = "pyproject.toml"
 _PROTECTED = (
     "dev/modules/consumer.md", "dev/tools/consumer.py", "tests/security_manifest.py",
     "tests/fixtures/gate_manifest.json", "tests/fixtures/scaffold_ast_baseline.json",
@@ -124,7 +125,15 @@ def _json(raw):
 
 
 def _security_entry(raw):
-    items = _json(raw)["tiers"]
+    try:
+        data = tomllib.loads(raw)
+    except tomllib.TOMLDecodeError:
+        raise ValueError("protected tier configuration is not valid TOML") from None
+    tool = data.get("tool")
+    table = tool.get("test_graph_roster") if isinstance(tool, dict) else None
+    items = table.get("tiers") if isinstance(table, dict) else None
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        raise ValueError("missing or duplicate security tier")
     names = [item["name"] for item in items]
     if len(set(names)) != len(names) or "security" not in names:
         raise ValueError("missing or duplicate security tier")

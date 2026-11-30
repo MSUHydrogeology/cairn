@@ -23,6 +23,7 @@ KEPT = "tests/test_sample.py::test_kept"
 REMOVED_FILE = "tests/test_retired.py::test_retired"
 RULE = "dev/rules/example.md:3"
 RECORD = "dev/release/consumer.md"
+TIERS = '[[tool.test_graph_roster.tiers]]\nname = "security"\npatterns = ["test_gate"]\n'
 
 
 def _git(root, *args):
@@ -56,7 +57,7 @@ def sweep(tmp_path):
         "tests/security_manifest.py": "# Protected manifest\n",
         "tests/fixtures/gate_manifest.json": "{}\n",
         "tests/fixtures/scaffold_ast_baseline.json": "{}\n",
-        "tests/test_tiers.json": json.dumps({"tiers": [{"name": "security", "patterns": ["test_gate"]}]}),
+        "pyproject.toml": TIERS,
         "tests/test_sample.py": "def test_legacy_behavior(): pass\ndef test_kept(): pass\n",
         "tests/test_retired.py": "def test_retired(): pass\n",
         "dev/rules/example.md": "## Example\n\n### Retired guard\n",
@@ -81,7 +82,8 @@ def sweep(tmp_path):
     ("rule-name", "removed rule: install/SAFETY.md"),
     ("safety-rule", "2 unrecorded"),
     ("control", "protected control changed"),
-    ("bad-tier", "duplicate JSON key"),
+    ("bad-tier", "protected tier configuration is not valid TOML"),
+    ("no-tier-table", "missing or duplicate security tier"),
 ])
 def test_consumer_checks_committed_cuts(sweep, case, message):
     root, base = sweep
@@ -109,7 +111,9 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
     if case == "control":
         _put(root, "tests/fixtures/gate_manifest.json", '{"changed": true}\n')
     if case == "bad-tier":
-        _put(root, "tests/test_tiers.json", '{"tiers": [], "tiers": []}\n')
+        _put(root, "pyproject.toml", TIERS + 'name = "other"\n')
+    if case == "no-tier-table":
+        _put(root, "pyproject.toml", "[tool.test_graph_roster]\nsystem_independent = []\n")
     lines = "".join(f"- 2026-11-27 | remove | {entry} | checked | promise fails\n" for entry in entries)
     _put(root, RECORD, f"# Consumer record\n\n## Sweep {base}\n\n{lines}")
     head = _commit(root)

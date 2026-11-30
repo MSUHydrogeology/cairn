@@ -86,7 +86,7 @@ def _verify_readers(root: Path, head: str) -> None:
     if actual != set(entries):
         raise ValueError('the checkout has missing or extra paths before release imports')
     required = {'release/security_check.py', 'release/check_release_test_members.py',
-                'install/_scaffold/install.py', 'tests/tier_inventory.py', 'tests/security_manifest.py',
+                'install/_scaffold/install.py', 'dev/tools/test_graph_roster.py', 'tests/security_manifest.py',
                 'dev/tools/test_graph_certify.py'}
     if not required <= entries.keys():
         raise ValueError('the committed release readers are incomplete')
@@ -273,6 +273,33 @@ class Candidate:
         return any(path not in self.protected or condition in approved for condition in predicates)
 
 
+def _import_roster(root: Path):
+    """Import the candidate's roster module the way ``test_graph_certify`` is imported, and check its origin.
+
+    The module is removed from ``sys.modules`` and the package first, so a copy imported earlier cannot stand
+    in for the candidate's. The module must read the candidate's ``pyproject.toml`` through the one
+    ``test_graph`` this module uses, and that object must come from the candidate."""
+    old_path = sys.path[:]
+    sys.path.insert(0, str(root))
+    name = f'{__package__}.test_graph_roster' if __package__ else 'test_graph_roster'
+    sys.modules.pop(name, None)
+    if __package__:
+        package = sys.modules.get(__package__)
+        if package is not None and hasattr(package, 'test_graph_roster'):
+            delattr(package, 'test_graph_roster')
+    try:
+        roster = importlib.import_module(name)
+    except ImportError as error:
+        raise ValueError('the independent Cairn release readers are unavailable') from error
+    finally:
+        sys.path[:] = old_path
+    _module_at(root, roster, 'dev/tools/test_graph_roster.py')
+    if getattr(roster, 'test_graph', None) is not test_graph:
+        raise ValueError('the roster module reads through a different test_graph')
+    _module_at(root, roster.test_graph, 'dev/tools/test_graph.py')
+    return roster
+
+
 def open_candidate(root: Path) -> Candidate:
     """Verify the project and derive the release roster from independent rules."""
     root = root.resolve(strict=True)
@@ -293,7 +320,6 @@ def open_candidate(root: Path) -> Candidate:
             delattr(package, 'test_graph_certify')
     try:
         from release import check_release_test_members, security_check
-        from tests import tier_inventory
         test_graph_certify = importlib.import_module(core_name)
     except ImportError as error:
         raise ValueError('the independent Cairn release readers are unavailable') from error
@@ -302,22 +328,22 @@ def open_candidate(root: Path) -> Candidate:
     for module, relative in (
         (security_check, 'release/security_check.py'),
         (check_release_test_members, 'release/check_release_test_members.py'),
-        (tier_inventory, 'tests/tier_inventory.py'),
         (test_graph_certify, 'dev/tools/test_graph_certify.py'),
     ):
         _module_at(root, module, relative)
+    roster = _import_roster(root)
     security_check._verify_committed_checkout(root, head)
     tracked = {path for path in security_check._committed_blobs(root, head) if _test_path(path)}
-    found = tier_inventory.find_test_files(root / 'tests')
-    files = frozenset(tier_inventory.certification_files(
-        found, host=host, config=root / 'tests/test_tiers.json', test_dir=root / 'tests', root=root,
+    found = roster.find_test_files(root / 'tests')
+    files = frozenset(roster.certification_files(
+        found, host=host, config=root / 'pyproject.toml', test_dir=root / 'tests', root=root,
         tracked_paths=tracked, require_tracked=True))
     membership = check_release_test_members
     mac_required = frozenset(membership.required_files(root, None)) if host == 'mac' else frozenset()
     if mac_required - files:
         raise ValueError('the independent Mac membership is missing from its roster')
     native = membership.other_platform_skips(root, os.name)
-    owner, _, _ = tier_inventory.classify(found, tier_inventory.load_tiers(root / 'tests/test_tiers.json'))
+    owner, _, _ = roster.classify(found, roster.load_tiers(root / 'pyproject.toml'))
     gate = json.loads((root / 'tests/fixtures/gate_manifest.json').read_bytes())
     frozen = gate.get('frozen_files') if isinstance(gate, dict) else None
     protected_roster = gate.get('protected_roster') if isinstance(gate, dict) else None

@@ -21,6 +21,8 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -514,3 +516,66 @@ def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
     assert linux & release_only == sweeps
     assert windows - linux == strict
     assert windows & release_only == strict | sweeps
+
+
+def test_a_missing_roster_table_refuses_certification(tmp_path):
+    folder = _tests(tmp_path, "test_one")
+    _excluded(folder)
+    files = test_graph_roster.find_test_files(folder)
+
+    def certify(config: Path) -> list[str]:
+        return test_graph_roster.certification_files(
+            files, host="mac", config=config, test_dir=folder, root=tmp_path,
+            tracked_paths={"tests/test_one.py"}, require_tracked=True)
+
+    assert certify(_config(tmp_path, [{"name": "unit", "patterns": ["test_*"]}])) == [
+        "tests/test_one.py"]
+    (tmp_path / "pyproject.toml").write_text("[tool.test_graph]\nroots = []\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no \\[tool.test_graph_roster\\] table"):
+        certify(tmp_path / "pyproject.toml")
+    complete = {"system_independent": [], "release_only": [],
+                "tiers": [{"name": "unit", "patterns": ["test_*"]}]}
+    for omitted in complete:
+        table = "".join(f"{key} = {_toml(value)}\n" for key, value in complete.items()
+                        if key != omitted)
+        (tmp_path / "pyproject.toml").write_text(
+            f"[tool.test_graph_roster]\n{table}", encoding="utf-8")
+        with pytest.raises(ValueError, match=omitted):
+            certify(tmp_path / "pyproject.toml")
+
+
+def _stand_in(name: str, tmp_path: Path) -> types.ModuleType:
+    """A module that answers to ``name`` but comes from a file outside the checkout."""
+    stand_in = types.ModuleType(name)
+    stand_in.__file__ = str(tmp_path / "foreign" / f"{name.rsplit('.', 1)[-1]}.py")
+    return stand_in
+
+
+def test_certification_loads_the_roster_module_from_the_candidate(tmp_path, monkeypatch):
+    from dev.tools import graph_release
+
+    package = graph_release.__package__
+    roster_name, graph_name = f"{package}.test_graph_roster", f"{package}.test_graph"
+    package_module = sys.modules[package]
+    for name in ("test_graph_roster", "test_graph"):
+        monkeypatch.setattr(package_module, name, getattr(package_module, name))
+        monkeypatch.setitem(sys.modules, f"{package}.{name}", sys.modules[f"{package}.{name}"])
+
+    decoy = _stand_in(roster_name, tmp_path)
+    monkeypatch.setitem(sys.modules, roster_name, decoy)
+    monkeypatch.setattr(package_module, "test_graph_roster", decoy)
+    loaded = graph_release._import_roster(ROOT)
+    assert loaded is not decoy and sys.modules[roster_name] is loaded
+    assert Path(loaded.__file__).resolve() == (ROOT / "dev/tools/test_graph_roster.py").resolve()
+
+    with pytest.raises(ValueError, match="foreign origin: dev/tools/test_graph_roster.py"):
+        graph_release._import_roster(tmp_path)
+
+    foreign = _stand_in(graph_name, tmp_path)
+    monkeypatch.setitem(sys.modules, graph_name, foreign)
+    monkeypatch.setattr(package_module, "test_graph", foreign)
+    with pytest.raises(ValueError, match="different test_graph"):
+        graph_release._import_roster(ROOT)
+    monkeypatch.setattr(graph_release, "test_graph", foreign)
+    with pytest.raises(ValueError, match="foreign origin: dev/tools/test_graph.py"):
+        graph_release._import_roster(ROOT)
