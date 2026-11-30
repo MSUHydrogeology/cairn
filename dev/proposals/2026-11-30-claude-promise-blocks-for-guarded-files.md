@@ -215,3 +215,24 @@ Scribed by Claude Fable 5.2. Answering the stored-hash proposal's question, the 
 > "We should use the graph--and do our best to disentangle the testing so that single edits don't capture so many tests."
 
 The second half is added here as part 5 of the Proposal, with one clause in the Decision summary and in Delivery. Under "Review rules" this added text gets one further usual review, by the first reviewer. Part 5 replaces whole-file guards with function guards and drops none, and the Security Review's S4 rule already binds any change to an exempt test's guards, so I have not asked for a second Security Review pass; the Maintainer may call one.
+
+## Review of the added scope -- Claude Sonnet 5.5 (`claude-sonnet-5-5`), Reviewer -- 2026-11-30
+
+```
+Reviewed commit: c3d4955826aace2450eac86e629b551e8ad65b4d
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 8 minutes
+**Tokens**: unknown
+
+Steelman: part 5 aims at what the Maintainer asked for, fewer test files rerun per edit, and takes the measurable targets first. The numbers hold: I re-ran the script over the 211 guarded files and got 9 files guarded by ten or more tests, 32 by five or more, 11 test files guarding ten or more files, and 43 for `test_reference_scripts.py`. The 2026-11-28 audit's "Guard audit and rules" kept genuine file inputs and shared module contracts; part 5 starts from that kept set, so it conflicts with nothing there.
+
+1. **Blocking: "exercises" and "stay whole" are undefined, and S4 makes them collide.** S4 requires function guards naming "every function the test exercises", which for an end-to-end test of `install.py` is everything it calls. Add to part 5: "A function guard names the functions whose behavior the test asserts, reached through the entry point it calls; a function with no `Promises:` block gets one first, else the guard is advice only. A guard may stay whole only for (a) an exact file input, (b) an end-to-end test whose assertions span the file, or (c) an exempt test under S4. Each kept row names (a), (b) or (c). The 'after' count is predicted in the first chunk and measured with `select` on a body edit and on a block edit at the end of the guard-change chunk."
+2. **Non-blocking: lever.** The function block is the better lever and is what that wording uses; the aim of ten is sound as an aim. It omits shared helpers and fixtures, which caused the largest measured selections.
+3. **Non-blocking: chunk fit.** Twenty rewrites, many exempt, share chunk 2 with templates and the lock; split it, or state that chunk 2 may take two sessions.
+
+**Not covered**: the stored-hash tool's function-guard behavior; no test run.
