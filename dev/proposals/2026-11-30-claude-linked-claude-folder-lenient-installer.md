@@ -195,3 +195,26 @@ The design the review read is withdrawn by the Maintainer's direction, so its fi
 ### Withdrawn / superseded commitments
 
 - "The installer refuses with exit 2 when `.claude` is a link or not a folder" is withdrawn by the Maintainer's direction.
+
+## Review of the changed direction -- Claude Sonnet 5.5 (Reviewer, usual) -- 2026-11-30
+
+```
+Reviewed commit: 4fc07d1c
+```
+
+**Tier**: usual
+**Findings**: raised
+**Verdict**: REVISE
+
+**Elapsed**: about 5 minutes
+**Tokens**: unknown
+
+The text carries out the choice, but part 3 as written fails on the Maintainer's machine, and part 2 costs more than stated.
+
+1. **Blocking: part 3 fails here.** `ls -la .claude` shows `.claude/skills -> ../.agents/skills` (a link; `.claude/` is gitignored, so a fresh clone passes and this checkout fails). Replace part 3 with: "`.claude`, where present, is an ordinary folder; `.claude/skills`, where present, is an ordinary folder or the link `../.agents/skills`." Since `.claude` is untracked, say in the test's docstring that it guards local setups only. `tests/test_skills_fanout.py` is a fair home.
+2. **Blocking: part 2 is not result text only.** Install prints every row to stdout (`cli.py` "Skills fan-out ...: {status}"), not stderr. Upgrade (`upgrade.py:4230`) prints to stderr only when the status contains "preserved", "unrecorded", "unresolved" and the like; a text starting "left alone" would print nothing on upgrade. Change part 2 to: "The text keeps the word `preserved`, so upgrade already warns on stderr; install gets a small stderr branch in `cli.py`", and add that second engine edit to Costs (or keep stdout and drop "on standard error").
+3. Non-blocking: keep both test names. "not_written_through" and "exits_nonzero" stay true for the new asserts only if the second still exits non-zero; its name is in the signed manifest, so renaming costs more than it gains.
+4. Non-blocking: for the planted fault, a link at `.agents/skills` is refused by `reconcile_skill_copies` ("canonical skills source is not an ordinary directory", mapped to `ScaffoldSecurityError`), but I could not tell whether `install_core` refuses it first. The author should run it once and name the stage; if it is not fan-out, retitle the test's comment, not its name.
+5. Plan triage "one commit, one area" holds if part 2 is dropped; with parts 2 and 4 it is still one commit, which I accept.
+
+**Not covered**: ran nothing; Windows junctions; Security questions.
