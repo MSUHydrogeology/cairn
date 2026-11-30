@@ -249,6 +249,34 @@ def test_failed_fanout_keeps_binding_in_git_admin_and_exits_nonzero(tmp_path, ca
     assert os.readlink(receipt) == link_before
 
 
+@pytest.mark.parametrize("linked", [".agents", ".agents/skills"])
+def test_linked_agents_folder_is_refused_plainly(tmp_path, capsys, linked):
+    import os
+    target = tmp_path.resolve()
+    subprocess.run(["git", "init", "-q"], cwd=target, check=True)
+    cfg = target / "profile.yml"
+    cfg.write_text(
+        "project_name: LinkTest\ntest_command: pytest\nmodules: []\n",
+        encoding="utf-8",
+    )
+    outside = target.parent / (target.name + "-outside")
+    outside.mkdir()
+    if linked == ".agents/skills":
+        (target / ".agents").mkdir()
+    os.symlink(outside, target / linked, target_is_directory=True)
+
+    rc = main([
+        "--config", str(cfg), "--target", str(target),
+        "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
+    ])
+
+    said = capsys.readouterr()
+    assert rc == 2
+    assert "Traceback" not in said.out + said.err
+    assert "lifecycle skills install refused (containment)" in said.err
+    assert list(outside.iterdir()) == []
+
+
 def test_linked_claude_folder_is_left_alone_with_a_warning(tmp_path, capsys):
     # By the Maintainer's decision of 2026-11-30 (install/SAFETY.md, residual
     # risk 3), a linked `.claude` is left alone: the install warns and succeeds.

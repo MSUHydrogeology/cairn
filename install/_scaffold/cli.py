@@ -561,9 +561,15 @@ def main(argv: list[str] | None = None) -> int:
     # Install lifecycle-routine skills (unconditional, like core) + write the
     # per-worktree Git administration binding (resolve-don't-bake).
     print("Installing lifecycle skills ...")
-    skills_results = install_skills(
-        templates_root, target, tokens, force=args.force
-    )
+    try:
+        skills_results = install_skills(
+            templates_root, target, tokens, force=args.force
+        )
+    except ScaffoldSecurityError as exc:
+        print(f"error: lifecycle skills install refused (containment): {exc}\n"
+              f"  replace the link with a real folder, then re-run.",
+              file=sys.stderr)
+        return 2
     _n_skills = sum(
         1 for _s, d, _v in _SKILLS_MAPPINGS if d.endswith("/SKILL.md")
     )
