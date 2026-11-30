@@ -11,6 +11,8 @@ keeps its results in that repository's shared `.git` directory.
 Use a checkout with Git history available. The upgrade tests read historical
 file contents from Git, which a shallow checkout may omit.
 
+**A green graph certifies.** The Maintainer, 2026-11-30: "A green graph certifies. That's it. Nothing fancier than that." On each required host, `python -B dev/tools/test_graph_run.py certify` exits 0 when every applicable test file is green and the environment is accepted. That is the certification. Results from runs with workers count. The release-receipt steps below (`certify --release`, `run --certification` and the shuffled spot check) are no longer required.
+
 The graph's writer lock waits up to 10 seconds, then records nothing. It does not serialise two operating systems that share one `.git` folder, because their locks cannot see each other, so pruning and rollback narrow that race but do not close it. An older graph writer that creates and deletes the lock file defeats the lock for as long as it runs; a checkout from before this change refuses to record while the lock file exists, and one from before commit c9505cd7 takes no lock. Keep one graph version per store.
 
 ```sh
