@@ -275,6 +275,11 @@ own triggers. The guard audit keeps the reviewed preservation rules.
 - C3 is open. Determine the plan-caused gaps from the saved graphs before
   approving or launching named runs. The source comparison alone does
   not tell which results are already green. No full suite ran.
+- Maintainer approvals (chat, 2026-11-30): the named C3 runs on Mac (21
+  files), Linux (10) and Windows (11), each with the canary file; then a
+  whole-graph run on each host, leaving out files that already have a
+  pass. The named runs ended with failures in files outside this plan,
+  which a separate repair is fixing.
 
 **Elapsed**: unknown
 **Tokens**: unknown
