@@ -901,6 +901,7 @@ def check_layout(root: Path) -> list[str]:
         "dev/tools/test_graph.py",
         "dev/tools/test_graph_certify.py",
         "dev/tools/test_graph_plugin.py",
+        "dev/tools/test_graph_roster.py",
         "dev/tools/test_graph_run.py",
     })
     for path in tracked:

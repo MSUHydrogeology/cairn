@@ -2546,6 +2546,33 @@ def _exact_entry(pathBase, parts, key, isFile=False):
     return pathCurrent
 
 
+def read_pyproject(folder):
+    """Return the parsed ``pyproject.toml`` of one folder as a dict, or None when the folder has no such file.
+
+    The file must be a regular, non-link file of at most 64 KiB, in strict UTF-8 and TOML, parsed as data with
+    ``tomllib``; anything else is a ``ValueError`` with fixed text and no file content.
+    """
+    folder = Path(folder)
+    problem = 'pyproject.toml is not a plain TOML file of at most 64 KiB'
+    try:
+        info = os.lstat(folder / 'pyproject.toml')
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError:
+        raise ValueError(problem) from None
+    if not stat.S_ISREG(info.st_mode) or getattr(info, 'st_file_attributes', 0) & getattr(
+            stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
+        raise ValueError(problem)
+    try:
+        with open(folder / 'pyproject.toml', 'rb') as handle:
+            raw = handle.read(_CONFIG_LIMIT + 1)
+        if len(raw) > _CONFIG_LIMIT:
+            raise ValueError(problem)
+        return tomllib.loads(raw.decode('utf-8'))
+    except (OSError, ValueError, RecursionError, MemoryError):  # ValueError: bad UTF-8 or TOML, or an integer over Python's digit limit
+        raise ValueError(problem) from None
+
+
 def load_config(start):
     """Return the validated ``[tool.test_graph]`` table of the repository the tool is in, as a plain dict.
 
@@ -2563,29 +2590,11 @@ def load_config(start):
     cannot be read; no file content is quoted. Nothing is imported or run.
     """
     folder = Path(start).resolve()
-    problem = 'pyproject.toml is not a plain TOML file of at most 64 KiB'
     while True:
-        # The folder's pyproject.toml: a regular, non-link file of at most 64 KiB (one read of 64 KiB plus one
-        # byte), strict UTF-8 and TOML, parsed as data with tomllib; else a ValueError with fixed text.
+        # The folder's pyproject.toml, read by ``read_pyproject`` (None when the folder has none).
         table = None
-        try:
-            info = os.lstat(folder / 'pyproject.toml')
-        except (FileNotFoundError, NotADirectoryError):
-            info = None
-        except OSError:
-            raise ValueError(problem) from None
-        if info is not None:
-            if not stat.S_ISREG(info.st_mode) or getattr(info, 'st_file_attributes', 0) & getattr(
-                    stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
-                raise ValueError(problem)
-            try:
-                with open(folder / 'pyproject.toml', 'rb') as handle:
-                    raw = handle.read(_CONFIG_LIMIT + 1)
-                if len(raw) > _CONFIG_LIMIT:
-                    raise ValueError(problem)
-                parsed = tomllib.loads(raw.decode('utf-8'))
-            except (OSError, ValueError, RecursionError, MemoryError):  # ValueError: bad UTF-8 or TOML, or an integer over Python's digit limit
-                raise ValueError(problem) from None
+        parsed = read_pyproject(folder)
+        if parsed is not None:
             tool = parsed.get('tool')
             if isinstance(tool, dict):
                 if 'test_board' in tool:

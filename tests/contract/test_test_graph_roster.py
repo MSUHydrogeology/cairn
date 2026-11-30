@@ -6,14 +6,14 @@ The shipped testing-discipline module tells adopters that a test's tier comes
 from where it lives, and says Cairn's own suite is tiered. Ordinary tests are
 grouped under ``unit/``, ``contract/``, ``integration/``, and ``security/``;
 workflow tests and protected apparatus remain at their approved paths. The
-recursively applied ``tests/test_tiers.json`` filename patterns assign tiers,
-and these checks keep every test placed exactly once.
+recursively applied filename patterns in the ``[tool.test_graph_roster]``
+table of ``pyproject.toml`` assign tiers, and these checks keep every test
+placed exactly once.
 
 Guards:
-- tests/tier_inventory.py
+- dev/tools/test_graph_roster.py
 - dev/tools/test_graph.py
 - dev/tools/test_graph_run.py
-- tests/test_tiers.json
 - tests/quality_gate.py
 """
 from __future__ import annotations
@@ -24,24 +24,36 @@ import json
 from pathlib import Path
 
 import pytest
+from dev.tools import test_graph_roster
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
-_spec = importlib.util.spec_from_file_location("_test_tiers_tool", ROOT / "tests" / "tier_inventory.py")
-tiers_tool = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(tiers_tool)
+
+
+def _toml(value: object) -> str:
+    """One TOML inline value: strings, lists and inline tables only."""
+    if isinstance(value, str):
+        return json.dumps(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(_toml(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{json.dumps(key)} = {_toml(item)}"
+                               for key, item in value.items()) + "}"
+    raise TypeError(f"cannot write {value!r} as an inline TOML value")
 
 
 def _config(tmp_path: Path, tiers: list[dict],
             independent: list[str] | None = None, *,
             release_only: object = None) -> Path:
-    path = tmp_path / "tiers.json"
-    data = {"tiers": tiers}
-    if independent is not None or release_only is not None:
-        data["hosts"] = {"about": "", "system_independent": independent or []}
-        if release_only is not None:
-            data["hosts"]["release_only"] = release_only
-    path.write_text(json.dumps(data), encoding="utf-8")
+    """Write a ``pyproject.toml`` holding a roster table, inline values only."""
+    path = tmp_path / "pyproject.toml"
+    tiers = [{key: item for key, item in tier.items() if key != "about"}
+             for tier in tiers]
+    path.write_text(
+        "[tool.test_graph_roster]\n"
+        f"system_independent = {_toml(independent or [])}\n"
+        f"release_only = {_toml([] if release_only is None else release_only)}\n"
+        f"tiers = {_toml(tiers)}\n", encoding="utf-8")
     return path
 
 
@@ -63,22 +75,24 @@ def _excluded(folder: Path, *paths: str) -> None:
 
 def _check(config: Path, folder: Path) -> tuple[int, str]:
     err = io.StringIO()
-    code = tiers_tool.main(["check"], config=config, test_dir=folder,
+    code = test_graph_roster.main(["check"], config=config, test_dir=folder,
                            out=io.StringIO(), err=err)
     return code, err.getvalue()
 
 
 def test_every_cairn_test_file_is_in_exactly_one_tier():
-    tiers = tiers_tool.load_tiers()
-    owner, unplaced, unused = tiers_tool.classify(tiers_tool.find_test_files(), tiers)
+    tiers = test_graph_roster.load_tiers()
+    owner, unplaced, unused = test_graph_roster.classify(test_graph_roster.find_test_files(), tiers)
     assert unplaced == [], f"test files with no tier: {unplaced}"
     assert unused == [], f"patterns that place no file: {unused}"
-    assert len(owner) == len(tiers_tool.find_test_files())
+    assert len(owner) == len(test_graph_roster.find_test_files())
 
 
 def test_a_new_test_file_no_pattern_places_fails_the_check(tmp_path):
     config = _config(tmp_path, [{"name": "unit", "about": "", "patterns": ["test_known"]}])
-    code, err = _check(config, _tests(tmp_path, "test_known", "test_brand_new"))
+    folder = _tests(tmp_path, "test_known", "test_brand_new")
+    _excluded(folder)
+    code, err = _check(config, folder)
     assert code == 1
     assert "UNPLACED test_brand_new.py" in err
 
@@ -88,7 +102,9 @@ def test_a_pattern_an_earlier_tier_shadows_fails_the_check(tmp_path):
         {"name": "security", "about": "", "patterns": ["test_security_*"]},
         {"name": "unit", "about": "", "patterns": ["test_security_marker"]},
     ])
-    code, err = _check(config, _tests(tmp_path, "test_security_marker"))
+    folder = _tests(tmp_path, "test_security_marker")
+    _excluded(folder)
+    code, err = _check(config, folder)
     assert code == 1
     assert "UNUSED   unit: pattern 'test_security_marker'" in err
 
@@ -103,7 +119,7 @@ def test_list_json_exports_reconciled_aggregate_inventory_with_empty_tiers(tmp_p
     (folder / "test_second_contract.py").write_text("three\n", encoding="utf-8")
     out, err = io.StringIO(), io.StringIO()
 
-    code = tiers_tool.main(["list", "--json"], config=config, test_dir=folder,
+    code = test_graph_roster.main(["list", "--json"], config=config, test_dir=folder,
                            out=out, err=err)
 
     assert code == 0
@@ -126,14 +142,14 @@ def test_list_json_requires_complete_valid_tier_placement(tmp_path):
     ])
     folder = _tests(tmp_path, "test_known", "test_hidden")
     out, err = io.StringIO(), io.StringIO()
-    code = tiers_tool.main(["list", "unit", "--json"], config=config,
+    code = test_graph_roster.main(["list", "unit", "--json"], config=config,
                            test_dir=folder, out=out, err=err)
     assert code == 2
     assert out.getvalue() == ""
     assert "complete tier list" in err.getvalue()
 
     out, err = io.StringIO(), io.StringIO()
-    code = tiers_tool.main(["list", "--json"], config=config, test_dir=folder,
+    code = test_graph_roster.main(["list", "--json"], config=config, test_dir=folder,
                            out=out, err=err)
     assert code == 2
     assert out.getvalue() == ""
@@ -146,7 +162,7 @@ def test_the_first_matching_tier_owns_a_file(tmp_path):
         {"name": "workflow", "about": "", "patterns": ["test_upgrade*"]},
     ]
     folder = _tests(tmp_path, "test_upgrade", "test_upgrade_refuses_links")
-    owner, unplaced, unused = tiers_tool.classify(sorted(folder.glob("test_*.py")), tiers)
+    owner, unplaced, unused = test_graph_roster.classify(sorted(folder.glob("test_*.py")), tiers)
     assert owner == {"test_upgrade": "workflow", "test_upgrade_refuses_links": "security"}
     assert unplaced == [] and unused == []
 
@@ -154,12 +170,25 @@ def test_the_first_matching_tier_owns_a_file(tmp_path):
 def test_a_test_file_in_a_subfolder_or_named_the_other_way_is_checked(tmp_path):
     config = _config(tmp_path, [{"name": "unit", "about": "", "patterns": ["test_known"]}])
     folder = _tests(tmp_path, "test_known")
+    _excluded(folder)
     (folder / "deeper").mkdir()
     (folder / "deeper" / "test_hidden.py").write_text("", encoding="utf-8")
     (folder / "parser_test.py").write_text("", encoding="utf-8")
     code, err = _check(config, folder)
     assert code == 1
     assert "UNPLACED test_hidden.py" in err and "UNPLACED parser_test.py" in err
+
+
+def test_a_duplicate_tier_name_is_refused(tmp_path):
+    folder = _tests(tmp_path, "test_a")
+    _excluded(folder)
+    config = _config(tmp_path, [
+        {"name": "unit", "patterns": ["test_a"]},
+        {"name": "unit", "patterns": ["test_b"]},
+    ])
+    code, err = _check(config, folder)
+    assert code == 2
+    assert "duplicate tier name" in err
 
 
 def test_a_tier_without_patterns_is_refused_plainly(tmp_path):
@@ -214,11 +243,12 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
     (folder / "deeper").mkdir()
     (folder / "deeper" / "test_nested.py").write_text("", encoding="utf-8")
     _excluded(folder, "tests/test_signing.py")
-    config = _config(tmp_path, _HOST_TIERS, ["test_prose"])
+    config = _config(tmp_path, _HOST_TIERS, ["test_prose"],
+                     release_only=[_group(["test_signing"])])
     assert _check(config, folder) == (0, "")
 
     out, err = io.StringIO(), io.StringIO()
-    code = tiers_tool.main(["cert-files"], config=config, test_dir=folder,
+    code = test_graph_roster.main(["cert-files"], config=config, test_dir=folder,
                            root=tmp_path, out=out, err=err)
 
     assert code == 0, err.getvalue()
@@ -230,7 +260,7 @@ def test_cert_files_omits_excluded_and_independent_files_and_keeps_a_new_one(tmp
     assert "3 of 5 test files" in err.getvalue()
 
     out, err = io.StringIO(), io.StringIO()
-    code = tiers_tool.main(["cert-files", "--host", "mac"], config=config,
+    code = test_graph_roster.main(["cert-files", "--host", "mac"], config=config,
                            test_dir=folder, root=tmp_path, out=out, err=err)
     assert code == 0, err.getvalue()
     assert out.getvalue().splitlines() == [
@@ -246,56 +276,16 @@ def test_certification_selector_rejects_untracked_files_when_required(tmp_path):
     folder = _tests(tmp_path, "test_one")
     _excluded(folder)
     config = _config(tmp_path, _HOST_TIERS, [])
-    files = tiers_tool.find_test_files(folder)
+    files = test_graph_roster.find_test_files(folder)
     with pytest.raises(ValueError, match="nontracked paths"):
-        tiers_tool.certification_files(
+        test_graph_roster.certification_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths=set(), require_tracked=True)
     with pytest.raises(ValueError, match="missing discovered paths"):
-        tiers_tool.certification_files(
+        test_graph_roster.certification_files(
             files, host="mac", config=config, test_dir=folder, root=tmp_path,
             tracked_paths={"tests/test_one.py", "tests/test_missing.py"},
             require_tracked=True)
-
-
-def test_cert_files_write_refuses_an_existing_path_and_leaves_it_alone(tmp_path):
-    folder = _tests(tmp_path, "test_one")
-    _excluded(folder)
-    config = _config(tmp_path, _HOST_TIERS, [])
-    existing = tmp_path / "already.txt"
-    existing.write_text("keep me\n", encoding="utf-8")
-    out, err = io.StringIO(), io.StringIO()
-
-    code = tiers_tool.main(["cert-files", "--write", str(existing)], config=config,
-                           test_dir=folder, root=tmp_path, out=out, err=err)
-
-    assert code == 2
-    assert "already exists" in err.getvalue()
-    assert existing.read_text(encoding="utf-8") == "keep me\n"
-
-
-def test_cert_files_write_saves_the_printed_lines_to_a_new_absolute_path(
-        tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    folder = _tests(tmp_path, "test_one", "test_two")
-    _excluded(folder)
-    config = _config(tmp_path, _HOST_TIERS, [])
-    target = tmp_path / "cert-files.txt"
-    out, err = io.StringIO(), io.StringIO()
-
-    code = tiers_tool.main(["cert-files", "--write", str(target)], config=config,
-                           test_dir=folder, root=tmp_path, out=out, err=err)
-
-    assert code == 0, err.getvalue()
-    assert target.read_text(encoding="utf-8") == "tests/test_one.py\ntests/test_two.py\n"
-    assert out.getvalue() == target.read_text(encoding="utf-8")
-
-    out, err = io.StringIO(), io.StringIO()
-    code = tiers_tool.main(["cert-files", "--write", "relative.txt"], config=config,
-                           test_dir=folder, root=tmp_path, out=out, err=err)
-    assert code == 2
-    assert "absolute" in err.getvalue()
-    assert not (tmp_path / "relative.txt").exists()
 
 
 def _group(patterns: list[str], hosts: tuple[str, ...] = ("mac",),
@@ -312,7 +302,7 @@ def _release_config(tmp_path: Path, groups: object, *,
 def _run(verb: list[str], config: Path, folder: Path,
          root: Path) -> tuple[int, list[str], str]:
     out, err = io.StringIO(), io.StringIO()
-    code = tiers_tool.main(verb, config=config, test_dir=folder, root=root,
+    code = test_graph_roster.main(verb, config=config, test_dir=folder, root=root,
                            out=out, err=err)
     return code, out.getvalue().replace("\\", "/").splitlines(), err.getvalue()
 
@@ -447,10 +437,10 @@ def test_cert_files_leaves_out_release_only_files_and_host_windows_adds_one_back
     assert "3 of 6 test files run on Windows" in err
     assert "release-only files listed for Windows and kept: 1" in err
 
-    files = tiers_tool.find_test_files(folder)
+    files = test_graph_roster.find_test_files(folder)
     tracked = {p.relative_to(tmp_path).as_posix() for p in files}
     for host, expected in (("linux", shared), ("windows", lines)):
-        assert tiers_tool.certification_files(
+        assert test_graph_roster.certification_files(
             files, host=host, config=config, test_dir=folder, root=tmp_path,
             tracked_paths=tracked, require_tracked=True,
         ) == expected
@@ -494,13 +484,13 @@ def _real_release_rows() -> tuple[tuple[str, tuple[str, ...], str], ...]:
 
 
 def test_the_real_release_only_list_places_every_excluded_file_for_the_mac_only():
-    files = tiers_tool.find_test_files()
-    groups = tiers_tool.load_release_only()
-    assert tiers_tool.release_only_problems(
-        groups, files, tiers_tool.load_hosts(),
-        tiers_tool.load_release_excluded(), tiers_tool.TEST_DIR) == []
-    placed, _doubled = tiers_tool.release_only_files(groups, files)
-    by_path = {tiers_tool._repo_path(p, tiers_tool.TEST_DIR): hosts
+    files = test_graph_roster.find_test_files()
+    groups = test_graph_roster.load_release_only()
+    assert test_graph_roster.release_only_problems(
+        groups, files, test_graph_roster.load_hosts(),
+        test_graph_roster.load_release_excluded(), test_graph_roster.TEST_DIR) == []
+    placed, _doubled = test_graph_roster.release_only_files(groups, files)
+    by_path = {test_graph_roster._repo_path(p, test_graph_roster.TEST_DIR): hosts
                for p, hosts in placed.items()}
     for path, _subjects, _reason in _real_release_rows():
         assert by_path[path] == ("mac",), path
@@ -509,13 +499,13 @@ def test_the_real_release_only_list_places_every_excluded_file_for_the_mac_only(
 def test_the_real_cert_files_include_release_sweeps_on_all_hosts():
     def listed(*verb):
         out, err = io.StringIO(), io.StringIO()
-        assert tiers_tool.main(["cert-files", *verb], out=out, err=err) == 0, err.getvalue()
+        assert test_graph_roster.main(["cert-files", *verb], out=out, err=err) == 0, err.getvalue()
         return set(out.getvalue().splitlines())
 
-    release_only = {tiers_tool._repo_path(p, tiers_tool.TEST_DIR)
-                    for p in tiers_tool.release_only_files(
-                        tiers_tool.load_release_only(),
-                        tiers_tool.find_test_files())[0]}
+    release_only = {test_graph_roster._repo_path(p, test_graph_roster.TEST_DIR)
+                    for p in test_graph_roster.release_only_files(
+                        test_graph_roster.load_release_only(),
+                        test_graph_roster.find_test_files())[0]}
     linux = listed("--host", "linux")
     windows = listed("--host", "windows")
     sweeps = {"tests/test_portable_security_sweeps.py"}

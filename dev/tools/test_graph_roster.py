@@ -7,36 +7,34 @@ The testing-discipline module asks that a test's tier come from where it
 lives, never from a label someone remembers to apply. Cairn's ordinary tests
 are grouped under ``unit/``, ``contract/``, ``integration/``, and ``security/``;
 workflow tests and protected apparatus remain at their approved paths.
-``tests/test_tiers.json`` maps file-name patterns to tiers, and discovery stays
-recursive; the first tier whose pattern matches a file owns it. ``check`` fails
-when a test file matches no tier or a pattern matches no file, so a new test is
-placed automatically by its name or stopped until a pattern places it.
+The ``[tool.test_graph_roster]`` table of ``pyproject.toml`` maps file-name
+patterns to tiers, and discovery stays recursive; the first tier whose pattern
+matches a file owns it. ``check`` fails when a test file matches no tier or a
+pattern matches no file, so a new test is placed automatically by its name or
+stopped until a pattern places it. The table needs all three keys,
+``system_independent``, ``tiers`` and ``release_only``; a table that lacks one
+is refused, never read as "all hosts".
 
-  python tests/tier_inventory.py check
-  python tests/tier_inventory.py list [TIER]
-  python tests/tier_inventory.py list --json
-  python tests/tier_inventory.py files TIER    # paths for a scoped pytest run
-  python tests/tier_inventory.py cert-files [--host mac|linux|windows] [--write PATH]
-  python tests/tier_inventory.py release-only [--host mac|windows]
+  python -B dev/tools/test_graph_roster.py check
+  python -B dev/tools/test_graph_roster.py list [TIER]
+  python -B dev/tools/test_graph_roster.py list --json
+  python -B dev/tools/test_graph_roster.py cert-files [--host mac|linux|windows]
+  python -B dev/tools/test_graph_roster.py release-only [--host mac|linux|windows]
 
-``files`` only prints paths. A tier larger than the broad-run guard allows
-is still refused by that guard outside a certifying run; this tool does not
-work around it.
+The runner passes the same verbs through ``test_graph_run.py roster ...``.
 
 ``cert-files`` prints the test files Linux and Windows run at certification:
 every test file except the Cairn-only ones in ``RELEASE_EXCLUDED_TESTS``
 (``tests/security_manifest.py``, read as data and never imported), the
 release-only files without that host and the files the ``system_independent`` list in
-``tests/test_tiers.json`` names. A file on none of these lists runs on every
+``[tool.test_graph_roster]`` names. A file on none of these lists runs on every
 host. A release-only file is one that exists only to protect Cairn's own
-release cut; the ``hosts.release_only`` groups in ``tests/test_tiers.json``
+release cut; the ``release_only`` groups in ``[tool.test_graph_roster]``
 name each one with the hosts that run it and a reason. With no ``--host`` the
 output uses the Linux selection. Use ``--host windows`` to include release-only
 files listed for Windows.
 ``--host mac`` selects every committed test file, including the Mac-only
-security and system-independent files.
-``--write PATH`` also saves the lines to a new file at an absolute path, for
-``python -m pytest @PATH``; it never replaces a file. ``check`` also refuses a
+security and system-independent files. ``check`` also refuses a
 ``system_independent`` pattern that places no file, matches a security-tier file
 or matches an excluded file.
 
@@ -47,8 +45,9 @@ file that ``system_independent`` also lists, a malformed group, and any file of
 ``RELEASE_EXCLUDED_TESTS`` that no group places or that a group lists for
 Linux or Windows, so the two lists cannot drift.
 
-Standard library only; it reads files and writes nothing, except the one new
-file ``cert-files --write`` is asked for.
+It reads files and writes nothing. It reads ``pyproject.toml`` only through
+``test_graph.read_pyproject``, so the table is read by the same code that reads
+the graph's own settings.
 """
 from __future__ import annotations
 
@@ -59,18 +58,37 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+if __package__:
+    from . import test_graph
+else:
+    import test_graph
 
-CONFIG = ROOT / "tests" / "test_tiers.json"
+ROOT = Path(__file__).resolve().parent.parent.parent
+
+CONFIG = ROOT / "pyproject.toml"
 TEST_DIR = ROOT / "tests"
 _INVENTORY_SCHEMA = "cairn-test-inventory/1"
 _INVENTORY_COUNTING_METHOD = "recursive-test-files-utf8-replace-splitlines-v1"
 
 
+def _table(config: Path) -> dict:
+    """Return the ``[tool.test_graph_roster]`` table of the folder holding ``config``.
+
+    ``config`` is a file named ``pyproject.toml``; it is read by
+    ``test_graph.read_pyproject``, never by a name imported from it, so the
+    reader is the one module object the caller checked. A missing file or table
+    is refused."""
+    parsed = test_graph.read_pyproject(config.parent)
+    tool = parsed.get("tool") if parsed is not None else None
+    table = tool.get("test_graph_roster") if isinstance(tool, dict) else None
+    if not isinstance(table, dict):
+        raise ValueError(f"{config.name}: no [tool.test_graph_roster] table")
+    return table
+
+
 def load_tiers(config: Path = CONFIG) -> list[dict]:
-    """Return the tiers in priority order, each with name, about and patterns."""
-    data = json.loads(config.read_text(encoding="utf-8"))
-    tiers = data.get("tiers")
+    """Return the tiers in priority order, each with name and patterns."""
+    tiers = _table(config).get("tiers")
     if not isinstance(tiers, list) or not tiers:
         raise ValueError(f"{config.name}: 'tiers' must be a non-empty list")
     for i, tier in enumerate(tiers):
@@ -120,17 +138,14 @@ def classify(files: list[Path], tiers: list[dict]):
 
 
 def load_hosts(config: Path = CONFIG) -> list[str]:
-    """Return the ``system_independent`` patterns; none when "hosts" is absent.
+    """Return the ``system_independent`` patterns; the key is required.
 
     A file that matches one of them is run on the Mac only at certification.
     Unlisted means system-dependent, so a new test file runs on every host."""
-    hosts = json.loads(config.read_text(encoding="utf-8")).get("hosts")
-    if hosts is None:
-        return []
-    patterns = hosts.get("system_independent") if isinstance(hosts, dict) else None
+    patterns = _table(config).get("system_independent")
     if not isinstance(patterns, list) \
             or not all(isinstance(p, str) and p for p in patterns):
-        raise ValueError(f"{config.name}: 'hosts' needs a 'system_independent' "
+        raise ValueError(f"{config.name}: needs a 'system_independent' "
                          "list of patterns")
     return patterns
 
@@ -210,17 +225,16 @@ def host_problems(patterns: list[str], files: list[Path], owner: dict[str, str],
 RELEASE_HOSTS = ("mac", "linux", "windows")
 
 
-def load_release_only(config: Path = CONFIG) -> list[dict] | None:
-    """Return the ``release_only`` groups.
+def load_release_only(config: Path = CONFIG) -> list[dict]:
+    """Return the ``release_only`` groups; the key is required.
 
-    Returns None when the configuration has no ``release_only`` key, so a
-    configuration written before the list existed keeps working. Each group
-    names its hosts at certification (including the Mac), a one-line reason
-    and file-stem patterns. A malformed group is refused."""
-    hosts = json.loads(config.read_text(encoding="utf-8")).get("hosts")
-    if not isinstance(hosts, dict) or "release_only" not in hosts:
-        return None
-    raw = hosts["release_only"]
+    Each group names its hosts at certification (including the Mac), a
+    one-line reason and file-stem patterns. A missing key and a malformed
+    group are refused."""
+    table = _table(config)
+    if "release_only" not in table:
+        raise ValueError(f"{config.name}: needs a 'release_only' list of groups")
+    raw = table["release_only"]
     if not isinstance(raw, list):
         raise ValueError(f"{config.name}: 'release_only' must be a list of groups")
     groups = []
@@ -352,9 +366,8 @@ def certification_files(files: list[Path], *, host: str = "linux",
         excluded = load_release_excluded(test_dir)
         problems = host_problems(hosts, files, owner, excluded, test_dir)
         release = load_release_only(config)
-        if release is not None:
-            problems += release_only_problems(
-                release, files, hosts, excluded, test_dir)
+        problems += release_only_problems(
+            release, files, hosts, excluded, test_dir)
         if problems:
             raise ValueError("invalid certification roster membership: " + "; ".join(problems))
     else:
@@ -366,7 +379,7 @@ def certification_files(files: list[Path], *, host: str = "linux",
     else:
         independent, _u, _v = classify(
             files, [{"name": "system_independent", "patterns": hosts}])
-        release_hosts = release_only_files(release, files)[0] if release is not None else {}
+        release_hosts = release_only_files(release, files)[0]
         chosen = [p for p in files
                   if _repo_path(p, test_dir) not in excluded
                   and p.stem not in independent
@@ -378,6 +391,23 @@ def certification_files(files: list[Path], *, host: str = "linux",
     return result
 
 
+def files_for_host(root: Path, host: str) -> set[str]:
+    """The test paths one host runs at certification, as ``cert-files`` prints them."""
+    root = Path(root)
+    return set(certification_files(
+        find_test_files(root / "tests"), host=host, config=root / "pyproject.toml",
+        test_dir=root / "tests", root=root))
+
+
+def release_only_paths(root: Path) -> set[str]:
+    """The release-only test paths, as ``release-only`` prints them with no host."""
+    root = Path(root)
+    test_dir = root / "tests"
+    placed = release_only_files(
+        load_release_only(root / "pyproject.toml"), find_test_files(test_dir))[0]
+    return {_repo_path(p, test_dir) for p in placed}
+
+
 def main(argv: list[str] | None = None, *, config: Path = CONFIG,
          test_dir: Path = TEST_DIR, root: Path = ROOT,
          out=sys.stdout, err=sys.stderr) -> int:
@@ -386,21 +416,17 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
     - Report tier membership and the native certification file rosters.
     - Refuse malformed tier declarations and placements that leave a test or pattern unmatched.
     """
-    ap = argparse.ArgumentParser(prog="test_tiers", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="test_graph_roster", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="verb", required=True)
     sub.add_parser("check", help="fail on an unplaced file or an unused pattern")
     ls = sub.add_parser("list", help="files and lines per tier")
     ls.add_argument("tier", nargs="?")
     ls.add_argument("--json", action="store_true",
                     help="emit the complete aggregate tier inventory")
-    fs = sub.add_parser("files", help="print the paths in one tier")
-    fs.add_argument("tier")
     cert = sub.add_parser("cert-files", help="print the test files Linux and "
                           "Windows run at certification")
     cert.add_argument("--host", choices=RELEASE_HOSTS,
                       help="select a host (default: linux); mac selects every test file")
-    cert.add_argument("--write", metavar="PATH",
-                      help="also save the lines to a new file at this absolute path")
     rel = sub.add_parser("release-only", help="print the test files that exist "
                          "only to protect Cairn's own release cut")
     rel.add_argument("--host", choices=RELEASE_HOSTS,
@@ -409,11 +435,9 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
 
     try:
         tiers = load_tiers(config)
-        hosts = load_hosts(config) if args.verb in ("check", "cert-files") else []
-        release = (load_release_only(config)
-                   if args.verb in ("check", "cert-files", "release-only")
-                   else None)
-    except (ValueError, json.JSONDecodeError) as exc:
+        hosts = load_hosts(config)
+        release = load_release_only(config)
+    except ValueError as exc:
         print(f"invalid tier configuration: {exc}", file=err)
         return 2
     files = find_test_files(test_dir)
@@ -463,24 +487,8 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
         except ValueError as exc:
             print(str(exc), file=err)
             return 2
-        text = "".join(f"{line}\n" for line in lines)
-        if args.write:
-            target = Path(args.write)
-            if not target.is_absolute():
-                print(f"--write needs an absolute path: {args.write}", file=err)
-                return 2
-            try:
-                with open(target, "x", encoding="utf-8", newline="\n") as handle:
-                    handle.write(text)
-            except FileExistsError:
-                print(f"{target} already exists; choose a new path", file=err)
-                return 2
-            except OSError as exc:
-                print(f"cannot write {target}: {exc}", file=err)
-                return 2
-        out.write(text)
-        release_hosts = (release_only_files(release, files)[0]
-                         if release is not None else {})
+        out.write("".join(f"{line}\n" for line in lines))
+        release_hosts = release_only_files(release, files)[0]
         kept_release = sum(1 for p in files
                            if args.host == "windows"
                            and "windows" in release_hosts.get(p, ()))
@@ -493,7 +501,7 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
         return 0
 
     if args.verb == "release-only":
-        placed = release_only_files(release, files)[0] if release else {}
+        placed = release_only_files(release, files)[0]
         chosen = sorted(
             _repo_path(p, test_dir) for p, listed in placed.items()
             if args.host is None or args.host in listed)
@@ -512,18 +520,13 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
             print(f"UNPLACED {stem}.py: add a pattern for it to {config.name}", file=err)
         for name, pattern in unused:
             print(f"UNUSED   {name}: pattern {pattern!r} places no test file (matches none, or an earlier tier owns them)", file=err)
-        problems = []
-        if hosts or release is not None:
-            try:
-                excluded = load_release_excluded(test_dir)
-            except ValueError as exc:
-                print(str(exc), file=err)
-                return 2
-            if hosts:
-                problems = host_problems(hosts, files, owner, excluded, test_dir)
-            if release is not None:
-                problems += release_only_problems(
-                    release, files, hosts, excluded, test_dir)
+        try:
+            excluded = load_release_excluded(test_dir)
+        except ValueError as exc:
+            print(str(exc), file=err)
+            return 2
+        problems = host_problems(hosts, files, owner, excluded, test_dir)
+        problems += release_only_problems(release, files, hosts, excluded, test_dir)
         for problem in problems:
             print(f"HOSTS    {problem}", file=err)
         if unplaced or unused or problems:
@@ -532,14 +535,6 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
         return 0
 
     by_tier = {name: [p for p in files if owner.get(p.stem) == name] for name in known}
-    if args.verb == "files":
-        chosen = by_tier[args.tier]
-        for p in chosen:
-            print(p.relative_to(ROOT) if p.is_relative_to(ROOT) else p, file=out)
-        print(f"{len(chosen)} files in tier {args.tier}; a run over many files is "
-              "still subject to the broad-run guard", file=err)
-        return 0
-
     for name in ([args.tier] if args.tier else known):
         paths = by_tier[name]
         lines = sum(len(p.read_text(encoding="utf-8", errors="replace").splitlines())

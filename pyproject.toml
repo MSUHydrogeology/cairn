@@ -29,3 +29,257 @@ home_files = []
 deps_skip_extras = []
 deps_skip_packages = []
 programs = []
+
+[tool.test_graph_roster]
+# Cairn's test roster: which tier each test file belongs to and which hosts run it at certification.
+# Read by dev/tools/test_graph_roster.py; it is not part of the graph's settings above and does not
+# change their hash.
+# Test files listed under system_independent show no sign that their outcome depends on the operating
+# system, so certification runs them on the Mac only. A file not listed counts as system-dependent, so
+# a new test file runs on every host until someone shows it need not.
+system_independent = [
+    "test_agreement_retired",
+    "test_cairn_prefix_links",
+    "test_check_cairn_counts",
+    "test_claim_check_module",
+    "test_config_module",
+    "test_coordination_broad_intent",
+    "test_core_dev_folders",
+    "test_documentation_plan_module",
+    "test_first_session_report",
+    "test_install_module",
+    "test_install_report_slots",
+    "test_lockfile_provenance",
+    "test_merge_module",
+    "test_meter_usage_free_records",
+    "test_module_merge",
+    "test_module_merge_lockfile",
+    "test_module_roster",
+    "test_notice_install",
+    "test_onboarding_seed_roster",
+    "test_onboarding_slot_substitution",
+    "test_practice_modules",
+    "test_presets",
+    "test_profiles_smoke",
+    "test_reference_scripts",
+    "test_retire_wrapper",
+    "test_review_stance_in_shipped_files",
+    "test_review_sweep_ships",
+    "test_scientific_check_guidance_ships",
+    "test_scope_reduction_trap",
+    "test_session_start_drain_rules",
+    "test_skill_contract",
+    "test_skills_matrix",
+    "test_skills_onboarding",
+    "test_stewardship_rules_ship",
+    "test_verification_boundaries",
+    "test_verify_stems",
+    "test_writing_rules_ship",
+]
+
+# Trust anchor, gate, ceremony, security stack and hostile-input refusals. Changes keep their Security
+# Review and ceremony gates.
+[[tool.test_graph_roster.tiers]]
+name = "security"
+patterns = [
+    "test_gate_*",
+    "test_oracle*",
+    "test_reanchor*",
+    "test_repin*",
+    "test_ceremony_*",
+    "test_ast_attest",
+    "test_security_*",
+    "test_*_security",
+    "test_skills_security",
+    "test_content_scan",
+    "test_generated_output_scan",
+    "test_hardening",
+    "test_verify_integrity",
+    "test_verify_ref",
+    "test_facade_loader_cleanup",
+    "test_broad_run_guard",
+    "test_loop_fidelity_gate",
+    "test_portable_security_sweeps",
+    "test_default_security_stance",
+    "test_upgrade_refuses_hostile_project_data",
+    "test_upgrade_lockfile_path_containment",
+    "test_upgrade_edit_check_runs_no_project_programs",
+    "test_engine_copy_fallback_contained",
+    "test_session_writes_contained",
+    "test_session_binding_*",
+    "test_git_interpreter_binding_portable",
+    "test_git_read",
+    "test_git_read_routes",
+    "test_prose_tools",
+    "test_replay_ordinary_c2_mutants",
+    "test_session_failsafe",
+    "test_check_release_publication",
+    "test_code_map",
+]
+
+# Stable promises pinned against silent drift: shipped rules and wording, schemas, output formats and
+# command contracts.
+[[tool.test_graph_roster.tiers]]
+name = "contract"
+patterns = [
+    "test_*_ships",
+    "test_*_ship",
+    "test_*_rules",
+    "test_*_contract",
+    "test_review_stance_in_shipped_files",
+    "test_scope_reduction_trap",
+    "test_status_vocabulary_advisory",
+    "test_agreement_retired",
+    "test_verification_boundaries",
+    "test_profile_grammar",
+    "test_manifest",
+    "test_python_floor",
+    "test_cairn_prefix_links",
+    "test_core_dev_folders",
+    "test_next_session_local_note",
+    "test_lockfile_provenance",
+    "test_test_graph_roster",
+    "test_test_graph_port",
+    "test_consumer",
+    "test_board_closeout_warning",
+]
+
+# One engine module or leaf, exercised with synthetic inputs.
+[[tool.test_graph_roster.tiers]]
+name = "unit"
+patterns = [
+    "test_claim_check_module",
+    "test_config_module",
+    "test_install_module",
+    "test_merge_module",
+    "test_module_merge",
+    "test_module_merge_lockfile",
+]
+
+# End to end through a public command against a small installed fixture: install, upgrade, profiles
+# and first-use flows.
+[[tool.test_graph_roster.tiers]]
+name = "workflow"
+patterns = [
+    "test_scaffold",
+    "test_scaffold_substrate",
+    "test_gitattributes_install",
+    "test_upgrade",
+    "test_upgrade_*",
+    "test_profiles_smoke",
+    "test_presets",
+    "test_install_time_onboarding",
+    "test_quickstart_sequence",
+    "test_first_session_report",
+    "test_skills_upgrade",
+    "test_finalize_retired_living_state",
+    "test_retire_wrapper",
+    "test_upgrade_documentation_plan_moved",
+]
+
+# Several components together: installed modules and skills, the session and coordination tools, and
+# the repository checkers.
+[[tool.test_graph_roster.tiers]]
+name = "integration"
+patterns = [
+    "test_install_*",
+    "test_module_*",
+    "test_skills_*",
+    "test_session_*",
+    "test_test_coupling",
+    "test_intents_tool",
+    "test_intent_precommit_classify",
+    "test_coordination_*",
+    "test_quality_gate_*",
+    "test_check_cairn_*",
+    "test_claim_check_*",
+    "test_link_check_*",
+    "test_doc_drift_tools",
+    "test_drift_surfacing",
+    "test_meter",
+    "test_meter_usage_free_records",
+    "test_meter_claude_usage",
+    "test_prune_tools",
+    "test_replacement_tools",
+    "test_rules_folder_offer",
+    "test_gauge",
+    "test_reference_scripts",
+    "test_fork_advisory",
+    "test_evolution_infer",
+    "test_deleted_tracked_markdown",
+    "test_practice_modules",
+    "test_incident_trackers_module",
+    "test_documentation_plan_module",
+    "test_issue_capture_bootstrap",
+    "test_notice_install",
+    "test_onboarding_*",
+    "test_model_selection_stub",
+    "test_verify_counts",
+    "test_verify_stems",
+]
+
+# Release-only test files run on their named hosts at certification. Routine graph runs omit these
+# files. Focused work on release tooling can name the affected checks. A file of
+# RELEASE_EXCLUDED_TESTS must remain Mac-only.
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac"]
+reason = "Tests of the Maintainer's signing and re-anchor ceremony (release/repin.py, release/reanchor.sh and the reports they show). Only the Maintainer runs the ceremony."
+patterns = [
+    "test_repin",
+    "test_repin_ceremony",
+    "test_reanchor",
+    "test_reanchor_driver_disclosures",
+    "test_ceremony_review_report",
+]
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac"]
+reason = "Tests of the gate tools that guard the re-anchor (tests/_gate_manifest.py, _gate_preflight.py, _gate_reanchor.py, _gate_transition.py). Only the Maintainer's cut uses them."
+patterns = [
+    "test_gate_manifest",
+    "test_gate_preflight",
+    "test_gate_reanchor",
+    "test_gate_transition",
+]
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac"]
+reason = "Tests of the differential oracle (tests/_oracle.py and its activation and trust parts), the gate's comparison of the code with a trusted earlier commit. Only the Maintainer's cut uses it."
+patterns = [
+    "test_oracle",
+    "test_oracle_activation",
+    "test_oracle_trust",
+]
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac"]
+reason = "Tests of tests/quality_gate.py, the quality check run before a cut (order independence, neutrality, redundancy). Only the Maintainer's cut runs it."
+patterns = [
+    "test_quality_gate_cli",
+    "test_quality_gate_order_independence",
+    "test_quality_gate_redundancy",
+    "test_quality_gate_neutrality",
+]
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac"]
+reason = "Tests of the release's own checks: release/check_release_publication.py (the read-only check of a published release) and release/check_release_test_members.py (every required test file ran and passed)."
+patterns = [
+    "test_check_release_publication",
+    "test_release_members_contract",
+]
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac", "linux", "windows"]
+reason = "Tests of the portable sweep run at release, with native coverage of Git and subprocess behavior on each host."
+patterns = [
+    "test_portable_security_sweeps",
+]
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac", "windows"]
+reason = "Tests of release/security_check.py, the strict native-evidence check. It records one half of its evidence on the Mac and one on Windows, so both run these tests; Linux has nothing to check and skips them by design."
+patterns = [
+    "test_security_check",
+]

@@ -10,7 +10,6 @@ mismatch, broken external anchor) while allowing additions. Stdlib only.
 Guards:
 - tests/_gate_manifest.py
 - tests/security_manifest.py
-- tests/test_tiers.json
 - tests/fixtures/protected_test_roster.json
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/content_scan_runner.py
