@@ -566,3 +566,15 @@ were not checked.
 
 **Elapsed**: unknown
 **Tokens**: unknown
+
+## Code review response — C4 — Claude Sonnet 5.5 — 2026-11-30
+
+Both C4 code reviews ACCEPT with no blocking finding. Each gave one non-blocking finding; both are fixed here.
+
+- **Ordinary review: the "launch predates retained history" refusal had no test.** Fixed by `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history`, which calls `_positive_block_reason` for each refusal branch and the allowed cases. The review's end-to-end eviction test and its native twin are not added: both publishers pass the same arguments to the helper, so one test of the helper covers both, and an end-to-end eviction run costs far more than it shows.
+- **Security Review: a board restarted after launch defeats the cutoff.** A run launched at sequence 500 could publish a pass over a newer failure recorded at sequence 1 on a board that began again at 0. Fixed in both publishers: `_positive_block_reason` now takes the board's sequence and refuses with `nothing recorded: the board sequence went back after launch` when a launch cutoff is above it. The same test covers it.
+- **Left, disposed as an issue:** a restarted board whose sequence has already climbed past the cutoff is not caught by that check; a board generation token would catch it. Recorded in issue #106.
+
+**Disposition**: the review fixes are committed; C4 is complete and C3 is next.
+**Elapsed**: unknown
+**Tokens**: unknown

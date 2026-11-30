@@ -1232,6 +1232,20 @@ def test_an_evicted_guard_failure_cannot_restore_an_older_pass(graph_root, monke
     assert runner.read_board(store, pytest_hash, config=config)["files"][TARGET]["pass"]
 
 
+def test_a_late_positive_is_refused_after_a_board_restart_or_expired_history():
+    from dev.tools import test_graph_run as runner
+
+    stale = {"state": "stale"}
+    failed = {"state": "failed", "record": {"seq": 3}}
+    assert runner._positive_block_reason(stale, 500, 0, 1) == (
+        "nothing recorded: the board sequence went back after launch")
+    assert runner._positive_block_reason(stale, 5, 9, 12) == (
+        "rerun required because publication predates retained evidence")
+    assert runner._positive_block_reason(failed, 2, 0, 12) == "kept newer applicable failure"
+    assert runner._positive_block_reason({"state": "green"}, 5, 9, 12) == ""
+    assert runner._positive_block_reason(stale, 5, 0, 5) == ""
+
+
 def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     root = graph_root
     store = root / ".git/promise-board-4"

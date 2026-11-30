@@ -2185,7 +2185,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                     if result['outcome'] not in ('pass', 'skip'):
                         continue
                     cutoff = cutoffs[path]
-                    reason = _positive_block_reason(current[path], cutoff, oldest)
+                    reason = _positive_block_reason(current[path], cutoff, oldest, fresh['seq'])
                     for row in fresh['files'].get(path, {}).get('fail', ()):
                         if reason or row['seq'] <= cutoff:
                             continue
@@ -2896,8 +2896,14 @@ def _oldest_retained_sequence(board):
                 if key != base.get('snapshot')), default=0)
 
 
-def _positive_block_reason(info, cutoff, oldest):
-    """Reject a late pass or skip when newer failure evidence applies or may have expired."""
+def _positive_block_reason(info, cutoff, oldest, seq):
+    """Reject a late pass or skip when newer failure evidence applies or may have expired.
+
+    ``seq`` is the sequence of the board being published to. A launch cutoff above it means the
+    board started over after launch, so its failures carry smaller numbers than the cutoff.
+    """
+    if cutoff > seq:
+        return 'nothing recorded: the board sequence went back after launch'
     failure = info['record']['seq'] if info['state'] == 'failed' else 0
     if max(failure, info.get('held_failure', 0)) > cutoff:
         return 'kept newer applicable failure'
@@ -2949,7 +2955,7 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
             info = current[path]
             if result['outcome'] not in ('pass', 'skip'):
                 continue
-            reason = _positive_block_reason(info, cutoffs.get(path, -1), oldest)
+            reason = _positive_block_reason(info, cutoffs.get(path, -1), oldest, board['seq'])
             if reason:
                 del results[path]
                 print(f'{reason}: {test_graph._safe(path)}', file=err)
