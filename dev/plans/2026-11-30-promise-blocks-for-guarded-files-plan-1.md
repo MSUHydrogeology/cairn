@@ -101,3 +101,13 @@ Tests: one new function (C2). Security preflight: S1 no new decision (the senten
 
 Proposed paths:
 - `dev/plans/2026-11-30-promise-blocks-for-guarded-files-plan-1--appendix.md`
+
+## The Maintainer's answer to the plan's questions -- chat, 2026-11-30
+
+Scribed by Claude Fable 5.2 (Implementation), which put the question. The question: "Disentangling Cairn's most-shared guards needs promise blocks on engine functions and guard edits in 75 signed test files, so it cannot land without a signing. How should plan 1 proceed?" The options were: table first, then decide; aim for the step 2 signing; the end-of-release signing; settings only for now. The Maintainer chose:
+
+> "Aim for the step 2 signing"
+
+The option's description, as shown to the Maintainer: "Same table first, but commit now to landing the function blocks and guard edits before the step 2 signing is prepared. Step 2 then waits for this work and its AST re-anchor grows."
+
+**What this changes.** The table still comes first, with its early Security Review. The narrowing that needs a new promise block (outcome `FN-LATER`) does not wait for the end-of-release signing: the function blocks in engine files and the guard edits in frozen test files land before the step 2 signing is prepared, and join its signing list and AST re-anchor. This replaces the accepted proposal's "Land them after the step 2 signing, in the end-of-release signing" for those edits. The author's question 1 (treat any test that guards a protected file as exempt, so nothing is dropped without the Security Review) was shown to the Maintainer with a recommendation of yes and was not objected to; it stands as the plan's reading unless a review changes it. The operative cells are revised by the plan's author in the next commit.
