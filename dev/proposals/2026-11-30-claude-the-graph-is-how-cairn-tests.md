@@ -23,7 +23,7 @@
 **Choices.**
 
 1. **When to remove `for`.** (a) In this change, signed with step 2 (recommended). (b) Rules first, removal after the signing.
-2. **Plain `pytest`.** It remains for debugging one test and for the graph runner's own tests, which cannot be checked through the thing they change (recommended). (a) Allow only those two. (b) Forbid it.
+2. **Plain `pytest`.** (a) Plain `pytest` for developmental checks (scratch tests, deleted before the plan archives) and for iterating on any test; each plan then closes with a graph run, so every permanent test it touched is run through `test_graph_run.py run --files` on each required host, because only a graph run records a result (recommended). The graph runner's own tests also use plain `pytest`, since a change to the runner cannot be checked through the runner. (b) Forbid plain `pytest`.
 
 ## Context
 
@@ -31,7 +31,7 @@ Plans reach "green" only for files run through `test_graph_run.py run`, which wr
 
 ## Proposal
 
-**A and B** are text. The opening of `testing.md` is short: the command (`python -B dev/tools/test_graph_run.py run --files <paths>`), what it records, when more than ten files needs approval, and the exceptions of choice 2. Everything else in the file keeps its place under it.
+**A and B** are text. The opening of `testing.md` is short: the command (`python -B dev/tools/test_graph_run.py run --files <paths>`), what it records, when more than ten files needs approval, and choice 2's rule: plain `pytest` while building, a graph run to close the plan. Everything else in the file keeps its place under it.
 
 **C** removes the verb and its parser entry from `tests/tier_inventory.py`, the lines that document it, and the tests that exercise it. A search for `tier_inventory.py for` finds nothing afterward.
 
