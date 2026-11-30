@@ -1,5 +1,7 @@
 # Module: python-security
 
+<!-- promises: Is withheld, with nothing else written, when the profile gives no package name for it. Installs once the package name is filled in, and the module is recorded in the install lock. -->
+
 **Selected when:** the adopter ships **Python** and wants a self-audit gate
 over their own package — a dependency-vulnerability check, a static-analysis
 contract, and a source-integrity scan of the Python files agents adopt.

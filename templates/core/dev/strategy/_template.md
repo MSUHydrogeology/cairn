@@ -8,6 +8,8 @@
 # Strategy-note template
 Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
 
+<!-- promises: Installs byte for byte as shipped. Holds no one-word placeholder that the installer cannot fill. -->
+
 > **This is the `dev/strategy/` template.** To open a strategy note, copy only
 > the header and section headings below the rule into
 > `dev/strategy/<YYYY-MM-DD>-<author>-<short-slug>.md`, replace the prompts with

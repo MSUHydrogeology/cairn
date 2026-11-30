@@ -7,6 +7,8 @@ External-repo paths: `docs/methodology/session-routines.md`
 
 # Session-end (goodnight)
 
+<!-- promises: Declares itself manual-only, so that no harness invokes it unprompted. Names itself after its directory and carries a non-empty description. Installs at its canonical path in the adopter's tree. Installs with a base copy and base hash kept for later merges. -->
+
 **Manual only**, and **reflection-only by default.** Run this when an operator
 explicitly asks to "wrap up" or "call it a night" -- never from ordinary
 conversation ("goodnight, talk tomorrow" is not an instruction to scrub a

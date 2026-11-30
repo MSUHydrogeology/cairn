@@ -1,6 +1,8 @@
 <!-- claim-check-allow: docs/methodology/coordination.md, docs/methodology/session-routines.md -->
 # Module: coordination-tiers
 
+<!-- promises: Installs when its module is selected, and stays out of a minimal install. -->
+
 **Selected when:** the agent team is **concurrent** — more than
 one agent in the working tree at once (the Agent-team axis). The
 work-intent tier is added for any concurrent team; the typed-event

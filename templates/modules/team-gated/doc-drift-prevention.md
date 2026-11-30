@@ -1,6 +1,8 @@
 <!-- claim-check-allow: docs/methodology/, tests/check_cairn.py, docs/methodology/proposals.md, docs/methodology/plans.md -->
 # Module: doc-drift-prevention
 
+<!-- promises: Is installed only when selected, never by default. Keeps its link to the further-reading page after install. -->
+
 **Selected when:** the project ships documentation that *describes code*
 (a config reference, API docs, inline examples) and wants it to stay true
 as the code changes. Broadly applicable; team-gated so a preset

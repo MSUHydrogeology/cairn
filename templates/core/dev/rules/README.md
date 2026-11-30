@@ -1,6 +1,8 @@
 # `dev/rules/` — project-owned agent-discipline detail
 Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
 
+<!-- promises: States one 5,000-word size at which the rules guide is offered. Keeps its stated size for the offer within ten percent of the section's actual length. Is recorded in the install lock as an ordinary hash-tracked file. Holds no one-word placeholder that the installer cannot fill. -->
+
 **This folder ships from Cairn, but its rule files are entirely the
 adopter's own — Cairn never templates the files in it; `RULES.md` is seeded once, and upgrade merges preserve your edits to it.** The folder and this README
 arrive at adoption; the files inside are written by the project team as

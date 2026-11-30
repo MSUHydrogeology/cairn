@@ -6,6 +6,8 @@
      copy so every installed adopter passes its own claim checker too. -->
 # Module: security-verification
 
+<!-- promises: Is left out when a module list or an opt-out excludes it. Is reported by the integrity check as altered when its installed copy is edited. Installs byte for byte as shipped, and Cairn's own copy matches it. Is installed by every preset. Carries the merge instruction that places the standing security text in the project's agent guide. -->
+
 **Selected when:** default-on — every adoption receives the dispatcher; an
 adopter opts out explicitly with `modules_remove: [security-verification]`.
 **Adds to:** a `## Security verification` standing-command note in

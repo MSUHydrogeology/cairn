@@ -1,5 +1,7 @@
 # A short tour of `dev/` -- the deliberation tree
 
+<!-- promises: Is installed unchanged in the adopter's onboarding folder whenever a preset is chosen. Is left out of the install when no preset is chosen. -->
+
 The `dev/` folder is where your project writes down what it decided
 and why. Trivial repairs can go straight to implementation. Other
 substantive work starts with a proposal, whose Decision sets the tier.

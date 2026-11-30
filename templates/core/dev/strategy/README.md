@@ -1,6 +1,8 @@
 # `dev/strategy/` — the Stage-0 "explore before you commit" space
 Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
 
+<!-- promises: Carries no unfilled placeholder after install. Is recorded in the install lock as an ordinary hash-tracked file. -->
+
 This directory holds **strategy notes**: comparative research, tool analysis,
 product strategy, and long-horizon design context that is **not yet a
 commitment**. It is the project's *think-before-you-propose* space.

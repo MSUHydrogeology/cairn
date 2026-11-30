@@ -1,5 +1,7 @@
 # Module: examples-gallery
 
+<!-- promises: Is installed only when selected, never by default. Keeps its link to the further-reading page after install. -->
+
 **Selected when:** the project benefits from a set of small, runnable
 **worked examples** an adopter (or a new contributor) can run, read, and
 learn from -- a library, a toolkit, a modeling apparatus. Team-gated (and

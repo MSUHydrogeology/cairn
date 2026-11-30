@@ -2,6 +2,8 @@
 # <tracker_name> -- incident log
 Written in Cairn Plain Language 1.0
 
+<!-- promises: Installs with the incident-trackers module, and stays out when that module is left out. -->
+
 **Purpose**: <describe what event class(es) this tracker records, e.g.,
 "staged-index collisions in the project's dev tree" or "all
 coordination + commit-discipline incidents.">

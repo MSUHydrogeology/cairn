@@ -1,6 +1,8 @@
 # Installed modules
 Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
 
+<!-- promises: Supplies the managed interval where the module inventory lists each selected module. Drops a module's entry from that interval when the module is no longer selected. Holds no one-word placeholder that the installer cannot fill. -->
+
 This inventory reflects the modules selected for this project. It is a guide;
 it does not run commands or add obligations.
 

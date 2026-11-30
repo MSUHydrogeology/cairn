@@ -1,6 +1,8 @@
 # AGENTS.md — {{project_name}}
 Written in [Cairn Plain Language 1.1](dev/agent_collaboration.md).
 
+<!-- promises: Installs byte for byte as shipped, with only the project name filled in. Keeps the section heading that the status-vocabulary advisory points readers to. Is present at the project root after the quickstart's install step. Holds no one-word placeholder that the installer cannot fill. -->
+
 > **The operational reference for AI agents working on this repository.**
 > Read it before work. The deeper *why* lives in
 > [`dev/agent_collaboration.md`](dev/agent_collaboration.md) and the `dev/` tree.

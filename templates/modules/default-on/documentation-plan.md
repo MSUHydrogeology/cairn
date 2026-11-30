@@ -6,6 +6,8 @@
      `dev/DOCUMENTATION_PLAN.md` resolves; from this file's own folder it does not. -->
 # Module: documentation-plan
 
+<!-- promises: Installs by default, and a pinned module list that omits it leaves it uninstalled. Names only sections of the installed AGENTS.md that exist there. -->
+
 **Selected when:** default-on — kept by every deployment that may want
 disciplined placement decisions for its documentation and doctrine
 artifacts. The cost is one forkable file (`dev/DOCUMENTATION_PLAN.md`)

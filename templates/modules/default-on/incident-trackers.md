@@ -1,6 +1,8 @@
 <!-- claim-check-allow: docs/methodology/rationale.md, docs/methodology/session-routines.md -->
 # Module: incident-trackers
 
+<!-- promises: Installs by default, and a pinned module list that omits it leaves it uninstalled. States that same-file sweeps require human confirmation. -->
+
 **Selected when:** default-on — kept by every deployment that may want
 the rate-limit gate doctrine to be empirically enforceable. The cost is
 the forkable tracker template, a tracked empty archive marker, and a cheap

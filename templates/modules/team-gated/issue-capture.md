@@ -1,5 +1,7 @@
 # Module: issue-capture
 
+<!-- promises: Installs byte for byte as shipped when the module is selected. -->
+
 **Selected when:** the team **uses an issue tracker** to capture
 gaps and friction — the surface the User Agent and Operator roles
 in `dev/agent_collaboration.md` write to. A team that tracks nothing, or tracks only in the

@@ -1,5 +1,7 @@
 # Module: testing-discipline
 
+<!-- promises: Is installed only when selected, never by default. Keeps its link to the further-reading page after install. Keeps an adopter's edits when installed again. -->
+
 **Selected when:** the project carries automated tests (or intends to)
 and wants a coherent **test-tier scheme**.
 

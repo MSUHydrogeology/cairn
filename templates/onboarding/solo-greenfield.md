@@ -2,6 +2,8 @@
 
 # Onboarding tasks -- solo-greenfield
 
+<!-- promises: Supplies the preset's day-one seed tasks, each becoming one plain checkbox task on the adopter's board. Leaves no seed marker and no preset note in the adopter's installed task list. -->
+
 This file ships **one kind of content**: `[seed; id: <name>]`
 lines, the day-one PLANNING entries. The scaffold inlines them into
 `dev/PLANNING.md`'s `onboarding-tasks` slot at install time, and
