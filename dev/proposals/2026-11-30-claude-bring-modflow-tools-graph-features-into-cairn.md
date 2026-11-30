@@ -27,7 +27,7 @@ Four things that only modflow_tools' copy of the test graph does move into Cairn
 
 **Choices** (recommendations first; question 1 is not yet decided):
 
-1. **Is Cairn's copy the single upstream for the test graph tool, with modflow_tools copying it byte for byte?** Default: yes. If no, this proposal is unnecessary and the items below go to modflow_tools' own backlog.
+1. **Is Cairn's copy the single upstream for the test graph tool, with modflow_tools copying it byte for byte?** Default: yes. If no, this proposal is unnecessary and the items below go to modflow_tools' own backlog. The Maintainer's words, relayed by the modflow_tools session on 2026-11-30 and to be confirmed at the Decision: "Cairn's copy should be the single source, provided it completely implements what we have here. The goal will be eventually that we adopt the shipped version of Cairn's." So yes comes with a condition: Cairn must cover everything modflow_tools' copy does. Each "not moving" item (`_protect_named_results`, the `rollback` writer case, the link-reporting probe in item 5) therefore needs evidence that Cairn's equivalent fully covers it, shown by a named test or a probe result, not a claim; the plan records that evidence, and an item without it moves.
 2. **Lock design.** (a) Hold an operating-system lock on a file that stays in place (recommended). (b) Keep exclusive create and only add waiting.
 3. **Pruning.** (a) Include the other-board read (recommended; small). (b) Skip it, since Cairn certifies from a separate clone on each host.
 4. **Applicability.** (a) Derived from the file's own skip mark when no roster is consulted; the roster alone decides when it is (recommended). (b) Merge the two per file.
@@ -60,7 +60,7 @@ Read on 2026-11-30. modflow_tools' copy of `test_graph_certify.py` is already id
 
 **Sequencing.** Items 1 to 3 do not depend on the roster. They form plan 1 and may land now. Item 4 rewrites `_ordinary_roster` and sits beside `_tier_files`, which the roster proposal (`2026-11-30-claude-fold-the-tier-roster-into-the-graph.md`) replaces with in-process calls. It is plan 2 and lands after that plan, or is written against `test_graph_roster.py`. Item 5 rides with plan 1 if the probe fails.
 
-**Out of scope (modflow_tools side).** Adopt Cairn's files; move `[tool.test_graph]` to `tests/test_graph.toml`; keep its 0-byte `writer.lock` (harmless after item 2); and plan for a one-time full run, since its live board uses `decl-file:` IDs that Cairn's validator does not read (48 in the board I read), and for the new routine file limit (default 10) and Cairn's environment-variable names in shared code.
+**Out of scope (modflow_tools side).** Adopt the tool as Cairn ships it (the end state; not a hand copy); move `[tool.test_graph]` to `tests/test_graph.toml`; keep its 0-byte `writer.lock` (harmless after item 2); and plan for a one-time full run, since its live board uses `decl-file:` IDs that Cairn's validator does not read (48 in the board I read), and for the new routine file limit (default 10) and Cairn's environment-variable names in shared code.
 
 Proposed paths:
 - `tests/test_graph.toml`
