@@ -598,3 +598,34 @@ Both blocking findings are fixed in the operative cells with the reviewer's word
 - "A write over it refuses (`_reject_newer_board` and `write_board`'s re-read)": that was not true of the code; it is replaced by the explicit refusal.
 - The "not planned" alternative paragraph.
 - C2 as Sonnet.
+
+## Security Review of the four-pass rule -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: 7041c416
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (1 blocking)
+**Elapsed**: about 15 minutes
+**Tokens**: unknown
+
+**Model (measured).** I extended my model to lists of four keyed passes and four keyed skips, one failure with the floor, two to six keys, and late positives under `_positive_block_reason`, over 300,000 random sequences of up to 16 saves. No sequence broke a property: a positive never counted under a newer failure of its key, no floor fell, and no failure was lost without the floor rising. With the floor removed, 26,882 sequences broke; the shortest was pass B, fail B, fail A.
+
+**Findings**
+
+1. **Blocking: a drop can revive an older positive of the other kind.** The cell's "Dropping the pass of key K leaves no positive for K" is false. Skip B (1), pass B (2), then passes D, E, A and C drop pass B, so skip B counts again (71 sequences). The reverse direction (a dropped skip lets an older pass read green over a newer all-skipped result at the same key) is the same mechanism. The one-record rule had it too (30,622 sequences). After "A new pass (or skip) whose key is already held replaces that entry." add: "A new pass also removes a skip with the same key, and a new skip removes a pass with the same key: each key holds at most one positive." With that rule the model found no revival in 300,000 sequences, and the other properties still held. Add the case `skip-then-pass-dropped` to the property test.
+
+2. Non-blocking: neither safety property catches the mutation "dropping the highest `seq`", which only loses newer passes. Add the assertion that the kept keys are the newest four.
+
+**Checked, no finding.**
+- `green` (7041c416) sorts every record of every kind newest first and returns the first one the callback accepts, so it serves lists of four unchanged.
+- Key pruning counts every pass, skip and failure.
+- Size: at most 9 keys per file × 144 files × about 8 KB is about 10.4 MB, under 16 MiB. That is an estimate; at about 220 such files every write would refuse.
+- The release plan reads only `fail` records and `floors`, so it is unaffected.
+- My blocking finding 1 is in C2 as worded: the malformed-board refusal, foreign-table records kept, and both tests.
+- My blocking finding 2 is in C1 as worded: `local=True`, `exact=True`, the unchanged id, the size cap, and the replace-ref test.
+
+**Not covered.** I ran no tests or graph commands. The model leaves out D9's holds and environments.
