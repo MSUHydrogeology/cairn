@@ -393,3 +393,36 @@ All three blocking findings are fixed in the operative cells. The three non-bloc
 - `test_every_way_a_held_failure_leaves_raises_its_floor`, `test_a_promoted_pass_follows_the_four_pass_rule`, and the C2b case `held-file-gets-its-receipt`.
 
 **Not checked.** I ran no tests or graph commands. Plan 1 and the release plan are unimplemented, and their own statuses read awaiting-plan-review at `d30f7cbf`. Elapsed: about 40 minutes. Tokens: unknown.
+
+## Plan amendment review -- Claude Sonnet 5.5 (Reviewer, Internal) -- 2026-11-30
+
+```
+Reviewed commit: 5d9a9d11a4efb21051ddc9521f8a0924a0c9d9b8
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (1 blocking, 4 non-blocking)
+**Elapsed**: about 30 minutes (estimate)
+**Tokens**: unknown
+
+**Steelman.** The amendment replaces snapshots, blobs and `failure_evicted` with one rule (a lost held failure raises `floors[path]`), builds "applies" on plan 1's key rule, and ties each of the seven loss routes to a test.
+
+**Answers**
+
+1. **Obligations survive.** All six are in the cells: `--files` never narrows `wanted` (test names that mutation); only a coverage-rule save promotes (admitted-binding test); a held-failure file stays required (coverage rule 3, no-part-G test); a part needs a pass (all-skip test); C2a/C2b with the three rules; `environments` and `held` required. Nothing superseded is still needed. The `held-first` size case is gone because plan 1 keeps no key-stripping.
+2. **Names.** Checked against both plans: `floors`, `merge_run`, `_positive_block_reason`, `committed_tree`, `plan.keys`, `gap_reason`, and the record fields all match.
+3. **Lost failures.** Routes 1 to 5 have cases; route 6 has the run-limit and admitted-binding tests, ordinary path only. Row 2b is consistent with the release table (rows 1 to 14; 15 is a forward note), and C3 adds it.
+4. **Chunks.** Each is one or two sessions. Between C2b and C3 nothing is counted, but see finding 2.
+5. **Verification is honest.** `graph_root` makes its own store, and the smoke check uses a fresh clone.
+
+**Findings**
+
+1. **Blocking: promotion of held failures is stated both ways.** Step 3 says "a promoted failure replaces the ordinary failure", but the `held` test expects the failure dropped with `floors[TARGET]` raised, and step 4 drops failures. Add to step 3: "Held failures are never promoted: each is dropped at step 4 and raises its floor; the file reads stale until rerun." Delete the clause "a promoted failure replaces the ordinary failure under plan 1's floor rule".
+2. Non-blocking: after C2b and before C3 a failed release canary's failures no longer gap older receipts (they left `files`; row 2b arrives in C3). Move rows 2a and 2b into C2b.
+3. Non-blocking: no test for floors on a release-path acceptance, `--full` or first build, or for step 4 dropping a key-stale held failure. Add one case each.
+4. Non-blocking: say promotion copies each promoted record's `held.keys` entry into the board's `keys`; say a `none` list holds at most 4 distinct keys and a `none` removes a same-key pass or skip.
+5. Non-blocking: name the plan 1 test that proves `board_report` is unchanged by the `_record_applies` extraction.
+
+**Not covered.** No code, tests or graph commands; plan 1 and release plan read at HEAD, not code; Linux and Windows. Over 350 words because of answers and exact words.
