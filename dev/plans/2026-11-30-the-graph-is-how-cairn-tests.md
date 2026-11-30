@@ -108,7 +108,7 @@ The plan makes the graph command the one written way to check a change and delet
 
 **Findings**
 
-1. **Blocking. C3 misses nine security tests.** `tests/contract/test_test_tiers.py:1060` `TestTestTiersPhysicalBinding` (9 manifest ids: one positive, one linked-parent, seven mutations) asserts that `tests/tier_inventory.py` runs its pinned `git_read` helper (`tests/test_verify_counts.py:456` checks a "helper-ran" marker). They fail once the loader goes. They are refusal tests, so `protected-surfaces.md` allows the cut only through the Security Review. Also unnamed: `test_the_real_configuration_keeps_each_excluded_file_selectable_from_its_subject` (:593, calls `drop_unrelated_release_only`), helpers `_seed_tier_route_repo` and `_tier_route_driver`, the `_FIRST_BINDING_IDS` row (`test_security_stack.py:2286`) and the `Guards:` line `tests/tier_inventory.py` in `test_security_marker.py:15`. Closing words: "C3 also removes `TestTestTiersPhysicalBinding` (9 ids), the :593 test (its check moves to the rewritten marker test), the two route helpers and the imports they leave unused, the `_FIRST_BINDING_IDS` row and the marker `Guards:` line; the Security Review owns these cuts and the signing list names their ids."
+1. **Blocking. C3 misses nine security tests.** `tests/contract/test_test_tiers.py` `TestTestTiersPhysicalBinding` (at line 1060 before C3) (9 manifest ids: one positive, one linked-parent, seven mutations) asserts that `tests/tier_inventory.py` runs its pinned `git_read` helper (`tests/test_verify_counts.py:456` checks a "helper-ran" marker). They fail once the loader goes. They are refusal tests, so `protected-surfaces.md` allows the cut only through the Security Review. Also unnamed: `test_the_real_configuration_keeps_each_excluded_file_selectable_from_its_subject` (:593, calls `drop_unrelated_release_only`), helpers `_seed_tier_route_repo` and `_tier_route_driver`, the `_FIRST_BINDING_IDS` row (`test_security_stack.py:2286`) and the `Guards:` line `tests/tier_inventory.py` in `test_security_marker.py:15`. Closing words: "C3 also removes `TestTestTiersPhysicalBinding` (9 ids), the :593 test (its check moves to the rewritten marker test), the two route helpers and the imports they leave unused, the `_FIRST_BINDING_IDS` row and the marker `Guards:` line; the Security Review owns these cuts and the signing list names their ids."
 2. **Blocking. C1 drops rules.** The two paragraphs it replaces also say that serial graph runs refuse worker settings inherited from pytest, that release graph runs and shuffled spot checks are serial, and the `-n 2` option, and they link the verification rules and the certifying-run procedure. The new opening lists none, and it omits choice 2(a)'s clause that the runner's own test files still need release graph verdicts. Closing words: "After the new opening keep those sentences and both links verbatim, minus the word 'optional', and add 'The runner's own test files still need release graph verdicts.'"
 3. **Non-blocking. The counts are manifest entries.** The live `test_security_check.py` has no id to remove (the join test went in `91fe996e`; the manifest lists one stale id); `test_security_stack.py` has 3 live ids, each listed in `node_ids` and `skip_xfail_marked` (6 entries). Say "one stale and three live ids". The 17 `test_for_*` functions are 26 manifest ids. `test_security_check.py` leaves C5.
 4. **Non-blocking. `load_release_only` is unspecified** (`tier_inventory.py:353`, returns groups and paths; callers at 499, 508, 757 and `test_test_tiers.py` :582, :595, :616, `_config(release_paths=)`). Closing words: "It returns only the groups; callers drop `[0]`; delete `_LIVING_FILES`, `_PATH_READERS`, `_REPO_ROOT`, the imports `os`, `re`, `stat`, `types`, `hashlib`, the docstring lines naming `for`, `main`'s `Promises` clause and `\"for\"` at :757." The C3 `git grep` also finds this plan and two live proposals (`2026-11-21-claude-three-host-certification.md`, `2026-11-30-claude-fold-the-tier-roster-into-the-graph.md`), not only archives: exclude `dev/plans` and `dev/proposals`. "No stale-entry refusal" names no command; it is `python -B release/security_check.py --bandit <commit>` (`release/RELEASE_PROCESS.md:277`).
@@ -143,3 +143,36 @@ All six findings are fixed; none is rejected or deferred. Cells are corrected in
 - **6, fixed.** C5 takes its list from `test_graph.py coverage`, names a board wait with an owner for Linux and Windows, and the tiers and all four prose gates are named. The missing D hit (`agent_collaboration.md:354`) is added.
 
 **Disposition**: ready-to-implement
+
+## Security Review -- Claude Opus 5.5 -- 2026-11-30
+
+```
+Reviewed commit: 9e37688184921db24b716931d7336bcb4368cb86
+```
+
+**Obligation**: Security Review of C3
+**Tier**: Security Review
+**Findings**: raised (none blocking)
+**Verdict**: ACCEPT
+**Elapsed**: unknown
+**Tokens**: unknown
+
+C3 deletes `for`, its `exec`-at-import `git_read` loader and the tests whose only subject was that code. The cut is exact and leaves the remaining verbs, the release readers and the security floors unchanged. Measured in a scratch clone at the commit, Python 3.13.13 (cairn env), plain `pytest`.
+
+**Answers**
+
+1. **Every removed test's subject is gone.** 40 ids (collect-only before/after: 272 to 232, none added): 26 `test_for_*` (`for`, `_resolve_reviewed_range`), the route test (`_resolve_reviewed_range` via `run_git`), 9 `TestTestTiersPhysicalBinding` and 3 `test_security_stack.py` `[tools/test_tiers.py]` ids (the loader), and the :593 test (`drop_unrelated_release_only`). New `tier_inventory.py` imports no `os`, `subprocess` or git reader and calls no `exec`. The shared helpers stay covered elsewhere: `_BINDING_MUTATIONS` in `test_verify_counts.py`, `test_replacement_tools.py` and `test_gauge.py`; route triplets in the latter two. `check`, `cert-files --host mac|linux|windows` (144/88/89) and `release-only` print the same bytes before and after. `list --json` differs only in line counts.
+2. **No caller remains.** `git grep -n -F` over the asked names finds nothing outside plans and proposals. `graph_release.open_candidate` on the clean clone returns 144 files at both commits. `test_test_tiers.py`, `test_security_marker.py`, `test_test_graph_port.py`: 94 passed.
+3. **Floors unchanged.** `SECURITY_FAMILY`, `RELEASE_EXCLUDED_TESTS` and `required_files` (15) are equal before and after. `validated_native_only_nodes()` accepts the new id. The only row removed is `test_tiers_governing_diff_refuses_target_local_path_git_route` (posix 335 to 334, nt 30).
+4. **Bandit.** `security_check.py --bandit <full id>`: clean, 21 live entries (22 at parent). With the entry put back in a scratch commit, it fails closed and names `tests/tier_inventory.py B102`.
+5. **Marker test.** It still catches a wrong subject: a planted `release/repin.py` row for `test_oracle.py` fails. Raw substring matching is as loose as the old selector, which also matched bare file names (finding 1).
+6. **Signing list.** The commit leaves `gate_manifest.json` unedited. Changed files: frozen `release/security_check.py`, `tests/security_manifest.py`, `tests/test_security_marker.py`, `tests/test_security_stack.py` and `tests/tier_inventory.py`; ordinary `tests/contract/test_test_tiers.py`. Collection: 40 `node_ids`, 3 `skip_xfail_marked`. `tests/test_tiers.json` is unpinned.
+
+**Findings**
+
+1. **Non-blocking.** 8 of 16 excluded files contain another excluded file's subject outside their `Guards:` (e.g. `test_repin.py` names `tests/_oracle.py`), so a swapped subject could pass. Optional fix: assert against the parsed `Guards:` list, which the graph reads.
+2. **Non-blocking.** The signing also drops two stale entries, `test_security_check.py::test_join_refuses_each_native_identity_missing_from_all_host_orders[posix-tests_contract_test_test_tiers.py-test_tiers_governing_diff_refuses_target_local_path_git_route]` (`gate_manifest.json:4299`, `:7276`; test retired in `91fe996e`). Name them in the signing list.
+
+**Foundations.** (1) Yes: one fewer `exec` in a release reader. (2) No better alternative. (3) Would be wrong if a remaining verb changed output; it did not.
+
+**Not covered**: `test_verify_counts.py`, Linux, Windows, graph runs. `test_security_stack.py` + `test_release_members_contract.py`: 6 `exact_replace.py` pin failures at both commits (306 passed vs 309 at parent). Over 300 words: six asked questions.
