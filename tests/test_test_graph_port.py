@@ -21,6 +21,7 @@ dev/tools/graph_release.py — the release fixtures exercise the native receipt 
 release/RELEASE_PROCESS.md — the release test reads and runs the documented certification command.
 """
 
+import ast
 import hashlib
 import io
 import json
@@ -1741,3 +1742,172 @@ def test_fresh_repository_creates_only_the_new_store(graph_root):
     _graph(graph_root, "run", "--files", CANARY, TARGET)
     assert (graph_root / ".git/test-graph/blobs").is_dir()
     assert not (graph_root / ".git/promise-board-4").exists()
+
+
+# Files that a test guards whole and that carry no promise block yet. The Maintainer's rule is that a file
+# guarded whole needs a promise block. The list starts as the block-less Python and Markdown rows of the
+# guard table (promise-blocks plan 1, appendix), plus two files guarded whole since it was measured. It
+# only shrinks: plan 2 removes an entry in the same commit that adds the file's block or drops its last
+# whole guard, and deletes this constant when it is empty.
+_WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
+    "dev/PLANNING.md",
+    "dev/measurement/pip-audit-closure-ratio.md",
+    "dev/modules/model-selection.md",
+    "dev/modules/testing-discipline.md",
+    "dev/plans/_template.md",
+    "dev/proposals/_template.md",
+    "dev/proposals/archive/2026-11-03-claude-agent-continuation.md",
+    "dev/release/gitleaks-version-support.md",
+    "dev/tools/git_read.py",
+    "dev/tools/meter.py",
+    "dev/tools/prose_diff.py",
+    "dev/tools/pulse.py",
+    "dev/tools/session.py",
+    "dev/tools/test_graph_certify.py",
+    "dev/tools/test_graph_coverage.py",
+    "dev/tools/test_graph_environment.py",
+    "dev/tools/test_graph_roster.py",
+    "install/_scaffold/__init__.py",
+    "install/_scaffold/_guard.py",
+    "install/_scaffold/cli.py",
+    "install/_scaffold/config.py",
+    "install/_scaffold/install.py",
+    "install/_scaffold/layout_catalog.py",
+    "install/_scaffold/layout_migration.py",
+    "install/_scaffold/lockfile.py",
+    "install/_scaffold/merge.py",
+    "install/_scaffold/security.py",
+    "install/_scaffold/slotmerge.py",
+    "install/_scaffold/upgrade.py",
+    "install/verify_integrity.py",
+    "release/REANCHOR_RUNBOOK.md",
+    "release/check_release_publication.py",
+    "release/check_release_test_members.py",
+    "release/reanchor_ceremony.py",
+    "release/repin.py",
+    "templates/core/AGENTS.md",
+    "templates/core/NOTICE.md",
+    "templates/core/RULES.md",
+    "templates/core/VENDOR.md",
+    "templates/core/dev/PLANNING.md",
+    "templates/core/dev/modules/README.md",
+    "templates/core/dev/rules/README.md",
+    "templates/core/dev/strategy/README.md",
+    "templates/core/dev/strategy/_template.md",
+    "templates/core/dev/upstream/README.md",
+    "templates/modules/default-on/documentation-plan.md",
+    "templates/modules/default-on/documentation_plan_template.md",
+    "templates/modules/default-on/incident-trackers.md",
+    "templates/modules/default-on/incident_log_template.md",
+    "templates/modules/default-on/reflections-README.md",
+    "templates/modules/default-on/run_security_verification.py",
+    "templates/modules/default-on/security-verification.md",
+    "templates/modules/team-gated/_security_net/__init__.py",
+    "templates/modules/team-gated/_security_net/net.py",
+    "templates/modules/team-gated/_security_net/policy.py",
+    "templates/modules/team-gated/_security_net/report.py",
+    "templates/modules/team-gated/api-access-security.md",
+    "templates/modules/team-gated/api_access_security.py",
+    "templates/modules/team-gated/architecture-review.md",
+    "templates/modules/team-gated/architecture_review_template.md",
+    "templates/modules/team-gated/content-security.md",
+    "templates/modules/team-gated/coordination-tiers.md",
+    "templates/modules/team-gated/doc-drift-prevention.md",
+    "templates/modules/team-gated/examples-gallery.md",
+    "templates/modules/team-gated/issue-capture.md",
+    "templates/modules/team-gated/model-selection.md",
+    "templates/modules/team-gated/prose_diff.py",
+    "templates/modules/team-gated/python-security.md",
+    "templates/modules/team-gated/run_portable_security_sweeps.py",
+    "templates/modules/team-gated/run_security_audit.py",
+    "templates/modules/team-gated/testing-discipline.md",
+    "templates/modules/team-gated/web-hosting-security.md",
+    "templates/modules/team-gated/web_hosting_security.py",
+    "templates/onboarding/agent-team-onboarding.md",
+    "templates/onboarding/collaborative-team.md",
+    "templates/onboarding/dev-tour.md",
+    "templates/onboarding/high-rigor-legacy.md",
+    "templates/onboarding/solo-greenfield.md",
+    "templates/skills/_lib/git_read.py",
+    "templates/skills/_lib/meter.py",
+    "templates/skills/_lib/pulse.py",
+    "templates/skills/_lib/session.py",
+    "templates/skills/session-end/SKILL.md",
+    "tests/_ast_attest.py",
+    "tests/_gate_manifest.py",
+    "tests/_gate_preflight.py",
+    "tests/_gate_reanchor.py",
+    "tests/_oracle.py",
+    "tests/audit_report.py",
+    "tests/check_cairn.py",
+    "tests/gauge.py",
+    "tests/gen_legacy_code_review_passes.py",
+    "tests/measurements.py",
+    "tests/quality_gate.py",
+    "tests/replay_ordinary_c2_mutants.py",
+    "tests/test_verify_counts.py",
+    "tests/verify_counts.py",
+})
+
+
+def _whole_guards_without_blocks(root, config):
+    """Return the Python and Markdown files some test under ``root`` guards whole that have no promise block.
+
+    Reads the ``Guards:`` lists with the graph's parser, the Python module block with its definition reader
+    and the Markdown block with its document reader.
+    """
+    from dev.tools import test_graph as graph
+
+    guarded = set()
+    for path in sorted((root / config["testsPrefix"].rstrip("/")).rglob("*.py")):
+        if not graph._is_test_file(path.relative_to(root).as_posix(), config):
+            continue
+        try:
+            tree = ast.parse(path.read_bytes())
+        except (SyntaxError, ValueError):
+            continue
+        guarded |= graph._test_guards(tree, config)[1]
+    lacking = set()
+    for name in guarded:
+        path = root / name
+        if not path.is_file() or not name.lower().endswith((".py", ".md")):
+            continue
+        raw = path.read_bytes()
+        if name.endswith(".py"):
+            opaque, digests = graph._module_definitions(raw, promises=True)
+            has_block = graph._MODULE_PROMISE_UNIT in digests
+        else:
+            try:
+                has_block = graph._read_document(raw, notebook=False) is not None
+            except ValueError:
+                has_block = False
+        if not has_block:
+            lacking.add(name)
+    return lacking
+
+
+def test_a_whole_file_guard_names_a_file_with_a_promise_block(tmp_path):
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(ROOT / "dev/tools")
+    # Negative control on a scratch tree: a guarded file with a block gives no finding, one without is named.
+    scratch = tmp_path / "scratch"
+    (scratch / "tests").mkdir(parents=True)
+    (scratch / "dev").mkdir()
+    (scratch / "docs").mkdir()
+    (scratch / "dev/blocked.py").write_text(
+        '"""A module.\n\nPromises:\n- It answers.\n"""\n', encoding="utf-8")
+    (scratch / "dev/bare.py").write_text('"""A module."""\n', encoding="utf-8")
+    (scratch / "docs/blocked.md").write_text("<!-- promises: it answers -->\n# Page\n", encoding="utf-8")
+    (scratch / "docs/bare.md").write_text("# Page\n", encoding="utf-8")
+    (scratch / "tests/test_scratch.py").write_text(
+        '"""A test.\n\nGuards:\n- dev/blocked.py\n- dev/bare.py\n- docs/blocked.md\n- docs/bare.md\n"""\n',
+        encoding="utf-8")
+    assert _whole_guards_without_blocks(scratch, config) == {"dev/bare.py", "docs/bare.md"}
+
+    # The real tree: no unlisted file is guarded whole without a block, and no listed file is stale.
+    lacking = _whole_guards_without_blocks(ROOT, config)
+    unlisted = sorted(lacking - _WHOLE_GUARDS_AWAITING_BLOCKS)
+    assert not unlisted, f"guarded whole with no promise block; add the block: {unlisted}"
+    stale = sorted(_WHOLE_GUARDS_AWAITING_BLOCKS - lacking)
+    assert not stale, f"listed, but now has a block, is not guarded whole, or is gone; remove the entry: {stale}"

@@ -14,7 +14,7 @@ root_files = [
     "NOTICE.md", "README.md", "SECURITY.md",
 ]
 pytest_config = "pyproject.toml"
-watched_distributions = ["pytest"]
+watched_distributions = []
 canary_folders = ["unit"]
 broad_folders = []
 reexport_module = ""

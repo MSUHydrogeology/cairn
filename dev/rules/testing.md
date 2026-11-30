@@ -164,7 +164,7 @@ repository-relative file path when the test checks a file-level contract or
 reads the file as input. Use a family guard only for a test of that family.
 For each whole-file guard, explain in the test module why the file is
 needed. Put the reason immediately after the `Guards:` list, under
-`Whole-file guard reasons:`, and name the corresponding path.
+`Whole-file guard reasons:`, and name the corresponding path. A file guarded whole also carries its own promise block (a `Promises:` list in a Python module docstring or a `promises:` comment in a Markdown file) that states what the guarding tests check.
 Put the expected behavior in the assertion and keep the promise in its owner.
 Existing `Promises:` test lists remain readable during migration.
 
