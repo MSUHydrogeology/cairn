@@ -103,3 +103,28 @@ Reviewed commit: f670eca01413a3e2ab41aec1f28dbb0e052d99d4
 **Not covered**: no test was run; `RULES.md` does not exist here (`dev/rules/README.md` is the index); the Windows and Linux stores; whether the 28 records' contents are right. This pass is over 300 words because it checks six claims.
 
 Elapsed: unknown. Tokens: unknown.
+
+## Security Review -- Claude Opus 5.5 -- 2026-11-30
+
+```
+Reviewed commit: 87547b03b9b4ab20499828207d76571b29cce0b8
+```
+
+**Tier**: Security Review
+
+**Findings**
+
+1. **Blocking. The cut reaches four frozen files, and one fails closed if missed.** `_GIT_READ` (`tests/tier_inventory.py:202`) runs `exec` at import, including inside the release reader `dev/tools/graph_release.py:296`; after C it has no caller. Removing it is safer, but `release/security_check.py` refuses an allowlist entry that suppresses nothing (lines 1030-1042), so the `("tests/tier_inventory.py", "B102")` entry at line 140 must go in the same commit. Dropping the native-only row at `tests/security_manifest.py:480` also removes two `test_security_check.py` parametrized IDs (gate manifest lines 4299, 7276); dropping `tests/tier_inventory.py` from `_FIRST_BINDING_MEMBERS` removes six `test_security_stack.py` IDs. Closing words: "C removes the `git_read` loader, its B102 allowlist entry, its `_FIRST_BINDING_MEMBERS` row and the native-only row together; the step 2 signing lists `tests/tier_inventory.py`, `tests/security_manifest.py`, `release/security_check.py`, `tests/test_security_stack.py` and `tests/test_security_marker.py`, and every removed collection ID." With that, this review accepts cutting `test_tiers_governing_diff_refuses_target_local_path_git_route`: its subject, `_resolve_reviewed_range`, is removed with it.
+2. **Blocking. One release check would be lost, not moved.** `test_release_exclusions_select_each_file_from_its_subject` (`tests/test_security_marker.py:193`, release-required) is the only check that each `RELEASE_EXCLUDED_TESTS` row's test file is about its stated subject; `release_excluded_files()` checks shape only. Closing words: "The test keeps its ID and asserts that each excluded file's source names each subject's repository path, with no selector."
+3. **Non-blocking. Keep the override sentence.** `dev/agent_collaboration.md:419` ends with the list that the protected-surfaces rule and security runs rely on ("It does not override the security modules, the protected-surfaces rule, ..."). Closing words: "B replaces only 'the tests written for it, and at most five test files that can see it', by exact replacement."
+4. **Non-blocking. Choice 2 does not weaken certification, but the runner carve-out needs a record.** A plan that skips its closing graph run leaves a gap, not a false pass; `dev/rules/certifying-runs.md` treats a missing receipt as unpassed. Closing words: "A plan that changes `dev/tools/test_graph*.py` records its plain `pytest` command and result in the plan; the runner's test files still need release graph verdicts."
+
+**Verdict**: REVISE (findings 1 and 2).
+
+**Foundations.** (1) Yes: one checking method, and less executed code in a release reader. (2) Best alternative: choice 1b, removing `for` after the signing, if the Maintainer wants a smaller signing. (3) Wrong if `security_check.py` fails at the cut on a stale entry, or an exclusion row's subject drifts unchecked.
+
+**Checked myself**: by reading and `git grep`, not by running anything: the loader and `for` code; `graph_release.py` and `test_graph_run.py:1859` use only `cert-files`, `release-only`, `classify` and `certification_files`; the git_read SHA-256 pin in `gate_manifest.json` is git_read's own row and is unaffected; frozen status of the files named above; no test, tool or security file quotes the `testing.md` opening.
+
+**Not covered**: no test or `security_check.py` run; the graph store's own trust (receipt verification in `graph_release.py`); the Windows and Linux stores. I read the ordinary review after drafting; finding 1 adds to its finding 1.
+
+Elapsed: unknown. Tokens: unknown.
