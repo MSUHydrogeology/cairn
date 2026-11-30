@@ -87,3 +87,38 @@ Item 4: **disposition**: defer. The proposal says "item 4 lands second, written 
 **Board waits (owner: the Maintainer-side session).** Linux and Windows results (C5); the step 2 signing; plan 2.
 
 **Not checked.** No Windows run, network folder or Linux run; I ran nothing while writing this plan. Cross-system locking is stated as a limit, not tested.
+
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: f78cf760a9c901a070ef6e26d3b61f65aff13217
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** Plan 1 turns a lock that loses results and a prune that ignores other boards into modflow_tools' safer versions, adds the missing rollback, and queues item 4 behind the roster plan.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, in this order and size. Every name the plan cites exists (`_WRITER_LOCK`, `_BLOB_ID`, `_MARKDOWN_ID`, `_move_earlier_store`, `write_blob`, four blob call sites, the three named tests; modflow_tools' `_writer_lock`, `_store_blob_references`, `_MAX_PLATFORM_BOARDS` and overlapping-writers test). Four chunks lack design (findings 1 to 4).
+2. **Best alternative.** Keep the fence but cut it to a pointer; list closing runs before the review; run them in a clean detached worktree (findings 6, 7).
+3. **What would show it wrong?** A `ValueError` swallowed by the new lock wrapper, or a failed write that leaves a blob made inside `change`.
+
+**Findings**
+
+1. **Blocking. How blobs are recorded is undesigned.** `write_blob` (`dev/tools/test_graph_run.py:603`) returns True for new and existing blobs, and its callers (934, 2243, 3049, 3054) are closures that cannot see a list in `write_board`. modflow_tools' `madeBlobs` works only because its `write_board` writes the blobs itself (`wasMissing`). Exact words for C1: "`write_blob` appends the path it creates (absent before) to the module list `_BLOBS_MADE` when that is a list. `write_board` sets it to `[]` after it holds the lock and to `None` in `finally`, before releasing the lock." The overlapping-writers test runs two threads, so setting it inside the lock matters.
+2. **Blocking. What escapes `write_board` is undecided.** Callers catch `ValueError` from `change` (2121, 2147; `reserve` raises it at 2140). modflow_tools wraps the lock in `except (OSError, ValueError)`; copying that swallows them. Exact words: "`_writer_lock` raises only `OSError`; `write_board` prints `nothing recorded:` for it and lets a `ValueError` from `change` or `prepare` propagate after rollback." Case `change-raises-valueerror` then asserts `pytest.raises(ValueError)` and no blob. The `release-record` case needs no release candidate: line 2243 runs in every `run`, so patch `merge_run` to raise after that loop.
+3. **Blocking. C1's criterion cannot be met.** It names `test_overlapping_writers_serialize_publication_and_shared_blob_cleanup`, but its `separate-boards` case needs C2's other-board read (without it board B prunes board A's blob). Move that test to C2's criterion.
+4. **Blocking. The "not moving" evidence is not carried.** The Decision says the plan carries it; the plan holds only the new assertion. Add to Verification: "`_protect_named_results`: `test_unnamed_pass_cannot_displace_a_newer_failure` (`tests/test_test_graph_port.py:1133`), `test_an_evicted_guard_failure_cannot_restore_an_older_pass` (1209), `test_a_late_positive_is_refused_after_a_board_restart_or_expired_history` (1244) plus the new assertion; C5 reruns them. Link reporting: the proposal's 2026-11-30 probe (macOS, Python 3.12.9), not rerun." I ran those three, the newer-store test and the assertion's call: 5 passed; it returns `kept newer applicable failure`.
+5. **Non-blocking. Smaller design gaps.** Name `_stat_regular` (1286) for the file-kind check; say `os.lstat`, since modflow_tools' `_writer_lock` uses `pathLock.stat()` twice (740, 763). Define "unreadable board": `_read_json` gives None, format outside `_READ_FORMATS`, snapshots over `_MAX_SNAPSHOTS` or paths over `_MAX_PATHS` (modflow_tools 903 to 927). `md-other:<hex>` is valid and names no blob (`test_graph.py:515`); `md-file:` is stripped. "Swapped during the wait" needs a patched `time.sleep`.
+6. **Non-blocking. The fence is allowed but too long.** Five rows meet the cap, the plan does not wait on plan 2, and a later plan 2 fits "queue with source, owner and restart condition". But the recognizer and precedence words already sit in the accepted proposal and C4 does not cover them; point there instead (about 130 words saved; the plan is 1,398 against 1,000). Define "complete" as finished per "Plans and records", not archived, and give plan 2 its own board row before this plan archives (row 43 of `dev/PLANNING.md` is shared).
+7. **Non-blocking. Sequence and closing runs.** The roster plan puts its Security Review last; here C4 sits before the runs, and no ordinary code review appears. Run first, then review. Yes, C5 should run in a clean detached worktree at the reviewed commit (`git worktree add --detach <path outside the repo> <sha>`); the store is shared through the common directory and no concurrent commit can void the run (`test_graph_run.py:2176`, 2882). I did not try it. Both plans edit `test_graph_run.py`; say which commits first.
+8. **Non-blocking. Signing and C3.** The signing statement holds: no graph file is in `tests/fixtures/gate_manifest.json`, and `tests/_gate_manifest.py:466` globs `dev/tools/*.py` with a test-file filter that looks only under `tests/`, so `test_graph_run.py` is pinned ("non-test" misleads). Add to C3: "A checkout from before this change refuses to record while the lock file exists." `git worktree list` shows many older ones. `skill_copy_receipts.py` limits Windows waits to about 10 s; "without a limit" is POSIX only.
+9. **Non-blocking. Plain language.** Define blob, board and store once; replace "S1 and S2" in C4 with the cases.
+
+**Not covered.** No Windows or Linux run; `msvcrt.locking` is unread. I did not run the ported test or the detached-worktree step. `prepare` clears the old recipe (3057) before the replace and rollback does not restore it: existing, not a blob. This pass runs over 300 words because the brief asked six questions.
