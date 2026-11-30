@@ -131,3 +131,36 @@ Parts 4 and 5: **disposition**: defer. The proposal: "Up to two plans: parts 1 t
 **Board waits (owner: the Maintainer-side session).** Linux and Windows results (C4); the step 2 signing; plan 2's row.
 
 **Not checked.** I ran no test and no graph `run`, `status` or `certify`. The 4.7 s and 2.5 s figures are read-only probes on a scratch copy, not a timed `status`; the whole key build is unmeasured. I did not run select against planted cases, read modflow_tools, or count Cairn tests that change to stale under D2 and D7. Length: 2,957 words by `wc -w` against 1,000, because the Decision requires the mapping table and the brief the key's shape.
+
+## Plan review -- Claude Sonnet 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: ff9ee5005f9279ebb40a20f606ccbd5ed185ec55
+```
+
+**Obligation**: Internal
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised (3 blocking)
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** A result that names what it rests on gives "why is this stale" a name, and the plan builds every entry from the selector's own functions, with a subset test per branch. It carries parts 1 to 3, names all 11 `board_report` call sites, and keeps release on snapshots.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Checked: rows 1, 4, 5, 8, 10, 11, 12, 14 and 16 against `select_tests` and its helpers; no `select_tests` branch lacks an entry. The 11 call sites at 096dbef2 are exact (six keyed, five snapshot: `run_command` 2044/2098/2219/2248 and `_release_verdict` 3411). At HEAD every line in `test_graph_run.py` sits 118 later; `test_graph.py` is unchanged.
+2. **Best alternative.** Keep the plan, with the narrower support entries (finding 1) and a split C2 (finding 2).
+3. **What would show it wrong.** A planted case where `select` picks a file whose key is unchanged; a key build no faster than 67 s; a board near 16 MiB (finding 5).
+
+**Findings**
+
+1. **Blocking: D2 is a regression against the Maintainer's aim.** Today `setupReview` selects nothing and a helper selects importers of the changed name; `tests/conftest.py` would go from 0 to 144 holders. Measured at HEAD: it has no fixtures, only hooks and constants; `_repo_root.py` reaches 130 files either way; other helpers reach 6 or fewer. Replace `support:<path>` with: "`support:<path>::<name>` per top-level definition of a tests-root non-test `.py` (value: its newline-normalized source lines, as `body:`; `support:<path>::@rest` for the other lines). Holders of one name: `_definition_guards`, `_unit_guards` and `_deleted_guards` for that name, `_opaque_guards`; for a conftest fixture, tests whose `fixtureArgs` closure (`_fixture_closure`) names it; for a hook, constant or `pytest_plugins`, `_tests_below`." Add to D2: "a `tests/conftest.py` edit still reruns 144."
+2. **Blocking: C2 is too large and has no stop point.** Replace C2 and C3 with: "C2 Format 10 and the store: `keys`, limits, `merge_run`, size refusal, tests; `board_report` unchanged. C3 Keyed comparison, legacy rule, call sites, mid-run, tests. C4 Rule text, then closing runs. C5 Security Review." C1 stops safely after the two extractions with the selector tests green; build entries in table order.
+3. **Blocking: the version test cannot pass as written.** `declarations` and `_module_definitions` (line 349) call `ast.dump`. Add to C1: "Block digests come from a new `_block_digests(raw)` using `_promise_texts` only; `result_keys` never calls `_module_definitions`."
+4. **Non-blocking: D7 gives no count.** An edit to `install/_scaffold/install.py` makes the 39 test files that list it stale (measured with `_guard_declaration`). Add: "D7 reruns each edited owner's guards, up to 39 files; the companion proposal `promise-blocks-for-guarded-files` is the cut; C4 records the count." The plan never cites it.
+5. **Non-blocking: gaps.** (a) D8: I count 1 file, not 2 (`tests/test_security_stack.py` guards the missing `dev/measurement/pip-audit-closure-ratio.md`). Say a guard path absent from the tree gets `guard:<token>` = `unresolved`. (b) Say what happens above 4,096 entries (a broad folder could): "no key; judged as format 9; named in `status`". (c) Estimate board size; C4 records it. (d) C5 "edits nothing" yet plants cases: "in a scratch copy". (e) Name `find_misses` (`select_tests`, display only) as unchanged.
+
+**Does any rule weaken or disappear?** No: release rules stay on snapshots.
+
+**Not covered.** Ran no test or graph command; did not run `select` on planted cases; rows 2, 3, 6, 7, 9, 13, 15 and 17 read, not probed; `graph_release.py` and the failed-canary format number untouched. Over 300 words: three blocking findings need exact words.
