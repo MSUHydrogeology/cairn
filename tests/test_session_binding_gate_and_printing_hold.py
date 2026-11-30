@@ -342,13 +342,30 @@ def _site_assert_within(tmp_path, monkeypatch, capsys) -> str:
     return str(caught.value)
 
 
-def _site_heal_skill_symlink(tmp_path, monkeypatch, capsys) -> str:
+class _StopAfterCopyRefresh(Exception):
+    pass
+
+
+def _site_skills_copy_vendor_name(tmp_path, monkeypatch, capsys) -> str:
+    """The copy refresh prints each vendor row's name, which the project's
+    `vendor_targets.yml` chooses; session-start prints it in its result loop."""
     root = _nasty_root(tmp_path)
-    (root / ".claude" / "skills").mkdir(parents=True)
-    (root / ".agents" / "skills").mkdir(parents=True)
-    assert lifecycle._heal_skill_symlink(root / ".claude" / "skills",
-                                         root / ".agents" / "skills") == "exists-nonsymlink"
-    return capsys.readouterr().err
+    data = root / ".agents" / "skills" / "_data"
+    data.mkdir(parents=True)
+    rows = {"targets": [{"target": "vendor" + NASTY, "tier": "copy",
+                         "path": ".claude/skills"}]}
+    (data / "vendor_targets.yml").write_text(json.dumps(rows), encoding="utf-8")
+    monkeypatch.setattr(lifecycle, "_repo_root", lambda: root)
+
+    def stop(*args, **kwargs):
+        raise _StopAfterCopyRefresh  # the next section reads Git; not needed here
+    monkeypatch.setattr(lifecycle, "_git", stop)
+    with pytest.raises(_StopAfterCopyRefresh):
+        lifecycle.cmd_session_start(SimpleNamespace(
+            handoff_marker="Handoff", fallback_commits=1))
+    err = capsys.readouterr().err
+    assert ": copy -> unresolved vendor row" in err
+    return err
 
 
 def _site_handoff_lock(tmp_path, monkeypatch, capsys) -> str:
@@ -388,7 +405,9 @@ def _run_site(call):
 
 SITES = {
     "assert_within": _site_assert_within,
-    "heal_skill_symlink": _site_heal_skill_symlink,
+    # The id is kept for tests/security_manifest.py and the gate manifest; the
+    # function it named was deleted in 4602d9f0, and this is its live successor.
+    "heal_skill_symlink": _site_skills_copy_vendor_name,
     "handoff_lock_refusal": _site_handoff_lock,
     "stale_message_names_the_running_interpreter": _site_stale_message,
     "intent_list_run_failure": _run_site(lambda root: lifecycle._surface_intents(root, "/x/python")),
