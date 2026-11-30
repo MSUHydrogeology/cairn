@@ -137,3 +137,39 @@ All nine findings are fixed in place (Build summary through Verification); none 
 9. **Fixed.** Store, board and blob defined once; C5 lists the cases.
 
 **Disposition**: the Internal review is answered. The status stays `awaiting-plan-review` for the Internal Security Review pass, which has not run; the plan moves to `ready-to-implement` after that pass and its response.
+
+## Internal Security Review -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: e38341fbf48d221f995fc0165ae85c3b1efb9848 (plan file unchanged since 29fe4572)
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Verdict**: REVISE
+**Findings**: raised
+**Elapsed**: unknown
+**Tokens**: unknown
+
+**Steelman.** Replace a lock that loses results and jams after a crash with an operating-system lock that waits, undo the blobs a failed write made, and prune only what no board names, so that no failure shows as recorded.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once two designs are fixed (findings 1, 2). No path I traced lets a failed write report success: `write_board` returns True only after `os.replace` (`dev/tools/test_graph_run.py:826`). Release reads code from Git objects, not store blobs (`git grep -n -F read_blob dev/tools/graph_release.py`: no hit), so a wrongly deleted blob only makes selection rerun more (`read_blob`, 546).
+2. **Best alternative.** None safer. A module list is acceptable: every production `write_blob` call (934, 2243, 3049, 3054) runs inside `change` or `prepare`, under the lock; the tests that call it directly (531, 1162, 1221) do so where the list is `None`.
+3. **What would show it wrong?** A writer that times out deleting blobs the lock holder just made, or a replacement for the held-lock refusal test that no longer checks the blob folder.
+
+**Findings**
+
+1. **Blocking. Where the rollback sits is left open.** If the `finally` that sets `None` and deletes "the listed blobs" also wraps the lock wait, a thread that times out (C2's test runs two threads) deletes the holder's new blobs and switches off its tracking. Exact words, replacing C1's "`write_board` sets it to `[]` after it holds the lock and to `None` in `finally`, before releasing the lock.": "First inside `with _writer_lock(pathStore):`, `write_board` sets `made = []` and `_BLOBS_MADE = made`. The rollback `try`/`finally` lies wholly inside that `with`; it deletes the paths in `made`, never the global, then sets `_BLOBS_MADE = None`. `write_blob` appends right after its own `os.replace` succeeds, never on its `except OSError` path."
+2. **Blocking. The cut refusal test needs its checks carried.** The held-lock part of `test_newer_graph_store_is_left_intact_at_both_boundaries` (`tests/test_test_graph_port.py:1275-1282`) checks that a refused write leaves no board, keeps the lock bytes and leaves the blob folder unchanged. I approve the cut with these words for `test_a_writer_that_cannot_lock_in_time_records_nothing`: "With a `"1" * 40` blob present and a `prepare` that would write a new blob, `write_board` returns False, `err` holds `nothing recorded`, no board file exists, the blob folder lists only `"1" * 40`, and the lock file's bytes are unchanged."
+3. **Non-blocking. `_NewerBoardError` is a `ValueError`** (502). Add to C1: "`_NewerBoardError` keeps its handler: `nothing recorded:` and False."
+4. **Non-blocking. Recheck after the wait.** modflow_tools rechecks `_store_is_plain` and `_is_plain` after waiting (its line 763); C1 names only `samestat`. Add "after waiting, `_store_is_plain` and `_is_plain` again, then `samestat`". `_stat_regular` (1286) follows links, so a dangling link reads `absent`; `_is_plain` refuses it first. The dangling-link case should assert that no target file appears.
+5. **Non-blocking. Other boards are read raw.** `_valid_board` deletes paths outside this config's roots (383-387); applied to another board it would drop that board's ids. Add to C2: "Other boards are not passed to `_valid_board`; every id in their snapshots counts." modflow_tools keeps the hex of both tagged kinds (`_DECLARED_ID`, its line 111); keeping the `md-other:` hex too costs nothing.
+6. **Non-blocking. Rollback across systems.** Two systems share no lock, so a blob another system wrote between the check at 623 and the replace at 631 counts as made and can be rolled back. Reruns only. C3: "pruning and rollback narrow that race".
+7. **Non-blocking. Windows hard link.** `msvcrt.locking` is mandatory, so a `writer.lock` hard-linked to a board locks that board's first byte. Add "refuse when `os.fstat(fd).st_nlink != 1`". Not run on Windows.
+8. **Non-blocking. C4 before C5 is acceptable.** In C4 a defect can cause reruns or "nothing recorded"; the live store holds only `board-darwin.json`, so pruning meets no other board, and an overlap needs a second concurrent writer. Add to C5: "If C5 changes code, rerun C4 at the fixed commit; earlier results do not count." From C1's commit on, any run from this checkout leaves `writer.lock`, and older worktrees (`git worktree list`: 14) then refuse to record; tell the other sessions at C1.
+
+**Probe** (scratch copy, macOS, Python 3.13): a second `flock` on another descriptor in one process was refused (`BlockingIOError`); `O_NOFOLLOW | O_CREAT` on a dangling link failed (errno 62) and made no target; locking through a hard link left the board's bytes unchanged.
+
+**Not covered.** Over 300 words because the brief asked five questions. No Windows or network-folder run; `msvcrt` behaviour on an empty file is from its documentation. I wrote no implementation and ran no Cairn test or ported test. A 0-byte `tmpbjih_8ss.tmp` in the live store (06:55) shows temp files survive a killed writer; out of scope.
