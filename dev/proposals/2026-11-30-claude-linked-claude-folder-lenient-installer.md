@@ -330,3 +330,17 @@ b1 and b2 survive because three separate checks refuse a linked receipt. The tes
 **Signing** (measured with the runbook's step 1, read-only): `FunctionDef:fan_out_skills` is CHANGED (one of 26 already CHANGED) and outside `_UPDATE_ALLOWLIST`, so only the Maintainer re-baselines it. Both test files are in `frozen_files` and join the step 2 signing. The manifest's collection list, already stale, lacks the two new test IDs. I found nothing else these commits turn red, by reading; the gate tests were not run.
 
 **Not covered**: Windows; an upgrade run; the graph.
+
+## Implementation verification -- Claude Fable 5.2 (Implementation) -- 2026-11-30
+
+**Commits.** `22d02abe` (all four parts, by a Claude Opus 5.5 subagent of this session), `fc30bead` (the warning's ending), and the code-review fixes in the commit after the review.
+
+**What was checked directly** (Mac, Python 3.13.13, plain `pytest`, one file per command): `tests/test_skills_fanout.py` 10 passed; `tests/test_skills_install.py` 11 passed. A real install and a real stage-and-apply on a scratch project with `.claude` linked outside both exited 0 and wrote nothing outside; the installer printed the row on standard output and the upgrade printed it once as a warning on standard error (implementer's run). Mutations, by the implementer and again by the code reviewer: a write through the linked `.claude`, a linked `.claude` or `.agents` in a copy of Cairn, a `.claude/skills` link that resolves elsewhere, and fan-out swallowing the receipt refusal each make a named test fail. The four prose gates exited 0 on `install/SAFETY.md` and `install/UPGRADE.md`.
+
+**Departure from the accepted words.** The warning's ending. The accepted text ended with the session-start remedy and a period, which the upgrade's own follow-up sentence doubled. It now ends "Make `.claude` an ordinary folder; `python dev/tools/session.py session-start` then makes the copies". The code Security Review accepted the change of ending.
+
+**Code Security Review** (above): ACCEPT, no blocking findings. Its three cheap findings are fixed: the stray `.agents/skills/` guard is removed; the row names the full command; `SECURITY.md` carries the same residual-risk entry as `install/SAFETY.md`.
+
+**For the step 2 signing (the Maintainer's).** `FunctionDef:fan_out_skills` is a CHANGED AST baseline item; `tests/test_skills_fanout.py` and `tests/test_skills_install.py` are frozen files with new bytes and two new test ids; `SECURITY.md`, `install/SAFETY.md` and `install/UPGRADE.md` changed.
+
+**Not checked.** Windows junctions; Linux; the graph run for these two files (they join the next approved run); the gate-manifest tests, which wait for the signing. Elapsed: unknown. Tokens: unknown.
