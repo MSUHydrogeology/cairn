@@ -440,3 +440,28 @@ All four blocking findings are folded into the operative cells, and the non-bloc
   - The release plan's row-15 wording is relayed to the coordinating session, not edited here.
 
 **Not checked.** I ran no tests and no installer. The 5-of-16 reading comes from reading the code, not tracing a run; `_install_from` may install from a copied root, which I did not open. Elapsed: about 25 minutes. Tokens: unknown.
+
+## Security Review of the response -- Claude Opus 5.5 (Reviewer) -- 2026-11-30
+
+```
+Reviewed commit: ba510bdb
+```
+
+**Obligation**: Internal Security Review
+**Tier**: Internal
+**Findings**: raised
+
+**Verdict: REVISE, 1 blocking finding.** B1 and B4 are closed. B3 is closed for sets under `templates/`. B2's 11 exclusions hold today, but nothing keeps them true.
+
+**B2, checked.** The installer reads `onboarding/<preset>.md` only by name (`install.py` 1554, 2250). `tests/test_upgrade.py` installs only `solo-greenfield` and `collaborative-team` (lines 68, 261-320, 374-381, 3023). `_legacy_module_seed_ids` is defined at `install.py:301` and called nowhere (`git grep -F`; known positive: its definition). The reference files are copied only when `forge` is set (`cli.py:650-663`, `install.py:1741`). One correction: `shutil.copytree(TEMPLATES_ROOT, ...)` at test lines 232 and 1326 copies all 11 files, and `git add -A` commits them. No assertion depends on their bytes. A link at one of those paths would break the copy, but a link is a member of `all-templates` (Git mode 120000), so the agreement test goes `unresolved` and stays stale. That case is caught. My count agrees: 124 members; `skill-files` has 9.
+
+**Blocking**
+- **R1.** `WALKS` for `installed-templates` restates the set, so it cannot see `tests/test_upgrade.py` start reading one of the 11, for example through a `forge` profile or a loop over every preset. The only defense now is a commit-message note. Replace "If the test later installs that preset or a forge, `installed-templates` must widen in the same commit; C4's commit body says so." with: "The agreement test names `tests/test_upgrade.py` in `Guards:`, with a reason line, and fails while that file's text contains `forge`, `high-rigor-legacy`, `_ONBOARDING_PRESETS` or `install/profiles`. Each is a way the test could reach the 11 files `installed-templates` leaves out; widen the set before removing the check." Add the C5 mutation: a planted `forge: github` line fails the agreement test.
+
+**Non-blocking**
+- Replace "It does not read the other 11" with "Its installer path does not read the other 11; `shutil.copytree` at test lines 232 and 1326 copies them, and no assertion depends on their bytes".
+- B3 walk-through: commit 1 excludes `templates/new/**/*` from `template-python`. `tests/test_security_lint.py` reruns on its key and passes. Commit 2 adds a violating `.py` file under that excluded folder, which changes `all-templates`. The agreement test is selected, and `WALKS` fails. An edit to an already-excluded file is caught the same way. What remains: the agreement test does not guard the set definitions, so a narrowing that already breaks `WALKS` stays green until the next change under `templates/`. `WALKS` itself can be edited. Naming every set in its `Guards:` would close the first.
+- B4: an empty set, a pattern that matches nothing, a set of untracked files, a name differing only in case, and a case-mismatched pattern each end `unresolved` or refused. None leaves the key silently. A narrower set from a pattern typo is caught only by `WALKS`, so only in Cairn.
+- `all-templates` is named only by the agreement test, which reads the whole tree. That fits "unless it needs to".
+
+**Not covered.** I did not run an install or trace one at run time. Elapsed: about 15 minutes. Tokens: unknown.
