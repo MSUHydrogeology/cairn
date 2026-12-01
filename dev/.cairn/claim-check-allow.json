@@ -9,12 +9,6 @@
     "Absent or unreadable config = no exemptions, which is the strict direction."
   ],
   "exemptions": {
-    "dev/ceremony-record.md": {
-      "paths": [
-        "bootstrap/tests/test_ast_attest.py::test_committed_baseline_accounted_for_across_the_engine_package",
-        "bootstrap/tests/test_ast_attest.py::test_ast_gate_passes_over_the_full_scaffold_module_set"
-      ]
-    },
     "dev/release/gitleaks-version-support.md": {
       "paths": [
         "dev/measurement/gitleaks-version-support.md"
@@ -88,14 +82,6 @@
         "dev/.cairn/onboarding-activated.jsonl"
       ]
     },
-    "release/REANCHOR_RUNBOOK.md": {
-      "paths": [
-        "bootstrap/tests/",
-        "dev/.cairn/trusted-activation.yml",
-        "dev/.cairn/promotion-authorization.yml",
-        "dev/ceremony-record.md"
-      ]
-    },
     "bootstrap/SAFETY.md": {
       "paths": [
         "scripts/api_access_security.py",
@@ -112,9 +98,7 @@
     },
     "dev/measurement/queued-issue-drafts.md": {
       "paths": [
-        "bootstrap/tests/_gate_preflight.py",
         "bootstrap/_scaffold/SECURITY_MUTATIONS.md",
-        "bootstrap/AST_BASELINE_RUNBOOK.md",
         "scripts/transition_lint.py",
         "templates/modules/default-on/_lifecycle_metrics/",
         "templates/modules/default-on/lifecycle_metrics.py"
@@ -411,6 +395,17 @@
         "tests/tier_inventory.py",
         "tests/test_tiers.json",
         "tests/contract/test_test_tiers.py"
+      ]
+    },
+    "dev/plans/2026-12-01-retire-the-signed-test-gate.md": {
+      "paths": [
+        "tests/_gate_manifest.py",
+        "release/repin.py",
+        "release/REANCHOR_RUNBOOK.md",
+        "release/AST_BASELINE_RUNBOOK.md",
+        "dev/ceremony-record.md",
+        "tests/fixtures/gate_manifest.json",
+        "tests/test_gate_manifest.py"
       ]
     }
   }
