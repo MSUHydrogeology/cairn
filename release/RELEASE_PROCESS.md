@@ -281,8 +281,10 @@ gate a cut: it changes the trust record, not the files that ship.
   differs on purpose: Zenodo accepts only one license per record, so
   `.zenodo.json` names MIT, while `CITATION.cff` lists both MIT and CC BY 4.0.
   Do not "fix" that difference.
-* `CHANGELOG.md` — rename `## Unreleased` to `## <version> — <date>`, and open
-  a fresh empty `Unreleased` above it.
+* `CHANGELOG.md` — first consolidate `## Unreleased` for a human reader: merge
+  entries that describe the same change, drop entries a later entry undid, and
+  group what remains by what a user or adopter notices. Then rename it to
+  `## <version> — <date>`, and open a fresh empty `Unreleased` above it.
 * **The GitHub release notes** — copied from that renamed changelog section,
   never drafted in a separate file: a kept draft goes stale (the 0.4.0 draft
   did, and its wrong repository URL and profile names reached the published

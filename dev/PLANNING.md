@@ -19,7 +19,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 A tightening release: defects first, then the cost of testing, the rules and the security tooling, with a signing after step 2 and one at the end. Listing an item authorizes no work.
 
-Finished rows are removed: step 1: 13, step 2: 18, step 3: 17, step 4: 1, step 5: 1, step 6: 3 (53 items). Their records are in `plans/archive/` and the changelog.
+Finished rows are removed: step 1: 13, step 2: 18, step 3: 17, step 4: 1, step 5: 1, step 6: 4 (54 items). Their records are in `plans/archive/` and the changelog.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
@@ -28,7 +28,6 @@ Finished rows are removed: step 1: 13, step 2: 18, step 3: 17, step 4: 1, step 5
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
 | 3 | The Consumer: a removal pass after each release | prototype done; first live pass after the tag | [archived plan](plans/archive/2026-11-27-consumer-prototype.md), [module](modules/consumer.md) |
 | 5 | Move the committed signing record | resolve changed-driver signing, then obtain separate approval for the fixed-path switch | [accepted proposal](proposals/archive/2026-11-26-codex-simplify-signing.md), [move decision](proposals/archive/2026-11-24-codex-local-measurements.md) |
-| 6 | Add a pre-cut step: consolidate `## Unreleased` for human readers | before the v0.9 cut | `release/RELEASE_PROCESS.md`, `CHANGELOG.md` |
 | 6 | Teach the re-pin tool's lock check to keep `adopter_deleted` records; every signing drops them today | before the second signing | `release/repin.py`; found by the independent reader, 2026-11-30 |
 | 6 | The Git reader's file read still compares parent folders' timestamps, so under load the intent commit check cannot read the staged list and allows the commit | use the reader's own folder rule in `_checked_bytes`, update its pins (about 19); before the second signing | `templates/skills/_lib/git_read.py`; found 2026-11-30, the same fault fixed in ten other tools that day (`2972e548`, `01fdfecb`, `52033b5d`) |
 | 6 | A second signing, for every frozen-file change in steps 3 to 5 | refresh the native-test roster and clear whole-tree integrity | `release/REANCHOR_RUNBOOK.md` |
