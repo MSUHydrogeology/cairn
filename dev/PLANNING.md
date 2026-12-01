@@ -18,25 +18,20 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 A tightening release: defects first, then the cost of testing, the rules and the security tooling, with a signing after step 2 and one at the end. Listing an item authorizes no work.
 
-Finished rows are removed: step 1: 12, step 2: 13, step 3: 15, step 4: 1, step 5: 1, step 6: 2 (44 items). Their records are in `plans/archive/` and the changelog.
+Finished rows are removed: step 1: 12, step 2: 16, step 3: 16, step 4: 1, step 5: 1, step 6: 3 (49 items). Their records are in `plans/archive/` and the changelog.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | ~~Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies)~~; 4 labels optional (Option A kept), 2 kept on purpose | partial (**done**: 10 strings applied; remaining: step 2 signing) | [#104](https://github.com/MSUHydrogeology/cairn/issues/104), [proposal](proposals/2026-11-23-argon-step1-stale-tool-strings.md) |
-| 2 | Make the test graph work here as it does in modflow_tools | Mac store filled on 2026-11-30 (125 files); Linux and Windows fills running; then `certify` on each | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
-| 2 | Linux and Windows have not run the 2026-11-30 graph work (graph rules, roster, store lock, linked `.claude`) | at certification | `plans/archive/` |
 | 2 | Each platform's graph holds only the tests flagged for it; an unflagged test is ignored there by `run`, `status` and `certify` | make the plain commands read the roster's flags (`system_independent`, `release_only`), then review which prose-only tests are flagged for the Mac alone | `pyproject.toml` > `[tool.test_graph_roster]`; all 125 ran on every host on 2026-11-30 |
 | 2 | One Linux test fails under workers and passes alone (`test_verify_ref.py`, the forger case; three times so far) | make it reliable under load | `tests/test_verify_ref.py` |
 | 2 | Two session-binding test files skip whole on Windows, and `certify` lists a skip as not green | accepted list, or a Windows fix | `tests/test_session_binding_untracked.py`, `tests/test_session_binding_gate_and_printing_hold.py` |
-| 2 | ~~Certify step 2 and sign~~ | done 2026-11-30: two ceremonies, anchor `a4511279`; publishing is the Maintainer's | `dev/ceremony-record.md` |
 | 2 | Restore the two retirement records in Cairn's own lock (`CLAUDE.md`, `RULES.md`), dropped by the 2026-11-30 fingerprint and lock correction | `upgrade --retire-wrapper NAME` in Cairn's tree; check `upgrade --plan --target .` offers neither back | `dev/.cairn/cairn-lock.yml`; Maintainer, 2026-11-30: "Make sure that steps 2 and 3 make it up on the board" |
-| 3 | Existing local skill link with unverified ownership | checkout owner resolves before the gate can pass in that checkout | [accepted proposal](proposals/archive/2026-11-24-terra-step3-tightening.md) |
 | 3 | Verify live Meter attribution for Codex, Claude and Antigravity | Codex verified; remaining live provider checks open | [plan](plans/2026-11-27-meter-live-attribution.md) |
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
 | 3 | The Consumer: a removal pass after each release | prototype done; first live pass after the tag | [archived plan](plans/archive/2026-11-27-consumer-prototype.md), [module](modules/consumer.md) |
 | 5 | Move the committed signing record | resolve changed-driver signing, then obtain separate approval for the fixed-path switch | [accepted proposal](proposals/archive/2026-11-26-codex-simplify-signing.md), [move decision](proposals/archive/2026-11-24-codex-local-measurements.md) |
 | 6 | Add a pre-cut step: consolidate `## Unreleased` for human readers | before the v0.9 cut | `release/RELEASE_PROCESS.md`, `CHANGELOG.md` |
-| 6 | Doc drift left from 2026-11-30: rewrite the release-process receipt steps, the amendment diagram and status text in three method pages, and the dual-review table | before the cut | `release/RELEASE_PROCESS.md` > The cut |
 | 6 | Teach the re-pin tool's lock check to keep `adopter_deleted` records; every signing drops them today | before the second signing | `release/repin.py`; found by the independent reader, 2026-11-30 |
 | 6 | The Git reader's file read still compares parent folders' timestamps, so under load the intent commit check cannot read the staged list and allows the commit | use the reader's own folder rule in `_checked_bytes`, update its pins (about 19); before the second signing | `templates/skills/_lib/git_read.py`; found 2026-11-30, the same fault fixed in ten other tools that day (`2972e548`, `01fdfecb`, `52033b5d`) |
 | 6 | A second signing, for every frozen-file change in steps 3 to 5 | refresh the native-test roster and clear whole-tree integrity | `release/REANCHOR_RUNBOOK.md` |
