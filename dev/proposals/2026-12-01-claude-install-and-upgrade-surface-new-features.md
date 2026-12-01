@@ -45,3 +45,37 @@ Instructions are how Cairn reaches an adopter. A feature with no instruction is 
 ## Scope delta
 
 None.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-01
+
+Reviewed commit: `d2e47e7b`
+
+**Tier**: usual
+**Verdict**: REVISE (light tier stands; four fixes to the wording before acceptance)
+
+The idea is right: a feature that no instruction points to is not delivered. The two seed tasks and the guide section are sound. The upgrade-report rule is not yet specified well enough to build, and it would nag.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Seeds and guide text are plain additions. The upgrade report needs a rule for when the lines print (Findings 1 and 2).
+2. **How does it fit the project?** It builds on `templates/onboarding/*.md`, `_print_upgrade_report` (`install/_scaffold/upgrade.py:1395`) and `install/UPGRADE.md`. `test-graph` is already default-on (`install/_scaffold/config.py:124`), so new installs get the tool.
+3. **Best alternative.** One combined "set up the 0.9 features" seed, to keep the day-one list short (Finding 3). Doing nothing leaves the gap the Maintainer named.
+4. **What would show it wrong.** An upgrade report that prints the lines when the feature is already set up, or when the module was not installed.
+
+**Findings**
+
+1. **The trigger does not cover the meter.** Proposal item 2 fires "when an upgrade adds a module the lock did not have, or a feature on the list". The meter is not a module addition. `meter.py` is a core file (`config.py:995`) and `measurements.py` sits under a module (`config.py:1133`). An install that already has those files never "adds a module", so the meter task would never print. The report today only prints `structural["new_modules"]` as "new modules available (opt-in)" (`upgrade.py:1424`), meaning a new module may be unselected. Fix: name which table row brings the meter (which file or module appearing in the plan), and print a row only if that module is in the post-upgrade lock. Never print "set up" for a module the adopter did not take.
+2. **Nothing stops it repeating.** An upgrade seeds no board task, so the agent has no checkbox to tick. If the report prints whenever the row applies, every later upgrade repeats the lines. Fix: add a "done" test per row, read-only and cheap. For example, no `[tool.test_graph]` table in `pyproject.toml` for the graph, and no `dev/measurement/meter.json` (the export path at `config.py:1014`) for the meter. Print the row only when that is absent. A row also needs a "does not apply" case. `test_graph.py init` refuses without a Python project (`config.py:122`), and the seed text in item 1 should say "skip if the project is not Python".
+3. **Cost on the day-one list.** The tests pin seed counts because "a growing list is a first-contact cost ... a change to one is a decision" (`tests/test_install_time_onboarding.py:345`). The proposal raises 7/11/12 to 9/13/14 and calls that a test edit. The Maintainer should see that this is the decision. Say so in the Decision summary. The alternative is one seed, or a note inside `try-session-start-skill`, which already runs session-start and so reaches the meter offer.
+4. **When the report prints.** `_print_upgrade_report` runs for plan, stage and apply (`mode`). Say which modes get "Set up after this upgrade:". It belongs on apply, where the change has happened, and perhaps stage. A plan-time line would send an agent to run `test_graph.py init` before the files exist.
+
+**Smaller points**
+
+- `install/UPGRADE.md` opens with a `<!-- promises: ... -->` line. Update it for the new section, or the promise check is stale.
+- The "two copies of `archive.py`" claim holds today: `dev/tools/archive.py` and `templates/modules/default-on/archive.py` are identical (checked by diff). A third copy exists under `.claude/worktrees/`; it is not tracked and I did not check it. The "costs unknown" warning is at `archive.py:258-261`.
+- The verification plan lists a seed-count test and an upgrade test for the test graph. Add the meter row, the "already set up" case (no lines) and the "module not installed" case (no lines), which are the cases most likely to be wrong.
+- The light tier is fair: output text and seed text, no new read, write or refusal. The installer is a listed high-risk surface (`dev/rules/protected-surfaces.md`), but the change adds no input path. I found no heavy-tier trigger. The Maintainer sets the tier.
+
+**Does any rule weaken or disappear?** No.
+
+**Coverage:** read the proposal, `upgrade.py` report function, `config.py` module table, onboarding seeds, the seed-count test, `archive.py` copies and the rules above. Ran `diff` and `grep` only. I ran no tests and no test-graph runs, per the Maintainer's order. I did not read the staged-versus-apply flow beyond the report function, and I did not check how the lock decides a module is installed.
