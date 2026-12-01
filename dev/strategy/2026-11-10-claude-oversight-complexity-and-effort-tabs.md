@@ -5,7 +5,7 @@
 **Date**: 2026-11-10
 **Status**: draft
 **Type**: design-exploration
-**Surfaces this would feed**: the v0.8 oversight-website proposal (the "One local oversight website with tabs" row in [`dev/PLANNING.md`](../PLANNING.md), with the [website note](2026-11-10-claude-local-oversight-website.md)); [`tests/gauge.py`](../../tests/gauge.py); the v0.9 meter comparisons
+**Surfaces this would feed**: the v0.8 oversight-website proposal (the "One local oversight website with tabs" row in [`dev/PLANNING.md`](../PLANNING.md), with the [website note](2026-11-10-claude-local-oversight-website.md)); `tests/gauge.py` (removed 2026-12-01); the v0.9 meter comparisons
 
 ## Summary
 

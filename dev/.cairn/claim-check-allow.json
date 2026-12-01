@@ -383,10 +383,11 @@
     },
     "dev/release/secrets-scan-trial-2026-11-22.md": {
       "paths": [
-        "tests/tier_inventory.py",
-        "tests/test_tiers.json",
         "tests/contract/test_test_tiers.py",
-        "tests/fixtures/protected_test_roster.json"
+        "tests/fixtures/protected_test_roster.json",
+        "tests/gauge.py",
+        "tests/test_tiers.json",
+        "tests/tier_inventory.py"
       ]
     },
     "dev/plans/archive/2026-11-24-graph-release-certification.md": {
@@ -432,7 +433,10 @@
     },
     "dev/release/certification-evidence/README.md": {
       "paths": [
-        "tests/test_ast_attest.py"
+        "tests/integration/test_meter.py",
+        "tests/test_ast_attest.py",
+        "tests/test_intents_tool.py",
+        "tests/test_intents_tool.py::*"
       ]
     },
     "dev/release/certification-run-2026-11-19.md": {
@@ -443,7 +447,13 @@
     },
     "dev/release/secrets-scan-review-2026-11-23.md": {
       "paths": [
-        "tests/fixtures/protected_test_roster.json"
+        "tests/fixtures/protected_test_roster.json",
+        "tests/gauge.py"
+      ]
+    },
+    "dev/strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md": {
+      "paths": [
+        "tests/gauge.py"
       ]
     }
   }

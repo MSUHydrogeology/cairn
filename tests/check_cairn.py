@@ -15,7 +15,7 @@ that true of Cairn itself: it runs Cairn's own discipline *on Cairn*, so
 the repo visibly passes the gate it preaches.  It is deliberately thin --
 a prose-integrity check, **not** a behavioral test suite (Cairn is
 methodology, not software; behavioral tests stay scoped to
-``bootstrap/tests/``).
+``tests/``).
 
 Three checks, all deterministic and offline by default:
 
@@ -908,6 +908,7 @@ def check_layout(root: Path) -> list[str]:
         "dev/tools/test_graph_plugin.py",
         "dev/tools/test_graph_roster.py",
         "dev/tools/test_graph_run.py",
+        "dev/tools/vm.py",  # this machine's test VMs; added 2026-12-01
     })
     for path in tracked:
         if path.startswith("dev/tools/") and path not in owned:
