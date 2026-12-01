@@ -12,7 +12,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: say when v0.9 is ready to ship; the closing graph runs start then, each host's file count and time shown first.
-- **Waiting on Maintainer**: plan J's open question, whether a Codex reply is weighted by its turn's selected model ([plan J](plans/archive/2026-11-22-defect-arc-j-meter-weights-table.md)).
 
 ## v0.9: the order of work
 
