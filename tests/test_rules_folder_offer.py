@@ -116,7 +116,8 @@ def _run_count(project: Path, command: str) -> int:
 
 
 @pytest.mark.skipif(os.name == "nt", reason="T1 uses POSIX find, wc and awk")
-def test_count_command_and_offer_text(installed_project: Path) -> None:
+def test_count_command_and_offer_text(
+        installed_project: Path, tmp_path: Path) -> None:
     skill = (installed_project / SKILL_COPY).read_text(encoding="utf-8")
     command_matches = re.findall(r"`(find dev/rules[^`]+)`", skill)
     assert len(command_matches) == 1
@@ -150,7 +151,9 @@ def test_count_command_and_offer_text(installed_project: Path) -> None:
     assert abs(int(about[0]) - actual_words) <= actual_words * 0.10
     assert "# Offers record (format 1)" in section
 
-    rules_readme = installed_project / RULES_README
+    # Work on a copy: the shared install must keep its rules folder for later tests.
+    project = _copy_install(installed_project, tmp_path / "project")
+    rules_readme = project / RULES_README
     original_readme = rules_readme.read_bytes()
     cases = (
         ({"a.md": 2000, "sub/b.md": 2999}, 4999, False, True),
@@ -163,12 +166,12 @@ def test_count_command_and_offer_text(installed_project: Path) -> None:
     )
     try:
         for files, expected, over, defaults in cases:
-            _set_rules(installed_project, files, defaults=defaults)
-            figure = _run_count(installed_project, command)
+            _set_rules(project, files, defaults=defaults)
+            figure = _run_count(project, command)
             assert figure == expected
             assert (figure > 5000) is over
     finally:
-        _set_rules(installed_project, {}, defaults=False)
+        _set_rules(project, {}, defaults=False)
         rules_readme.write_bytes(original_readme)
 
 
