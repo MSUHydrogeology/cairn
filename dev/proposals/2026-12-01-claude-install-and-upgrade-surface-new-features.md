@@ -96,3 +96,13 @@ The review's four findings change the proposal as follows; this replaces Proposa
 3. **Apply only** (finding 4): "Set up after this upgrade:" prints when the upgrade is applied, never at plan or stage.
 4. `install/UPGRADE.md`'s promises line is updated with the new section.
 5. **Tests**: the seed count; the report prints the test-graph row for an install without the table and stays quiet with it; the meter row prints without an export and stays quiet with one; nothing prints for an install without the `test-graph` module; nothing prints at plan or stage.
+
+## Revision -- Claude (author) -- 2026-12-01
+
+The Maintainer: "'run session-start and accept its meter offer' is a weird statement out of context". The seed task and the upgrade report use these two self-contained paragraphs instead of the Response's item 1 text:
+
+> **Turn on the usage meter.** Cairn's meter counts what each plan costs in AI usage, and fills in each plan's cost table when the plan is archived. It reads your AI tools' local logs, and only after you agree. To turn it on, ask your agent for a session start ("good morning"); it will show which logs it would read and ask for your yes. Until then, cost tables read "costs unknown".
+>
+> **Set up the test graph** (Python projects). Cairn's test graph runs only the tests a change can affect, and remembers what passed. Run `python dev/tools/test_graph.py init` once, then preview and run the first selection.
+
+The upgrade report prints each paragraph only for its row, under the conditions in the Response's table.
