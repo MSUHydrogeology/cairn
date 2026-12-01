@@ -30,6 +30,7 @@ Finished rows are removed: step 1: 13, step 2: 19, step 3: 17, step 4: 1, step 5
 | 6 | The Git reader's file read still compares parent folders' timestamps, so under load the intent commit check cannot read the staged list and allows the commit | use the reader's own folder rule in `_checked_bytes`, update its pins (about 19) | `templates/skills/_lib/git_read.py`; found 2026-11-30, the same fault fixed in ten other tools that day (`2972e548`, `01fdfecb`, `52033b5d`) |
 | 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
 | 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
+| 5 | Ship the test graph, a working meter and the intent tool to every adopter | proposal in review, then plan | [proposal](proposals/2026-12-01-claude-ship-graph-meter-intents.md) |
 | 6 | Recount review passes under the one-round rule | at the end | [proposal](proposals/archive/2026-11-20-claude-one-round-reviews.md) |
 
 ## Parked: the big picture
@@ -50,7 +51,6 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
 - A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
-- Ship the test graph and its guidance to adopters via the testing module: [Step 2 proposal](proposals/archive/2026-11-23-claude-faster-testing.md).
 - Test the Consumer end to end on rules and test removals across current models, checking adherence, retained promises, outcome quality, and effort. Then decide whether to ship it as an optional adopter module. [Prototype decision](proposals/archive/2026-11-27-codex-consumer-prototype.md), [pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
 - Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
@@ -64,7 +64,6 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 Not scheduled; each returns when its trigger fires. Detail and records: long board, "Deferred follow-ups".
 
 - Review-load check: measure on 2026-11-30.
-- A session-start marker for the meter: [held proposal](proposals/2026-11-22-claude-meter-session-marker.md); when the Maintainer asks, or when a delegated agent's usage is mislabelled again.
 - Watch the new review header, and proposals written at medium tier: keep watching.
 - Report only live install-report slots: with the next change to that test.
 - Decision rights after the collaboration agreement's removal: when a real conflict reaches a decision.
