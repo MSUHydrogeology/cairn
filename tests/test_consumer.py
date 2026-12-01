@@ -55,8 +55,6 @@ def sweep(tmp_path):
         "dev/modules/consumer.md": "# Protected module\n",
         "dev/tools/consumer.py": TOOL.read_text(encoding="utf-8"),
         "tests/security_manifest.py": "# Protected manifest\n",
-        "tests/fixtures/gate_manifest.json": "{}\n",
-        "tests/fixtures/scaffold_ast_baseline.json": "{}\n",
         "pyproject.toml": TIERS,
         "tests/test_sample.py": "def test_legacy_behavior(): pass\ndef test_kept(): pass\n",
         "tests/test_retired.py": "def test_retired(): pass\n",
@@ -111,7 +109,7 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
     if case == "safety-rule":
         (root / "SECURITY.md").unlink()
     if case == "control":
-        _put(root, "tests/fixtures/gate_manifest.json", '{"changed": true}\n')
+        _put(root, "tests/security_manifest.py", "# Changed manifest\n")
     if case == "bad-tier":
         _put(root, "pyproject.toml", TIERS + 'name = "other"\n')
     if case == "tier-changed":

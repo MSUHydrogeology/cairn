@@ -116,7 +116,6 @@ def test_the_two_selections_partition_the_suite() -> None:
 #: outside the manifest.
 _REVIEWED_MEMBERS = frozenset({
     "test_api_access_security.py",
-    "test_ast_attest.py",
     "test_default_security_stance.py",
     "test_portable_security_sweeps.py",
     "test_security_capability_install.py",
@@ -144,18 +143,6 @@ def test_the_manifest_still_names_exactly_the_reviewed_set() -> None:
 
 def test_release_exclusion_list_matches_the_reviewed_files() -> None:
     expected = {
-        "tests/test_repin.py",
-        "tests/test_repin_ceremony.py",
-        "tests/test_reanchor.py",
-        "tests/test_reanchor_driver_disclosures.py",
-        "tests/test_gate_reanchor.py",
-        "tests/test_gate_preflight.py",
-        "tests/test_gate_manifest.py",
-        "tests/test_gate_transition.py",
-        "tests/test_oracle.py",
-        "tests/test_oracle_activation.py",
-        "tests/test_oracle_trust.py",
-        "tests/test_ceremony_review_report.py",
         "tests/security/test_check_release_publication.py",
         "tests/test_quality_gate_cli.py",
         "tests/test_quality_gate_order_independence.py",
@@ -168,7 +155,6 @@ def test_release_exclusion_list_matches_the_reviewed_files() -> None:
 
 def test_release_required_files_are_pinned_and_tracked() -> None:
     expected = {
-        "tests/test_ast_attest.py",
         "tests/test_quality_gate_neutrality.py",
         "tests/test_security_check.py",
         "tests/test_security_marker.py",

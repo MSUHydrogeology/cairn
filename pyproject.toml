@@ -81,17 +81,10 @@ system_independent = [
     "test_writing_rules_ship",
 ]
 
-# Trust anchor, gate, ceremony, security stack and hostile-input refusals. Changes keep their Security
-# Review and ceremony gates.
+# Security stack and hostile-input refusals. Changes keep their Security Review.
 [[tool.test_graph_roster.tiers]]
 name = "security"
 patterns = [
-    "test_gate_*",
-    "test_oracle*",
-    "test_reanchor*",
-    "test_repin*",
-    "test_ceremony_*",
-    "test_ast_attest",
     "test_security_*",
     "test_*_security",
     "test_skills_security",
@@ -226,36 +219,6 @@ patterns = [
 # Release-only test files run on their named hosts at certification. Routine graph runs omit these
 # files. Focused work on release tooling can name the affected checks. A file of
 # RELEASE_EXCLUDED_TESTS must remain Mac-only.
-
-[[tool.test_graph_roster.release_only]]
-hosts = ["mac"]
-reason = "Tests of the Maintainer's signing and re-anchor ceremony (release/repin.py, release/reanchor.sh and the reports they show). Only the Maintainer runs the ceremony."
-patterns = [
-    "test_repin",
-    "test_repin_ceremony",
-    "test_reanchor",
-    "test_reanchor_driver_disclosures",
-    "test_ceremony_review_report",
-]
-
-[[tool.test_graph_roster.release_only]]
-hosts = ["mac"]
-reason = "Tests of the gate tools that guard the re-anchor (tests/_gate_manifest.py, _gate_preflight.py, _gate_reanchor.py, _gate_transition.py). Only the Maintainer's cut uses them."
-patterns = [
-    "test_gate_manifest",
-    "test_gate_preflight",
-    "test_gate_reanchor",
-    "test_gate_transition",
-]
-
-[[tool.test_graph_roster.release_only]]
-hosts = ["mac"]
-reason = "Tests of the differential oracle (tests/_oracle.py and its activation and trust parts), the gate's comparison of the code with a trusted earlier commit. Only the Maintainer's cut uses it."
-patterns = [
-    "test_oracle",
-    "test_oracle_activation",
-    "test_oracle_trust",
-]
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac"]

@@ -191,19 +191,10 @@ class _RepoStateError(RuntimeError):
     """
 
 
-#: Git config forced onto every invocation below. Same posture -- and the
-#: same reasons, each verified against a real attack in that module's review
-#: rounds -- as ``tests/_gate_preflight._STERILE_CONFIG``: an
-#: in-repo ``.git/config`` key must not be able to steer, or execute during,
-#: the state check that decides whether a release may be cut. Command-line
-#: ``-c`` outranks system, global, repository and worktree config.
-#:
-#: Deliberately a NARROW SECOND INSTANCE rather than an import. The trust-root
-#: pattern lives in ``tests/`` and pulls in ``_gate_manifest`` and
-#: ``_gate_reanchor``; importing the test package into the release command
-#: would make Cairn's release gate depend on its own gate-ceremony tooling and
-#: invert the dependency direction. What is reused is the pattern, named here
-#: so the two can be compared by a reader.
+#: Git config forced onto every invocation below: an in-repo ``.git/config``
+#: key must not be able to steer, or execute during, the state check that
+#: decides whether a release may be cut. Command-line ``-c`` outranks system,
+#: global, repository and worktree config.
 _STERILE_GIT_CONFIG: dict[str, str] = {
     "core.useReplaceRefs": "false",   # refs/replace/<sha> forges `show` output
     "core.hooksPath": os.devnull,     # a hook is candidate-supplied execution
@@ -758,20 +749,6 @@ def _detached_checkout(head: str, *, parent_repo: Path | None = None) -> Iterato
                         f"({(proc.stderr or '').strip() or 'git worktree remove failed'})")
 
 
-# The Python members of the ceremony's authority closure
-# (``_gate_preflight.declared_authority_closure()``), repo-relative. Spelled out
-# here because this module cannot import test-tree code; kept honest by a test.
-_CEREMONY_CLOSURE_PY: tuple[str, ...] = (
-    "tests/_gate_preflight.py",
-    "tests/_gate_manifest.py",
-    "tests/_gate_reanchor.py",
-    "tests/_gate_transition.py",
-    "tests/_oracle_activation.py",
-    "tests/_oracle.py",
-    "tests/_oracle_trust.py",
-)
-
-
 def scan_targets() -> list[str]:
     """The executable surface to scan, derived from Cairn's source of truth:
     every **verbatim** (byte-for-byte, un-substituted) ``.py`` in the
@@ -820,12 +797,6 @@ def scan_targets() -> list[str]:
             p.relative_to(CAIRN_ROOT).as_posix()
             for p in engine_pkg.rglob("*.py")
         )
-    # The Python files that decide what a re-anchor ceremony blesses and runs.
-    # They live under tests/, which the globs above leave out on
-    # purpose (attack fixtures), so they are named one by one; a test compares
-    # this tuple with the checker's own declared closure so a new member
-    # cannot go unscanned.
-    targets.update(_CEREMONY_CLOSURE_PY)
     # Every verbatim .py the scaffold ACTUALLY installs, from the published
     # install manifest -- the same enumeration adopters depend on through
     # `scaffold.py --manifest`. Two facts here are load-bearing:

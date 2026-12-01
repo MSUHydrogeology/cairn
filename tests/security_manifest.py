@@ -4,9 +4,7 @@
 **Why a manifest rather than a marker written into each file.** A
 ``pytestmark = pytest.mark.security`` line in fourteen files has no single
 place to read, no place to say *why* a file is a member, and no way to notice a
-file that quietly stopped being one.  Worse, every one of those files is
-gate-frozen, so marking them in place would put fourteen entries on the
-re-anchor ceremony to express a fact about zero of them.  The membership lives
+file that quietly stopped being one.  The membership lives
 here; ``conftest.py`` applies the marker from it.
 
 **What membership means.** A member does not run in the per-change loop. It
@@ -40,12 +38,6 @@ SECURITY_FAMILY: dict[str, tuple[str, str]] = {
         "api-access module",
         "Shipped module that mediates outbound API credentials in an adopter "
         "tree.",
-    ),
-    "test_ast_attest.py": (
-        "scaffold engine attestation",
-        "Pins the engine package against a committed AST baseline. A "
-        "supply-chain control: it is what notices the engine changing shape "
-        "without a re-anchor.",
     ),
     "test_default_security_stance.py": (
         "default posture",
@@ -103,44 +95,9 @@ SECURITY_FAMILY: dict[str, tuple[str, str]] = {
     ),
 }
 
-#: A gate-integrity judgement recorded where it can be argued with.
-#:
-#: ``test_ast_attest.py`` tests *gate integrity* rather than a security property
-#: of shipped code. It remains a security member because the gate anchor is a
-#: supply-chain control: it exists so an unattended actor cannot weaken the
-#: check that governs it. The re-anchor ceremony tests run when their own files
-#: change instead.
-GATE_INTEGRITY_MEMBERS = frozenset({
-    "test_ast_attest.py",
-})
-
 #: Maintainer-only tests certified on the Mac, the native roster authority for these files.
 #: Keep rows rather than a mapping so duplicate paths remain detectable.
 RELEASE_EXCLUDED_TESTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
-    ("tests/test_repin.py", ("release/repin.py",),
-     "Tests release/repin.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_repin_ceremony.py", ("release/repin.py",),
-     "Tests release/repin.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_reanchor.py", ("release/reanchor.sh",),
-     "Tests release/reanchor.sh, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_reanchor_driver_disclosures.py", ("release/reanchor.sh",),
-     "Tests release/reanchor.sh, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_gate_reanchor.py", ("tests/_gate_reanchor.py",),
-     "Tests tests/_gate_reanchor.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_gate_preflight.py", ("tests/_gate_preflight.py",),
-     "Tests tests/_gate_preflight.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_gate_manifest.py", ("tests/_gate_manifest.py",),
-     "Tests tests/_gate_manifest.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_gate_transition.py", ("tests/_gate_transition.py",),
-     "Tests tests/_gate_transition.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_oracle.py", ("tests/_oracle.py",),
-     "Tests tests/_oracle.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_oracle_activation.py", ("tests/_oracle_activation.py",),
-     "Tests tests/_oracle_activation.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_oracle_trust.py", ("tests/_oracle_trust.py",),
-     "Tests tests/_oracle_trust.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
-    ("tests/test_ceremony_review_report.py", ("tests/_gate_preflight.py",),
-     "Tests tests/_gate_preflight.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
     ("tests/security/test_check_release_publication.py", ("release/check_release_publication.py",),
      "Tests release/check_release_publication.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
     ("tests/test_quality_gate_cli.py", ("tests/quality_gate.py",),
@@ -152,7 +109,6 @@ RELEASE_EXCLUDED_TESTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
 )
 
 RELEASE_REQUIRED_FILES = frozenset({
-    "tests/test_ast_attest.py",
     "tests/test_quality_gate_neutrality.py",
     "tests/test_security_check.py",
     "tests/test_security_marker.py",

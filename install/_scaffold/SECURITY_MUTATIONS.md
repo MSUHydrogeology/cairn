@@ -102,7 +102,7 @@ Each read is guarded **before** it happens; none of these functions writes, so
 none is in the Class A write set. They are pinned by
 `tests/test_upgrade_lockfile_path_containment.py` (call present, and
 ahead of the function's first read), because the Class A set above lives in a
-gate-frozen test and names write guards only.
+separate test and names write guards only.
 
 | Function | Guard | Reads |
 |---|---|---|

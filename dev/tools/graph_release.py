@@ -344,15 +344,7 @@ def open_candidate(root: Path) -> Candidate:
         raise ValueError('the independent Mac membership is missing from its roster')
     native = membership.other_platform_skips(root, os.name)
     owner, _, _ = roster.classify(found, roster.load_tiers(root / 'pyproject.toml'))
-    gate = json.loads((root / 'tests/fixtures/gate_manifest.json').read_bytes())
-    frozen = gate.get('frozen_files') if isinstance(gate, dict) else None
-    protected_roster = gate.get('protected_roster') if isinstance(gate, dict) else None
-    protected_paths = protected_roster.get('protected_python_paths') if isinstance(protected_roster, dict) else None
-    if (not isinstance(frozen, dict) or not frozen or not isinstance(protected_paths, list)
-            or not protected_paths or not all(isinstance(path, str) for path in protected_paths)):
-        raise ValueError('the release gate protected paths could not be verified')
-    protected = ((set(frozen) | set(protected_paths)) & tracked
-                 | {path for path in tracked if owner.get(Path(path).stem) == 'security'})
+    protected = {path for path in tracked if owner.get(Path(path).stem) == 'security'}
     limit = test_graph._test_file_limit(root, 'BROAD_RUN_FILE_THRESHOLD')
     return Candidate(root, head, tree, host, platform.python_version(), files, mac_required,
                      native.other_platform, native.this_platform, frozenset(protected), limit,

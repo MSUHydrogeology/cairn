@@ -123,9 +123,7 @@ class TestInstallWritesNoActivationMachinery:
 
 
 class TestInstallLockfileRecordsKeepTheirShape:
-    """``_LOCK_SCHEMA`` is pinned by the engine-symbol attestation, which is
-    red until the Maintainer's re-anchor; this pins the shape a real install
-    writes in the meantime."""
+    """``_LOCK_SCHEMA`` is the shape a real install writes."""
 
     RECORD_KEYS = {"base_cache", "base_hash", "dst", "hash", "living_state",
                    "src", "verbatim"}

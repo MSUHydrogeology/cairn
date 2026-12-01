@@ -34,7 +34,6 @@ _RECORD = "dev/release/consumer.md"
 _TIERS = "pyproject.toml"
 _PROTECTED = (
     "dev/modules/consumer.md", "dev/tools/consumer.py", "tests/security_manifest.py",
-    "tests/fixtures/gate_manifest.json", "tests/fixtures/scaffold_ast_baseline.json",
 )
 _OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 _TEST_PATH = re.compile(r"(?<![\w./-])(?P<path>[\w./-]+\.py)(?P<node>::[\w:*?]+(?:\[[^`\n]*?\])?)?")

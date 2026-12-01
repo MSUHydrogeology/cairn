@@ -9,9 +9,6 @@ bootstrap
 README.md
 SECURITY.md
 install/on-ramp
-release/reanchor_ceremony.py
-release/repin.py
-tests/_gate_preflight.py
 tests/conftest.py
 dev/tools/board.py
 dev/tools/_intent/cli.py

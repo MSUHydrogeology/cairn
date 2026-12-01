@@ -258,9 +258,7 @@ def pytest_collection_modifyitems(config, items):
 def _apply_security_marker(items) -> None:
     """Mark every collected item whose file is a security-family member.
 
-    Applied from the manifest rather than written into each file: the fourteen
-    members are gate-frozen, so marking them in place would add fourteen
-    entries to the re-anchor ceremony to express a fact about none of them.
+    Applied from the manifest rather than written into each file.
 
     Import failure is deliberately NOT swallowed. Everywhere else this collector
     fails toward silence, because a missing diagnostic costs a measurement. Here

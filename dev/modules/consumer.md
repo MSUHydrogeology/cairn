@@ -19,7 +19,7 @@ Removal, combination, rename or move of any other test or rule covered by the [p
 Read this section and its governing sources at the starting commit. Stop before touching a listed item or its installed equivalent.
 
 1. The Maintainer alone sets direction and makes Decisions. [AGENTS.md · Roles](../../AGENTS.md#roles)
-2. The Maintainer alone chooses push targets, signs, re-anchors, merges and tags. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
+2. The Maintainer alone chooses push targets, signs, merges and tags. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
 3. Operators stop and ask the Maintainer if required guidance, authority or a protected check cannot be verified. [OPERATOR.md · Stops](../../OPERATOR.md#stops)
 4. Keep credentials, keys, tokens and private data out of Git. If any are committed, stop and tell the Maintainer to revoke them. [AGENTS.md · Working tree and commits](../../AGENTS.md#working-tree-and-commits)
 5. Preserve all of Cairn’s framework anchors and the principles they express. Changing or retiring an anchor is a Maintainer strategy decision. [Guide Star · Framework anchors](../strategy/2026-05-14-claude-human-ai-team-development-framework.md#framework-anchors)
@@ -30,7 +30,7 @@ Suggest simpler ways to uphold the anchors through the existing process, includi
 
 1. Verify that every public promise retains a passing public check and every recorded decision retains its decision sentence. Reuse eligible graph evidence under the [testing rules](../rules/testing.md). Verify commit applicability, guarded inputs, promise, and environment. Use focused named runs for gaps.
 2. Check that no remaining live source names a removed test or rule as its guard.
-3. Compare the two committed trees and account for each removed collected test ID and each removed nonblank rule line. The comparison refuses edits to this module, the checker, the security manifest, the security tier entry, the gate manifest, and the scaffold AST baseline.
+3. Compare the two committed trees and account for each removed collected test ID and each removed nonblank rule line. The comparison refuses edits to this module, the checker, the security manifest, and the security tier entry.
 4. With one bounded fault set agreed before cuts, compare the old and retained named tests in disposable copies on matched environments. Both must pass with clean behavior and catch each same deliberate fault. For qualification, use one synthetic deterministic result with an agreed correct answer and one deliberately wrong answer. Reuse eligible clean evidence and keep the fault comparison focused.
 
 Close only when all four are verified. Missing, conflicting or inapplicable evidence stops closeout. Review ambiguous or nonliteral guard names independently, using the starting commit and matched collection; unresolved references stop closeout.

@@ -25,11 +25,8 @@ Covers:
 * The emitted lockfile header carries the declared-not-attested wording.
 * Facade-identity coverage for `_cairn_provenance`.
 
-**Not** `bootstrap/tests/test_upgrade.py` -- that file is in the gate
-manifest's pinned `frozen_files` set; editing it produces `FROZEN-MODIFIED`
-(a hard-stop hold), not a note. This file reads `FROZEN-NEW` (allowed).
 Imports the install harness from `test_upgrade.py` by reference, not
-duplication -- importing a frozen file does not modify it.
+duplication.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_lockfile_provenance.py
@@ -251,5 +248,5 @@ def test_run_security_audit_reader_tolerates_provenance_fields(tmp_path):
 
 
 # --- Facade-identity coverage for _cairn_provenance -----------------------
-# NOT bootstrap/tests/test_lockfile_module.py's _MOVED tuple -- that file is
-# FROZEN in the gate manifest; this assertion lands here instead.
+# NOT bootstrap/tests/test_lockfile_module.py's _MOVED tuple; this assertion
+# lands here instead.
