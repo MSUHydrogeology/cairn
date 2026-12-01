@@ -176,3 +176,7 @@ original approved trial workspace when it is reachable. The manual
 usability observation remains scheduled at the release cut. No private
 trial material was read, moved or sent to another vendor.
 Elapsed and tokens: unknown.
+
+## Parked -- Claude (Developer) -- 2026-12-01
+
+The Maintainer, in chat: "Park the layout trial for v0.10." C2 and C3 could not resume: the draft, tasks and task key are not on this Mac (a search of modflow_tools and the home folder found no `task-key.md`), matching the 2026-11-26 resume check. Resuming needs a new C1 draft. Options put to the Maintainer: redo it top-down as before, or bottom-up from the project's promise blocks (129 of its 550 Python files had one on 2026-12-01). The release-cut correction check moves to v0.10 with the trial.

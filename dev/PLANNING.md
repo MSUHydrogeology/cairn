@@ -25,7 +25,6 @@ Finished rows are removed: step 1: 13, step 2: 20, step 3: 17, step 4: 1, step 5
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
 | 3 | The Consumer: a removal pass after each release | prototype done; first live pass after the tag | [archived plan](plans/archive/2026-11-27-consumer-prototype.md), [module](modules/consumer.md) |
 | 6 | Closing graph runs on Mac, Linux and Windows for today's plans; the first run on each host asks for `--new-environment` and a canary (settings fingerprint changed); plus one fresh-install check (install, `init`, `select`, run) | only when the Maintainer says we are ready to ship | archived [gate](plans/archive/2026-12-01-retire-the-signed-test-gate.md), [helper-pin](plans/archive/2026-12-01-remove-helper-pins.md), [partial-results](plans/archive/2026-12-01-graph-partial-results-and-run-size.md) and [ship](plans/archive/2026-12-01-ship-graph-meter-intents.md) plans |
-| 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
 | 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
 | 6 | Recount review passes under the one-round rule | at the end | [proposal](proposals/archive/2026-11-20-claude-one-round-reviews.md) |
 
@@ -41,7 +40,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 ## v0.10
 
 - Find the repository root by a marker ([#90](https://github.com/MSUHydrogeology/cairn/issues/90)) and repoint live links when archiving ([#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3: `archive.py` shipped in v0.9 does this, but also edits archived files, which the issue asked it not to). [Release decision](proposals/archive/2026-11-20-claude-v09-defect-arc.md).
-- A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md).
+- A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md). The [trial](plans/2026-11-20-layout-page-trial.md) is parked here (2026-12-01): its draft, tasks and key are not on the Mac, so it needs a new draft, and the Maintainer's correction check moves with it.
 - Turn architecture findings into verified improvements. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#architecture-improvement).
 - Clarify what Cairn adds, what it installs, and how to try it. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#adopter-documentation).
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
