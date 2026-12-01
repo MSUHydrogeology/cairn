@@ -47,3 +47,11 @@ None. Tier proposed light: test tooling is not a high-risk surface (`dev/rules/p
 > "I don't want a measurement. I want this fixed. The graph should save the contents from when it turned green."
 
 > "Fix it right now"
+
+## Revision -- Claude (author) -- 2026-12-01
+
+The implementer found that the release check in `dev/tools/graph_release.py` reads result snapshots (`recover_legacy_snapshots`, `verify_snapshot_code`, and the acquisition and base checks), and that `dev/tools/test_graph_certify.py` writes records by snapshot. The Maintainer (chat, 2026-12-01): "Release certification should not read snapshots. It should read the status of the tests."
+
+- **Certification reads status.** A tree is certified when every test file on the release host's roster is green, or skipped or failed and accepted, by the status the green rule computes from each record's own contents on that tree. The acquisition-snapshot checks, the legacy snapshot recovery and the certification base's stored snapshot go.
+- **No snapshot table.** Item 3's exception for the certification base is dropped; the store keeps no shared snapshots.
+- **Scope delta: added.** `dev/tools/graph_release.py` and `dev/tools/test_graph_certify.py` are in scope; the Maintainer's words above authorize it. Everything else in `graph_release.py` stays.
