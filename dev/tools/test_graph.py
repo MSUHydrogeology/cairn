@@ -2153,7 +2153,7 @@ def _edited_owner_tests(oldTree, newTree, config):
     """
     keys = []
     for tree in (oldTree, newTree):
-        ids = _Ids((path, hashlib.sha1(raw).hexdigest()) for path, raw in tree.items())
+        ids = _Ids((path, hashlib.sha1(raw, usedforsecurity=False).hexdigest()) for path, raw in tree.items())
         keys.append(result_keys(tree, ids, config))
     picked = set()
     for test, current in keys[1].items():
@@ -3479,7 +3479,7 @@ def _junit_seconds(pathJunit):
     The report is parsed with ``xml.etree.ElementTree.parse`` only.
     """
     seconds = {}
-    for case in xml.etree.ElementTree.parse(pathJunit).iter('testcase'):
+    for case in xml.etree.ElementTree.parse(pathJunit).iter('testcase'):  # nosec B314: the junit file pytest just wrote for this run
         parts = (case.get('classname') or '').split('.')
         starts = [index for index, part in enumerate(parts) if part.startswith('test_')]
         if not starts:
