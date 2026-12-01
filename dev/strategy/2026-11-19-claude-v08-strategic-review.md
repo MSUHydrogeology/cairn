@@ -3,7 +3,7 @@
 **Author**: Claude (Strategy)
 **Model**: Claude Fable 5.2 (`claude-fable-5-2`); evidence sweeps by five Claude Sonnet subagents
 **Date**: 2026-11-19
-**Status**: revised
+**Status**: settled
 **Type**: product-strategy
 **Surfaces this would feed**: the v0.9 and later sections of `dev/PLANNING.md`; the "Still open" list in the guide star; any proposal the Maintainer opens from the moves below.
 **Length**: over the template's 1,500 words, with the Maintainer's permission (chat, 2026-11-19: "Go ahead and write a longer note").
