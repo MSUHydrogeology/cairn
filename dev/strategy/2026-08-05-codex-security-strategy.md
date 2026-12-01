@@ -18,7 +18,7 @@ Three limits matter most in practice:
 - **Text can still mislead an AI agent.** A scanner can flag known patterns, and display checks can prevent misleading formatting. Ordinary-looking text can still give harmful instructions. Treat project, issue, and tool output as data, and have a person review instructions before trusting them.
 - **Signing assumes the Maintainer controls the machine.** A signature ties an exact commit to a key. A program running with the Maintainer’s privileges can affect the checks, so use a trusted machine and keep the key unavailable to candidate programs.
 
-The open v0.9 security work is the closing release evidence and the signed release tag. On 2026-12-01 the signed test gate was retired and the stored digests of the shared Git reader were removed. The [residual register](#live-residual-register) names other risks and when to act.
+The open v0.9 security work is the closing release evidence and the signed release tag. The [residual register](#live-residual-register) names other risks and when to act.
 
 ## Security objective and threat posture
 
@@ -39,7 +39,7 @@ The installer checks project paths, profiles, lockfiles, and repository settings
 
 ### 1. One shared sterile `git` runner for untrusted repositories (`[BND-3 / TRU-6]`)
 
-The shared Git reader lets named tools inspect adopter repositories without handing control to project Git settings. Signing and release tools have separate jobs and controls. Since 2026-12-01 tools load the reader by its path without checking a stored digest of it; the install lock and `verify_integrity.py` still report a changed copy. [Helper-pin removal](../plans/archive/2026-12-01-remove-helper-pins.md) Session startup gets its Python binding from Git’s administrative area for the current checkout rather than from a project file. [Safe Git reads](../plans/archive/2026-11-06-safe-git-reads.md) · [Interpreter binding](../plans/archive/2026-10-30-git-interpreter-binding.md)
+The shared Git reader lets named tools inspect adopter repositories without handing control to project Git settings. Signing and release tools have separate jobs and controls. Tools load the reader by its path; the install lock and `verify_integrity.py` report a changed copy. Session startup gets its Python binding from Git’s administrative area for the current checkout rather than from a project file. [Safe Git reads](../plans/archive/2026-11-06-safe-git-reads.md) · [Interpreter binding](../plans/archive/2026-10-30-git-interpreter-binding.md)
 
 ### Installation and upgrade
 
@@ -51,7 +51,7 @@ A stock install can run its content check. Optional local API and web checks sta
 
 ### Authority, release, and reporting
 
-The Maintainer decides and signs. Reviewers read the committed work. An agent recording a decision quotes the Maintainer’s authorization. Release certification uses saved test graph results from Mac, Linux, and Windows for the selected commit. Separate security checks still apply. Since 2026-12-01 only the release tag is signed: the signed test gate (its manifest, attestation and re-pin ceremony) is retired. In its place, each code review asks, for every changed test, skip, allowlist, limit or refusal, what could now pass that would have failed before and whether that is intended, and before the tag an agent reads the release's added skips and removed assertions and reports to the Maintainer. [Gate retirement](../plans/archive/2026-12-01-retire-the-signed-test-gate.md) · [Signing key](../../SECURITY.md#the-release-signing-key) · [The cut](../../release/RELEASE_PROCESS.md#the-cut) Adopters can verify a signed release using independently checked key fingerprints. [Agent collaboration](../agent_collaboration.md#plans-and-records) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run) · [Release provenance](../../install/PROVENANCE.md)
+The Maintainer decides and signs. Reviewers read the committed work. An agent recording a decision quotes the Maintainer’s authorization. Release certification uses saved test graph results from Mac, Linux, and Windows for the selected commit. Separate security checks still apply. Only the release tag is signed. Each code review asks, for every changed test, skip, allowlist, limit or refusal, what could now pass that would have failed before and whether that is intended. Before the tag, an agent reads the release's added skips and removed assertions and reports to the Maintainer. [Signing key](../../SECURITY.md#the-release-signing-key) · [The cut](../../release/RELEASE_PROCESS.md#the-cut) Adopters can verify a signed release using independently checked key fingerprints. [Agent collaboration](../agent_collaboration.md#plans-and-records) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run) · [Release provenance](../../install/PROVENANCE.md)
 
 Use private reporting for a suspected vulnerability. GitHub reports that private vulnerability reporting is enabled for Cairn. [Reporting route](../../SECURITY.md#reporting-a-vulnerability) · [GitHub setting](https://api.github.com/repos/MSUHydrogeology/cairn/private-vulnerability-reporting)
 
