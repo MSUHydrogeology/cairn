@@ -81,7 +81,7 @@ the burden of making a change followable sits with its author.
 
 A fresh agent reviews, not the author. A review is a **dated, attributed section appended to the artifact and committed**. **No agent writes or commits a review attributed to another agent** — the named reviewer commits their own findings, or the Maintainer does.
 
-**Brief a reviewer or implementer in one line:** name the proposal, plan or strategy note and point it to `AGENTS.md` and its role. For example: "You are the Reviewer for dev/plans/<name>.md; read AGENTS.md." Add only a Maintainer order the repo does not hold yet. If agents need more every time, fix the rules, not the brief.
+**Brief a reviewer or implementer in one line:** name the proposal, plan or strategy note and point it to `AGENTS.md` and its role. For example: "You are the Reviewer for dev/plans/<name>.md; read AGENTS.md, then append and commit your review." Add only a Maintainer order the repo does not hold yet. If agents need more every time, fix the rules, not the brief.
 
 Write a plan or code review in the form `dev/plans/_template.md` gives.
 
