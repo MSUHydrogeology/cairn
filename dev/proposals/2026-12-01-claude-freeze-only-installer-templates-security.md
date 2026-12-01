@@ -1,7 +1,7 @@
 # Freeze only the installer, shipped templates, security tools and the signing machinery
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Change the freezing rule in `tests/_gate_manifest.py` so that only the installer, `release/`, the shipped Python templates, the signing machinery and the tests the signed roster already names need a signing ceremony to change; `dev/tools/` scripts and unnamed test helpers stop being frozen. The roster file stays byte-for-byte as signed, so no baseline ceremony is needed, but the rule lives in one of the re-pin tool's twelve authority files, so the change needs a hand-built ceremony (`release/repin.py:10`, `:1192`); that is why the Decision asked for is v0.9 or v0.10. Separately, and in either case, the twin test that should hold each `dev/tools/` copy to its template has compared zero pairs since the 0.8 move; its repair goes in v0.9's ordinary signing.
+Change the freezing rule in `tests/_gate_manifest.py` so that only the installer, `release/`, the shipped Python templates, the signing machinery and the tests the signed roster already names need a signing ceremony to change; `dev/tools/` scripts and unnamed test helpers stop being frozen. The roster file stays byte-for-byte as signed, so no baseline ceremony is needed, but the rule lives in one of the re-pin tool's twelve authority files, so the change needs a hand-built ceremony (`release/repin.py:10`, `:1192`); the Maintainer chose to do it in v0.9. Separately, and in either case, the twin test that should hold each `dev/tools/` copy to its template has compared zero pairs since the 0.8 move; its repair goes in v0.9's ordinary signing.
 
 ## Context
 
@@ -115,3 +115,13 @@ All six findings are right. One goes further: every version of this change edits
 6. *Label.* Corrected.
 
 **For the Maintainer: v0.9 or v0.10.** A hand-built ceremony on an authority file is the heaviest kind Cairn has. My recommendation is v0.10: v0.9's remaining frozen edits batch into the one ordinary signing already planned, so waiting costs one batch, while a hand-built ceremony now adds the long trust-root day v0.9 is trying to avoid. The twin-test repair goes in v0.9 either way.
+
+## Decision -- Maintainer -- 2026-12-01
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "v0.9, the point of this release is tightening and simplification. I approve of this proposal. Please go ahead"
+
+Scribed by Claude (Developer) from chat, 2026-12-01.
