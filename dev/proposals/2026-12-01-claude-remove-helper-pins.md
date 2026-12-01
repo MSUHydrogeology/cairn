@@ -1,7 +1,7 @@
 # Remove the helper pins inside Cairn's tools
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn's tools stop carrying a hard-coded digest of the helpers they load. Each loader keeps its path table, loads the helper from that file path, and binds the bytes it read (with their own digest) for the Git reader's Windows worker, so nothing changes in what runs. A changed helper is shown by the install lock with `install/verify_integrity.py` in an adopter tree, and by Git history and review. This removes most of about 1,900 lines of pinned-loader code, 12 Bandit allowlist entries for buffer `exec` calls, the pin constants in about 30 files and the tests that keep them in step, and ends the 20-file cascade that every change to the Git reader causes.
+Cairn's tools stop carrying a hard-coded digest of the helpers they load. Each loader keeps its path table and loads the helper from that file path; the Git reader reads its own source when it starts its Windows worker, so tools hand it nothing and each loader shrinks to a few lines. A changed helper is shown by the install lock with `install/verify_integrity.py` in an adopter tree, and by Git history and review. This removes most of about 1,900 lines of pinned-loader code, 12 Bandit allowlist entries for buffer `exec` calls, the pin constants in about 30 files and the tests that keep them in step, and ends the 20-file cascade that every change to the Git reader causes.
 
 ## Context
 
@@ -104,3 +104,15 @@ All five findings are right; the design changes for the first and third.
 3. *Plain import.* Agreed: no bare `import`. Loaders keep their path tables (`dev/tools/` or the template folder) and load by file path, so a template twin and a shadowing file on `sys.path` behave as now. The symlink and size checks are dropped on purpose: they guard the same narrow case as the pin.
 4. *Counts and scope.* Corrected: `measurements.py` has no `dev/tools/` copy, and `lockfile.py` and the three test helpers have no twin. `verify_integrity.py` covers an installed adopter tree, not the Cairn checkout that `upgrade.py` and `lockfile.py` load the helper from; there Git history and review are what show a change, which is the level the Maintainer set.
 5. *Alternative.* A single pin inside `git_read.py`'s own loader would be the helper vouching for itself, so it adds nothing; not taken.
+
+## Decision -- Maintainer -- 2026-12-01
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept it, with the tidier version."
+
+The tidier version: `git_read.py` reads its own source for the Windows worker instead of having each caller bind it, so the loaders keep only their path tables and a load by file path.
+
+Scribed by Claude (Developer), 2026-12-01.
