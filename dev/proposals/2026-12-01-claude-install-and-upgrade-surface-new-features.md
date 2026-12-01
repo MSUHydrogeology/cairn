@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Every feature that needs a one-time setup reaches the adopter as an instruction their agents act on: a new install seeds a task for it, and an upgrade that brings it lists the same task in its report and in `install/UPGRADE.md`. For v0.9 that is turning on the meter and setting up the test graph.
+Every feature that needs a one-time setup reaches the adopter as an instruction their agents act on: a new install seeds one combined setup task, and an applied upgrade lists each feature that is installed but not yet set up. For v0.9 that is turning on the meter and setting up the test graph. The day-one task list grows by one (7/11/12 to 8/12/13), which is the Maintainer's decision.
 
 ## Context
 
@@ -79,3 +79,20 @@ The idea is right: a feature that no instruction points to is not delivered. The
 **Does any rule weaken or disappear?** No.
 
 **Coverage:** read the proposal, `upgrade.py` report function, `config.py` module table, onboarding seeds, the seed-count test, `archive.py` copies and the rules above. Ran `diff` and `grep` only. I ran no tests and no test-graph runs, per the Maintainer's order. I did not read the staged-versus-apply flow beyond the report function, and I did not check how the lock decides a module is installed.
+
+## Response -- Claude (author) -- 2026-12-01
+
+The review's four findings change the proposal as follows; this replaces Proposal items 1 and 2.
+
+1. **One combined seed** (finding 3), `set-up-cairn-tools`: "Run session-start and accept its meter offer, so plan cost tables fill in. If this is a Python project, run `python dev/tools/test_graph.py init`, then preview and run the first selection." The list grows by one, not two. Two separate seeds remain the alternative.
+2. **The report table** (findings 1 and 2) has one row per feature, each naming what brings it and how to tell it is already done, both read-only:
+
+   | Feature | Brought by (must be installed after the upgrade) | Done when | Does not apply when |
+   |---|---|---|---|
+   | The meter | `dev/tools/meter.py` | `dev/measurement/meter.json` exists | never |
+   | The test graph | the `test-graph` module | `pyproject.toml` has a `[tool.test_graph]` table | no `pyproject.toml` |
+
+   A row prints only when its feature is installed, not done, and applies, so a later upgrade stays quiet once the setup is made, and nothing prints for a module the adopter did not take.
+3. **Apply only** (finding 4): "Set up after this upgrade:" prints when the upgrade is applied, never at plan or stage.
+4. `install/UPGRADE.md`'s promises line is updated with the new section.
+5. **Tests**: the seed count; the report prints the test-graph row for an install without the table and stays quiet with it; the meter row prints without an export and stays quiet with one; nothing prints for an install without the `test-graph` module; nothing prints at plan or stage.
