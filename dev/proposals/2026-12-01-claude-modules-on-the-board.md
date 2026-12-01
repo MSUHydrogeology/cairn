@@ -98,3 +98,36 @@ The direction is right and matches the Maintainer's words: a feature that only e
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > "Yes, accept this proposal at the light tier"
+
+## Implementation verification -- Claude (Implementer) -- 2026-12-01
+
+Built as amended by the Response (light tier, no plan).
+
+**What changed**
+
+- Install (`install/_scaffold/install.py`, `cli.py`): the preset and roster overlays add the meter task (marker `cairn:board-offer id=meter`) and one optional-modules decision item listing each unselected module with its purpose and adopt command. `write_install_lockfile` records the written items in a new optional lock field `board_offers`, set only when this run wrote the board. The closing pointer now prints the Maintainer's wording.
+- Upgrade apply (`install/_scaffold/upgrade.py`): `_apply_board_offers` writes, before the lock, the first-use task of each module the upgrade added through a successor rename, the meter task (skipped when the marker is present or `dev/measurement/meter.json` exists), and one decision item for unselected modules not yet offered. The lock ledger is read and extended, so nothing is written twice. A missing, unreadable, non-UTF-8 or unsafe board is skipped with one line and the upgrade goes on. The applied report ends with the pointer.
+- `config.py`: the `test-graph` row carries the proposal's wording.
+- Guide: "Offering optional modules" in `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md` gains one sentence about ticking the decision item (exact replacement in each).
+- `archive.py` (both copies, still byte-identical): the "costs unknown" warning names the meter task.
+- Tests: `tests/test_module_board_offers.py` (new, 11 tests of the helpers and the apply writer on a temporary board). `tests/test_install_time_onboarding.py`: seed pins 7/11/12 raised to 9/13/14, the seed counter excludes module tasks by their em dash, the lock key set and pointer text updated. `tests/test_onboarding_seed_roster.py`: the "no tasks for unselected modules" check now forbids a task, not a mention, since the decision item names unselected modules by design.
+
+**Checks run** (`/Users/kendal30/conda_envs/cairn/bin/python -m pytest -q`, six files): `tests/test_module_board_offers.py`, `tests/test_install_time_onboarding.py`, `tests/test_onboarding_seed_roster.py`, `tests/test_onboarding_slot_substitution.py`, `tests/test_module_merge_lockfile.py`, `tests/test_archive.py`. Result: 97 passed. Nine earlier failures were the pinned values and invariants above, updated.
+
+**Lock**: `dev/agent_collaboration.md` matched its lock record before the edit and was finalized after it (`upgrade --finalize`, scoped to that path). `dev/PLANNING.md` did not match before, so its record was left alone. No other edited file has a lock record.
+
+**Not run**
+
+- No test-graph run on any host (Maintainer order: none until ship).
+- The full upgrade apply path was not run end to end on a real adopter tree; the apply writer is covered through its helper on a temporary board.
+- The repo's own `dev/modules/README.md` was not regenerated; the test-graph row change reaches it only when reconciled.
+
+**Known residuals**
+
+- An install whose lockfile is refused after the board was written records no ledger, so the next upgrade may write the same items again. Install output says the lockfile was refused.
+- An applied upgrade writes the board, then the lock. A failure between the two leaves items on the board that the ledger does not yet record.
+- Installs made before this release keep their old `test-graph` wording; only new installs and their inventory rows get the new text.
+- The first upgrade of an existing adopter lists every unselected module in one decision item.
+- Upgrade items go at the end of the Onboarding section, not the end of the file, as the pointer says. The `adopt-module` writer still appends at the file's end.
+- Wording not in the proposal: the decision item's text and its adopt command (`upgrade --target . --adopt-module <name>`, without an angle-bracket placeholder), and the test-graph row's purpose line.
+- CHANGELOG.md was not touched, per the coordinator's instruction.
