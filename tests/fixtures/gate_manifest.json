@@ -9,8 +9,8 @@
     "tests/fixtures/scaffold_ast_baseline.json": {
       "governed_by": "_ast_attest.py update-symbol \u2014 one allowlisted baseline key, --expect-old guarded",
       "mode": "100644",
-      "oid": "c39674f956b18a8f8793eae1c0d0303c735e54de",
-      "pre_run_sha256": "5f5a8aaab67b749dd9348c9bda6c1cab4f08dc079b063874c9ec8a0095444fb0"
+      "oid": "e3878c5d60ae4004f48a611d2c1a9a1171c1f628",
+      "pre_run_sha256": "ddabe4805216ea89b77a1ae7f173dc7d375efd3d9c88b35d7135ba9d47c058ff"
     }
   },
   "collection": {
@@ -8368,8 +8368,8 @@
     },
     "release/repin.py": {
       "mode": "100644",
-      "oid": "fb1d8a2ffed6d5732eb69d5059077122186d28b3",
-      "sha256": "7a4c92d72c6fbf10bbcbafa399a88af360bdb0f34ee96e5beae83fb8e6eefc6e"
+      "oid": "9850a6e0cd985e274c449c988f576e484ba98a52",
+      "sha256": "d8f82836852406415cce4e131adb82a48e1cf61077997175915e2d4007333b1b"
     },
     "release/security_check.py": {
       "mode": "100644",
@@ -8688,8 +8688,8 @@
     },
     "tests/fixtures/scaffold_ast_known_new.json": {
       "mode": "100644",
-      "oid": "dbc61790a0941ad7f7263a0f3af5a31ebabbb82f",
-      "sha256": "8b311ac46f0553b17199cd82ccc373d6efec31a9ca4a251176cc1d6e14befa3e"
+      "oid": "004f29a65a51cd9dc066715aeced5f59758e5409",
+      "sha256": "67db5a16f4474beb81dabf3660359cda0fef75a7d36b282479b62a4385ade752"
     },
     "tests/fixtures/skills/README.md": {
       "mode": "100644",
@@ -9199,7 +9199,7 @@
   },
   "mapping_symbols": {
     "_CORE_MAPPINGS": {
-      "baseline_digest": "71512c0d26392e10",
+      "baseline_digest": "dd1a2abe69e88f35",
       "may_change_in_phases": [
         "E (heavier R6 pytest-wrapper option only)"
       ]
@@ -9213,7 +9213,7 @@
       ]
     },
     "_SKILLS_MAPPINGS": {
-      "baseline_digest": "ab0cd3a69e671612",
+      "baseline_digest": "efe00881ab5b7d01",
       "may_change_in_phases": [
         "E mechanization skill register"
       ]
