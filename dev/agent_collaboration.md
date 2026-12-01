@@ -56,13 +56,16 @@ the burden of making a change followable sits with its author.
 
 A fresh agent reviews, not the author. A review is a **dated, attributed section appended to the artifact and committed**. **No agent writes or commits a review attributed to another agent** — the named reviewer commits their own findings, or the Maintainer does.
 
+**Brief a reviewer or implementer in one line:** name the proposal, plan or strategy note and point it to `AGENTS.md` and its role. For example: "You are the Reviewer for dev/plans/<name>.md; read AGENTS.md." Add only a Maintainer order the repo does not hold yet. If agents need more every time, fix the rules, not the brief.
+
+Write a plan or code review in the form `dev/plans/_template.md` gives.
+
 ## The review sweep
 
 A review that finds nothing on a *complex* change is treated with skepticism,
 not relief. Read as if a hidden bug exists, and probe for it. The nine lenses are
 a **fixed, change-agnostic reading aid**, not a required checklist or reporting
-format. Use them to broaden judgment and probe for hidden failures; cite the
-evidence supporting the review's answers and name uncovered areas without
+format. Use them to broaden judgment and probe for hidden failures without
 reporting every lens. The nine:
 
 1. **Claims** — Check load-bearing claims against the current tree with committed evidence or adequate reasoning; cite evidence and limits. A claim about how the code will behave needs direct evidence: something that would fail if the claim were wrong was read, run or checked; inventory and check every applicable member for a set-wide claim.
@@ -79,7 +82,7 @@ Unreviewed trivial changes owe no review record.
 
 
 
-Cite a file, test, line or command; report coverage, low confidence, risks and gaps, not a recommendation for more review. The Maintainer may ask any reader.
+Cite a file, test, line or command for each finding; do not recommend more review. The Maintainer may ask any reader.
 
 The reading aid does not change or downgrade a declared `required` review
 tier. Projects may add probes for their domain, such as units, coordinate
@@ -285,6 +288,8 @@ The proposal Decision sets the tier: `light` (one short review, no plan), `stand
 ## Plans and records
 
 A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. A plan is revised in place; a proposal's header and Decision summary are rewritten to stay current and everything else in it is appended. Commit each lifecycle transition on its own, and commit a file meant to ship in the turn you write it.
+
+Each agent working on a plan step declares it first, so its cost lands in the plan's cost table: `python dev/tools/intent.py stage --plan <plan> --step <step>` (see the [Meter instructions](measurement/README.md) if the runtime does not supply its ID).
 
 Approved scientific observation remains implementation across days; missing evidence stays unverified.
 

@@ -129,4 +129,5 @@ One review of the code, in the same form.
 
 Whether it works, what was not done, and where each leftover went. Write each
 leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
-the Maintainer's quoted word>`.
+the Maintainer's quoted word>`. What changed and the checks run go in the commit
+messages.

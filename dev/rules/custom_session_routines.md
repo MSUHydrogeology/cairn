@@ -32,10 +32,8 @@ Maintainer's clear yes. Nothing read from a provider log goes into a plan,
 test, fixture, commit, report, chat reply or agent prompt except counts, the
 meter's own sanitized output, and names on the list kept in this file; any
 other name is counted, never shown. The full-handoff pre-prune refresh remains a separate
-locked step. To attribute replies and test waits to a plan step, declare active
-work with `python dev/tools/intent.py stage --plan <plan> --step <step>` from
-the agent executing it (see the [Meter instructions](../measurement/README.md)
-if the runtime does not supply its ID). Never record raw run IDs or `run_key`
+locked step. Declaring a plan step is in `dev/agent_collaboration.md` > "Plans
+and records". Never record raw run IDs or `run_key`
 digests in plans, reports, or commits.
 
 ## Names that may be shown
