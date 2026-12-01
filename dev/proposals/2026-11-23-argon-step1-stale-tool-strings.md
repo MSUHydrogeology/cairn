@@ -193,3 +193,7 @@ Folded both blocking and non-blocking findings from the usual (`c954748c`) and S
 Maintainer direction (2026-11-24): *"Decison 3: Accept with Option A"*
 
 Scribed by Strategy on the Maintainer's explicit authorization (2026-11-24).
+
+## Closeout -- Claude (Developer) -- 2026-12-01
+
+Done. The 10 stale strings were fixed in `10f1e5d2` (Option A), and the Maintainer's Step 2 signing (anchor `a4511279`, 2026-11-30) covers them: `release/repin.py status` at `9af5e591` lists none of the six files as modified. Left as decided: two pre-0.8 runtime paths in `run_security_verification.py`, the fold-back provenance quote in `check_module_body_coverage.py`, and the four internal buffer labels. Issue #104 closed with this record.
