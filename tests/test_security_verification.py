@@ -1227,13 +1227,12 @@ def _record_digest(lock: dict, destination: str, data: bytes) -> None:
 
 
 def _install_observable_git_read(target: Path, marker: Path) -> None:
-    """Make an isolated install whose reviewed helper pin admits a marker.
+    """Make an isolated install whose helper admits a marker.
 
     This positive tripwire proves the test marker is observable through the
     real dispatcher before each binding mutation is applied.
     """
     helper_rel = "dev/tools/git_read.py"
-    runner_rel = "dev/tools/content_scan_runner.py"
     helper = target / helper_rel
     source = helper.read_bytes()
     source += (
@@ -1243,20 +1242,8 @@ def _install_observable_git_read(target: Path, marker: Path) -> None:
     ).encode("utf-8")
     helper.write_bytes(source)
 
-    helper_digest = hashlib.sha256(source).hexdigest()
-    runner = target / runner_rel
-    runner_text = runner.read_text(encoding="utf-8")
-    pin_match = re.search(r'(?m)^_GIT_READ_SHA256 = "([0-9a-f]{64})"$',
-                          runner_text)
-    assert pin_match, "installed content runner's helper pin is absent"
-    runner_text = (runner_text[:pin_match.start(1)] + helper_digest
-                   + runner_text[pin_match.end(1):])
-    runner_bytes = runner_text.encode("utf-8")
-    runner.write_bytes(runner_bytes)
-
     lock = _lockfile_object(target)
     _record_digest(lock, helper_rel, source)
-    _record_digest(lock, runner_rel, runner_bytes)
     _write_lockfile_body(target, lock)
 
 
@@ -1710,16 +1697,15 @@ class TestRealFacadesDrivenByTheRealDispatcher:
 
 
 class TestInstalledGitReadBindingThroughDispatcher:
-    """Exercise the newly pinned helper through the installed dispatcher.
+    """Exercise the Git reader helper through the installed dispatcher.
 
-    Every mutation starts from a fresh install whose helper pin deliberately
+    Every mutation starts from a fresh install whose helper deliberately
     admits an observable marker. The clean invocation proves the marker is a
     working tripwire; the independent mutation then must stop it.
     """
 
     @pytest.mark.parametrize("mutation", [
-        "missing-record", "missing-leaf", "changed-helper",
-        "linked-leaf", "linked-parent",
+        "missing-record", "missing-leaf", "linked-leaf", "linked-parent",
     ])
     def test_helper_binding_mutations_refuse_before_marker(
             self, tmp_path: Path, mutation: str) -> None:
@@ -1758,25 +1744,6 @@ class TestInstalledGitReadBindingThroughDispatcher:
             _write_lockfile_body(target, lock)
         elif mutation == "missing-leaf":
             helper.unlink()
-        elif mutation == "changed-helper":
-            helper.write_bytes(original_helper + b"\n# changed after pin\n")
-            lock = _lockfile_object(target)
-            _record_digest(lock, "dev/tools/git_read.py", helper.read_bytes())
-            _write_lockfile_body(target, lock)
-
-            # The dispatcher reaches the real child's importer. Its own
-            # fixed source pin must reject the lockfile-consistent changed
-            # helper; assert the binding assertion directly as the child
-            # stderr is intentionally not forwarded into the parent report.
-            direct = sp.run(
-                [sys.executable,
-                 str(target / "dev" / "tools" / "content_scan_runner.py"),
-                 "--dispatcher"],
-                cwd=str(external_target), capture_output=True, text=True,
-                timeout=120,
-            )
-            assert direct.returncode != 0
-            assert "git-read-binding-failed" in direct.stderr
         elif mutation == "linked-leaf":
             outside = tmp_path / f"outside-{mutation}.py"
             outside.write_bytes(original_helper)

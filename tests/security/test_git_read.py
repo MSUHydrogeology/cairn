@@ -59,23 +59,18 @@ def _fake_git(directory: Path, body: str, name: str = "git") -> Path:
 SELECTED_GIT_NAME = "git.exe" if os.name == "nt" else "git"
 
 
-# Declared exception (internal hook): Hook: sets git_read._VERIFIED_SOURCE and its pin through monkeypatch so the binding is undone after the test; the public bind_verified_source would leak into later tests.
-def _bind_worker_source(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give the Windows worker the verified helper bytes, undone after the test."""
-    if os.name != "nt":
-        return
-    source = HELPER_PATH.read_bytes()
-    monkeypatch.setattr(git_read, "_VERIFIED_SOURCE", source)
-    monkeypatch.setattr(git_read, "_VERIFIED_SHA256",
-                        hashlib.sha256(source).hexdigest())
-    git_read._VERSION_CACHE.clear()
+# Declared exception (internal hook): Hook: clears git_read._VERSION_CACHE so each Windows case probes its own Git; the cache is module-internal.
+def _fresh_version_cache() -> None:
+    """Windows: forget earlier version probes."""
+    if os.name == "nt":
+        git_read._VERSION_CACHE.clear()
 
 
 # Declared exception (internal hook): Hook: replaces git_read._git_version so the compiled stand-in, which always reports 2.53.0, counts as an old Git; the version floor is a fixed constant inside _argv.
 def _native_old_git_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
                          request: pytest.FixtureRequest):
     """Windows: the compiled stand-in launched by the real worker, reported as Git 2.44."""
-    _bind_worker_source(monkeypatch)  # restores the unbound state afterwards
+    _fresh_version_cache()
     case, target, _executable = _native_git_case(
         tmp_path, request.getfixturevalue("native_git_exe"), "ordinary")
     monkeypatch.setattr(git_read, "_git_version", lambda _snapshot, _target: (2, 44, 0))
@@ -94,21 +89,6 @@ def _script_capture(monkeypatch: pytest.MonkeyPatch, answer):
 
     monkeypatch.setattr(git_read, "_capture_process", capture)
     return calls
-
-
-def test_verified_module_executes_the_exact_pinned_buffer_without_cache_reuse(
-        tmp_path: Path) -> None:
-    source = tmp_path / "helper.py"
-    source.write_bytes(b"VALUE = 'verified'\n")
-    pin = hashlib.sha256(source.read_bytes()).hexdigest()
-    module = git_read.load_verified_module(source, pin, "same-name")
-    assert module.VALUE == "verified"
-    assert module.__verified_source__ == b"VALUE = 'verified'\n"
-    assert "same-name" not in __import__("sys").modules
-
-    source.write_bytes(b"VALUE = 'substituted'\n")
-    with pytest.raises(git_read.GitReadError, match="helper-pin-mismatch"):
-        git_read.load_verified_module(source, pin, "same-name")
 
 
 # Declared exception (internal hook): Hook: monkeypatched git_read.os.read (module-internal os reference). Monkeypatches git_read.os.read (an internal seam) to change the executable mid-re.
@@ -148,24 +128,6 @@ def test_checked_bytes_refuses_descriptor_change_time_during_read(
         assert mutation["after_mtime"] != mutation["before_mtime"]
     else:
         assert mutation["after_ctime"] != mutation["before_ctime"]
-
-
-def test_verified_module_refuses_linked_components_and_oversize(tmp_path: Path) -> None:
-    actual = tmp_path / "actual"
-    actual.mkdir()
-    source = actual / "helper.py"
-    source.write_bytes(b"VALUE = 1\n")
-    linked = tmp_path / "linked"
-    linked.symlink_to(actual, target_is_directory=True)
-    with pytest.raises(git_read.GitReadError, match="linked-path-component"):
-        git_read.load_verified_module(linked / source.name,
-                                      hashlib.sha256(source.read_bytes()).hexdigest(),
-                                      "linked")
-    source.write_bytes(b"x" * (git_read.HELPER_MAX_BYTES + 1))
-    with pytest.raises(git_read.GitReadError, match="file-size-limit"):
-        git_read.load_verified_module(source,
-                                      hashlib.sha256(source.read_bytes()).hexdigest(),
-                                      "oversize")
 
 
 def test_enclosing_gitfile_and_bare_markers_are_excluded_before_probe(
@@ -237,7 +199,7 @@ def test_version_cache_is_bound_to_revalidated_executable_bytes(
         monkeypatch: pytest.MonkeyPatch) -> None:
     if os.name == "nt":
         # Same promise on a native executable: the compiled fixture logs each launch.
-        _bind_worker_source(monkeypatch)  # restores the unbound state afterwards
+        _fresh_version_cache()
         case, native_target, executable = _native_git_case(
             tmp_path, request.getfixturevalue("native_git_exe"), "ordinary")
         launches = case / "launches.txt"
@@ -691,7 +653,7 @@ def test_hook_index_rejects_wrong_commands_paths_and_malformed_indexes(
     assert git is not None
     path_value = str(Path(git).parent)
     monkeypatch.setenv("PATH", path_value)
-    _bind_worker_source(monkeypatch)
+    _fresh_version_cache()
     repo = tmp_path / "repo"
     repo.mkdir()
     env = {"PATH": path_value, "HOME": str(tmp_path),
@@ -752,7 +714,7 @@ def test_hook_index_source_drift_discards_read_result(
     locator = repo / ".git" / "next-index-2.lock"
     shutil.copyfile(repo / ".git" / "index", locator)
     monkeypatch.chdir(repo)
-    _bind_worker_source(monkeypatch)
+    _fresh_version_cache()
     # Windows runs Git through its own capture function, so drift the source there.
     seam = "_capture_windows_git" if os.name == "nt" else "_capture_posix_git"
     original = getattr(git_read, seam)
@@ -1266,7 +1228,7 @@ def test_read_origin_bounds_input_while_draining_both_output_streams(
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git control unavailable")
 def test_read_origin_uses_git_parser_for_quoted_and_continued_values(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _bind_worker_source(monkeypatch)  # Windows: bind the worker, clear the version cache
+    _fresh_version_cache()
     target = tmp_path / "target"
     target.mkdir()
     git_path = shutil.which("git")
@@ -1295,7 +1257,7 @@ _WORKTREE_ORIGIN = b'[remote "origin"]\n\turl = https://example.invalid/repo.git
 def _real_git_config_control(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, str]:
     """A target folder and PATH for real Git 2.44 or newer, else skip the control."""
-    _bind_worker_source(monkeypatch)  # Windows: bind the worker, clear the version cache
+    _fresh_version_cache()
     target = tmp_path / "target"
     target.mkdir()
     git_path = shutil.which("git")
@@ -1394,8 +1356,6 @@ def _native_git_case(tmp_path: Path, native_git_exe: Path, mode: str,
         f"{mode}\nready={ready_event}\nrelease={release_event}\n", encoding="ascii")
     target = tmp_path / "target"
     target.mkdir()
-    source = HELPER_PATH.read_bytes()
-    git_read.bind_verified_source(source, hashlib.sha256(source).hexdigest())
     git_read._VERSION_CACHE.clear()
     return case, target, executable
 
@@ -1702,10 +1662,15 @@ def test_native_worker_job_setup_failure_precedes_git_launch(
            b"C.sizeof(limits))")
     assert old in source
     mutated = source.replace(old, new, 1)
-    git_read.bind_verified_source(mutated, hashlib.sha256(mutated).hexdigest())
-    git_read._VERSION_CACHE.clear()
+    mutated_path = tmp_path / "git_read_mutated.py"
+    mutated_path.write_bytes(mutated)
+    spec = importlib.util.spec_from_file_location(
+        "_cairn_test_git_read_mutated", mutated_path)
+    assert spec is not None and spec.loader is not None
+    broken = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(broken)
     (case / "launches.txt").unlink()
-    result = git_read.read_version(target, path_value=str(case))
+    result = broken.read_version(target, path_value=str(case))
     assert result.state == "failed" and result.stdout == b""
     assert not (case / "launches.txt").exists()
 
@@ -1923,36 +1888,6 @@ def test_worker_reason_set_is_a_closed_literal_that_names_every_helper_failure()
     assert len(elements) == len(reasons)
 
 
-def test_every_tool_pins_the_digest_of_the_helper_it_runs() -> None:
-    digest = hashlib.sha256(HELPER_PATH.read_bytes()).hexdigest()
-    pin_line = re.compile(
-        r'(?m)^(_GIT_READ_SHA256|_GIT_SHA256|SAFE_GIT_SOURCE_SHA256) = "([0-9a-f]{64})"')
-    stale: list[str] = []
-    found = 0
-    for top in ("dev/tools", "tests", "templates", "install/_scaffold"):
-        for path in sorted((ROOT / top).rglob("*.py")):
-            if "__pycache__" in path.parts:
-                continue
-            for match in pin_line.finditer(path.read_text(encoding="utf-8")):
-                found += 1
-                if match.group(2) != digest:
-                    stale.append(f"{path.relative_to(ROOT).as_posix()}: {match.group(1)}")
-    assert not stale, stale
-    # 19 tools run the helper. The simple meter (2026-11-21) reads no Git, so
-    # dev/tools/meter.py and its shipped copy no longer carry a pin. Exact
-    # replacement and its shipped copy take the pin from the report instead
-    # (192bf9a4, checked below), and tests/tier_inventory.py no longer loads
-    # the helper (9e376881).
-    assert found >= 19, found
-    report_pin = re.compile(r'(?m)^_REPORT_SHA256 = "([0-9a-f]{64})"')
-    for replacer, report in (
-            ("dev/tools/exact_replace.py", "dev/tools/prose_diff.py"),
-            ("templates/modules/team-gated/exact_replace.py",
-             "templates/modules/team-gated/prose_diff.py")):
-        pins = report_pin.findall((ROOT / replacer).read_text(encoding="utf-8"))
-        assert pins == [hashlib.sha256((ROOT / report).read_bytes()).hexdigest()], replacer
-
-
 _HOOK_INDEX_EXPECTED = {
     ("diff", "--cached", "--name-only", "-z"): b"a.md\0",
     ("diff", "--cached", "--name-status", "-M", "-z"): b"M\0a.md\0",
@@ -1995,7 +1930,7 @@ def _hook_index_repo(directory: Path,
 def test_hook_index_reads_staged_paths_through_the_real_windows_worker(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repo, locator = _hook_index_repo(tmp_path.resolve(), monkeypatch)
-    _bind_worker_source(monkeypatch)
+    _fresh_version_cache()
     version = git_read.read_version(str(repo))
     parsed = git_read._parse_version(version.stdout)
     if version.state != "completed" or parsed is None or parsed < (2, 45, 0):
@@ -2006,7 +1941,17 @@ def test_hook_index_reads_staged_paths_through_the_real_windows_worker(
         assert result.stdout == _HOOK_INDEX_EXPECTED[form]
 
 
-# Declared exception (internal hook): Hook: replaces git_read._capture_process with _capture_windows_git and binds the worker source, so the Windows worker route runs on this OS; only Windows takes that route.
+@pytest.mark.skipif(os.name != "nt", reason="the real Windows worker runs only on Windows")
+@pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
+def test_a_git_read_through_the_windows_worker_needs_no_binding(
+        tmp_path: Path) -> None:
+    result = git_read.read_version(str(tmp_path))
+    assert result.state == "completed", result.reason
+    assert result.stdout.startswith(b"git version ")
+    assert not hasattr(git_read, "bind_verified_source")
+
+
+# Declared exception (internal hook): Hook: replaces git_read._capture_process with _capture_windows_git, so the Windows worker route runs on this OS; only Windows takes that route.
 @pytest.mark.skipif(shutil.which("git") is None, reason="real Git unavailable")
 def test_hook_index_completes_through_the_windows_route_on_any_os(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2016,9 +1961,6 @@ def test_hook_index_completes_through_the_windows_route_on_any_os(
     if version.state != "completed" or parsed is None or parsed < (2, 45, 0):
         pytest.skip("real Git 2.45 or newer is required for hook index reads")
     monkeypatch.setattr(git_read, "_capture_process", git_read._capture_windows_git)
-    source = HELPER_PATH.read_bytes()
-    monkeypatch.setattr(git_read, "_VERIFIED_SOURCE", source)
-    monkeypatch.setattr(git_read, "_VERIFIED_SHA256", hashlib.sha256(source).hexdigest())
     git_read._VERSION_CACHE.clear()
     for form in sorted(git_read._HOOK_INDEX_READS):
         result = git_read.read_hook_index(str(repo), form, index_file=str(locator))

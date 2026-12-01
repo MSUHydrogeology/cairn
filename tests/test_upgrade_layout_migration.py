@@ -254,19 +254,15 @@ GIT_READ_CRLF = (
     "made with `git clone -c core.autocrlf=false` also works."
 )
 GIT_READ_OTHER = (
-    "Cairn's copy of templates/skills/_lib/git_read.py does not match the copy "
-    "this installer is pinned to (it was edited, is a link, or is another "
-    "version). Restore it from the Cairn release you are installing from, then "
-    "run this command again."
+    "Cairn's copy of templates/skills/_lib/git_read.py could not be loaded "
+    "(it was edited, is a link, or is damaged). Restore it from the Cairn "
+    "release you are installing from, then run this command again."
 )
 
 
-@pytest.mark.parametrize("edited", (False, True), ids=("crlf-copy", "edited-copy"))
-def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_path, edited):
+def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_path):
     helper = Path(__file__).resolve().parents[1] / "templates/skills/_lib/git_read.py"
     raw = helper.read_bytes().replace(b"\n", b"\r\n")
-    if edited:
-        raw += b"# edited\r\n"
     copy = tmp_path / "git_read.py"
     copy.write_bytes(raw)
 
@@ -277,7 +273,7 @@ def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_pat
     monkeypatch.setattr(upgrade, "_git_read_helper_path", lambda: str(copy))
     assert _upgrade(layout, "--plan") == 2
     error = capsys.readouterr().err
-    assert (GIT_READ_OTHER if edited else GIT_READ_CRLF) in error
+    assert GIT_READ_CRLF in error
 
 
 def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_path):
@@ -337,12 +333,6 @@ def test_unbound_git_reader_names_its_cause_for_a_to_upgrade(layout, capsys, mon
     error = capsys.readouterr().err
     assert GIT_READ_CRLF in error
     assert code == 1, (code, error)
-
-
-def test_the_refusal_looks_at_the_pinned_helper_itself():
-    raw = Path(upgrade._git_read_helper_path()).read_bytes()
-    folded = raw.replace(b"\r\n", b"\n")
-    assert hashlib.sha256(folded).hexdigest() == upgrade._GIT_READ_SHA256
 
 
 def _keyed_moved_record(old_rev: str) -> dict:

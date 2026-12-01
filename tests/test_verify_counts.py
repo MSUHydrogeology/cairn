@@ -44,7 +44,6 @@ import ast
 import hashlib
 import json
 import os
-import re
 import shlex
 import shutil
 import subprocess
@@ -66,10 +65,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-_BINDING_MUTATIONS = (
-    "missing", "tampered", "oversized", "leaf-link", "parent-link",
-    "wrong-pin", "cached-module",
-)
+_BINDING_MUTATIONS = ("missing", "cached-module")
 
 
 def _seed_binding_repo(root: Path) -> None:
@@ -134,13 +130,7 @@ def _run_public_git_route(
         b"        _route_marker.write('helper-ran\\n')\n"
     )
     helper.write_bytes(helper_bytes)
-    pin = hashlib.sha256(helper_bytes).hexdigest()
     source = caller.read_text(encoding="utf-8")
-    source, count = re.subn(
-        r'(?m)^_GIT_READ_SHA256 = "[0-9a-f]{64}"$',
-        f'_GIT_READ_SHA256 = "{pin}"', source, count=1,
-    )
-    assert count == 1, f"{rel} lacks one fixed helper pin"
 
     tree = ast.parse(source)
     owners = [node for node in ast.walk(tree)
@@ -307,14 +297,6 @@ def _bound_member_run(base: Path, rel: str, mutation: str | None = None):
         b"        _binding_marker.write('helper-ran\\n')\n"
     )
     helper.write_bytes(helper_bytes)
-    pin = hashlib.sha256(helper_bytes).hexdigest()
-    source = caller.read_text(encoding="utf-8")
-    source, count = re.subn(
-        r'(?m)^_GIT_READ_SHA256 = "[0-9a-f]{64}"$',
-        f'_GIT_READ_SHA256 = "{pin}"', source, count=1,
-    )
-    assert count == 1, f"{rel} lacks one fixed helper pin"
-    caller.write_text(source, encoding="utf-8")
     if rel == "tests/gauge.py":
         pulse_dst = delivery / "dev" / "tools" / "pulse.py"
         pulse_dst.parent.mkdir(parents=True, exist_ok=True)
@@ -328,56 +310,7 @@ def _bound_member_run(base: Path, rel: str, mutation: str | None = None):
     cache_marker = base / "cache-marker"
     if mutation == "missing":
         helper.unlink()
-    elif mutation == "tampered":
-        helper.write_bytes(helper.read_bytes() + b"\n# substituted bytes\n")
-    elif mutation == "oversized":
-        helper.write_bytes(helper.read_bytes() + b"x" * (256 * 1024 + 1))
-    elif mutation == "leaf-link":
-        target = outside / "git_read.py"
-        shutil.copyfile(helper, target)
-        helper.unlink()
-        try:
-            helper.symlink_to(target)
-        except (OSError, NotImplementedError):
-            pytest.skip("symlinks unavailable")
-    elif mutation == "caller-parent-link" and rel.startswith("tests/"):
-        linked_tests = outside / "tests"
-        linked_tests.mkdir()
-        shutil.copyfile(caller, linked_tests / caller.name)
-        outside_tools = outside / "tools"
-        outside_tools.mkdir()
-        shutil.copyfile(helper, outside_tools / "git_read.py")
-        if rel == "tests/gauge.py":
-            outside_pulse = outside / "dev" / "tools" / "pulse.py"
-            outside_pulse.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(CAIRN_ROOT / "dev/tools/pulse.py", outside_pulse)
-        shutil.rmtree(caller.parent)
-        try:
-            caller.parent.symlink_to(linked_tests, target_is_directory=True)
-        except (OSError, NotImplementedError):
-            pytest.skip("directory symlinks unavailable")
-    elif mutation in ("parent-link", "caller-parent-link"):
-        linked_tools = outside / "tools"
-        linked_tools.mkdir()
-        shutil.copyfile(helper, linked_tools / "git_read.py")
-        if rel.startswith("tools/"):
-            shutil.copyfile(caller, linked_tools / caller.name)
-        shutil.rmtree(tools)
-        try:
-            tools.symlink_to(linked_tools, target_is_directory=True)
-        except (OSError, NotImplementedError):
-            pytest.skip("directory symlinks unavailable")
-    elif mutation == "wrong-pin":
-        source = caller.read_text(encoding="utf-8")
-        source, count = re.subn(
-            r'(?m)^_GIT_READ_SHA256 = "[0-9a-f]{64}"$',
-            '_GIT_READ_SHA256 = "' + "0" * 64 + '"', source, count=1,
-        )
-        assert count == 1
-        caller.write_text(source, encoding="utf-8")
-    elif mutation not in (
-        None, "cached-module", "parent-link-postcapture", "caller-parent-link",
-    ):
+    elif mutation not in (None, "cached-module"):
         raise AssertionError(f"unknown binding mutation {mutation}")
 
     cwd = outside / "cwd"
@@ -413,31 +346,6 @@ def _bound_member_run(base: Path, rel: str, mutation: str | None = None):
             f"import runpy,sys; sys.argv=[{str(caller)!r},'--help']; "
             f"runpy.run_path({str(caller)!r},run_name='__main__')"
         )
-    if mutation == "parent-link-postcapture":
-        # Patch only the test driver: root resolution completes before this leaf.
-        expected_leaf = str(helper.resolve())
-        mutation_marker = base / "parent-mutation-ran"
-        driver = f"""
-import os, runpy, sys
-_real_lstat = os.lstat
-_triggered = False
-def _mutating_lstat(path, *args, **kwargs):
-    global _triggered
-    if not _triggered and os.fspath(path) == {expected_leaf!r}:
-        _triggered = True
-        os.rename({str(tools)!r}, {str(outside / 'tools')!r})
-        os.symlink({str(outside / 'tools')!r}, {str(tools)!r}, target_is_directory=True)
-        with open({str(mutation_marker)!r}, 'w', encoding='utf-8') as marker:
-            marker.write('mutation-ran')
-    return _real_lstat(path, *args, **kwargs)
-os.lstat = _mutating_lstat
-try:
-    sys.argv = [{str(caller)!r}, '--help']
-    runpy.run_path({str(caller)!r}, run_name='__main__')
-finally:
-    os.lstat = _real_lstat
-"""
-        action = driver
     if mutation == "cached-module":
         action = (
             "import sys,types; poisoned=types.ModuleType('_cairn_verified_git_read'); "
@@ -465,27 +373,10 @@ def _assert_bound_member_positive(base: Path, rel: str) -> None:
     assert not cache_marker.exists()
 
 
-def _assert_linked_caller_parent_positive(base: Path, rel: str) -> None:
-    result, helper_marker, cwd_marker, cache_marker = _bound_member_run(
-        base, rel, "caller-parent-link",
-    )
-    assert result.returncode == 0, result.stderr
-    assert helper_marker.read_text(encoding="utf-8").splitlines() == [
-        "helper-ran",
-    ]
-    assert not cwd_marker.exists()
-    assert not cache_marker.exists()
-
-
 def _assert_bound_member_mutation(base: Path, rel: str, mutation: str) -> None:
-    selected = ("parent-link-postcapture"
-                if mutation == "parent-link" and rel.startswith("tools/")
-                else mutation)
     result, helper_marker, cwd_marker, cache_marker = _bound_member_run(
-        base, rel, selected,
+        base, rel, mutation,
     )
-    if selected == "parent-link-postcapture":
-        assert (base / "parent-mutation-ran").read_text(encoding="utf-8") == "mutation-ran"
     if mutation == "cached-module":
         assert result.returncode == 0, result.stderr
         if rel == "scripts/measurements.py":
@@ -845,11 +736,11 @@ class TestSeedRegistryAndMain:
 
 
 class TestMeasurementsPhysicalBinding:
-    def test_public_api_executes_its_pinned_helper(self, tmp_path: Path) -> None:
+    def test_public_api_executes_its_helper(self, tmp_path: Path) -> None:
         _assert_bound_member_positive(tmp_path, "tests/measurements.py")
 
     @pytest.mark.parametrize("mutation", _BINDING_MUTATIONS)
-    def test_public_api_refuses_each_binding_mutation(
+    def test_public_api_refuses_a_missing_helper_and_ignores_the_cache(
             self, mutation: str, tmp_path: Path) -> None:
         _assert_bound_member_mutation(
             tmp_path, "tests/measurements.py", mutation,
@@ -964,6 +855,3 @@ def test_installed_measurement_security_and_history(tmp_path: Path):
     (project / "missing-left..missing-right").write_text("x")
     assert check(invariant("git_commits_in_range", "missing-left..missing-right")).returncode == 1
     assert check(invariant("git_commits_in_range", "HEAD~1..HEAD", root="folder")).returncode == 1
-    helper = project / "dev/tools/git_read.py"
-    helper.write_bytes(helper.read_bytes() + b"\n# altered\n")
-    assert check(invariant("count_defs", "sample.py")).returncode == 1

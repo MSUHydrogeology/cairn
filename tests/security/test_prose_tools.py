@@ -607,115 +607,6 @@ def test_report_cli_refuses_a_substituted_git_helper(tmp_path: Path) -> None:
     assert "INCOMPLETE" in result.stderr
 
 
-def test_report_cli_refuses_a_bare_digest_in_an_installed_lock(tmp_path: Path) -> None:
-    repo, base = _repo(tmp_path)
-    lock_path = repo / "dev" / ".cairn" / "cairn-lock.yml"
-    lock = json.loads(lock_path.read_text(encoding="utf-8").split("\n", 1)[1])
-    record = next(row for row in lock["files"] if row["dst"] == "tools/git_read.py")
-    record["hash"] = record["hash"].removeprefix("sha256:")
-    lock_path.write_text("# fixture\n" + json.dumps(lock), encoding="utf-8")
-    result = _run(repo, "prose_diff.py", base, "HEAD")
-    assert result.returncode == 2
-    assert "install lock does not uniquely pin the trusted binding" in result.stderr
-
-
-@pytest.mark.parametrize("layout", ["installed", "source"])
-@pytest.mark.parametrize("binding", ["report", "git-reader"])
-def test_replacer_refuses_a_substituted_binding_before_writing(
-        tmp_path: Path, layout: str, binding: str,
-    ) -> None:
-    repo, _base = _repo(tmp_path)
-    target = repo / "AGENTS.md"
-    before = target.read_bytes()
-    marker = tmp_path / "executed"
-    if binding == "report":
-        report = _entrypoint(repo, "prose_diff.py", layout)
-        report.write_text(
-            "from pathlib import Path\n"
-            f"Path({str(marker)!r}).write_text('executed')\n", encoding="utf-8")
-    else:
-        rel = ("tools/git_read.py" if layout == "installed"
-               else "templates/skills/_lib/git_read.py")
-        alternative = b"# different, inert test bytes\n"
-        (repo / rel).write_bytes(alternative)
-        if layout == "installed":
-            lock_path = repo / "dev" / ".cairn" / "cairn-lock.yml"
-            lock = json.loads(lock_path.read_text(encoding="utf-8").split("\n", 1)[1])
-            entry = next(row for row in lock["files"] if row["dst"] == rel)
-            entry["hash"] = "sha256:" + hashlib.sha256(alternative).hexdigest()
-            lock_path.write_text("# fixture\n" + json.dumps(lock), encoding="utf-8")
-    old, new = tmp_path / "old", tmp_path / "new"
-    old.write_bytes(b"bounded"); new.write_bytes(b"available")
-    result = _run_layout(repo, "exact_replace.py", layout, "AGENTS.md", "--old-file", str(old),
-                         "--new-file", str(new))
-    assert result.returncode == 2
-    assert target.read_bytes() == before
-    assert not marker.exists()
-
-
-@pytest.mark.parametrize("layout", ["installed", "source"])
-def test_replacer_refuses_an_oversized_report_binding_before_writing(tmp_path: Path, layout: str) -> None:
-    repo, _base = _repo(tmp_path)
-    target = repo / "AGENTS.md"
-    before = target.read_bytes()
-    report = _entrypoint(repo, "prose_diff.py", layout)
-    report.write_bytes(b"#" + b"x" * (256 * 1024))
-    old, new = tmp_path / "old", tmp_path / "new"
-    old.write_bytes(b"bounded"); new.write_bytes(b"available")
-    result = _run_layout(repo, "exact_replace.py", layout, "AGENTS.md", "--old-file", str(old),
-                         "--new-file", str(new))
-    assert result.returncode == 2
-    assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
-
-
-@pytest.mark.parametrize("layout", ["installed", "source"])
-def test_replacer_refuses_a_wrong_report_pin_before_writing(tmp_path: Path, layout: str) -> None:
-    repo, _base = _repo(tmp_path)
-    target = repo / "AGENTS.md"
-    before = target.read_bytes()
-    caller = _entrypoint(repo, "exact_replace.py", layout)
-    caller.write_text(caller.read_text(encoding="utf-8").replace(
-        f'_REPORT_SHA256 = "{hashlib.sha256(_entrypoint(repo, "prose_diff.py", layout).read_bytes()).hexdigest()}"',
-        f'_REPORT_SHA256 = "{"0" * 64}"'), encoding="utf-8")
-    old, new = tmp_path / "old", tmp_path / "new"
-    old.write_bytes(b"bounded"); new.write_bytes(b"available")
-
-    result = _run_layout(repo, "exact_replace.py", layout, "AGENTS.md", "--old-file", str(old),
-                         "--new-file", str(new))
-    assert result.returncode == 2
-    assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
-
-
-@pytest.mark.parametrize("lock_state", ["missing", "duplicate", "invalid", "bare_digest"])
-def test_installed_replacer_refuses_bad_report_lock_record(tmp_path: Path, lock_state: str) -> None:
-    repo, _base = _repo(tmp_path)
-    target = repo / "AGENTS.md"
-    before = target.read_bytes()
-    lock_path = repo / "dev" / ".cairn" / "cairn-lock.yml"
-    lock = json.loads(lock_path.read_text(encoding="utf-8").split("\n", 1)[1])
-    reports = [row for row in lock["files"] if row.get("dst") == "scripts/prose_diff.py"]
-    assert len(reports) == 1
-    if lock_state == "missing":
-        lock["files"].remove(reports[0])
-    elif lock_state == "duplicate":
-        lock["files"].append(dict(reports[0]))
-    elif lock_state == "bare_digest":
-        reports[0]["hash"] = reports[0]["hash"].removeprefix("sha256:")
-    else:
-        reports[0]["verbatim"] = False
-    lock_path.write_text("# fixture\n" + json.dumps(lock), encoding="utf-8")
-    old, new = tmp_path / "old", tmp_path / "new"
-    old.write_bytes(b"bounded"); new.write_bytes(b"available")
-
-    result = _run(repo, "exact_replace.py", "AGENTS.md", "--old-file", str(old),
-                  "--new-file", str(new))
-    assert result.returncode == 2
-    assert target.read_bytes() == before
-    assert list(repo.glob(".cairn-replace-*.tmp")) == []
-
-
 def test_fresh_scaffold_install_runs_both_public_prose_clis_with_real_lock(
         tmp_path: Path) -> None:
     repo = tmp_path / "adopter"
@@ -790,72 +681,8 @@ def test_report_binding_ignores_poisoned_module_cache(tmp_path: Path, layout: st
     monkeypatch.setitem(sys.modules, name, poisoned)
 
     bound = caller._report_binding()
-    report_bytes = _entrypoint(repo, "prose_diff.py", layout).read_bytes()
     assert bound is not poisoned
     assert not hasattr(bound, "POISONED")
-    assert bound.__verified_source__ == report_bytes
-    assert bound.__verified_sha256__ == hashlib.sha256(report_bytes).hexdigest()
-
-
-# Declared exception (internal hook): Hook: monkeypatch of os.read rewrites the report file between read and fstat; test calls private _report_binding. A public CLI cannot pause a read to .
-@pytest.mark.parametrize("layout", ["installed", "source"])
-def test_report_binding_refuses_descriptor_change_during_read(tmp_path: Path, layout: str,
-                                                               monkeypatch: pytest.MonkeyPatch) -> None:
-    repo, _base = _repo(tmp_path)
-    report = _entrypoint(repo, "prose_diff.py", layout)
-    original = report.read_bytes()
-    report_info = os.stat(report)
-    caller = _load_entrypoint(_entrypoint(repo, "exact_replace.py", layout))
-    real_read = os.read
-    evidence = {"triggered": False}
-
-    def mutate_report_descriptor(fd: int, size: int) -> bytes:
-        result = real_read(fd, size)
-        info = os.fstat(fd)
-        if not evidence["triggered"] and (info.st_dev, info.st_ino) == (report_info.st_dev, report_info.st_ino):
-            before = os.stat(report)
-            report.write_bytes(original)
-            os.utime(report, ns=(before.st_atime_ns, before.st_mtime_ns))
-            time.sleep(0.02)
-            evidence["triggered"] = True
-        return result
-
-    monkeypatch.setattr(os, "read", mutate_report_descriptor)
-    with pytest.raises(Exception, match="(?i)changed|modified"):
-        caller._report_binding()
-    assert evidence["triggered"]
-
-
-# Declared exception (internal hook): Hook: replaces the module's exec attribute to swap the report path after capture; test calls private _report_binding. A public CLI cannot pause betwee.
-@pytest.mark.parametrize("layout", ["installed", "source"])
-def test_report_binding_executes_captured_buffer_after_path_swap(tmp_path: Path, layout: str,
-                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
-    repo, _base = _repo(tmp_path)
-    report = _entrypoint(repo, "prose_diff.py", layout)
-    trusted = report.read_bytes() + b"\nCAPTURED_REPORT_TEST_MARKER = 'captured-buffer'\n"
-    digest = hashlib.sha256(trusted).hexdigest()
-    report.write_bytes(trusted)
-    caller_path = _entrypoint(repo, "exact_replace.py", layout)
-    caller_source = caller_path.read_text(encoding="utf-8")
-    import re
-    caller_source, count = re.subn(r'(?m)^_REPORT_SHA256 = "[0-9a-f]{64}"$',
-                                   f'_REPORT_SHA256 = "{digest}"', caller_source, count=1)
-    assert count == 1
-    caller_path.write_text(caller_source, encoding="utf-8")
-    if layout == "installed":
-        _replace_report_lock_hash(repo, digest)
-    caller = _load_entrypoint(caller_path)
-    real_exec = exec
-
-    def swap_then_exec(code, namespace):
-        report.write_text("raise RuntimeError('path replacement was executed')\n", encoding="utf-8")
-        return real_exec(code, namespace)
-
-    caller.exec = swap_then_exec
-    bound = caller._report_binding()
-    assert report.read_text(encoding="utf-8").startswith("raise RuntimeError")
-    assert bound.CAPTURED_REPORT_TEST_MARKER == "captured-buffer"
-    assert bound.__verified_source__ == trusted
 
 
 def test_template_source_cli_uses_its_fixed_helper_layout(tmp_path: Path) -> None:
@@ -1105,21 +932,10 @@ def test_replacer_returns_three_after_a_postwrite_report_failure(tmp_path: Path,
     target = repo / "AGENTS.md"
     report = _entrypoint(repo, "prose_diff.py", layout)
     failed_report = (
-        f"_GIT_SHA256 = {GIT_SHA!r}\n"
         "def report_text_change(*args):\n"
         "    raise RuntimeError('report failed after write')\n"
     ).encode("ascii")
     report.write_bytes(failed_report)
-    digest = hashlib.sha256(failed_report).hexdigest()
-    caller_path = _entrypoint(repo, "exact_replace.py", layout)
-    caller = caller_path.read_text(encoding="utf-8")
-    import re
-    caller, count = re.subn(r'(?m)^_REPORT_SHA256 = "[0-9a-f]{64}"$',
-                            f'_REPORT_SHA256 = "{digest}"', caller, count=1)
-    assert count == 1
-    caller_path.write_text(caller, encoding="utf-8")
-    if layout == "installed":
-        _replace_report_lock_hash(repo, digest)
     old, new = tmp_path / "old", tmp_path / "new"
     old.write_bytes(b"bounded"); new.write_bytes(b"available")
 

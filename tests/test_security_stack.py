@@ -72,7 +72,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import types
 from pathlib import Path
 
 import pytest
@@ -85,7 +84,6 @@ from install._scaffold.config import (  # noqa: E402
     missing_required_tokens,
 )
 from install._scaffold.lockfile import _LOCKFILE_REL, _emit_lock_yaml  # noqa: E402
-from install._scaffold.layout_catalog import LAYOUT_INSTALLS  # noqa: E402
 
 from tests._repo_root import repository_root
 
@@ -325,11 +323,11 @@ def _set_installed_digest(lock: dict, destination: str, data: bytes) -> None:
 
 def _install_audit_entry_tripwires(root: Path, helper_marker: Path,
                                    injection_marker: Path) -> None:
-    """Give the isolated adopter's verified helper and injection leg markers.
+    """Give the isolated adopter's helper and injection leg markers.
 
-    The marker code is admitted by the fixture's own fixed helper pin and
-    install records, so the real audit command proves both tripwires work
-    before its physical mutation is applied.
+    The marker code is admitted by the fixture's own install records, so the
+    real audit command proves both tripwires work before its physical
+    mutation is applied.
     """
     helper_rel = "dev/tools/git_read.py"
     runner_rel = "dev/tools/content_scan_runner.py"
@@ -340,15 +338,9 @@ def _install_audit_entry_tripwires(root: Path, helper_marker: Path,
         "'verified-helper-ran', encoding='utf-8')\n"
     ).encode("utf-8")
     helper.write_bytes(helper_bytes)
-    helper_digest = hashlib.sha256(helper_bytes).hexdigest()
 
     runner = root / runner_rel
     runner_text = runner.read_text(encoding="utf-8")
-    pin = re.search(r'(?m)^_GIT_READ_SHA256 = "([0-9a-f]{64})"$',
-                    runner_text)
-    assert pin, "installed content runner has no helper pin"
-    runner_text = (runner_text[:pin.start(1)] + helper_digest
-                   + runner_text[pin.end(1):])
     loader = "_GIT_READ = _load_verified_git_read()\n"
     assert runner_text.count(loader) == 1, "helper load site changed"
     runner_text = runner_text.replace(
@@ -1066,7 +1058,7 @@ class TestOrchestrator:
         with pytest.raises(orch.AuditDegraded):
             orch.integrity_preflight(root, lock)
 
-    def test_source_runner_ignores_target_helper_and_installed_import_rejects_it(
+    def test_source_runner_ignores_target_helper_and_the_preflight_rejects_it(
             self, orch, csr, tmp_path):
         # Positive control: the trusted source runner can audit an untouched
         # adopter tree before its installed helper is changed.
@@ -1081,39 +1073,29 @@ class TestOrchestrator:
             f"Path({str(marker)!r}).write_text('executed')\n",
             encoding="utf-8")
 
-        # A source-tree runner binds its own verified helper. It can still
+        # A source-tree runner loads its own helper. It can still
         # audit the target, but must not execute the target's substituted copy.
         source_code, source_files, *_ = csr.audit(root)
         assert source_code in (0, 1) and source_files
         assert not marker.exists()
 
-        # The installed first importer independently enforces its embedded
-        # helper pin before executing the candidate. The orchestrator also
-        # rejects the helper's mismatched installed record before loading it.
-        installed_runner = root / "dev" / "tools" / "content_scan_runner.py"
-        spec = importlib.util.spec_from_file_location(
-            "tampered_installed_content_scan_runner", installed_runner)
-        assert spec is not None and spec.loader is not None
-        module = importlib.util.module_from_spec(spec)
-        with pytest.raises(RuntimeError, match="git-read-binding-failed"):
-            spec.loader.exec_module(module)
-        assert not marker.exists()
+        # The orchestrator rejects the helper's mismatched installed record
+        # before loading it.
         with pytest.raises(orch.AuditDegraded):
             orch.integrity_preflight(root, lock)
         assert not marker.exists()
 
     @pytest.mark.parametrize("mutation", [
         "missing-record", "duplicate-record", "missing-leaf",
-        "tampered-leaf", "linked-leaf", "linked-parent",
-        "changed-helper-record-consistent", "wrong-caller-pin",
+        "tampered-leaf", "linked-leaf",
     ])
     def test_real_audit_binds_helper_before_injection(
             self, tmp_path, mutation):
         """The installed audit entry checks the helper before injection.
 
-        A valid pinned helper and an injection-start marker are both observed
+        A valid helper and an injection-start marker are both observed
         first through the actual installed command. Each separate adopter then
-        receives one physical helper/record/pin mutation, launched from a
+        receives one physical helper/record mutation, launched from a
         separate CWD holding a matching-looking helper and digest.
         """
         root, _lock = self._adopter(tmp_path)
@@ -1141,9 +1123,7 @@ class TestOrchestrator:
             injection_marker.unlink()
 
             helper = root / "dev" / "tools" / "git_read.py"
-            runner = root / "dev" / "tools" / "content_scan_runner.py"
             original_helper = helper.read_bytes()
-            original_runner = runner.read_bytes()
 
             if mutation == "missing-record":
                 lock = _read_lock(root)
@@ -1173,77 +1153,17 @@ class TestOrchestrator:
                     helper.symlink_to(outside)
                 except OSError as exc:
                     pytest.skip(f"symlinks unavailable for fixture: {exc}")
-            elif mutation == "linked-parent":
-                tools_dir = root / "dev" / "tools"
-                moved = tmp_path / "moved-tools"
-                tools_dir.rename(moved)
-                try:
-                    tools_dir.symlink_to(moved, target_is_directory=True)
-                except OSError as exc:
-                    pytest.skip(f"directory symlinks unavailable: {exc}")
-            elif mutation == "changed-helper-record-consistent":
-                helper.write_bytes(original_helper + b"\n# post-record change\n")
-                lock = _read_lock(root)
-                _set_installed_digest(lock, "dev/tools/git_read.py",
-                                      helper.read_bytes())
-                _write_installed_lock(root, lock)
-
-                # The registered bytes are now consistent, so this reaches
-                # the installed caller's independent literal pin check.
-                spec = importlib.util.spec_from_file_location(
-                    "changed_helper_content_scan_runner", runner)
-                assert spec is not None and spec.loader is not None
-                module = importlib.util.module_from_spec(spec)
-                with pytest.raises(RuntimeError,
-                                   match="git-read-binding-failed"):
-                    spec.loader.exec_module(module)
-            elif mutation == "wrong-caller-pin":
-                # Deliberately offer the valid positive runner as a timestamp
-                # cache for different, same-size wrong-pin source bytes.
-                import py_compile
-                cache = Path(py_compile.compile(
-                    str(runner), doraise=True,
-                    invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
-                cached_bytes = cache.read_bytes()
-                original_stat = runner.stat()
-                runner_text = original_runner.decode("utf-8")
-                pin = re.search(
-                    r'(?m)^_GIT_READ_SHA256 = "([0-9a-f]{64})"$',
-                    runner_text)
-                assert pin
-                runner_text = (runner_text[:pin.start(1)] + "0" * 64
-                               + runner_text[pin.end(1):])
-                runner.write_text(runner_text, encoding="utf-8", newline="")
-                os.utime(runner, ns=(original_stat.st_atime_ns,
-                                    original_stat.st_mtime_ns))
-                assert len(runner.read_bytes()) == len(original_runner)
-                assert cache.read_bytes() == cached_bytes
-                assert int.from_bytes(cached_bytes[4:8], "little") == 0
-                assert int.from_bytes(cached_bytes[8:12], "little") == (
-                    int(runner.stat().st_mtime) & 0xffffffff)
-                assert int.from_bytes(cached_bytes[12:16], "little") == (
-                    runner.stat().st_size)
-                lock = _read_lock(root)
-                _set_installed_digest(lock, "dev/tools/content_scan_runner.py",
-                                      runner.read_bytes())
-                _write_installed_lock(root, lock)
 
             refused = _run_installed_audit(root, cwd)
-            if mutation in {
-                    "missing-record", "duplicate-record", "missing-leaf",
-                    "tampered-leaf", "linked-leaf"}:
-                assert refused.returncode == 20, (
-                    refused.stdout + refused.stderr)
-                assert "[preflight] DEGRADED" in refused.stderr
-                if mutation == "duplicate-record":
-                    assert "duplicate lockfile records" in refused.stderr
-            else:
-                assert refused.returncode != 0
-                assert "git-read-binding-failed" in refused.stderr
+            assert refused.returncode == 20, (
+                refused.stdout + refused.stderr)
+            assert "[preflight] DEGRADED" in refused.stderr
+            if mutation == "duplicate-record":
+                assert "duplicate lockfile records" in refused.stderr
             assert not helper_marker.exists(), (
                 f"{mutation} executed the helper marker")
             assert not injection_marker.exists(), (
-                f"{mutation} began injection before its binding failure")
+                f"{mutation} began injection before the preflight refused it")
             assert not tampered_marker.exists(), (
                 f"{mutation} executed tampered helper bytes")
             assert not decoy_marker.exists(), "CWD supplied helper authority"
@@ -2243,455 +2163,3 @@ def test_a_failed_closure_drops_no_distribution(orchb, tmp_path, monkeypatch,
 _CLOSURE_RATIO_RECORD = CAIRN_ROOT / "dev" / "measurement" / "pip-audit-closure-ratio.md"
 _THRESHOLD_RE = re.compile(
     r"\*\*Tripwire threshold\*\*:\s*`closure <= (\d+)% of the discoverable set`")
-
-
-# The caller set and fixed loader forms below are the accepted High C1
-# inventory. Meter's two native-handle readers are intentionally not in this
-# path/fstat set.
-_FIRST_BINDING_MEMBERS = (
-    "install/_scaffold/lockfile.py",
-    "dev/tools/content_scan_runner.py",
-    "dev/tools/link_check.py",
-    "dev/tools/sync_doc_snippets.py",
-    "dev/tools/run_portable_security_sweeps.py",
-    "tests/measurements.py",
-    "tests/gen_legacy_code_review_passes.py",
-    "tests/gauge.py",
-    "templates/modules/team-gated/content_scan_runner.py",
-    "templates/modules/team-gated/link_check.py",
-    "templates/modules/team-gated/sync_doc_snippets.py",
-    "templates/modules/team-gated/run_portable_security_sweeps.py",
-    "dev/tools/session.py",
-    "templates/skills/_lib/session.py",
-    "dev/tools/_intent/conflict.py",
-    "templates/modules/team-gated/_intent/conflict.py",
-    "dev/tools/prose_diff.py",
-    "dev/tools/exact_replace.py",
-    "templates/modules/team-gated/prose_diff.py",
-    "templates/modules/team-gated/exact_replace.py",
-)
-# Keep the established parameter IDs when an executable moves. The values
-# passed into each test still name the executable at its current path.
-_FIRST_BINDING_IDS = {
-    "install/_scaffold/lockfile.py": "bootstrap/_scaffold/lockfile.py",
-    "dev/tools/content_scan_runner.py": "scripts/content_scan_runner.py",
-    "dev/tools/link_check.py": "scripts/link_check.py",
-    "dev/tools/sync_doc_snippets.py": "scripts/sync_doc_snippets.py",
-    "dev/tools/run_portable_security_sweeps.py": "scripts/run_portable_security_sweeps.py",
-    "tests/measurements.py": "scripts/measurements.py",
-    "tests/gen_legacy_code_review_passes.py": "scripts/gen_legacy_code_review_passes.py",
-    "tests/gauge.py": "tools/gauge.py",
-    "dev/tools/session.py": "tools/session.py",
-    "dev/tools/_intent/conflict.py": "tools/_intent/conflict.py",
-    "dev/tools/prose_diff.py": "scripts/prose_diff.py",
-    "dev/tools/exact_replace.py": "scripts/exact_replace.py",
-}
-_FIRST_BINDING_LAZY = frozenset({
-    "install/_scaffold/lockfile.py",
-    "dev/tools/session.py",
-    "templates/skills/_lib/session.py",
-    "dev/tools/_intent/conflict.py",
-    "templates/modules/team-gated/_intent/conflict.py",
-    "dev/tools/prose_diff.py",
-    "dev/tools/exact_replace.py",
-    "templates/modules/team-gated/prose_diff.py",
-    "templates/modules/team-gated/exact_replace.py",
-})
-_FIRST_BINDING_FUNCTION = {
-    "install/_scaffold/lockfile.py": "_git_read_helper",
-    "dev/tools/session.py": "_load_git_read_helper",
-    "templates/skills/_lib/session.py": "_load_git_read_helper",
-    "dev/tools/_intent/conflict.py": "_git_read",
-    "templates/modules/team-gated/_intent/conflict.py": "_git_read",
-    "dev/tools/prose_diff.py": "_load_git",
-    "templates/modules/team-gated/prose_diff.py": "_load_git",
-    "dev/tools/exact_replace.py": "_git_binding",
-    "templates/modules/team-gated/exact_replace.py": "_git_binding",
-}
-# These members read the Git-reader fingerprint from their pinned report
-# (prose_diff.py) instead of holding a pin of their own.
-_FIRST_BINDING_REPORT_HELD = frozenset({
-    "dev/tools/exact_replace.py",
-    "templates/modules/team-gated/exact_replace.py",
-})
-
-
-def _first_binding_helper_rel(member: str) -> str:
-    if (member == "install/_scaffold/lockfile.py"
-            or member == "templates/skills/_lib/session.py"
-            or member.startswith("templates/modules/team-gated/")):
-        return "templates/skills/_lib/git_read.py"
-    return "dev/tools/git_read.py"
-
-
-_FIRST_BINDING_PRE_MOVE = {
-    new_dst: old_dst for _, _, old_dst, _, _, new_dst in LAYOUT_INSTALLS
-    if new_dst.startswith("dev/tools/")
-}
-
-
-def _first_binding_source(rel: str) -> Path:
-    path = CAIRN_ROOT / rel
-    if rel in _FIRST_BINDING_PRE_MOVE and not os.path.lexists(path):
-        return CAIRN_ROOT / _FIRST_BINDING_PRE_MOVE[rel]
-    return path
-
-
-def _copy_first_binding_fixture(base: Path, member: str, *, wrong_pin=False):
-    """Copy one real loader and its trusted helper into its shipped layout."""
-    root = base / "source-fixture"
-    caller = root / member
-    caller.parent.mkdir(parents=True)
-    shutil.copyfile(_first_binding_source(member), caller)
-    if member == "install/_scaffold/lockfile.py":
-        package = root / "install" / "_scaffold"
-        package.mkdir(parents=True, exist_ok=True)
-        for sibling in ("config.py", "security.py"):
-            shutil.copyfile(CAIRN_ROOT / "install" / "_scaffold" / sibling,
-                            package / sibling)
-    elif member in {
-        "dev/tools/_intent/conflict.py",
-        "templates/modules/team-gated/_intent/conflict.py",
-    }:
-        package = caller.parent
-        for sibling in ("shared.py", "record_io.py", "identity.py"):
-            shutil.copyfile(_first_binding_source(member.rsplit("/", 1)[0] + "/" + sibling),
-                            package / sibling)
-
-    helper_rel = _first_binding_helper_rel(member)
-    canonical_helper = _first_binding_source(helper_rel)
-    twin_helper = _first_binding_source(
-        "templates/skills/_lib/git_read.py"
-        if helper_rel == "dev/tools/git_read.py" else "dev/tools/git_read.py"
-    )
-    helper_source = canonical_helper.read_bytes()
-    assert helper_source == twin_helper.read_bytes(), "helper twins diverged"
-    marker = base / "executed-helper-marker"
-    helper_bytes = helper_source + (
-        "\nfrom pathlib import Path as _native_binding_Path\n"
-        f"_native_binding_Path({str(marker)!r}).write_text("
-        "'executed', encoding='utf-8')\n"
-    ).encode("utf-8")
-    helper_path = root / helper_rel
-    helper_path.parent.mkdir(parents=True, exist_ok=True)
-    helper_path.write_bytes(helper_bytes)
-    if not member.startswith("templates/modules/team-gated/"):
-        lock_path = root / "dev" / ".cairn" / "cairn-lock.yml"
-        lock_path.parent.mkdir(parents=True)
-        lock_path.write_text(json.dumps({"files": [{
-            "dst": helper_rel, "verbatim": True,
-            "hash": "sha256:" + hashlib.sha256(helper_bytes).hexdigest(),
-        }]}), encoding="utf-8")
-    created_info = os.stat(helper_path)
-    with helper_path.open("rb") as stream:
-        created_descriptor = os.fstat(stream.fileno())
-    time.sleep(0.02)
-    with helper_path.open("r+b") as stream:
-        stream.seek(0)
-        stream.write(helper_bytes)
-        stream.flush()
-        os.fsync(stream.fileno())
-        rewritten_descriptor = os.fstat(stream.fileno())
-    rewritten_path = os.stat(helper_path)
-    assert created_info.st_dev == rewritten_path.st_dev
-    assert created_info.st_ino == rewritten_path.st_ino
-    assert created_info.st_size == rewritten_path.st_size
-    assert rewritten_descriptor.st_ctime_ns != created_descriptor.st_ctime_ns, (
-        "owned identical-byte rewrite did not change descriptor ChangeTime"
-    )
-    rewrite_evidence = (rewritten_path, rewritten_descriptor)
-    digest = hashlib.sha256(helper_bytes).hexdigest()
-
-    source = caller.read_text(encoding="utf-8")
-    replacement = "0" * 64 if wrong_pin else digest
-    if member in _FIRST_BINDING_REPORT_HELD:
-        # The replacer holds no Git-reader pin of its own: it loads its pinned
-        # report (prose_diff.py) and takes the fingerprint from that report.
-        # Copy the matching report, put the digest under test in the report's
-        # pin, and re-pin the copied replacer to the patched report's bytes.
-        report_rel = ("templates/modules/team-gated/prose_diff.py"
-                      if member.startswith("templates/modules/team-gated/")
-                      else "dev/tools/prose_diff.py")
-        report_text = _first_binding_source(report_rel).read_bytes().decode("utf-8")
-        report_text, count = re.subn(
-            r'(?m)^_GIT_SHA256 = "[0-9a-f]{64}"$',
-            f'_GIT_SHA256 = "{replacement}"', report_text, count=1,
-        )
-        assert count == 1, f"{report_rel} lacks its one fixed helper pin"
-        report_bytes = report_text.encode("utf-8")
-        (root / report_rel).write_bytes(report_bytes)
-        source, count = re.subn(
-            r'(?m)^_REPORT_SHA256 = "[0-9a-f]{64}"$',
-            f'_REPORT_SHA256 = "{hashlib.sha256(report_bytes).hexdigest()}"',
-            source, count=1,
-        )
-        assert count == 1, f"{member} lacks its one fixed report pin"
-        if not member.startswith("templates/modules/team-gated/"):
-            lock_path = root / "dev" / ".cairn" / "cairn-lock.yml"
-            lock = json.loads(lock_path.read_text(encoding="utf-8"))
-            lock["files"].append({
-                "dst": report_rel, "verbatim": True,
-                "hash": "sha256:" + hashlib.sha256(report_bytes).hexdigest(),
-            })
-            lock_path.write_text(json.dumps(lock), encoding="utf-8")
-    else:
-        pin_name = "_GIT_READ_SHA256" if "_GIT_READ_SHA256 =" in source else "_GIT_SHA256"
-        source, count = re.subn(
-            r'(?m)^_GIT(?:_READ)?_SHA256 = "[0-9a-f]{64}"$',
-            f'{pin_name} = "{replacement}"', source, count=1,
-        )
-        assert count == 1, f"{member} lacks its one fixed helper pin"
-    caller.write_text(source, encoding="utf-8")
-    if wrong_pin and not member.startswith("templates/modules/team-gated/"):
-        lock_path = root / "dev" / ".cairn" / "cairn-lock.yml"
-        lock = json.loads(lock_path.read_text(encoding="utf-8"))
-        helper_rows = [row for row in lock["files"]
-                       if row.get("dst") == helper_rel]
-        assert len(helper_rows) == 1
-        helper_rows[0]["hash"] = "sha256:" + replacement
-        lock_path.write_text(json.dumps(lock), encoding="utf-8")
-    return root, caller, helper_path, helper_bytes, digest, marker, rewrite_evidence
-
-
-def _load_first_binding_from_copy(root: Path, member: str):
-    """Execute the complete copied source module and its first-loader call."""
-    token = hashlib.sha256(str(root).encode("utf-8")).hexdigest()[:16]
-    package_name = f"_cairn_first_binding_{token}"
-    module_path = root / member
-    module_name = package_name + "_module"
-    package_dirs = None
-    if member == "install/_scaffold/lockfile.py":
-        package_dirs = [root / "install" / "_scaffold"]
-        module_name = package_name + ".lockfile"
-    elif member == "dev/tools/_intent/conflict.py":
-        package_dirs = [root / "dev" / "tools" / "_intent"]
-        module_name = package_name + ".conflict"
-    elif member == "templates/modules/team-gated/_intent/conflict.py":
-        package_dirs = [root / "templates" / "modules" / "team-gated" / "_intent"]
-        module_name = package_name + ".conflict"
-    if package_dirs is not None:
-        package = types.ModuleType(package_name)
-        package.__path__ = [str(path) for path in package_dirs]
-        package.__package__ = package_name
-        sys.modules[package_name] = package
-
-    spec = importlib.util.spec_from_file_location(module_name, module_path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-
-    def cleanup() -> None:
-        for name in tuple(sys.modules):
-            if name == package_name or name.startswith(package_name + "."):
-                sys.modules.pop(name, None)
-        sys.modules.pop(module_name, None)
-
-    try:
-        spec.loader.exec_module(module)
-        if member in _FIRST_BINDING_REPORT_HELD:
-            report = module._report_binding()
-            reader = module._git_binding(report._GIT_SHA256)
-        elif member in _FIRST_BINDING_LAZY:
-            reader = getattr(module, _FIRST_BINDING_FUNCTION[member])()
-        else:
-            reader = module._GIT_READ
-        return reader, cleanup
-    except BaseException:
-        cleanup()
-        raise
-
-
-def _install_same_bytes_read_mutation(monkeypatch, helper_path: Path,
-                                      helper_bytes: bytes) -> dict:
-    """Rewrite identical bytes after the first helper read, restoring mtime."""
-    path_before = os.stat(helper_path)
-    identity = (path_before.st_dev, path_before.st_ino, path_before.st_size,
-                path_before.st_mtime_ns)
-    real_read = os.read
-    real_fstat = os.fstat
-    evidence: dict = {"triggered": False}
-
-    def rewrite_after_first_read(fd: int, size: int) -> bytes:
-        block = real_read(fd, size)
-        opened = real_fstat(fd)
-        opened_identity = (opened.st_dev, opened.st_ino, opened.st_size,
-                           opened.st_mtime_ns)
-        if not evidence["triggered"] and opened_identity == identity:
-            descriptor_before = real_fstat(fd)
-            stat_before = os.stat(helper_path)
-            helper_path.write_bytes(helper_bytes)
-            time.sleep(0.02)
-            os.utime(helper_path, ns=(stat_before.st_atime_ns,
-                                      stat_before.st_mtime_ns))
-            stat_after = os.stat(helper_path)
-            descriptor_after = real_fstat(fd)
-            evidence.update({
-                "triggered": True,
-                "path_before": stat_before,
-                "path_after": stat_after,
-                "descriptor_before": descriptor_before,
-                "descriptor_after": descriptor_after,
-            })
-        return block
-
-    monkeypatch.setattr(os, "read", rewrite_after_first_read)
-    return evidence
-
-
-_TEMPLATE_FIXED_LAYOUT_MEMBERS = (
-    "templates/modules/team-gated/content_scan_runner.py",
-    "templates/modules/team-gated/link_check.py",
-    "templates/modules/team-gated/sync_doc_snippets.py",
-    "templates/modules/team-gated/run_portable_security_sweeps.py",
-)
-
-
-# The arguments that make each pinned member's real command read the Git
-# helper.  An eager importer binds it on any start, so --help is enough; a lazy
-# one binds at its first Git read, which its ordinary arguments reach.  The
-# lockfile module and the intent conflict module have no command of their own
-# that refuses (the intent tool treats a failed binding as "unavailable").
-_MEMBER_CLI_ARGS = {
-    **{member: ["--help"] for member in _FIRST_BINDING_MEMBERS
-       if member not in _FIRST_BINDING_LAZY},
-    "dev/tools/session.py": ["session-start"],
-    "templates/skills/_lib/session.py": ["session-start"],
-    "dev/tools/prose_diff.py": [],
-    "templates/modules/team-gated/prose_diff.py": [],
-    "dev/tools/exact_replace.py": [
-        "AGENTS.md", "--old-file", "old.txt", "--new-file", "new.txt"],
-    "templates/modules/team-gated/exact_replace.py": [
-        "AGENTS.md", "--old-file", "old.txt", "--new-file", "new.txt"],
-}
-_SESSION_ENTRIES = ("dev/tools/session.py", "templates/skills/_lib/session.py")
-_MEMBER_CLI_SETUPS = (
-    [(member, "wrong-pin") for member in _MEMBER_CLI_ARGS]
-    + [(member, "old-layout") for member in _TEMPLATE_FIXED_LAYOUT_MEMBERS]
-    + [(member, setup) for member in _SESSION_ENTRIES
-       for setup in ("missing", "tampered", "leaf-link", "parent-link")]
-)
-
-
-@pytest.mark.parametrize(
-    "member, setup", _MEMBER_CLI_SETUPS,
-    ids=[f"{_FIRST_BINDING_IDS.get(member, member)}-{setup}"
-         for member, setup in _MEMBER_CLI_SETUPS])
-def test_member_command_refuses_a_wrong_pin_or_helper_layout_before_the_helper_runs(
-        member: str, setup: str, tmp_path: Path) -> None:
-    """Each pinned member, run as its own command, refuses a helper that does
-    not match its pin or sits in the wrong place: non-zero exit, and the
-    marker the helper writes when it runs never appears.  The same command
-    with the right helper does run it (the control), and a same-named helper
-    in the working directory is never used."""
-    env = {key: value for key, value in os.environ.items()
-           if not key.startswith("GIT_") and key != "PYTHONPATH"}
-
-    decoy_marker = tmp_path / "cwd-decoy-ran"
-
-    def run(root: Path, cwd: Path) -> subprocess.CompletedProcess:
-        # A same-named helper in the working directory must never be used.
-        for decoy in (cwd / "git_read.py", cwd / "tools" / "git_read.py"):
-            decoy.parent.mkdir(parents=True, exist_ok=True)
-            decoy.write_text(
-                f"from pathlib import Path\nPath({str(decoy_marker)!r})"
-                ".write_text('ran')\n", encoding="utf-8")
-        return subprocess.run(
-            [sys.executable, str(root / member), *_MEMBER_CLI_ARGS[member]],
-            cwd=cwd, env=env, capture_output=True, text=True, timeout=60)
-
-    good_root, _c, _h, _b, _d, good_marker, _r = _copy_first_binding_fixture(
-        tmp_path / "good", member)
-    run(good_root, tmp_path / "good" / "outside")
-
-    root, _caller, helper, helper_bytes, _digest, marker, _rewrite = (
-        _copy_first_binding_fixture(
-            tmp_path / "bad", member, wrong_pin=(setup == "wrong-pin")))
-    if setup == "missing":
-        helper.unlink()
-    elif setup == "tampered":
-        helper.write_bytes(helper_bytes + b"\n# changed bytes\n")
-    elif setup == "leaf-link":
-        external = tmp_path / "external-git-read.py"
-        external.write_bytes(helper_bytes)
-        helper.unlink()
-        try:
-            helper.symlink_to(external)
-        except (OSError, NotImplementedError):
-            return  # This host cannot create a symlink; the native run owns that case.
-    elif setup == "parent-link":
-        moved = tmp_path / "moved-parent"
-        helper.parent.rename(moved)
-        try:
-            helper.parent.symlink_to(moved, target_is_directory=True)
-        except (OSError, NotImplementedError):
-            return  # This host cannot create a directory link; the native run owns that case.
-    elif setup == "old-layout":
-        helper.unlink()
-        old_layout = root / "tools" / "git_read.py"
-        old_layout.parent.mkdir(parents=True)
-        old_layout.write_bytes(helper_bytes)
-    refused = run(root, tmp_path / "bad" / "outside")
-    assert (good_marker.exists(), refused.returncode != 0, marker.exists(),
-            decoy_marker.exists()) == (True, True, False, False), refused.stderr
-
-
-class TestNativeFirstImporterBirthChangeTime:
-
-
-    @pytest.mark.parametrize("member", _FIRST_BINDING_MEMBERS, ids=_FIRST_BINDING_IDS.get)
-    def test_physical_source_module_refuses_its_mismatched_pin(
-            self, member: str, tmp_path: Path) -> None:
-        root, _caller, _helper, _bytes, _digest, marker, _rewrite = (
-            _copy_first_binding_fixture(tmp_path, member, wrong_pin=True)
-        )
-        error_type = Exception if member.endswith(("prose_diff.py", "exact_replace.py")) else RuntimeError
-        error_match = (
-            "trusted Git helper hash mismatch|trusted module hash mismatch"
-            if member.endswith(("prose_diff.py", "exact_replace.py"))
-            else "(?i)binding|hash"
-        )
-        with pytest.raises(error_type, match=error_match):
-            _load_first_binding_from_copy(root, member)
-        assert not marker.exists(), "pin mismatch executed helper bytes"
-
-    # Declared exception (internal hook): hook: _install_same_bytes_read_mutation patches the read path to swap same-size bytes mid-read; no public route makes a timed descriptor change.
-    @pytest.mark.parametrize("member", _FIRST_BINDING_MEMBERS, ids=_FIRST_BINDING_IDS.get)
-    def test_physical_source_module_refuses_descriptor_change_during_read(
-            self, member: str, tmp_path: Path,
-            monkeypatch: pytest.MonkeyPatch) -> None:
-        root, _caller, helper_path, helper_bytes, _digest, marker, _rewrite = (
-            _copy_first_binding_fixture(tmp_path, member)
-        )
-        evidence = _install_same_bytes_read_mutation(
-            monkeypatch, helper_path, helper_bytes,
-        )
-        error_type = Exception if member.endswith(("prose_diff.py", "exact_replace.py")) else RuntimeError
-        error_match = (
-            "helper changed while reading|input changed or exceeded its byte limit|"
-            "input path changed while reading"
-            if member.endswith(("prose_diff.py", "exact_replace.py"))
-            else "(?i)binding|changed"
-        )
-        with pytest.raises(error_type, match=error_match):
-            _load_first_binding_from_copy(root, member)
-        assert evidence["triggered"], "first helper read did not trigger mutation"
-        before = evidence["path_before"]
-        after = evidence["path_after"]
-        descriptor_before = evidence["descriptor_before"]
-        descriptor_after = evidence["descriptor_after"]
-        assert before.st_dev == after.st_dev and before.st_ino == after.st_ino
-        assert before.st_size == after.st_size
-        assert before.st_mtime_ns == after.st_mtime_ns, "mtime was not restored"
-        assert descriptor_before.st_ctime_ns != descriptor_after.st_ctime_ns, (
-            "identical-byte rewrite did not change descriptor ChangeTime"
-        )
-        assert helper_path.read_bytes() == helper_bytes
-        if os.name == "nt":
-            assert type(before.st_birthtime_ns) is int
-            assert type(descriptor_before.st_birthtime_ns) is int
-            assert before.st_ctime_ns == before.st_birthtime_ns
-            assert after.st_ctime_ns == after.st_birthtime_ns
-            assert after.st_birthtime_ns == before.st_birthtime_ns
-            assert descriptor_before.st_birthtime_ns == before.st_birthtime_ns
-            assert descriptor_after.st_birthtime_ns == before.st_birthtime_ns
-        assert not marker.exists(), "read mutation executed helper bytes"

@@ -34,9 +34,7 @@ from __future__ import annotations
 
 import http.server
 import importlib.util
-import hashlib
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -152,14 +150,6 @@ def _bound_cli_tree(base: Path, rel: str, helper_bytes: bytes, *,
     helper.write_bytes(helper_bytes)
     if literal_wildcard:
         _mutate_markdown_discovery(caller)
-    pin = hashlib.sha256(helper_bytes).hexdigest()
-    source = caller.read_text(encoding="utf-8")
-    source, count = re.subn(
-        r'(?m)^_GIT_READ_SHA256 = "[0-9a-f]{64}"$',
-        f'_GIT_READ_SHA256 = "{pin}"', source, count=1,
-    )
-    assert count == 1, f"{rel} lacks its single fixed helper pin"
-    caller.write_text(source, encoding="utf-8")
     return caller, helper
 
 
@@ -180,43 +170,6 @@ def _run_bound_cli(caller: Path, cwd: Path, marker: Path, *, cached=False):
     )
     return subprocess.run(
         [sys.executable, "-c", script], cwd=cwd, env=env,
-        text=True, capture_output=True, timeout=30,
-    )
-
-
-def _run_bound_cli_with_parent_swapped_at_leaf(
-        caller: Path, cwd: Path, marker: Path, helper: Path, tools: Path,
-        linked_tools: Path, mutation_marker: Path):
-    """Run the CLI, replacing the helper's directory with a link at its leaf.
-
-    Only the test driver is patched: root resolution has completed, so the
-    swap lands between the directory check and the final identity check.
-    """
-    env = {key: value for key, value in os.environ.items()
-           if not key.startswith("GIT_") and key != "PYTHONPATH"}
-    env["CAIRN_TEST_HELPER_MARKER"] = str(marker)
-    driver = f"""
-import os, runpy, sys
-_real_lstat = os.lstat
-_triggered = False
-def _mutating_lstat(path, *args, **kwargs):
-    global _triggered
-    if not _triggered and os.fspath(path) == {str(helper.resolve())!r}:
-        _triggered = True
-        os.rename({str(tools)!r}, {str(linked_tools)!r})
-        os.symlink({str(linked_tools)!r}, {str(tools)!r}, target_is_directory=True)
-        with open({str(mutation_marker)!r}, 'w', encoding='utf-8') as flag:
-            flag.write('mutation-ran')
-    return _real_lstat(path, *args, **kwargs)
-os.lstat = _mutating_lstat
-try:
-    sys.argv = [{str(caller)!r}, '--help']
-    runpy.run_path({str(caller)!r}, run_name='__main__')
-finally:
-    os.lstat = _real_lstat
-"""
-    return subprocess.run(
-        [sys.executable, "-c", driver], cwd=cwd, env=env,
         text=True, capture_output=True, timeout=30,
     )
 
@@ -253,7 +206,7 @@ class TestInstallPath:
 
 class TestGitReadPhysicalBindings:
     @pytest.mark.parametrize("rel", _BOUND_CALLERS)
-    def test_real_cli_loads_its_physically_pinned_helper_before_help(
+    def test_real_cli_loads_its_helper_by_file_path_before_help(
             self, rel: str, tmp_path: Path) -> None:
         caller, _helper = _bound_cli_tree(tmp_path, rel, _marked_helper())
         cwd = tmp_path / "outside-cwd"
@@ -272,59 +225,15 @@ class TestGitReadPhysicalBindings:
         assert not (tmp_path / "cwd-marker").exists()
 
     @pytest.mark.parametrize("rel", _BOUND_CALLERS)
-    @pytest.mark.parametrize(
-        "mutation", ("missing", "tampered", "oversized", "leaf-link",
-                     "parent-link", "wrong-pin", "cached-module"),
-    )
-    def test_each_delivery_member_refuses_separate_binding_mutations(
+    @pytest.mark.parametrize("mutation", ("missing", "cached-module"))
+    def test_each_delivery_member_refuses_a_missing_helper_and_ignores_the_cache(
             self, rel: str, mutation: str, tmp_path: Path) -> None:
         caller, helper = _bound_cli_tree(tmp_path, rel, _marked_helper())
         marker = tmp_path / "helper-marker"
         outside = tmp_path / "outside"
         outside.mkdir()
-        postcapture = False
         if mutation == "missing":
             helper.unlink()
-        elif mutation == "tampered":
-            helper.write_bytes(helper.read_bytes() + b"\n# changed bytes\n")
-        elif mutation == "oversized":
-            helper.write_bytes(helper.read_bytes() + b"x" * (256 * 1024 + 1))
-        elif mutation == "leaf-link":
-            external = outside / "git_read.py"
-            external.write_bytes(helper.read_bytes())
-            helper.unlink()
-            try:
-                helper.symlink_to(external)
-            except (OSError, NotImplementedError):
-                pytest.skip("symlinks unavailable")
-        elif mutation == "parent-link" and helper.parent == caller.parent:
-            # The caller shares the helper's directory and resolves its own
-            # location before it derives the helper path, so linking that
-            # directory before launch only relocates the caller as well. Link
-            # it after the root is resolved, at the helper leaf instead.
-            tools = helper.parent
-            postcapture = True
-        elif mutation == "parent-link":
-            tools = helper.parent
-            external_tools = outside / "tools"
-            external_tools.mkdir()
-            shutil.copyfile(helper, external_tools / "git_read.py")
-            shutil.rmtree(tools)
-            try:
-                tools.symlink_to(external_tools, target_is_directory=True)
-            except (OSError, NotImplementedError):
-                pytest.skip("directory symlinks unavailable")
-        elif mutation == "wrong-pin":
-            source = caller.read_text(encoding="utf-8")
-            source, count = re.subn(
-                r'(?m)^_GIT_READ_SHA256 = "[0-9a-f]{64}"$',
-                '_GIT_READ_SHA256 = "' + "0" * 64 + '"', source, count=1,
-            )
-            assert count == 1
-            caller.write_text(source, encoding="utf-8")
-        elif mutation != "cached-module":
-            raise AssertionError(f"unhandled mutation {mutation}")
-
         cwd = outside / "cwd"
         cwd.mkdir()
         cwd_decoy = cwd / "tools" / "git_read.py"
@@ -334,21 +243,13 @@ class TestGitReadPhysicalBindings:
             f"Path({str(tmp_path / 'cwd-marker')!r}).write_text('decoy')\n",
             encoding="utf-8",
         )
-        if postcapture:
-            mutation_marker = tmp_path / "parent-mutation-ran"
-            result = _run_bound_cli_with_parent_swapped_at_leaf(
-                caller, cwd, marker, helper, tools, outside / "tools",
-                mutation_marker,
-            )
-            assert mutation_marker.read_text(encoding="utf-8") == "mutation-ran"
-        else:
-            result = _run_bound_cli(
-                caller, cwd, marker, cached=(mutation == "cached-module"),
-            )
-        if mutation != "cached-module":
+        result = _run_bound_cli(
+            caller, cwd, marker, cached=(mutation == "cached-module"),
+        )
+        if mutation == "missing":
             assert result.returncode != 0, result.stdout
             assert "git-read-binding-failed" in result.stderr, result.stderr
-            assert not marker.exists(), "rejected binding executed helper bytes"
+            assert not marker.exists()
         else:
             assert result.returncode == 0, result.stderr
             assert marker.read_text(encoding="utf-8") == "trusted-helper-ran"
@@ -429,8 +330,9 @@ def _hostile_git_path(base: Path) -> tuple[Path, Path]:
 def _mutate_owner_to_path_git(caller: Path) -> None:
     source = caller.read_text(encoding="utf-8")
     source, import_count = source.replace(
-        "import types\n", "import types\nimport subprocess\n", 1,
-    ), source.count("import types\n")
+        "import importlib.util\n",
+        "import importlib.util\nimport subprocess\nimport types\n", 1,
+    ), source.count("import importlib.util\n")
     assert import_count == 1, "the isolated route mutant needs subprocess"
     old = ('    result = _GIT_READ.run_git(\n'
            '        str(root), ("ls-files", "-z", "--cached", "--stage"))')

@@ -18,7 +18,6 @@ Stdlib only, plus Git on the path.
 from __future__ import annotations
 
 import ast
-import hashlib
 import importlib.util
 import os
 import subprocess
@@ -40,8 +39,6 @@ _SPEC = importlib.util.spec_from_file_location(
     "_cairn_canary_git_read", ROOT / "templates/skills/_lib/git_read.py")
 git_read = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(git_read)
-_SOURCE = (ROOT / "templates/skills/_lib/git_read.py").read_bytes()
-git_read.bind_verified_source(_SOURCE, hashlib.sha256(_SOURCE).hexdigest())
 
 
 def _git(root, *args):

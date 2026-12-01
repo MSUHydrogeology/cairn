@@ -51,7 +51,6 @@ Run from the cairn repo root:
 from __future__ import annotations
 
 import ast
-import hashlib
 import os
 import importlib.util
 import json
@@ -202,14 +201,12 @@ def _git_repo(tmp_path: Path, *, branch: str = "master",
     ],
     ids=["tools-intent-conflict", "shipped-intent-conflict"],
 )
-def test_each_physical_intent_conflict_entry_binds_helper_before_git(
+def test_each_physical_intent_conflict_entry_loads_helper_before_git(
         tmp_path: Path, entry_source: Path) -> None:
     """Exercise each physical conflict owner through the installed hook command."""
     helper = TEMPLATES_ROOT / "skills" / "_lib" / "git_read.py"
     helper_bytes = helper.read_bytes()
     entry_bytes = entry_source.read_bytes()
-    binding_compare = b"if hashlib.sha256(source).hexdigest() != _GIT_READ_SHA256:"
-    assert entry_bytes.count(binding_compare) == 1
 
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -249,21 +246,8 @@ def test_each_physical_intent_conflict_entry_binds_helper_before_git(
     probe_env = _clean_env(
         PATH=str(fake_bin) + os.pathsep + os.environ.get("PATH", ""),
     )
-    malicious = (
-        "from pathlib import Path\n"
-        "from types import SimpleNamespace\n"
-        f"Path({str(marker)!r}).write_text('executed', encoding='utf-8')\n"
-        "def bind_verified_source(source, digest):\n    return None\n"
-        "def run_git(root, args, **kwargs):\n"
-        "    return SimpleNamespace(state='completed', returncode=0, "
-        "stdout=(root + '\\n').encode(), stderr=b'')\n"
-        "def read_hook_index(root, args, **kwargs):\n"
-        "    return SimpleNamespace(state='completed', returncode=0, "
-        "stdout=b'', stderr=b'')\n"
-    ).encode("utf-8")
-
-    # In-process cache substitution after one verified call retains the
-    # already-bound module and never executes the replacement bytes.
+    # In-process cache substitution after one call retains the
+    # already-loaded module and never executes the replacement bytes.
     cache_marker = tmp_path / "intent-cache-replacement-ran"
     cache_payload = (
         "from pathlib import Path\n"
@@ -287,8 +271,7 @@ def test_each_physical_intent_conflict_entry_binds_helper_before_git(
     assert cached.returncode == 0, cached.stderr
     assert not cache_marker.exists()
 
-    # Missing and linked helper leaves both become unknown; the physical
-    # marker-bearing payload stays inert in each case.
+    # A missing helper becomes unknown, and Git is never probed.
     helper_path.unlink()
     missing = _run_tool(tool, ["_precommit_check"], cwd=repo, env=probe_env)
     assert missing.returncode == 0
@@ -296,56 +279,6 @@ def test_each_physical_intent_conflict_entry_binds_helper_before_git(
     assert not marker.exists()
     assert not git_probe_marker.exists()
     helper_path.write_bytes(helper_bytes)
-
-    linked_source = tmp_path / "linked-intent-git-read.py"
-    linked_source.write_bytes(malicious)
-    helper_path.unlink()
-    try:
-        helper_path.symlink_to(linked_source)
-    except OSError:
-        helper_path.write_bytes(helper_bytes)
-    else:
-        linked = _run_tool(tool, ["_precommit_check"], cwd=repo, env=probe_env)
-        assert linked.returncode == 0
-        assert "staged path discovery is unavailable" in linked.stderr
-        assert not marker.exists()
-        assert not git_probe_marker.exists()
-        helper_path.unlink()
-        helper_path.write_bytes(helper_bytes)
-
-    helper_path.write_bytes(malicious)
-
-    # The actual generated-tool entry fails closed at the binding layer. The
-    # command's documented policy reports the failure and allows the hook.
-    rejected = _run_tool(tool, ["_precommit_check"], cwd=repo, env=probe_env)
-    assert rejected.returncode == 0
-    assert "staged path discovery is unavailable" in rejected.stderr
-    assert not marker.exists()
-    assert not git_probe_marker.exists()
-
-    # The literal source pin itself is a distinct guard. A mismatched record
-    # refuses the canonical helper before any helper byte executes.
-    digest = hashlib.sha256(helper_bytes).hexdigest().encode("ascii")
-    pin = b'_GIT_READ_SHA256 = "' + digest + b'"'
-    assert entry_bytes.count(pin) == 1
-    conflict_path.write_bytes(entry_bytes.replace(
-        pin, b'_GIT_READ_SHA256 = "' + b"0" * 64 + b'"'))
-    helper_path.write_bytes(helper_bytes)
-    wrong_pin = _run_tool(tool, ["_precommit_check"], cwd=repo, env=probe_env)
-    assert wrong_pin.returncode == 0
-    assert "staged path discovery is unavailable" in wrong_pin.stderr
-    assert not marker.exists()
-    assert not git_probe_marker.exists()
-
-    # Mutate this physical source/twin copy only: bypassing its digest guard
-    # must trip the same marker that was inert under the verified entry.
-    conflict_path.write_bytes(entry_bytes.replace(binding_compare, b"if False:"))
-    helper_path.write_bytes(malicious)
-    bypassed = _run_tool(tool, ["_precommit_check"], cwd=repo)
-    assert bypassed.returncode == 0, bypassed.stderr
-    assert marker.is_file()
-    with pytest.raises(AssertionError, match="positive binding marker"):
-        assert not marker.exists(), "positive binding marker should remain absent"
 
     # The installed launcher rejects a linked package parent before importing
     # it; keep this separate from helper-leaf failure to catch early setup

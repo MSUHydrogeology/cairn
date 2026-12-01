@@ -595,13 +595,13 @@ def test_public_pulse_attaches_multiple_explicit_sidefiles_and_leaves_ambiguous_
 
 
 class TestLegacyReviewGeneratorPhysicalBinding:
-    def test_real_cli_executes_its_pinned_helper(self, tmp_path: Path) -> None:
+    def test_real_cli_executes_its_helper(self, tmp_path: Path) -> None:
         _assert_bound_member_positive(
             tmp_path, "tests/gen_legacy_code_review_passes.py",
         )
 
     @pytest.mark.parametrize("mutation", _BINDING_MUTATIONS)
-    def test_real_cli_refuses_each_binding_mutation(
+    def test_real_cli_refuses_a_missing_helper_and_ignores_the_cache(
             self, mutation: str, tmp_path: Path) -> None:
         _assert_bound_member_mutation(
             tmp_path, "tests/gen_legacy_code_review_passes.py", mutation,

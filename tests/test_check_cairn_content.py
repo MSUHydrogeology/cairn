@@ -23,9 +23,7 @@ Guards:
 from __future__ import annotations
 
 import json
-import hashlib
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -64,8 +62,7 @@ def _content_flags(result) -> list:
     return [f for f in result.flags if f.kind == "content"]
 
 
-def _check_cairn_delivery(base: Path, *, wrong_link_pin: bool = False,
-                         literal_decoy: bool = False,
+def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
                          literal_wildcard: bool = False):
     """Copy the real composition modules and return their actual CLI root."""
     root = base / "delivery"
@@ -108,18 +105,6 @@ def _check_cairn_delivery(base: Path, *, wrong_link_pin: bool = False,
     ))
     template_helper = root / "templates/skills/_lib/git_read.py"
     template_helper.write_bytes(helper.read_bytes())
-    pin = hashlib.sha256(helper.read_bytes()).hexdigest()
-    for rel in ("tests/measurements.py",
-                "templates/modules/team-gated/link_check.py"):
-        path = root / rel
-        source = path.read_text(encoding="utf-8")
-        value = "0" * 64 if wrong_link_pin and rel.endswith("link_check.py") else pin
-        source, count = re.subn(
-            r'(?m)^_GIT_READ_SHA256 = "[0-9a-f]{64}"$',
-            f'_GIT_READ_SHA256 = "{value}"', source, count=1,
-        )
-        assert count == 1, f"{rel} lacks its single fixed helper pin"
-        path.write_text(source, encoding="utf-8")
     (root / "docs").mkdir()
     (root / "docs" / "broken.md").write_text(
         "# Binding tripwire\n\n[missing](missing.md)\n", encoding="utf-8",
@@ -182,7 +167,7 @@ class TestContentComposition:
         assert (mutant_root / "docs" / "broken.md").exists()
         assert (mutant_root / "*.md").exists()
 
-    def test_real_selfcheck_delegates_to_its_pinned_link_loader(
+    def test_real_selfcheck_delegates_to_its_link_loader(
             self, tmp_path: Path) -> None:
         root = _check_cairn_delivery(tmp_path)
         cwd = tmp_path / "outside-cwd"
@@ -213,29 +198,6 @@ class TestContentComposition:
             "helper-ran", "helper-ran",
         ]
         assert not decoy_marker.exists()
-
-    def test_selfcheck_rejects_mutated_delegated_link_pin_before_execution(
-            self, tmp_path: Path) -> None:
-        root = _check_cairn_delivery(tmp_path, wrong_link_pin=True)
-        cwd = tmp_path / "outside-cwd"
-        cwd.mkdir()
-        marker = tmp_path / "helper-runs"
-        env = {key: value for key, value in os.environ.items()
-               if not key.startswith("GIT_") and key != "PYTHONPATH"}
-        env.update({
-            "CAIRN_TEST_HELPER_MARKER": str(marker),
-            "GIT_CONFIG_GLOBAL": os.devnull,
-            "GIT_CONFIG_NOSYSTEM": "1",
-        })
-        result = subprocess.run(
-            [sys.executable, str(root / "tests/check_cairn.py"),
-             "--root", str(root), "--no-content-scan",
-             str(root / "docs/broken.md")],
-            cwd=cwd, env=env, text=True, capture_output=True, timeout=30,
-        )
-        assert result.returncode != 0, result.stdout
-        assert "git-read-binding-failed" in result.stderr, result.stderr
-        assert not marker.exists(), "refused link binding executed helper bytes"
 
     @pytest.mark.skipif(shutil.which("git") is None, reason="git unavailable")
     def test_default_selfcheck_uses_verified_index_reads_with_literal_decoy(
