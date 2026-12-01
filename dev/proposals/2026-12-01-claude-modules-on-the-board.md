@@ -44,3 +44,38 @@ Tests: a new install's board holds the meter task and the decision item; an upgr
 ## Scope delta
 
 None. Tier proposed light: the change appends text to a project-owned file the upgrade already writes through `adopt-module`, and alters no read, refusal or path outside the project. Only the Maintainer sets it.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-01
+
+Reviewed commit: `de195039`
+
+**Tier**: usual
+**Verdict**: REVISE (light tier can stand; five fixes before acceptance)
+
+The direction is right and matches the Maintainer's words: a feature that only exists in code is not delivered, and the board is the place an adopter and their agent meet it. Items 3 to 6 are sound. Items 1 and 2 rest on a claim about how an upgrade treats modules that the code does not support, and the "no new refusal" claim is wrong as written.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with items 1 and 2 re-grounded (Findings 1 and 2).
+2. **Fit.** It reuses `_module_task_blocks` and the `adopt-module` writer `_prepare_module_discovery` (`install/_scaffold/upgrade.py:2383`). That is the right reuse.
+3. **Best alternative.** Keep the install-time half (items 3 to 6) and make the upgrade half only what the code can already tell: modules unselected after the upgrade. Doing nothing leaves the gap.
+4. **What would show it wrong.** An upgrade that lists modules the adopter was already offered, or refuses to upgrade over a board edit.
+
+**Findings**
+
+1. **Item 1's trigger has no case that exists.** Context says an upgrade "adds modules by itself, such as v0.9's `work-intents` and `test-graph`". The code does not do that. The comment at `upgrade.py:1189` says modules "stay opt-in"; the lock's module list changes only through `succeed_retired_modules` (`upgrade.py:4191`, `config.py:1632`), which renames a retired module to its successor. A "new default-on module" is never added to the lock by an upgrade; it shows up as `new_modules` (`upgrade.py:1372`), i.e. an unselected module. I did not check which retired names map to `work-intents` or `test-graph`. Satisfier: reword item 1 and the Context to say only a successor rename adds a module to the lock, name the pairs from `_MODULE_SUCCESSORS`, and say whether the successor's first-use task is owed to an adopter who already used the old module.
+2. **"Module new to the release" is not computable.** `structural["new_modules"]` is `current_modules - lock_modules` (`upgrade.py:1372`): every module the adopter has not selected, not those new in this release. Item 2 as written would list the whole catalog at the first upgrade, and again whenever its board item is gone. Satisfier: say the item lists all unselected modules and relies on a recorded answer, or add a release-relative source and name it. Also fix the install/upgrade mismatch: install adds "one decision item listing" modules, an upgrade adds "one decision item for each". Pick one shape.
+3. **No new refusal, but there is one.** The proposal says it "alters no read, refusal or path". `_prepare_module_discovery` raises `ModuleDiscoveryConflict` when `dev/PLANNING.md` is missing or not UTF-8 (`upgrade.py:2388-2406`). Today that happens only on an explicit `adopt-module`. Calling it from every applied upgrade makes an ordinary upgrade refuse over a board the adopter edited or moved. Under "Review rules" a new refusal in the upgrade path needs the attacker, input, harm and threat-model link. Here there is no attacker; the right answer is to skip the board writes and print one line saying so, so the upgrade still succeeds. Satisfier: state that, and add a test for a missing and a non-UTF-8 board during apply. This also bears on the tier: an applied upgrade newly writing a file it did not write before is near the "alters what a high-risk surface does" line (`dev/rules/protected-surfaces.md`). Light holds only if writes fail soft; the Maintainer sets it.
+4. **The meter task repeats.** Item 3 appends it when "the board lacks it and no `meter.json` exists". An adopter who declines the meter never gets an export, so if they tick or delete the task, every later upgrade appends it again. This is the same nagging fault the earlier review found in the archived proposal. The module tasks have `cairn:module-task id=` markers (`install.py:1300-1310`); the meter has none. Satisfier: give the meter task a marker and test "present, ticked or unticked, means skip". State what a deleted item does (re-offered once, or never).
+5. **"Shipped copies stay byte-identical" is false for the guide.** The "Offering optional modules" section of `dev/agent_collaboration.md` and of `templates/core/dev/agent_collaboration.md` already differ (lines 10-11 of the section; the template links to the inventory). Apply item 5 to each by exact replacement and drop "byte-identical" for that file. `dev/tools/archive.py` and `templates/modules/default-on/archive.py` are identical today (`cmp`), so that claim holds for them.
+
+**Smaller points**
+
+- Item 4 edits the `test-graph` row of `_MODULE_DISCOVERY` (`config.py:1652`). `_render_module_inventory` reads the same row, so `dev/modules/README.md` changes too. Existing installs keep their old wording unless reconciled; say which.
+- The pointer text names "under Onboarding"; the heading exists (`templates/core/dev/PLANNING.md:36`).
+- Seed counts: `SEEDED_TASKS` (`tests/test_install_time_onboarding.py:348`) pins 7/11/12; the meter task is one seed per preset. Whether the decision item counts depends on `_seed_count`, which I did not read. Say which of the two raises the pinned number, and note in the Decision summary that the day-one list grows (it already does).
+- "Costs unknown" warning: both `archive.py` copies print it at lines 258-261; edit both.
+
+**Does any rule weaken or disappear?** No, apart from the unrecorded new refusal in Finding 3.
+
+**Coverage:** read the proposal, the archived predecessor and its review, `_module_task_blocks`, `_prepare_module_discovery`, the structural-reconciliation and lock code, `_MODULE_DISCOVERY`, the "Offering optional modules" sections, the board headings and `archive.py` warnings. I used `grep`, `diff`, `cmp` only. I ran no tests and no test-graph runs (Maintainer order: none until ship). I did not read `_seed_count`, `_MODULE_SUCCESSORS`, or how apply orders the lock write against the board write.
