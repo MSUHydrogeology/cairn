@@ -99,3 +99,15 @@ Findings only, read from the code; no tests or graph run. Numbered 1 to 3 are ch
 
 Remaining: the first run after `f6c46985` asks for `--new-environment` and a canary on every board and host, and the release verdict says the environment needs the canary until then. Release note needed. Home: the coordinator's CHANGELOG.md entry for this plan.
 Remaining: `test_a_whole_file_guard_names_a_file_with_a_promise_block` fails on the live tree because `dev/proposals/archive/2026-11-03-claude-agent-continuation.md` is listed in `_WHOLE_GUARDS_AWAITING_BLOCKS` but no longer qualifies. Home: the coordinator, to route.
+
+## Code review -- Claude (Sonnet 5.5, fresh code Reviewer) -- 2026-12-01
+
+Read the diff `7ff19fbd..HEAD` and the changed code paths; ran plain pytest on `tests/test_vm_tool.py` and the port tests for crashed run, resumed run, summary, clerical settings, approval, whole/full, named resume, changed environment and cross-platform (15 passed). The four items match the plan and the plan-review fixes. Verdict: ACCEPT with the findings below; none blocks closing.
+
+1. **Per-file saving under `-n` has no kept test.** VM runs always use `-n 2`. My try (injecting `-n 2` into a scratch copy of the crashed-run test) failed at its first assertion and proved nothing either way. Reading shows the worker-report path is consistent with the end-of-run results, and a fault there fails safe (saving stops, the end of the run decides). Closes it: one kept port test with `-n 2` that sees a green file saved while a later file still runs.
+2. **The teardown-failure path has no test.** Nothing shows the end-of-run fold overwrites an earlier live pass with the failure (plan-review finding 5 asked to confirm `merge_outcomes`). Closes it: a small test, or the closeout says unverified.
+3. **`root_files` left the fingerprint with no recorded check.** The plan and plan-review finding 18 asked for the check against `select_tests`. Reading `_kind` shows `root_files` decides which root files are read, so a change alters the snapshot ids; that looks safe. The clerical-settings test covers only `unread_files`. Closes it: one assertion for a `root_files` edit.
+4. **`dev/rules/testing.md` says only "approval of the file count"; "from the Maintainer's message, not the preview" is in `tests/README.md` alone.** Plan-review finding 14 named both. Closes it: accept (the rule links to the README) or add the words.
+5. A stated N is refused when wrong even for a run under the routine limit; stricter than the plan, harmless. `vm.graph` counts the preview's files while the runner counts the union with earlier launches and `--retry`; a mismatch refuses safely.
+
+Not checked: any graph run, per-file save cost on the VMs or a full board, Windows, and whether `merge_outcomes` replaces a pass with a later fail.
