@@ -52,9 +52,12 @@ Promises:
 - ``start_pytest`` uses an argument list, the configured settings, a scrubbed
   environment and verified paths under the tests folder. A result is recorded
   only after a usable import report, complete collection and outcomes, and an
-  unchanged snapshot. A deselected, absent or wholly skipped test is not a pass.
+  unchanged tree. A deselected, absent or wholly skipped test is not a pass.
   The table's ``pythonpath`` folders go before the root on the child's
   ``PYTHONPATH``; pytest settings may name only those folders or the root.
+- A result stays green while its stored key matches today's, however many runs
+  pass between. A failure at a different key does not block a later pass, and a
+  record converted from an older store carries no commit.
 - Release and certification paths refuse with one line where Cairn's own
   ``graph_release.py`` is not installed.
 - The plug-in and imported code come from the configured checkout. A package-free

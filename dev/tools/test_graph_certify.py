@@ -65,7 +65,8 @@ def merge_outcomes(board: dict, keys: dict, commit: str, seq: int, results: dict
 
     ``keys`` maps a test file to its result key. A new record replaces any record
     of the same outcome with an equal key; a file keeps the newest few records of
-    an outcome, each for a different key.
+    an outcome, each for a different key. A result with no key is not recorded,
+    so its file stays stale and reruns.
     """
     for path, result in results.items():
         if path not in keys:
