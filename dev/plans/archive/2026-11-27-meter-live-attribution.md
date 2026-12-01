@@ -1,7 +1,7 @@
 # Plan: Verify Meter costs with real provider runs
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -286,3 +286,22 @@ The Maintainer, chat, 2026-11-30: "The meter plan should have everything from al
 
 **Not done.** Gap 5, model weights and tiers, is the Maintainer's: `gemini-3.8-flash-medium` has no weight and no tier (78 events); `gpt-6.2-astra` and `carbon` are frontier with no weights; `gemini-4-hydrogen-tiered-high` and `-tiered-xhigh` (369 events) land in the low tier with hydrogen's weights. Home: the board's waiting list. Old ledger events keep their earlier attribution; the fixes show on new events or a fresh scan.
 
+
+## Plan costs
+
+Saved Meter report age 1 min. Overall coverage is unknown. Recent attribution recovery was partial. 7650 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| C2-claude-delegated-2 | claude-sonnet-5-5 | medium | 11 | 145950.2 | unknown |
+| C2-antigravity-main | gemini-4-hydrogen-high | low | 13 | 1049974.725 | unknown |
+| C2-antigravity-delegated | gemini-4-hydrogen-high | low | 1 | 6760.65 | unknown |
+| C2-claude-main | claude-fable-5-2 | frontier | 9 | 2009408.2 | unknown |
+| C2-claude-delegated | claude-fable-5-2 | frontier | 2 | 381362.8 | unknown |
+| C2-claude-main | claude-sonnet-5-5 | medium | 1 | 42259.1 | unknown |
+| C2 | gpt-6.2-sol | high | 93 | 7281212.8 | unknown |
+| Codex-security-review | gpt-6.2-sol | high | 14 | 94672 | unknown |
+| Codex-code-review | gpt-6.1-terra | medium | 14 | 56112.4 | unknown |
+| C1 | gpt-6.2-sol | high | 10 | 302442 | unknown |
+| Plan-review | gpt-6.2-sol | high | 13 | 103007.6 | unknown |
+| Plan-review | gpt-6.1-terra | medium | 13 | 40551.2 | unknown |
