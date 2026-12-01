@@ -1,7 +1,7 @@
 # Plan: Verify Meter costs with real provider runs
 
 **Source proposal**: dev/proposals/archive/2026-11-27-codex-meter-codex-subagents.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-11-27
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -277,4 +277,12 @@ Ran live `C2-antigravity-main` and `C2-antigravity-delegated` stage declarations
 - **Antigravity delegated (`C2-antigravity-delegated`): publishes without relabeling parent, but drops early replies (Gaps 1–2 confirmed).** Unlike Claude (`C2-claude-delegated`), the delegated Antigravity subagent shell received its **own** distinct `ANTIGRAVITY_CONVERSATION_ID` and no parent-session variable, so its self-declared `intent.py stage` wrote a separate `run-v2` stage and kept `C2-antigravity-main` intact. Published row: `tool=antigravity`, `model=gemini-4-hydrogen-high`, `tier=low`, `1` event (`2026-11-30T23:45:33Z`), kinds `fresh_input=2561`, `cache_read=20122`, `output=188`, `cache_write=None`, `reference_tokens.total="6760.65"`, `unknown_events=1`. However, its transcript held `3` usage replies (`23:45:13Z`, `23:45:22Z`, `23:45:33Z`): only the `1` reply after its stage declaration tied; the first `2` pre-declaration replies stayed untied because `meter.py:5454` sets `run_kind="session"` (`delegation=None`) rather than `subagent`/delegated. Competing-project selection via `declared_projects` was not exercised directly here because both conversations already attributed cleanly to `cairn` (`84.5 MiB` / `7,637` entries for main; `16.9 KiB` / `18` entries for child).
 
 **Not checked / not run.** Code fixes for Gaps 1–6, external billing accuracy, and `pytest`.
+
+## Implementation closeout -- Claude Opus 5.5 (coordinating) -- 2026-11-30
+
+The Maintainer, chat, 2026-11-30: "The meter plan should have everything from all three platforms to get it right" and "we are shipping great code--not endlessly iterating toward perfect code."
+
+**Works.** Each provider's usage reaches the right plan and step, shown live: Codex main and delegated (11-27); Claude main, and Claude delegated after `a6cd6873` (a delegated agent's declaration is recorded under its own identity and no longer relabels its parent); Antigravity main and delegated. Antigravity gaps 1 to 4 and 6 fixed in `48be4683`: an explicit `--run` infers the provider; subagent logs are tied to the parent through the existing delegation rule; omitted unbilled cache writes no longer count as unknown (Antigravity unknown events 1,118 to 5); attribution depth 8 to 12 under the same caps; a record with no model carries the conversation's latest model, marked `selected_context`. Meter and intent tests: 772 passed.
+
+**Not done.** Gap 5, model weights and tiers, is the Maintainer's: `gemini-3.8-flash-medium` has no weight and no tier (78 events); `gpt-6.2-astra` and `carbon` are frontier with no weights; `gemini-4-hydrogen-tiered-high` and `-tiered-xhigh` (369 events) land in the low tier with hydrogen's weights. Home: the board's waiting list. Old ledger events keep their earlier attribution; the fixes show on new events or a fresh scan.
 
