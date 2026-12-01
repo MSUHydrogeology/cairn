@@ -45,6 +45,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed** — Each platform's test graph holds only the tests flagged for that platform in the roster: `run`, `status` and `certify` leave out the rest on Linux and Windows instead of rerunning or listing them. The usage meter now records a delegated Claude agent under its own identity, ties Antigravity subagents to their parent's step, and no longer counts unbilled cache writes as unknown. A release-signature test that failed under load on Linux is reliable.
+
 - **Fixed** — Several tools refused a read when another program created a file in a parent folder at the same moment, which made them fail at random on a busy machine: the intent tools, the link checker, the content scanner's runner, the security sweeps, the snippet syncer, the measurements helper, `session.py` and the installer's lockfile reader. They now compare parent folders by identity only; a swapped folder is still refused. On Windows, the Consumer now binds the Git reader before using it, and the archive tool prints forward-slash paths and no longer calls an unchanged file changed. One unused installer function was removed.
 
 - **Fixed** — The prose tools (`exact_replace.py`, `prose_diff.py`) and the session start no longer refuse a read because another program created or removed a file in a parent folder while they read. A parent folder that is swapped or replaced by a link is still refused.
