@@ -2,7 +2,7 @@
 
 **Source proposal**: [dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md](../proposals/archive/2026-11-20-claude-consumer-removal-pass.md) (part B only; A is built, C and D exist in `dev/modules/consumer.md`)
 **Status**: ready-to-implement
-**Plan review**: required(Internal); REVISE answered below
+**Plan review**: required(Internal); done `0aa572f2`, REVISE answered below. No Security Review; the Maintainer (chat, 2026-12-01): "No Security Review is needed for the consumer propoosal"
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`, `dev/agent_collaboration.md` > "Plans and records"
 
