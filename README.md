@@ -159,6 +159,9 @@ An install writes ordinary files into your repository:
   with your consent, puts each plan's cost on the plan; and `archive.py`,
   which archives a finished plan with that cost table.
 
+Two guides explain the newest of these: [Testing that scales](docs/testing.md)
+and [Measuring what agentic work costs](docs/measuring-costs.md).
+
 Your project conventions and local instructions remain yours to change. Updates
 use a three-way merge so local customizations are retained, with conflicts
 resolved explicitly.

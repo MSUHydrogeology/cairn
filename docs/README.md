@@ -45,6 +45,10 @@ New to Cairn? Start with the [quickstart](quickstart.md).
 
 ### Work with it day to day
 
+* [Testing that scales](testing.md) -- promises, guards and the test graph:
+  how Cairn keeps an agent-written test suite narrow and fast.
+* [Measuring what agentic work costs](measuring-costs.md) -- the usage meter
+  and each plan's cost table: what drives AI cost and how to read it.
 * [Upgrade through a conversation](tool-usage.md#upgrading-an-existing-install) and
   [start or end a session](tool-usage.md#starting-and-ending-a-session).
 
