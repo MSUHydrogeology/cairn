@@ -39,7 +39,10 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 
 ## v0.10
 
+Focus: code architecture (Maintainer, 2026-12-01). First, the Consumer's post-tag pass.
+
 - Find the repository root by a marker ([#90](https://github.com/MSUHydrogeology/cairn/issues/90)) and repoint live links when archiving ([#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3: `archive.py` shipped in v0.9 does this, but also edits archived files, which the issue asked it not to). [Release decision](proposals/archive/2026-11-20-claude-v09-defect-arc.md).
+- Code architecture, one strategy note first: what the `architecture-review` module, the code-evolution map, the layout page and promise blocks are each for, and what a trial on a real project should show. Then move the architecture review into `dev/measurement/`: [proposal](proposals/2026-12-01-claude-move-architecture-review-to-measurement.md), revising after its review.
 - A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md). The [trial](plans/2026-11-20-layout-page-trial.md) is parked here (2026-12-01): its draft, tasks and key are not on the Mac, so it needs a new draft, and the Maintainer's correction check moves with it.
 - Turn architecture findings into verified improvements. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#architecture-improvement).
 - Clarify what Cairn adds, what it installs, and how to try it, including one page on what a project needs at each size. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#adopter-documentation).

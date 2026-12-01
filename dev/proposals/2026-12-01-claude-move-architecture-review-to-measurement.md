@@ -1,7 +1,7 @@
 # Move the architecture review into `dev/measurement/`
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
