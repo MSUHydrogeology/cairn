@@ -61,6 +61,11 @@ Promises:
   and history eviction in ordinary and native runs.
 - Run one seeded, shuffled 10 percent sample of this host's certified
   release files, rounded up, with complete outcomes and no store writes.
+- While pytest runs, an admitted ordinary run saves each general-batch file
+  whose collected tests all passed, once the plug-in's origin, worker,
+  environment and option evidence and the unchanged tree are checked, so a
+  killed run keeps them. Failures, canaries and the resume recipe wait for
+  the end of the run; a later failure of a saved file is recorded over it.
 """
 
 import argparse
@@ -119,6 +124,9 @@ _SNAPSHOT_NAME = re.compile(r'[0-9a-f]{64}')
 # validated table of this worktree (``config``) and from constants.
 _PLUGIN_NAME = 'test_graph_plugin'  # the plugin's module name: its file lies beside this one
 _RESULTS_LIMIT = 64 * 1024 * 1024
+_PROGRESS_NAME = 'progress.jsonl'  # the plug-in's per-file lines, in the run's temporary folder
+_PROGRESS_PAUSE = 2.0  # seconds between reads of the progress folder while pytest runs
+_WORKER_REPORT = re.compile(r'worker-gw[0-9]{1,2}\.json')
 _RESULT_KEYS = {
     'plugin', 'packageFile', 'workerFiles', 'workersMissing', 'workerCollections', 'workerPlugins',
     'distribution', 'options', 'collected', 'collectErrors', 'collectSkips', 'outcomes', 'seconds'}
@@ -1151,7 +1159,7 @@ def _newest_snapshot(board):
         default=None)
 
 
-def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
+def board_report(board, pathBlobs, tree, ids, *, config, recovered=None, cache=None):
     """Return each test file's state in the working tree, and the unguarded list.
 
     The files are the ones in ``tree`` (never keys of the store). A record is "live" when
@@ -1188,8 +1196,11 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None):
         ``record`` the live record that makes the file so (a pass, a skip or a failure; else None);
         ``unguarded``: the ``(path, name)`` pairs the newest snapshot's changes leave unguarded;
         ``selected``: the same cached selector, callable with a snapshot name.
+
+    ``cache`` (a dict, optional) keeps the selector's answers across calls with the same ``tree`` and
+    ``ids``: a snapshot's name is the hash of its paths, so an answer never goes out of date while they hold.
     """
-    selected = {}
+    selected = {} if cache is None else cache
     originDocuments = {}
     recovered = {} if recovered is None else recovered
 
@@ -1696,7 +1707,11 @@ def _load_results(pathResults):
     Read by ``_read_json`` (at most 64 MiB), then every string must encode to UTF-8 and the shape is
     checked. A missing or empty file is never a result.
     """
-    data = _read_json(pathResults, _RESULTS_LIMIT)
+    return _valid_results(_read_json(pathResults, _RESULTS_LIMIT))
+
+
+def _valid_results(data):
+    """Return ``data`` if it has the plugin's results shape, else None."""
     try:
         stack = [data]
         while stack:
@@ -1750,16 +1765,35 @@ def _plugin_module(config):
     return '.'.join(parts)
 
 
-def launch_pytest(argv, *, cwd, env, **options):
-    """Launch the fixed Python/pytest entry point with the caller's bound inputs."""
+def launch_pytest(argv, *, cwd, env, watch=None, **options):
+    """Launch the fixed Python/pytest entry point with the caller's bound inputs.
+
+    With ``watch``, call it every ``_PROGRESS_PAUSE`` seconds while pytest runs and once after it exits.
+    An exception (an interrupt included) stops pytest before it propagates.
+    """
     prefixes = ([sys.executable, '-m', 'pytest'], [sys.executable, '-B', '-m', 'pytest'])
     if not any(argv[:len(prefix)] == prefix for prefix in prefixes) or 'shell' in options:
         raise ValueError('the launch needs the active interpreter and pytest module')
-    return subprocess.run(argv, cwd=cwd, env=env, **options)
+    if watch is None:
+        return subprocess.run(argv, cwd=cwd, env=env, **options)
+    options.pop('check', None)
+    with subprocess.Popen(argv, cwd=cwd, env=env, **options) as process:
+        try:
+            while True:
+                try:
+                    process.wait(timeout=_PROGRESS_PAUSE)
+                    break
+                except subprocess.TimeoutExpired:
+                    watch()
+        except BaseException:
+            process.kill()
+            raise
+    watch()
+    return subprocess.CompletedProcess(argv, process.returncode)
 
 
 def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificate=False, collect_only=False,
-                 initial=False, shuffle_seed=None, approved_scope=False):
+                 initial=False, shuffle_seed=None, approved_scope=False, progress=None):
     """Start pytest once on ``paths`` and return ``(exit status, parsed results or None)``.
 
     The only place that starts pytest. The argument list is fixed: ``sys.executable -m pytest``
@@ -1772,7 +1806,9 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     minus ``PYTEST_ADDOPTS`` and ``PYTEST_PLUGINS``, with ``PYTHONPATH`` the root followed by
     any inherited value. Callers must build ``paths`` with ``_test_paths``.
     Ordinary approval is derived from the checked batch and bound to the
-    child's file arguments.
+    child's file arguments. With ``progress`` (ordinary runs only), the plug-in also writes
+    per-file progress to a folder beside the results file and ``progress(folder)`` is called
+    while pytest runs (``launch_pytest``).
 
     Parameters
     ----------
@@ -1823,6 +1859,16 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     if not certificate:
         args += [arg for name in config.get('watched_distributions', ())
                  for arg in ('--graph-watched-distribution', name)]
+    watch = None
+    if progress is not None:
+        if certificate:
+            raise ValueError('per-file progress is for ordinary runs')
+        pathProgress = pathTemp / 'progress'
+        pathProgress.mkdir()
+        args += ['--graph-progress', str(pathProgress)]
+
+        def watch():
+            progress(pathProgress)
     if shuffle_seed is not None:
         args.append(f'--quality-gate-shuffle-seed={shuffle_seed}')
     args += ['--', *paths]
@@ -1841,7 +1887,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     plugin = root / config['toolFolder'] / (_PLUGIN_NAME + '.py')
     env[_LAUNCH_REQUEST] = json.dumps((_binding(paths), workers, str(plugin.resolve())))
     try:
-        done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL)
+        done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL, watch=watch)
         return done.returncode, _load_results(pathResults)
     finally:
         shutil.rmtree(pathTemp, ignore_errors=True)
@@ -1913,57 +1959,9 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
         return None, f'pytest exited with status {status}'  # status 5 only when every file skipped itself
     if results is None:
         return None, 'the plugin wrote no usable results'
-    workerCollections = results['workerCollections']
-    workerPlugins = results['workerPlugins']
-    distribution = results['distribution']
-    if workers is None:
-        if (workerCollections or workerPlugins or results['workerFiles'] or results['workersMissing']
-                or distribution not in (None, 'no')):
-            return None, 'pytest started unrequested xdist work'
-    else:
-        expected = set(results['collected'])
-        if distribution != 'load':
-            return None, 'the xdist distribution mode did not match the requested load mode'
-        if (results['workersMissing'] or len(workerCollections) != workers
-                or set(workerCollections) != set(workerPlugins)
-                or any(len(items) != len(set(items)) or set(items) != expected
-                       for items in workerCollections.values())):
-            return None, 'an xdist worker did not report the complete, consistent collection and origin'
-    options = results['options']
-    name = config['packageName']
-    try:
-        pathPlugin = root.joinpath(*filter(None, config['toolFolder'].split('/')), _PLUGIN_NAME + '.py').resolve()
-        if Path(results['plugin']).resolve() != pathPlugin:
-            return None, "the plugin file is not this root's"
-        if any(not Path(origin).is_absolute() or Path(origin).resolve() != pathPlugin
-               for origin in workerPlugins.values()):
-            return None, 'an xdist worker did not load the plugin from this root'
-        if measured is not None:
-            why = _check_environment_reports(results, workers, pathPlugin, measured)
-            if why:
-                return None, why
-        if config['packagePrefix']:
-            pathPackage = root.joinpath(*config['packagePrefix'].split('/')[:-1]).resolve()
-            if results['packageFile'] is not None and not (
-                    results['packageFile'] and Path(results['packageFile']).resolve().is_relative_to(pathPackage)):
-                return None, f'{name} was imported from outside this root'
-            for origin in results['workerFiles']:
-                if origin is not None and not (origin and Path(origin).resolve().is_relative_to(pathPackage)):
-                    return None, f'{name} was imported from outside this root in a worker'
-            if workers is not None and (results['workersMissing'] or len(results['workerFiles']) != workers):
-                return None, f'an xdist worker did not report where {name} came from'
-        else:
-            why = _check_code_reports(root, results, workers, config)
-            if why:
-                return None, why
-    except (OSError, ValueError, RuntimeError):
-        return None, 'a file named in the results could not be resolved'
-    maxfail = options['maxfail']
-    if not (options['keyword'] in (None, '') and options['markexpr'] == markExpr
-            and all(options[name] in (None, []) for name in ('deselect', 'ignore', 'ignore_glob'))
-            and (maxfail is None or (isinstance(maxfail, int) and not isinstance(maxfail, bool) and maxfail == 0))
-            and all(options[name] is False or options[name] is None for name in ('lf', 'stepwise'))):
-        return None, 'a pytest option hid tests or changed the selection'
+    why = _admit_evidence(root, results, workers, markExpr, config=config, measured=measured)
+    if why:
+        return None, why
     folded, anyFailed = {}, False
     for path in paths:
         collected = [i for i in results['collected'] if i.split('::', 1)[0] == path]
@@ -1986,6 +1984,66 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
     if status == 0 and anyFailed:
         return None, 'pytest exited with status 0 but a file failed in the results'
     return folded, ''
+
+
+def _admit_evidence(root, results, workers, markExpr, *, config, measured):
+    """Return why the plugin's origin, worker, environment and option evidence is refused, or ''.
+
+    Shared by ``fold_results`` (the end of a run) and the per-file saves made while pytest runs.
+    """
+    root = Path(root)
+    workerCollections = results['workerCollections']
+    workerPlugins = results['workerPlugins']
+    distribution = results['distribution']
+    if workers is None:
+        if (workerCollections or workerPlugins or results['workerFiles'] or results['workersMissing']
+                or distribution not in (None, 'no')):
+            return 'pytest started unrequested xdist work'
+    else:
+        expected = set(results['collected'])
+        if distribution != 'load':
+            return 'the xdist distribution mode did not match the requested load mode'
+        if (results['workersMissing'] or len(workerCollections) != workers
+                or set(workerCollections) != set(workerPlugins)
+                or any(len(items) != len(set(items)) or set(items) != expected
+                       for items in workerCollections.values())):
+            return 'an xdist worker did not report the complete, consistent collection and origin'
+    options = results['options']
+    name = config['packageName']
+    try:
+        pathPlugin = root.joinpath(*filter(None, config['toolFolder'].split('/')), _PLUGIN_NAME + '.py').resolve()
+        if Path(results['plugin']).resolve() != pathPlugin:
+            return "the plugin file is not this root's"
+        if any(not Path(origin).is_absolute() or Path(origin).resolve() != pathPlugin
+               for origin in workerPlugins.values()):
+            return 'an xdist worker did not load the plugin from this root'
+        if measured is not None:
+            why = _check_environment_reports(results, workers, pathPlugin, measured)
+            if why:
+                return why
+        if config['packagePrefix']:
+            pathPackage = root.joinpath(*config['packagePrefix'].split('/')[:-1]).resolve()
+            if results['packageFile'] is not None and not (
+                    results['packageFile'] and Path(results['packageFile']).resolve().is_relative_to(pathPackage)):
+                return f'{name} was imported from outside this root'
+            for origin in results['workerFiles']:
+                if origin is not None and not (origin and Path(origin).resolve().is_relative_to(pathPackage)):
+                    return f'{name} was imported from outside this root in a worker'
+            if workers is not None and (results['workersMissing'] or len(results['workerFiles']) != workers):
+                return f'an xdist worker did not report where {name} came from'
+        else:
+            why = _check_code_reports(root, results, workers, config)
+            if why:
+                return why
+    except (OSError, ValueError, RuntimeError):
+        return 'a file named in the results could not be resolved'
+    maxfail = options['maxfail']
+    if not (options['keyword'] in (None, '') and options['markexpr'] == markExpr
+            and all(options[name] in (None, []) for name in ('deselect', 'ignore', 'ignore_glob'))
+            and (maxfail is None or (isinstance(maxfail, int) and not isinstance(maxfail, bool) and maxfail == 0))
+            and all(options[name] is False or options[name] is None for name in ('lf', 'stepwise'))):
+        return 'a pytest option hid tests or changed the selection'
+    return ''
 
 
 def _release_support():
@@ -2793,6 +2851,7 @@ class RunPreparation:
     pending: dict | None
     named: tuple | None = None
     saved: dict | None = None
+    selections: dict = dataclasses.field(default_factory=dict)  # board_report's selector answers for this tree
 
 
 def _refresh_selection(files, options, spotPaths=None):
@@ -2911,7 +2970,8 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     tree, ids = test_graph.read_worktree(root, config, err)
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
-    report = board_report(board, pathBlobs, tree, ids, config=config)
+    selections = {}
+    report = board_report(board, pathBlobs, tree, ids, config=config, cache=selections)
     files = report['files']
     roster = _ordinary_roster(tree, config, named)
     if named is not None:
@@ -2973,7 +3033,8 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         whole = {path for batch in canaries if batch.mark == general for path in batch.paths}
         initial = [*canaries, _selection_batch(wanted, whole, applicable, general)]
     return RunPreparation(pathStore, pathBlobs, board, tree, ids, measured, fingerprint, report, eligible,
-                          admitted, options, spotPaths, wanted, canaries, initial, pending, named, saved), 0
+                          admitted, options, spotPaths, wanted, canaries, initial, pending, named, saved,
+                          selections), 0
 
 
 def _prior_launches(plan):
@@ -3147,15 +3208,22 @@ def _positive_block_reason(info, cutoff, oldest, seq):
     return ''
 
 
-def _save_run(root, plan, results, moves, pending, launched, whole, out, err, config, *, cutoffs):
-    """Commit ordinary outcomes without changing a concurrent verdict or release receipt."""
+def _save_run(root, plan, results, moves, pending, launched, whole, out, err, config, *, cutoffs, partial=False):
+    """Commit ordinary outcomes without changing a concurrent verdict or release receipt.
+
+    ``partial`` is a per-file save made while pytest runs: ``results`` holds passes only, no miss is
+    logged, a pass blocked by newer evidence or an unverified promise is left out silently (the end of
+    the run reports it), and the resume recipe is neither checked against the plan nor changed.
+    """
     store = find_store(root, create=True)
     if store is None:
         return False, False
     pathBlobs = store / 'blobs'
     stored = {path: oid for path, oid in plan.ids.items() if _valid_path(path, config=config)}
     name = test_graph._safe(Path(root).name)[:200]
-    misses = find_misses(plan.report, plan.board, plan.blobs, plan.tree, plan.ids, results, name, config=config)
+    cache = None if plan.board['format'] == _OLD_FORMAT else plan.selections
+    misses = [] if partial else find_misses(plan.report, plan.board, plan.blobs, plan.tree, plan.ids, results, name,
+                                            config=config)
     next_recipe = None
     update_recipe = False
     installed = False
@@ -3178,9 +3246,9 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
         sourceBlobs = plan.blobs if imported else pathBlobs
         if imported:
             board.update(copy.deepcopy(plan.board), format=FORMAT)
-        current = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config)['files']
+        current = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config, cache=cache)['files']
         unchanged_recipe = incumbent == plan.saved
-        if plan.pending and not (unchanged_recipe and incumbent
+        if not partial and plan.pending and not (unchanged_recipe and incumbent
                                 and _recipe_matches(incumbent, plan.ids, plan.applicable,
                                                     current, plan.fingerprint)):
             print('nothing recorded: resume inputs changed before publication', file=err)
@@ -3191,9 +3259,10 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
             if result['outcome'] not in ('pass', 'skip'):
                 continue
             reason = _positive_block_reason(info, cutoffs.get(path, -1), oldest, board['seq'])
-            if reason:
+            if reason or partial and path in unverified:
                 del results[path]
-                print(f'{reason}: {test_graph._safe(path)}', file=err)
+                if not partial:
+                    print(f'{reason}: {test_graph._safe(path)}', file=err)
             elif result['outcome'] == 'pass' and path in unverified:
                 if not plan.admitted:
                     print('nothing recorded: unverified declarations affect environment admission', file=err)
@@ -3209,13 +3278,17 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
         receipts = json.dumps([board.get(_CERTIFICATION_KEY), board.get(_CERTIFICATION_BASE_KEY)], sort_keys=True)
         merge_run(board, stored, results, carry, name, misses,
                   guard_overlap=_guard_overlap(board, sourceBlobs, plan.tree, plan.ids, config))
-        after = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config)['files']
+        if partial and not results:
+            return False
+        after = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config, cache=cache)['files']
         if (any(_verdict_identity(after[path]) != old for path, old in protected.items())
                 or json.dumps([board.get(_CERTIFICATION_KEY), board.get(_CERTIFICATION_BASE_KEY)],
                               sort_keys=True) != receipts):
             print('nothing recorded: this run would change evidence it must preserve', file=err)
             return False
         _stamp_environment(board, plan.fingerprint)
+        if partial:
+            return True
         if pending and unchanged_recipe:
             phase, triggers = pending
             if triggers:
@@ -3283,6 +3356,106 @@ def _run_group(batch, path):
     if reason.startswith('retry:') or reason == 'standing skip after marked canary':
         return 'retry'
     return 'spot check' if reason == 'spot check' else 'selected as stale'
+
+
+class _ProgressReader:
+    """Read the plug-in's progress folder while pytest runs. Every value is data, checked before use.
+
+    ``broken`` names the first problem; after it nothing more is read. ``evidence`` assembles a
+    results-shaped record (``_valid_results``) from the header line and each worker's report once all
+    are present, for ``_admit_evidence``; ``take`` hands over the file lines read since the last call.
+    """
+
+    def __init__(self, workers):
+        self.workers, self.offset, self.rest, self.header, self.lines, self.broken = workers, 0, b'', None, [], ''
+
+    def read(self, folder):
+        if self.broken:
+            return
+        try:
+            with open(folder / _PROGRESS_NAME, 'rb') as handle:
+                handle.seek(self.offset)
+                data = handle.read(_RESULTS_LIMIT + 1 - self.offset)
+        except FileNotFoundError:
+            return
+        except OSError:
+            self.broken = 'the progress file could not be read'
+            return
+        self.offset += len(data)
+        if self.offset > _RESULTS_LIMIT:
+            self.broken = 'the progress file is too large'
+            return
+        *complete, self.rest = (self.rest + data).split(b'\n')
+        for raw in complete:
+            try:
+                line = json.loads(raw.decode('utf-8'), object_pairs_hook=_refuse_duplicates,
+                                  parse_constant=_refuse_constant)
+            except (ValueError, UnicodeError, RecursionError, TypeError):
+                self.broken = 'a progress line is not usable JSON'
+                return
+            kind = line.get('kind') if isinstance(line, dict) else None
+            if kind == 'header' and self.header is None and not self.lines:
+                self.header = line
+            elif kind == 'file' and self.header is not None:
+                self.lines.append(line)
+            else:
+                self.broken = 'the progress lines are out of order'
+                return
+
+    def evidence(self, folder, packageMode):
+        if self.broken or self.header is None:
+            return None
+        try:
+            names = sorted(path.name for path in folder.iterdir() if _WORKER_REPORT.fullmatch(path.name))
+            if self.workers is not None and len(names) < self.workers:
+                return None
+            reports = {name[len('worker-'):-len('.json')]: _read_json(folder / name, _RESULTS_LIMIT)
+                       for name in names}
+            header = self.header
+            results = {
+                'plugin': header['plugin'], 'packageFile': header['packageFile'],
+                'workerFiles': [report['packageFile'] for report in reports.values()], 'workersMissing': 0,
+                'workerCollections': {worker: report['collected'] for worker, report in reports.items()},
+                'workerPlugins': {worker: report['plugin'] for worker, report in reports.items()},
+                'distribution': header['distribution'], 'options': header['options'],
+                'collected': sorted({i for report in reports.values() for i in report['collected']}),
+                'collectErrors': [], 'collectSkips': [], 'outcomes': {}, 'seconds': {},
+                'environment': header['environment']['environment'],
+                'workerEnvironment': [report['environment'] for report in reports.values()],
+            }
+            if not packageMode:
+                results['codeFiles'] = header['codeFiles']
+                results['workerCodeFiles'] = [report['codeFiles'] for report in reports.values()]
+        except (OSError, KeyError, TypeError, AttributeError):
+            results = None
+        results = _valid_results(results)
+        if results is None:
+            self.broken = 'the progress header or a worker report is not usable'
+        return results
+
+    def take(self):
+        lines, self.lines = self.lines, []
+        return lines
+
+
+def _progress_pass(line, paths, evidence, workers):
+    """Return a progress line's file and its pass result, or None when it is no usable pass."""
+    path = line.get('path')
+    collected, outcomes, seconds = line.get('collected'), line.get('outcomes'), line.get('seconds')
+    if not (isinstance(path, str) and path in paths and line.get('errors') is False
+            and isinstance(collected, list) and collected and len(set(collected)) == len(collected)
+            and all(isinstance(i, str) and i.split('::', 1)[0] == path for i in collected)
+            and isinstance(outcomes, dict) and set(outcomes) == set(collected)
+            and isinstance(seconds, dict) and set(seconds) == set(collected)
+            and all(type(value) in (int, float) and math.isfinite(value) and value >= 0 for value in seconds.values())
+            and (workers is None or sorted(collected) == [i for i in evidence['collected']
+                                                          if i.split('::', 1)[0] == path])):
+        return None
+    result = classify_file(collected, outcomes)
+    if result['outcome'] != 'pass':
+        return None
+    result['seconds'] = float(sum(seconds.values()))
+    return path, result
 
 
 def _print_run_results(plan, results, accepted, out, groups=None):
@@ -3355,6 +3528,54 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     scope = plan.applicable if plan.named is None else plan.applicable.intersection(plan.named)
     cutoffs = {}
     groups = {}  # each run file's reason group, for the summary
+    liveSaved, liveStopped = set(), []  # files saved green as they finished; why per-file saving stopped
+    triggers = set(plan.pending['triggers']) if plan.pending else set()
+
+    def live_saver(batch):
+        """Return the callback that saves the files of ``batch`` that finished green while pytest runs."""
+        reader, admitted = _ProgressReader(workers), []
+
+        def stop(why):
+            liveStopped.append(why)
+            print(f'per-file saving stopped: {why}; the end of the run still records its results', file=err)
+
+        def save_finished(folder):
+            if liveStopped:
+                return
+            try:
+                reader.read(folder)
+                if not admitted:
+                    evidence = reader.evidence(folder, bool(config['packagePrefix']))
+                    if evidence is None:
+                        if reader.broken:
+                            stop(reader.broken)
+                        return
+                    why = _admit_evidence(root, evidence, workers, batch.mark, config=config, measured=plan.measured)
+                    if why:
+                        stop(why)
+                        return
+                    admitted.append(evidence)
+                if reader.broken:
+                    stop(reader.broken)
+                    return
+                greens = {}
+                for line in reader.take():
+                    found = _progress_pass(line, set(batch.paths), admitted[0], workers)
+                    if found is not None and found[0] not in liveSaved | triggers:
+                        greens[found[0]] = found[1]
+                if not greens:
+                    return
+                refusals = io.StringIO()
+                saved, _installed = _save_run(root, plan, greens, {}, None, launched, whole, io.StringIO(), refusals,
+                                              config, cutoffs=cutoffs, partial=True)
+                if saved:
+                    liveSaved.update(greens)
+                elif refusals.getvalue().strip():
+                    stop(refusals.getvalue().strip().splitlines()[0].removeprefix('nothing recorded: '))
+            except Exception as error:  # a per-file save never stops the tests; the end of the run decides
+                stop(f'unexpected {type(error).__name__}')
+
+        return save_finished
 
     def blocked(batch):
         return _print_scope_refusal(plan, launched | set(batch.paths), limit, approved, err, exact=False)
@@ -3377,8 +3598,10 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         latest = read_board(plan.store, plan.fingerprint['pytestIni'], config=config, refuse_newer=True)
         cutoffs.update(dict.fromkeys(batch.paths, latest['seq']))
         launched.update(batch.paths)
+        live = plan.admitted and batch.mark == general and not plan.canaries and not liveStopped
         code, found = start_pytest(root, batch.paths, workers, batch.mark, config=config,
-                                   approved_scope=len(batch.paths) > limit)
+                                   approved_scope=len(batch.paths) > limit,
+                                   progress=live_saver(batch) if live else None)
         folded, why = fold_results(root, batch.paths, code, found, workers, batch.mark,
                                    config=config, measured=plan.measured)
         if folded is not None:
@@ -3386,6 +3609,8 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
                                        named=plan.named, launched=batch.paths)
         if why:
             print(f'nothing recorded: {why}', file=err)
+            if liveSaved:
+                print(f'kept: {len(liveSaved)} test file(s) saved green as they finished, before this', file=err)
             return code, None
         if batch.mark == general:
             whole.update(batch.paths)
@@ -3508,7 +3733,12 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
                 results.update(spreadResults)
     saved, _installed = save()
     if not saved:
+        if liveSaved:
+            print(f'kept: {len(liveSaved)} test file(s) saved green as they finished', file=err)
         return 4
+    for path in sorted(path for path in liveSaved if results.get(path, {}).get('outcome') not in (None, 'pass')):
+        print(f'failed after it was saved green (teardown): {test_graph._safe(path)}; the failure is recorded',
+              file=err)
     return _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out, groups)
 
 

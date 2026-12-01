@@ -1057,6 +1057,88 @@ def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph
     assert 'graph settings' in stopped.stderr and '--new-environment' in stopped.stderr
 
 
+LIVE = "tests/test_zz_live.py"
+
+
+def _live_body(wait_for=(), end="pass", pause=0):
+    """A test that, while the file ``graph-live`` exists, waits for per-file saves and may end pytest at once."""
+    return (
+        '"""Waits for earlier per-file saves when the run asks it to.\n\nGuards:\n- dev/component.py\n"""\n'
+        'import json, os, sys, time\nfrom pathlib import Path\nfrom dev.component import result\n\n'
+        'def test_live():\n'
+        '    if Path("graph-live").exists():\n'
+        f'        time.sleep({pause})\n'
+        '        board = Path(".git/test-graph") / f"board-{sys.platform}.json"\n'
+        '        deadline = time.monotonic() + 30\n'
+        f'        while not all("pass" in (json.loads(board.read_text()) if board.is_file() else {{}})'
+        f'.get("files", {{}}).get(path, {{}}) for path in {list(wait_for)!r}):\n'
+        '            assert time.monotonic() < deadline, "no per-file save"\n'
+        '            time.sleep(0.2)\n'
+        f'        if {end == "exit"!r}:\n'
+        '            os._exit(3)\n'
+        '    assert result() == 1\n')
+
+
+def test_a_crashed_run_keeps_the_files_that_finished_green(graph_root):
+    root = graph_root
+    (root / "graph-live").touch()
+    (root / LIVE).write_text(_live_body(pause=5, end="exit"), encoding="utf-8")
+    _git(root, "add", LIVE)
+    # Not yet admitted: the canary batch and the batch after it save nothing as they go.
+    _graph(root, "run", "--files", CANARY, TARGET, LIVE, status=4)
+    assert (root / "canary-ran").is_file() and not (root / ".git/test-graph" / f"board-{sys.platform}.json").exists()
+    _graph(root, "run", "--files", CANARY)
+
+    # A file that finishes after the tree changed is not saved.
+    (root / TARGET).write_text(_test_body("target-ran", 1).replace(
+        "    Path('target-ran').touch()\n",
+        "    Path('target-ran').touch()\n    Path('dev/component.py').write_text('def result():\\n    return 1\\n# x\\n')\n"),
+        encoding="utf-8")
+    changed = _graph(root, "run", "--files", TARGET, LIVE, status=4)
+    assert "per-file saving stopped: the worktree changed during the run" in changed.stderr
+    assert "test_target.py: stale" in _graph(root, "status").stdout
+
+    _git(root, "checkout", "--", "dev/component.py", TARGET)
+    (root / LIVE).write_text(_live_body([TARGET], end="exit"), encoding="utf-8")
+    crashed = _graph(root, "run", "--files", TARGET, LIVE, status=4)
+    assert "kept: 1 test file(s) saved green as they finished" in crashed.stderr
+    status = _graph(root, "status").stdout
+    assert "test_target.py:" not in status and "test_zz_live.py: stale" in status
+
+
+def test_a_resumed_run_saves_one_file_after_another(graph_root):
+    from dev.tools import test_graph_run as runner
+
+    root = graph_root
+    first, second = "tests/test_resume_a.py", "tests/test_resume_b.py"
+    (root / "tests/conftest.py").write_text("ROUTINE_RUN_FILE_THRESHOLD = 1\n", encoding="utf-8")
+    (root / "dev/caller.py").write_text(
+        "from dev.component import result\n\ndef other():\n    return result()\n", encoding="utf-8")
+    for path, body in ((first, _live_body()), (second, _live_body([first])), (LIVE, _live_body([first, second], "exit"))):
+        (root / path).write_text(body.replace("from dev.component import result",
+                                              "from dev.caller import other as result"), encoding="utf-8")
+    _git(root, "add", ".")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test", "commit", "-qm", "Live files")
+    everything = sorted([CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL, first, second, LIVE])
+    _graph(root, "run", "--maintainer-approved", str(len(everything)), "--files", *everything, status=1)
+    (root / FAILURE).write_text(_test_body("failure-ran", 3), encoding="utf-8")
+    stopped = _graph(root, "run", "--files", *everything, status=4)
+    assert "and the original --files list" in stopped.stderr
+    recipe = runner.find_store(root) / runner._PENDING_NAME
+    assert recipe.is_file()
+
+    (root / "graph-live").touch()
+    preview = _graph(root, "run", "--resume", "--preview", "--files", *everything).stdout
+    count = preview.split("resume: spread; ", 1)[1].split(" ", 1)[0]
+    crashed = _graph(root, "run", "--resume", "--maintainer-approved", count, "--files", *everything, status=4)
+    assert "kept: 2 test file(s) saved green as they finished" in crashed.stderr
+    status = _graph(root, "status").stdout
+    assert "test_resume_a.py:" not in status and "test_resume_b.py:" not in status
+    assert recipe.is_file()
+    after = _graph(root, "run", "--resume", "--preview", "--files", *everything).stdout
+    assert "resume: spread; " in after and first not in after and second not in after
+
+
 def test_the_summary_names_why_each_file_ran_and_the_stale_files_outside(graph_root):
     first = _graph(graph_root, 'run', '--files', CANARY, TARGET).stdout
     assert '  canary: 1 file(s), all green' in first and '  selected as stale: 1 file(s), all green' in first

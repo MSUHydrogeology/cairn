@@ -16,6 +16,11 @@ the session it writes one JSON file with:
   ``error``, ``skipped``, ``xfailed`` or ``xpassed``. A failure in any phase wins; a test
   whose teardown was never reported has no outcome at all.
 
+With ``--graph-progress <folder>``, results also arrive while pytest runs: each worker writes
+``worker-<id>.json`` (its origins and environment) when its collection finishes, and the controller
+appends one JSON line to ``progress.jsonl`` as soon as every collected test of a file has its final
+outcome, after one header line (its own origins, environment and options).
+
 The runner decides what any of it means; nothing here is trusted by itself.
 
 Promises:
@@ -27,6 +32,9 @@ Promises:
   modules are included alongside ordinary module paths.
 - Certification records pytest, collector, callable and loaded plug-in code
   origins where inspect can identify them; unknown test sources remain null.
+- With a progress folder, a test file's line is written once, only after every
+  collected test of that file has a final outcome; a write that fails stops
+  the progress lines and never fails the run.
 """
 import hashlib
 import json
@@ -46,6 +54,7 @@ else:
 _ACTIVE = {}  # the one session's state; empty in an xdist worker or when no results file was asked for
 _OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
 _LAUNCH_REQUEST = 'CAIRN_GRAPH_LAUNCH_REQUEST'
+_PROGRESS_NAME = 'progress.jsonl'
 
 
 def pytest_addoption(parser):
@@ -69,6 +78,9 @@ def pytest_addoption(parser):
     parser.getgroup('graph').addoption(
         '--graph-watched-distribution', action='append', default=[], dest='graph_watched_distributions',
         help='installed distribution whose identity the graph reports')
+    parser.getgroup('graph').addoption(
+        '--graph-progress', action='store', default=None, dest='graph_progress',
+        help='folder the promise board plugin writes per-file progress to while pytest runs')
 
 
 def _check_launch_targets(args, options):
@@ -133,17 +145,31 @@ def pytest_configure(config):
     _ACTIVE['state'] = {
         'collected': set(), 'errors': set(), 'skips': set(), 'tests': {},
         'workerFiles': [], 'workerCodeFiles': [], 'workersMissing': 0,
-        'workerCollections': {}, 'workerPlugins': {}, 'workerEnvironment': []}
+        'workerCollections': {}, 'workerPlugins': {}, 'workerEnvironment': [],
+        'config': config, 'progress': config.getoption('graph_progress'), 'header': False,
+        'byFile': {}, 'indexed': -1, 'done': set()}
     if config.getoption('graph_certification'):
         _ACTIVE['state']['certificate'] = {
             'initial': [], 'deselected': [], 'phases': {}}
 
 
 def pytest_collection_finish(session):
-    """Note the collected node ids (without xdist)."""
+    """Note the collected node ids (without xdist); a worker writes its origin report to the progress folder."""
     state = _ACTIVE.get('state')
     if state is not None:
         state['collected'].update(item.nodeid for item in session.items)
+    config = session.config
+    folder = config.getoption('graph_progress', None)
+    workerinput = getattr(config, 'workerinput', None)
+    if folder and workerinput is not None:
+        report = dict(_origin_report(config), collected=sorted(item.nodeid for item in session.items))
+        try:
+            pathReport = Path(folder) / f"worker-{workerinput['workerid']}.json"
+            pathTemp = pathReport.with_suffix('.tmp')
+            pathTemp.write_text(json.dumps(report, allow_nan=False), encoding='utf-8')
+            os.replace(pathTemp, pathReport)
+        except (OSError, KeyError, TypeError, ValueError):
+            pass  # the runner then has no complete set of reports and saves nothing before the end
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
@@ -296,6 +322,41 @@ def pytest_runtest_logreport(report):
             test['call'] = 'xpassed' if wasXfail else 'passed'
     elif report.when == 'setup' and report.skipped:
         test['setupSkip'] = 'xfailed' if wasXfail else 'skipped'
+    if state['progress']:
+        _write_progress(state, report.nodeid)
+
+
+def _write_progress(state, nodeId):
+    """Append a file's line once every collected test of it has a final outcome (header line first)."""
+    folder = state['progress']
+    path = nodeId.split('::', 1)[0]
+    if not folder or path in state['done']:
+        return
+    if state['indexed'] != len(state['collected']):
+        byFile = {}
+        for collected in state['collected']:
+            byFile.setdefault(collected.split('::', 1)[0], []).append(collected)
+        state['byFile'], state['indexed'] = byFile, len(state['collected'])
+    ids = state['byFile'].get(path)
+    tests = state['tests']
+    if not ids or any(i not in tests or _final(tests[i]) is None for i in ids):
+        return
+    state['done'].add(path)
+    lines = []
+    if not state['header']:
+        config = state['config']
+        lines.append(dict(_origin_report(config), kind='header', options=_options(config),
+                          distribution=getattr(config.option, 'dist', None)))
+        state['header'] = True
+    lines.append({'kind': 'file', 'path': path, 'collected': sorted(ids),
+                  'outcomes': {i: _final(tests[i]) for i in ids}, 'seconds': {i: tests[i]['seconds'] for i in ids},
+                  'errors': any(error.split('::', 1)[0] == path for error in state['errors'])})
+    try:
+        with open(Path(folder) / _PROGRESS_NAME, 'a', encoding='utf-8') as handle:
+            handle.write(''.join(json.dumps(line, allow_nan=False) + '\n' for line in lines))
+            handle.flush()
+    except (OSError, TypeError, ValueError):
+        state['progress'] = None  # no more lines: the runner keeps what it has and the end of the run decides
 
 
 def _final(test):
@@ -325,6 +386,25 @@ def _code_origins(names):
                 'paths': [str(location) for location in getattr(module, '__path__', ())],
             }
     return report
+
+
+def _origin_report(config):
+    """Return this process's plug-in file, package or code-root origins and environment observation."""
+    namePackage = config.getoption('graph_package')
+    ordinary = _LAUNCH_REQUEST in os.environ
+    observation = test_graph_environment.observe(config.getoption('graph_watched_distributions')) if ordinary else None
+    return {'plugin': str(__file__), 'packageFile': _origin(namePackage),
+            'environment': {'plugin': str(__file__), 'environment': observation} if ordinary else None,
+            'codeFiles': None if namePackage else _code_origins(config.getoption('graph_code_roots'))}
+
+
+def _options(config):
+    """Return the option values that could hide tests."""
+    options = {}
+    for name in _OPTIONS:
+        value = getattr(config.option, name, None)
+        options[name] = list(value) if isinstance(value, (list, tuple)) else value
+    return options
 
 
 def _source_file(value):
@@ -376,10 +456,7 @@ def pytest_sessionfinish(session):
         if final is not None:
             outcomes[nodeId] = final
         seconds[nodeId] = test['seconds']
-    options = {}
-    for name in _OPTIONS:
-        value = getattr(config.option, name, None)
-        options[name] = list(value) if isinstance(value, (list, tuple)) else value
+    options = _options(config)
     results = {
         'plugin': str(__file__),
         'packageFile': _origin(namePackage),
