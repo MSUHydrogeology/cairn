@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: MIT
+"""What a person relies on from the board, exercised through its command line.
+
+The plain board lists active proposals and plans, `--maintainer` shows what waits on
+the Maintainer, `--next` names one advisory move, a malformed header is shown as such
+without a crash, `--json` keeps its documented keys, and archives stay out unless asked.
+
+Guards:
+- dev/tools/board.py
+- dev/tools/session.py
+- dev/tools/git_read.py
+- dev/tools/intent.py
+- dev/tools/_intent/
+
+Whole-file guard reasons:
+dev/tools/_intent/ — `--next` reads the claims ledger through the intent engine, which the test copies beside the board.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tests._repo_root import repository_root
+
+ROOT = repository_root(Path(__file__))
+TOOLS = ROOT / "dev/tools"
+TOP_KEYS = {"artifacts", "includes_archive", "roadmap_read", "roadmap_waits", "schema",
+            "skipped_symlinks"}
+ARTIFACT_KEYS = {"archived", "id", "in_brief", "kind", "opened", "path", "plan_review", "review",
+                 "source_proposal", "status", "title", "waiting_on_maintainer"}
+
+PROPOSAL = ("# Proposal: Faster loader\n\n**Status**: awaiting-decision\n**Review**: usual\n"
+            "**Opened**: 2026-01-01\n**In brief**: Make the loader faster.\n\n## Context\nWhy.\n")
+PLAN = ("# Plan: Loader\n\n**Status**: ready-to-implement\n"
+        "**Source proposal**: dev/proposals/archive/2026-01-01-source.md\n"
+        "**Plan review**: required(Internal)\n**Opened**: 2026-01-05\n"
+        "**In brief**: Build the loader.\n\n"
+        "## Plan review -- Reviewer -- 2026-01-06\n**Verdict**: ACCEPT\n\nEvidence recorded.\n\n"
+        "## Decision\nBuild it.\n")
+SOURCE = ("# Source\n\n**Status**: accepted\n**Review**: usual\n"
+          "## Review -- Reviewer -- 2026-01-02\n**Verdict**: SHIP\n\nEvidence recorded.\n\n"
+          "## Decision -- Maintainer -- 2026-01-04\n**Tier**: standard\n**ACCEPTED.** Authority.\n")
+ARCHIVED = "# Old idea\n\n**Status**: archived\n**Opened**: 2025-01-01\n\n## Body\n"
+
+
+class Tree:
+    """A small project: the board beside its helpers, a few artifacts, a git repo."""
+
+    def __init__(self, root):
+        self.root = root
+        tools = root / "dev/tools"
+        tools.mkdir(parents=True)
+        for name in ("board.py", "session.py", "git_read.py", "intent.py"):
+            shutil.copy2(TOOLS / name, tools / name)
+        shutil.copytree(TOOLS / "_intent", tools / "_intent",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        for folder in ("dev/proposals/archive", "dev/plans/archive"):
+            (root / folder).mkdir(parents=True)
+        self.env = {**os.environ, "CAIRN_AGENT": "alice"}
+        self.add("dev/intents.jsonl", "")
+        self.add("dev/proposals/archive/2026-01-01-source.md", SOURCE)
+        self.add("dev/proposals/2026-01-01-loader.md", PROPOSAL)
+        self.add("dev/plans/2026-01-05-loader.md", PLAN)
+        self.add("dev/proposals/archive/2025-01-01-old.md", ARCHIVED)
+        for args in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"],
+                     ["config", "commit.gpgsign", "false"], ["add", "-A"],
+                     ["commit", "-q", "-m", "seed"]):
+            subprocess.run(["git", *args], cwd=root, env=self.env, check=True, capture_output=True)
+
+    def add(self, rel, text):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def board(self, *args):
+        return subprocess.run([sys.executable, str(self.root / "dev/tools/board.py"), *args],
+                              cwd=self.root, env=self.env, capture_output=True, text=True)
+
+
+@pytest.fixture()
+def tree(tmp_path):
+    return Tree(tmp_path)
+
+
+def test_plain_board_lists_active_proposals_and_plans_with_kind_name_and_status(tree):
+    out = tree.board()
+    assert out.returncode == 0 and out.stderr == ""
+    assert "board: proposal | 2026-01-01-loader | awaiting-decision" in out.stdout
+    assert "board: plan | 2026-01-05-loader | ready-to-implement" in out.stdout
+    assert "2 row(s)" in out.stdout and "the artifact is authoritative" in out.stdout
+
+
+def test_the_summary_sentence_is_in_the_data_form(tree):
+    by_id = {a["id"]: a for a in json.loads(tree.board("--json").stdout)["artifacts"]}
+    assert by_id["2026-01-01-loader"]["in_brief"] == "Make the loader faster."
+    assert by_id["2026-01-05-loader"]["in_brief"] == "Build the loader."
+
+
+def test_maintainer_view_shows_the_waits_declared_in_the_planning_file(tree):
+    tree.add("dev/PLANNING.md", "# Roadmap\n\n**Waiting on Maintainer**: choose the name\n")
+    out = tree.board("--maintainer")
+    assert out.returncode == 0
+    assert "dev/PLANNING.md:3 | declared | choose the name" in out.stdout
+    assert "2026-01-01-loader | awaiting-decision" in out.stdout
+    assert "2 waiting on the Maintainer" in out.stdout
+
+
+def test_next_names_one_move_and_changes_nothing(tree):
+    (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
+    subprocess.run(["git", "commit", "-qam", "drop"], cwd=tree.root, env=tree.env, check=True)
+    out = tree.board("--next")
+    assert out.returncode == 0
+    assert out.stdout.strip() == ("NEXT (implementer, low): dev/plans/2026-01-05-loader.md -- "
+                                  "start or continue the reviewed plan")
+    data = json.loads(tree.board("--next", "--json").stdout)
+    assert data["schema"] == "cairn-board-next/1" and data["artifact"].endswith("loader.md")
+    assert "does not grant authority" in " ".join(tree.board("--help").stdout.split())
+    status = subprocess.run(["git", "status", "--short"], cwd=tree.root, capture_output=True, text=True)
+    assert status.stdout == ""
+
+
+def test_next_stops_rather_than_guessing_when_evidence_is_missing(tree):
+    (tree.root / "dev/plans/2026-01-05-loader.md").unlink()
+    out = tree.board("--next")
+    assert out.returncode == 0 and out.stdout.startswith("NEXT: stop -- ")
+
+
+def test_an_unknown_status_is_shown_with_a_warning_and_a_missing_header_does_not_crash(tree):
+    tree.add("dev/proposals/2026-02-01-odd.md", "# Odd\n\n**Status**: half-baked\n\n## Body\n")
+    tree.add("dev/proposals/2026-02-02-bare.md", "no header at all\n")
+    out = tree.board()
+    assert out.returncode == 0 and "Traceback" not in out.stderr
+    assert "2026-02-01-odd | half-baked" in out.stdout
+    assert "advisory" in out.stdout and "half-baked" in out.stdout
+    bare, = [a for a in json.loads(tree.board("--json").stdout)["artifacts"]
+             if a["id"] == "2026-02-02-bare"]
+    assert bare["status"] is None and bare["title"] is None
+
+
+def test_an_unreadable_artifact_is_a_named_error_not_a_traceback(tree):
+    (tree.root / "dev/proposals/2026-02-03-binary.md").write_bytes(b"\xff\xfe\x00bad")
+    out = tree.board()
+    assert out.returncode == 1 and "Traceback" not in out.stderr
+    assert "board: error: cannot read" in out.stderr and "2026-02-03-binary.md" in out.stderr
+
+
+def test_json_keeps_its_documented_keys(tree):
+    data = json.loads(tree.board("--json").stdout)
+    assert set(data) == TOP_KEYS and data["schema"] == "cairn-board/1"
+    assert data["includes_archive"] is False
+    assert len(data["artifacts"]) == 2
+    assert all(set(a) == ARTIFACT_KEYS for a in data["artifacts"])
+
+
+def test_archived_artifacts_are_listed_only_when_asked(tree):
+    default = tree.board()
+    assert "| 2025-01-01-old |" not in default.stdout and "| 2026-01-01-source |" not in default.stdout
+    assert "| 2025-01-01-old |" in tree.board("--archive").stdout
+    default_json = json.loads(tree.board("--json").stdout)
+    assert not any(a["archived"] for a in default_json["artifacts"])
+    with_archive = json.loads(tree.board("--json", "--archive").stdout)
+    assert with_archive["includes_archive"] is True
+    assert any(a["archived"] for a in with_archive["artifacts"])
+
+
+def test_a_linked_artifact_is_named_and_never_read(tree):
+    outside = tree.root.parent / "outside-note.md"
+    outside.write_text("# Outside\n\n**Status**: awaiting-decision\n\n## B\n", encoding="utf-8")
+    try:
+        (tree.root / "dev/proposals/2026-03-01-link.md").symlink_to(outside)
+    except OSError:
+        pytest.skip("links are not available here")
+    out = tree.board()
+    assert out.returncode == 0
+    assert "symbolic link, not read" in out.stdout and "Outside" not in out.stdout
+
+
+def test_json_and_maintainer_views_cannot_be_combined(tree):
+    assert tree.board("--json", "--maintainer").returncode == 2

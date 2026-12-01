@@ -186,6 +186,7 @@ patterns = [
     "test_session_*",
     "test_test_coupling",
     "test_intents",
+    "test_board",
     "test_quality_gate_*",
     "test_check_cairn_*",
     "test_claim_check_*",

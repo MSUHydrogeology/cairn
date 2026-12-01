@@ -218,7 +218,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/security/test_code_map.py::test_race_substituting_a_file_for_a_link_is_refused'),
     ('posix', 'tests/security/test_code_map.py::test_real_cli_refuses_a_linked_root'),
     ('posix', 'tests/security/test_code_map.py::test_real_cli_refuses_fifo'),
-    ('posix', 'tests/test_board_json_contract.py::TestSymlinkedSourcesAreNotRead::test_named_pipe_entry_fails_loudly_without_hanging'),
     ('posix', 'tests/test_security_finding_confidentiality.py::test_d3_report_file_mode_is_private[clean]'),
     ('posix', 'tests/test_security_finding_confidentiality.py::test_d3_report_file_mode_is_private[findings]'),
     ('posix', 'tests/test_security_leaf.py::TestReadRegularBytesRefusesAnythingElse::test_posix_special_files_refused_without_blocking'),
@@ -426,8 +425,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_verify_integrity.py::test_a_file_swapped_for_a_symlink_after_the_path_walk_is_refused'),
     ('posix', 'tests/test_verify_integrity.py::test_no_lockfile_or_file_shape_changes_the_verdict[base_cache-a-fifo]'),
     ('posix', 'tests/test_verify_integrity.py::test_no_lockfile_or_file_shape_changes_the_verdict[living-a-fifo]'),
-    ('posix', 'tests/integration/test_gauge.py::test_gauge_numstat_refuses_target_local_path_git_route'),
-    ('posix', 'tests/integration/test_gauge.py::test_gauge_snapshot_date_refuses_target_local_path_git_route'),
     ('posix', 'tests/test_check_cairn_content.py::TestContentComposition::test_default_selfcheck_uses_verified_index_reads_with_literal_decoy'),
     ('posix', 'tests/test_check_cairn_content.py::TestContentComposition::test_selfcheck_cli_keeps_broken_file_with_decoy_and_catches_literal_mutant'),
     ('posix', 'tests/test_doc_drift_tools.py::test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant[dev/tools/link_check.py]'),
@@ -532,7 +529,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_verify_integrity.py::test_a_backslash_in_a_path_is_not_taken_for_an_escape'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:41c43c9a59a0ee280bd3a775e3dae504f67e76764fddd3ad6db69699299798d1"
+NATIVE_ONLY_POLICY_ID = "sha256:b8dde7cc5a133043ef049a8f21d9eaf489088a6fc4d89b60404e15777242dd40"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -565,6 +562,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 316:
+    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 313:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}
