@@ -444,14 +444,13 @@ authority**, not a lookup.
    `ensure_ascii=True`; and no secret-bearing result field is selected into any
    sink.
 
-**Git reads use a caller-bound helper.** The runner's trusted source carries a
-literal SHA-256 pin for the helper at its fixed delivery path; source and
-installed copies use the same reviewed helper bytes. The loader rejects a
-missing, linked, non-regular, oversized or changed helper and executes only the
-once-read buffer whose digest matches that pin. The candidate tree, its current
-directory and its Git configuration cannot choose the helper or supply the
-expected digest. Installed integrity records track the delivered helper too;
-they are not a replacement for the trusted caller's pin.
+**Git reads load the helper from its fixed path.** Each tool loads the helper
+by file path from its fixed delivery location and stores no digest of it;
+source and installed copies are the same helper bytes. A missing helper stops
+the tool. The candidate tree, its current directory and its Git configuration
+cannot choose the helper's path. Installed integrity records
+(`verify_integrity.py`) track the delivered helper; they, not a digest kept in
+each tool, show that the delivered file changed.
 
 The helper distinguishes an absent executable, a failed or incomplete read,
 and a completed command. Completed empty output is a valid result only where the
@@ -470,9 +469,10 @@ metadata and index-discovery forms are permitted. An old Git that cannot meet
 the object-read floor does not read a missing object, run a remote helper or
 turn unavailable data into an empty result.
 
-On Windows, the helper uses an isolated, validated Python worker. The worker
-verifies the helper buffer and its caller pin again, installs a kill-on-close
-Windows Job before it starts Git, and fails before Git launch if Job setup is
+On Windows, the helper uses an isolated, validated Python worker. The parent
+reads the helper's own file at each worker start and hands the worker those
+bytes with a digest that only detects damage on the pipe; the worker checks
+that digest, installs a kill-on-close Windows Job before it starts Git, and fails before Git launch if Job setup is
 unavailable. The parent bounds and supervises the worker; closing the Job
 handle cleans up ordinary descendants. This is process cleanup for trusted host
 executables, not a sandbox against malicious host programs, and it does not

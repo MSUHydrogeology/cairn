@@ -414,7 +414,7 @@ and skills files; additions to selected modules follow their existing selection.
   prints an advisory and does not apply files. The existing explicit `--force`
   option still bypasses the edit check.
 
-  Git reads use Cairn's fixed, pinned helper, not a helper or command supplied
+  Git reads use Cairn's fixed helper, not a helper or command supplied
   by the project. The helper uses an explicit child environment, closed
   standard input, a neutral working directory, bounded output and time, and
   revalidates the selected Git executable before launch. Object-reading
@@ -463,7 +463,7 @@ and skills files; additions to selected modules follow their existing selection.
 
   If `--plan` lists files that differ only in line endings, Git converted saved ancestors or scripts when it checked your project out (`core.autocrlf`). Re-clone with `git clone -c core.autocrlf=false` and run `--plan` again; do not edit `dev/.cairn/base/`.
 
-  The same applies to the Cairn checkout you run the upgrade from. On Windows, Git for Windows may set `core.autocrlf=true`, which gives Cairn's own pinned helper file `templates/skills/_lib/git_read.py` CRLF line endings. The upgrade then stops and prints: "Cairn's copy of templates/skills/_lib/git_read.py has Windows line endings, so the installer cannot trust it. Git did this when it cloned Cairn with core.autocrlf=true. In the Cairn checkout run `git config core.autocrlf false`, delete that file, and run `git checkout -- templates/skills/_lib/git_read.py`. Then run this command again. A new clone made with `git clone -c core.autocrlf=false` also works." The cure is the one that message gives: change the setting, delete the file, restore it from Git, and run the command again. Cairn's own repository now carries a `.gitattributes` file that keeps these files LF when you clone it fresh, so a new clone does not need the cure.
+  The same applies to the Cairn checkout you run the upgrade from. On Windows, Git for Windows may set `core.autocrlf=true`, which gives Cairn's own helper file `templates/skills/_lib/git_read.py` CRLF line endings. The upgrade then stops and prints: "Cairn's copy of templates/skills/_lib/git_read.py has Windows line endings, so the installer cannot trust it. Git did this when it cloned Cairn with core.autocrlf=true. In the Cairn checkout run `git config core.autocrlf false`, delete that file, and run `git checkout -- templates/skills/_lib/git_read.py`. Then run this command again. A new clone made with `git clone -c core.autocrlf=false` also works." The cure is the one that message gives: change the setting, delete the file, restore it from Git, and run the command again. Cairn's own repository now carries a `.gitattributes` file that keeps these files LF when you clone it fresh, so a new clone does not need the cure.
 
   For an invalid ancestor, keep the original cache untouched. Compare the
   `.ours` and `.theirs` pair, reconcile the original file by hand, then use

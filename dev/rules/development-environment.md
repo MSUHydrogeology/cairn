@@ -222,11 +222,9 @@ Native Meter validation uses disposable account-owned synthetic profiles.
   Maintainer's go-ahead.
 - **Git.** `where git` finds `C:\Program Files\Git\cmd\git.exe`
   (2.56.0.windows.4). The Windows worker in `templates/skills/_lib/git_read.py`
-  runs real Git only after a test binds the verified helper bytes
-  (`bind_verified_source`). An unbound call gets a failed read
-  (`verified-helper-buffer-unavailable` or `hook-index-repository-unavailable`),
-  and some real-Git tests skip with "Git 2.44 or newer is required"; that is a
-  test setup gap, not a missing Git.
+  reads its own helper file at each worker start, so a Git read through it
+  needs no binding. Some real-Git tests skip with "Git 2.44 or newer is
+  required"; that is a test setup gap, not a missing Git.
 - **Gitleaks.** With Maintainer permission, `gitleaks.exe` `8.30.1`
   (`C:\Program Files\Git\cmd\gitleaks.exe`, official `windows_arm64` zip
   `sha256:b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f`,
