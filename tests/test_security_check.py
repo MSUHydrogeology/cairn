@@ -872,6 +872,11 @@ def test_candidate_config_filters_ignored_files_and_environment_cannot_steer_ban
 
 
 def test_direct_cut_sweep_uses_only_the_candidate_policy(tmp_path, monkeypatch):
+    # The scratch checkout must not receive bytecode: an in-process import or a
+    # subprocess that writes __pycache__ into it trips the cut sweep's
+    # fail-closed tree check (seen on Windows).
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
     repo = tmp_path / "cut"
     repo.mkdir()
     _setup_git("init", "-q", cwd=repo)
