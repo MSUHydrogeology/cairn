@@ -26,6 +26,7 @@
 # AGENTS.md, the lifecycle skills, and the dev/ tree install with every Cairn
 # adoption, so their absence means a broken / incomplete tree -> fail closed.
 !AGENTS.md
+!OPERATOR.md
 !.agents/skills
 !dev
 

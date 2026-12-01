@@ -55,6 +55,8 @@ tracker they run:
 The adopter maps project categories such as area, severity, and kind to the
 issue tracker's labels.
 
+A filed reproduction leaves out credentials, private data and unpublished results.
+
 ### Capture vs. fix inline
 
 Friction is **fixed where you meet it** when the defect-fix rule in

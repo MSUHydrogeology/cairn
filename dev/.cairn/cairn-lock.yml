@@ -14,7 +14,7 @@
     },
     {
       "dst": ".agents/skills/session-end/SKILL.md",
-      "hash": "sha256:cb0a5b43f4ca708b69e2441aa7c3b29df43db56beee2cc89cf7cfc6353a449e0",
+      "hash": "sha256:ce4759ede0fb66255e0d08c1f89579acc2f14022270434fad0dfd72c3a287138",
       "src": "skills/session-end/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -184,7 +184,7 @@
     },
     {
       "dst": "dev/modules/issue-capture.md",
-      "hash": "sha256:1a823b807acdee520424cc4c489986fdf95ee7c5e1cdc0412399655a61845769",
+      "hash": "sha256:e45e97fc99492d61cf0d301a32bcf4201d1f490818d67fd5c0a346b56f554f7f",
       "src": "modules/team-gated/issue-capture.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -206,7 +206,7 @@
     },
     {
       "dst": "dev/modules/reflections.md",
-      "hash": "sha256:8eb2c2fa0b37ad3b994b4e19a0c11b50839c34cd0ac40874adda513b285909e5",
+      "hash": "sha256:28818ea71f633b25e80b10e73521e341b967347424f0175b67f2daa6b9d88b81",
       "src": "modules/default-on/reflections.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -235,7 +235,7 @@
     {
       "base_hash": "sha256:7ea5eb697ee1839f9d4af535ac32a0aea353dfd4563ae43baecb80d73ca44480",
       "dst": "dev/reflections/README.md",
-      "hash": "sha256:a9f1131115b35b7f6b5d38b0229d403f5b642bfaa578ea0107c5a9109ff8f9d3",
+      "hash": "sha256:8eaba8152ac406354d0fc471af885fb9e49aa4df6d9ae4d85a525edbaa1dce33",
       "src": "modules/default-on/reflections-README.md",
       "verbatim": true
     },
@@ -391,7 +391,7 @@
     {
       "base_hash": "sha256:bd7a820a5b41533854e486a344d3ada898b3a12c6b8fcfdae235de1a2b89db53",
       "dst": "dev/tools/content_scan_roots.txt",
-      "hash": "sha256:57f2f751566f810e9bdbdbf2a78d482b1c66f05d73395bdd90a9d4f45ade2c40",
+      "hash": "sha256:19e5c5477519460bf60346c41704cafd32c28ab8ef18df53cbfdd5a94a9984ac",
       "src": "modules/team-gated/content_scan_roots.txt",
       "verbatim": true
     },

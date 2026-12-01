@@ -1,6 +1,6 @@
 # Module: Consumer prototype
 
-<!-- promises: Gives Cairn one post-tag Consumer procedure, its protected safeguards, four closeout checks, optional rule trial, and progress record. -->
+<!-- promises: Gives Cairn one after-tag Consumer procedure, its protected safeguards, four closeout checks, optional rule trial, and progress record. -->
 
 Follow the [post-tag trigger](../../release/RELEASE_PROCESS.md#after-the-tag) on a clean committed tree. The pass does not perform the cut or change behavior.
 

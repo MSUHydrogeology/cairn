@@ -14,6 +14,8 @@ Checks:
 - Legacy links and retired paths remain untouched and are diagnosed.
 - A redirected copy lock stops before copy or receipt writes and leaves its
   benign target unchanged.
+- A symbolic or hard link swapped in at a receipted copy path never writes
+  through to the file it names outside the project.
 - Session-start remains a public route over an installed vendor table, without
   requiring a sibling Cairn checkout.
 
@@ -363,3 +365,37 @@ def test_session_start_leaves_hand_made_content_and_the_outside_alone(
     else:
         assert after == before
     assert diagnostic in out + err
+
+
+@pytest.mark.parametrize("swap", ["symlink", "hardlink"])
+def test_session_start_never_writes_through_a_link_at_a_receipted_copy(
+        tmp_path: Path, monkeypatch, capsys, swap: str) -> None:
+    root = _adopter_tree(tmp_path.resolve())
+    _init_repo(root)
+    _start(root, monkeypatch, capsys)
+    copied = _claude_skills(root) / "session-start/SKILL.md"
+    old_bytes = copied.read_bytes()
+    outside = tmp_path.resolve() / "outside-copy"
+    outside.mkdir()
+    victim = outside / "SKILL.md"
+    # The outside file holds the receipted bytes, so a write-through would
+    # look like a routine unchanged-copy refresh.
+    victim.write_bytes(old_bytes)
+    copied.unlink()
+    try:
+        if swap == "symlink":
+            os.symlink(victim, copied)
+        else:
+            os.link(victim, copied)
+    except (OSError, NotImplementedError):
+        pytest.skip(f"creating a {swap} is unavailable on this host")
+    (root / ".agents/skills/session-start/SKILL.md").write_text(
+        "canonical revision two\n", encoding="utf-8",
+    )
+
+    rc, _out, _err = _start(root, monkeypatch, capsys)
+
+    assert rc == 0
+    assert _snapshot(outside) == {str(victim): ("file", old_bytes)}
+    if swap == "symlink":
+        assert copied.is_symlink()

@@ -26,6 +26,7 @@
 # AGENTS.md, the lifecycle skills, the dev/ tree, and template sources are
 # present in the Cairn repository, so their absence means an incomplete scan.
 !AGENTS.md
+!OPERATOR.md
 !.agents/skills
 !dev
 !templates
