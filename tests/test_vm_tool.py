@@ -4,11 +4,13 @@ Guards:
 - dev.tools.vm.remote_command
 - dev.tools.vm.selected_files
 - dev.tools.vm.load_hosts
+- dev.tools.vm.graph
 """
 
 from __future__ import annotations
 
 import json
+import subprocess
 
 import pytest
 
@@ -53,3 +55,17 @@ def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_p
         vm.load_hosts(path)
     path.write_text(json.dumps({"linux": POSIX}))
     assert vm.load_hosts(path) == {"linux": POSIX}
+
+
+def test_graph_runs_only_the_approved_count_and_passes_it_on(monkeypatch):
+    sent = []
+
+    def ssh(host, command, *, capture=False):
+        sent.append(command)
+        preview = "  refresh: 2 file(s)\n    tests/test_a.py  own file edited\n    tests/test_b.py  no pass yet\n"
+        return subprocess.CompletedProcess(command, 0, preview, "")
+
+    monkeypatch.setattr(vm, "_ssh", ssh)
+    assert vm.graph(POSIX, 3, False) == 2 and len(sent) == 1
+    assert vm.graph(POSIX, 2, False) == 0
+    assert "--maintainer-approved 2 -n 2 --files tests/test_a.py tests/test_b.py" in sent[2]
