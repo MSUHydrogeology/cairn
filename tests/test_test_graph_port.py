@@ -2324,13 +2324,17 @@ def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, m
     namespace['find_store'](root, create=True)
     log_run(root, 100.0, 104.5, 0)
     monkeypatch.setenv('CODEX_THREAD_ID', 'thread-port-1')
-    totals.update(files=3, seconds=2.5)
+    # Printing a run's results must not drop the 'launched' mark (it once did, so real runs logged nothing).
+    import types
+    plan = types.SimpleNamespace(report={'files': {}, 'unguarded': []}, applicable=set())
+    namespace['_print_run_results'](plan, {f'tests/test_{n}.py': {'outcome': 'pass', 'seconds': 2.5 / 3}
+                                         for n in 'abc'}, False, io.StringIO())
     log_run(root, 200.0, 201.0, 1)
     records = [json.loads(line) for line in
                (root / '.git' / 'test-graph' / 'runs.jsonl').read_text(encoding='utf-8').splitlines()]
     assert records[0] == {'start': 100.0, 'end': 104.5, 'status': 0, 'run': None, 'files': None, 'seconds': None}
     assert records[1]['start'] == 200.0 and records[1]['end'] == 201.0 and records[1]['status'] == 1
-    assert records[1]['files'] == 3 and records[1]['seconds'] == 2.5
+    assert records[1]['files'] == 3 and abs(records[1]['seconds'] - 2.5) < 1e-9
     assert len(records[1]['run']) == 64 and set(records[1]['run']) <= set('0123456789abcdef')
 
 

@@ -3353,7 +3353,8 @@ def _progress_pass(line, paths, evidence, workers):
 
 
 def _print_run_results(plan, results, accepted, out, groups=None):
-    _RUN_TOTALS.clear()
+    _RUN_TOTALS.pop('files', None)  # keep 'launched': clearing it here dropped every real run's log line
+    _RUN_TOTALS.pop('seconds', None)
     summed = sum(result.get('seconds') or 0.0 for result in results.values())
     _RUN_TOTALS.update(files=len(results), seconds=float(summed))
     outcomes = [result['outcome'] for result in results.values()]
