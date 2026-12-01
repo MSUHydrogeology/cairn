@@ -37,6 +37,10 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ## Unreleased
 
+## 0.9.0 — 2026-12-01
+
+The main changes: the test graph, a new way to test that reruns only the tests a change can affect, now installs for every project; each archived plan records what its work cost in AI usage and test time; install and upgrade put every module on your board as a task or a decision; and agents spend fewer tokens through shorter documents, fewer rules and one-line briefs.
+
 ### Major changes
 
 - **Added: The test graph, a new way to test.** Each test file names the code it guards, so after a change the graph reruns only the files that guard what changed and keeps every other file's last pass; a stopped run keeps the files that passed. It installs for every project as the `test-graph` module, replacing `testing-discipline`. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-23-claude-faster-testing.md); [shipping proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md); [run plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.0/dev/plans/archive/2026-12-01-graph-partial-results-and-run-size.md))
