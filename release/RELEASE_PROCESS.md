@@ -205,13 +205,29 @@ Two techniques that earned their place in past runs:
   touching the live checkout, so the upgrade round-trip runs on real trees
   rather than synthetic fixtures.
 
+## Release spot check
+
+As part of the cut, after each host's graph is green, rerun a random sample
+of its green test files as a quality check on the graph:
+
+```bash
+python -B dev/tools/test_graph_run.py run --spot 10
+```
+
+The command picks ten green test files at random, about one in ten, reruns
+each whole and records the results. It prints its seed; `--seed N` repeats the
+same choice. A failure means a saved pass no longer holds: fix the cause and
+rerun on that host before proceeding. Mac, Linux and Windows can run theirs
+at the same time. The green graphs supply the release test evidence; the spot
+check needs no separate record.
+
 ## The cut
 
 **Maintainer-performed and mechanical.** The sweep does not perform the cut; it
 produces the confidence the cut rests on.
 
 **Order of the cut.** Confirm that the graphs are green for the release
-inputs and that the security scans cover the commit to be signed. The
+inputs, that each host's [spot check](#release-spot-check) passed, and that the security scans cover the commit to be signed. The
 Maintainer may have an agent prepare steps 1 to 3. The signing key, pushes
 and publication stay with the Maintainer.
 
