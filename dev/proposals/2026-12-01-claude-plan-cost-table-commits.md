@@ -1,7 +1,7 @@
 # Plan cost table: commits, and test time from the graph's runs
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -86,3 +86,13 @@ The Maintainer (chat, 2026-12-01): "I would really like to have a settled design
 3. **Test time.** `archive.py` sums each run's wall time (end minus start) to the step that run's identity last declared for this plan, before the run started. A step with no matched run shows "none"; the cell says "unknown" only when the log is missing or unreadable.
 4. **Limits.** Only graph runs count. A plain `pytest` run would need a hook in `tests/conftest.py`, a protected surface, so it is left out. The meter's own Codex test waits are no longer read for this column.
 5. **Tests.** One port test that a run appends one well-formed line; one archive test that a run inside a declared step lands in that step's Test time.
+
+## Decision -- Maintainer (scribed by Claude) -- 2026-12-01
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, go ahead"
+
+Earlier in the same exchange: "Graph runs is totally fine".
