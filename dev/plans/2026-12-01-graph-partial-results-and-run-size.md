@@ -1,8 +1,8 @@
 # Plan: keep partial graph results, and make large runs state their size
 
 **Source proposal**: none; the Maintainer's direction in chat, 2026-12-01
-**Status**: awaiting-plan-review
-**Plan review**: required(Internal)
+**Status**: ready-to-implement
+**Plan review**: required(Internal); done `266dc81e`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/testing.md`, `dev/agent_collaboration.md` > "Working tree and commits"
 
@@ -22,10 +22,10 @@ The Maintainer, chat 2026-12-01: *"Modify the tree to save green test statuses i
 
 ## The work
 
-1. **Record each file as it finishes** (`test_graph_plugin.py`, `test_graph_run.py`): in the main pytest process (the xdist controller, so one writer), when the last collected node of a test file reports, re-read the tree, and if it still matches the run's snapshot, write that file's result to the store through `write_board` under the store's writer lock, exactly as the end of a run does today. Measured on the Mac at `852510a3`: store read and write 3 ms, tree read 0.33 s, so about 0.35 s per file; re-reading only that file's guarded paths would cut it further. A killed run has then already saved every finished file; a file still running is not recorded. The spread after a failure, which the selector computes from the failed files, still runs at the end of the run.
-2. **State the size** (`test_graph_run.py`, `vm.py`, `tests/README.md`, `dev/rules/testing.md`): `--maintainer-approved N` takes the number of test files the preview selected; the runner refuses when N differs from the launch count and prints the count it found. `vm.py graph HOST --maintainer-approved N` passes it through. The rule text changes "use `--maintainer-approved`" to "use `--maintainer-approved` with the file count the Maintainer approved".
-3. **Report against the selection** (`_print_run_results`): after the counts, one line, `this run: N file(s) selected by the edits, all green` (or the failures), and when stale files remain outside the selection, `M stale file(s) outside this run were not selected; release certification covers them`. The same run also prints `reused K green file(s)`.
-4. **Settings that cannot change a result** (`test_graph.py`, `test_graph_run.py`): the fingerprint's `config` part hashes only the table keys that can change how a test runs (`pytest_config`, `watched_distributions`, the roots' package and tests paths and kinds, and any future `pythonpath`); keys that only change what is read or selected (`unread_folders`, `unread_files`, `canary_folders`, `broad_folders`, `text_guards`, `root_files`, `home_files`) are left out of it. The full table hash stays where selection and result keys use it.
+1. **Save greens as each file finishes** (`test_graph_plugin.py`, `test_graph_run.py`). The plug-in runs in the pytest child and cannot write the store; the runner can. So: the plug-in, in the xdist controller, appends one line to a progress file in the store when every collected id of a test file has its final outcome; each worker writes its origin and environment report at collection finish, not only at shutdown. The runner polls the progress file while pytest runs and saves finished green files through a partial mode of its existing save, under the store's lock, after checking the tree still matches the run's snapshot. Partial saves record greens only, leave a resumed run's pending recipe untouched (today the first save clears it, `:3205`, and a second would refuse), and are skipped for canary and marked batches and for an environment not yet admitted. The end-of-run save, its cross-checks and the selector's spread after a failure are unchanged. A failure in session teardown after a file was saved is named in the run's output. Re-measure the per-file cost including the fingerprint, `board_report` and blob writes.
+2. **State the size** (`test_graph_run.py` `:3283`, `:3743`, `:3779`, `:3819`; `vm.py`; `tests/README.md`; `dev/rules/testing.md`). `--maintainer-approved N` takes the number of test files; it applies to `--full` too (today `--full` sets the approval itself) and to the batches a run adds later (spread, retry), which state their new total and stop for a new N. The runner refuses a wrong N and prints the count. `vm.py graph HOST --maintainer-approved N` passes it through. The rule says N comes from the Maintainer's message. Existing port tests that pass the bare flag are updated (`tests/test_test_graph_port.py:995`, `:1076`, `:1097`, `:1130`, `:1135`, `:1161`, `:2193`).
+3. **Report what ran** (`_print_run_results`, `:3252`): after the counts, the run's files by why they ran (selected by edits, canary, spread, retry, spot), whether each group is green, how many green files were reused, and how many stale files were outside the run (release certification covers them).
+4. **Clerical settings leave the environment** (`test_graph.py`, `test_graph_run.py` `:1545`, `:2562`): one function builds the fingerprint's settings hash for both places, from the table with seven keys removed: `unread_folders`, `unread_files`, `canary_folders`, `broad_folders`, `text_guards`, `root_files`, `home_files`. Check `root_files` against `select_tests` before removing it. Every stored fingerprint changes once, so the first run afterwards asks for `--new-environment` and a canary.
 
 No doctrine surface.
 
@@ -35,11 +35,11 @@ The four changes the Maintainer agreed to. Not in scope: closeout or template te
 
 ## Shown working
 
-- New port test: a run killed after some files finish keeps those files green on the next `status`; a file still running is not recorded; a file finishing after the tree changed is not recorded.
-- New port test: `--maintainer-approved` with the wrong count is refused with the right count printed; with the right count the run starts.
-- New port test: the summary names the selection and the stale files outside it.
-- New port test: editing `unread_files` keeps the environment accepted; changing `pytest_config` still asks for `--new-environment`.
-- The existing port tests (`tests/test_test_graph_port.py`) and `tests/test_vm_tool.py`, run as plain pytest. No graph run until the Maintainer says so.
+- Port tests: a run killed after some files finish keeps those files green on the next `status`, and a file still running is not saved; a file finishing after the tree changed is not saved; a resumed run saves two files in a row; a marked canary batch saves nothing per file.
+- Port tests: a wrong `--maintainer-approved` count is refused with the right count printed, for a plain run and for `--full`; with the right count the run starts.
+- Port test: the summary names each group of files and the stale files outside the run.
+- Port test: editing `unread_files` keeps the environment accepted; changing `pytest_config` or `skip_marker` still asks for `--new-environment`.
+- The changed port tests and `tests/test_vm_tool.py`, as plain pytest. No graph run until the Maintainer says so.
 
 ## Plan review -- Claude (Sonnet 5.5, fresh plan Reviewer) -- 2026-12-01
 
