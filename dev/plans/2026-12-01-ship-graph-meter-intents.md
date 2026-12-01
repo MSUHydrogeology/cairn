@@ -120,3 +120,21 @@ Read against the tree at `a5525335`. Findings only. I ran nothing.
 Remaining: the plan's closing graph run of the 103 selected files on Mac, Linux and Windows, with the Maintainer's approval of each host's count, once the Maintainer says ready to ship. Home: this plan, before archive.
 Remaining: Cairn's lock `modules` list still names `coordination-tiers` and `testing-discipline` (read as their successors); a later full self-upgrade rewrites it. Home: the board.
 Remaining: `dev/modules/test-graph.md` and `dev/modules/work-intents.md` are new pages that no test guards (`coverage` reports them; their promises are prose). Home: the code review.
+
+## Code review -- Claude (Reviewer) -- 2026-12-01
+
+Read against `886870be`. Ran only focused tests, no graph run: `tests/test_archive.py`, `test_intents.py`, `test_meter.py` (25 passed) and `tests/test_test_graph_port.py -k "init or refus"` (25 passed), in the `cairn` environment. Verdict: ACCEPT with the findings below; none blocks closing the plan.
+
+**Checked and sound**
+- The consent gate (`_intent/identity.py:187-205`, `:296-308`): a missing, linked, oversized, unreadable or invalid file means no agent-log read, and the `stage` line says so. It reads the same `~/.cairn/meter.json` path the meter reads. Both copies are byte-identical.
+- `init` (`test_graph.py:3270-3361`): appends text only, one atomic write, bounded read, refuses a link, non-file, existing table, no `tests/` or no package. `pythonpath` has a validator, enters the child's `PYTHONPATH` (`test_graph_run.py:1891`) and `_startup_refusal` admits only the root and the table's folders (`:2809-2811`). This closes plan-review F1 and F2.
+- Cairn-only paths refuse in one line when `graph_release.py` or `security_manifest.py` is absent (`_release_support`, `load_release_excluded`). All seven tool copies match their templates.
+- Upgrade rewrites the lock roster and `profile.yml` list items by line, leaving other text alone; the old records keep their `src` and `dst`. `_RETIRED_INSTALLS` has rows for both pages (F3, F4 closed).
+
+**Findings**
+1. `archive.py` `_repoint` (`:214-250`) does a plain substring replace of the moved path in every tracked text file. It will also rewrite append-only history (a proposal's earlier sections, changelog and review text) and any path that merely contains the moved one as a suffix (`x/dev/plans/a.md`). The plan says "tracked files and allowlist keys", so this is as designed, but nothing limits it to live references. Suggested: match only on a path boundary (not preceded by a path character) and print the files changed, as it does, so the committer reads them. The write is also not atomic (`write_bytes`, `:249`) and runs after `git mv`; a failure midway leaves a moved file with partly repointed links. Low risk; say so in the page or fix.
+2. `init` creates `tests/canary/` and its test before the `pyproject.toml` write (`:3342-3359`). If the write then fails, a stray canary folder remains and a rerun refuses ("tests/canary exists but holds no tests" no longer applies, but the folder is present). Write `pyproject.toml` first, or remove the folder on failure.
+3. The closeout leaves `dev/modules/test-graph.md` and `work-intents.md` unguarded by any test. Acceptable for module pages (prose), but the page's claim that `init` plus `run` reach green rests only on the port test, not on a fresh install; the scratch-install check in "Shown working" was not made (refused under the Maintainer's order) and stays owed with the ship-time graph run.
+4. I did not verify that each `_RETIRED_INSTALLS` digest covers every released version of the two pages (the git history of the pages shows a rename I could not follow cheaply), nor read the changelog, doctrine or README prose, nor run the 103 selected files. All remain with the ship-time run.
+
+**Not run:** any graph run, Linux or Windows, the installer on a fresh project, `archive.py` with real meter consent.
