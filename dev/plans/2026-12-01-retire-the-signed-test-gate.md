@@ -1,7 +1,7 @@
 # Plan: retire the signed gate over Cairn's own test machinery
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md](../proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal); done `ed838504`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `release/RELEASE_PROCESS.md`, `dev/agent_collaboration.md` > "Review rules"
@@ -131,3 +131,11 @@ Read the diff `ecd434da..386061b0` and the code. I ran `tests/test_consumer.py` 
 ## Response to code review -- Claude (Developer) -- 2026-12-01
 
 Folded in `edce982c` and `e490ef47`: the cut list now matches added lines too (finding 1); the helper-pin plan no longer says a ceremony rebuilds the manifest (3); the legacy-seed proposal has its closeout and is archived (4); `SECURITY.md` keeps the agent auto-loading warning and committing a new key's public half (7); the board's signing line names only the release signing (8). Not done, on purpose: a test of the real protected-set path (2), which needs a full committed release clone, while the set is one line the reviewer recomputed by hand (38 security-tier files); the old-layout rename rows (5), an engine edit with nothing to gain; the "gate commit" wording (6), which means the tag's commit. Closing check still owed: the graph run on Mac, Linux and Windows, taken together with the helper-pin plan.
+
+## Closeout -- Claude (Developer) -- 2026-12-01
+
+**Done.** The signed gate is gone: machinery, ceremony tools, fixtures and their tests (`559b8ece`), readers repointed to the security tier (`71b7f03e`), the loosening question in code review and the agent-read cut list (`dbdcb4a2`, folded in `edce982c`), prose and records (`b6891e1d`, `c64befd7`, `e490ef47`), lock (`386061b0`). About 44,800 lines removed in 82 files.
+
+**Loosened, on purpose (for the release note).** The certifying run's protected set is now the 38 security-tier test files, not 90 roster paths plus the frozen list, so about 33 formerly frozen test files may carry accepted platform skips; the scaffold engine's AST fingerprint is gone; nothing is signed between releases. The release tag signature, the install lock and the graph stay.
+
+**Checked.** Focused runs only: the changed tools' and contracts' tests (443 passed, 1 skipped, implementer), `tests/test_consumer.py` and `tests/test_security_marker.py` (42 passed, reviewer), the prose gate (215 files). **Not run, by the Maintainer's word** ("Don't run the tree again without my explicit say-so until we are ready to ship"): the closing graph run on Mac, Linux and Windows. It moves to ship time, together with the other plans' runs.
