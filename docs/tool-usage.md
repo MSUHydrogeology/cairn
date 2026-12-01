@@ -102,6 +102,11 @@ analysis. `--cap N` warns and `--strict` makes exceeding it fail.
 against the project's editable `dev/.cairn/measurements.json` registry. The
 claim-check module guide describes definitions, dates, skips and Git limits.
 
+The test graph is driven by `dev/tools/test_graph.py`; its promises, tiers and
+run rules are in [docs/testing.md](testing.md). The usage meter and
+`dev/tools/archive.py` (which archives plans with their cost tables) are
+described in [docs/measuring-costs.md](measuring-costs.md).
+
 ## dev/tools/intent.py — claim work before editing *(default-on: work-intents)*
 
 **What it does.** On a concurrent team, you claim a set of files before

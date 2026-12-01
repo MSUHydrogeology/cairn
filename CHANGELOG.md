@@ -39,8 +39,6 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
-- **Changed: One license, MIT.** All of Cairn, prose, templates, diagrams and the brand mark included, is now MIT in a single `LICENSE` file; `NOTICE.md` says so. Releases before 0.9.0 keep the licenses they shipped with.
-
 ## 0.9.0 — 2026-12-01
 
 Cairn now works better across the board, making sure adopters are guided toward its features using fewer rules — and fewer tokens. We have added a new and innovative testing feature, designed to scale from small to large projects, while keeping testing time under control.
@@ -53,15 +51,17 @@ Cairn now works better across the board, making sure adopters are guided toward 
 
 - **Added: Your board is where you meet Cairn's modules.** Install and upgrade point you to `dev/PLANNING.md`, where each installed module has a first task, the modules you have not installed wait for your decision, and one task turns on the usage meter. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-modules-on-the-board.md))
 
-- **Changed: Session start can work your roadmap and issues.** It picks up eligible items from your current release and previews GitHub issues, and leaves work that waits on you parked. ([roadmap proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md); [issue proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md))
-
-- **Changed: Fewer agent tokens used.** Proposals, plans and reviews are much shorter; the rules every install carries, templates included, are a quarter shorter (23,879 to 18,016 words) even with the new testing rules added; and an agent is briefed in one line while the repository holds the rest. Each review is one round of findings, and a large proposal splits into plans a reviewer can read in one sitting. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
-
 - **Added: File claims for every project.** The `work-intents` module lets agents claim files before editing and record which plan step they are on, replacing `coordination-tiers`. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md))
 
 - **Added: An installable Cairn ZIP** with user guides, templates and examples, attached to each release and checked against the tagged source. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-release-zip.md))
 
+- **Changed: Session start can work your roadmap and issues.** It picks up eligible items from your current release and previews GitHub issues, and leaves work that waits on you parked. ([roadmap proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md); [issue proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md))
+
+- **Changed: Fewer agent tokens used.** Proposals, plans and reviews are much shorter; the rules every install carries, templates included, are a quarter shorter (23,879 to 18,016 words) even with the new testing rules added; and an agent is briefed in one line while the repository holds the rest. Each review is one round of findings, and a large proposal splits into plans a reviewer can read in one sitting. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
+
 ### Minor changes
+
+- **Changed: One license, MIT.** All of Cairn, prose, templates, diagrams and the brand mark included, is now MIT in a single `LICENSE` file; `NOTICE.md` says so. Releases before 0.9.0 keep the licenses they shipped with.
 
 - **Changed: The development lifecycle in one section.** The guide's rules for strategies, proposals and plans sit together, with a short ruleset for strategy notes. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-development-lifecycle-section.md))
 

@@ -457,10 +457,9 @@ for the Maintainer's Decision.
 
 **Bounded mechanical directives** are different: "revert this commit",
 "fix this typo", "scribe the Decision on proposal X" proceed under the
-triage escape hatches (`proposals/_template.md` > "Triage"). When an
+triage escape hatches (`docs/methodology/proposals.md` > "Triage: three lanes, chosen by a closed triage procedure"). When an
 agent scribes a Decision at the Maintainer's instruction, it is bound by
-the **Decision-commit scribing guard-rail** (`AGENTS.md` > "Git and
-commit workflow"): the authorization is quoted verbatim, the instruction
+the **Decision-commit scribing guard-rail** (`dev/agent_collaboration.md` > "Working tree and commits"): the authorization is quoted verbatim, the instruction
 must be unambiguous or confirmed, and the commit carries the Decision
 only. What chat *cannot* do silently is convert an unreviewed,
 proposal-worthy design choice into an accepted outcome. **When it is
@@ -620,8 +619,7 @@ reason for each disposition; for a deferral it must be one of three:
   (one commit with its test when there is no plan) is the size bar.
 
 "Non-blocking", "nit", "low priority" and a reviewer's suggested home are not
-reasons. The operational cost bar is in `AGENTS.md` > "Fixing an easy problem
-you meet": prescribed test runtime is machine time, not a reason by itself.
+reasons. The operational cost bar is in `dev/agent_collaboration.md` > "Working tree and commits" (the defect-fix rule): prescribed test runtime is machine time, not a reason by itself.
 An item that is cheap, needs no decision and belongs to no work in motion is
 fixed before archive. This orders nothing among `accept`, `guard` and
 `wontfix`: consequence decides what may not be declined; cost decides what

@@ -50,8 +50,8 @@ optional architecture review is available, not required for every change.
 
 ### Testing — continued
 
-**test-tier scheme** rather than an undifferentiated `tests/` pile. Broadly
-applicable; default-on since the test graph shipped (2026-12-01).
+Use a **test-tier scheme** rather than an undifferentiated `tests/` pile. It is
+broadly applicable and default-on.
 
 A tier communicates broad scope; the test name and assertions show its specific
 behavior.
@@ -61,28 +61,28 @@ configuration that maps file names to tiers), applied automatically -- authors d
 not hand-tag each test, and a check fails when a test has no tier, so the scheme
 cannot rot.
 
-(valid and malformed input; dry and saturated cell; laminar and turbulent flow)
+Choose inputs across each regime, for example valid and malformed input, a dry and
+a saturated cell, or laminar and turbulent flow.
 
-(zero, empty, one, the threshold, a sign change)
+Probe the edges of a regime with zero, empty, one, the threshold and a sign change.
 
 More examples inside a regime rarely find new faults.
 
-(conservation, symmetry, a round trip (`load(save(x)) == x`), a known limit)
+Property-style checks are optional: sample or generate varied cases to probe a
+stated invariant, such as conservation, symmetry, a round trip (`load(save(x)) == x`)
+or a known limit.
 
 A golden output is a change detector: it fails on every harmless change and says
 nothing about whether the result is right.
 
-The removed optional detail was: “sample or generate varied cases to probe a
-stated invariant.”
-
-The contract-test sentence ended: “changes -- the change then has to be
-deliberate.”
+A contract test fails on any change to a promised behavior, so each such change
+has to be deliberate.
 
 Scope and cost are separate: choose a tier by what a test covers, and record its
 runtime on its own.
 
-The removed sentence ending was: “in, so the suite's shape stays legible as it
-grows.”
+Each test gets its tier when it comes in, so the suite's shape stays legible as it
+grows.
 
 
 ## Collaboration guide background

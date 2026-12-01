@@ -12,7 +12,7 @@ and the author revises. Sometimes the Maintainer adds things, which sometimes
 need review; then the Maintainer decides. A proposal is about 1,000 words.
 
 <!-- cairn:slot triage-extra-triggers -->
-(Adopter-specific triage triggers beyond the general list above — e.g.
+(Adopter-specific triage triggers beyond the general triggers in this template — e.g.
 a domain assumption class the project guards, or a protected-contract
 registry. Fill with your project's extra "open a proposal when…"
 bullets, or replace with `N/A: no project-specific triggers`. An
@@ -99,7 +99,7 @@ Fill with the project's runnable checks, or replace with `N/A: no
 end-to-end exercisable surface`.)
 <!-- cairn:end examples-smoke-home -->
 <!-- cairn:slot assurance-path-triggers -->
-(Adopter-specific high-assurance triggers beyond the mandatory list above —
+(Adopter-specific high-assurance triggers beyond the mandatory triggers in the Cairn rules —
 the project's own protected surfaces, its scientific-assumption or
 unit/CRS-convention classes, its release or trust ceremonies. Fill with your
 project's bullets, or replace with `N/A: no project-specific high-assurance

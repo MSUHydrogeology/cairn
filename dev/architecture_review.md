@@ -114,6 +114,15 @@ The earlier map totals are from the dated run below. Fixture usage was
 inspected, not test outcomes. No refactoring, suite run, final-candidate
 certification, or claim of measured time savings follows from this read.
 
+### v0.9.0 release assessment — 2026-12-01
+
+**What changed shape since `309612f6`?** The signed gate, the reanchor and repin
+ceremony, and the gauge and tier inventory were removed. One test graph
+(`dev/tools/test_graph*.py`) replaced them. `consumer.py`, `vm.py`, `archive.py`
+and the test-graph family were added. The `dev/tools` and templates copies are
+verbatim. The code map's similarity pass was not re-run, so its similarity
+findings are from the 2026-11-26 snapshot.
+
 ### Filesystem assessment — 2026-11-06
 
 At committed `166e5bc8`, the real `--release` command, run from a trusted copy

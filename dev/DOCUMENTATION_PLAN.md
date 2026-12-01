@@ -369,7 +369,7 @@ For an adopter, an operational reminder in
 `cairn/templates/core/AGENTS.md` (e.g., "Run the test suite after
 any substantive change") often pairs with deeper *why* in
 `cairn/templates/core/dev/agent_collaboration.md` (e.g., the
-testing-discipline rationale).  When new operational content
+testing rationale).  When new operational content
 surfaces, follow this rule:
 
 * **Operational rule (cross-cutting, always-relevant)** -> add to

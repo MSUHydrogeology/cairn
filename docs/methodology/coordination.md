@@ -105,8 +105,7 @@ if content is foreign or uncertain; if agreement cannot hold, use separate
 worktrees and integrate each author's commit. A noncooperating writer can
 still change a file after inspection and defeat this procedure.
 
-The command-level checklist is single-sourced in `AGENTS.md` > "Git
-and commit workflow" (the operational reference); this section is the
+The command-level checklist is single-sourced in `dev/agent_collaboration.md` > "Working tree and commits" (the operational reference); this section is the
 systemic *why*. **Bright line:** never leave a `git add` exposed
 across tool calls, verification, or other work.
 
@@ -385,14 +384,7 @@ tests and protected apparatus stay at their approved paths.
 
 ### Testing-discipline source notes
 
-The removed Cairn-specific summary phrase was:
-
-> “The tier scheme and the selection rules above are Cairn's summary of
-> established testing practice:”
-
-The removed bibliographic explanation was:
-
-> “for the pointer Cairn relies on rather than re-teaching.”
+The tier scheme and the selection rules above are Cairn's summary of established testing practice. The reference for the rest is "Software quality for scientists" (see docs/further-reading.md), which Cairn relies on rather than re-teaching.
 
 
 ## Cairn team roster

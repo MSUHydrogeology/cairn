@@ -8,8 +8,8 @@
   steps the installer prints: confirm the installed files, fill the slots,
   run the acceptance gate, and take one change through the lifecycle).
   Below: an install adds modules as the work earns them (examples named:
-  testing-discipline, doc-drift-prevention,
-  coordination-tiers, dual-review); a profile is a starting point, not a
+  model-selection, doc-drift-prevention,
+  security-review, dual-review); a profile is a starting point, not a
   rank. Checkable against on-ramp/README.md.
 
   Provenance: hand-authored SVG, no external tool; produced for the README
@@ -23,7 +23,7 @@
 <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg"
      role="img" aria-labelledby="fig-title fig-desc">
   <title id="fig-title">Two ways in: read the method, or install it with a profile. An install grows by adding modules as the work earns them, not by climbing levels.</title>
-  <desc id="fig-desc">Read it: use the doctrine as a handbook and install nothing. Install it: choose a profile, run the scaffold, then do the four steps the installer prints, which are confirm the files, fill the slots, run the acceptance gate, and take one change through the lifecycle. Afterwards, add modules as the work earns them, for example testing-discipline, doc-drift-prevention, coordination-tiers and dual-review. A profile is a starting point, not a rank.</desc>
+  <desc id="fig-desc">Read it: use the doctrine as a handbook and install nothing. Install it: choose a profile, run the scaffold, then do the four steps the installer prints, which are confirm the files, fill the slots, run the acceptance gate, and take one change through the lifecycle. Afterwards, add modules as the work earns them, for example model-selection, doc-drift-prevention, security-review and dual-review. A profile is a starting point, not a rank.</desc>
   <style>
     svg { --ink: #1f2328; }
     .read    { fill: #f6f8fa; stroke: #8c959f; stroke-width: 1.4; }
@@ -86,11 +86,11 @@
   <path d="M453,197 L453,221" class="arrow"/>
   <text x="340" y="242" text-anchor="middle" class="t head">Then add modules as the work earns them</text>
   <rect x="61" y="254" width="140" height="28" rx="14" class="module"/>
-  <text x="131" y="273" text-anchor="middle" class="mono">testing-discipline</text>
+  <text x="131" y="273" text-anchor="middle" class="mono">model-selection</text>
   <rect x="211" y="254" width="156" height="28" rx="14" class="module"/>
   <text x="289" y="273" text-anchor="middle" class="mono">doc-drift-prevention</text>
   <rect x="377" y="254" width="140" height="28" rx="14" class="module"/>
-  <text x="447" y="273" text-anchor="middle" class="mono">coordination-tiers</text>
+  <text x="447" y="273" text-anchor="middle" class="mono">security-review</text>
   <rect x="527" y="254" width="92" height="28" rx="14" class="module"/>
   <text x="573" y="273" text-anchor="middle" class="mono">dual-review</text>
 

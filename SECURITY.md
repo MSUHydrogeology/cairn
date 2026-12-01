@@ -23,7 +23,7 @@ safety. Full detail: `install/SAFETY.md` (Rules 7–8).
 
 ## Supported versions
 
-Security fixes target the **latest released minor** and the `main` branch.
+Security fixes target the **latest released minor** and the `master` branch.
 Adopters should **scaffold from a released tag, not an arbitrary branch**
 (`install/PROVENANCE.md`). For a stable official release, they can choose the
 ordinary route, which trusts the distribution channel without checking a

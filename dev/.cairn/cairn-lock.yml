@@ -114,7 +114,7 @@
       "base_cache": "dev/.cairn/base/dev/architecture_review.md",
       "base_hash": "sha256:e138e4ba3acaa7043e59bda90cc9507c2ca2faa4cf0d5d2cc6696bbae1c7f869",
       "dst": "dev/architecture_review.md",
-      "hash": "sha256:edf07de64006d8f0321a6aea2e19fcafe666c1f28d51f3033ce30231c2febd75",
+      "hash": "sha256:7629d8c8a31b0e02bd5fbe898062ffe3e67f08411218c4a7c65af35bf22dc412",
       "src": "modules/team-gated/architecture_review_template.md",
       "verbatim": false
     },

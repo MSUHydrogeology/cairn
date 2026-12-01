@@ -10,7 +10,7 @@ coordination + commit-discipline incidents.">
 
 **Rate-limit gate connection**: this tracker is the parse target for
 the **adaptive-doctrine rate-limit gate** specified at
-`docs/methodology/rationale.md` > "Adaptive-doctrine rate-limit gate." The
+`docs/methodology/rationale.md` > "How the doctrine evolves under evidence." The
 gate's "≥2 incidents of the same shape in a rolling window" trigger
 operates on this table's `Impact = occurred` rows.
 

@@ -1,4 +1,4 @@
-<!-- claim-check-allow: docs/methodology/rationale.md, docs/methodology/session-routines.md -->
+<!-- claim-check-allow: docs/methodology/rationale.md, docs/methodology/session-routines.md, dev/measurement/archive/ -->
 # Module: incident-trackers
 
 <!-- promises: Installs by default, and a pinned module list that omits it leaves it uninstalled. States that same-file sweeps require human confirmation. -->
@@ -16,7 +16,7 @@ tracker migration** step in the session-routines / goodnight doctrine.
 
 The incident-trackers module gives adopters a way to measure the recurrence
 that the rate-limit gate doctrine (`docs/methodology/rationale.md` >
-"Adaptive-doctrine rate-limit gate") uses. The doctrine says not to change
+"How the doctrine evolves under evidence") uses. The doctrine says not to change
 doctrine after one incident; two or more incidents with the same shape in a
 rolling window trigger an adjustment. This module supplies the tracker and
 migration step needed to count those incidents. Without them, adopters could
@@ -122,7 +122,7 @@ installed". <!-- cairn-internal-ref: docs/methodology/session-routines.md reason
 
 ## Cross-reference to the rate-limit gate
 
-`docs/methodology/rationale.md` > "Adaptive-doctrine rate-limit gate" is
+`docs/methodology/rationale.md` > "How the doctrine evolves under evidence" is
 the doctrine the trackers are the substrate for. The gate's
 "recurrence" count operates on `Impact = occurred` rows within the
 rolling-window boundary the adopter chose (typically 14 days; the
