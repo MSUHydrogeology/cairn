@@ -8,7 +8,7 @@
     {
       "base_hash": "sha256:bce2a0098bbd2b5bf60f8010af382e45e02135f165102cff75d2d8cb1b4fd574",
       "dst": ".agents/skills/_data/vendor_targets.yml",
-      "hash": "sha256:71e6048740f657f6d0db048d630ebe4756e74d7b7f9b12dc9425ab8a8205499d",
+      "hash": "sha256:cc8f19f56b8231d65da0cfe41b3564e4e41272a44760327beb63f740c01b5036",
       "src": "skills/_data/vendor_targets.yml",
       "verbatim": true
     },
@@ -293,98 +293,98 @@
     {
       "base_hash": "sha256:452ee35610b087feecedb10d9f8526e9662cec030db7cf9de908923a16d25738",
       "dst": "dev/tools/_intent/__init__.py",
-      "hash": "sha256:22664d0d57c18b7d71083120ac30fcc181064781f3b4a9866f7ce0ea99a3e13d",
+      "hash": "sha256:10c7cc872cffaeaf2e1cc1705b32ae5770681a4d388cd6aaab4bb5a4c3229ad3",
       "src": "modules/team-gated/_intent/__init__.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:b2f70d33646f306ce61008b8d883bf38e1dd7532ac57fcb48448c10bca95827a",
       "dst": "dev/tools/_intent/cli.py",
-      "hash": "sha256:821d86cd2b1a110d491e564de560c123bd9b2cd5c6156da26d22c1e66798c907",
+      "hash": "sha256:dfe974d68208e8a1f9d674482545f828b18f13c718331d99cdff4cc5bd6d13a2",
       "src": "modules/team-gated/_intent/cli.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:6c34ce1b7d714532ff9e30ed4cff5b9a4bde052d206de94123ef65d6bc676e0c",
       "dst": "dev/tools/_intent/conflict.py",
-      "hash": "sha256:2a8b32bac2c2f5e1868c337778cfe7bf59e2c8217257f47c5b720f5aef27522b",
+      "hash": "sha256:90add9638587cb13c7f83a89f62d2570028a0752177340b0bb50d54563f154b4",
       "src": "modules/team-gated/_intent/conflict.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:9bb6e3541ccfe4b73dec86e79add52947812d358ac9fc190c58b974c267056b8",
       "dst": "dev/tools/_intent/hooks.py",
-      "hash": "sha256:7a82b950cfce75398280bb6ebf0f7c94e52d762354ec28401357e6a4f95e9d80",
+      "hash": "sha256:8e05e272ecd763fe35e7d48c75f8e228083d50444f381b3da90bef8bb2c22aee",
       "src": "modules/team-gated/_intent/hooks.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:db8ab84cd8d26ecc4ab8904c0060893bf001adf6b0d229ecee72e9469107585f",
       "dst": "dev/tools/_intent/identity.py",
-      "hash": "sha256:c12cebd216e4bbd8c5ea65c2853fe47c243fbcbcc242c3a17438c7b45530bd72",
+      "hash": "sha256:fdf47f7fa7b93331249064aa8f416233bb3a7d78527bb1c1de74e5f75073c080",
       "src": "modules/team-gated/_intent/identity.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:1d69294f4c58c5db042fd32ee7435296cf9dbdc07293ed2d5f94bcd2d3f1bef3",
       "dst": "dev/tools/_intent/record_io.py",
-      "hash": "sha256:bc5a898286d725ce1ddbaad9755f384f6ce66793c7094c87534dfe10c1af88c8",
+      "hash": "sha256:844d6beeed808877b97a6673d47ab7f8b6ef11da45b5c98a1f770b5c2535f3d9",
       "src": "modules/team-gated/_intent/record_io.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:29c7f2b27dc88068d06d217e6e56dfc0cbdb43dc49b51183a6034f1641fbc423",
       "dst": "dev/tools/_intent/shared.py",
-      "hash": "sha256:29c7f2b27dc88068d06d217e6e56dfc0cbdb43dc49b51183a6034f1641fbc423",
+      "hash": "sha256:e359e4f55d129a28c8e07db3d78487ed1f9672ecaf4bd99dc55f22c188e70e1d",
       "src": "modules/team-gated/_intent/shared.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:05195db4bf26aafd6f17267c59c24ee51acf73390d51f8128fde3d34efa76102",
       "dst": "dev/tools/board.py",
-      "hash": "sha256:5763d38e79e9b900bf27e6bb926257d2feec06d497390cf437fa57849ec47038",
+      "hash": "sha256:0549c2b656ff0da7877c77a90ea1ba4a7ca723a56c3dfbc71ac57dbbe981e18b",
       "src": "skills/_lib/board.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:ea53b9b083bbe74f6fed350286f8dbc8d604ba2e86485bdb75499fc7c4b2c82c",
       "dst": "dev/tools/bootstrap_github_labels.py",
-      "hash": "sha256:ea53b9b083bbe74f6fed350286f8dbc8d604ba2e86485bdb75499fc7c4b2c82c",
+      "hash": "sha256:4f9f571a8452c20497bff2167c36f68d30121e649cbbc5e0b3c28e126c1f018e",
       "src": "modules/team-gated/issue-capture/bootstrap_github_labels.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:c9863446e54d78f0f83663b266a6c4f1324b61c51291a1f2e5a16fa7e941ce58",
       "dst": "dev/tools/bootstrap_gitlab_labels.py",
-      "hash": "sha256:c9863446e54d78f0f83663b266a6c4f1324b61c51291a1f2e5a16fa7e941ce58",
+      "hash": "sha256:a115025afe38dd1970b0b81e8a138789dcb5ba319553f3efc53305b12eff6baf",
       "src": "modules/team-gated/issue-capture/bootstrap_gitlab_labels.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:103ab77aa55a721618b4fea175b7877833fc9ca4cba57d68841b4071a71a64ff",
       "dst": "dev/tools/check_model_selection.py",
-      "hash": "sha256:103ab77aa55a721618b4fea175b7877833fc9ca4cba57d68841b4071a71a64ff",
+      "hash": "sha256:c25a5cdabcd5c2b7a946af1600dd68096d1910d8dbed4afe374dd21d6d1c2edf",
       "src": "modules/team-gated/check_model_selection.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:8510bf0b8a405adef1611b9255ace0c1987b0a499d0007a1a7dfc093dbf2a924",
       "dst": "dev/tools/claim_check.py",
-      "hash": "sha256:86dbe191e612ed176c4c9c8dc0fb8147c966fa51c28c55abf8591e3f7cb61857",
+      "hash": "sha256:19f25e01040f26209ce6070c6cbb929dde68dddd3083cd63d8dc70ef6fa63d01",
       "src": "modules/default-on/claim_check.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:4a13615751ccf4e7f234b37a63bbf18abd497d51318dfc43dddbdcf1c9a0284e",
       "dst": "dev/tools/code_map.py",
-      "hash": "sha256:9e2f19416133423bcede1d7fa9f5cb706c5f6198ef1a9f80ba6f429df2de9651",
+      "hash": "sha256:be0fa747229307ba84daf6c7c724be11acff6fc8748db6649835976d64866bc8",
       "src": "modules/team-gated/code_map.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:8ab87d1b562e8a54bf552e1e93f0bd9b33d9cc3ec1bbeafb1933bdeaa30149c3",
       "dst": "dev/tools/content_scan.py",
-      "hash": "sha256:b2f9320fec430a31beb7cf50bfd63db79b0c65b26a39739d478b27b8209544cb",
+      "hash": "sha256:354a3a0132c91dfcaccbad4dd2f29329ee118e13544ec956801dcde8d443c620",
       "src": "modules/team-gated/content_scan.py",
       "verbatim": true
     },
@@ -412,21 +412,21 @@
     {
       "base_hash": "sha256:19aff8e43b6554416f92cc6d519201121ccf7ca9d533b320616bb7f71bb57dcb",
       "dst": "dev/tools/content_scan_runner.py",
-      "hash": "sha256:e429b2a7af29e9aabb963098ae84e499b32b81a8229ad6a12339dd09d4cf4ebb",
+      "hash": "sha256:1b7a82d0a38fff2fbd23cc812391fd8b5e6d0e6df834b85dd0258964b33cc0ff",
       "src": "modules/team-gated/content_scan_runner.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:4e3cce1bf45f8549ea9990627d87aa9d3dc234b86afd6adc6fd0b4a273c2e2dd",
       "dst": "dev/tools/evolution_infer.py",
-      "hash": "sha256:4e3cce1bf45f8549ea9990627d87aa9d3dc234b86afd6adc6fd0b4a273c2e2dd",
+      "hash": "sha256:cc8158faba89d8747d7ba4e136e8edc4bc933946bf96d5b805907c6adca00bbb",
       "src": "modules/default-on/evolution_infer.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:511fddd84f82f50b62ee097b0ee25571a67dceb989fbdc4f52d0493fe8f3aaa4",
       "dst": "dev/tools/exact_replace.py",
-      "hash": "sha256:dc27f5a302f1ff27aba44ec2c1437763b160807b0c8340a49809e3bb514d7d42",
+      "hash": "sha256:5dd94b38a314dab0c8657f4d1c10a2a227f161543a7423e5b6926c4bc45181ba",
       "src": "modules/team-gated/exact_replace.py",
       "verbatim": true
     },
@@ -440,21 +440,21 @@
     {
       "base_hash": "sha256:ddb05ac14825520c7c9469845a58e08ef146240c2b03bf972b5557a1e1e16c87",
       "dst": "dev/tools/intent.py",
-      "hash": "sha256:bbaca41c7f393e6b2a216672d363d0583bd48b1feee4b081e81bf8fc6f8941a2",
+      "hash": "sha256:a00ac09962a082d2ad14b9b9342ad586a5f21b53ad550348c8d45fc3e211bd8d",
       "src": "modules/team-gated/intent.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:5f3075f545d9f126ab2c07dddf2a6c59c73747c074224846187a25ee1106eaf0",
       "dst": "dev/tools/link_check.py",
-      "hash": "sha256:6949c9ce9d4ed41c1bf52b4bc2b5ac39b089079c9530fb17ed44f0447f5764c4",
+      "hash": "sha256:b1ee0871655ddc63d9ff74a6aa789948f0b30d65c2a22afb56c88a44300a530e",
       "src": "modules/team-gated/link_check.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:9cd9141086c2776aaaef557af3886983723c4f374717332dd5b3f00127f8b4b3",
       "dst": "dev/tools/meter.py",
-      "hash": "sha256:37d8332a8d4aa0fd2d1cec5f8037623fd74b0fcc6bb1e13406a1be7a031cb285",
+      "hash": "sha256:fab749d52d7460438d62aa205ea911297898303d85b49854925a9e7f8ba94152",
       "src": "skills/_lib/meter.py",
       "verbatim": true
     },
@@ -468,7 +468,7 @@
     {
       "base_hash": "sha256:ab4e288b674b1b7a41f1cb92bc66114c6bd04b54cff6e5734285cfa9c0e3c4ca",
       "dst": "dev/tools/prose_diff.py",
-      "hash": "sha256:af39f5db711cef04a79b11e319ee81eb4ac1cdc5a36f73e42fdd3fc4c6e410be",
+      "hash": "sha256:3547958e29828cbc8680bfdc57074b6a62e648b0d06e4c2cb54e3653b8cb4630",
       "src": "modules/team-gated/prose_diff.py",
       "verbatim": true
     },
@@ -482,14 +482,14 @@
     {
       "base_hash": "sha256:da57cf757a3905b47cfb122f79649aa1260118c8143211bcf4e080e17fde9086",
       "dst": "dev/tools/prune_intents.py",
-      "hash": "sha256:194e8804c88a5f5cf9c65d52c3680d4a358dbff988e61621b4bfb2269bc57f23",
+      "hash": "sha256:599715bfc5a6c57d9ce201fc40aac5230ee87ca0be3d7909961ad2d96c0c1e31",
       "src": "modules/team-gated/prune_intents.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:3116f727c5c36b517ab60a7c4e502bad74c965690d2d51b7104ff68f8a1d1544",
       "dst": "dev/tools/prune_reflections.py",
-      "hash": "sha256:3116f727c5c36b517ab60a7c4e502bad74c965690d2d51b7104ff68f8a1d1544",
+      "hash": "sha256:19379fe62c7214f22e643c17c97bc6951bc9f6cab22127d9c4beee400e54496a",
       "src": "modules/default-on/prune_reflections.py",
       "verbatim": true
     },
@@ -503,14 +503,14 @@
     {
       "base_hash": "sha256:e3ae4cc8caa3f2d4fd24b2da7dbaa91b92d5dad24a5163481153a411057c24ab",
       "dst": "dev/tools/run_portable_security_sweeps.py",
-      "hash": "sha256:c3699a6e65f6f295a6cff9bc3acf9e09a5ee129b1544ee08253ba3fd3178a6e8",
+      "hash": "sha256:a1f14f0cf1e5bebeb808650ab31e7c7b1ff39339a25a45c5b9cfd63967ef0892",
       "src": "modules/team-gated/run_portable_security_sweeps.py",
       "verbatim": true
     },
     {
       "base_hash": "sha256:903b7d0c82515042b1f736cc94bdcfdbaf0970e4c3f8bd33448d492cbc6a9ae0",
       "dst": "dev/tools/session.py",
-      "hash": "sha256:539df96e2cb22eafe10a3498dea651ace5b56d93b1c66468a56332daa2e18df4",
+      "hash": "sha256:2a231084beece0536c0f0bcb57cd5d74ad45f75d0fcedc3a71ba4a1e431b59df",
       "src": "skills/_lib/session.py",
       "verbatim": true
     },
@@ -524,7 +524,7 @@
     {
       "base_hash": "sha256:e1dcacb93d141116113ce628f3376f75f3bc24003e4e1b4d1428ba59fcdedf57",
       "dst": "dev/tools/sync_doc_snippets.py",
-      "hash": "sha256:2c6fcd318d477f21e5a52aa9832faa337bf1e62ea6aadd8fbb8401231c1834c3",
+      "hash": "sha256:bb943f7eb68ed75a306ebcf900b1bc7f38766f0c67e6457f34f1774d359d2864",
       "src": "modules/team-gated/sync_doc_snippets.py",
       "verbatim": true
     },
@@ -538,7 +538,7 @@
     {
       "base_hash": "sha256:bf66a3e7c4534669a4f68ce218538ecf414eeb7773c199c0017bb8f6622df9d9",
       "dst": "dev/tools/verify_stems.py",
-      "hash": "sha256:bf66a3e7c4534669a4f68ce218538ecf414eeb7773c199c0017bb8f6622df9d9",
+      "hash": "sha256:ecdf52a9e3baf310594cc908a06bc3bce92db26cd2f1020c85ae0bcf484567fd",
       "src": "modules/default-on/verify_stems.py",
       "verbatim": true
     },
