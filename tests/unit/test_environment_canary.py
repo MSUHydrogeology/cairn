@@ -54,7 +54,7 @@ def _small_repo(root, files):
     for name, text in files.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_bytes(text.encode("utf-8"))
     _git(root, "init", "-q")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "Seed")

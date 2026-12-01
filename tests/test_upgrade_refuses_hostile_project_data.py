@@ -231,7 +231,7 @@ def test_apply_after_a_clean_stage_never_creates_a_profile_through_a_link(world,
     assert snapshot(world.outside) == outside_before, "something outside the project changed"
     assert not (world.outside / "new-profile.yml").exists(), "a profile was created through the link"
     assert profile.is_symlink(), "the link must be left as it was"
-    assert os.readlink(profile) == str(aim), "the link's target was changed"
+    assert os.readlink(profile).removeprefix("\\\\?\\") == str(aim), "the link's target was changed"
 
 
 @pytest.mark.parametrize("where", ["preset", "axis", "token"])

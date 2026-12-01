@@ -307,23 +307,6 @@ _LEGACY_SEED_MODULES = {
 }
 
 
-def _legacy_module_seed_ids(templates_root: Path) -> dict[str, dict[str, str]]:
-    """Read the exact historical module seeds shipped in the three presets."""
-    result: dict[str, dict[str, str]] = {}
-    for preset in _ONBOARDING_PRESETS:
-        path = templates_root / "onboarding" / f"{preset}.md"
-        if not path.is_file():
-            continue
-        for block in _extract_seed_tasks(path.read_text(encoding="utf-8")):
-            match = _ONBOARDING_SEED_RE.match(block.splitlines()[0])
-            if match is None:
-                continue
-            id_match = re.search(r"\bid:\s*([^\s\]]+)", block.splitlines()[0])
-            if id_match and id_match.group(1) in _LEGACY_SEED_MODULES:
-                result.setdefault(id_match.group(1), {})[block] = _LEGACY_SEED_MODULES[id_match.group(1)]
-    return result
-
-
 def _install_one(
     src: Path,
     dst: Path,
