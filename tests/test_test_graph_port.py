@@ -276,75 +276,91 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
     assert "strict release/native evidence does not support xdist workers" in result.stderr
 
 
-def test_release_reuses_a_verified_base_after_retiring_a_root_file(graph_root):
-    from dev.tools import graph_release, test_graph, test_graph_run
+def _format_9_board(root, tests, config):
+    """Write a format 9 board of the kind an earlier runner left: one snapshot, one pass per test file."""
+    from dev.tools import test_graph, test_graph_run
+
+    tree, ids = test_graph.read_worktree(root, config)
+    pytest_hash = test_graph_run.pytest_hash(root, config=config)
+    store = test_graph_run.find_store(root, create=True)
+    for path, identity in ids.items():
+        blob = test_graph._source_blob_id(path, identity, config)
+        if blob is not None:
+            assert test_graph_run.write_blob(store / "blobs", blob, tree[path])
+    snapshot = hashlib.sha256(json.dumps(sorted(ids.items())).encode()).hexdigest()
+    board = test_graph_run._empty_board(pytest_hash)
+    board.update(format=9, seq=1, snapshots={snapshot: {"used": 1, "paths": ids}},
+                 files={path: {"pass": [{"snapshot": snapshot, "seq": 1, "skipped": 0,
+                                         "seconds": 0.1, "worktree": "earlier"}]} for path in tests})
+    (store / test_graph_run._BOARD_NAME).write_text(json.dumps(board), encoding="utf-8")
+    return store, pytest_hash
+
+
+def test_a_format_9_board_reads_as_format_10_with_its_greens_kept_or_stale(graph_root):
+    """The Maintainer, 2026-12-01: "Go ahead and pre-populate that store from the last green runs"."""
+    from dev.tools import test_graph, test_graph_run
 
     root = graph_root
-    rules = root / "RULES.md"
-    project = root / "pyproject.toml"
-    template = "templates/tool.py"
-    document = "templates/guide.md"
-    unreadable = "templates/unreadable.md"
-    original = b'def result():\n    """Promises:\n    - Return one.\n    """\n    return 1\n'
-    guidance = b"<!-- promises: Returns one. -->\nOriginal example.\n"
-    current_text = project.read_text(encoding="utf-8")
-    old_text = current_text.replace('root_files = [', 'root_files = ["RULES.md",')
-    old_text = old_text.replace('path = "templates", kind = "declared"',
-                                'path = "templates", kind = "listed"')
-    project.write_text(old_text, encoding="utf-8")
-    rules.write_text("Root guidance retired later.\n", encoding="utf-8")
-    (root / template).write_bytes(original)
-    (root / document).write_bytes(guidance)
-    (root / unreadable).write_bytes(b"\0regular bytes that cannot be parsed")
-    _git(root, "add", "--", "pyproject.toml", "RULES.md", template, document, unreadable)
-    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
-         "commit", "-qm", "Record the original graph inputs")
-    head, tree = graph_release._identity(root)
-    prior, paths = test_graph.read_worktree(root, test_graph.load_config(root))
-    assert "RULES.md" in paths and prior[template] == paths[template].encode("ascii")
-    assert paths[document].startswith("md-file:")
-    snapshot = hashlib.sha256(json.dumps(sorted(paths.items())).encode()).hexdigest()
-    base = {"version": 1, "host": "linux", "head": head, "tree": tree, "snapshot": snapshot,
-            "python": "3.13.13", "environment": "0" * 64, "seq": 1}
-
-    rules.unlink()
-    (root / template).write_bytes(original.replace(b"return 1", b"return int('1')"))
-    (root / document).write_bytes(guidance.replace(b"Original", b"Revised"))
-    project.write_text(current_text, encoding="utf-8")
-    _git(root, "add", "-u")
-    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
-         "commit", "-qm", "Retire the old root document")
     config = test_graph.load_config(root)
-    pytest_hash = test_graph_run.pytest_hash(root, config=config)
-    board = test_graph_run._empty_board(pytest_hash)
-    board.update(seq=1, certification_base=base, certification={},
-                 snapshots={snapshot: {"used": 1, "paths": paths}})
-    store = test_graph_run.find_store(root, create=True)
-    (store / test_graph_run._BOARD_NAME).write_text(json.dumps(board), encoding="utf-8")
+    store, pytest_hash = _format_9_board(root, (TARGET, NEIGHBOR), config)
+    before = (store / test_graph_run._BOARD_NAME).read_bytes()
     board = test_graph_run.read_board(store, pytest_hash, config=config)
-    assert board["snapshots"][snapshot]["paths"] == paths
-    current_head, current_tree = graph_release._identity(root)
-    candidate = graph_release.Candidate(
-        root, current_head, current_tree, "linux", "3.13.13", frozenset({TARGET}),
-        frozenset(), frozenset(), frozenset(), frozenset(), 1, lambda *_: None)
-    recovered = graph_release.recover_legacy_snapshots(candidate, board, config)
-    assert recovered[snapshot]["paths"] == paths
-    assert recovered[snapshot]["tree"][template] == original
-    assert recovered[snapshot]["tree"][document] == guidance
-    live, ids = test_graph.read_worktree(root, config)
-    assert ids[unreadable] == paths[unreadable] and ids[unreadable].startswith("md-file:")
-    old = test_graph_run.snapshot_tree(store / "blobs", paths, config=config,
-                                       current=live, currentIds=ids)
-    assert old[template] == original
-    assert old[document] == guidance
-    assert graph_release.validate_current_base(candidate, board, config, recovered) == ""
-    assert graph_release.validate_current_base(candidate, board, config) == ""
+    assert board["format"] == 10 and "snapshots" not in board
+    record = board["files"][TARGET]["pass"][0]
+    assert set(record) == {"key", "commit", "seq", "skipped", "seconds", "worktree"}
+    assert record["commit"] == "" and record["key"]["test:" + TARGET]
+    assert (store / test_graph_run._BOARD_NAME).read_bytes() == before  # a read changes nothing on disk
 
-    wrong = {name: value for name, value in paths.items() if name != "RULES.md"}
-    board["snapshots"][snapshot]["paths"] = wrong
-    assert not graph_release.recover_legacy_snapshots(candidate, board, config)
-    assert "differs from its committed candidate" in graph_release.validate_current_base(
-        candidate, board, config)
+    def states():
+        tree, ids = test_graph.read_worktree(root, config)
+        report = test_graph_run.board_report(board, tree, ids, config=config)
+        return {path: report["files"][path]["state"] for path in (TARGET, NEIGHBOR, FAILURE)}
+
+    assert states() == {TARGET: "green", NEIGHBOR: "green", FAILURE: "stale"}
+    (root / FAILURE).write_text(_test_body("failure-ran", 3), encoding="utf-8")  # a file no record depends on
+    (root / "README.md").write_text("unrelated\n", encoding="utf-8")
+    assert states() == {TARGET: "green", NEIGHBOR: "green", FAILURE: "stale"}
+    (root / "dev/component.py").write_text("def result():\n    return 2\n", encoding="utf-8")  # a guarded file
+    assert states() == {TARGET: "stale", NEIGHBOR: "stale", FAILURE: "stale"}
+    # `status` shows the same on the command line.
+    status = _graph(root, "status").stdout
+    assert "test_target.py: stale" in status
+
+    # A record whose snapshot is gone is dropped on conversion and reads as no record.
+    store, pytest_hash = _format_9_board(root, (TARGET,), config)
+    for blob in (store / "blobs").iterdir():
+        blob.unlink()
+    board = test_graph_run.read_board(store, pytest_hash, config=config)
+    assert board["format"] == 10 and TARGET not in board["files"]
+
+
+def test_a_green_survives_more_runs_than_the_old_snapshot_cap(graph_root):
+    from dev.tools import test_graph, test_graph_run
+
+    root = graph_root
+    _graph(root, "run", "--files", CANARY, TARGET)
+    config = test_graph.load_config(root)
+    store = test_graph_run.find_store(root)
+    pytest_hash = test_graph_run.pytest_hash(root, config=config)
+    for index in range(test_graph_run._MAX_SNAPSHOTS + 3):
+        (root / "README.md").write_text(f"edit {index}\n", encoding="utf-8")
+        (root / "dev/other.py").write_text(f"VALUE = {index}\n", encoding="utf-8")
+        tree, ids = test_graph.read_worktree(root, config)
+        keys = test_graph.result_keys(tree, ids, config)
+        assert test_graph_run.write_board(
+            store, pytest_hash, lambda board: test_graph_run.merge_run(
+                board, keys, "", {NEIGHBOR: _pass_result()}, "later run"), config=config)
+    board = test_graph_run.read_board(store, pytest_hash, config=config)
+    assert "snapshots" not in board and board["format"] == 10
+    tree, ids = test_graph.read_worktree(root, config)
+    report = test_graph_run.board_report(board, tree, ids, config=config)
+    assert report["files"][TARGET]["state"] == "green"
+    assert report["files"][NEIGHBOR]["state"] == "green"
+    assert board["seq"] >= test_graph_run._MAX_SNAPSHOTS + 3
+    (root / "dev/component.py").write_text("def result():\n    return 3\n", encoding="utf-8")  # a guarded file
+    tree, ids = test_graph.read_worktree(root, config)
+    report = test_graph_run.board_report(board, tree, ids, config=config)
+    assert report["files"][TARGET]["state"] == "stale"
 
 
 def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
@@ -469,92 +485,14 @@ def open_candidate(root):
                                        frozenset(), frozenset((other_node,)), frozenset(),
                                        frozenset(), 3, lambda root, head: None)
 
-    def legacy_verdict():
-        before = store.read_bytes()
-        out, err = io.StringIO(), io.StringIO()
-        result = test_graph_run.main(command[-2:], out=out, err=err, start=root / 'dev/tools')
-        assert result == 1, err.getvalue()
-        assert store.read_bytes() == before
-        return out.getvalue()
-
-    # The same CLI entry point can reconstitute the actual legacy input list
-    # from Git, even after the ordinary store has discarded that snapshot.
-    board = json.loads(original)
-    board.pop('certification_base')
-    board['format'] = 8
-    evicted = board['certification'][TARGET]['snapshot']
-    old_paths = board['snapshots'].pop(evicted)['paths']
-    legacy_paths = {path: oid.removeprefix('md-file:') for path, oid in old_paths.items()}
-    legacy_digest = hashlib.sha256(json.dumps(sorted(legacy_paths.items())).encode('utf-8')).hexdigest()
-    for row in board['certification'].values():
-        row.pop('test', None)
-        row['snapshot'] = legacy_digest
-    for path, entry in list(board['files'].items()):
-        remaining = {kind: [row for row in rows if row['snapshot'] != evicted]
-                     for kind, rows in entry.items()}
-        board['files'][path] = {kind: rows for kind, rows in remaining.items() if rows}
-        if not board['files'][path]:
-            del board['files'][path]
-    with monkeypatch.context() as legacy:
-        legacy.setattr(test_graph_run, '_release_support', lambda: graph_release)
-        legacy.setattr(graph_release, 'open_candidate', current_candidate)
-        store.write_text(json.dumps(board), encoding='utf-8')
-        assert '3 retained' in legacy_verdict()
-        read_payloads = security_check._read_committed_payloads
-
-        def incorrect_payload(repo, entries):
-            return {**read_payloads(repo, entries), 'dev/component.py': b'inconsistent fixture bytes'}
-
-        with monkeypatch.context() as damaged:
-            damaged.setattr(security_check, '_read_committed_payloads', incorrect_payload)
-            assert f'  {TARGET} — ' in legacy_verdict()
-        board['certification'][TARGET]['snapshot'] = 'a' * 64
-        store.write_text(json.dumps(board), encoding='utf-8')
-        assert f'  {TARGET} — ' in legacy_verdict()
-
-        # A named first merge still carries files from other verified acquisitions.
-        (root / 'CHANGELOG.md').write_text('Separate acquisition inputs.\n', encoding='utf-8')
-        _git(root, 'add', 'CHANGELOG.md')
-        _git(root, '-c', 'user.name=Graph Fixture', '-c', 'user.email=graph@example.test',
-             'commit', '-qm', 'Add a second legacy input record')
-        candidate = current_candidate(root)
-        graph = test_graph_run.test_graph
-        _, current_paths = graph.read_worktree(root, graph.load_config(root / 'dev/tools'))
-        current_paths = {path: oid.removeprefix('md-file:') for path, oid in current_paths.items()}
-        second_digest = hashlib.sha256(json.dumps(sorted(current_paths.items())).encode('utf-8')).hexdigest()
-        target = board['certification'][TARGET]
-        target['snapshot'] = second_digest
-        target['origin'].update(head=candidate.head, tree=candidate.tree)
-        store.write_text(json.dumps(board), encoding='utf-8')
-        out, err = io.StringIO(), io.StringIO()
-        result = test_graph_run.main(fill[2:] + [TARGET], out=out, err=err, start=root / 'dev/tools')
-        assert result == 0, out.getvalue() + err.getvalue()
-        migrated = json.loads(store.read_text(encoding='utf-8'))['certification']
-        assert set(migrated) == {TARGET, NEIGHBOR, indirect}
-        assert migrated[NEIGHBOR]['origin']['head'] != migrated[TARGET]['origin']['head']
-
+    # A failure newer than the file's pass, at the same key, blocks the receipt.
     board = json.loads(original)
     entry = board['files'][TARGET]
     recent = entry['pass'][0]
-    earlier_paths = dict(board['snapshots'][recent['snapshot']]['paths'])
-    earlier_paths.pop('docs/release-input.md')
-    failure_snapshot = hashlib.sha256(json.dumps(sorted(earlier_paths.items())).encode('utf-8')).hexdigest()
-    board['snapshots'][failure_snapshot] = {'used': board['seq'] + 1, 'paths': earlier_paths}
-    entry['fail'] = [dict(recent, seq=board['seq'] + 1, snapshot=failure_snapshot)]
-    entry['pass'] = [dict(recent, seq=board['seq'] + 2)]
-    board['seq'] += 2
+    entry['fail'] = [dict(recent, seq=board['seq'] + 1)]
+    board['seq'] += 1
     store.write_text(json.dumps(board), encoding="utf-8")
     assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
-    recent_paths = dict(board['snapshots'][recent['snapshot']]['paths'])
-    test_graph_run.merge_run(board, recent_paths, {}, {TARGET: entry['fail'][0]}, 'fixture')
-    assert entry['fail'][0]['snapshot'] == failure_snapshot
-    recent_paths['docs/unrelated.md'] = 'b' * 40
-    with monkeypatch.context() as bounded:
-        bounded.setattr(test_graph_run, '_MAX_SNAPSHOTS', 2)
-        test_graph_run.merge_run(board, recent_paths, {}, {}, 'fixture')
-    assert failure_snapshot not in board['snapshots']
-    store.write_text(json.dumps(board), encoding="utf-8")
-    assert f'{TARGET} — a newer failure could no longer be checked' in cli(command[1:], 1)
     store.write_text(original, encoding="utf-8")
 
     def commit_change(path, message):
@@ -573,15 +511,14 @@ def open_candidate(root):
         board_now = json.loads(store.read_text(encoding="utf-8"))
         carried = board_now['certification'][TARGET]
         assert carried['origin'] == initial_receipt['origin'] and carried['seq'] == initial_receipt['seq']
-        assert board_now['certification_base']['head'] == graph_release._identity(root)[0]
 
-    # Model a matching later failure and ordinary pass with the same input
-    # record that the runner uses. Another successful merge must retain the gap.
-    snapshot = board_now['certification_base']['snapshot']
-    attempt = {'snapshot': snapshot, 'seq': board_now['seq'] + 1, 'skipped': 0,
+    # Model a matching later failure after the pass, at the same key.
+    # Another successful merge must retain the gap.
+    key = board_now['files'][TARGET]['pass'][0]['key']
+    attempt = {'key': key, 'commit': '', 'seq': board_now['seq'] + 2, 'skipped': 0,
                'seconds': 0.0, 'worktree': 'fixture'}
-    board_now['files'][TARGET] = {'fail': [attempt], 'pass': [dict(attempt, seq=attempt['seq'] + 1)]}
-    board_now['seq'] = attempt['seq'] + 1
+    board_now['files'][TARGET] = {'pass': [dict(attempt, seq=attempt['seq'] - 1)], 'fail': [attempt]}
+    board_now['seq'] = attempt['seq']
     store.write_text(json.dumps(board_now), encoding='utf-8')
     assert f"{TARGET} — a newer matching run failed" in cli(command[1:], 1)
     assert "ran 0 test file(s)" in cli([*fill, NEIGHBOR], 0)
@@ -592,21 +529,17 @@ def open_candidate(root):
     graph_config = test_graph_run.test_graph.load_config(root / 'dev/tools')
     pytest_hash = test_graph_run.pytest_hash(root, config=graph_config)
     original_start = test_graph_run.start_pytest
-    guard_edit = b'"""Guards:\n- dev.component.result\n"""\n' + (root / TARGET).read_bytes()
-    guard_blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=root,
-                                input=guard_edit, capture_output=True, check=True).stdout.decode().strip()
-    assert test_graph_run.write_blob(store.parent / 'blobs', guard_blob, guard_edit)
 
     def publish_newer_failure(*args, **kwargs):
         report = original_start(*args, **kwargs)
         if kwargs.get('collect_only'):
             return report
-        _, ids = test_graph_run.test_graph.read_worktree(root, graph_config)
-        ids[TARGET] = guard_blob
+        tree, ids = test_graph_run.test_graph.read_worktree(root, graph_config)
+        keys = test_graph_run.test_graph.result_keys(tree, ids, graph_config)
 
         def write_failure(fresh):
-            test_graph_run.merge_run(fresh, ids, {TARGET: {'outcome': 'fail', 'skipped': 0, 'seconds': 0}},
-                                     {}, 'concurrent guard edit')
+            test_graph_run.merge_run(fresh, keys, '', {TARGET: {'outcome': 'fail', 'skipped': 0, 'seconds': 0}},
+                                     'concurrent failure')
 
         assert test_graph_run.write_board(store.parent, pytest_hash, write_failure, config=graph_config)
         return report
@@ -949,21 +882,10 @@ def test_markdown_edits_use_declared_inputs_and_keep_structural_discovery(graph_
     config = test_graph.load_config(root / "dev/tools")
     store = test_graph_run.find_store(root)
     board = test_graph_run.read_board(store, test_graph_run.pytest_hash(root, config=config), config=config)
-    snapshot, state = next(iter(board["snapshots"].items()))
-    assert state["paths"][document].startswith("md-file:")
-    for path in (document, config_file, "tests/README.md"):
-        state["paths"][path] = state["paths"][path].removeprefix("md-file:")
     live, ids = test_graph.read_worktree(root, config)
-    select = test_graph_run.board_report(board, store / "blobs", live, ids, config=config)["selected"]
-    assert FAILURE in select(snapshot)
-    assert set(select(snapshot, original)) == {TARGET, NEIGHBOR}
-    state["paths"][document] = "md-file:" + "0" * 40
-    report = test_graph_run.board_report(board, store / "blobs", live, ids, config=config)
-    assert FAILURE in report["selected"](snapshot, original)
-    state["paths"] = {path: value.removeprefix("md-file:") for path, value in ids.items()}
-    report = test_graph_run.board_report(board, store / "blobs", live, ids, config=config)
-    assert FAILURE in report["selected"](snapshot)
-    assert report["selected"](snapshot, failure=True) == []
+    states = test_graph_run.board_report(board, live, ids, config=config)["files"]
+    assert states[TARGET]["state"] == states[NEIGHBOR]["state"] == "stale"  # their guarded documents changed
+    assert states[CANARY]["state"] == "green"
 
     (root / config_file).write_text("changed data\n", encoding="utf-8")
     assert FAILURE in _graph(root, "select").stdout.splitlines()
@@ -1037,8 +959,9 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     (root / "fail-guide").touch()
     _graph(root, "run", "--files", TARGET, status=1)
     (root / "fail-guide").unlink()
+    assert "test_target.py: failed" not in _graph(root, "status").stdout  # an unreadable guide never matches a key
     guide.write_bytes(guidance)
-    assert "test_target.py: failed" in _graph(root, "status").stdout
+    assert "test_target.py: stale" in _graph(root, "status").stdout  # a failure at other contents is not live
 
     unguarded_guide.write_bytes(b"\xff")
     required = {TARGET, NEIGHBOR, PARALLEL, FAILURE, CANARY, protected}
@@ -1188,9 +1111,10 @@ def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkey
 
     # A failure the end of a run records for a file saved green earlier replaces that pass.
     config = test_graph.load_config(root / "dev/tools")
-    _, ids = test_graph.read_worktree(root, config)
+    tree, ids = test_graph.read_worktree(root, config)
+    keys = test_graph.result_keys(tree, ids, config)
     assert runner.write_board(runner.find_store(root), runner.pytest_hash(root, config=config), lambda board: runner.merge_run(
-        board, ids, {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0.0}}, {}, "end of run"), config=config)
+        board, keys, "", {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0.0}}, "end of run"), config=config)
     assert "test_target.py: failed" in _graph(root, "status").stdout
 
 
@@ -1359,7 +1283,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     assert (graph_root / "neighbor-ran").is_file()
     assert not recipe.exists()
     board = json.loads(board_path.read_text(encoding="utf-8"))
-    assert board["format"] == 9 and "pending" not in board
+    assert board["format"] == 10 and "pending" not in board
 
 
 def test_a_changed_environment_stops_until_confirmed(graph_root):
@@ -1376,8 +1300,7 @@ def test_a_changed_environment_stops_until_confirmed(graph_root):
     assert (graph_root / "canary-ran").is_file()
 
 
-@pytest.mark.parametrize("guard_edit", [False, True])
-def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch, guard_edit):
+def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
     import io
 
     from dev.tools import test_graph, test_graph_run as runner
@@ -1386,12 +1309,12 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch, g
     config = test_graph.load_config(graph_root / "dev/tools")
     original = runner.start_pytest
     store = runner.find_store(graph_root)
-    _, initial_ids = test_graph.read_worktree(graph_root, config)
+    initial_tree, initial_ids = test_graph.read_worktree(graph_root, config)
+    initial_keys = test_graph.result_keys(initial_tree, initial_ids, config)
 
     def seed_other_results(board):
         skipped = {"outcome": "skip", "skipped": 1, "seconds": 0}
-        runner.merge_run(board, initial_ids, dict.fromkeys((NEIGHBOR, FAILURE, PARALLEL), skipped),
-                         {}, "fixture")
+        runner.merge_run(board, initial_keys, "", dict.fromkeys((NEIGHBOR, FAILURE, PARALLEL), skipped), "fixture")
 
     assert runner.write_board(store, runner.pytest_hash(graph_root, config=config),
                               seed_other_results, config=config)
@@ -1400,17 +1323,11 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch, g
         report = original(root, paths, *args, **kwargs)
         assert paths == [TARGET]
         tree, ids = test_graph.read_worktree(root, config)
-        if guard_edit:
-            failed = tree[TARGET].replace(b"- dev/component.py", b"- dev.component.result")
-            assert failed != tree[TARGET]
-            digest = test_graph._blob_digest(len(failed))
-            digest.update(failed)
-            ids[TARGET] = digest.hexdigest()
-            assert runner.write_blob(store / "blobs", ids[TARGET], failed)
+        keys = test_graph.result_keys(tree, ids, config)
 
         def add_failure(board):
-            runner.merge_run(board, ids, {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0}},
-                             {}, "other writer")
+            runner.merge_run(board, keys, "", {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0}},
+                             "other writer")
 
         assert runner.write_board(store, runner.pytest_hash(root, config=config), add_failure, config=config)
         return report
@@ -1422,7 +1339,7 @@ def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch, g
     assert status == 0
     assert "kept newer applicable failure" in err.getvalue()
     status_text = _graph(graph_root, "status").stdout
-    assert ("guard declaration changed" if guard_edit else "test_target.py: failed") in status_text
+    assert "test_target.py: failed" in status_text
 
 
 def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes():
@@ -1453,55 +1370,16 @@ def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes():
     assert graph.select_tests(edited, changed, config)["selected"] == [NEIGHBOR, TARGET]
 
 
-def test_an_evicted_guard_failure_cannot_restore_an_older_pass(graph_root, monkeypatch):
-    from dev.tools import test_graph as graph, test_graph_run as runner
-
-    _graph(graph_root, "run", "--files", CANARY, TARGET)
-    config = graph.load_config(graph_root / "dev/tools")
-    tree, ids = graph.read_worktree(graph_root, config)
-    store = runner.find_store(graph_root)
-    pytest_hash = runner.pytest_hash(graph_root, config=config)
-    edit = tree[TARGET].replace(b"- dev/component.py", b"- dev.component.result")
-    assert edit != tree[TARGET]
-    digest = graph._blob_digest(len(edit))
-    digest.update(edit)
-    assert runner.write_blob(store / "blobs", digest.hexdigest(), edit)
-    failure_ids = {**ids, TARGET: digest.hexdigest(), "docs/independent.md": "a" * 40}
-
-    def record_failure(board):
-        runner.merge_run(board, failure_ids, {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0}},
-                         {}, "another guard list")
-        runner.merge_run(board, ids, {}, {}, "updated snapshot age")
-
-    assert runner.write_board(store, pytest_hash, record_failure, config=config)
-    assert "guard declaration changed" in _graph(graph_root, "status").stdout
-    (graph_root / "README.md").write_text("An unrelated edit.\n", encoding="utf-8")
-    monkeypatch.setattr(runner, "_MAX_SNAPSHOTS", 2)
-    assert runner._run_ordinary(graph_root, False, None, io.StringIO(), io.StringIO(),
-                                config=config, named=[NEIGHBOR]) == 0
-    board = runner.read_board(store, pytest_hash, config=config)
-    assert failure_ids not in [entry["paths"] for entry in board["snapshots"].values()]
-    assert TARGET not in board["files"]
-    assert runner._run_ordinary(graph_root, False, None, io.StringIO(), io.StringIO(),
-                                config=config, named=[TARGET]) == 0
-    assert "test_target.py:" not in _graph(graph_root, "status").stdout
-    assert runner.read_board(store, pytest_hash, config=config)["files"][TARGET]["pass"]
-
-
-def test_a_late_positive_is_refused_after_a_board_restart_or_expired_history():
+def test_a_late_positive_is_refused_after_a_board_restart_or_a_newer_failure():
     from dev.tools import test_graph_run as runner
 
     stale = {"state": "stale"}
     failed = {"state": "failed", "record": {"seq": 3}}
-    assert runner._positive_block_reason(stale, 500, 0, 1) == (
+    assert runner._positive_block_reason(stale, 500, 1) == (
         "nothing recorded: the board sequence went back after launch")
-    assert runner._positive_block_reason(stale, 5, 9, 12) == (
-        "rerun required because publication predates retained evidence")
-    assert runner._positive_block_reason(failed, 2, 0, 12) == "kept newer applicable failure"
-    assert runner._positive_block_reason({"state": "stale", "held_failure": 2}, 1, 0, 12) == (
-        "kept newer applicable failure")
-    assert runner._positive_block_reason({"state": "green"}, 5, 9, 12) == ""
-    assert runner._positive_block_reason(stale, 5, 0, 5) == ""
+    assert runner._positive_block_reason(failed, 2, 12) == "kept newer applicable failure"
+    assert runner._positive_block_reason({"state": "green"}, 5, 12) == ""
+    assert runner._positive_block_reason(stale, 5, 5) == ""
 
 
 def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
@@ -1755,6 +1633,16 @@ def _pass_result():
     return {"outcome": "pass", "skipped": 0, "seconds": 0}
 
 
+def _fixture_key(path):
+    return {path: {"test:" + path: "1" * 64}}
+
+
+def _legacy_board(pytest_hash, *snapshots, format=9):
+    """A board of the kind an earlier runner wrote for another platform: snapshots that name blobs."""
+    return {"format": format, "pytestIni": pytest_hash, "seq": 0, "fingerprints": [], "files": {},
+            "snapshots": {f"{index:064x}": {"used": 0, "paths": paths} for index, paths in enumerate(snapshots)}}
+
+
 @pytest.mark.parametrize("scenario", ["same-board", "separate-boards", "rollback"])
 def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph_root, monkeypatch, scenario):
     import concurrent.futures
@@ -1780,7 +1668,7 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
                 assert release_first.wait(5)
             elif entered is second_inside and scenario == "rollback":
                 assert not (blobs / blob_id).exists()
-            runner.merge_run(board, {"dev/m.py": blob_id}, {path: _pass_result()}, {}, "wt")
+            runner.merge_run(board, _fixture_key(path), "", {path: _pass_result()}, "wt")
 
         def prepare():
             assert runner.write_blob(blobs, blob_id, raw)
@@ -1790,6 +1678,9 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
     seed = b"x = 1\n"
     first = b"x = 2\n"
     last = first if scenario == "rollback" else b"x = 3\n"
+    # Another platform's earlier board still names the seed blob, so pruning keeps it and nothing else.
+    (store / "board-legacy_platform.json").write_text(
+        json.dumps(_legacy_board(pytest_hash, {"dev/m.py": _blob_of(seed)})), encoding="utf-8")
     assert write(initial, seed)
     before = (store / first_board).read_bytes()
     if scenario == "rollback":
@@ -1824,7 +1715,7 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
             assert first_data == before
         else:
             assert set(json.loads(first_data)["files"]) == {initial, previous}
-    assert {path.name for path in blobs.iterdir()} == {_blob_of(raw) for raw in (seed, first, last)}
+    assert {path.name for path in blobs.iterdir()} == {_blob_of(seed)}
 
 
 @pytest.mark.parametrize("case", ["unreadable-board", "seventeen-boards", "bad-id", "newer-format", "nine-snapshots", "many-paths"])
@@ -1835,7 +1726,8 @@ def test_pruning_is_declined_with_one_stderr_line(graph_root, monkeypatch, case)
 
     def record(raw):
         def change(board):
-            runner.merge_run(board, {"dev/m.py": _blob_of(raw)}, {"tests/unit/test_one.py": _pass_result()}, {}, "wt")
+            runner.merge_run(board, _fixture_key("tests/unit/test_one.py"), "",
+                             {"tests/unit/test_one.py": _pass_result()}, "wt")
 
         def prepare():
             assert runner.write_blob(blobs, _blob_of(raw), raw)
@@ -1844,8 +1736,10 @@ def test_pruning_is_declined_with_one_stderr_line(graph_root, monkeypatch, case)
         assert runner.write_board(store, pytest_hash, change, err, config=config, prepare=prepare)
         return err.getvalue()
 
+    # Another platform's earlier board names the own blob; it is the only reference to it.
+    good = json.dumps(_legacy_board(pytest_hash, {"dev/m.py": _blob_of(own)})).encode()
+    (store / "board-legacy_platform.json").write_bytes(good)
     assert record(own) == ""
-    good = (store / runner._BOARD_NAME).read_bytes()
     if case == "unreadable-board":
         extra = {"board-bad_platform.json": b"{not json"}
     elif case == "seventeen-boards":
@@ -1890,7 +1784,8 @@ def test_pruning_never_follows_a_link_in_the_blob_folder(graph_root):
         pytest.skip("symbolic links are not available here")
 
     def change(board):
-        runner.merge_run(board, {"dev/m.py": _blob_of(own)}, {"tests/unit/test_one.py": _pass_result()}, {}, "wt")
+        runner.merge_run(board, _fixture_key("tests/unit/test_one.py"), "",
+                         {"tests/unit/test_one.py": _pass_result()}, "wt")
 
     assert runner.write_board(store, pytest_hash, change, io.StringIO(), config=config,
                               prepare=lambda: runner.write_blob(blobs, _blob_of(own), own))
@@ -2439,6 +2334,7 @@ def test_a_file_later_made_unread_leaves_the_stored_board_readable():
 
     config = dict(test_graph.load_config(ROOT / "dev/tools"), unreadFiles=frozenset({"dev/PLANNING.md"}))
     board = runner._empty_board("0" * 64)
+    board["format"] = 9
     snapshot = "a" * 64
     board["snapshots"] = {snapshot: {"used": 1, "paths": {
         "dev/PLANNING.md": "md-file:" + "b" * 40, "dev/tools/test_graph.py": "c" * 40}}}
@@ -2446,5 +2342,6 @@ def test_a_file_later_made_unread_leaves_the_stored_board_readable():
     assert set(board["snapshots"][snapshot]["paths"]) == {"dev/tools/test_graph.py"}
     # Negative control: a malformed entry for a file that is read still empties the board.
     board = runner._empty_board("0" * 64)
+    board["format"] = 9
     board["snapshots"] = {snapshot: {"used": 1, "paths": {"dev/tools/test_graph.py": "md-file:" + "b" * 40}}}
     assert not runner._valid_board(board, config=config)

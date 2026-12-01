@@ -11,8 +11,8 @@ full, and a blob is used only after its hash matches its name. A store that
 fails any check reads as an empty board. Nothing read from the store is run,
 imported or used as a path.
 
-This part holds the store (find it, read it, write it with a merge, keep snapshots and
-evict), how a run becomes a pass or a failure, the green rule, ``status``, which prints
+This part holds the store (find it, read it, write it with a merge, keep each result's
+own key), how a run becomes a pass or a failure, the green rule, ``status``, which prints
 each test file's state and writes nothing, and ``run``, the only code that starts pytest.
 It uses only the standard library.
 
@@ -27,15 +27,18 @@ Promises:
   is shared by worktrees, and a lookup without creation leaves no directory.
 - ``read_board`` validates bounded JSON and uses only blobs matching their ids.
   An unusable board reads empty. Bad source blobs are treated as opaque.
-- ``write_board`` merges concurrent writes and retains existing passes when it
-  upgrades a format 4 or 5 store to format 6. It deduplicates equal snapshots,
-  evicts the least recently used when full and removes blobs no snapshot names.
-  A failed replacement retains the old file. Newer formats are left untouched.
+- ``write_board`` merges concurrent writes. Each record holds the test file's result
+  key and the commit it ran at; nothing is evicted. A board of formats 4 to 9
+  is converted when it is read, in memory: a record whose snapshot is still
+  stored gets the key computed from that snapshot's files, and any other record
+  is dropped. The first write saves the converted board (format 10) and removes
+  blobs no other platform's board names. A failed replacement retains the old
+  file. Newer formats are left untouched.
 - A stored root file is matched exactly. A test record or miss must name a test
   under the configured tests folder. Another worktree's unknown roots do not
   invalidate the rest of the board. Format 3 imports are package-mode only.
-- ``status`` and ``certify`` are read-only. Green means a passing run with an
-  unchanged guard set and no later failure at that content. The report shows
+- ``status`` and ``certify`` are read-only. Green means a passing record whose key
+  equals the key of today's tree and no later failure at that key. The report shows
   skipped, failed, unguarded and stale results and the active table summary.
 - ``run`` leaves unchanged files alone, except for deliberate retries, full runs,
   canaries and failure spread. A failure spreads through direct users once.
@@ -60,11 +63,9 @@ Promises:
 - The first package-mode run can import a valid older store without changing its
   files. A bad or incomplete older store imports nothing. An invalid repository
   table exits before Git, store creation or pytest.
-- Read a certified snapshot with its retired root file names so its original
-  input identity can still be checked.
-- Guard-only edits need a fresh result. A newer applicable failure still
+- A guard-list edit needs a fresh result. A newer applicable failure still
   blocks an older pass, skip or disposition through concurrent publication
-  and history eviction in ordinary and native runs.
+  in ordinary and native runs.
 - Run one seeded, shuffled 10 percent sample of this host's certified
   release files, rounded up, with complete outcomes and no store writes.
 - While pytest runs, an admitted ordinary run saves each general-batch file
@@ -103,10 +104,10 @@ else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph_environment
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
-# a board this code writes. Formats 4 through 9 share ``test-graph/`` (a ``promise-board-4/`` store is moved there once). Each runner refuses to replace
+# a board this code writes. Formats 4 through 10 share ``test-graph/`` (a ``promise-board-4/`` store is moved there once). Each runner refuses to replace
 # a board above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
-FORMAT = 9
-_READ_FORMATS = (4, 5, 6, 7, 8, 9)
+FORMAT = 10
+_READ_FORMATS = (4, 5, 6, 7, 8, 9, 10)
 _STORE_NAME = 'test-graph'
 _MOVED_STORE_NAME = 'promise-board-4'  # the store's earlier name: moved to _STORE_NAME once, never deleted
 _OLD_STORE_NAME = 'promise-board'
@@ -117,7 +118,7 @@ _LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it reco
 _BLOBS_MADE = None  # a list while a write holds the lock: the blobs that write created; else None
 _BOARD_LIMIT = 16 * 1024 * 1024
 _BLOB_LIMIT = 2 * 1024 * 1024
-_MAX_SNAPSHOTS = 8
+_MAX_SNAPSHOTS = 8  # the most snapshots a board of formats 4 to 9 holds; read only, to convert it
 _MAX_PATHS = 20000
 _MAX_FINGERPRINTS = 4
 _MAX_PLATFORM_BOARDS = 16  # board files one store may hold before pruning is declined
@@ -148,13 +149,16 @@ _RESULT_OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise
 _DROPPED_VARIABLES = ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS')
 # A file's records: a pass, a failure, or "skip" (every collected test skipped: not a pass, not a failure).
 _OUTCOMES = ('pass', 'fail', 'skip')
-_RECORD_KEYS = {'snapshot', 'seq', 'skipped', 'seconds', 'worktree'}
-_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'snapshots', 'fingerprints', 'files'}
-_CERTIFICATION_BASE_KEY = 'certification_base'
+_LEGACY_RECORD_KEYS = {'snapshot', 'seq', 'skipped', 'seconds', 'worktree'}  # formats 4 to 9
+_RECORD_KEYS = {'key', 'commit', 'seq', 'skipped', 'seconds', 'worktree'}
+_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'fingerprints', 'files'}
+_CERTIFICATION_BASE_KEY = 'certification_base'  # formats 9 only; dropped when a board is converted
 _CERTIFICATION_BASE_KEYS = {'version', 'head', 'tree', 'host', 'python', 'environment', 'snapshot', 'seq'}
+_KEY_ENTRY_LIMIT = 500
 # The miss log: an optional top-level key (a board without it is valid); display data only, never a path or argument.
 _MISS_KEY = 'misses'
-_MISS_KEYS = {'path', 'seq', 'snapshot', 'worktree', 'changed', 'more'}
+_LEGACY_MISS_KEYS = {'path', 'seq', 'snapshot', 'worktree', 'changed', 'more'}
+_MISS_KEYS = {'path', 'seq', 'commit', 'worktree', 'changed', 'more'}
 _MAX_MISSES = 50
 _MAX_MISS_DEFS = 50
 _SHOWN_MISSES = 5
@@ -315,6 +319,21 @@ def _is_count(value):
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
+_MAX_RECORDS = 3  # records of one outcome a file keeps, each for a different key
+
+
+def _valid_commit(value):
+    """Return True for the commit a record ran at: 40 lowercase hex characters, or '' when it is unknown."""
+    return isinstance(value, str) and (value == '' or _BLOB_ID.fullmatch(value) is not None)
+
+
+def _valid_key(key):
+    """Return True for a result key: entry name to text, as ``test_graph.result_keys`` makes one."""
+    return (isinstance(key, dict) and 0 < len(key) <= _MAX_PATHS
+            and all(isinstance(name, str) and len(name) <= _KEY_ENTRY_LIMIT and isinstance(value, str)
+                    and len(value) <= 200 for name, value in key.items()))
+
+
 def _valid_board(board, oldFormat=False, *, config):
     """Return True only if the whole shape of a parsed board is valid.
 
@@ -332,13 +351,15 @@ def _valid_board(board, oldFormat=False, *, config):
 
     Every string must encode to UTF-8 and be printable, ids must match their
     expressions in full, counts and times must be finite and non-negative, and
-    the limits on snapshots, paths and fingerprints must hold. ``format`` is 4, 5 or 6 (3 with ``oldFormat``). The top-level ``pytestIni`` is
+    the limits on snapshots, paths and fingerprints must hold. ``format`` is 10, or 4 to 9 for a board that still holds
+    snapshots (3 with ``oldFormat``). The top-level ``pytestIni`` is
     kept for boards already written: it must be 64 lowercase hex characters and is not compared
     with anything (the hash of the pytest settings file is part of the environment fingerprint now). A
     fingerprint has one of three shapes: the three old keys, plus ``pytestIni``, plus ``config``
     (format 5); each hash must be 64 lowercase hex characters. Format 7 can hold independently
     validated certification receipts. Format 8 records Markdown file type.
-    Format 9 can retain one current release input record.
+    Format 9 can retain one current release input record. Format 10 holds no snapshots and no release input
+    record: each record carries its test file's result key and the commit it ran at.
     """
     if oldFormat and not config['packagePrefix']:
         return False
@@ -359,10 +380,17 @@ def _valid_board(board, oldFormat=False, *, config):
             stack.extend(item)
         elif not (item is None or isinstance(item, (bool, int, float))):
             return False
-    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <=
-            _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY, _CERTIFICATION_BASE_KEY}):
+    legacy = isinstance(board, dict) and 'snapshots' in board  # formats 4 to 9 (3 with ``oldFormat``)
+    allowed = _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY} | ({'snapshots', _CERTIFICATION_BASE_KEY} if legacy else set())
+    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= allowed
+            and (legacy or _BOARD_KEYS <= set(board))):
         return False
-    if isinstance(board['format'], bool) or board['format'] not in ((_OLD_FORMAT,) if oldFormat else _READ_FORMATS):
+    if legacy and not _BOARD_KEYS | {'snapshots'} <= set(board):
+        return False
+    if oldFormat and not legacy:
+        return False
+    if isinstance(board['format'], bool) or board['format'] not in (
+            (_OLD_FORMAT,) if oldFormat else _READ_FORMATS[:-1] if legacy else (FORMAT,)):
         return False
     if not (isinstance(board['pytestIni'], str) and _SNAPSHOT_NAME.fullmatch(board['pytestIni'])
             and _is_count(board['seq'])):
@@ -385,7 +413,7 @@ def _valid_board(board, oldFormat=False, *, config):
                 or not isinstance(base.get('snapshot'), str) or base['snapshot'] not in board['snapshots']
                 or type(base.get('seq')) is not int or not 0 < base['seq'] <= board['seq']):
             return False
-    snapshots = board['snapshots']
+    snapshots = board['snapshots'] if legacy else {}
     if not isinstance(snapshots, dict) or len(snapshots) > _MAX_SNAPSHOTS:
         return False
     certified_snapshots = {receipt['snapshot'] for receipt in board.get(_CERTIFICATION_KEY, {}).values()
@@ -439,12 +467,13 @@ def _valid_board(board, oldFormat=False, *, config):
                 and isinstance(entry, dict) and set(entry) <= set(_OUTCOMES)):
             return False
         for records in entry.values():
-            if not (isinstance(records, list) and 1 <= len(records) <= _MAX_SNAPSHOTS
+            if not (isinstance(records, list) and 1 <= len(records) <= (_MAX_SNAPSHOTS if legacy else _MAX_RECORDS)
                     and all(isinstance(record, dict) for record in records)):
                 return False
             for record in records:
-                if not (set(record) == _RECORD_KEYS
-                        and isinstance(record['snapshot'], str) and record['snapshot'] in snapshots
+                if not (set(record) == (_LEGACY_RECORD_KEYS if legacy else _RECORD_KEYS)
+                        and (isinstance(record['snapshot'], str) and record['snapshot'] in snapshots if legacy
+                             else _valid_key(record['key']) and _valid_commit(record['commit']))
                         and _is_count(record['seq'])
                         and record['seq'] <= board['seq'] and _is_count(record['skipped'])
                         and isinstance(record['seconds'], (int, float))
@@ -452,7 +481,7 @@ def _valid_board(board, oldFormat=False, *, config):
                         and math.isfinite(record['seconds']) and record['seconds'] >= 0
                         and isinstance(record['worktree'], str) and len(record['worktree']) <= 200):
                     return False
-            if len({record['snapshot'] for record in records}) != len(records):
+            if legacy and len({record['snapshot'] for record in records}) != len(records):
                 return False
     misses = board.get(_MISS_KEY, [])
     if not (isinstance(misses, list) and len(misses) <= _MAX_MISSES):
@@ -462,10 +491,11 @@ def _valid_board(board, oldFormat=False, *, config):
                      if not (isinstance(miss, dict) and isinstance(miss.get('path'), str) and _valid_path(miss['path'], ('',), config=config)
                           and not test_graph._is_test_file(miss['path'], config))]
     for miss in misses:  # a snapshot named here need not exist any more: it is text, never opened
-        if not (isinstance(miss, dict) and set(miss) == _MISS_KEYS
+        if not (isinstance(miss, dict) and set(miss) == (_LEGACY_MISS_KEYS if legacy else _MISS_KEYS)
                 and _valid_path(miss['path'], config=config) and test_graph._is_test_file(miss['path'], config)
                 and _is_count(miss['seq']) and miss['seq'] <= board['seq'] and _is_count(miss['more'])
-                and isinstance(miss['snapshot'], str) and _SNAPSHOT_NAME.fullmatch(miss['snapshot'])
+                and (isinstance(miss['snapshot'], str) and _SNAPSHOT_NAME.fullmatch(miss['snapshot']) if legacy
+                     else _valid_commit(miss['commit']))
                 and isinstance(miss['worktree'], str) and len(miss['worktree']) <= 200
                 and isinstance(miss['changed'], list) and len(miss['changed']) <= _MAX_MISS_DEFS
                 and all(isinstance(item, list) and len(item) == 3
@@ -492,10 +522,10 @@ def _refuse_constant(name):
 
 
 def _empty_board(pytestHash):
-    """Return a board with no snapshots and no records."""
+    """Return a board with no records."""
     return {
         'format': FORMAT, 'pytestIni': pytestHash, 'seq': 0,
-        'snapshots': {}, 'fingerprints': [], 'files': {},
+        'fingerprints': [], 'files': {},
     }
 
 
@@ -552,15 +582,18 @@ def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
     Returns
     -------
     dict
-        The board; an empty one has no snapshots.
+        The board; an empty one has no records. A board of formats 4 to 9 comes back converted to format 10
+        (``convert_board``); the file is replaced by the next write.
     """
     board = _read_json(Path(pathStore) / _BOARD_NAME, _BOARD_LIMIT)
     if refuse_newer:
         _reject_newer_board(board)
     try:
         if board is not None and _valid_board(board, config=config):
+            if 'snapshots' in board:
+                return convert_board(board, Path(pathStore) / 'blobs', config=config)
             return board
-    except (TypeError, ValueError, RecursionError, MemoryError):
+    except (TypeError, ValueError, RecursionError, MemoryError, OSError):
         pass
     return _empty_board(pytestHash)
 
@@ -622,6 +655,68 @@ def snapshot_tree(pathBlobs, snapshotPaths, *, config, current=None, currentIds=
     return tree
 
 
+_CONVERTED_KEYS = {}  # (blobs folder, snapshot name, paths hash) -> {test path: key}; one conversion per process
+
+
+def _snapshot_keys(pathBlobs, name, paths, *, config):
+    """Return ``{test path: result key}`` for one stored snapshot, or None if a source blob is gone.
+
+    The keys are made once from the snapshot's own files, as ``test_graph.result_keys`` makes them for
+    today's tree. A source file whose blob is missing or does not match its name makes the snapshot
+    unusable: its records are left out and read as no record.
+    """
+    token = (str(pathBlobs), name, hashlib.sha256(json.dumps(sorted(paths.items())).encode('utf-8')).hexdigest())
+    if token not in _CONVERTED_KEYS:
+        tree = snapshot_tree(pathBlobs, paths, config=config)
+        gone = any(raw.startswith((b'\0missing ', b'\0unreadable ')) and test_graph._has_source_bytes(path, config)
+                   for path, raw in tree.items())
+        _CONVERTED_KEYS[token] = None if gone else test_graph.result_keys(tree, dict(paths), config)
+    return _CONVERTED_KEYS[token]
+
+
+def convert_board(board, pathBlobs, *, config):
+    """Return a format 10 board made from a valid board of formats 3 to 9, which holds snapshots.
+
+    Each record of a test file whose snapshot is still stored gets the key of that file computed from the
+    snapshot's files, and no commit (''); a record whose snapshot or source blobs are gone is dropped, so the
+    file reads as no record there. A file keeps at most the newest records of an outcome the format allows. The
+    certification receipts keep their fields, gain the same key, and lose their snapshot name; the release input
+    record is dropped. A miss keeps its text and loses its snapshot name. The result is a new board; the
+    argument is not changed.
+    """
+    converted = {key: copy.deepcopy(value) for key, value in board.items()
+                 if key not in ('snapshots', _CERTIFICATION_BASE_KEY)}
+    converted['format'] = FORMAT
+    files = {}
+    for path, entry in board['files'].items():
+        kept = {}
+        for outcome, records in entry.items():
+            rows = []
+            for record in records:
+                stored = board['snapshots'].get(record['snapshot'])
+                keys = None if stored is None else _snapshot_keys(
+                    pathBlobs, record['snapshot'], stored['paths'], config=config)
+                if keys is not None and path in keys:
+                    rows.append({'key': keys[path], 'commit': '', 'seq': record['seq'], 'skipped': record['skipped'],
+                                 'seconds': record['seconds'], 'worktree': record['worktree']})
+            rows.sort(key=lambda row: row['seq'])
+            if rows:
+                kept[outcome] = rows[-_MAX_RECORDS:]
+        if kept:
+            files[path] = kept
+    converted['files'] = files
+    for path, receipt in converted.get(_CERTIFICATION_KEY, {}).items():
+        name = receipt.pop('snapshot', None)
+        stored = board['snapshots'].get(name) if isinstance(name, str) else None
+        keys = None if stored is None else _snapshot_keys(pathBlobs, name, stored['paths'], config=config)
+        if keys is not None and path in keys:
+            receipt['key'] = keys[path]
+    for miss in converted.get(_MISS_KEY, []):
+        miss.pop('snapshot', None)
+        miss['commit'] = ''
+    return converted
+
+
 def write_blob(pathBlobs, blobId, data):
     """Store ``data`` as ``blobs/<blobId>`` when it is absent; return True if it is there after.
 
@@ -663,76 +758,36 @@ def write_blob(pathBlobs, blobId, data):
             pathTemp.unlink(missing_ok=True)
 
 
-def _guard_overlap(board, pathBlobs, tree, ids, config):
-    """Compare guard declarations of older outcomes before evicting a failure."""
-    loaded = {}
-
-    def test_source(path, snapshot):
-        identity = board['snapshots'][snapshot]['paths'].get(path)
-        if identity is None:
-            return None
-        key = path, identity
-        if key not in loaded:
-            loaded[key] = snapshot_tree(
-                pathBlobs, {path: identity}, config=config, current=tree, currentIds=ids
-            )[path]
-        return loaded[key]
-
-    def overlap(path, failure, earlier):
-        return test_graph.guard_history_may_overlap(
-            test_source(path, failure), test_source(path, earlier), config)
-
-    return overlap
-
-
-def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=(), *, guard_overlap=None):
-    """Apply one run's changes to ``board`` in place.
+def merge_run(board, keys, commit, results, worktreeName, misses=()):
+    """Apply one run's changes to ``board`` in place; return the run's ``seq``.
 
     Parameters
     ----------
     board : dict
         A board from ``read_board``.
-    snapshotPaths : dict
-        ``{path: blob id}`` of every root as read before the run. An identical
-        snapshot is reused, not stored twice (its paths are set again, in case a read left some out).
+    keys : dict
+        ``{test file: result key}`` computed from the tree as read before the run
+        (``test_graph.result_keys``). Each result is stored with its file's key.
+    commit : str
+        The commit the run started at (40 hex characters), or '' when unknown.
     results : dict
         ``{test file: {'outcome': 'pass', 'fail' or 'skip', 'skipped': int, 'seconds': float}}``.
-    moves : dict
-        ``{test file: record as it was read}``, a pass, a skip or a failure: that record is MOVED to the
-        new snapshot (same ``seq``; it leaves the old snapshot), only if the board still holds
-        exactly that record and the file has no record of that kind at the new snapshot. It is
-        carried only because the selector did not select the file between the old snapshot and
-        this tree, so the new record stands for the old one. A record that comes from an actual
-        run is never removed by another content's result.
     worktreeName : str
         Name recorded with each result.
     misses : list of dict, optional
         Records from ``find_misses``; each is stored with this run's ``seq`` and kept with the misses
         already there (a repeat of the same path, ``seq`` and worktree is stored once), at most 50, the
         oldest dropped first.
-    guard_overlap : callable, optional
-        Checks whether an earlier outcome could overlap with an evicted failure.
 
     Notes
     -----
-    ``seq`` goes up by one. A file keeps at most one pass, one fail and one skip record per snapshot
-    (so at most 8 of each); a new result replaces the record at its own snapshot and touches
-    no other. A ninth snapshot evicts first a snapshot that no record names, then the one unused
-    longest (never the new one or the release base), and drops its records
-    along with earlier outcomes that could revive an evicted guard failure.
+    ``seq`` goes up by one. A file keeps at most three records of an outcome, each for a different key;
+    a new result replaces the record with its own key and touches no other. A record leaves the store
+    only when newer records replace it there; nothing else is evicted.
     """
     board['seq'] += 1
     seq = board['seq']
-    name = hashlib.sha256(json.dumps(sorted(snapshotPaths.items())).encode('utf-8')).hexdigest()
-    # The name is the hash of the paths, so an existing snapshot of that name had these paths; if a read left some
-    # out (a root this worktree's table lacks), the paths are put back.
-    board['snapshots'][name] = {'used': seq, 'paths': dict(snapshotPaths)}
-    receipts = board.get(_CERTIFICATION_KEY, {})
-    _certify_core().merge_outcomes(
-        board, name, seq, results, moves, worktreeName,
-        keep_failure=lambda path, entry: (
-            type(receipts.get(path, {}).get('seq')) is int
-            and entry['seq'] > receipts[path]['seq']))
+    _certify_core().merge_outcomes(board, keys, commit, seq, results, worktreeName)
     if misses:
         kept = board.get(_MISS_KEY, [])
         for miss in misses:
@@ -741,37 +796,7 @@ def merge_run(board, snapshotPaths, results, moves, worktreeName, misses=(), *, 
                        for old in kept):
                 kept.append(miss)
         board[_MISS_KEY] = kept[-_MAX_MISSES:]
-    while len(board['snapshots']) > _MAX_SNAPSHOTS:
-        named = {record['snapshot'] for entry in board['files'].values()
-                 for records in entry.values() for record in records}
-        base = board.get(_CERTIFICATION_BASE_KEY)
-        if isinstance(base, dict) and isinstance(base.get('snapshot'), str):
-            named.add(base['snapshot'])
-        victim = min(
-            (key for key in board['snapshots'] if key != name and key not in
-             ({base['snapshot']} if isinstance(base, dict) and isinstance(base.get('snapshot'), str) else set())),
-            key=lambda key: (key in named, board['snapshots'][key]['used'], key))
-        for path in list(board['files']):
-            entry = board['files'][path]
-            receipt = receipts.get(path, {})
-            acquired = receipt.get('seq')
-            failure = next((record for record in entry.get('fail', ()) if record['snapshot'] == victim), None)
-            if failure is not None and type(acquired) is int and failure['seq'] > acquired:
-                receipt['failure_evicted'] = True
-            for outcome in list(entry):
-                entry[outcome] = [
-                    record for record in entry[outcome]
-                    if record['snapshot'] != victim
-                    and not (guard_overlap is not None and failure is not None
-                             and record['seq'] < failure['seq']
-                             and guard_overlap(path, victim, record['snapshot']))
-                ]
-                if not entry[outcome]:
-                    del entry[outcome]
-            if not entry:
-                del board['files'][path]
-        del board['snapshots'][victim]
-    return name
+    return seq
 
 
 class _LockRefused(OSError):
@@ -844,7 +869,8 @@ def _store_blob_references(pathStore, pathBoard, board):
 
     Promises:
     - Called under the writer lock. ``board`` (this platform's, just written) counts first; then every
-      other ``board-*.json`` in the store is read by ``_read_json`` and every id in its snapshots counts.
+      other ``board-*.json`` in the store is read by ``_read_json`` and every id in its snapshots counts
+      (a format 10 board has none, so a store whose boards are all format 10 keeps no blob).
     - ``md-file:`` and ``md-other:`` are stripped: the hex of both counts, though the second names no blob.
     - Other boards are not passed to ``_valid_board`` (it would drop paths outside this configuration's
       roots, and so ids another platform still needs).
@@ -855,7 +881,8 @@ def _store_blob_references(pathStore, pathBoard, board):
     def raw_id(blobId):
         return blobId.partition(':')[2] if blobId.startswith(('md-file:', 'md-other:')) else blobId
 
-    named = {raw_id(blobId) for snapshot in board['snapshots'].values() for blobId in snapshot['paths'].values()}
+    named = {raw_id(blobId) for snapshot in board.get('snapshots', {}).values()
+             for blobId in snapshot['paths'].values()}
     for index, pathOther in enumerate(pathStore.glob('board-*.json')):
         if index >= _MAX_PLATFORM_BOARDS:
             return None
@@ -863,9 +890,9 @@ def _store_blob_references(pathStore, pathBoard, board):
             continue
         other = _read_json(pathOther, _BOARD_LIMIT)
         if not (isinstance(other, dict) and type(other.get('format')) is int and other['format'] in _READ_FORMATS
-                and isinstance(other.get('snapshots'), dict) and len(other['snapshots']) <= _MAX_SNAPSHOTS):
+                and isinstance(other.get('snapshots', {}), dict) and len(other.get('snapshots', {})) <= _MAX_SNAPSHOTS):
             return None
-        for snapshot in other['snapshots'].values():
+        for snapshot in other.get('snapshots', {}).values():
             if not (isinstance(snapshot, dict) and isinstance(snapshot.get('paths'), dict)
                     and len(snapshot['paths']) <= _MAX_PATHS):
                 return None
@@ -1019,14 +1046,11 @@ def _read_old_board(pathStore, err, *, config):
     written to, deleted from or replaced: the folder and its ``blobs/`` must be plain (no link, inside
     the common directory); ``board-<platform>.json`` is read by ``_read_json`` and must pass
     ``_valid_board`` with the format 3 rules; each blob a snapshot names for a code path is read by
-    ``read_blob`` (name check, 2 MiB cap, the hash of the bytes read) and copied by ``write_blob``
-    (which hashes again). Any failure, a single bad or missing blob included, imports nothing, says so
+    ``read_blob`` (name check, 2 MiB cap, the hash of the bytes read). Any failure, a single bad or missing blob included, imports nothing, says so
     on ``err`` and leaves the new store without a board. The records, fingerprints and misses carry
     over unchanged (every old path is also valid under format 4); the new board is written by
-    ``write_board``, and only if it is still empty when written. A record is live against an imported
-    snapshot as against any stored one: ``select_tests`` compares that snapshot, which lacks the
-    roots added since, with the tree, so a file there reads as added and selects only the tests that name
-    or import it, once.
+    ``write_board``, and only if it is still empty when written. The board is converted to records that carry
+    their own keys (``convert_board``), with the old folder's blobs, so nothing is copied into the new store.
     """
     pathOld = Path(pathStore).parent / _OLD_STORE_NAME
     if not config['packagePrefix']:
@@ -1048,15 +1072,13 @@ def _read_old_board(pathStore, err, *, config):
         print('old board not imported: it did not pass the format 3 checks', file=err)
         return None
     if any(read_blob(pathOld / 'blobs', blobId).startswith(b'\0missing ')
-           for blobId in _old_blob_ids(old, config)):
+           for snapshot in old['snapshots'].values() for path, blobId in snapshot['paths'].items()
+           if test_graph._is_code_path(path, config)):
         print('old board not imported: a blob is missing or does not match its name', file=err)
         return None
-    return old
-
-
-def _old_blob_ids(board, config):
-    return {blobId for snapshot in board['snapshots'].values() for path, blobId in snapshot['paths'].items()
-            if test_graph._is_code_path(path, config)}
+    converted = convert_board(old, pathOld / 'blobs', config=config)
+    converted['format'] = _OLD_FORMAT  # marks the board as imported; ``write_board`` writes it as ``FORMAT``
+    return converted
 
 
 def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
@@ -1064,7 +1086,6 @@ def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
     old = _read_old_board(pathStore, err, config=config)
     if old is None:
         return None
-    pathOld = Path(pathStore).parent / _OLD_STORE_NAME
     pathMade = find_store(root, create=True)
     if pathMade is None:
         print('old board not imported: no usable store for this repository', file=err)
@@ -1072,17 +1093,14 @@ def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
     applied = []
 
     def change(board):
-        if not board['snapshots']:  # another run may have written a board meanwhile: never replace it
-            for blobId in sorted(_old_blob_ids(old, config)):
-                if not write_blob(pathMade / 'blobs', blobId, read_blob(pathOld / 'blobs', blobId)):
-                    raise OSError('an old blob is missing or does not match its name')
+        if not board['seq']:  # another run may have written a board meanwhile: never replace it
             board.update(old, format=FORMAT)
             applied.append(True)
     if not write_board(pathMade, pytestHash, change, err, config=config):
         return None
     if applied:
-        print(f"imported the format {_OLD_FORMAT} board of {_OLD_STORE_NAME}/: {len(old['snapshots'])} "
-              f"snapshot(s), {len(old['files'])} test file(s); that folder was not changed", file=out)
+        print(f"imported the format {_OLD_FORMAT} board of {_OLD_STORE_NAME}/: "
+              f"{len(old['files'])} test file(s); that folder was not changed", file=out)
     return read_board(pathMade, pytestHash, config=config)
 
 
@@ -1150,48 +1168,33 @@ def _is_listed(path, *, config):
             and not (skipped and path.startswith(skipped)))
 
 
-def _newest_snapshot(board):
-    """Return the name of the snapshot a run wrote most recently, or None if there is none.
-
-    The highest ``used`` stamp; a tie (a run stamps the snapshots its passes were copied from too)
-    goes to the snapshot named by the record with the highest ``seq``, then to the highest name.
-    """
-    top = {}
-    for entry in board['files'].values():
-        for records in entry.values():
-            for record in records:
-                top[record['snapshot']] = max(top.get(record['snapshot'], 0), record['seq'])
-    return max(
-        board['snapshots'], key=lambda name: (board['snapshots'][name]['used'], top.get(name, 0), name),
-        default=None)
+def _newest_commit(board):
+    """Return the commit of the record with the highest ``seq`` that knows its commit, or '' if none does."""
+    records = [record for entry in board['files'].values() for rows in entry.values() for record in rows
+               if record['commit']]
+    return max(records, key=lambda record: record['seq'])['commit'] if records else ''
 
 
-def board_report(board, pathBlobs, tree, ids, *, config, recovered=None, cache=None):
+def board_report(board, tree, ids, *, config, cache=None):
     """Return each test file's state in the working tree, and the unguarded list.
 
-    The files are the ones in ``tree`` (never keys of the store). A record is "live" when
-    ``select_tests(record.snapshot, tree)`` does not select the file. A file is green
+    The files are the ones in ``tree`` (never keys of the store). A record is "live" when its result key
+    equals the key ``test_graph.result_keys`` makes for the test file from today's tree. A file is green
     when its best live record, the live pass or skip with the highest ``seq``, is a pass and
     no live fail record has a higher ``seq``; a pass for other content stays valid when a pass
     or failure for different content is recorded. It is ``skipped`` when that best record is a
     skip (every collected test skipped: not green, not failed, and not rerun at this content). It
     is failed when a live fail record has a higher ``seq`` than every live pass or skip.
-    Otherwise it is stale (no pass yet, or every pass is for content the selector picks). A green
+    Otherwise it is stale (no pass yet, or every pass is for a key that differs). A green
     file with skips keeps its count. A green or skipped file with the guard marker shows a flag if unguarded
-    package changes lie between its record and the tree (display only).
+    package changes lie between the commit its record ran at and the tree (display only).
 
-    The selector runs lazily and once per snapshot: records are tried by ``seq``, highest first,
-    ties in the order stored, and a snapshot is evaluated only when a record naming it is the next
-    one a file needs (a snapshot whose path-to-id map equals the tree's decides its files with no
-    selector call); a fail record is tested only if its ``seq`` is above the file's best live
-    record. The result is the same as evaluating every snapshot first.
+    The keys of today's tree are made once. The selector runs once per commit a flag or the unguarded list needs.
 
     Parameters
     ----------
     board : dict
         A board from ``read_board``.
-    pathBlobs : pathlib.Path
-        The store's ``blobs`` folder.
     tree, ids : dict
         From ``test_graph.read_worktree``.
 
@@ -1201,74 +1204,34 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None, cache=N
         ``files``: ``{path: {'state', 'reason', 'skipped', 'seconds', 'worktree', 'flag',
         'record'}}`` with ``state`` one of ``green``, ``skipped``, ``stale``, ``failed``, and
         ``record`` the live record that makes the file so (a pass, a skip or a failure; else None);
-        ``unguarded``: the ``(path, name)`` pairs the newest snapshot's changes leave unguarded;
-        ``selected``: the same cached selector, callable with a snapshot name.
+        ``unguarded``: the ``(path, name)`` pairs the changes since the newest recorded commit leave unguarded;
+        ``keys``: ``{test path: key}`` of today's tree; ``since``: callable giving the selector's answer for
+        the changes since a commit, or None when that commit cannot be read.
 
-    ``cache`` (a dict, optional) keeps the selector's answers across calls with the same ``tree`` and
-    ``ids``: a snapshot's name is the hash of its paths, so an answer never goes out of date while they hold.
+    ``cache`` (a dict, optional) keeps these answers across calls with the same ``tree`` and ``ids``.
     """
-    selected = {} if cache is None else cache
-    originDocuments = {}
-    recovered = {} if recovered is None else recovered
+    cache = {} if cache is None else cache
 
-    def result(name, origin=None, *, failure=False):
-        key = (name, origin, failure)
-        if key not in selected:
-            stored = board['snapshots'].get(name)
-            recovered_entry = recovered.get(name)
-            paths = stored['paths'] if stored is not None else recovered_entry['paths']
-            if paths == ids and origin is None:  # ordinary result with the same snapshot
-                selected[key] = {'selected': [], 'unguarded': []}
-            else:
-                old = (dict(recovered_entry['tree']) if recovered_entry is not None
-                       else snapshot_tree(pathBlobs, paths, config=config, current=tree, currentIds=ids))
-                # Establish release file type from the independently checked acquisition commit.
-                # An unbound file type must not make selection narrower.
-                if origin is not None:
-                    if origin not in originDocuments:
-                        try:
-                            originDocuments[origin] = {
-                                path: (oid, content) for path, (oid, content) in
-                                test_graph._list_revision(config['root'], origin, exact=True).items()
-                                if path.lower().endswith('.md')
-                            }
-                        except (OSError, RuntimeError):
-                            originDocuments[origin] = {}
-                    for path, value in old.items():
-                        if not path.lower().endswith('.md') or test_graph._is_declared_markdown(path, config):
-                            continue
-                        raw = value.removeprefix(test_graph._MARKDOWN_FILE).removeprefix(test_graph._MARKDOWN_OTHER)
-                        committed = originDocuments[origin].get(path)
-                        if committed is not None and raw == committed[0].encode('ascii'):
-                            old[path] = test_graph._data_value(path, *committed)
-                        elif value.startswith(test_graph._MARKDOWN_FILE):
-                            old[path] = test_graph._MARKDOWN_OTHER + raw
-                elif failure:
-                    # An older failure remains applicable when the only difference is missing type
-                    # information.
-                    for path, value in tree.items():
-                        if not path.lower().endswith('.md') or test_graph._is_declared_markdown(path, config):
-                            continue
-                        for prefix in (test_graph._MARKDOWN_FILE, test_graph._MARKDOWN_OTHER):
-                            if value.startswith(prefix) and old.get(path) == value[len(prefix):]:
-                                old[path] = value
-                                break
-                comparison = test_graph.select_tests(old, tree, config)
-                if failure:
-                    # Unknown or guard-only differences can require a retry
-                    # without clearing an applicable failure.
-                    held = set(comparison['unverified']) | set(comparison.get('guard_only', ()))
-                    comparison['selected'] = sorted(set(comparison['selected']) - held)
-                selected[key] = comparison
-        return selected[key]
+    def today():
+        if 'keys' not in cache:
+            cache['keys'] = test_graph.result_keys(tree, ids, config)
+        return cache['keys']
 
+    def since(commit):
+        if ('since', commit) not in cache:
+            old = test_graph.read_revision(config['root'], commit, config) if commit else None
+            cache['since', commit] = None if old is None else test_graph.select_tests(old[0], tree, config)
+        return cache['since', commit]
+
+    keys = today()
     files = {}
     for path in sorted(path for path in tree if _is_listed(path, config=config)):
         entry = board['files'].get(path, {})
+        current = keys.get(path)
         goods = [(record, kind) for kind in ('pass', 'skip') for record in entry.get(kind, [])]
         state = _certify_core().green(
             board, path,
-            lambda record, kind: path not in result(record['snapshot'], failure=kind == 'fail')['selected'])
+            lambda record, kind: current is not None and not test_graph.key_mismatch(record['key'], current))
         best = ((state['record'], state['state'] == 'green' and 'pass' or 'skip')
                 if state['record'] is not None and state['state'] in ('green', 'skipped') else None)
         failed = state['record'] if state['state'] == 'failed' else None
@@ -1276,34 +1239,31 @@ def board_report(board, pathBlobs, tree, ids, *, config, recovered=None, cache=N
             'state': 'green', 'reason': '', 'skipped': 0, 'seconds': 0.0, 'worktree': '', 'flag': False,
             'record': None}
         if failed is not None:
-            if path in result(failed['snapshot'], failure=True).get('guard_only', ()):
-                info.update(state='stale', reason='guard declaration changed',
-                            seconds=failed['seconds'], held_failure=failed['seq'])
-            else:
-                info.update(
-                    state='failed', reason='failed', seconds=failed['seconds'], worktree=failed['worktree'],
-                    record=failed)
+            info.update(
+                state='failed', reason='failed', seconds=failed['seconds'], worktree=failed['worktree'],
+                record=failed)
         elif not goods:
             info.update(state='stale', reason='no pass yet')
         elif best is None:
-            same = any(board['snapshots'][record['snapshot']]['paths'].get(path) == ids.get(path)
-                       for record, _kind in goods)
-            info.update(state='stale', reason='guarded definition changed' if same else 'own file edited')
+            newest = max(goods, key=lambda item: item[0]['seq'])[0]
+            differs = test_graph.key_mismatch(newest['key'], current) if current is not None else [f'test:{path}']
+            own = f'test:{path}' in differs or f'guards:{path}' in differs
+            info.update(state='stale', reason='own file edited' if own else 'guarded definition changed')
         else:
             record, kind = best
+            moved = since(record['commit']) if _is_guarded(tree[path], config) else None
             info.update(
                 state='green' if kind == 'pass' else 'skipped',
                 skipped=record['skipped'], seconds=record['seconds'], worktree=record['worktree'],
                 record=record,
-                flag=_is_guarded(tree[path], config) and any(
+                flag=moved is not None and any(
                     (unguarded[0].startswith(config['packagePrefix']) if config['packagePrefix']
                      else test_graph._kind(unguarded[0], config) == 'code')
-                    for unguarded in result(record['snapshot'])['unguarded']))
+                    for unguarded in moved['unguarded']))
         files[path] = info
-    newest = _newest_snapshot(board)
-    return {'files': files, 'unguarded': result(newest)['unguarded'] if newest is not None else [],
-            'selected': lambda snapshot, origin=None, failure=False:
-                result(snapshot, origin, failure=failure)['selected']}
+    newest = since(_newest_commit(board))
+    return {'files': files, 'unguarded': newest['unguarded'] if newest is not None else [],
+            'keys': keys, 'since': since}
 
 
 def _print_unguarded(unguarded, out):
@@ -1314,41 +1274,38 @@ def _print_unguarded(unguarded, out):
             print(f'  {test_graph._safe(path)} {test_graph._safe(name)}'.rstrip(), file=out)
 
 
-def find_misses(report, board, pathBlobs, tree, ids, results, worktreeName, *, config):
+def find_misses(report, tree, ids, results, worktreeName, *, config):
     """Return a record for each file that ``report`` showed green and ``results`` now shows failed.
 
     ``report`` is the ``board_report`` made before the run started anything, so the files are the ones
-    the board really called green. For each, ``select_tests(the snapshot of its live pass, tree)`` gives
+    the board really called green. For each, ``select_tests(the commit its live pass ran at, tree)`` gives
     the changed definitions since that pass (the file was not selected, so one of them is the missing
-    link); a definition no test guards is flagged. Every string is made printable and capped here, so the
-    record passes ``_valid_board``; a list over 50 keeps the first 50 and counts the rest in ``more``.
-    The result is display data: nothing in it is ever opened or handed to pytest.
+    link); a definition no test guards is flagged. A pass whose commit is unknown or unreadable lists none.
+    Every string is made printable and capped here, so the record passes ``_valid_board``; a list over 50
+    keeps the first 50 and counts the rest in ``more``. The result is display data: nothing in it is ever
+    opened or handed to pytest.
 
     Returns
     -------
     list of dict
-        ``path``, ``snapshot`` (a name, as text), ``worktree``, ``changed`` (``[path, name, unguarded]``
+        ``path``, ``commit``, ``worktree``, ``changed`` (``[path, name, unguarded]``
         items) and ``more``; ``merge_run`` adds ``seq``.
     """
-    found, selected = [], {}
+    found = []
     for path in sorted(results):
         info = report['files'].get(path)
         if results[path]['outcome'] != 'fail' or info is None or info['state'] != 'green':
             continue
-        name = info['record']['snapshot']
-        if name not in selected:
-            paths = board['snapshots'][name]['paths']
-            earlier = snapshot_tree(pathBlobs, paths, config=config, current=tree, currentIds=ids)
-            selected[name] = {'changed': [], 'unguarded': []} if paths == ids else test_graph.select_tests(
-                earlier, tree, config)
+        commit = info['record']['commit']
+        moved = report['since'](commit) or {'changed': [], 'unguarded': []}
         rows = {(path, qualName.removesuffix(test_graph._PROMISE_SUFFIX)): False
-                for path, qualName, _status in selected[name]['changed']}
-        for pair in selected[name]['unguarded']:
+                for path, qualName, _status in moved['changed']}
+        for pair in moved['unguarded']:
             rows[tuple(pair)] = True
         shown = [[test_graph._safe(item[0])[:400], test_graph._safe(item[1])[:200], flag]
                  for item, flag in rows.items()]
         found.append({
-            'path': path, 'snapshot': name, 'worktree': worktreeName,
+            'path': path, 'commit': commit, 'worktree': worktreeName,
             'changed': shown[:_MAX_MISS_DEFS], 'more': max(0, len(shown) - _MAX_MISS_DEFS)})
     return found
 
@@ -1659,7 +1616,7 @@ def environment_gate(board, full, err, *, explicit=False):
     handled in ``run_command``: an unaccepted environment gets its canary before a plain run, and
     ``--full`` accepts it when its results are recorded.
     """
-    if not (full or explicit or board['snapshots']):
+    if not (full or explicit or board['seq']):
         print('refused: the board is empty; start it with `run --files PATH ...`', file=err)
         return 3
     return None
@@ -2076,20 +2033,11 @@ def _certify_core():
     return test_graph_certify
 
 
-def _release_gap(release, candidate, path, receipt, board, selected, base, config,
-                 verified_tests, verified_inputs, snapshot_checks):
-    """Apply release admission only after its source inputs have independent Git proof."""
-    def verify_snapshot(snapshot):
-        if snapshot in verified_inputs:
-            return ''
-        if snapshot not in snapshot_checks:
-            snapshot_checks[snapshot] = release.verify_snapshot_code(candidate, board, snapshot, config)
-        return snapshot_checks[snapshot]
-
+def _release_gap(release, candidate, path, receipt, report, verified_tests):
+    """Apply release admission to one receipt, by the file's status in the board report."""
     return release.gap_reason(
-        candidate, path, receipt, board, selected, base, config=config,
-        verified_tests=verified_tests, verified_inputs=verified_inputs,
-        verify_snapshot=verify_snapshot)
+        candidate, path, receipt, report['files'].get(path), report['keys'].get(path),
+        verified_tests=verified_tests)
 
 
 def _roster(root):
@@ -2168,7 +2116,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     """Select, run and record; return the exit status (0 green, 1 a file failed, 4 not accepted or nothing recorded).
 
     The worktree is read once before pytest starts, every root in one call; that reading is the
-    snapshot recorded, and a read after each start must give the same ids or nothing is recorded (the
+    tree recorded, and a read after each start must give the same ids or nothing is recorded (the
     message names up to five paths that changed). A project with a package root and no new board file
     can import the format 3 board of ``promise-board/`` first (``_import_old_board``).
     ``--full`` runs every file in scope, uses no pass record to skip one, never runs a canary, and
@@ -2177,7 +2125,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     started: rerunning cannot change it unless the cause was fixed outside the code; neither is a
     ``failed`` one: nothing changed, so a rerun would say the same, and the run prints the names of
     the files left standing). ``retry`` starts the failed and the skipped files as well (never a
-    green one); a skip never counts as a pass. A standing failure or skip is moved to the new snapshot like a pass. The exit
+    green one); a skip never counts as a pass. A standing failure or skip stays as it is: its record carries its own key. The exit
     status is 1 only when a file this command started failed. A plain run in any other
     environment first runs its canary parts (``_canary_plan``): a part passes only at pytest status 0
     with no failed file and at least one file that passed. A part run with a program marker runs only
@@ -2221,7 +2169,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             print('certification was already started in this store; use --files for named gaps', file=err)
             return 4
         named, full = sorted(candidate.files), False
-    tree, ids = test_graph.read_worktree(root, config, err)  # every root, once: this is the snapshot recorded
+    tree, ids = test_graph.read_worktree(root, config, err)  # every root, once: this is the tree recorded
     chosenFiles = None
     if named is not None:
         if not named or full or spot is not None:
@@ -2259,14 +2207,13 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     accepted = any(
         {key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint for entry in board['fingerprints'])
     name = test_graph._safe(Path(root).name)[:200]
-    recovered = {}
     if candidate is not None:
         candidate.verify()
         release = _release_support()
-        recovered = release.recover_legacy_snapshots(candidate, board, config, chosenFiles)
-        base_reason = release.validate_current_base(candidate, board, config, recovered)
-    report = board_report(board, pathStore / 'blobs', tree, ids, config=config,
-                          recovered=recovered)  # one report drives the run and its misses
+    selections = {}
+    report = board_report(board, tree, ids, config=config, cache=selections)  # one report drives the run and its misses
+    keys = report['keys']
+    commit = test_graph._verify_revision(root, 'HEAD', local=True) or ''
     wanted = report['files'].keys() - release_only if full and release_only else None
     rested, files, unguarded = set(), {}, []
     if not full:
@@ -2287,13 +2234,10 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         release = _release_support()
         saved = board.get(_CERTIFICATION_KEY, {})
         verified_tests = release.verified_acquisition_tests(candidate, saved, chosenFiles)
-        snapshot_checks = {}
         projection = _certify_core().project(
             board, chosenFiles,
-            lambda path, receipt, source, base: base_reason or _release_gap(
-                release, candidate, path, receipt, source, report['selected'], base, config,
-                verified_tests, recovered, snapshot_checks),
-            admitted=True, base=board.get(_CERTIFICATION_BASE_KEY))
+            lambda path, receipt, source: _release_gap(release, candidate, path, receipt, report, verified_tests),
+            admitted=True)
         wanted = set(projection['gaps'])
         rested = set()
         collect = set(chosenFiles) if collect_roster else {
@@ -2315,26 +2259,17 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 candidate.verify()
                 if candidate.origin(environment_fingerprint(root, config=config)) != origin:
                     raise ValueError('the release environment changed during collection')
-                snap = merge_run(fresh, ids, {}, {}, name,
-                                 guard_overlap=_guard_overlap(fresh, store / 'blobs', tree, ids, config))
-                seq = fresh['seq']
-                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config, chosenFiles)
-                fresh_report = board_report(fresh, store / 'blobs', tree, ids, config=config,
-                                            recovered=fresh_recovered)
-                base_reason = release.validate_current_base(candidate, fresh, config, fresh_recovered)
+                seq = merge_run(fresh, keys, commit, {}, name)
+                fresh_report = board_report(fresh, tree, ids, config=config, cache=selections)
                 fresh_tests = release.verified_acquisition_tests(
                     candidate, fresh.get(_CERTIFICATION_KEY, {}), chosenFiles)
-                snapshot_checks = {}
                 current = fresh.setdefault(_CERTIFICATION_KEY, {})
                 for path, nodes in expected.items():
-                    if base_reason or _release_gap(
-                            release, candidate, path, current.get(path), fresh, fresh_report['selected'],
-                            fresh.get(_CERTIFICATION_BASE_KEY), config, fresh_tests, fresh_recovered,
-                            snapshot_checks):
+                    if _release_gap(release, candidate, path, current.get(path), fresh_report, fresh_tests):
                         collection = hashlib.sha256(
                             json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
                         current[path] = {'origin': origin, 'nodes': nodes, 'phases': {}, 'skips': {},
-                                         'snapshot': snap, 'seq': seq, 'collection': collection,
+                                         'key': keys.get(path), 'seq': seq, 'collection': collection,
                                          'test': ids.get(path)}
 
             try:
@@ -2392,7 +2327,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                                    certificate=candidate is not None, initial=initial)
         folded, why = fold_results(root, paths, code, found, workers, markExpr, config=config)
         if folded is not None:
-            after = test_graph.read_worktree(root, config, io.StringIO())[1]  # the same roots as the snapshot
+            after = test_graph.read_worktree(root, config, io.StringIO())[1]  # the same roots as the tree read first
             changed = sorted(path for path in {*ids, *after} if ids.get(path) != after.get(path))
             if changed:
                 shown = ', '.join(test_graph._safe(path) for path in changed[:_SHOWN_CHANGED])
@@ -2416,7 +2351,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         wanted_spread = set(test_graph.failure_spread(tree, failedPaths, config)) - ran - release_only
         return _test_paths(root, tree, wanted_spread, config=config)
 
-    def record(moves, stamp):
+    def record(stamp):
         """Write the code blobs, then the board with this run's results; True if the board was written."""
         if candidate is not None:
             candidate.verify()
@@ -2433,55 +2368,34 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
             shown = ', '.join(test_graph._safe(path)[:100] for path in left[:_SHOWN_CHANGED])
             more = f' and {len(left) - _SHOWN_CHANGED} more' if len(left) > _SHOWN_CHANGED else ''
             print(f'not stored (the store refuses the name): {shown}{more}', file=err)
-        misses = find_misses(report, board, pathStore / 'blobs', tree, ids, results, name, config=config)
+        misses = find_misses(report, tree, ids, results, name, config=config)
 
         def change(fresh):
             if candidate is not None:
                 candidate.verify()
                 if candidate.origin(environment_fingerprint(root, config=config)) != origin:
                     raise ValueError('the release environment changed before storing evidence')
-                current = board_report(fresh, pathMade / 'blobs', tree, ids, config=config)['files']
-                oldest = _oldest_retained_sequence(fresh)
-                verified = {}
+                current = board_report(fresh, tree, ids, config=config, cache=selections)['files']
                 for path, result in list(results.items()):
                     if result['outcome'] not in ('pass', 'skip'):
                         continue
-                    cutoff = cutoffs[path]
-                    reason = _positive_block_reason(current[path], cutoff, oldest, fresh['seq'])
-                    for row in fresh['files'].get(path, {}).get('fail', ()):
-                        if reason or row['seq'] <= cutoff:
-                            continue
-                        snapshot = row['snapshot']
-                        if snapshot not in verified:
-                            verified[snapshot] = release.verify_snapshot_code(candidate, fresh, snapshot, config)
-                        reason = verified[snapshot]
+                    reason = _positive_block_reason(current[path], cutoffs[path], fresh['seq'])
                     if reason:
                         del results[path]
                         evidence.pop(path, None)
                         print(f'{reason}: {test_graph._safe(path)}', file=err)
                 misses[:] = [miss for miss in misses if miss['path'] in results]
             _print_misses(misses, out)
-            for path, identity in stored.items():
-                blobId = test_graph._source_blob_id(path, identity, config)
-                if blobId is not None:
-                    write_blob(pathMade / 'blobs', blobId, tree[path])
-            snap = merge_run(fresh, stored, results, moves, name, misses,
-                             guard_overlap=_guard_overlap(fresh, pathMade / 'blobs', tree, ids, config))
+            merge_run(fresh, keys, commit, results, name, misses)
             if candidate is not None:
-                fresh_recovered = release.recover_legacy_snapshots(candidate, fresh, config, candidate.files)
-                fresh_report = board_report(fresh, pathMade / 'blobs', tree, ids, config=config,
-                                            recovered=fresh_recovered)
-                previous_base = fresh.get(_CERTIFICATION_BASE_KEY)
-                base_reason = release.validate_current_base(candidate, fresh, config, fresh_recovered)
+                fresh_report = board_report(fresh, tree, ids, config=config, cache=selections)
                 fresh_tests = release.verified_acquisition_tests(candidate, fresh.get(_CERTIFICATION_KEY, {}),
                                                                  candidate.files)
-                snapshot_checks = {}
                 carried = _certify_core().project(
                     fresh, candidate.files,
-                    lambda path, receipt, source, base: base_reason or _release_gap(
-                        release, candidate, path, receipt, source, fresh_report['selected'], base, config,
-                        fresh_tests, fresh_recovered, snapshot_checks),
-                    admitted=True, base=previous_base)['rows']
+                    lambda path, receipt, source: _release_gap(
+                        release, candidate, path, receipt, fresh_report, fresh_tests),
+                    admitted=True)['rows']
                 for path, receipt in list(carried.items()):
                     head = receipt.get('origin', {}).get('head')
                     tested = fresh_tests.get((head, path))
@@ -2492,21 +2406,14 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 for path, result in results.items():
                     if path in expected or result.get('outcome') != 'pass':
                         carried.pop(path, None)
-                for path, receipt in list(carried.items()):
-                    if receipt.get('failure_evicted'):
-                        carried.pop(path, None)
                 for path, receipt in evidence.items():
                     receipt = dict(receipt)
-                    receipt.update(snapshot=snap, seq=fresh['seq'], collection=hashlib.sha256(
+                    receipt.update(key=keys.get(path), seq=fresh['seq'], collection=hashlib.sha256(
                         json.dumps(sorted(expected[path])).encode('utf-8')).hexdigest())
                     receipt['test'] = stored.get(path)
                     carried.pop(path, None)
                     evidence[path] = receipt
-                base = {'version': 1, 'head': candidate.head, 'tree': candidate.tree,
-                        'host': candidate.host, 'python': candidate.python,
-                        'environment': origin['environment'], 'snapshot': snap, 'seq': fresh['seq']}
-                _certify_core().merge(fresh, base=base, carried=carried, new=evidence,
-                                      required=candidate.files)
+                _certify_core().merge(fresh, carried=carried, new=evidence, required=candidate.files)
             if stamp:
                 _stamp_environment(fresh, fingerprint)
         return write_board(pathMade, pytestHash, change, err, config=config)
@@ -2565,7 +2472,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                 results.update(spreadFolded)
                 ran.update(spreadBatch)
             part = 'G' if markExpr == general else markExpr
-            if not record({}, False):
+            if not record(False):
                 return 4
             print(f'environment not accepted: canary part {part} did not pass; its results are recorded',
                   file=err)
@@ -2588,9 +2495,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         ran.update(batch)
         failed = [path for path, result in folded.items() if result['outcome'] == 'fail']
         batch = spread(failed) if step == 0 and failed and not full else []
-    moves = {path: files[path]['record'] for path in rested - set(results)}
     accept = canaryPassed or ((full or initial) and bool(results))
-    if (results or moves or canaryPassed or candidate is not None) and not record(moves, accepted or accept):
+    if (results or canaryPassed or candidate is not None) and not record(accepted or accept):
         return 4
     if candidate is not None:
         candidate.verify()
@@ -2849,7 +2755,6 @@ class RunBatch:
 @dataclasses.dataclass
 class RunPreparation:
     store: Path
-    blobs: Path
     board: dict
     tree: dict
     ids: dict
@@ -2962,12 +2867,10 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     except _NewerBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return None, 4
-    pathBlobs = pathStore / 'blobs'
     if not os.path.lexists(pathStore / _BOARD_NAME) and config['packagePrefix']:
         old = _read_old_board(pathStore, err, config=config)
         if old is not None:
             board = old
-            pathBlobs = pathStore.parent / _OLD_STORE_NAME / 'blobs'
     if named is None:
         status = environment_gate(board, full, err)
         if status is not None:
@@ -2986,7 +2889,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
     selections = {}
-    report = board_report(board, pathBlobs, tree, ids, config=config, cache=selections)
+    report = board_report(board, tree, ids, config=config, cache=selections)
     files = report['files']
     roster = _ordinary_roster(tree, config, named)
     if named is not None:
@@ -3047,7 +2950,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
                 canaries.append(_canary_batch(label, mark, paths, eligible, roster, named, config))
         whole = {path for batch in canaries if batch.mark == general for path in batch.paths}
         initial = [*canaries, _selection_batch(wanted, whole, applicable, general)]
-    return RunPreparation(pathStore, pathBlobs, board, tree, ids, measured, fingerprint, report, eligible,
+    return RunPreparation(pathStore, board, tree, ids, measured, fingerprint, report, eligible,
                           admitted, options, spotPaths, wanted, canaries, initial, pending, named, saved,
                           selections), 0
 
@@ -3176,14 +3079,14 @@ def _trigger_evidence(triggers, ids, seq):
             for path, (outcome, record) in triggers.items()}
 
 
-def _recipe_still_applies(board, recipe, plan, resultPaths, pathBlobs, config):
+def _recipe_still_applies(board, recipe, plan, resultPaths, config):
     """Check another recipe after saving actual results, using its binding where available."""
     fingerprints = ({key: value for key, value in entry.items() if key != 'seq'} for entry in board['fingerprints'])
     fingerprint = next((entry for entry in fingerprints if _binding(entry) == recipe['environment']), None)
     if fingerprint is None:
         return False
     if recipe['tree'] == _binding(plan.ids) and fingerprint.get('config') == plan.fingerprint['config']:
-        files = board_report(board, pathBlobs, plan.tree, plan.ids, config=config)['files']
+        files = board_report(board, plan.tree, plan.ids, config=config, cache=plan.selections)['files']
         return _recipe_matches(recipe, plan.ids, plan.applicable, files, fingerprint)
     # An overlapping result may supersede a trigger in a different worktree. A new
     # preparation can assess that result against the other tree before any launch.
@@ -3198,17 +3101,8 @@ def _verdict_identity(info):
     return info['state'], record['seq'] if record is not None else None, info['skipped']
 
 
-def _oldest_retained_sequence(board):
-    """Return the cutoff below which a failure-bearing snapshot may have been evicted."""
-    if len(board['snapshots']) < _MAX_SNAPSHOTS:
-        return 0
-    base = board.get(_CERTIFICATION_BASE_KEY) or {}
-    return min((entry['used'] for key, entry in board['snapshots'].items()
-                if key != base.get('snapshot')), default=0)
-
-
-def _positive_block_reason(info, cutoff, oldest, seq):
-    """Reject a late pass or skip when newer failure evidence applies or may have expired.
+def _positive_block_reason(info, cutoff, seq):
+    """Reject a late pass or skip when newer failure evidence applies.
 
     ``seq`` is the sequence of the board being published to. A launch cutoff above it means the
     board started over after launch, so its failures carry smaller numbers than the cutoff.
@@ -3216,10 +3110,8 @@ def _positive_block_reason(info, cutoff, oldest, seq):
     if cutoff > seq:
         return 'nothing recorded: the board sequence went back after launch'
     failure = info['record']['seq'] if info['state'] == 'failed' else 0
-    if max(failure, info.get('held_failure', 0)) > cutoff:
+    if failure > cutoff:
         return 'kept newer applicable failure'
-    if info['state'] in ('stale', 'failed') and cutoff < oldest:
-        return 'rerun required because publication predates retained evidence'
     return ''
 
 
@@ -3233,12 +3125,11 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
     store = find_store(root, create=True)
     if store is None:
         return False, False
-    pathBlobs = store / 'blobs'
-    stored = {path: oid for path, oid in plan.ids.items() if _valid_path(path, config=config)}
     name = test_graph._safe(Path(root).name)[:200]
     cache = None if plan.board['format'] == _OLD_FORMAT else plan.selections
-    misses = [] if partial else find_misses(plan.report, plan.board, plan.blobs, plan.tree, plan.ids, results, name,
-                                            config=config)
+    keys = plan.report['keys']
+    commit = test_graph._verify_revision(root, 'HEAD', local=True) or ''
+    misses = [] if partial else find_misses(plan.report, plan.tree, plan.ids, results, name, config=config)
     next_recipe = None
     update_recipe = False
     installed = False
@@ -3257,23 +3148,21 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
             print(f'nothing recorded: {why}', file=err)
             return False
         incumbent = _read_recipe(store, board, config)
-        imported = not board['snapshots'] and plan.board['format'] == _OLD_FORMAT
-        sourceBlobs = plan.blobs if imported else pathBlobs
+        imported = not board['seq'] and plan.board['format'] == _OLD_FORMAT
         if imported:
             board.update(copy.deepcopy(plan.board), format=FORMAT)
-        current = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config, cache=cache)['files']
+        current = board_report(board, plan.tree, plan.ids, config=config, cache=cache)['files']
         unchanged_recipe = incumbent == plan.saved
         if not partial and plan.pending and not (unchanged_recipe and incumbent
                                 and _recipe_matches(incumbent, plan.ids, plan.applicable,
                                                     current, plan.fingerprint)):
             print('nothing recorded: resume inputs changed before publication', file=err)
             return False
-        oldest = _oldest_retained_sequence(board)
         for path, result in list(results.items()):
             info = current[path]
             if result['outcome'] not in ('pass', 'skip'):
                 continue
-            reason = _positive_block_reason(info, cutoffs.get(path, -1), oldest, board['seq'])
+            reason = _positive_block_reason(info, cutoffs.get(path, -1), board['seq'])
             if reason or partial and path in unverified:
                 del results[path]
                 if not partial:
@@ -3286,19 +3175,13 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
                 print(f'pass withheld for an unverified promise: {test_graph._safe(path)}', file=err)
         misses[:] = [miss for miss in misses if miss['path'] in results]
         protected = {path: _verdict_identity(info) for path, info in current.items() if path not in results}
-        carry = {path: info['record'] for path, info in current.items()
-                 if (info['record'] is not None and path not in results
-                     and path not in (incumbent or {}).get('triggers', ()))}
-        # Carry a still-applicable result to the new snapshot to keep it through pruning.
-        receipts = json.dumps([board.get(_CERTIFICATION_KEY), board.get(_CERTIFICATION_BASE_KEY)], sort_keys=True)
-        merge_run(board, stored, results, carry, name, misses,
-                  guard_overlap=_guard_overlap(board, sourceBlobs, plan.tree, plan.ids, config))
+        receipts = json.dumps(board.get(_CERTIFICATION_KEY), sort_keys=True)
+        merge_run(board, keys, commit, results, name, misses)
         if partial and not results:
             return False
-        after = board_report(board, sourceBlobs, plan.tree, plan.ids, config=config, cache=cache)['files']
+        after = board_report(board, plan.tree, plan.ids, config=config, cache=cache)['files']
         if (any(_verdict_identity(after[path]) != old for path, old in protected.items())
-                or json.dumps([board.get(_CERTIFICATION_KEY), board.get(_CERTIFICATION_BASE_KEY)],
-                              sort_keys=True) != receipts):
+                or json.dumps(board.get(_CERTIFICATION_KEY), sort_keys=True) != receipts):
             print('nothing recorded: this run would change evidence it must preserve', file=err)
             return False
         _stamp_environment(board, plan.fingerprint)
@@ -3324,19 +3207,11 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
                         and _recipe_matches(recipe, plan.ids, plan.applicable, after, plan.fingerprint)):
                     next_recipe, update_recipe = recipe, True
         if incumbent and not update_recipe and (plan.pending or not _recipe_still_applies(
-                board, incumbent, plan, results.keys(), pathBlobs, config)):
+                board, incumbent, plan, results.keys(), config)):
             update_recipe = True
         return True
 
     def prepare():
-        if imported:
-            for oid in sorted(_old_blob_ids(plan.board, config)):
-                if not write_blob(pathBlobs, oid, read_blob(plan.blobs, oid)):
-                    raise OSError('an old blob is missing or does not match its name')
-        for path, identity in stored.items():
-            oid = test_graph._source_blob_id(path, identity, config)
-            if oid is not None:
-                write_blob(pathBlobs, oid, plan.tree[path])
         if update_recipe:
             # Interruption after the board write must not leave the old recipe usable.
             _write_recipe(store, None)
@@ -3715,7 +3590,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
             if foldedSpread is None:
                 return 4
             results.update(foldedSpread)
-        _print_misses(find_misses(plan.report, plan.board, plan.blobs, plan.tree, plan.ids, results,
+        _print_misses(find_misses(plan.report, plan.tree, plan.ids, results,
                                 test_graph._safe(Path(root).name)[:200], config=config), out)
         _print_run_results(plan, results, False, out, groups)
         print(f'environment not accepted: {batch.label} did not pass; nothing recorded', file=err)
@@ -3823,12 +3698,12 @@ def certify_command(root, board, pathStore, out, err, *, config):
     except ValueError as error:
         print(f'certify: {test_graph._safe(str(error))}', file=err)
         return 2
-    if not board['snapshots']:
+    if not board['seq']:
         print(f'the board is empty: nothing has been recorded for this repository{_older_board_note(pathStore, config)}',
               file=err)
         return 3
     tree, ids = test_graph.read_worktree(root, config)
-    files = _on_host(board_report(board, pathStore / 'blobs', tree, ids, config=config), config)['files']
+    files = _on_host(board_report(board, tree, ids, config=config), config)['files']
     try:
         environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
     except (OSError, RuntimeError, ValueError):
@@ -3836,7 +3711,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
     rows, counts = [], dict.fromkeys(('green', 'skipped', 'failed', 'stale', 'no record'), 0)
     projection = _certify_core().project(
         board, files,
-        lambda path, _receipt, _source, _base: '' if (
+        lambda path, _receipt, _source: '' if (
             files[path]['state'] == 'green' or
             files[path]['state'] in ('skipped', 'failed') and accepted.get(path) is not None)
         else files[path]['reason'] or files[path]['state'],
@@ -3885,23 +3760,19 @@ def _release_verdict(candidate, board, pathStore, out, err, config, *, fingerpri
 
     try:
         candidate.verify()
-        recovered = graph_release.recover_legacy_snapshots(candidate, board, config, candidate.files)
-        base_reason = graph_release.validate_current_base(candidate, board, config, recovered)
         tree, ids = test_graph.read_worktree(candidate.root, config, err)
-        report = board_report(board, pathStore / 'blobs', tree, ids, config=config, recovered=recovered)
+        report = board_report(board, tree, ids, config=config)
         if fingerprint is None:
             fingerprint = environment_fingerprint(candidate.root, config=config)
         accepted = any({key: entry.get(key) for key in _ENVIRONMENT_KEYS} == fingerprint
                        for entry in board['fingerprints'])
         verified_tests = graph_release.verified_acquisition_tests(
             candidate, board.get(_CERTIFICATION_KEY, {}), candidate.files)
-        snapshot_checks = {}
         projection = _certify_core().project(
             board, candidate.files,
-            lambda path, receipt, source, base: base_reason or _release_gap(
-                graph_release, candidate, path, receipt, source, report['selected'], base, config,
-                verified_tests, recovered, snapshot_checks),
-            admitted=True, base=board.get(_CERTIFICATION_BASE_KEY))
+            lambda path, receipt, source: _release_gap(
+                graph_release, candidate, path, receipt, report, verified_tests),
+            admitted=True)
         receipts = board.get(_CERTIFICATION_KEY, {})
         retained = sorted(projection['rows'])
         gapReasons = projection['gaps']
@@ -4183,12 +4054,12 @@ def main(argv=None, out=None, err=None, start=None):
             if candidate is not None:
                 return _release_verdict(candidate, board, pathStore, out, err, config)
             return certify_command(root, board, pathStore, out, err, config=config)
-        if not board['snapshots']:
+        if not board['seq']:
             print('the board is empty: nothing has been recorded for this repository and its pytest settings'
                   f'{_older_board_note(pathStore, config)}', file=out)
             return 0
         tree, ids = test_graph.read_worktree(root, config)
-        render_board(_on_host(board_report(board, pathStore / 'blobs', tree, ids, config=config), config), out,
+        render_board(_on_host(board_report(board, tree, ids, config=config), config), out,
                      codeLabel='package' if config['packagePrefix'] else 'code-root')
         misses = board.get(_MISS_KEY, [])
         if misses:

@@ -768,9 +768,14 @@ def validate_current_base(candidate: Candidate, board: dict, config: dict, verif
     return ''
 
 
-def gap_reason(candidate: Candidate, path: str, record: object, board: dict, selected, base=None, *,
-               config=None, verified_tests=None, verified_inputs=None, verify_snapshot=None) -> str:
-    """Explain why a certification receipt needs work, or return an empty string if it still applies."""
+def gap_reason(candidate: Candidate, path: str, record: object, state: object, key: object, *,
+               verified_tests=None) -> str:
+    """Explain why a certification receipt needs work, or return an empty string if it still applies.
+
+    ``state`` is the file's entry in the board report (the status the green rule gives it on this tree)
+    and ``key`` its result key for this tree. The receipt applies only while the file is green, or
+    skipped with every case skipped by an accepted policy, and the receipt's own key equals ``key``.
+    """
     if not isinstance(record, dict):
         return 'no certification receipt'
     previous = record.get('origin')
@@ -795,11 +800,8 @@ def gap_reason(candidate: Candidate, path: str, record: object, board: dict, sel
     collection = hashlib.sha256(json.dumps(sorted(nodes)).encode('utf-8')).hexdigest()
     if record.get('collection') != collection:
         return 'the receipt does not match the independent collection'
-    snapshots = board['snapshots']
-    snapshot, seq = record.get('snapshot'), record.get('seq')
-    if not isinstance(snapshot, str) or not re.fullmatch(r'[0-9a-f]{64}', snapshot):
-        return 'the acquisition snapshot identity is malformed'
-    if type(seq) is not int or not 0 < seq <= board['seq']:
+    seq = record.get('seq')
+    if type(seq) is not int or seq <= 0:
         return 'the acquisition sequence is missing or invalid'
     origin_tests = _origin_tests(candidate.root, head)
     tested = record.get('test')
@@ -810,44 +812,17 @@ def gap_reason(candidate: Candidate, path: str, record: object, board: dict, sel
         return 'the acquisition test blob differs from its verified commit'
     if tested is None and verified_test is not None:
         tested = verified_test
-    if tested is None:
-        if snapshot not in snapshots:
-            recovered = (verified_inputs or {}).get(snapshot, {})
-            tested = recovered.get('paths', {}).get(path)
-        else:
-            tested = snapshots[snapshot]['paths'].get(path)
     if not isinstance(tested, str) or origin_tests.get(path) != tested:
-        return 'the acquisition snapshot has a different test file'
-    baseline = base if isinstance(base, dict) else board.get('certification_base')
-    baseline_snapshot = baseline.get('snapshot') if isinstance(baseline, dict) else snapshot
-    if not isinstance(baseline_snapshot, str) or not re.fullmatch(r'[0-9a-f]{64}', baseline_snapshot):
-        return 'the current release input record has no candidate identity'
-    if baseline_snapshot not in snapshots:
-        if baseline_snapshot not in (verified_inputs or {}):
-            if baseline is None:
-                return 'the acquisition snapshot is missing or expired'
-            return 'the current release input record is missing or expired'
-    baseline_head = baseline.get('head') if isinstance(baseline, dict) else head
-    if not isinstance(baseline_head, str):
-        return 'the current release input record has no candidate identity'
-    if verify_snapshot is not None:
-        snapshot_problem = verify_snapshot(baseline_snapshot)
-        if snapshot_problem:
-            return snapshot_problem
-    if baseline is None and baseline_snapshot not in (verified_inputs or {}):
-        return 'the acquisition input record could not be recovered from its commit'
-    if path in selected(baseline_snapshot, baseline_head):
+        return 'the acquisition record names a different test file'
+    saved = record.get('key')
+    if not isinstance(saved, dict) or not isinstance(key, dict):
+        return 'the receipt has no result key'
+    if test_graph.key_mismatch(saved, key):
         return 'the test or a guarded input changed since this receipt'
-    if record.get('failure_evicted'):
-        return 'a newer failure could no longer be checked against this receipt'
-    for failure in board['files'].get(path, {}).get('fail', ()):
-        if failure['seq'] > seq:
-            if verify_snapshot is not None:
-                snapshot_problem = verify_snapshot(failure['snapshot'])
-                if snapshot_problem:
-                    return snapshot_problem
-            if path not in selected(failure['snapshot'], failure=True):
-                return 'a newer matching run failed after this receipt'
+    if isinstance(state, dict) and state.get('state') == 'failed':
+        return 'a newer matching run failed after this receipt'
+    if not isinstance(state, dict) or state.get('state') not in ('green', 'skipped'):
+        return 'the file is not green in the graph on this tree'
     runtime = record.get('runtime')
     if (not isinstance(runtime, dict) or runtime.get('callable') != path
             or runtime.get('pytest') != 'pytest/__init__.py'

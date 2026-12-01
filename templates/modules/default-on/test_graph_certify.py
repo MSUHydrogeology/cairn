@@ -3,8 +3,8 @@
 """Shared standard-library rules for graph result status and release receipts.
 
 The project adapters own candidate verification, selection, and release
-admission. This module owns the read-only projection and the replacement of
-the current certification base and its eligible rows. Call ``merge`` only
+admission. This module owns the read-only projection, the records a run
+writes and the replacement of the current certification rows. Call ``merge`` only
 inside the board's existing writer lock, after the adapter has admitted the
 candidate and rechecked its identity.
 """
@@ -32,15 +32,15 @@ def green(board: dict, path: str, unchanged) -> dict:
     return {'state': 'stale', 'record': None}
 
 
-def project(board: dict, required, explain, *, admitted: bool, base=None) -> dict:
+def project(board: dict, required, explain, *, admitted: bool) -> dict:
     """Project a read-only release verdict for ``required`` files.
 
-    ``explain(path, receipt, board, base)`` returns an empty string only when
-    the immutable acquisition remains eligible for the exact current input.
-    Adapters must perform their independent candidate, roster, collection,
-    runtime and skip admission before setting ``admitted``. This precedence
-    keeps development green state and configured ordinary skips from
-    admitting a Cairn release receipt.
+    ``explain(path, receipt, board)`` returns an empty string only when the
+    saved receipt still applies to the current tree by the status the green
+    rule computes. Adapters must perform their independent candidate, roster,
+    collection, runtime and skip admission before setting ``admitted``. This
+    precedence keeps development green state and configured ordinary skips
+    from admitting a Cairn release receipt.
     """
     rows, gaps = {}, {}
     saved = board.get('certification', {})
@@ -49,7 +49,7 @@ def project(board: dict, required, explain, *, admitted: bool, base=None) -> dic
         if not admitted:
             gaps[path] = 'release evidence was not admitted'
             continue
-        reason = explain(path, receipt, board, base)
+        reason = explain(path, receipt, board)
         if reason:
             gaps[path] = reason
         else:
@@ -57,40 +57,36 @@ def project(board: dict, required, explain, *, admitted: bool, base=None) -> dic
     return {'rows': rows, 'gaps': gaps, 'verdict': not gaps}
 
 
-def merge_outcomes(board: dict, snapshot: str, seq: int, results: dict, moves: dict,
-                   worktree: str, *, keep_failure=None) -> None:
-    """Carry proven rows and replace actual outcomes under the board writer lock.
+_KEPT_RECORDS = 3  # records of one outcome a file keeps, each for a different key
 
-    A concurrent writer may already have changed a record, so a move only
-    applies to the identical row that was read. The release adapter can keep a
-    failure at its original inputs for later independent comparisons.
+
+def merge_outcomes(board: dict, keys: dict, commit: str, seq: int, results: dict, worktree: str) -> None:
+    """Write each result as a record that carries its own key and the commit it ran at.
+
+    ``keys`` maps a test file to its result key. A new record replaces any record
+    of the same outcome with an equal key; a file keeps the newest few records of
+    an outcome, each for a different key.
     """
-    for path, entry in moves.items():
-        for kind in ('pass', 'skip', 'fail'):
-            kept = board['files'].get(path, {}).get(kind, [])
-            if entry in kept:
-                if kind == 'fail' and keep_failure is not None and keep_failure(path, entry):
-                    break
-                if all(record['snapshot'] != snapshot for record in kept):
-                    kept.remove(entry)
-                    kept.append(dict(entry, snapshot=snapshot))
-                break
     for path, result in results.items():
+        if path not in keys:
+            continue
         records = board['files'].setdefault(path, {}).setdefault(result['outcome'], [])
-        records[:] = [record for record in records if record['snapshot'] != snapshot]
+        records[:] = [record for record in records if record['key'] != keys[path]]
         records.append({
-            'snapshot': snapshot, 'seq': seq, 'skipped': result['skipped'],
+            'key': dict(keys[path]), 'commit': commit, 'seq': seq, 'skipped': result['skipped'],
             'seconds': result['seconds'], 'worktree': worktree,
         })
+        records.sort(key=lambda record: record['seq'])
+        del records[:-_KEPT_RECORDS]
 
 
-def merge(board: dict, *, base: dict, carried: dict, new: dict, required) -> None:
-    """Replace the current release base and its rows in one board mutation.
+def merge(board: dict, *, carried: dict, new: dict, required) -> None:
+    """Replace the current release receipts in one board mutation.
 
     The caller runs this within the existing writer lock. ``carried`` contains
     only rows returned by an admitted ``project``; ``new`` contains freshly
     admitted acquisitions. Existing acquisition fields are copied as data and
-    never rewritten. The base is replaced exactly once alongside the rows.
+    never rewritten.
     """
     paths = set(required)
     if set(carried) - paths or set(new) - paths:
@@ -100,4 +96,3 @@ def merge(board: dict, *, base: dict, carried: dict, new: dict, required) -> Non
     rows = {path: deepcopy(receipt) for path, receipt in carried.items()}
     rows.update({path: deepcopy(receipt) for path, receipt in new.items()})
     board['certification'] = rows
-    board['certification_base'] = deepcopy(base)
