@@ -21,7 +21,7 @@
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:774eb84a9770b4254535f4fe628138023da7ce4424366077d700ab716d95e5f7",
+      "hash": "sha256:40867086a908482ff3401049cb591105dca35b43fa3975749996bb29102f8540",
       "src": "skills/session-start/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -35,7 +35,7 @@
     },
     {
       "dst": "AGENTS.md",
-      "hash": "sha256:ec8458b4dc66f28074b2f4f08f049dda0436d51f316d21aa822bf37fe97abddc",
+      "hash": "sha256:6243235af4dc5ccbfc4b55bbb8145833104b994813ad7faefeac12a3625d2cd1",
       "src": "core/AGENTS.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -83,7 +83,7 @@
     },
     {
       "dst": "dev/DOCUMENTATION_PLAN.md",
-      "hash": "sha256:9cfd35819d960460fcfe40ab5ba216e3ecdd26cd07fbfe3f9805d20676ca44db",
+      "hash": "sha256:9c89c66ad548860e6f30c45b2ea80c99e5f449642492fa0cfb74adc82dc7f4e1",
       "src": "modules/default-on/documentation_plan_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -105,7 +105,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:e5f4f9ca716a0bd7ec150d9adb7a5bfce30c6b9e29452551031137a685b9bf3a",
+      "hash": "sha256:0816ec66ff9becc425bd741ab5172a535223f0728f40871d0b5ec0fc263009f3",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -114,7 +114,7 @@
       "base_cache": "dev/.cairn/base/dev/architecture_review.md",
       "base_hash": "sha256:e138e4ba3acaa7043e59bda90cc9507c2ca2faa4cf0d5d2cc6696bbae1c7f869",
       "dst": "dev/architecture_review.md",
-      "hash": "sha256:ebb4b9466d1aa1e485cdc39e61b8309af1fddbfb6a5f732894238533475cae89",
+      "hash": "sha256:edf07de64006d8f0321a6aea2e19fcafe666c1f28d51f3033ce30231c2febd75",
       "src": "modules/team-gated/architecture_review_template.md",
       "verbatim": false
     },
@@ -475,7 +475,7 @@
     {
       "base_hash": "sha256:ebab8d9c067b3a5307743fe1b6fa66c5a381bfa05dfa8f5b2362d98d8dc896f6",
       "dst": "dev/tools/prose_roots.txt",
-      "hash": "sha256:f66f6ff9af3992486ab0bd8f56c5642aedc92d0b37787a2732fa14ee749d3c65",
+      "hash": "sha256:25167b53bfb6b3495e3a53706b4ac9b54f97e135a29fd5d9999acf6a1f8274e8",
       "src": "modules/team-gated/prose_roots.txt",
       "verbatim": true
     },
