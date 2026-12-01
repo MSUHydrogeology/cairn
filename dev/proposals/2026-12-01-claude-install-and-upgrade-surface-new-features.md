@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Every feature that needs a one-time setup reaches the adopter as an instruction their agents act on: a new install seeds one combined setup task, and an applied upgrade lists each feature that is installed but not yet set up. For v0.9 that is turning on the meter and setting up the test graph. The day-one task list grows by one (7/11/12 to 8/12/13), which is the Maintainer's decision.
+Every feature that needs setup reaches the adopter as a task in `dev/PLANNING.md`'s onboarding, the path installs already use: an applied upgrade that adds a module delivers that module's first-use task, as `adopt-module` does today, and the meter gets one onboarding task of its own. Session-start then names the task, so an agent acts on it.
 
 ## Context
 
@@ -110,3 +110,15 @@ The upgrade report prints each paragraph only for its row, under the conditions 
 The Maintainer, of the test-graph paragraph: "that should be something the agent does." It becomes an agent task:
 
 > **Set up the test graph** (for the agent; Python projects). Cairn's test graph runs only the tests a change can affect, and remembers what passed. Run `python dev/tools/test_graph.py init`, then preview the first selection. That first run covers every test, so show the person its file count and expected time, and run it on their yes.
+
+## Revision 2 -- Claude (author) -- 2026-12-01
+
+The Maintainer: "Don't we have a procedure where onboarding items are put in PLANNING?" It does, and this revision uses it, replacing the Response's report table and combined seed.
+
+- **What exists.** Each module's first-use task lives in `_MODULE_DISCOVERY` (`install/_scaffold/config.py`). A new install puts one per installed module into the onboarding slot of `dev/PLANNING.md` (`install/_scaffold/install.py`, `_module_task_blocks`), and `test-graph` and `work-intents` have one. An upgrade delivers a first-use task only through `adopt-module` (`install/_scaffold/upgrade.py`, `deliver_task`).
+- **1. Upgrades.** When an applied upgrade adds a module to the lock (a new default-on module, or a successor of a retired one), it appends that module's first-use task to `dev/PLANNING.md` through the same function `adopt-module` uses, unless the board already names the module's task. Nothing is written at plan or stage.
+- **2. The meter.** One onboarding task in each preset, with the Revision's meter paragraph. An applied upgrade appends it once when the board lacks it and no `dev/measurement/meter.json` exists.
+- **3. The test graph's first-use task** takes the agent wording from the Revision: init, preview, and the first run on the person's yes to its count.
+- **4.** Unchanged: the "costs unknown" warning in `archive.py` points to the meter task.
+- The upgrade-report table and the combined seed are dropped. The day-one list grows by one (the meter task).
+- **Tests:** the seed count; an upgrade that adds `test-graph` appends its task once and a rerun adds none; the meter task is appended once and not when an export exists; nothing is written at plan or stage.
