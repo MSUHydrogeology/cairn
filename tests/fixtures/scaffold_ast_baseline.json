@@ -64,10 +64,10 @@
     "type": "Assign"
   },
   "Assign:_CORE_MAPPINGS": {
-    "digest": "71512c0d26392e10",
+    "digest": "dd1a2abe69e88f35",
     "span": [
-      534,
-      587
+      548,
+      602
     ],
     "type": "AnnAssign"
   },
@@ -224,10 +224,10 @@
     "type": "Assign"
   },
   "Assign:_MODEL_SELECTION_TIERS": {
-    "digest": "4caa7ea312e82cc2",
+    "digest": "651e4703c5ffe5b2",
     "span": [
-      632,
-      632
+      901,
+      901
     ],
     "type": "Assign"
   },
@@ -320,18 +320,18 @@
     "type": "Assign"
   },
   "Assign:_SKILLS_GITIGNORE": {
-    "digest": "d59d93b7d2a5c2ac",
+    "digest": "f16bee1d4384287b",
     "span": [
-      929,
-      933
+      960,
+      967
     ],
     "type": "AnnAssign"
   },
   "Assign:_SKILLS_MAPPINGS": {
-    "digest": "ab0cd3a69e671612",
+    "digest": "efe00881ab5b7d01",
     "span": [
-      927,
-      938
+      942,
+      954
     ],
     "type": "AnnAssign"
   },
@@ -488,10 +488,10 @@
     "type": "Expr"
   },
   "FunctionDef:_apply_upgrade": {
-    "digest": "bcbff857023a08b2",
+    "digest": "12c7af2410bdb623",
     "span": [
-      3445,
-      4046
+      3628,
+      4259
     ],
     "type": "FunctionDef"
   },
@@ -504,18 +504,18 @@
     "type": "FunctionDef"
   },
   "FunctionDef:_assert_fanout_contained": {
-    "digest": "4f313130562d2b7d",
+    "digest": "66024720806c0d4e",
     "span": [
-      1680,
-      1704
+      205,
+      233
     ],
     "type": "FunctionDef"
   },
   "FunctionDef:_assert_safe_write": {
-    "digest": "887ab12191b00ac8",
+    "digest": "81ae3e329c890f8a",
     "span": [
-      1390,
-      1440
+      148,
+      202
     ],
     "type": "FunctionDef"
   },
@@ -544,10 +544,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:_cairn_root": {
-    "digest": "694f16b6a4030f9c",
+    "digest": "a871f7d8bdd62289",
     "span": [
-      2480,
-      2491
+      136,
+      151
     ],
     "type": "FunctionDef"
   },
@@ -608,10 +608,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:_compute_upgrade": {
-    "digest": "b5299f1f4f296fa5",
+    "digest": "b5d98508dd7a9ed4",
     "span": [
-      891,
-      1331
+      923,
+      1373
     ],
     "type": "FunctionDef"
   },
@@ -628,22 +628,6 @@
     "span": [
       432,
       447
-    ],
-    "type": "FunctionDef"
-  },
-  "FunctionDef:_emit_skill_copy_fallback": {
-    "digest": "6137565cf459a7c7",
-    "span": [
-      901,
-      1095
-    ],
-    "type": "FunctionDef"
-  },
-  "FunctionDef:_emit_skill_symlink": {
-    "digest": "76154af6416da909",
-    "span": [
-      1707,
-      1725
     ],
     "type": "FunctionDef"
   },
@@ -831,14 +815,6 @@
     ],
     "type": "FunctionDef"
   },
-  "FunctionDef:_symlinks_available": {
-    "digest": "28f5d712e82d2dd7",
-    "span": [
-      1663,
-      1677
-    ],
-    "type": "FunctionDef"
-  },
   "FunctionDef:_theirs_bytes": {
     "digest": "059d3f742f5bb8f3",
     "span": [
@@ -936,10 +912,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:capture_model_selection_mapping": {
-    "digest": "0d15c9d11851c5e1",
+    "digest": "b9915956214ae5ea",
     "span": [
-      1113,
-      1205
+      965,
+      1061
     ],
     "type": "FunctionDef"
   },
@@ -960,10 +936,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:cmd_upgrade": {
-    "digest": "5b6abdabbf526668",
+    "digest": "0ed827a1dfa334fa",
     "span": [
-      5025,
-      5520
+      5097,
+      5582
     ],
     "type": "FunctionDef"
   },
@@ -984,10 +960,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:fan_out_skills": {
-    "digest": "bbaa49c71f188c2e",
+    "digest": "075f192317c93837",
     "span": [
-      1779,
-      1850
+      773,
+      860
     ],
     "type": "FunctionDef"
   },
@@ -1056,10 +1032,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:install_core": {
-    "digest": "6f199c9a56befc8c",
+    "digest": "e9eeefc91c39cd12",
     "span": [
-      1512,
-      1531
+      398,
+      426
     ],
     "type": "FunctionDef"
   },
@@ -1072,18 +1048,18 @@
     "type": "FunctionDef"
   },
   "FunctionDef:install_manifest": {
-    "digest": "a219cbb56dff131e",
+    "digest": "fcd4447e366b57dc",
     "span": [
-      1533,
-      1567
+      1935,
+      1973
     ],
     "type": "FunctionDef"
   },
   "FunctionDef:install_modules": {
-    "digest": "82e914b581fa7f29",
+    "digest": "b8b6b338a1bc6841",
     "span": [
-      1735,
-      1777
+      1648,
+      1694
     ],
     "type": "FunctionDef"
   },
@@ -1104,42 +1080,42 @@
     "type": "FunctionDef"
   },
   "FunctionDef:install_skills": {
-    "digest": "3ee2239bab6e26ce",
+    "digest": "cd411f47c2cefb70",
     "span": [
-      425,
-      457
+      429,
+      465
     ],
     "type": "FunctionDef"
   },
   "FunctionDef:load_config": {
-    "digest": "903d6f8872beb701",
+    "digest": "a565e06211e96295",
     "span": [
-      469,
-      504
+      499,
+      539
     ],
     "type": "FunctionDef"
   },
   "FunctionDef:load_vendor_targets": {
-    "digest": "b436795d070082ad",
+    "digest": "e516d0a243aa1fe0",
     "span": [
-      1604,
-      1614
+      710,
+      725
     ],
     "type": "FunctionDef"
   },
   "FunctionDef:main": {
-    "digest": "91b0f73ba5acd74f",
+    "digest": "961cabbda499c0d4",
     "span": [
-      192,
-      834
+      202,
+      846
     ],
     "type": "FunctionDef"
   },
   "FunctionDef:merge_file": {
-    "digest": "53b676e80016af8b",
+    "digest": "979f70327fe7a79c",
     "span": [
-      190,
-      290
+      196,
+      300
     ],
     "type": "FunctionDef"
   },
@@ -1176,10 +1152,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:read_lockfile": {
-    "digest": "662e46033c193c42",
+    "digest": "73ca0e36ba612a4a",
     "span": [
-      2674,
-      2691
+      465,
+      487
     ],
     "type": "FunctionDef"
   },
@@ -1192,10 +1168,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:render_compatibility_matrix": {
-    "digest": "f48f13ec3a0b8e4f",
+    "digest": "cc937345ac3d6ba8",
     "span": [
-      695,
-      738
+      728,
+      770
     ],
     "type": "FunctionDef"
   },
@@ -1208,10 +1184,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:run_module_merge_pass": {
-    "digest": "cbe98d0832d1c69d",
+    "digest": "ba7a9e20696b870e",
     "span": [
-      450,
-      488
+      138,
+      171
     ],
     "type": "FunctionDef"
   },
@@ -1224,18 +1200,18 @@
     "type": "FunctionDef"
   },
   "FunctionDef:select_optional_templates": {
-    "digest": "65d03c931625ad21",
+    "digest": "337518694b520540",
     "span": [
-      781,
-      795
+      999,
+      1017
     ],
     "type": "FunctionDef"
   },
   "FunctionDef:substitute_tokens": {
-    "digest": "1627ad11ff312802",
+    "digest": "ffd45037f85439c4",
     "span": [
-      532,
-      538
+      487,
+      498
     ],
     "type": "FunctionDef"
   },
@@ -1256,10 +1232,10 @@
     "type": "FunctionDef"
   },
   "FunctionDef:write_install_lockfile": {
-    "digest": "bf7ba39c4fd21f09",
+    "digest": "a3b578f52264f086",
     "span": [
-      2235,
-      2451
+      2177,
+      2398
     ],
     "type": "FunctionDef"
   },

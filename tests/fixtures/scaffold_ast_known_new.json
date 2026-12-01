@@ -9,7 +9,7 @@
     "bffe20a196af363a"
   ],
   "Assign:LAYOUT_INSTALLS": [
-    "1247ea5cbc498679"
+    "a265a93c7e2ffcab"
   ],
   "Assign:ONBOARDING_GUIDES": [
     "e8271b9d5b3bc9cd"
@@ -52,6 +52,9 @@
   ],
   "Assign:_CONFIGS": [
     "1176a642f664006e"
+  ],
+  "Assign:_DIGEST_RE": [
+    "feeb5cdfe54afbea"
   ],
   "Assign:_DOCPLAN_NEW": [
     "dbf05f55e1c0c99f"
@@ -131,20 +134,35 @@
   "Assign:_LEGACY_SEED_MODULES": [
     "acf24bbee166b7a2"
   ],
+  "Assign:_LOCK_BINDING_MAX_BYTES": [
+    "e7e8dc97331c206d"
+  ],
+  "Assign:_LOCK_BINDING_PREFIX": [
+    "9d0f07d9da1ba8aa"
+  ],
+  "Assign:_LOCK_BINDING_RE": [
+    "2a462d76cd60d0ed"
+  ],
+  "Assign:_LOCK_REFUSAL": [
+    "030e3d463c4d4e5e"
+  ],
+  "Assign:_LOCK_REL": [
+    "c06ef0fb0d31f37b"
+  ],
   "Assign:_MODULE_DISCOVERY": [
-    "e5cb1cbc0d063706"
+    "8785bc9a74bcc135"
   ],
   "Assign:_MODULE_REQUIRED_TOKENS": [
     "a72b4e9c40b9610c"
+  ],
+  "Assign:_NAME_RE": [
+    "7e0b31e29d128762"
   ],
   "Assign:_NOT_A_VENDOR_WRAPPER": [
     "b9aa6dd8812bb9f9"
   ],
   "Assign:_OID": [
     "5f54297576785b41"
-  ],
-  "Assign:_ON_WINDOWS": [
-    "5248768b5f2542b9"
   ],
   "Assign:_PROFILE_CONTROL_RE": [
     "2edba3555711a8a4"
@@ -166,6 +184,12 @@
   ],
   "Assign:_PROFILE_UNICODE_SPACE_RE": [
     "46473bef03423ef6"
+  ],
+  "Assign:_RECEIPT_MAX_BYTES": [
+    "e3a700b13f1be971"
+  ],
+  "Assign:_RECEIPT_REL": [
+    "aab666a946df669e"
   ],
   "Assign:_RETIRED_INSTALLS": [
     "b165d0d7f9993eff"
@@ -200,6 +224,9 @@
   "ClassDef:ScaffoldLoaderError": [
     "3d74cc9f9e5c3d6d"
   ],
+  "ClassDef:SkillCopyError": [
+    "83fec982f603eefe"
+  ],
   "ClassDef:SourceBlob": [
     "85355f148488de28"
   ],
@@ -232,6 +259,9 @@
   ],
   "FunctionDef:_assert_mapping_ownership": [
     "dc6088c182620df4"
+  ],
+  "FunctionDef:_assert_ordinary_skill_path": [
+    "1175bdbbb6ba1962"
   ],
   "FunctionDef:_assert_stage_has_no_links": [
     "53565ee93f61a900"
@@ -287,8 +317,8 @@
   "FunctionDef:_count_adoptable_collisions": [
     "3715cff91aa4f798"
   ],
-  "FunctionDef:_created_elsewhere": [
-    "583923f0365e59a0"
+  "FunctionDef:_create_exclusive": [
+    "86a97ff331aa3739"
   ],
   "FunctionDef:_disk_dst": [
     "9ec980d865523e90"
@@ -310,6 +340,9 @@
   ],
   "FunctionDef:_encode": [
     "1ed16228447b489f"
+  ],
+  "FunctionDef:_ensure_parents": [
+    "37e7039b7873037a"
   ],
   "FunctionDef:_finalize_hash_names": [
     "20f72097bbc1a61a"
@@ -336,7 +369,7 @@
     "20f5749bd4a64cc5"
   ],
   "FunctionDef:_git_read_helper": [
-    "2728c32d00969c0d"
+    "fc0538b90bb240e2"
   ],
   "FunctionDef:_git_read_helper_path": [
     "21bb264160b919fd"
@@ -359,8 +392,8 @@
   "FunctionDef:_is_link_or_reparse": [
     "a3055b3ba07754ad"
   ],
-  "FunctionDef:_is_redirect": [
-    "0bc5bbd229a6942a"
+  "FunctionDef:_is_project_sweep_policy": [
+    "7c7714b970a43fb8"
   ],
   "FunctionDef:_layout_blob": [
     "52b876af12fa37ba"
@@ -407,20 +440,20 @@
   "FunctionDef:_legacy_layout_paths": [
     "07f290a543bacb7d"
   ],
-  "FunctionDef:_legacy_module_seed_ids": [
-    "e232e44863919e59"
-  ],
-  "FunctionDef:_link_in_path": [
-    "910f2cb02e866b12"
-  ],
   "FunctionDef:_linked_vendor_wrapper_names": [
     "3d52bc49a7ca3e1d"
+  ],
+  "FunctionDef:_load_receipt": [
+    "796722d83c249424"
   ],
   "FunctionDef:_local_mode": [
     "fbdff3e79f205c91"
   ],
   "FunctionDef:_lock_record_identity": [
     "da7702148b6aa48e"
+  ],
+  "FunctionDef:_locked": [
+    "511d43eef10e08d8"
   ],
   "FunctionDef:_lockfile_refusal": [
     "4a85a5705e89d2a5"
@@ -430,6 +463,12 @@
   ],
   "FunctionDef:_module_task_blocks": [
     "5ae02067b5d23a8d"
+  ],
+  "FunctionDef:_normalized_root": [
+    "2830033ca6a8f689"
+  ],
+  "FunctionDef:_ordinary_directory": [
+    "b8fd32f4a6cca024"
   ],
   "FunctionDef:_parse_collision_auth": [
     "86f293fad30fd98c"
@@ -452,14 +491,20 @@
   "FunctionDef:_provenance_bytes_match": [
     "f009d46b22d8cd58"
   ],
+  "FunctionDef:_publish_initial_receipt": [
+    "2e81713088e6fe99"
+  ],
   "FunctionDef:_read_git_pointer": [
     "af7038dd7d037d51"
+  ],
+  "FunctionDef:_read_lock_binding": [
+    "1a18b7b03d14fe85"
   ],
   "FunctionDef:_read_private": [
     "085f45fa358ba1a1"
   ],
   "FunctionDef:_read_regular_bytes": [
-    "1f27f5d5254d5841"
+    "4418331ab7c574eb"
   ],
   "FunctionDef:_reconcile_generated_blocks": [
     "a79f2adb8b91c6f0"
@@ -473,14 +518,14 @@
   "FunctionDef:_recovered_base_cache_path": [
     "1ff579f5ef53a67f"
   ],
+  "FunctionDef:_redirected": [
+    "2a264b450d541961"
+  ],
   "FunctionDef:_refuse_if_linked": [
     "d4dd03a24ea2157c"
   ],
   "FunctionDef:_reject_polluted_children": [
     "9242114fae01b4ce"
-  ],
-  "FunctionDef:_remove_created": [
-    "90d8b8bd7e03dfde"
   ],
   "FunctionDef:_remove_unchanged_file": [
     "0b466562a0f91c4e"
@@ -492,7 +537,7 @@
     "c86d79b3dfcf3916"
   ],
   "FunctionDef:_render_review_inventory": [
-    "c58cb1f6cb8bd946"
+    "33da0469d64b89cc"
   ],
   "FunctionDef:_rendered_onboarding_overlay": [
     "ec0bc82f0a3b324a"
@@ -509,6 +554,15 @@
   "FunctionDef:_run_git_sterile": [
     "c8257381a05c0e0f"
   ],
+  "FunctionDef:_safe_rel": [
+    "2de92101983cbd91"
+  ],
+  "FunctionDef:_same_file_id": [
+    "798ddc7129e2c98c"
+  ],
+  "FunctionDef:_source_files": [
+    "5915f6440e57b2d0"
+  ],
   "FunctionDef:_stage_exclusive": [
     "9c65742291737b58"
   ],
@@ -520,6 +574,9 @@
   ],
   "FunctionDef:_sync_dir": [
     "6891e0067708b0b0"
+  ],
+  "FunctionDef:_verify_untracked_state": [
+    "481e7863946353fb"
   ],
   "FunctionDef:_well_formed_sha256": [
     "5b36245110f35037"
@@ -549,31 +606,34 @@
     "40200166f329f648"
   ],
   "FunctionDef:install": [
-    "5d2af1b105a77a61"
+    "f2f6b74c70e0e7ff"
   ],
   "FunctionDef:installer_rows": [
-    "ef3eb3763c323486"
+    "87808ade8ac0de85"
   ],
   "FunctionDef:load_receipt": [
-    "b166abfe88ace051"
+    "a51304d8353185d8"
   ],
   "FunctionDef:missing_required_tokens": [
     "dbc099d6b68d437f"
   ],
   "FunctionDef:model_selection_notice_lines": [
-    "59e8cb620f0bf9b3"
+    "be0e6dd70f87a614"
   ],
   "FunctionDef:module_merge_directives": [
     "dc44c50f0289d5b6"
   ],
   "FunctionDef:pending": [
-    "b15e5227a271e43a"
+    "f4bb5137d08c1041"
   ],
   "FunctionDef:read_state": [
-    "4c61371a3e6f067e"
+    "62457cc0f4034f32"
+  ],
+  "FunctionDef:reconcile_skill_copies": [
+    "ca535eb1f9f495c6"
   ],
   "FunctionDef:resolve_revision": [
-    "49475bade15c07bc"
+    "f11ede64068be949"
   ],
   "FunctionDef:resolve_slot_merge": [
     "d8f87188c146a75e"
@@ -594,6 +654,6 @@
     "9bbd3914c17550f2"
   ],
   "FunctionDef:verify_within_root": [
-    "8d998b82d8a9cfab"
+    "11d45ee38679babe"
   ]
 }

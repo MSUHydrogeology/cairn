@@ -50,15 +50,6 @@
       "verbatim": false
     },
     {
-      "adopter_deleted": true,
-      "dst": "CLAUDE.md",
-      "hash": "sha256:a8da05d091f4bdae802bf2ae47de09dbfbddae9f5d8dff42d83ef2dcafe7a1ae",
-      "layout_keep": true,
-      "src": "core/VENDOR.md",
-      "unrecoverable_base": true,
-      "verbatim": false
-    },
-    {
       "base_cache": "dev/.cairn/base/NOTICE.md",
       "base_hash": "sha256:c3efe0ad84c504aa92af310baadccf0d539750f6d95bb9382e8a072b9424fd4f",
       "dst": "NOTICE.md",
@@ -67,12 +58,11 @@
       "verbatim": false
     },
     {
-      "base_cache": "dev/.cairn/base/RULES.md",
-      "base_hash": "sha256:4cbb2907677aa4f74a7706dc69181e356f7ad5274d896c6be247711f7a7830e8",
-      "dst": "RULES.md",
-      "hash": "sha256:c75ef3673f306c16fa257a37d0db4a7da828e842ca87cfbc2be292c7d6b83d46",
-      "living_state": true,
-      "src": "core/RULES.md",
+      "base_cache": "dev/.cairn/base/OPERATOR.md",
+      "base_hash": "sha256:1de04a498fdcbd7689cb054ce3395ecc4dd21c1009f4832762d64a8e1011f709",
+      "dst": "OPERATOR.md",
+      "hash": "sha256:40fab053530a3c2562abc515922424e0bfb38805724ed095b6d0dd6103312b76",
+      "src": "core/OPERATOR.md",
       "verbatim": false
     },
     {
@@ -118,6 +108,14 @@
       "hash": "sha256:e5f4f9ca716a0bd7ec150d9adb7a5bfce30c6b9e29452551031137a685b9bf3a",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
+      "verbatim": false
+    },
+    {
+      "base_cache": "dev/.cairn/base/dev/architecture_review.md",
+      "base_hash": "sha256:e138e4ba3acaa7043e59bda90cc9507c2ca2faa4cf0d5d2cc6696bbae1c7f869",
+      "dst": "dev/architecture_review.md",
+      "hash": "sha256:ebb4b9466d1aa1e485cdc39e61b8309af1fddbfb6a5f732894238533475cae89",
+      "src": "modules/team-gated/architecture_review_template.md",
       "verbatim": false
     },
     {
@@ -260,6 +258,22 @@
       "hash": "sha256:3960b1d853cf37b4b1c9da79cf9921ad6157c49db5f03c07b2439cc7579736e7",
       "src": "core/dev/rules/README.md",
       "unrecoverable_base": true,
+      "verbatim": false
+    },
+    {
+      "base_cache": "dev/.cairn/base/dev/scratch/.gitignore",
+      "base_hash": "sha256:90572454aae237c84790ac5808fb928e7d2c03791016f634f7d39c87d7963a3f",
+      "dst": "dev/scratch/.gitignore",
+      "hash": "sha256:71c775ef083750845d47a49ae48549210836a56f22cc42d30f32a33997ff9591",
+      "src": "core/dev/scratch/.gitignore",
+      "verbatim": false
+    },
+    {
+      "base_cache": "dev/.cairn/base/dev/scratch/README.md",
+      "base_hash": "sha256:a04c5cb674c778555c007f76490c72019654ec82a4c393735b9d4431488714a7",
+      "dst": "dev/scratch/README.md",
+      "hash": "sha256:e11d1413452b419dae3045b8600cba2810514425ff5b00a4826880c0ba7b9874",
+      "src": "core/dev/scratch/README.md",
       "verbatim": false
     },
     {
@@ -501,6 +515,13 @@
       "verbatim": true
     },
     {
+      "base_hash": "sha256:fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7",
+      "dst": "dev/tools/skill_copy_receipts.py",
+      "hash": "sha256:c483db3b5227306a0e34edb4eaefc27156143d927c071a90e46ec61a76dd8474",
+      "src": "skills/_lib/skill_copy_receipts.py",
+      "verbatim": true
+    },
+    {
       "base_hash": "sha256:e1dcacb93d141116113ce628f3376f75f3bc24003e4e1b4d1428ba59fcdedf57",
       "dst": "dev/tools/sync_doc_snippets.py",
       "hash": "sha256:2c6fcd318d477f21e5a52aa9832faa337bf1e62ea6aadd8fbb8401231c1834c3",
@@ -543,51 +564,12 @@
       "verbatim": false
     },
     {
-      "base_cache": "dev/.cairn/base/dev/architecture_review.md",
-      "base_hash": "sha256:e138e4ba3acaa7043e59bda90cc9507c2ca2faa4cf0d5d2cc6696bbae1c7f869",
-      "dst": "dev/architecture_review.md",
-      "hash": "sha256:ebb4b9466d1aa1e485cdc39e61b8309af1fddbfb6a5f732894238533475cae89",
-      "src": "modules/team-gated/architecture_review_template.md",
-      "verbatim": false
-    },
-    {
-      "base_cache": "dev/.cairn/base/dev/scratch/.gitignore",
-      "base_hash": "sha256:90572454aae237c84790ac5808fb928e7d2c03791016f634f7d39c87d7963a3f",
-      "dst": "dev/scratch/.gitignore",
-      "hash": "sha256:71c775ef083750845d47a49ae48549210836a56f22cc42d30f32a33997ff9591",
-      "src": "core/dev/scratch/.gitignore",
-      "verbatim": false
-    },
-    {
-      "base_cache": "dev/.cairn/base/dev/scratch/README.md",
-      "base_hash": "sha256:a04c5cb674c778555c007f76490c72019654ec82a4c393735b9d4431488714a7",
-      "dst": "dev/scratch/README.md",
-      "hash": "sha256:e11d1413452b419dae3045b8600cba2810514425ff5b00a4826880c0ba7b9874",
-      "src": "core/dev/scratch/README.md",
-      "verbatim": false
-    },
-    {
       "base_cache": "dev/.cairn/base/dev/upstream/foldback.md",
       "base_hash": "sha256:fdd749a3d671eaaaf47fae5e6254b7c06e3da879fb3ba8feda07c0669270862c",
       "dst": "dev/upstream/foldback.md",
       "hash": "sha256:fdd749a3d671eaaaf47fae5e6254b7c06e3da879fb3ba8feda07c0669270862c",
       "src": "core/dev/upstream/foldback.md",
       "verbatim": false
-    },
-    {
-      "base_cache": "dev/.cairn/base/OPERATOR.md",
-      "base_hash": "sha256:1de04a498fdcbd7689cb054ce3395ecc4dd21c1009f4832762d64a8e1011f709",
-      "dst": "OPERATOR.md",
-      "hash": "sha256:40fab053530a3c2562abc515922424e0bfb38805724ed095b6d0dd6103312b76",
-      "src": "core/OPERATOR.md",
-      "verbatim": false
-    },
-    {
-      "base_hash": "sha256:fbc351cbc6792e506b0c3ec49ea45247afebd9100475e3ff7073cca0fe2c6da7",
-      "dst": "dev/tools/skill_copy_receipts.py",
-      "hash": "sha256:c483db3b5227306a0e34edb4eaefc27156143d927c071a90e46ec61a76dd8474",
-      "src": "skills/_lib/skill_copy_receipts.py",
-      "verbatim": true
     }
   ],
   "migrated": true,
