@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Every feature that needs setup reaches the adopter as a task in `dev/PLANNING.md`'s onboarding, the path installs already use: an applied upgrade that adds a module delivers that module's first-use task, as `adopt-module` does today, and the meter gets one onboarding task of its own. Session-start then names the task, so an agent acts on it.
+`dev/PLANNING.md` becomes where an adopter meets every module: an installed module appears as its first-use task, an available one as a decision item, and the meter as a task of its own. Install and upgrade both end by pointing to `dev/PLANNING.md` and to a session start, which teaches how to work with Cairn: from the board, through an agent.
 
 ## Context
 
@@ -122,3 +122,12 @@ The Maintainer: "Don't we have a procedure where onboarding items are put in PLA
 - **4.** Unchanged: the "costs unknown" warning in `archive.py` points to the meter task.
 - The upgrade-report table and the combined seed are dropped. The day-one list grows by one (the meter task).
 - **Tests:** the seed count; an upgrade that adds `test-graph` appends its task once and a rerun adds none; the meter task is appended once and not when an export exists; nothing is written at plan or stage.
+
+## Revision 3 -- Claude (author) -- 2026-12-01
+
+The Maintainer: "we should have a dev/PLANNING.md item(s) that correspond to the modules that users can then decide about. The install/upgrade should point them to dev/PLANNING, which also helps teach them how to interact with Cairn". This extends Revision 2.
+
+- **Decision items for available modules.** A new install adds one onboarding item listing the modules it did not install, each with its one-line purpose from `_MODULE_DISCOVERY` and the command that adopts it (`upgrade --adopt-module <name>`), asking the Maintainer to decide. An applied upgrade that finds modules new to the lock and not selected (today's "new modules available (opt-in)" line) adds one decision item per module, unless the board already names it.
+- **Recording the answer.** "Offering optional modules" in `dev/agent_collaboration.md` and its shipped copy says to tick the decision item with the Maintainer's answer, so a declined module is not offered again; the conversation stays as it is.
+- **Pointing to the board.** Install's closing output and an applied upgrade's report end with: "Your next tasks and decisions are in `dev/PLANNING.md` under Onboarding. Ask your agent for a session start to work through them." The existing "Next steps" checklist stays.
+- **Tests:** a new install's board holds the decision item; an upgrade adds a decision item for an unselected new module once and a first-use task for an added one once; both closing outputs name `dev/PLANNING.md`.
