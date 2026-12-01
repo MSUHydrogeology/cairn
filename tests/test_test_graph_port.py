@@ -1880,7 +1880,6 @@ _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/modules/model-selection.md",
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
-    "dev/proposals/archive/2026-11-03-claude-agent-continuation.md",
     "dev/release/gitleaks-version-support.md",
     "dev/tools/git_read.py",
     "dev/tools/prose_diff.py",
