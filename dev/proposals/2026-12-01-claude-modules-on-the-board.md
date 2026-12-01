@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/modules/README.md -->
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -90,3 +90,11 @@ The direction is right and matches the Maintainer's words: a feature that only e
 4. **Offered once.** The lock records each item it has written (module first-use tasks, decision items by module, the meter task) under one new list. An item is never written twice, whether the adopter ticked it, answered it or deleted it. The meter task's skip on an existing export stays.
 5. **Copies.** Each edit is made to both copies of the guide's "Offering optional modules", which already differ; only the two `archive.py` copies are byte-identical. The `_MODULE_DISCOVERY` row also feeds the module inventory, which changes with it. Seed counts rise by two (the meter task and the decision item).
 6. **Closing line**, in the Maintainer's wording (chat, 2026-12-01): "Your next tasks and decisions are in `dev/PLANNING.md` under Onboarding. Ask your agent about invoking the session start skill to begin working through them."
+
+## Decision -- Maintainer (scribed by Claude) -- 2026-12-01
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, accept this proposal at the light tier"
