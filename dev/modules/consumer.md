@@ -8,7 +8,7 @@ Follow the [post-tag trigger](../../release/RELEASE_PROCESS.md#after-the-tag) on
 
 Start only when the approved safeguards and all four checks are available. Stop if the approved starting version of this module, a governing source, or a required check is unavailable. Record the starting commit and agree with the independent reviewer on the scope and applicable collection settings and hosts.
 
-Remove or combine eligible tests, or move a test between tiers that the certifying run still runs. Moving a test to a later stage waits for the approved test ladder. Stop before touching a failing test, a file an open plan is changing, this module, or anything listed under Safeguards. Remove or combine a rule in `AGENTS.md`, `RULES.md`, `dev/rules/`, `dev/agent_collaboration.md` or a shipped template only through a Maintainer-approved proposal. Add no rule.
+Remove or combine eligible tests, or move a test between tiers that the certifying run still runs. Moving a test to a later stage uses the test graph's tiers. Stop before touching a failing test, a file an open plan is changing, this module, or anything listed under Safeguards. Remove or combine a rule in `AGENTS.md`, `RULES.md`, `dev/rules/`, `dev/agent_collaboration.md` or a shipped template only through a Maintainer-approved proposal. Add no rule.
 
 Decide each eligible test removal and record one dated line in the [Consumer record](../release/consumer.md), naming the item, evidence, and what would show the decision was mistaken. A restoration gets its own dated line and evidence. An independent reviewer who did not run the pass compares Git’s changes from the starting commit with the record.
 
