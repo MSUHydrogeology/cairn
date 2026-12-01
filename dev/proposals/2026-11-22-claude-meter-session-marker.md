@@ -1,7 +1,7 @@
 # Name the project at session start, and keep each agent's log folder current
 
 **Author**: Claude Sonnet 5.5 (Implementation), from the Maintainer's idea
-**Status**: deferred
+**Status**: superseded
 **Review**: none yet (the Maintainer's waiver of 2026-11-22 was for the Antigravity options (a) and (b), not for this proposal)
 **Proposed tier**: light
 **Plan review**: not required(no plan: light tier)
@@ -50,3 +50,13 @@ The first record here said the Maintainer accepted this proposal at the light ti
 ## Decision -- Maintainer (recorded from chat by Claude Sonnet 5.5, not scribed) -- 2026-11-22, later
 
 Asked which of two parts he meant, he wrote (chat, 2026-11-22): *"Let's hold off on 2"* and then *"2 was referring to the session start idea."* The whole session-start idea, the marker (A) and the roots check (B), is therefore held, and nothing in it is built. It revives when he asks for it, or when path-text attribution (the dominant-project rule of [the accepted light proposal](archive/2026-11-22-claude-antigravity-dominant-project.md)) is shown wrong on real conversations. The status is `deferred`, with that revival condition, on his quoted word.
+
+## Decision -- Maintainer -- 2026-12-01
+
+**SUPERSEDED.** The Maintainer's words, verbatim:
+
+> "Let's take care of that meter session marker thing."
+
+Read with the coordinator's note it answered: the problem this proposal held (an Antigravity conversation counting toward no project) is solved without a session-start marker. The dominant-project rule ([accepted light proposal](archive/2026-11-22-claude-antigravity-dominant-project.md)) attributes about 59 of 69 consented conversations, and since `48be4683` a session's `intent.py stage` declaration names its project, which resolves the ambiguous rest. This proposal's own revival condition, path-text attribution proving insufficient, has not been met. Neither part A nor part B was built; nothing is removed.
+
+Scribed by Claude (Developer), 2026-12-01.
