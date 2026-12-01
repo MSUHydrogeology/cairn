@@ -1,6 +1,6 @@
 # Plan: ship the test graph, a working meter and the intent tool to adopters
 
-**Source proposal**: [dev/proposals/2026-12-01-claude-ship-graph-meter-intents.md](../proposals/2026-12-01-claude-ship-graph-meter-intents.md)
+**Source proposal**: [dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md](../proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md)
 **Status**: awaiting-plan-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-01
