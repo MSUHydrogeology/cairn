@@ -57,3 +57,21 @@ A diff of each copy shows only moved lines, the new headings and the one pointer
 ## Scope delta
 
 None.
+
+## Review -- Claude (Reviewer, Internal) -- 2026-12-01
+
+**Verdict: REVISE (small).** The mapping table matches both copies. Two items conflict with the Maintainer's order to reorganize and add nothing.
+
+**Blocking**
+1. **The Strategies pointer is new text.** The proposal says it is "the only new text". Closes by: the Maintainer chooses between dropping Strategies for now, or keeping it with the pointer. If no word comes, default to no new words. The shipped copy's archive-tool paragraph already names "plan, proposal or strategy note"; it applies to all three stages, so it fits the section opening (or Strategies, if kept) with no new words, better than under Plans.
+2. **"No words change" is slightly off.** Splitting "A plan is revised in place; a proposal's header…" at the semicolon leaves a lowercase "a proposal's" opening the Proposals paragraph. Closes by: say "punctuation and one capital only" in the Decision summary.
+
+**Non-blocking**
+3. `dev/plans/2026-11-20-layout-page-trial.md` is a live plan (ready-to-implement) and line 83 cites "Plans and records". Closes by: name it as updated or as a record that stays.
+4. Archived plans and `dev/reflections` also cite the old name. Closes by: one line saying archives stay as written.
+5. The `dev/` folder and Git-ignore paragraph moves into a section already crowded and about commits; sensible, adds nothing.
+6. Confirm the install-lock advance for `templates/core/*` and `AGENTS.md` is not a Maintainer-only step under `dev/rules/protected-surfaces.md`. Not verified.
+
+**Confirmed:** both copies hold the paragraphs the table lists; the tier rule correctly stays in "Review rules"; only `AGENTS.md:17` and `templates/core/AGENTS.md:32` cite the old name in live guidance; no tool or test cites it.
+
+**Not checked:** I ran no tests, no `check_cairn.py` and no graph runs (none allowed until ship), and I did not check the install-lock rule.
