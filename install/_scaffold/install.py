@@ -1282,7 +1282,7 @@ def _meter_task_block() -> str:
         "* [ ] **Turn on the usage meter.** Cairn's meter counts what each plan "
         "costs in AI usage, and fills in each plan's cost table when the plan is "
         "archived. It reads your AI tools' local logs, and only after you agree. "
-        "To turn it on, ask your agent for a session start (\"good morning\"); it "
+        "To turn it on, ask your agent about invoking the session start skill; it "
         "will show which logs it would read and ask for your yes. Until then, cost "
         "tables read \"costs unknown\".\n"
         f"  {METER_TASK_MARKER}")
