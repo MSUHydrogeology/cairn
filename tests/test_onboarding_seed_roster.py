@@ -4,7 +4,7 @@
   module-specific surface -- tool *or* doc -- the resolved roster did not
   install (the broadened drift guard).
 * The two `agent_team` overrides gate *differently* (`concurrent-single-type`
-  keeps `coordination-tiers` content, drops only `dual-review`/tour content;
+  keeps the work-intent seeds, drops only `dual-review`/tour content;
   `single` drops both) -- asserted as two distinct sets, not one flat list
   so the test cannot pass by over-stripping.
 * The live (non-dry-run) install writes a clean lockfile for both override
@@ -363,14 +363,14 @@ class TestModelMappingWaitingSeed:
         assert not (tmp_path / "dev/.cairn/model-selection-mapping.yml").exists()
 
 
-# --- (a) agent_team: single -- unstaffs both coordination-tiers + dual-review
+# --- (a) agent_team: single -- drops the work-intent seeds and dual-review
 
 def test_agent_team_single_drops_both_module_surfaces(tmp_path: Path) -> None:
     rc = _scaffold(tmp_path, preset="collaborative-team", agent_team="single")
     assert rc == 0
     slot = _seed_slot(tmp_path)
     for surface in (
-        "tools/intent.py",
+        "Install the work-intent git hooks",
         "docs/methodology/coordination.md",
         "dev/modules/dual-review.md",
         "agent-team-onboarding.md",
@@ -391,7 +391,7 @@ def test_agent_team_concurrent_single_type_keeps_coordination_drops_dual_review(
     # Must-drop: dual-review is concurrent-multi-type only.
     assert "dev/modules/dual-review.md" not in slot
     assert "agent-team-onboarding.md" not in slot
-    # Must-keep: coordination-tiers staffs both concurrent-* values -- an
+    # Must-keep: the work-intent seeds serve both concurrent-* values -- an
     # over-eager strip that also dropped these would be just as wrong as
     # under-stripping.
     assert "tools/intent.py" in slot
@@ -425,7 +425,7 @@ def test_high_rigor_legacy_agent_team_single_drops_its_two_gated_seeds(
     rc = _scaffold(tmp_path, preset="high-rigor-legacy", agent_team="single")
     assert rc == 0
     slot = _seed_slot(tmp_path)
-    assert "tools/intent.py" not in slot
+    assert "Install the work-intent git hooks" not in slot
     assert "agent-team-onboarding.md" not in slot
     # Unconditional seeds must survive.
     assert "Confirm the existing project maintainer's authority" in slot

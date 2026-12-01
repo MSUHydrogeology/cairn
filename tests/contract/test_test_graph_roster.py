@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Every test file belongs to exactly one tier.
 
-The shipped testing-discipline module tells adopters that a test's tier comes
+The shipped testing rules tell adopters that a test's tier comes
 from where it lives, and says Cairn's own suite is tiered. Ordinary tests are
 grouped under ``unit/``, ``contract/``, ``integration/``, and ``security/``;
 workflow tests and protected apparatus remain at their approved paths. The

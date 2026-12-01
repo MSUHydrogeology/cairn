@@ -344,11 +344,10 @@ surrendering the recorded-deliberation discipline.
 
 ## Scope and limits
 
-* **v1** ships Tier 1, Tier 2, and — for Tier 3 — only the local
-  append-only typed-event log, the safest and most auditable form.
-  A structured message channel, a real-time bus, and chat-room
-  integration are named, cautioned follow-ups, gated on observed
-  need.
+* **Cairn ships Tier 1 and Tier 2.** Tier 3 is described here and
+  not shipped (dropped 2026-12-01). A structured message channel, a
+  real-time bus, and chat-room integration are named, cautioned
+  follow-ups, gated on observed need.
 * **Worktree topology.** Verified linked worktrees of one clone share
   the main checkout's existing work-intent log when each branch carries
   the updated tool. Separate clones and machines remain separate and need
@@ -371,10 +370,9 @@ surrendering the recorded-deliberation discipline.
 ## Adaptation
 
 Tier 1 is part of the invariant kernel — default-on for every
-adoption. Tiers 2 and 3 are team-gated (`dimensions/`): a
-concurrent team enables work intents; a high-concurrency
-domain-agent team additionally enables the typed-event log. A
-solo or sequential team runs only the baseline.
+adoption. Tier 2 ships to every adoption too, as the default-on
+`work-intents` module; its commit hooks stay opt-in, and a solo or
+sequential team can leave claims unused. Tier 3 is not shipped.
 
 ## Cairn testing implementation
 

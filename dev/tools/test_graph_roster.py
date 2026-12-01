@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Assign every test file to exactly one tier, from a per-tier configuration.
 
-The testing-discipline module asks that a test's tier come from where it
+The testing rules ask that a test's tier come from where it
 lives, never from a label someone remembers to apply. Cairn's ordinary tests
 are grouped under ``unit/``, ``contract/``, ``integration/``, and ``security/``;
 workflow tests and protected apparatus remain at their approved paths.
@@ -166,6 +166,9 @@ def load_release_excluded(test_dir: Path = TEST_DIR) -> frozenset[str]:
     and its literal read, never imported, so reading it runs no code. Each row
     is (test path, subjects, reason); the test path is the first item."""
     manifest = test_dir / "security_manifest.py"
+    if not manifest.is_file():
+        raise ValueError("refused: the release-excluded list (tests/security_manifest.py) is part of "
+                         "Cairn's own tooling and this project has none")
     try:
         tree = ast.parse(manifest.read_text(encoding="utf-8"), filename=manifest.name)
     except (OSError, SyntaxError, ValueError) as exc:

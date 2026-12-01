@@ -120,8 +120,8 @@ Signals to look for: *(Docs left stale after a feature change; test
 tiers that don't match common dev environments; missing example coverage
 for important workflows; roadmap items without success criteria.)*
 
-Assess functional coverage separately from execution time. Follow the selected
-testing-discipline module or the project's existing testing guidance rather
+Assess functional coverage separately from execution time. Follow
+`dev/rules/testing.md` or the project's existing testing guidance rather
 than inventing another test scheme. Include growth of code, docs and process,
 not only runtime or test counts.
 

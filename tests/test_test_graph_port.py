@@ -51,7 +51,7 @@ def _git(root, *args):
 
 
 def _graph(root, *args, status=0):
-    tool = "test_graph" if args[0] in {"select", "replay", "coverage", "lookup"} else "test_graph_run"
+    tool = "test_graph" if args[0] in {"init", "select", "replay", "coverage", "lookup"} else "test_graph_run"
     result = subprocess.run([sys.executable, f"dev/tools/{tool}.py", *args], cwd=root,
                             capture_output=True, text=True, timeout=120, check=False)
     assert result.returncode == status, result.stdout + result.stderr
@@ -118,6 +118,73 @@ def graph_root(tmp_path, monkeypatch):
     _git(tmp_path, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Seed fixture")
     return tmp_path
+
+
+def _src_project(root):
+    """A small adopter-style repository: a `src/` package, flat tests, a project pyproject."""
+    (root / "dev/tools").mkdir(parents=True)
+    for name in ("test_graph", "test_graph_run", "test_graph_plugin", "test_graph_certify",
+                 "test_graph_coverage", "test_graph_environment"):
+        shutil.copyfile(ROOT / f"dev/tools/{name}.py", root / f"dev/tools/{name}.py")
+    (root / "src/sample").mkdir(parents=True)
+    (root / "src/sample/__init__.py").write_text("def value():\n    return 1\n", encoding="utf-8")
+    (root / "tests").mkdir()
+    (root / "tests/test_sample.py").write_text(
+        '"""Sample.\n\nGuards:\n- src/sample/__init__.py\n"""\nfrom sample import value\n\n'
+        'def test_value():\n    assert value() == 1\n', encoding="utf-8")
+    (root / "tests/test_other.py").write_text('"""Other."""\n\ndef test_other():\n    pass\n',
+                                              encoding="utf-8")
+    (root / "pyproject.toml").write_text('[project]\nname = "sample"\n', encoding="utf-8")
+    _git(root, "init", "-q")
+
+
+def test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    root = tmp_path
+    _src_project(root)
+    result = subprocess.run([sys.executable, "dev/tools/test_graph.py", "init"], cwd=root,
+                            capture_output=True, text=True, timeout=120, check=False)
+    assert result.returncode == 0, result.stderr
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert text.startswith('[project]\nname = "sample"\n') and 'pythonpath = ["src"]' in text
+    _git(root, "add", ".")
+    _git(root, "-c", "user.name=G", "-c", "user.email=g@example.test", "commit", "-qm", "seed")
+    (root / "src/sample/__init__.py").write_text("def value():\n    return 1 + 0\n", encoding="utf-8")
+    assert "tests/test_sample.py" in _graph(root, "select").stdout.splitlines()
+    _graph(root, "run", "--files", "tests/canary/test_canary.py", "tests/test_sample.py")
+    status = _graph(root, "status").stdout
+    folders = {line.split()[0]: line.split()[2] for line in status.splitlines() if line.startswith("tests/")}
+    assert folders == {"tests/": "1", "tests/canary/": "1"}  # green counts: the sample and the canary
+
+
+@pytest.mark.parametrize("case", ["existing-table", "linked-pyproject", "no-tests", "bad-pythonpath"])
+def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
+    root = tmp_path
+    _src_project(root)
+    before = (root / "pyproject.toml").read_bytes()
+    if case == "existing-table":
+        before += b'\n[tool.test_graph]\nroots = []\n'
+        (root / "pyproject.toml").write_bytes(before)
+    elif case == "linked-pyproject":
+        (root / "real.toml").write_bytes(before)
+        (root / "pyproject.toml").unlink()
+        try:
+            (root / "pyproject.toml").symlink_to(root / "real.toml")
+        except OSError:
+            pytest.skip("this host cannot make a symbolic link")
+    elif case == "no-tests":
+        shutil.rmtree(root / "tests")
+    if case == "bad-pythonpath":
+        assert _graph(root, "init").returncode == 0
+        text = (root / "pyproject.toml").read_text(encoding="utf-8")
+        (root / "pyproject.toml").write_text(text.replace('pythonpath = ["src"]', 'pythonpath = ["../src"]'),
+                                             encoding="utf-8")
+        assert "pythonpath" in _graph(root, "select", status=2).stderr
+        return
+    assert "refused" in _graph(root, "init", status=2).stderr
+    assert (root / "pyproject.toml").read_bytes() == before
 
 
 def test_two_worker_run_requires_complete_worker_collections_and_records_outcomes(graph_root, monkeypatch):

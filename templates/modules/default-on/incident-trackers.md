@@ -56,7 +56,7 @@ the event taxonomy is per-deployment.
 ## Sensing write-path (automatic detector → recorder)
 
 The goodnight migration is **no longer the only writer.** When the
-`coordination-tiers` work-intent **pre-commit hook** (`dev/tools/intent.py`)
+`work-intents` **pre-commit hook** (`dev/tools/intent.py`)
 detects a *provably-different live session's* claim on a staged path, it
 **auto-appends an incident row** to the configured tracker — connecting the
 detector to the recorder without a hand-migration step (the gap the
@@ -66,7 +66,7 @@ Reflection = direct`, `Resolved By = pending`, and a `Recurrence-Window Match
 goodnight, not computed in the fail-safe commit hot path).
 
 * **Impact tagging** mirrors the enforce decision (it bakes in the
-  configured `coordination-tiers` enforce mode): a **blocked** cross-claim →
+  configured work-intent enforce mode): a **blocked** cross-claim →
   `prevented`; a **knowingly-overridden** one (`enforce=confirm` acknowledged)
   → `occurred`. A *no-token* committer's overlap is **not** recorded — ownership
   is unprovable, and tagging it would over-count the gate.

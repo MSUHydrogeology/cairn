@@ -77,7 +77,7 @@ The choice is always yours; the profile and the report inform it.
 ## Growing an install
 
 Start with the smallest profile that fits, and add modules as the work earns
-them — test tiers (`testing-discipline`), the doc-drift gate
+them — the doc-drift gate
 (`doc-drift-prevention`), an examples gallery (`examples-gallery`), or the
 coordination and dual-review modules once several people or agents work in the
 tree at once. Add one to an existing install with:

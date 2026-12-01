@@ -4,7 +4,7 @@ Loaded rules remain authoritative.
 
 ## Testing-discipline background
 
-### Module: testing-discipline
+### Testing (the test-graph module and `dev/rules/testing.md`)
 
 Cairn requires a change to **absorb its tests** (the lifecycle's
 implement-with-tests step), but does not, on its own, say *how the test
@@ -48,11 +48,10 @@ The guidance below is a practical summary, not a complete testing curriculum.
 
 optional architecture review is available, not required for every change.
 
-### Module: testing-discipline — continued
+### Testing — continued
 
 **test-tier scheme** rather than an undifferentiated `tests/` pile. Broadly
-applicable; team-gated so a preset (`governance presets`) turns it on for the
-profiles that warrant it rather than every adoption paying for it by default.
+applicable; default-on since the test graph shipped (2026-12-01).
 
 A tier communicates broad scope; the test name and assertions show its specific
 behavior.

@@ -2033,7 +2033,7 @@ def _prune_intents(root: Path, interpreter: str, days: int, *,
     if not intent_tool.is_file():
         intent_tool = _sibling_tool("intent.py")
     if intent_tool is None or not intent_tool.is_file():
-        _warn("intent.py (coordination-tiers) not installed -- skipping.")
+        _warn("intent.py (work-intents) not installed -- skipping.")
         return
     argv = [interpreter, str(intent_tool), "prune", "--older-than-days",
             str(days)]
@@ -2067,7 +2067,7 @@ def _surface_intents(root: Path, interpreter: str) -> None:
     intent_tool = _sibling_tool("intent.py")
     if intent_tool is None:
         _warn(
-            "intent.py (coordination-tiers) not installed -- skipping the "
+            "intent.py (work-intents) not installed -- skipping the "
             "active-intent read; if your team uses work-intents, install it."
         )
         return

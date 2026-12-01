@@ -60,6 +60,7 @@ from .config import (
     reference_script_token_defaults,
     resolve_axes,
     strip_conditional_regions,
+    succeed_retired_modules,
     superseded_local_surfaces,
     token_value_unfilled,
 )
@@ -514,7 +515,8 @@ def _render_review_inventory(
     files must match the running implementation before it is reused. The
     selected template itself remains the input to reconciliation.
     """
-    retired_modules = {"fold-back-ledger", "lifecycle-metrics"}
+    retired_modules = {"fold-back-ledger", "lifecycle-metrics",
+                       "coordination-tiers", "testing-discipline"}
     if (not isinstance(modules, list)
             or any(not isinstance(name, str)
                    or (name not in _MODULE_DISCOVERY and name not in retired_modules)
@@ -592,7 +594,8 @@ def _render_review_inventory(
     if stack:
         raise ModuleDiscoveryConflict(
             f"upstream inventory has unmatched entry marker for {stack[-1]!r}")
-    current_modules = [name for name in modules if name not in retired_modules]
+    current_modules = [name for name in succeed_retired_modules(modules)
+                       if name not in retired_modules]
     return _substitute_module_inventory(text, current_modules)
 
 
@@ -1264,7 +1267,10 @@ def _compute_upgrade(
     # ``M``, so it is owed ``M``'s new files. The write-set stays bounded to
     # ``_MODULE_MAPPINGS[M]`` (a hard-coded mapping set) -- the same safety the
     # core/skills restriction guarantees, extended to already-adopted modules.
-    lock_modules = set(lock.get("modules", []))
+    # A retired module counts as its successor, so an install that had
+    # `coordination-tiers` or `testing-discipline` gains the successor's new
+    # files; its existing records keep their `src` and `dst` and are skipped.
+    lock_modules = set(succeed_retired_modules(list(lock.get("modules", []))))
     # A destination claimed by more than one of
     # the selected core / skills / adopted-module InstallSpecs is a mapping bug
     # -- refuse it globally, before any per-file detection, independent of
@@ -1991,7 +1997,7 @@ def _infer_init_lock_axes(target: Path) -> dict[str, str]:
     axes: dict[str, str] = {}
     if _mod("dual-review"):
         axes["agent_team"] = "concurrent-multi-type"
-    elif _mod("coordination-tiers"):
+    elif _mod("coordination-tiers"):  # an older install's page; work-intents is default-on
         axes["agent_team"] = "concurrent-single-type"
     else:
         axes["agent_team"] = "single"
@@ -3621,6 +3627,43 @@ def _committed_copy_matches(project_root: Path, rel_path: str, data: bytes) -> b
     return not isinstance(answer, str) and answer[0] == 0 and answer[1] == data
 
 
+def _succeed_profile_modules(target: Path) -> None:
+    """Rename retired modules to their successors in ``dev/.cairn/profile.yml``.
+
+    Only module list items and inline module lists change; comments and all
+    other text stay byte for byte.  A missing, linked or unreadable profile
+    is left alone (the profile reader maps the old names anyway).
+    """
+    path = target / "dev" / ".cairn" / "profile.yml"
+    try:
+        raw = _read_regular_bytes(path, limit=1024 * 1024)
+        if raw is None:
+            return
+        text = raw.decode("utf-8")
+    except (OSError, ScaffoldSecurityError, UnicodeError):
+        return
+    names = "|".join(re.escape(name) for name in _RETIRED_MODULE_NAMES)
+    item = re.compile(rf"^(\s*-\s*[\"']?)({names})(?=[\"']?\s*(?:#|$))")
+    inline = re.compile(r"^\s*modules(?:_add|_remove)?\s*:\s*\[")
+    lines = text.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        if item.match(line):
+            lines[index] = item.sub(
+                lambda m: m.group(1) + succeed_retired_modules([m.group(2)])[0], line)
+        elif inline.match(line):
+            lines[index] = re.sub(
+                rf"(?<![\w-])({names})(?![\w-])",
+                lambda m: succeed_retired_modules([m.group(1)])[0], line)
+    updated = "".join(lines)
+    if updated != text:
+        _write_by_replacing(path, updated.encode("utf-8"), target)
+        print("  Renamed retired modules in dev/.cairn/profile.yml: "
+              "coordination-tiers -> work-intents, testing-discipline -> test-graph.")
+
+
+_RETIRED_MODULE_NAMES = ("coordination-tiers", "testing-discipline")
+
+
 def _apply_upgrade(
     target: Path, lock: dict[str, Any], cairn_root: Path, templates_root: Path,
     *, ack_review_only: bool = False, force: bool = False,
@@ -4144,6 +4187,8 @@ def _apply_upgrade(
     new_profile = meta.get("new_profile")
     if new_profile:
         new_lock["profile"] = new_profile
+    if isinstance(lock.get("modules"), list):
+        new_lock["modules"] = succeed_retired_modules(lock["modules"])
     new_files: list[dict[str, Any]] = []
     staged_set = set(staged_meta)
     rehash_set = set(meta.get("verbatim_rehash", []))
@@ -4226,6 +4271,7 @@ def _apply_upgrade(
     _write_by_replacing(
         target / _LOCKFILE_REL, _emit_lock_yaml(new_lock).encode("utf-8"), target
     )
+    _succeed_profile_modules(target)
 
     # Refresh existing copies after any successful apply, including changes to
     # existing canonical skills. A refresh failure leaves the applied upgrade
@@ -4373,7 +4419,7 @@ def _legacy_layout_paths(target: Path, templates_root: Path) -> list[str]:
     lock = _layout_decode_lock(state.raw)
     _check_lockfile_paths(lock, target, templates_root)
     records = {record["dst"] for record in lock.get("files", ())}
-    modules = set(lock.get("modules") or ())
+    modules = set(succeed_retired_modules(list(lock.get("modules") or ())))
     pending = []
     for owner, _, old, _, _, new in _LAYOUT_MOVES:
         if old in records:

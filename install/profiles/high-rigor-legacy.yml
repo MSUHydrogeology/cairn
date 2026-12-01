@@ -14,11 +14,11 @@
 # Resulting module roster (from `preset: high-rigor-legacy` expansion):
 #
 #   Default-on (always): reflections, claim-check, incident-trackers,
-#     documentation-plan, content-security, security-verification.
+#     documentation-plan, content-security, security-verification,
+#     work-intents, test-graph.
 #   Team-gated baseline: legacy-agent, security-review,
-#     dual-language-tests, model-selection, testing-discipline,
-#     doc-drift-prevention (axis-driven), plus the coordination
-#     modules (dual-review, coordination-tiers) through the
+#     dual-language-tests, model-selection,
+#     doc-drift-prevention (axis-driven), plus dual-review through the
 #     team-staffing gate.
 #
 # Recommended pre-pass: fill install/codebase-readiness-report.md

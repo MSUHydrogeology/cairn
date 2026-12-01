@@ -66,13 +66,13 @@ pytestmark = pytest.mark.skipif(
     reason="the _intent split package is not in templates",
 )
 
-# The coordination-tiers module ships its engine as a facade + a sibling
+# The work-intents module ships its engine as a facade + a sibling
 # `_intent/` package -- the canonical split case. It was `lifecycle_metrics.py`
 # -> `_lifecycle_metrics/` until the subtraction sweep retired that module;
 # the capability under test is the upgrade path for module-internal additions,
 # not the module that happens to exemplify it, so the fixture moved rather than
 # the file being deleted with its example.
-_MODULE = "coordination-tiers"
+_MODULE = "work-intents"
 _FACADE = "dev/tools/intent.py"
 _PKG_NAMES = ("__init__", "shared", "record_io", "identity", "conflict",
               "hooks", "cli")
@@ -82,8 +82,8 @@ _PKG_DSTS = [f"dev/tools/_intent/{n}.py" for n in _PKG_NAMES]
 _ADOPTION_MODULES = (
     "reflections", "claim-check", "incident-trackers", "documentation-plan",
     "dual-review", "domain-agents", "legacy-agent", "dual-language-tests",
-    "coordination-tiers", "security-review", "issue-capture", "model-selection",
-    "testing-discipline", "doc-drift-prevention", "examples-gallery",
+    "work-intents", "security-review", "issue-capture", "model-selection",
+    "test-graph", "doc-drift-prevention", "examples-gallery",
     "content-security", "python-security", "portable-security-sweeps",
     "api-access-security", "web-hosting-security", "architecture-review",
     "security-verification",
@@ -646,7 +646,7 @@ def test_adoption_refuses_missing_or_malformed_lock_before_writes(
     inventory = target / "dev/modules/README.md"
     before = (planning.read_bytes(), inventory.read_bytes(), lock_path.exists())
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
-    assert s.main(base + ["--adopt-module", "coordination-tiers"]) == 1
+    assert s.main(base + ["--adopt-module", "work-intents"]) == 1
     assert (planning.read_bytes(), inventory.read_bytes(), lock_path.exists()) == before
 
 
@@ -677,7 +677,7 @@ def test_adoption_refuses_missing_board_before_lock_success(tmp_path: Path) -> N
     inventory = target / "dev/modules/README.md"
     before_inventory = inventory.read_bytes()
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
-    assert s.main(base + ["--adopt-module", "coordination-tiers"]) == 2
+    assert s.main(base + ["--adopt-module", "work-intents"]) == 2
     assert not planning.exists()
     assert lock_path.read_bytes() == before_lock
     assert inventory.read_bytes() == before_inventory
@@ -1440,3 +1440,43 @@ def test_scratch_install_and_upgrade_preserve_project_content(tmp_path: Path):
     result = subprocess.run([sys.executable, '-m', 'pytest', '-q', 'tests'], cwd=target,
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+# ---------------------------------------------------------------------------
+# Retired modules: coordination-tiers -> work-intents, testing-discipline -> test-graph
+# ---------------------------------------------------------------------------
+
+def test_an_install_with_the_retired_modules_keeps_its_files_and_gains_the_successors(
+        tmp_path: Path, capsys):
+    target = tmp_path.resolve()
+    _install(target)
+    new_dsts = {spec.dst for name in ("work-intents", "test-graph")
+                for spec in _MODULE_MAPPINGS[name]
+                if spec.src.startswith("default-on/")}
+    # Model an older install: the old module names, and none of the successors' new files.
+    lock = s.read_lockfile(target)
+    lock["modules"] = [{"work-intents": "coordination-tiers", "test-graph": "testing-discipline"}
+                       .get(name, name) for name in lock["modules"]]
+    lock["files"] = [r for r in lock["files"] if r["dst"] not in new_dsts]
+    _write_lock(target, lock)
+    for dst in new_dsts:
+        (target / dst).unlink()
+    profile = target / "dev/.cairn/profile.yml"
+    profile.write_text("project_name: Demo\ntest_command: pytest\npreset: solo-greenfield\n"
+                       "modules_add:\n  - testing-discipline  # old name\n", encoding="utf-8")
+    kept = {r["dst"]: (target / r["dst"]).read_bytes() for r in lock["files"]
+            if (target / r["dst"]).is_file()}
+
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+    assert s.main(base + ["--apply"]) == 0
+    capsys.readouterr()
+
+    after = s.read_lockfile(target)
+    assert "coordination-tiers" not in after["modules"]
+    assert "testing-discipline" not in after["modules"]
+    assert {"work-intents", "test-graph"} <= set(after["modules"])
+    assert new_dsts <= {r["dst"] for r in after["files"]}
+    assert all((target / dst).is_file() for dst in new_dsts)
+    assert {dst: (target / dst).read_bytes() for dst in kept} == kept
+    assert "  - test-graph  # old name\n" in profile.read_text(encoding="utf-8")

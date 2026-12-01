@@ -77,7 +77,7 @@ def test_resolves_project_aliases_and_private_imports_without_running_project(tm
     cfg = installed_root / "profile.yml"
     cfg.write_text(
         "project_name: CouplingTest\ntest_command: pytest\nmodules:\n"
-        "  - testing-discipline\n", encoding="utf-8",
+        "  - test-graph\n", encoding="utf-8",
     )
     assert scaffold_main(
         ["--config", str(cfg), "--target", str(installed_root),

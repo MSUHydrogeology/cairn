@@ -1,33 +1,48 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Archive the committed lifecycle files supplied on the command line.
+"""Archive the finished lifecycle documents named on the command line.
+
+Run it from the checkout root: ``python dev/tools/archive.py dev/plans/<plan>.md``.
 
 Promises:
-- Move only eligible, explicitly named documents and owned companion files.
-- Record plan costs from the saved project report or warn and mark them unknown.
-- Preserve sources on a refused move and never overwrite an archive file.
+- Archive only a plan at ``ready-to-archive``, a proposal that is ``accepted``,
+  ``rejected`` or ``superseded``, or a settled or promoted strategy note; refuse
+  anything else, a file that is untracked or differs from HEAD, or an existing
+  archive destination, and change nothing.
+- Set a plan's Status to ``archived`` and write its cost table from the saved
+  meter report; without meter consent and a saved refresh, write
+  "costs unknown" and warn.
+- Move each file with ``git mv`` into its folder's ``archive/`` and repoint
+  the old repository path, and relative Markdown links to it, in tracked text
+  files (including allowlist keys such as ``dev/.cairn/claim-check-allow.json``).
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
+import importlib.util
 import os
+import posixpath
 import re
-import stat
+import subprocess
 import sys
-import tempfile
 import time
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
-from typing import NamedTuple
 
-import link_check
-from claim_check import scannable_lines
+_HERE = Path(__file__).resolve().parent
 
-# link_check loads the Git reader by file path, so archive uses that same
-# module instead of carrying a second loader.
-git_read = link_check._GIT_READ
 
+def _sibling(name):
+    """Load a sibling tool from this folder by its file path."""
+    spec = importlib.util.spec_from_file_location(f"_cairn_archive_{name}", _HERE / f"{name}.py")
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {name}.py beside archive.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+git_read = _sibling("git_read")
 
 KINDS = {"plans", "proposals", "strategy"}
 DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
@@ -37,13 +52,7 @@ COST_HEADER = re.compile(
     r"(?m)^\| Step \| Model \| Tier \| Replies \| Weighted(?: tokens)? \|(?: Wait \|| Elapsed \|)?\n"
     r"(?:\|[^\n]+\|\n)*"
 )
-
-
-class Move(NamedTuple):
-    source: Path
-    target: Path
-    data: bytes
-    identity: tuple[int, ...]
+LINK = re.compile(r"(\]\()([^)\s#]+)((?:#[^)\s]*)?\))")
 
 
 def _paths(names):
@@ -69,44 +78,11 @@ def _paths(names):
 def _git(root, *args):
     result = git_read.run_git(root, args)
     if result.state != "completed" or result.returncode != 0:
-        raise ValueError(f"could not verify the Git {args[0]} view")
+        raise ValueError(f"could not read the Git {args[0]} view")
     return result.stdout
 
 
-def _git_entries(raw, *, index):
-    if raw and not raw.endswith(b"\0"):
-        raise ValueError("Git returned an incomplete file list")
-    result = {}
-    for record in raw.split(b"\0")[:-1]:
-        metadata, name = record.split(b"\t", 1)
-        mode, first, second = metadata.split()
-        oid, kind = (first, second) if index else (second, first)
-        decoded = os.fsdecode(name)
-        if (mode not in REGULAR or kind != (b"0" if index else b"blob")
-                or decoded in result or not re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}", oid)):
-            raise ValueError(f"Git does not record a single regular file for {decoded}")
-        result[decoded] = mode, oid
-    return result
-
-
-def _check_target(root, relative, *, create=False):
-    folder = root
-    for part in relative.parts[:-1]:
-        folder /= part
-        if create:
-            folder.mkdir(exist_ok=True)
-        try:
-            info = folder.lstat()
-        except FileNotFoundError:
-            return
-        if not stat.S_ISDIR(info.st_mode) or git_read._is_reparse(info):
-            raise ValueError(f"archive parent is not a plain directory: {folder.relative_to(root)}")
-    if os.path.lexists(root / relative):
-        raise ValueError(f"archive destination already exists: {relative}")
-
-
-def _status(raw, path):
-    text = raw.decode("utf-8")
+def _status(text, path):
     header = re.split(r"(?m)^## ", text, maxsplit=1)[0]
     fields = list(re.finditer(r"(?m)^\*\*Status\*\*:[ \t]*([^\r\n]+)", header))
     if len(fields) != 1:
@@ -116,21 +92,20 @@ def _status(raw, path):
     if kind == "plans" and value == "ready-to-archive":
         field = fields[0]
         return text[:field.start(1)] + "archived" + text[field.end(1):]
-    if kind == "proposals" and value in {"accepted", "rejected", "superseded"}:
-        decisions = re.split(r"(?m)^## Decision\b[^\n]*\n", text)
-        if len(decisions) > 1:
-            decision = re.split(r"(?m)^## ", decisions[-1], maxsplit=1)[0]
-            if re.search(rf"(?im)^\*\*{value}\b", decision):
-                return None
+    if kind == "proposals" and value.split(" ", 1)[0] in {"accepted", "rejected", "superseded"}:
+        return text
     if (kind == "strategy" and value.split(" ", 1)[0] in {"settled", "promoted"}
             and not re.search(r"(?m)^\*\*Type\*\*:[ \t]*living-reference\b", header)):
-        return None
-    raise ValueError(f"document is not ready to archive: {path}")
+        return text
+    raise ValueError(f"document is not ready to archive (Status: {value}): {path}")
 
 
 def _saved_costs(root):
-    import meter
-
+    """The saved meter report for this checkout, or None and the reason it is missing."""
+    try:
+        meter = _sibling("meter")
+    except Exception:
+        return None, "the meter is not installed"
     try:
         home = meter._fixed_user_home()
         config = meter.load_config(home / ".cairn" / "meter.json")
@@ -163,15 +138,21 @@ def _literal(value):
     return re.sub(r"[^a-zA-Z0-9 ._+-]", lambda m: f"&#{ord(m[0])};", str(value))
 
 
-def _cost_table(text, path, report, note):
-    closeout = False
-    closeout_lines = set()
-    for number, line in scannable_lines(text):
-        if line.startswith("## "):
+def _closeout_lines(text):
+    lines, closeout, fence = set(), False, False
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        elif not fence and line.startswith("## "):
             closeout = bool(re.match(r"## (?:Implementation closeout|Closeout|Plan costs)\b",
                                      line, re.IGNORECASE))
-        if closeout:
-            closeout_lines.add(number)
+        if closeout and not fence:
+            lines.add(number)
+    return lines
+
+
+def _cost_table(text, path, report, note):
+    closeout_lines = _closeout_lines(text)
     matches = []
     for match in COST_HEADER.finditer(text):
         first = text.count("\n", 0, match.start()) + 1
@@ -218,101 +199,117 @@ def _cost_table(text, path, report, note):
     return text + separator + "## Plan costs\n\n" + table
 
 
-def _prepare(root, names):
+def _tracked(root):
+    """Tracked regular files as {path: mode}."""
+    raw = _git(root, "ls-files", "-z", "--cached", "--stage")
+    result = {}
+    for record in raw.split(b"\0")[:-1]:
+        metadata, name = record.split(b"\t", 1)
+        mode = metadata.split()[0]
+        if mode in REGULAR:
+            result[os.fsdecode(name)] = mode
+    return result
+
+
+def _repoint_text(text, name, moved):
+    """Replace each moved repository path, and relative Markdown links to it."""
+    for old, new in moved:
+        text = text.replace(old, new)
+    if name.endswith(".md"):
+        folder = posixpath.dirname(name)
+        targets = dict(moved)
+
+        def relink(match):
+            target = match.group(2)
+            if "://" in target or target.startswith(("/", "mailto:")):
+                return match.group(0)
+            resolved = posixpath.normpath(posixpath.join(folder, target))
+            if resolved not in targets:
+                return match.group(0)
+            return match.group(1) + posixpath.relpath(targets[resolved], folder or ".") + match.group(3)
+        text = LINK.sub(relink, text)
+    return text
+
+
+def _repoint(root, moved):
+    changed = []
+    for name in sorted(_tracked(root)):
+        path = root / name
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > FILE_LIMIT:
+                continue
+            raw = path.read_bytes()
+            if b"\0" in raw:
+                continue
+            text = raw.decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        updated = _repoint_text(text, name, moved)
+        if updated != text:
+            path.write_bytes(updated.encode("utf-8"))
+            changed.append(name)
+    return changed
+
+
+def _git_mv(root, source, target):
+    snapshot = git_read.select_git(root)
+    if snapshot is None:
+        raise ValueError("no usable Git executable")
+    result = subprocess.run([snapshot.resolved, "-C", str(root), "mv", "--", source, target],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        raise ValueError(f"git mv failed for {source}: {result.stderr.strip()}")
+
+
+def archive(root, names):
+    """Archive the named documents under ``root``; return the moved pairs and repointed files."""
     paths, documents = _paths(names)
-    args = tuple(map(str, paths))
-    targets = {path: PurePosixPath(*path.parts[:2], "archive", *path.parts[2:]) for path in paths}
-    query = args + tuple(map(str, targets.values()))
     if Path(os.fsdecode(_git(root, "rev-parse", "--show-toplevel")).strip()).resolve() != root:
         raise ValueError("run from the checkout root")
-    head = _git(root, "rev-parse", "--verify", "HEAD").strip()
-    tree = _git_entries(_git(root, "ls-tree", "-z", os.fsdecode(head), "--", *query), index=False)
-    index = _git_entries(_git(root, "ls-files", "-z", "-s", "--", *query), index=True)
-    if tree != index or set(tree) != set(args):
-        raise ValueError("every named file must match the committed Git index")
-    report, note = _saved_costs(root) if any(p.parts[1] == "plans" for p in documents) else (None, "")
-    moves = []
+    tracked = _tracked(root)
+    dirty = _git(root, "status", "--porcelain=v1", "-z", "--", *map(str, paths))
     for path in paths:
-        source = root / path
-        target = targets[path]
-        _check_target(root, target)
-        raw, identity, _ = git_read._checked_bytes(str(source), FILE_LIMIT)
-        if os.name == "nt":  # a Windows handle stat reports other timestamps than the path stat
-            identity = git_read._stat_key(git_read._lstat_chain(str(source), leaf_regular=True)[-1])
-        mode, oid = tree[str(path)]
-        framed = f"blob {len(raw)}\0".encode() + raw
-        digest = hashlib.new("sha1" if len(oid) == 40 else "sha256", framed,
-                             usedforsecurity=False).hexdigest().encode()
-        if digest != oid or (os.name != "nt" and bool(identity[2] & stat.S_IXUSR) != (mode == b"100755")):
-            raise ValueError(f"working file differs from HEAD: {path}")
-        prepared = _status(raw, path) if path in documents else None
-        data = raw if prepared is None else _cost_table(prepared, str(path), report, note).encode()
-        moves.append(Move(source, root / target, data, identity))
-    if _git(root, "rev-parse", "--verify", "HEAD").strip() != head:
-        raise ValueError("HEAD changed during preflight")
-    return moves
-
-
-def _verify_source(move):
-    info = git_read._lstat_chain(str(move.source), leaf_regular=True)[-1]
-    if git_read._stat_key(info) != move.identity:
-        raise ValueError(f"source changed while archiving: {move.source}")
-
-
-def _same_regular_file(path, original):
-    try:
-        info = git_read._lstat_chain(str(path), leaf_regular=True)[-1]
-        return os.path.samestat(info, original)
-    except git_read.GitReadError:
-        return False
-
-
-def _move(root, move):
-    _verify_source(move)
-    relative = move.target.relative_to(root)
-    _check_target(root, relative, create=True)
-    fd, name = tempfile.mkstemp(prefix=".cairn-archive-", dir=move.target.parent)
-    temp = Path(name)
-    mode = stat.S_IMODE(move.identity[2])
-    info = os.fstat(fd)
-    try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(move.data)
-            if hasattr(os, "fchmod"):
-                os.fchmod(stream.fileno(), mode)
-        _check_target(root, relative)
-        if not _same_regular_file(temp, info):
-            raise ValueError(f"archive temporary changed: {relative}")
-        os.link(temp, move.target)
-    finally:
-        if _same_regular_file(temp, info):
-            temp.unlink()
-    if not hasattr(os, "fchmod") and _same_regular_file(move.target, info):
-        move.target.chmod(mode)
-    _verify_source(move)
-    if not _same_regular_file(move.target, info):
-        raise ValueError(f"archive destination changed: {relative}")
-    move.source.unlink()
+        if str(path) not in tracked:
+            raise ValueError(f"not a tracked regular file: {path}")
+    if dirty:
+        raise ValueError("commit or discard changes to the named files first")
+    report, note = (_saved_costs(root) if any(p.parts[1] == "plans" for p in documents)
+                    else (None, ""))
+    plan = []
+    for path in paths:
+        target = PurePosixPath(*path.parts[:2], "archive", *path.parts[2:])
+        if os.path.lexists(root / target):
+            raise ValueError(f"archive destination already exists: {target}")
+        data = None
+        if path in documents:
+            raw = (root / path).read_bytes()
+            text = _status(raw.decode("utf-8"), path)
+            if path.parts[1] == "plans":
+                text = _cost_table(text, str(path), report, note)
+            data = text.encode("utf-8") if text.encode("utf-8") != raw else None
+        plan.append((path, target, data))
+    for path, target, data in plan:
+        (root / target).parent.mkdir(parents=True, exist_ok=True)
+        _git_mv(root, str(path), str(target))
+        if data is not None:
+            (root / target).write_bytes(data)
+        print(f"{path} -> {target}")
+    moved = [(str(path), str(target)) for path, target, _ in plan]
+    changed = _repoint(root, moved)
+    for name in changed:
+        print(f"repointed: {name}")
+    return moved, changed
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("files", nargs="+", help="exact repository-relative documents and companion files")
     args = parser.parse_args(argv)
-    root = Path.cwd().resolve()
-    pending = []
-    done = 0
     try:
-        pending = _prepare(root, args.files)
-        for move in pending:
-            _move(root, move)
-            done += 1
-            print(f"{move.source.relative_to(root).as_posix()} -> {move.target.relative_to(root).as_posix()}")
+        archive(Path.cwd().resolve(), args.files)
         return 0
-    except (OSError, ValueError, git_read.GitReadError) as exc:
+    except (OSError, ValueError, UnicodeDecodeError, git_read.GitReadError) as exc:
         print(f"archive: {exc}", file=sys.stderr)
-        for unfinished in pending[done:]:
-            print(f"Pending: {unfinished.source.relative_to(root).as_posix()}", file=sys.stderr)
         return 1
 
 

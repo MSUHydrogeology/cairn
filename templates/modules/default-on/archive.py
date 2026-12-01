@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Archive the finished lifecycle documents named on the command line.
+
+Run it from the checkout root: ``python dev/tools/archive.py dev/plans/<plan>.md``.
+
+Promises:
+- Archive only a plan at ``ready-to-archive``, a proposal that is ``accepted``,
+  ``rejected`` or ``superseded``, or a settled or promoted strategy note; refuse
+  anything else, a file that is untracked or differs from HEAD, or an existing
+  archive destination, and change nothing.
+- Set a plan's Status to ``archived`` and write its cost table from the saved
+  meter report; without meter consent and a saved refresh, write
+  "costs unknown" and warn.
+- Move each file with ``git mv`` into its folder's ``archive/`` and repoint
+  the old repository path, and relative Markdown links to it, in tracked text
+  files (including allowlist keys such as ``dev/.cairn/claim-check-allow.json``).
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import os
+import posixpath
+import re
+import subprocess
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path, PurePosixPath
+
+_HERE = Path(__file__).resolve().parent
+
+
+def _sibling(name):
+    """Load a sibling tool from this folder by its file path."""
+    spec = importlib.util.spec_from_file_location(f"_cairn_archive_{name}", _HERE / f"{name}.py")
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {name}.py beside archive.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+git_read = _sibling("git_read")
+
+KINDS = {"plans", "proposals", "strategy"}
+DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
+REGULAR = {b"100644", b"100755"}
+FILE_LIMIT = 16 * 1024 * 1024
+COST_HEADER = re.compile(
+    r"(?m)^\| Step \| Model \| Tier \| Replies \| Weighted(?: tokens)? \|(?: Wait \|| Elapsed \|)?\n"
+    r"(?:\|[^\n]+\|\n)*"
+)
+LINK = re.compile(r"(\]\()([^)\s#]+)((?:#[^)\s]*)?\))")
+
+
+def _paths(names):
+    sources = set()
+    for name in names:
+        path = PurePosixPath(name)
+        if (path.is_absolute() or path.as_posix() != name or len(path.parts) < 3
+                or path.parts[0] != "dev" or path.parts[1] not in KINDS
+                or path.parts[2] == "archive" or ".." in path.parts
+                or any(c in name for c in '\\:*?[]') or not name.isprintable()
+                or path in sources):
+            raise ValueError(f"invalid or repeated archive file {name!r}")
+        sources.add(path)
+    documents = {p for p in sources if len(p.parts) == 3 and DATED.fullmatch(p.name)
+                 and not p.name.endswith("--appendix.md")}
+    for path in sources - documents:
+        if not any(path == doc.with_name(doc.stem + "--appendix.md")
+                   or doc.with_suffix("") in path.parents for doc in documents):
+            raise ValueError(f"name the owning document alongside {path}")
+    return sorted(sources), documents
+
+
+def _git(root, *args):
+    result = git_read.run_git(root, args)
+    if result.state != "completed" or result.returncode != 0:
+        raise ValueError(f"could not read the Git {args[0]} view")
+    return result.stdout
+
+
+def _status(text, path):
+    header = re.split(r"(?m)^## ", text, maxsplit=1)[0]
+    fields = list(re.finditer(r"(?m)^\*\*Status\*\*:[ \t]*([^\r\n]+)", header))
+    if len(fields) != 1:
+        raise ValueError(f"expected one status header in {path}")
+    value = fields[0].group(1).strip()
+    kind = path.parts[1]
+    if kind == "plans" and value == "ready-to-archive":
+        field = fields[0]
+        return text[:field.start(1)] + "archived" + text[field.end(1):]
+    if kind == "proposals" and value.split(" ", 1)[0] in {"accepted", "rejected", "superseded"}:
+        return text
+    if (kind == "strategy" and value.split(" ", 1)[0] in {"settled", "promoted"}
+            and not re.search(r"(?m)^\*\*Type\*\*:[ \t]*living-reference\b", header)):
+        return text
+    raise ValueError(f"document is not ready to archive (Status: {value}): {path}")
+
+
+def _saved_costs(root):
+    """The saved meter report for this checkout, or None and the reason it is missing."""
+    try:
+        meter = _sibling("meter")
+    except Exception:
+        return None, "the meter is not installed"
+    try:
+        home = meter._fixed_user_home()
+        config = meter.load_config(home / ".cairn" / "meter.json")
+        if not config or not config["enabled"]:
+            return None, "Meter collection is disabled"
+        project = meter._current_report_project(config, root)
+        if project is None:
+            return None, "checkout is not configured for Meter"
+        export = root / "dev" / "measurement" / "meter.json"
+        raw, info, _ = git_read._checked_bytes(str(export), meter._PULSE._PULSE_MAX_REPORT_BYTES)
+        report = meter._PULSE._parse_meter_aggregate(raw)
+        if report["schema"] != "cairn-meter-project/4" or report["project_alias"] != project["alias"]:
+            return None, "saved report is for a different project or format"
+        age = (time.time_ns() - info[4]) // 60_000_000_000
+        if age < 0:
+            return None, "saved report has an invalid modification time"
+        note = f"Saved Meter report age {age} min. Overall coverage is unknown."
+        if "retained_recovery_partial" in report["coverage"]["reasons"]:
+            note += " Recent attribution recovery was partial."
+        if report["untied"]:
+            note += f" {report['untied']['events']} project replies have no plan assignment."
+        return report, note
+    except (meter.Unavailable, git_read.GitReadError, ValueError, OSError):
+        return None, "saved Meter report is absent or could not be verified"
+
+
+def _literal(value):
+    if value is None:
+        return "unknown"
+    return re.sub(r"[^a-zA-Z0-9 ._+-]", lambda m: f"&#{ord(m[0])};", str(value))
+
+
+def _closeout_lines(text):
+    lines, closeout, fence = set(), False, False
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        elif not fence and line.startswith("## "):
+            closeout = bool(re.match(r"## (?:Implementation closeout|Closeout|Plan costs)\b",
+                                     line, re.IGNORECASE))
+        if closeout and not fence:
+            lines.add(number)
+    return lines
+
+
+def _cost_table(text, path, report, note):
+    closeout_lines = _closeout_lines(text)
+    matches = []
+    for match in COST_HEADER.finditer(text):
+        first = text.count("\n", 0, match.start()) + 1
+        count = match[0].count("\n")
+        if all(number in closeout_lines for number in range(first, first + count)):
+            matches.append(match)
+    if len(matches) > 1:
+        raise ValueError(f"ambiguous cost tables in {path}")
+    lines = ["| Step | Model | Tier | Replies | Weighted tokens | Wait |",
+             "|---|---|---|---:|---:|---:|"]
+    if report:
+        waits = defaultdict(int)
+        for row in report["wait"]["by_plan_step"]:
+            if row["plan"] == path:
+                waits[row["step"]] += row["wall_wait_ms"]
+        for row in report["by_plan_step"]:
+            if row["plan"] == path and row["events"] > 0:
+                step = row["step"]
+                wait = waits.pop(step, None)
+                fields = (step, row["model"], row["tier"], row["events"],
+                          row["reference_tokens"]["total"],
+                          f"{wait / 1000:g} s" if wait is not None else None)
+                lines.append("| " + " | ".join(map(_literal, fields)) + " |")
+    if len(lines) == 2:
+        if matches and re.search(r"(?m)^\|[^|\n]*\|[^|\n]*\|[^|\n]*\| [1-9]\d* \|", matches[0][0]):
+            return text
+        lines.append("| Plan total | unknown | unknown | unknown | unknown | unknown |")
+        if report:
+            note += " No measured rows match this plan."
+            print(f"archive: warning: costs unknown for {path}. "
+                  "Refresh Meter and check the plan's stage declarations.", file=sys.stderr)
+        else:
+            print(f"archive: warning: costs unknown for {path}. {note}.", file=sys.stderr)
+    table = note + "\n\n" + "\n".join(lines) + "\n"
+    if matches:
+        span = matches[0]
+        prefix = text[:span.start()]
+        saved_note = re.search(r"(?m)^Saved Meter report age \d+ min\. Overall coverage is unknown\.[^\n]*\n\n\Z",
+                               prefix)
+        if saved_note:
+            prefix = prefix[:saved_note.start()]
+        return prefix + table + text[span.end():]
+    separator = "\n" if text.endswith("\n") else "\n\n"
+    return text + separator + "## Plan costs\n\n" + table
+
+
+def _tracked(root):
+    """Tracked regular files as {path: mode}."""
+    raw = _git(root, "ls-files", "-z", "--cached", "--stage")
+    result = {}
+    for record in raw.split(b"\0")[:-1]:
+        metadata, name = record.split(b"\t", 1)
+        mode = metadata.split()[0]
+        if mode in REGULAR:
+            result[os.fsdecode(name)] = mode
+    return result
+
+
+def _repoint_text(text, name, moved):
+    """Replace each moved repository path, and relative Markdown links to it."""
+    for old, new in moved:
+        text = text.replace(old, new)
+    if name.endswith(".md"):
+        folder = posixpath.dirname(name)
+        targets = dict(moved)
+
+        def relink(match):
+            target = match.group(2)
+            if "://" in target or target.startswith(("/", "mailto:")):
+                return match.group(0)
+            resolved = posixpath.normpath(posixpath.join(folder, target))
+            if resolved not in targets:
+                return match.group(0)
+            return match.group(1) + posixpath.relpath(targets[resolved], folder or ".") + match.group(3)
+        text = LINK.sub(relink, text)
+    return text
+
+
+def _repoint(root, moved):
+    changed = []
+    for name in sorted(_tracked(root)):
+        path = root / name
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > FILE_LIMIT:
+                continue
+            raw = path.read_bytes()
+            if b"\0" in raw:
+                continue
+            text = raw.decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        updated = _repoint_text(text, name, moved)
+        if updated != text:
+            path.write_bytes(updated.encode("utf-8"))
+            changed.append(name)
+    return changed
+
+
+def _git_mv(root, source, target):
+    snapshot = git_read.select_git(root)
+    if snapshot is None:
+        raise ValueError("no usable Git executable")
+    result = subprocess.run([snapshot.resolved, "-C", str(root), "mv", "--", source, target],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        raise ValueError(f"git mv failed for {source}: {result.stderr.strip()}")
+
+
+def archive(root, names):
+    """Archive the named documents under ``root``; return the moved pairs and repointed files."""
+    paths, documents = _paths(names)
+    if Path(os.fsdecode(_git(root, "rev-parse", "--show-toplevel")).strip()).resolve() != root:
+        raise ValueError("run from the checkout root")
+    tracked = _tracked(root)
+    dirty = _git(root, "status", "--porcelain=v1", "-z", "--", *map(str, paths))
+    for path in paths:
+        if str(path) not in tracked:
+            raise ValueError(f"not a tracked regular file: {path}")
+    if dirty:
+        raise ValueError("commit or discard changes to the named files first")
+    report, note = (_saved_costs(root) if any(p.parts[1] == "plans" for p in documents)
+                    else (None, ""))
+    plan = []
+    for path in paths:
+        target = PurePosixPath(*path.parts[:2], "archive", *path.parts[2:])
+        if os.path.lexists(root / target):
+            raise ValueError(f"archive destination already exists: {target}")
+        data = None
+        if path in documents:
+            raw = (root / path).read_bytes()
+            text = _status(raw.decode("utf-8"), path)
+            if path.parts[1] == "plans":
+                text = _cost_table(text, str(path), report, note)
+            data = text.encode("utf-8") if text.encode("utf-8") != raw else None
+        plan.append((path, target, data))
+    for path, target, data in plan:
+        (root / target).parent.mkdir(parents=True, exist_ok=True)
+        _git_mv(root, str(path), str(target))
+        if data is not None:
+            (root / target).write_bytes(data)
+        print(f"{path} -> {target}")
+    moved = [(str(path), str(target)) for path, target, _ in plan]
+    changed = _repoint(root, moved)
+    for name in changed:
+        print(f"repointed: {name}")
+    return moved, changed
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("files", nargs="+", help="exact repository-relative documents and companion files")
+    args = parser.parse_args(argv)
+    try:
+        archive(Path.cwd().resolve(), args.files)
+        return 0
+    except (OSError, ValueError, UnicodeDecodeError, git_read.GitReadError) as exc:
+        print(f"archive: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

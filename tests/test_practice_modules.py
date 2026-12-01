@@ -3,14 +3,12 @@ Tests for the practice-discipline modules.
 
 Guards:
 - install/scaffold.py
-- templates/modules/team-gated/testing-discipline.md
 - templates/modules/team-gated/doc-drift-prevention.md
 - templates/modules/team-gated/examples-gallery.md
-- templates/modules/team-gated/test_coupling.py
 
 * Install-path: each new module installs to the modules tree on selection
   and respects skip-if-exists.
-* Classification: the three modules are team-gated and NOT default-on
+* Classification: the two modules are team-gated and NOT default-on
   (an omit-`modules:` install does not pull them in).
 
 Run from the cairn repo root:
@@ -39,7 +37,6 @@ from install.scaffold import (  # noqa: E402
 )
 
 _PRACTICE_MODULES = (
-    "testing-discipline",
     "doc-drift-prevention",
     "examples-gallery",
 )
@@ -94,22 +91,6 @@ class TestInstallPath:
             # Cross-links to the signpost layer survive the install.
             content = installed.read_text()
             assert "further-reading.md" in content
-            if module == "testing-discipline":
-                installed_tool = tmp_path / "dev" / "tools" / "test_coupling.py"
-                source_tool = TEMPLATES_ROOT / "modules" / "team-gated" / "test_coupling.py"
-                assert installed_tool.read_bytes() == source_tool.read_bytes()
-                tests_dir = tmp_path / "tests"
-                tests_dir.mkdir()
-                (tests_dir / "test_sample.py").write_text(
-                    '"""Sample.\n\nPromises:\n- returns the expected result\n"""\n',
-                    encoding="utf-8",
-                )
-                report = subprocess.run(
-                    [sys.executable, str(installed_tool)], cwd=tmp_path,
-                    capture_output=True, text=True, check=False,
-                )
-                assert report.returncode == 0, report.stderr
-                assert '"path": "tests/test_sample.py"' in report.stdout
 
     def test_scaffold_dry_run_reports_selected_module_without_writing_its_tool(
         self, tmp_path: Path
@@ -119,7 +100,7 @@ class TestInstallPath:
         target.mkdir()
         cfg.write_text(
             "project_name: T\ntest_command: pytest\nmodules:\n"
-            "  - testing-discipline\n",
+            "  - doc-drift-prevention\n",
             encoding="utf-8",
         )
         result = subprocess.run(
@@ -132,14 +113,14 @@ class TestInstallPath:
         )
         assert result.returncode == 0, result.stderr
         assert "[dry-run] Modules:" in result.stdout
-        assert "testing-discipline" in result.stdout
-        assert not (target / "dev" / "tools" / "test_coupling.py").exists()
+        assert "doc-drift-prevention" in result.stdout
+        assert not (target / "dev" / "tools" / "link_check.py").exists()
 
     def test_skip_if_exists(self, tmp_path: Path) -> None:
         (tmp_path / "dev" / "modules").mkdir(parents=True)
-        install_modules(TEMPLATES_ROOT, tmp_path, {}, ["testing-discipline"])
-        target = tmp_path / "dev" / "modules" / "testing-discipline.md"
+        install_modules(TEMPLATES_ROOT, tmp_path, {}, ["examples-gallery"])
+        target = tmp_path / "dev" / "modules" / "examples-gallery.md"
         edited = target.read_text() + "\n<!-- adopter note -->\n"
         target.write_text(edited)
-        install_modules(TEMPLATES_ROOT, tmp_path, {}, ["testing-discipline"])
+        install_modules(TEMPLATES_ROOT, tmp_path, {}, ["examples-gallery"])
         assert target.read_text() == edited, "re-install clobbered an edit"

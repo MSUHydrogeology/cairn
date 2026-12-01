@@ -1586,9 +1586,15 @@ class TestInitLock:
         return review, inventory.read_bytes(), ancestor_bytes
 
     @pytest.mark.parametrize("modules, expected", [
-        (["security-review", "coordination-tiers"],
+        (["security-review", "work-intents"],
          ["<!-- cairn:module id=security-review -->",
-          "<!-- cairn:module id=coordination-tiers -->"]),
+          "<!-- cairn:module id=work-intents -->"]),
+        pytest.param(
+            ["security-review", "coordination-tiers"],
+            ["<!-- cairn:module id=security-review -->",
+             "<!-- cairn:module id=work-intents -->"],
+            id="retired-name-reads-as-successor",
+        ),
         ([], []),
         pytest.param(
             ["security-review", "fold-back-ledger", "lifecycle-metrics"],
@@ -1711,8 +1717,8 @@ class TestInitLock:
             malformed = original.replace(
                 "<!-- cairn:generated-modules:end -->",
                 "<!-- cairn:module id=security-review -->\n"
-                "<!-- cairn:module id=coordination-tiers -->\n"
-                "<!-- cairn:module-end id=coordination-tiers -->\n"
+                "<!-- cairn:module id=work-intents -->\n"
+                "<!-- cairn:module-end id=work-intents -->\n"
                 "<!-- cairn:module-end id=security-review -->\n"
                 "<!-- cairn:generated-modules:end -->")
         elif malformation == "entry-outside-generated":

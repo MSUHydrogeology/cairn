@@ -38,15 +38,12 @@ CAIRN_ROOT = repository_root(Path(__file__))
 
 _HEADER_TOKEN = "SPDX-License-Identifier: MIT"
 
-# Cairn's own non-shipped dev tooling under scripts/ -- own-repo MIT
-# hygiene, not something an adopter's tree propagates.
+# Cairn's own tools that never ship: release certification, the Consumer
+# and the test-VM tool (tests/check_cairn.py keeps the same three).
 _OWN_ONLY_SCRIPTS = (
-    "scripts/check_cairn.py",
-    "scripts/measurements.py",
-    "scripts/quality_gate.py",
-    "scripts/quality_gate_unused_def_whitelist.py",
-    "scripts/token_budget.py",
-    "scripts/verify_counts.py",
+    "dev/tools/consumer.py",
+    "dev/tools/graph_release.py",
+    "dev/tools/vm.py",
 )
 
 

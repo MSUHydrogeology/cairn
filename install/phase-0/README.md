@@ -47,7 +47,7 @@ profile, which the adopter then adjusts. Three are shipped:
 * **`solo-greenfield`** — a solo maintainer on a new, small, simple
   codebase: the default-on disciplines, no coordination machinery.
 * **`collaborative-team`** — a small concurrent multi-agent team on a
-  moderate codebase: + coordination-tiers, dual-review, and the
+  moderate codebase: + dual-review and the
   practice modules the moderate-complexity gate selects.
 * **`high-rigor-legacy`** — a large, complex, multi-language legacy
   codebase with a full team: the broad set (legacy-agent,

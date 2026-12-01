@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Pytest hooks for the promise board: write what happened to a results file.
 
 ``test_graph_run.py`` starts pytest with ``-p <this module> --graph-results <file>``

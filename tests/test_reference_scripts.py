@@ -44,7 +44,7 @@ Guards:
 - templates/modules/team-gated/architecture_review_template.md
 - templates/modules/team-gated/issue-capture.md
 - templates/modules/team-gated/examples-gallery.md
-- templates/modules/team-gated/coordination-tiers.md
+- templates/modules/default-on/work-intents.md
 
 Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):
 * install-path: scripts land verbatim in scripts/ + tools/; the .md
@@ -116,7 +116,7 @@ _MULTI_SCRIPT_MODULES: dict[str, list[tuple[str, str]]] = {
         ("default-on/claim_check.py", "dev/tools/claim_check.py"),
         ("default-on/verify_stems.py", "dev/tools/verify_stems.py"),
     ],
-    "coordination-tiers": [
+    "work-intents": [
         ("team-gated/intent.py", "dev/tools/intent.py"),
         ("team-gated/_intent/__init__.py", "dev/tools/_intent/__init__.py"),
         ("team-gated/_intent/shared.py", "dev/tools/_intent/shared.py"),

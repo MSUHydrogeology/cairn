@@ -38,7 +38,6 @@ Config YAML format
       # - domain-agents
       # - legacy-agent
       # - dual-language-tests
-      # - coordination-tiers
 
 The ``--cairn-root`` flag overrides the auto-detected Cairn repo
 root (defaults to the directory two levels above this script's
@@ -81,6 +80,7 @@ from .config import (
     missing_required_tokens,
     reference_script_token_defaults,
     select_optional_templates,
+    succeed_retired_modules,
     token_gated_modules,
 )
 from .lockfile import _BASE_CACHE_REL, _LOCKFILE_REL
@@ -387,7 +387,7 @@ def main(argv: list[str] | None = None) -> int:
             )
     elif "modules" in cfg:
         try:
-            modules: list[str] = _as_str_list(cfg.get("modules"), "modules")
+            modules: list[str] = succeed_retired_modules(_as_str_list(cfg.get("modules"), "modules"))
         except PresetError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
@@ -775,13 +775,11 @@ def main(argv: list[str] | None = None) -> int:
                 f"{'y' if len(entries) == 1 else 'ies'}: "
                 f"{', '.join(entries)}"
             )
-    if "coordination-tiers" in modules:
+    if "work-intents" in modules:
         print(
-            "\nRECOMMENDED (concurrent team) -- enable the work-intent git\n"
-            "hooks. They are opt-in: the scaffold never mutates .git/hooks,\n"
-            "so this is a one-time Day-1 step you run. Without them,\n"
-            "dev/intents.jsonl stays empty even on a concurrent team -- the\n"
-            "coordination signal this module exists for. Run:\n"
+            "\nOPTIONAL (several agents in one checkout) -- enable the\n"
+            "work-intent git hooks. They are opt-in: the scaffold never\n"
+            "mutates .git/hooks, so this is a one-time step you run. Run:\n"
             "  python dev/tools/intent.py install-hook        "
             "# post-commit auto-release\n"
             "  python dev/tools/intent.py install-precommit   "
@@ -795,7 +793,7 @@ def main(argv: list[str] | None = None) -> int:
     # security-verification-activation Chunk C: the non-silent install.
     # Adoption must not be silent, and it must not overclaim -- the whole
     # point of the note is that installing a ROUTE is not gathering
-    # evidence.  Runs no host tool, on the `coordination-tiers` precedent
+    # evidence.  Runs no host tool, on the `work-intents` precedent
     # just above: the scaffold prints a command for the adopter to run and
     # never runs it (mechanically -- every subprocess the
     # install makes must be `git`, and none may name the dispatcher).

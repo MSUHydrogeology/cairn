@@ -46,6 +46,7 @@ from .config import (
     _SKILLS_MAPPINGS,
     duplicate_destinations,
     strip_conditional_regions,
+    succeed_retired_modules,
 )
 from .layout_catalog import ONBOARDING_GUIDES
 from .skill_copy_receipts import SkillCopyError, reconcile_skill_copies
@@ -297,8 +298,8 @@ class ModuleDiscoveryConflict(ValueError):
 
 
 _LEGACY_SEED_MODULES = {
-    "read-coordination-doctrine": "coordination-tiers",
-    "install-work-intent-hooks": "coordination-tiers",
+    "read-coordination-doctrine": "work-intents",
+    "install-work-intent-hooks": "work-intents",
     "read-dual-review-module": "dual-review",
     "read-security-review-module": "security-review",
     "read-dual-language-tests-module": "dual-language-tests",
@@ -1666,7 +1667,7 @@ def install_modules(
     modules_root = templates_root / "modules"
     results: list[InstallResult] = []
     known = set(_MODULE_MAPPINGS)
-    for name in module_names:
+    for name in succeed_retired_modules(list(module_names)):
         if name not in known:
             print(
                 f"  [warn] unknown module '{_display_name(name)}' — skipped. "
@@ -1874,7 +1875,7 @@ def print_report(
         "documentation-discipline": ("documentation-plan",),
         "documentation-tier-home": ("documentation-plan",),
         "security-verification": ("security-verification",),
-        "coordination-additions": ("coordination-tiers",),
+        "coordination-additions": ("work-intents",),
         "role-roster-additions": (
             "domain-agents", "legacy-agent", "security-review",
             "issue-capture", "model-selection",
@@ -1909,7 +1910,7 @@ def print_report(
             )
         print(
             "  -> Mark each `N/A: <reason>` (for example `N/A: "
-            "coordination-tiers not installed`), or fill it yourself if "
+            "dual-review not installed`), or fill it yourself if "
             "your project needs it."
         )
 

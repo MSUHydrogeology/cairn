@@ -447,7 +447,7 @@ class TestNewTeamGatedModules:
             "  - domain-agents\n"
             "  - legacy-agent\n"
             "  - dual-language-tests\n"
-            "  - coordination-tiers\n"
+            "  - work-intents\n"
             "  - security-review\n"
             "  - issue-capture\n"
         )

@@ -1,5 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Name tests whose declared promises or test inputs changed.
 
+  python test_graph.py init
   python test_graph.py select [BASE [HEAD]]
   python test_graph.py replay --commits FILE [--junit FILE]
 
@@ -52,6 +55,12 @@ Promises:
 - ``result_keys`` gives each test file the hashes of what it guards and uses, built from the
   selector's own guard rules; no hash depends on ``ast.dump``.
 - ``read_revision`` reads one commit's tree as ``select`` does, or returns None.
+- ``init`` appends a complete default table to the repository's ``pyproject.toml``
+  with one atomic write, keeping the rest of the file's text. It refuses a link or
+  non-file, an existing table, or a repository without a ``tests/`` folder or a
+  Python package folder, and writes nothing then.
+- An optional ``pythonpath`` table key names folders (relative, inside the root,
+  no links) that tests import from; a ``src/`` layout uses ``["src"]``.
 """
 
 import argparse
@@ -65,6 +74,7 @@ import statistics
 import stat
 import subprocess
 import sys
+import tempfile
 import tomllib
 import warnings
 import xml.etree.ElementTree
@@ -1015,6 +1025,10 @@ def _dotted_name(path, config):
     parts = path[:-3].split('/')
     if config['packagePrefix'] and path.startswith(config['packagePrefix']):
         parts[0] = config['packageName']
+    for entry in config.get('pythonpath', ()):
+        if path.startswith(entry + '/'):
+            parts = parts[entry.count('/') + 1:]
+            break
     if parts[-1] == '__init__':
         parts.pop()
     return '.'.join(parts)
@@ -2880,7 +2894,7 @@ _CONFIG_STRING = 100
 _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
-_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards'}
+_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards', 'pythonpath'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -2989,6 +3003,14 @@ def _validate_table(table):
         _config_path(value, key)
     if len(set(unread)) != len(unread):
         raise ValueError(f'{key}: files must be unique')
+    key = 'pythonpath'
+    extra = table.get(key, [])
+    if not isinstance(extra, list) or len(extra) > _CONFIG_LIST:
+        raise ValueError(f'{key}: must be a list of at most {_CONFIG_LIST} folders')
+    for value in extra:
+        _config_path(value, key)
+    if len(set(extra)) != len(extra):
+        raise ValueError(f'{key}: folders must be unique')
     if not isinstance(table.get('text_guards', True), bool):
         raise ValueError('text_guards: must be true or false')
     for key in ('root_files', 'canary_folders', 'broad_folders', 'program_folders', 'home_files', 'deps_skip_extras',
@@ -3195,6 +3217,17 @@ def load_config(start):
         name: name for entry in table['roots'] if entry['kind'] == 'code'
         for name in [entry['path']] if re.fullmatch(_NAME, name) and name not in _OPERATORS
     } if not config['packagePrefix'] else {}
+    config['pythonpath'] = tuple(table.get('pythonpath', []))
+    for entry in config['pythonpath']:
+        pathEntry = _exact_entry(folder, entry.split('/'), 'pythonpath')
+        if entry in config['codeRootNames']:
+            # Tests import the packages inside it by their own names, not by the folder's.
+            del config['codeRootNames'][entry]
+            for child in sorted(os.listdir(pathEntry)):
+                if (re.fullmatch(_NAME, child) and child not in _OPERATORS
+                        and (pathEntry / child / '__init__.py').is_file()
+                        and not (pathEntry / child).is_symlink()):
+                    config['codeRootNames'][child] = f'{entry}/{child}'
     _exact_entry(folder, [table['pytest_config']], 'pytest_config', isFile=True)
     for name in table['root_files']:
         _exact_entry(folder, [name], 'root_files', isFile=True)
@@ -3214,6 +3247,118 @@ def load_config(start):
     for name in table['broad_folders']:
         _exact_entry(pathTests, name.split('/'), 'broad_folders')
     return config
+
+
+_INIT_SKIP = {'tests', 'dev', 'docs', 'build', 'dist', 'node_modules'}
+
+
+def _plain_folder(path):
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISDIR(info.st_mode) and not getattr(info, 'st_file_attributes', 0) & getattr(
+        stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0)
+
+
+def init_table(start):
+    """Append a complete default ``[tool.test_graph]`` table to the repository's ``pyproject.toml``.
+
+    The repository is the first folder holding ``.git`` from ``start`` upward. Return the root and the
+    names chosen; raise ``ValueError`` with fixed text, writing nothing, on any refusal.
+    """
+    root = Path(start).resolve()
+    while not os.path.lexists(root / '.git'):
+        if root.parent == root:
+            raise ValueError('no repository (.git) holds the tool')
+        root = root.parent
+    target = root / 'pyproject.toml'
+    parsed = read_pyproject(root)  # refuses a link, a non-file and an unreadable file
+    tool = (parsed or {}).get('tool')
+    if isinstance(tool, dict) and ('test_graph' in tool or 'test_board' in tool):
+        raise ValueError('pyproject.toml already has a [tool.test_graph] table')
+    raw = b''
+    if parsed is not None:
+        with open(target, 'rb') as handle:
+            raw = handle.read(_CONFIG_LIMIT + 1)
+    if not _plain_folder(root / 'tests'):
+        raise ValueError('no tests/ folder: put the Python tests in tests/ and run init again')
+    roots = [('tests', 'tests')]
+    pythonpath = []
+    source = root / 'src'
+
+    def packages(folder):
+        return sorted(name for name in os.listdir(folder)
+                      if name not in _INIT_SKIP and re.fullmatch(_NAME, name) and name not in _OPERATORS
+                      and _plain_folder(folder / name) and (folder / name / '__init__.py').is_file())
+    if _plain_folder(source) and packages(source):
+        roots.append(('src', 'code'))
+        pythonpath.append('src')
+        imports = packages(source)
+    else:
+        imports = packages(root)
+        roots += [(name, 'code') for name in imports]
+    if len(roots) == 1:
+        raise ValueError('no Python package folder (src/<name>/__init__.py or <name>/__init__.py)')
+    # The canary runs when the environment changes, so it must hold tests: the first test
+    # subfolder that has some, else a new one with a test that imports the project.
+    canaries = sorted(name for name in os.listdir(root / 'tests')
+                      if re.fullmatch(_FOLDER_PART, name) and name != '__pycache__'
+                      and _plain_folder(root / 'tests' / name)
+                      and any(entry.startswith('test') and entry.endswith('.py')
+                              for entry in os.listdir(root / 'tests' / name)))
+    created = None
+    if not canaries:
+        created = root / 'tests' / 'canary'
+        canaries = ['canary']
+        if os.path.lexists(created):
+            raise ValueError('tests/canary exists but holds no tests: add a quick test there and run init again')
+    pytestConfig = 'pytest.ini' if (root / 'pytest.ini').is_file() else 'pyproject.toml'
+    quoted = lambda items: '[' + ', '.join(json.dumps(item) for item in items) + ']'
+    lines = ['[tool.test_graph]',
+             '# Written by `python dev/tools/test_graph.py init`; see dev/rules/testing.md.',
+             'roots = [',
+             *(f'    {{path = {json.dumps(path)}, kind = {json.dumps(kind)}}},' for path, kind in roots),
+             ']']
+    if pythonpath:
+        lines.append(f'pythonpath = {quoted(pythonpath)}')
+    lines += [f'pytest_config = {json.dumps(pytestConfig)}',
+              '# A path that only appears in a test\'s text is not a guard; only `Guards:` lines count.',
+              'text_guards = false',
+              'unread_folders = ["dev/plans", "dev/proposals", "dev/strategy", "dev/reflections"]',
+              f'canary_folders = {quoted(canaries[:1])}',
+              *(f'{key} = []' for key in ('root_files', 'broad_folders', 'program_folders', 'home_files',
+                                          'deps_skip_extras', 'deps_skip_packages', 'programs')),
+              *(f'{key} = ""' for key in ('reexport_module', 'dispatch_file', 'dispatch_prefix', 'skip_marker',
+                                          'skip_folder', 'skip_plugin', 'guard_marker'))]
+    text = '\n'.join(lines) + '\n'
+    _validate_table(tomllib.loads(text)['tool']['test_graph'])
+    separator = b'' if not raw else b'\n' if raw.endswith(b'\n') else b'\n\n'
+    data = raw + separator + text.encode('utf-8')
+    if len(data) > _CONFIG_LIMIT:
+        raise ValueError('pyproject.toml would exceed 64 KiB with the table')
+    if parsed is not None and read_pyproject(root) != parsed:
+        raise ValueError('pyproject.toml changed while init read it')
+    if created is not None:
+        created.mkdir()
+        (created / 'test_canary.py').write_text(
+            '"""The test environment starts and the project imports.\n\n'
+            'Written by `test_graph.py init`: the graph runs tests/canary when the environment\n'
+            'changes. Put a few quick tests here instead if you like.\n"""\n'
+            'import importlib\n\n\n'
+            'def test_the_project_imports():\n'
+            f'    for name in {imports!r}:\n'
+            '        importlib.import_module(name)\n', encoding='utf-8')
+    handle, temporary = tempfile.mkstemp(dir=root, prefix='.pyproject-', suffix='.tmp')
+    try:
+        with os.fdopen(handle, 'wb') as output:
+            output.write(data)
+        if parsed is not None:
+            os.chmod(temporary, stat.S_IMODE(os.lstat(target).st_mode))
+        os.replace(temporary, target)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+    return root, [path for path, _kind in roots], pythonpath, canaries[0], created is not None
 
 
 def main(argv=None, out=None, err=None, start=None):
@@ -3239,6 +3384,7 @@ def main(argv=None, out=None, err=None, start=None):
     err = sys.stderr if err is None else err
     parser = argparse.ArgumentParser(prog='test_graph', description=__doc__.split('\n\n')[0])
     sub = parser.add_subparsers(dest='verb', required=True)
+    sub.add_parser('init', help="append a default [tool.test_graph] table to the repository's pyproject.toml")
     select = sub.add_parser('select', help='name the test files that guard a change')
     select.add_argument('base', nargs='?', default='HEAD')
     select.add_argument('head', nargs='?', default=_WORKTREE)
@@ -3255,6 +3401,18 @@ def main(argv=None, out=None, err=None, start=None):
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
+    if args.verb == 'init':
+        try:
+            root, roots, pythonpath, canary, created = init_table(
+                Path(__file__).resolve().parent if start is None else start)
+        except (OSError, ValueError) as error:
+            print(f'refused: {error}', file=err)
+            return 2
+        print(f"wrote [tool.test_graph] to {root / 'pyproject.toml'}: roots {', '.join(roots)}"
+              + (f"; pythonpath {', '.join(pythonpath)}" if pythonpath else '')
+              + f'; canary folder tests/{canary}' + (' (created with one import test; commit it)' if created else ''),
+              file=out)
+        return 0
     try:
         config = load_config(Path(__file__).resolve().parent if start is None else start)
     except ValueError as error:

@@ -76,8 +76,8 @@ _SHIPPED_PRESETS = sorted(
 
 #: Modules only a preset's gate table can bring in (never default-on).
 _GATED_MODULES = (
-    "dual-review", "coordination-tiers", "model-selection",
-    "testing-discipline", "doc-drift-prevention", "legacy-agent",
+    "dual-review", "model-selection",
+    "doc-drift-prevention", "legacy-agent",
     "security-review", "dual-language-tests",
 )
 
@@ -150,15 +150,15 @@ _PRESET_CASES = [
 ] + [
     pytest.param({**_CASE_DEFAULTS,
                   "extra": "agent_team: concurrent-multi-type\n",
-                  "add": ("dual-review", "coordination-tiers")},
-                 id="team-axis-override-adds-coordination"),
+                  "add": ("dual-review",)},
+                 id="team-axis-override-adds-dual-review"),
     pytest.param({**_CASE_DEFAULTS,
-                  "extra": "agent_team: concurrent-single-type\n",
-                  "add": ("coordination-tiers",)},
-                 id="same-type-team-adds-only-coordination-tiers"),
+                  "extra": "modules_remove:\n  - testing-discipline\n",
+                  "drop": ("test-graph",), "shown": ("test-graph",)},
+                 id="a-retired-module-name-reads-as-its-successor"),
     pytest.param({**_CASE_DEFAULTS, "preset": "collaborative-team",
                   "extra": "agent_team: single\n",
-                  "drop": ("dual-review", "coordination-tiers")},
+                  "drop": ("dual-review",)},
                  id="single-agent-team-wins-over-the-preset"),
     pytest.param({**_CASE_DEFAULTS, "preset": "high-rigor-legacy",
                   "extra": "modules_remove:\n  - security-review\n",
@@ -179,14 +179,12 @@ _PRESET_CASES = [
                  id="unstaffable-add-installs-with-a-warning"),
     pytest.param({**_CASE_DEFAULTS, "preset": "high-rigor-legacy",
                   "extra": _OVERRIDES, "add": ("examples-gallery",),
-                  "drop": ("security-review", "dual-review",
-                           "coordination-tiers"),
+                  "drop": ("security-review", "dual-review"),
                   "shown": ("security-review",)},
                  id="overrides-together"),
     pytest.param({**_CASE_DEFAULTS, "preset": "high-rigor-legacy",
                   "extra": _OVERRIDES, "add": ("examples-gallery",),
-                  "drop": ("security-review", "dual-review",
-                           "coordination-tiers"),
+                  "drop": ("security-review", "dual-review"),
                   "shown": ("security-review",), "no_yaml": True},
                  id="overrides-together-without-pyyaml"),
 ]
@@ -297,7 +295,7 @@ class TestBackwardCompat:
         ])
         assert rc == 0
         mdir = tmp_path / "dev" / "modules"
-        for m in ("coordination-tiers", "dual-review", "testing-discipline"):
+        for m in ("work-intents", "dual-review", "test-graph"):
             assert (mdir / f"{m}.md").is_file(), m
 
 
@@ -378,7 +376,7 @@ class TestSoloLegacyRecipe:
             capture_output=True, text=True, cwd=str(CAIRN_ROOT),
         )
         assert result.returncode == 0, result.stderr
-        for module in _DEFAULT_ON | {"legacy-agent", "testing-discipline"}:
+        for module in _DEFAULT_ON | {"legacy-agent"}:
             assert module in result.stdout, (
                 f"{module!r} missing from --summary output:\n{result.stdout}"
             )

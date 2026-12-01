@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Read-only test discovery and explicit guard comparison for test_graph."""
 
 from collections import defaultdict

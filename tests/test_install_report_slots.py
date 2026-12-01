@@ -1,8 +1,8 @@
 """The install report sorts unfilled block slots by whether the profile
 installed a module that fills them.
 
-A slot that a module fills (for example ``coordination-additions``, filled
-by ``coordination-tiers``) is work for the adopter only when that module is
+A slot that a module fills (for example ``role-roster-additions``, filled
+by ``domain-agents`` and others) is work for the adopter only when that module is
 installed.  When the profile left the module out, the slot moves from the
 main list to a second list that says which module would have filled it and
 how to mark it ``N/A``.  Nothing is dropped: both lists together hold every
@@ -140,21 +140,16 @@ def test_minimal_profile_lists_absent_module_slots_separately(tmp_path):
     assert proc.returncode == 0, proc.stderr
     lists = _report_lists(proc.stdout)
 
-    assert lists["main_count"] == 19
+    assert lists["main_count"] == 20
     assert lists["main_count"] == len(lists["main"])
-    assert lists["second_count"] == 2
+    assert lists["second_count"] == 1
     assert lists["second_count"] == len(lists["second"])
     assert lists["main_count"] + lists["second_count"] == 21
 
-    assert {s for _p, s, _r in lists["second"]} == {
-        "coordination-additions", "role-roster-additions",
-    }
-    assert not {
-        "coordination-additions", "role-roster-additions",
-    } & {s for _p, s, _r in lists["main"]}
+    assert {s for _p, s, _r in lists["second"]} == {"role-roster-additions"}
+    assert "role-roster-additions" not in {s for _p, s, _r in lists["main"]}
 
     by_slot = {s: rest for _p, s, rest in lists["second"]}
-    assert "coordination-tiers" in by_slot["coordination-additions"]
     for module in ROLE_ROSTER_SUPPLIERS:
         assert module in by_slot["role-roster-additions"]
 

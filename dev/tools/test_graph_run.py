@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """The test graph's shared store: one folder per repository, read with suspicion.
 
 The store is ``test-graph/`` in the git common directory, so every worktree
@@ -48,6 +50,10 @@ Promises:
   environment and verified paths under the tests folder. A result is recorded
   only after a usable import report, complete collection and outcomes, and an
   unchanged snapshot. A deselected, absent or wholly skipped test is not a pass.
+  The table's ``pythonpath`` folders go before the root on the child's
+  ``PYTHONPATH``; pytest settings may name only those folders or the root.
+- Release and certification paths refuse with one line where Cairn's own
+  ``graph_release.py`` is not installed.
 - The plug-in and imported code come from the configured checkout. A package-free
   run checks the controller and every worker, with each reported module confined
   to its own code folder. Missing evidence or another folder's path is refused.
@@ -1881,7 +1887,9 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
                    'CAIRN_RELEASE_GATE_ACTIVE')
         env = {key: value for key, value in os.environ.items() if key not in dropped}
         inherited = env.get('PYTHONPATH')
-        env['PYTHONPATH'] = str(root) + (os.pathsep + inherited if inherited else '')
+        env['PYTHONPATH'] = os.pathsep.join(
+            [*(str(root.joinpath(*entry.split('/'))) for entry in config.get('pythonpath', ())), str(root),
+             *([inherited] if inherited else [])])
         if approved_scope:
             env[_APPROVED_TEST_FILES] = json.dumps([sys.platform, sorted(paths)])
     plugin = root / config['toolFolder'] / (_PLUGIN_NAME + '.py')
@@ -2047,6 +2055,10 @@ def _admit_evidence(root, results, workers, markExpr, *, config, measured):
 
 
 def _release_support():
+    if not Path(__file__).with_name('graph_release.py').is_file():
+        print('refused: release certification is part of Cairn\'s own tooling and is not installed here',
+              file=sys.stderr)
+        raise SystemExit(2)
     if __package__:
         from . import graph_release
     else:
@@ -2793,8 +2805,10 @@ def _startup_refusal(root, config):
     disabled = 'no:' + _plugin_module(config)
     try:
         settings = _pytest_settings(path)
-        if any((path.parent / entry).resolve() != root.resolve() for entry in _setting_args(settings, 'pythonpath')):
-            return 'pytest pythonpath may only name the checkout root'
+        allowed = {root.resolve(), *(root.joinpath(*entry.split('/')).resolve()
+                                     for entry in config.get('pythonpath', ()))}
+        if any((path.parent / entry).resolve() not in allowed for entry in _setting_args(settings, 'pythonpath')):
+            return 'pytest pythonpath may only name the checkout root or the table\'s pythonpath folders'
         args = _setting_args(settings, 'addopts')
         if any(arg.startswith(('-o', '--override-ini')) or arg.removeprefix('-p').strip() == disabled
                for arg in args):

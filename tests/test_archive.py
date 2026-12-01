@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: MIT
+"""What a person relies on from the archive tool, in a throwaway Git repository.
+
+A plan that is not ready is refused and nothing moves. A ready plan is moved with
+`git mv`, marked archived, and gets a cost table from the saved meter report. Other
+tracked files that cite the plan's path, or link to it, are repointed.
+
+Guards:
+- dev/tools/archive.py
+
+Whole-file guard reasons:
+dev/tools/archive.py — every test runs the tool's public `archive` entry on a real repository.
+"""
+
+import json
+import runpy
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tests._repo_root import repository_root
+
+ROOT = repository_root(Path(__file__))
+PLAN = "dev/plans/2026-01-01-sample.md"
+ARCHIVED = "dev/plans/archive/2026-01-01-sample.md"
+
+
+def git(root, *args):
+    return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True)
+
+
+@pytest.fixture()
+def repo(tmp_path):
+    root = tmp_path.resolve()
+    git(root, "init", "-q")
+    git(root, "config", "user.email", "t@t")
+    git(root, "config", "user.name", "t")
+    git(root, "config", "commit.gpgsign", "false")
+    tools = root / "dev/tools"
+    tools.mkdir(parents=True)
+    for name in ("archive.py", "git_read.py", "meter.py", "pulse.py"):
+        shutil.copy2(ROOT / "dev/tools" / name, tools / name)
+    (root / "dev/plans").mkdir()
+    return root
+
+
+def commit_plan(root, status, extra=None):
+    (root / PLAN).write_text(f"# Plan\n\n**Status**: {status}\n\n## Work\n\nDone.\n",
+                             encoding="utf-8")
+    for name, text in (extra or {}).items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "plan")
+
+
+def run_archive(root, monkeypatch, report=None):
+    namespace = runpy.run_path(str(root / "dev/tools/archive.py"), run_name="archive_test")
+    archive = namespace["archive"]
+    archive.__globals__["_saved_costs"] = lambda _root: (
+        (report, "Saved Meter report age 1 min. Overall coverage is unknown.") if report
+        else (None, "Meter collection is disabled"))
+    monkeypatch.chdir(root)
+    return archive(root, [PLAN])
+
+
+def test_a_plan_that_is_not_ready_is_refused_and_nothing_moves(repo, monkeypatch):
+    commit_plan(repo, "implementing")
+    with pytest.raises(ValueError, match="not ready to archive"):
+        run_archive(repo, monkeypatch)
+    assert (repo / PLAN).exists() and not (repo / ARCHIVED).exists()
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_a_ready_plan_is_moved_marked_archived_and_gets_its_cost_table(repo, monkeypatch):
+    commit_plan(repo, "ready-to-archive")
+    report = {"by_plan_step": [{"plan": PLAN, "step": "C1", "model": "m", "tier": "high",
+                                "events": 3, "reference_tokens": {"total": 1200}}],
+              "wait": {"by_plan_step": []}}
+    run_archive(repo, monkeypatch, report)
+    text = (repo / ARCHIVED).read_text(encoding="utf-8")
+    assert "**Status**: archived" in text
+    assert "| C1 | m | high | 3 | 1200 | unknown |" in text
+    staged = git(repo, "status", "--porcelain").stdout
+    assert f"R  {PLAN} -> {ARCHIVED}" in staged or f"RM {PLAN} -> {ARCHIVED}" in staged
+
+
+def test_without_meter_costs_the_table_says_unknown(repo, monkeypatch, capsys):
+    commit_plan(repo, "ready-to-archive")
+    run_archive(repo, monkeypatch)
+    assert "| Plan total | unknown |" in (repo / ARCHIVED).read_text(encoding="utf-8")
+    assert "costs unknown" in capsys.readouterr().err
+
+
+def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkeypatch):
+    allow = {"exemptions": {PLAN: {"paths": ["x"]}}}
+    commit_plan(repo, "ready-to-archive", {
+        "dev/PLANNING.md": "See [the plan](plans/2026-01-01-sample.md#work) and `%s`.\n" % PLAN,
+        "dev/.cairn/claim-check-allow.json": json.dumps(allow),
+        "notes.txt": "dev/plans/2026-01-01-other.md stays\n",
+    })
+    _moved, changed = run_archive(repo, monkeypatch)
+    board = (repo / "dev/PLANNING.md").read_text(encoding="utf-8")
+    assert "(plans/archive/2026-01-01-sample.md#work)" in board and f"`{ARCHIVED}`" in board
+    keys = json.loads((repo / "dev/.cairn/claim-check-allow.json").read_text())["exemptions"]
+    assert list(keys) == [ARCHIVED]
+    assert "notes.txt" not in changed

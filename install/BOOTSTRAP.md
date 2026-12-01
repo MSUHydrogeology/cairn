@@ -113,7 +113,8 @@ From the six-axis profile, select the module set:
 
 2. **Default-on modules** (installed unless a dimension removes
    them): reflections, claim-check, incident-trackers,
-   documentation-plan, content-security, security-verification. Remove a
+   documentation-plan, content-security, security-verification,
+   work-intents, test-graph. Remove a
    default-on module only when the dimensional profile gives a specific
    reason — record the reason.
 
@@ -157,11 +158,9 @@ From the six-axis profile, select the module set:
    | `domain-agents` | Size is large and the codebase partitions into distinct scientific domains |
    | `legacy-agent` | Age is legacy and a readiness map plus characterization-testing harness are needed |
    | `dual-language-tests` | Language is multi |
-   | `coordination-tiers` | Agent team is concurrent-multi-type and asynchronous or real-time coordination is needed |
    | `security-review` | The project has a non-trivial trust boundary (untrusted input meets the system: deserialization, subprocess, file/network I/O, path handling). Trust-boundary-first — complexity tunes the review cadence, not whether it installs |
    | `issue-capture` | The team uses an issue tracker for gap / friction capture (the User Agent surface) |
    | `model-selection` | Complexity is moderate or complex — instruments the capability-floor-by-role-and-risk discipline (`docs/methodology/roles.md`) with a tier rubric and a per-role mapping template |
-   | `testing-discipline` | Complexity is moderate or complex — the project is substantial enough that the test-tier scheme earns out over ad-hoc tests |
    | `doc-drift-prevention` | Size is medium or large, **or** Language is multi — docs proliferate and drift from code / examples at scale or across languages |
    | `examples-gallery` | The project publishes a user-facing example gallery / is adopted by others (a non-axis condition — judged from the project profile, not a single axis) |
 
@@ -188,12 +187,12 @@ scores fed into it.
 | Preset | Canonical six-axis point | Baseline roster (beyond the kernel + default-on) |
 |--------|--------------------------|--------------------------------------------------|
 | `solo-greenfield` | greenfield / small / simple / single / solo / single | *(none — default-on only)* |
-| `collaborative-team` | greenfield / medium / moderate / single / small-multi / concurrent-multi-type | `dual-review`, `coordination-tiers` (agent-team gate); `model-selection`, `testing-discipline` (complexity=moderate); `doc-drift-prevention` (size=medium) |
-| `high-rigor-legacy` | legacy / large / complex / multi / large-multi / concurrent-multi-type | `dual-review`, `coordination-tiers` (agent-team gate); `legacy-agent` (age=legacy); `security-review` (trust boundary, assumed); `dual-language-tests` (language=multi); `model-selection`, `testing-discipline` (complexity=complex); `doc-drift-prevention` (size=large / language=multi) |
+| `collaborative-team` | greenfield / medium / moderate / single / small-multi / concurrent-multi-type | `dual-review` (agent-team gate); `model-selection` (complexity=moderate); `doc-drift-prevention` (size=medium) |
+| `high-rigor-legacy` | legacy / large / complex / multi / large-multi / concurrent-multi-type | `dual-review` (agent-team gate); `legacy-agent` (age=legacy); `security-review` (trust boundary, assumed); `dual-language-tests` (language=multi); `model-selection` (complexity=complex); `doc-drift-prevention` (size=large / language=multi) |
 
 Each baseline is exactly the gate-table rows above resolved at that
-preset's scores (the team-staffing rows — `dual-review` /
-`coordination-tiers` — are re-evaluated against the adopter's *real*
+preset's scores (the team-staffing row — `dual-review` —
+is re-evaluated against the adopter's *real*
 agent-team axis, so a preset never installs apparatus the team can't
 staff). **Compose, don't bypass**: a preset sets defaults; `modules_add:`
 and `modules_remove:` adjust on top of it (apply adds, then removes —
@@ -224,7 +223,7 @@ Module selection
                          session routines
   Default-on (selected): reflections, claim-check, incident-trackers,
                          documentation-plan, content-security,
-                         security-verification
+                         security-verification, work-intents, test-graph
   Token-gated:           <modules selected by filled declared tokens, or "none">
   Team-gated (selected): <list, or "none">
   Team-gated (deferred): <list with reason, or "none">
@@ -500,7 +499,7 @@ merge rather than relying on this prose alone:
   domain-agents / legacy-agent / security-review / issue-capture /
   model-selection roles
 * `coordination-additions` in `dev/agent_collaboration.md` —
-  `coordination-tiers`
+  `work-intents`
 * `claim-check` in `AGENTS.md` — the `claim-check` default-on module
 * `reflections` in `dev/agent_collaboration.md` — the `reflections`
   default-on module
@@ -841,16 +840,16 @@ modules:
   - documentation-plan
   - content-security
   - security-verification
+  - work-intents
+  - test-graph
   # Team-gated (add from templates/modules/team-gated/ as needed):
   # - dual-review
   # - domain-agents
   # - legacy-agent
   # - dual-language-tests
-  # - coordination-tiers
   # - security-review
   # - issue-capture
   # - model-selection
-  # - testing-discipline
   # - doc-drift-prevention
   # - examples-gallery
 ```

@@ -156,7 +156,6 @@ modules:
     # - domain-agents
     # - legacy-agent
     # - dual-language-tests
-    - coordination-tiers  # dev/modules/coordination-tiers.md
 
 # Role roster derived from the profile
 roles:
@@ -366,8 +365,8 @@ the target. The default-on merge targets are `cairn:slot`-marked, so
 step 3 and the R-F unfilled-slot gate already cover them; this check's
 **residual** is the **team-gated** modules, which merge their `Adds to:`
 content into **prose** sections — `dual-review` into the review-loop
-prose, `issue-capture` into the User Agent role note, `coordination-tiers`
-into the coordination section — *not* into slots, so nothing else
+prose, `issue-capture` into the User Agent role note —
+*not* into slots, so nothing else
 verifies they landed. For each installed team-gated module: (1) read
 its `Adds to:` line to **resolve the destination** — it names a target
 *file* and a *location* within it (a section, a role-roster entry, a

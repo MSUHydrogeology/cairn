@@ -3,10 +3,10 @@ Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
 
 <!-- promises: States one 5,000-word size at which the rules guide is offered. Keeps its stated size for the offer within ten percent of the section's actual length. Is recorded in the install lock as an ordinary hash-tracked file. Holds no one-word placeholder that the installer cannot fill. -->
 
-**This folder ships from Cairn, but its rule files are entirely the
-adopter's own — Cairn never templates the files in it; `RULES.md` is seeded once, and upgrade merges preserve your edits to it.** The folder and this README
+**This folder ships from Cairn with one rule file, `testing.md`; the other
+rule files are entirely the adopter's own. `RULES.md` is seeded once, and upgrade merges preserve your edits to it and to `testing.md`.** The folder and this README
 arrive at adoption; the files inside are written by the project team as
-discipline accumulates. An empty `rules/` is a normal starting state.
+discipline accumulates. Starting with only `testing.md` is normal.
 
 ## What lives here
 

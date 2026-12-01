@@ -8,7 +8,7 @@ Covers Chunk 1 of the executing plan
   self-heal -- see below); the graceful fallback when no
   handoff-marker commit exists yet.
 * session-start: optional intent.py is skipped-with-note (not a crash) when the
-  coordination-tiers tool is not a sibling -- the default-on skill must not
+  work-intent tool is not a sibling -- the default-on skill must not
   hard-require a team-gated module.
 * session-end (reflection-only, the safe default): scaffolds the reflection
   file at `dev/reflections/<date>-<agent>.md`; surfaces open threads.

@@ -47,7 +47,7 @@ At releases using this module, update the assessment in the same record with
 the map and its omissions, neighbor dispositions, endpoint growth and ranked
 consolidation candidates with preserving tests. Missing evidence stays unknown;
 lines repeatedly edited are not net growth. This adds no approval stage or
-deletion quota. Use the selected [testing-discipline module](testing-discipline.md)
+deletion quota. Use the testing rules in `dev/rules/testing.md`
 for test selection and execution cost; do not duplicate its rules here.
 
 ## How it composes

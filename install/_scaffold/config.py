@@ -117,6 +117,11 @@ _DEFAULT_ON_MODULES: tuple[str, ...] = (
     # `test_the_dispatcher_runs_from_a_real_fresh_scaffold` (formerly the
     # characterization node) and `TestTheDeclaredCapabilitySetReplacesTheNameSuffixHeuristic`.
     "security-verification",
+    # 2026-12-01 (ship-graph-meter-intents): claims and `stage` for every
+    # team, and the test graph for every project (its tools need Python and
+    # pytest to run; `test_graph.py init` refuses without a Python project).
+    "work-intents",
+    "test-graph",
 )
 
 
@@ -591,9 +596,10 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
     ("core/dev/upstream/foldback.md",               "dev/upstream/foldback.md"),
     ("core/dev/upstream/archive/.gitkeep",          "dev/upstream/archive/.gitkeep"),
     # Project-owned agent-discipline detail folder: the folder + README
-    # ship from Cairn; the rule files inside are entirely the adopter's own
-    # (Cairn never templates them).  Empty at adoption by design.
+    # ship from Cairn, with one rule file, the testing rules (2026-12-01);
+    # the other rule files inside are the adopter's own.
     ("core/dev/rules/README.md",                    "dev/rules/README.md"),
+    ("core/dev/rules/testing.md",                   "dev/rules/testing.md"),
     # Stage-0 strategy space: the README (lifecycle + status vocabulary)
     # and the note template.  Shipped default-on; the strategy/ dir and
     # archive/ placeholder are created by create_dev_tree (see install.py).
@@ -676,6 +682,49 @@ _RETIRED_INSTALLS: tuple[
          ('e225ea8bc3ce5446d28076ba6e900d3afc4b250975d02fc44349da02050a0a83',
           'e0b83b939355eb96b574d4ecf841529ecad8349e',
           'b75782cc4a92992dab3dac389a3aef115193b6cc'),
+     )),
+    ('modules/team-gated/coordination-tiers.md',
+     'dev/modules/coordination-tiers.md',
+     False,
+     (
+         ('49d16b96290851dea4fb2f16c1734c66027227ffd9efb29a9f96061755001cb9',
+          '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a',
+          '8ebaf23dc5fd186d716e693ec96bde21c6414422'),
+         ('d6a98439d03088f62f4fb9062412d970e437a1d8f029f99970eab98a24277402',
+          'ecce3465e5e655c9a920210f832886234eeae92e',
+          '365de80668e787aa90d046cd1af4d939bf8ec669'),
+         ('65722846a21bc6bbb7a2a7c095576358a7054e5f29361ff73345b21d87faae03',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          '0a707ac6a4139a834cfbb608b929ba6c0885009f'),
+         ('1e653864bde975f7b4b1ca19f432876db92e71eae92b5692b642de028d5ce7fc',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          '6f8da9edcfff894cb8a4e01ae9b32dc7922cb650'),
+         ('763aa9d4541a30e22553b4e601cfafac703ab9ee939f50586450368b3953fe18',
+          '93c0967675bcc4a6c5e801a44d48be3052b0cd69',
+          '67236cabe163b0e659a4008286cf7783b293146a'),
+     )),
+    ('modules/team-gated/testing-discipline.md',
+     'dev/modules/testing-discipline.md',
+     False,
+     (
+         ('d273698c33a2533e874ec2857ffaf420b86a581e9d2ada131e478610066a460b',
+          '12ec2ad28f22a7d3d9c19ce67e78d86cc625757a',
+          'dbd07e69a812533b8a28463139a1d8e85ae723c4'),
+         ('c90918bed9ea597640a9c737a1fbc539fe72962dd05626e6b671110dc2906710',
+          '3bb27388fccaf51ae490e80ca4b4ab94aa5e2206',
+          '8cd2c425650734280de345a153eb49344a4fe5b2'),
+         ('bb7561081a9afb13123cb5ca18287a31529eecca27c59c1a17e99f5950d56cc1',
+          'ecce3465e5e655c9a920210f832886234eeae92e',
+          '9d98aa1f6e056b6982449ba241114836cc50d6b0'),
+         ('dee1a4c2051ee2c0821785c9654f7984ffa5279c52f497bb80e2bde0d6dbb900',
+          '2f9fda2ba410077e2523547b8ef3c055257ea61d',
+          '49cdc47c93dff3ae3e15f9a21e5905e24039e9c6'),
+         ('d7eb7c3532eee7c8ed4d6a2d5fcac42d2a5f835b2473dd33e6b984cf36d99e07',
+          'd59a4268ba287d02cabf404def9a5faa694dda61',
+          '47f9ce6d942f551456e26fc7af200c97f4e23dc5'),
+         ('c21186761d3cec386a42b9d216b2a770003e902e8869085f5f4a98f4e3d6aa9d',
+          '93c0967675bcc4a6c5e801a44d48be3052b0cd69',
+          '12e0ccb59de8fd91bbb38ecff17d56f9fceecca3'),
      )),
     ('modules/default-on/_onboarding/__init__.py',
      'scripts/_onboarding/__init__.py',
@@ -1080,6 +1129,10 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/modules/claim-check.md"),
         InstallSpec("default-on/claim_check.py",
                     "dev/tools/claim_check.py", verbatim=True),
+        # Archives finished plans, proposals and strategy notes, writing a
+        # plan's cost table from the saved meter report.
+        InstallSpec("default-on/archive.py",
+                    "dev/tools/archive.py", verbatim=True),
         InstallSpec("default-on/verify_counts.py",
                     "dev/tools/verify_counts.py", verbatim=True),
         InstallSpec("default-on/measurements.py",
@@ -1167,12 +1220,14 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/dual-language-tests.md",
                     "dev/modules/dual-language-tests.md"),
     ],
-    "coordination-tiers": [
+    # Successor of the retired `coordination-tiers` module (2026-12-01).  The
+    # sources keep their team-gated paths: an upgrade matches an old lock
+    # record by `src`, and the same `dst` under a new `src` is a lock conflict.
+    "work-intents": [
+        InstallSpec("default-on/work-intents.md",
+                    "dev/modules/work-intents.md"),
         InstallSpec("team-gated/intent-README.md", "dev/tools/_intent/README.md"),
-        InstallSpec("team-gated/coordination-tiers.md",
-                    "dev/modules/coordination-tiers.md"),
-        # The work-intent tool ships verbatim alongside the
-        # doctrine (1:many, the claim-check / lifecycle-metrics pattern).
+        # The work-intent tool ships verbatim.
         InstallSpec("team-gated/intent.py",
                     "dev/tools/intent.py", verbatim=True),
         # intent-split (phase A, 2026-06): intent.py is now a thin launcher/facade
@@ -1194,9 +1249,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/_intent/cli.py",
                     "dev/tools/_intent/cli.py", verbatim=True),
         # Fold 2 (foldback-drain-tooling): the prune-intents goodnight compaction
-        # tool.  Ships with coordination-tiers because the goodnight intent-hygiene
-        # extension (coordination-tiers module doc) prescribes the prune-intents step.
-        # Self-contained (no import from tools.intent); reads dev/intents.jsonl directly.
+        # tool.  Self-contained (no import from tools.intent); reads dev/intents.jsonl directly.
         InstallSpec("team-gated/prune_intents.py",
                     "dev/tools/prune_intents.py", verbatim=True),
     ],
@@ -1248,11 +1301,26 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
             verbatim=True,
         ),
     ],
-    # Practice-discipline modules are team-gated rather than default-on.
-    # Testing-discipline also installs its advisory report verbatim.
-    "testing-discipline": [
-        InstallSpec("team-gated/testing-discipline.md",
-                    "dev/modules/testing-discipline.md"),
+    # Successor of the retired `testing-discipline` module (2026-12-01): the
+    # test graph's seven tools and the advisory coupling report (its source
+    # keeps the team-gated path, as for `work-intents`).
+    "test-graph": [
+        InstallSpec("default-on/test-graph.md",
+                    "dev/modules/test-graph.md"),
+        InstallSpec("default-on/test_graph.py",
+                    "dev/tools/test_graph.py", verbatim=True),
+        InstallSpec("default-on/test_graph_run.py",
+                    "dev/tools/test_graph_run.py", verbatim=True),
+        InstallSpec("default-on/test_graph_plugin.py",
+                    "dev/tools/test_graph_plugin.py", verbatim=True),
+        InstallSpec("default-on/test_graph_certify.py",
+                    "dev/tools/test_graph_certify.py", verbatim=True),
+        InstallSpec("default-on/test_graph_coverage.py",
+                    "dev/tools/test_graph_coverage.py", verbatim=True),
+        InstallSpec("default-on/test_graph_environment.py",
+                    "dev/tools/test_graph_environment.py", verbatim=True),
+        InstallSpec("default-on/test_graph_roster.py",
+                    "dev/tools/test_graph_roster.py", verbatim=True),
         InstallSpec("team-gated/test_coupling.py",
                     "dev/tools/test_coupling.py", verbatim=True),
     ],
@@ -1464,10 +1532,10 @@ _REFERENCE_SCRIPT_TOKEN: dict[str, str] = {
 #: Module → ``.gitignore`` entries the scaffold seeds when the module is
 #: selected.  The work-intent log is session-local
 #: coordination state, never a tracked artifact, so selecting
-#: ``coordination-tiers`` seeds the substrate path.  Seeding is
+#: ``work-intents`` seeds the substrate path.  Seeding is
 #: non-clobber + idempotent (see :func:`seed_gitignore`).
 _GITIGNORE_SEEDS: dict[str, tuple[str, ...]] = {
-    "coordination-tiers": ("dev/intents.jsonl",),
+    "work-intents": ("dev/intents.jsonl",),
     # Reflections are per-agent + ephemeral (gitignored); only the tracked
     # README.md guide survives, so the dir materializes on a fresh scaffold
     # without committing reflection content (fold-back #42).  Order matters:
@@ -1553,6 +1621,19 @@ _MODULE_REQUIRED_TOKENS: dict[str, tuple[str, ...]] = {
     "python-security": ("python_package",),
 }
 
+#: Retired module -> its successor (2026-12-01).  A profile or lockfile that
+#: names a retired module reads as naming its successor; upgrade rewrites both.
+_MODULE_SUCCESSORS: dict[str, str] = {
+    "coordination-tiers": "work-intents",
+    "testing-discipline": "test-graph",
+}
+
+
+def succeed_retired_modules(names: list[str]) -> list[str]:
+    """Replace each retired module name with its successor, keeping order and dropping repeats."""
+    return list(dict.fromkeys(_MODULE_SUCCESSORS.get(name, name) for name in names))
+
+
 # Human-facing discovery and first-use guidance.  The roster is the authority
 # for which rows are rendered; this table only supplies inert prose.  Keep the
 # keys in step with _MODULE_MAPPINGS (test_module_roster pins completeness).
@@ -1565,11 +1646,11 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "domain-agents": ("Define bounded roles for specialist knowledge.", "dev/modules/domain-agents.md", "Identify one domain and a possible agent boundary.", "A candidate role boundary."),
     "legacy-agent": ("Focus agent work on inherited-system risks.", "dev/modules/legacy-agent.md", "Identify one inherited area where the guidance applies.", "A candidate legacy-system focus."),
     "dual-language-tests": ("Map behavior that crosses language boundaries.", "dev/modules/dual-language-tests.md", "Identify one behavior needing cross-language coverage.", "A candidate test mapping."),
-    "coordination-tiers": ("Coordinate concurrent work with explicit claims.", "dev/tools/intent.py", "Read the module and inspect the intent command help.", "A first team coordination procedure."),
+    "work-intents": ("Claim files before editing and declare plan steps so costs land on the plan.", "dev/tools/intent.py", "Read the module, then claim one file with `python dev/tools/intent.py claim`.", "A recorded claim, released by the commit that covers it."),
     "security-review": ("Identify trust boundaries that may need review.", "dev/modules/security-review.md", "Name one trust boundary and a candidate trigger for Maintainer consideration.", "A boundary and trigger proposal."),
     "issue-capture": ("Choose a route for capturing friction or gaps.", "dev/modules/issue-capture.md", "Choose how to record one gap; do not create an external issue without authorization.", "A capture route."),
     "model-selection": ("Record the team's actual model assignments.", "dev/.cairn/model-selection-mapping.yml", "Fill the mapping and run python dev/tools/check_model_selection.py.", "A checked model assignment map."),
-    "testing-discipline": ("Report Python tests that reach into project internals or lack promise lists.", "dev/tools/test_coupling.py", "Run the advisory report and review its worst-first findings.", "A report guiding promise-test consolidation; private reach is not a deletion list."),
+    "test-graph": ("Run only the Python tests a change can affect, and keep their results.", "dev/tools/test_graph.py", "Run `python dev/tools/test_graph.py init`, then the first run the module page shows.", "A [tool.test_graph] table and a first green run."),
     "doc-drift-prevention": ("Check links and synchronized documentation snippets.", "dev/tools/link_check.py", "Run the installed link checker according to its help.", "A link report for the installed documentation."),
     "examples-gallery": ("Track useful examples and their source of truth.", "dev/modules/examples-gallery.md", "Identify one example and its owning source.", "A candidate gallery entry."),
     "content-security": ("Inspect chosen local content for prompt-injection patterns.", "dev/tools/content_scan.py", "Read the module and scanner usage, then scan a chosen local input.", "A scan report for human review."),
@@ -1710,19 +1791,12 @@ def unrecognized_profile_keys(cfg: dict[str, Any]) -> list[str]:
 #: partitioning, legacy readiness) are baked into each preset's authored
 #: baseline below (the "gate-table encoding" split).
 #:
-#: The two modules gate **differently** (fold-back #40): ``coordination-tiers``
-#: serves any *concurrent* team -- multiple same-type agents collide on shared
-#: files exactly as a multi-type team does, and the work-intent mechanism is
-#: what prevents it -- so it staffs both ``concurrent-multi-type`` and
-#: ``concurrent-single-type``. ``dual-review`` is optional staffing guidance
-#: for a Maintainer-called read from another agent type. The base one-review
-#: method also works for a same-type team, but the optional module stays
-#: ``concurrent-multi-type`` only.
+#: ``dual-review`` is optional staffing guidance for a Maintainer-called read
+#: from another agent type; it staffs ``concurrent-multi-type`` only.  (The
+#: work-intent tool, once gated here as ``coordination-tiers``, is default-on
+#: as ``work-intents`` since 2026-12-01.)
 _TEAM_STAFFING_GATES: dict[str, frozenset[str]] = {
     "dual-review": frozenset({"concurrent-multi-type"}),
-    "coordination-tiers": frozenset(
-        {"concurrent-multi-type", "concurrent-single-type"}
-    ),
 }
 
 #: All team-staffing-gated module names (membership tests; staffability is
@@ -1742,7 +1816,7 @@ def _can_staff_module(name: str, axes: dict[str, str]) -> bool:
 #: a **baseline roster** of the *non-team-staffing* modules the I-5 gate table
 #: yields at that point (axis-derivable rows resolved at the canonical scores,
 #: plus the non-axis rows the preset's profile assumes).  The team-staffing
-#: modules (``dual-review`` / ``coordination-tiers``) are NOT listed here --
+#: module (``dual-review``) is NOT listed here --
 #: they are added at expand time iff the *resolved* agent-team axis staffs
 #: them, so an adopter's real team is ground truth.  ``_DEFAULT_ON_MODULES``
 #: is always the floor.  Derivation is documented row-by-row in BOOTSTRAP.md.
@@ -1762,11 +1836,11 @@ _PRESETS: dict[str, dict[str, object]] = {
             "language": "single", "human_team": "small-multi",
             "agent_team": "concurrent-multi-type",
         },
-        # complexity=moderate -> model-selection + testing-discipline;
-        # size=medium -> doc-drift-prevention.  Coordination modules come
-        # from the team-staffing gate (agent_team=concurrent-multi-type).
+        # complexity=moderate -> model-selection; size=medium ->
+        # doc-drift-prevention.  dual-review comes from the team-staffing
+        # gate (agent_team=concurrent-multi-type).
         "baseline": (
-            "model-selection", "testing-discipline", "doc-drift-prevention",
+            "model-selection", "doc-drift-prevention",
         ),
     },
     "high-rigor-legacy": {
@@ -1775,14 +1849,14 @@ _PRESETS: dict[str, dict[str, object]] = {
             "language": "multi", "human_team": "large-multi",
             "agent_team": "concurrent-multi-type",
         },
-        # age=legacy -> legacy-agent; complexity=complex -> model-selection
-        # + testing-discipline; size=large/language=multi ->
-        # doc-drift-prevention; language=multi -> dual-language-tests;
-        # trust-boundary (non-axis, assumed for legacy/large) ->
-        # security-review.  Coordination modules from the team-staffing gate.
+        # age=legacy -> legacy-agent; complexity=complex -> model-selection;
+        # size=large/language=multi -> doc-drift-prevention; language=multi
+        # -> dual-language-tests; trust-boundary (non-axis, assumed for
+        # legacy/large) -> security-review.  dual-review from the
+        # team-staffing gate.
         "baseline": (
             "legacy-agent", "security-review", "dual-language-tests",
-            "model-selection", "testing-discipline", "doc-drift-prevention",
+            "model-selection", "doc-drift-prevention",
         ),
     },
 }
@@ -2003,8 +2077,8 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
     baseline |= token_selected
 
     # Step 3: explicit overrides (validate names first).
-    adds = _as_str_list(cfg.get("modules_add"), "modules_add")
-    removes = _as_str_list(cfg.get("modules_remove"), "modules_remove")
+    adds = succeed_retired_modules(_as_str_list(cfg.get("modules_add"), "modules_add"))
+    removes = succeed_retired_modules(_as_str_list(cfg.get("modules_remove"), "modules_remove"))
     known = set(_MODULE_MAPPINGS) | set(_DEFAULT_ON_MODULES)
     for name in adds + removes:
         if name not in known:

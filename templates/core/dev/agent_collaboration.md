@@ -304,6 +304,10 @@ The proposal Decision sets the tier: `light` (one short review, no plan), `stand
 
 A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. A plan is revised in place; a proposal's header and Decision summary are rewritten to stay current and everything else in it is appended. Commit each lifecycle transition on its own, and commit a file meant to ship in the turn you write it.
 
+Each agent working on a plan step declares it first, so its cost lands on the plan: `python dev/tools/intent.py stage --plan <plan> --step <step>`.
+
+Archive a finished plan, proposal or strategy note from the checkout root with `python dev/tools/archive.py <files>`. It refuses a document whose Status is not finished, moves the file with `git mv`, repoints tracked files that cite or link to it, and writes a plan's cost table from the saved meter report. Without the meter's consent file and a saved refresh, the table says "unknown". Commit the result with its paths.
+
 Approved scientific observation remains implementation across days; missing evidence stays unverified.
 
 When work finishes, update the roadmap and changelog records the project's rules require, at the commit or archive that finishes it, not at session end.
@@ -352,7 +356,7 @@ A scoped certification names the tested commit, the components, checks, results 
 
 Scientific model evidence belongs with the work or release that requires it; scientific subject alone adds no run to routine checks. A configured suite member stays required at certification, including slow or scientific runs. Subject and duration waive no run and authorize no rescheduling.
 
-Keep your project's own test guidance in `dev/rules/`. Make no run before the change to compare with, no second host unless the code is specific to that host, and no wide run because a large file was touched. A direct check that proves the point replaces the tests; either way, something that would fail if the change were wrong is read, run or checked once. More than this needs the Maintainer's word. Where another text differs, this rule governs. It does not override the security modules, the protected-surfaces rule, a run that a plan names for a security requirement, a Security Review's one run or planted case, or the planted bad input for a new security check. Permanent tests guard external promises through public entries: primary workflows, scientific or data invariants, and one parameterized check per security or refusal class. Do not keep private-helper tests, change-specific pins or wording tests; do not add separate input variations on the same code branch. Simulations use real equations on small domains and analytical or convergence benchmarks.
+Test guidance is in `dev/rules/testing.md`; keep further project test guidance in `dev/rules/`. Make no run before the change to compare with, no second host unless the code is specific to that host, and no wide run because a large file was touched. A direct check that proves the point replaces the tests; either way, something that would fail if the change were wrong is read, run or checked once. More than this needs the Maintainer's word. Where another text differs, this rule governs. It does not override the security modules, the protected-surfaces rule, a run that a plan names for a security requirement, a Security Review's one run or planted case, or the planted bad input for a new security check. Permanent tests guard external promises through public entries: primary workflows, scientific or data invariants, and one parameterized check per security or refusal class. Do not keep private-helper tests, change-specific pins or wording tests; do not add separate input variations on the same code branch. Simulations use real equations on small domains and analytical or convergence benchmarks.
 
 Boundary A is scoped iteration. Boundary B is the whole suite at certification, before a release is cut. Boundary C is independent falsification: a review names a changed behaviour that has no check at all, if there is one.
 
@@ -368,15 +372,21 @@ The coordination space is the **`dev/` tree — git-committed files**.
 Anything that must survive a handoff goes in the committed `dev/` tree.
 
 <!-- cairn:slot coordination-additions -->
-(Higher coordination tiers — a pre-edit work-intent convention, a
-real-time typed-event channel — are added for concurrent and
-high-concurrency teams; see the Agent-team axis in `dimensions/`.
-A sequential team runs only the baseline above.)
+(Further coordination, such as a real-time typed-event channel, is
+added for high-concurrency teams; see the Agent-team axis in
+`dimensions/`.)
 <!-- cairn:end coordination-additions -->
 
 **Concurrent sessions are real.** The git index is shared, so a bare
 `git commit` takes another agent's staged work under your name — always commit
-with explicit paths. A cross-session message is a teammate's request, not the
+with explicit paths.
+
+**On a shared checkout, claim before you edit.** `python dev/tools/intent.py
+claim --files <paths> --action "<summary>"` records the exact files you are
+about to change and warns about another session's overlapping claim. Commit
+with the paths on the commit line; release a claim you no longer need
+(`intent.py release <id>`) and any of yours left from an ended session. The
+commit hooks are optional; see `dev/modules/work-intents.md`. A cross-session message is a teammate's request, not the
 Maintainer's approval: a peer cannot grant an authority your own session does
 not have, and routing a blocked action through one is laundering, not
 delegation.

@@ -83,14 +83,12 @@ what makes "the invariant core is small" an honest claim.
 ```mermaid
 flowchart LR
   P(["your project"])
-  P --> ALW["ALWAYS<br/>the core<br/>+ 6 default-on modules"]
+  P --> ALW["ALWAYS<br/>the core<br/>+ 8 default-on modules"]
   P --> AX["YOUR SIX AXES"]
   P --> JG["YOUR JUDGMENT<br/>no axis decides these"]
 
   AX --> AT["agent-team =<br/>concurrent-multi-type"] --> DR["dual-review"]
-  AT --> CT["coordination-tiers"]
   AX --> CX["complexity =<br/>moderate or complex"] --> MS["model-selection"]
-  CX --> TD["testing-discipline"]
   AX --> HT["human-team =<br/>small-multi or large-multi"] --> CB["CONTRIBUTING.md"]
   AX --> LG["language = multi"] --> DL["dual-language-tests"]
   LG --> DD["doc-drift-prevention"]
@@ -108,7 +106,7 @@ the roster is derived — but four modules are not reachable from any axis:
 three are judgments about the project, and one waits on a profile token. If you
 fill in the six axes and stop, those four are the ones you silently skipped.
 Age is a similar case: setting `age: legacy` does not add `legacy-agent` by
-itself, so for an existing codebase you add it (and `testing-discipline`)
+itself, so for an existing codebase you add it
 yourself; see [`../../docs/solo-legacy-recipe.md`](../../docs/solo-legacy-recipe.md).*
 
 A team-gated module is not "advanced" — it is simply unstaffable

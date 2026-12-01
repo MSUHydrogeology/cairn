@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Measure watched distributions without searching imports or importing them."""
 
 import email.parser

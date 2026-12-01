@@ -154,7 +154,10 @@ An install writes ordinary files into your repository:
 - **Development records** — proposal and plan templates, the roadmap, module
   guides, the lockfile and install state.
 - **Development tools** — standard-library helpers for handoffs, the board,
-  coordination, path and link checking, and security sweeps.
+  file claims, path and link checking, and security sweeps; the test graph,
+  which runs only the Python tests a change can affect; a usage meter that,
+  with your consent, puts each plan's cost on the plan; and `archive.py`,
+  which archives a finished plan with that cost table.
 
 Your project conventions and local instructions remain yours to change. Updates
 use a three-way merge so local customizations are retained, with conflicts

@@ -1,7 +1,7 @@
 """Tests for ``prune_reflections.py`` and ``prune_intents.py`` (Fold 2).
 
 These two goodnight compaction tools are shipped with the ``reflections``
-and ``coordination-tiers`` modules respectively.
+and ``work-intents`` modules respectively.
 
 Guards:
 - templates/modules/default-on/prune_reflections.py
@@ -86,7 +86,7 @@ class TestInstallPaths:
         )
 
     def test_prune_intents_installed_verbatim(self, tmp_path: Path) -> None:
-        assert _scaffold(tmp_path, ["coordination-tiers"]) == 0
+        assert _scaffold(tmp_path, ["work-intents"]) == 0
         installed = tmp_path / "dev" / "tools" / "prune_intents.py"
         assert installed.is_file(), "dev/tools/prune_intents.py not installed"
         src = _TEAM_GATED / "prune_intents.py"
@@ -358,7 +358,7 @@ def test_prune_and_claim_cli_choose_same_log_in_real_worktree(
     (main / "dev" / "seed").write_text("seed\n", encoding="utf-8")
     subprocess.run(["git", "init", "-q"], cwd=main, env=env, check=True,
                    capture_output=True, text=True)
-    assert _scaffold(main, ["coordination-tiers"]) == 0
+    assert _scaffold(main, ["work-intents"]) == 0
     for args in (["add", "-A"],
                  ["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                   "commit", "-qm", "seed"],

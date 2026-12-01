@@ -1,0 +1,60 @@
+# Testing rules
+
+<!-- promises: States where test promises and guards are declared, how a change is checked with the test graph, and which runs need the Maintainer's approval. -->
+
+Testing is a good, functional check on the code, not a proof of it. Where a
+rule or a review asks for more testing than shows a change is right, take the
+lighter course and say so.
+
+## Check a change
+
+Check a change with the test graph (`dev/modules/test-graph.md`):
+`python dev/tools/test_graph.py select` names the tests a change can affect, and
+`python dev/tools/test_graph_run.py run --files <paths>` runs them and keeps the
+result. Only a graph run records a result; plain `pytest` records nothing. Run
+the fewest checks that show a change is right, once.
+
+More than ten test files on one host, or a whole-graph run, needs the
+Maintainer's approval of the host, the file list and the expected time; then
+pass `--maintainer-approved <count>`. An approval covers that run only.
+
+Plain `pytest` is for a check you will delete before the plan archives and while
+writing a test. Each plan closes with a graph run of the tests the selector picks
+for its edits (`python dev/tools/test_graph.py select BASE HEAD`) on the hosts
+available then.
+
+## Where promises live
+
+The file that ships a behaviour owns its promise. Name a callable's inputs,
+outcome or refusal in a `Promises:` list in its docstring; a module-level list
+can own a shared contract. For a Markdown page, use a `promises:` HTML comment.
+Test a promise through its public entry point, in-process where practical.
+
+## Link the test to what it guards
+
+Start the test module's `Guards:` list in its docstring. A guard names what, if
+edited, could change the test's result: a function before its file, a file
+before its folder, a folder only when the test checks every file in it, never a
+file the test only copies. Each guard reruns the test whenever that path
+changes, so a broad one wastes time. For each whole-file guard, give the reason
+right after the list, under `Whole-file guard reasons:`, naming the path; that
+file also carries its own promise block saying what the guarding tests check.
+
+## What to keep
+
+- Keep a test only for a listed promise checked through a public entry: primary
+  workflows, scientific or data invariants, and one parameterized check per
+  refusal class. Delete private-helper tests, change-specific pins, wording
+  pins and input variations that take the same code branch.
+- Prefer properties to snapshots: assert invariants such as conservation or a
+  round trip. Test each input regime and its transitions once.
+- A guard is proven by bad input that it refuses loudly, not only by the happy path.
+- A test written while debugging is scratch work; delete it before the plan archives.
+- Never weaken an assertion, tolerance, input or mock just to make a check pass.
+  If an expected value changes, state the promise that changed and why.
+- Simulations use real equations on small domains, with analytical or
+  convergence benchmarks.
+- A test's tier comes from where it lives (its folder, or a roster that maps
+  file names to tiers), never from a label someone remembers to apply.
+- `python dev/tools/test_coupling.py` lists tests that reach into private names
+  or lack a promise list, worst first. It is a review prompt, not a deletion list.

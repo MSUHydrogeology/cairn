@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Shared standard-library rules for graph result status and release receipts.
 
 The project adapters own candidate verification, selection, and release

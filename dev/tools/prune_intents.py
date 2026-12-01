@@ -20,8 +20,7 @@ died, forgot, or work is genuinely still in progress") so the owner can
 decide whether to release them manually or leave them as indicators of
 in-flight work.
 
-This script is shipped with the ``coordination-tiers`` module (the module
-whose doctrine prescribes the prune-intents goodnight step).  It is
+This script is shipped with the ``work-intents`` module.  It is
 stdlib-only: no imports from ``tools.intent``; the log is read directly.
 
 CLI::

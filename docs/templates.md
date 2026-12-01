@@ -159,12 +159,13 @@ registry. Documentation-plan installs `dev/tools/token_budget.py`.
 | default-on | `reflections` | multi-agent adoptions; a solo, single-agent project may omit (the cross-agent handoff function disappears) |
 | default-on | `content-security` | default; explicit `modules_remove` opt-out for operator-attached-only workflows |
 | default-on | `security-verification` | default; installs the local evidence *route* — the dispatcher plus its source-owned registry, which ships **empty**, so an adopter with no admitted security capability gathers nothing and is told so |
+| default-on | `work-intents` | default; file claims and plan-step `stage` records; its commit hooks are opt-in |
+| default-on | `test-graph` | default; the test graph's tools, for a Python project with `tests/` (`test_graph.py init` refuses otherwise) |
 | token-gated | `python-security` | selected when `python_package` is declared and filled; never for a non-Python adopter |
 | team-gated | `dual-review` | the team has two agent types, or multiple humans |
 | team-gated | `domain-agents` | the codebase is large *and* the agent team is multiple |
 | team-gated | `legacy-agent` | the codebase is legacy (the Age axis) |
 | team-gated | `dual-language-tests` | the codebase is multi-language |
-| team-gated | `coordination-tiers` | the agent team is concurrent, or high-concurrency |
 | team-gated | `security-review` | the project has a non-trivial trust boundary (untrusted input meets the system); trust-boundary-first, complexity tunes cadence/depth |
 | team-gated | `issue-capture` | the team uses an issue tracker for gap / friction capture (the User Agent surface) |
 | team-gated | `architecture-review` | the codebase's architecture *accreted rather than was deliberately designed* (inherited legacy, merged prototypes, vibe-coded growth); not gated on team shape — a solo maintainer with an inherited legacy codebase qualifies |

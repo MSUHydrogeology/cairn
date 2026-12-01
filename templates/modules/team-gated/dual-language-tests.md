@@ -10,8 +10,8 @@ A single-language project has one test framework and one test-tier
 doctrine. A multi-language project needs its test architecture to
 span languages without losing coherence.
 
-This module **extends** the base [`testing-discipline`](testing-discipline.md)
-module (the tier-home scheme) for the Language axis: it keeps that tier
+This module **extends** the base testing rules (`dev/rules/testing.md`)
+(the tier-home scheme) for the Language axis: it keeps that tier
 scheme and adds the cross-language seam structure below. A multi-language
 project selects both.
 

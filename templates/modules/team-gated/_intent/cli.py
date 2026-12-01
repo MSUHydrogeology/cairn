@@ -537,8 +537,8 @@ def _build_parser():
         prog=INVOKE_HINT,
         description=(
             "Work-intent helper: append-only JSONL substrate for pre-edit "
-            "coordination signals. See the coordination-tiers module for "
-            "the doctrine."
+            "coordination signals. See the work-intents module for "
+            "the commands."
         ),
     )
     parser.add_argument(

@@ -102,7 +102,7 @@ INCIDENT_EVENT_CLASS_DEFAULT = "work-intent-claim-conflict"
 #: installs this tool verbatim at ``<target>/tools/intent.py`` -- there is
 #: no ``intent`` console entry point -- so every command we *suggest* an
 #: adopter type uses the installed script shape, matching the
-#: ``coordination-tiers`` doc and the session-start routine.  (Internal
+#: ``work-intents`` doc and the session-start routine.  (Internal
 #: docstrings keep the bare ``intent <subcommand>`` man-page label.)
 INVOKE_HINT = "python dev/tools/intent.py"
 

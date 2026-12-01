@@ -102,7 +102,7 @@ analysis. `--cap N` warns and `--strict` makes exceeding it fail.
 against the project's editable `dev/.cairn/measurements.json` registry. The
 claim-check module guide describes definitions, dates, skips and Git limits.
 
-## dev/tools/intent.py — claim work before editing *(team-gated: coordination-tiers)*
+## dev/tools/intent.py — claim work before editing *(default-on: work-intents)*
 
 **What it does.** On a concurrent team, you claim a set of files before
 editing them so a second agent sees the claim and coordinates rather than
