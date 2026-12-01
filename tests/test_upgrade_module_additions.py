@@ -23,8 +23,6 @@ Guards:
 - templates/core/dev/modules/README.md
 - templates/core/dev/upstream/foldback.md
 - templates/modules/team-gated/dual-review.md
-- templates/modules/team-gated/intent.py
-- templates/modules/team-gated/_intent/
 
 Checks:
 - Stage reports files newly shipped inside an already-adopted module, and

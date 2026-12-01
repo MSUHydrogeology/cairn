@@ -8,7 +8,7 @@ Guards:
 - install/_scaffold/lockfile.py
 - install/_scaffold/config.py
 - install/_scaffold/merge.py
-- templates/
+- templates/core/AGENTS.md
 
 Checks:
 - Installation selects the requested profile and writes a lockfile whose
