@@ -106,3 +106,7 @@ The Maintainer: "'run session-start and accept its meter offer' is a weird state
 > **Set up the test graph** (Python projects). Cairn's test graph runs only the tests a change can affect, and remembers what passed. Run `python dev/tools/test_graph.py init` once, then preview and run the first selection.
 
 The upgrade report prints each paragraph only for its row, under the conditions in the Response's table.
+
+The Maintainer, of the test-graph paragraph: "that should be something the agent does." It becomes an agent task:
+
+> **Set up the test graph** (for the agent; Python projects). Cairn's test graph runs only the tests a change can affect, and remembers what passed. Run `python dev/tools/test_graph.py init`, then preview the first selection. That first run covers every test, so show the person its file count and expected time, and run it on their yes.
