@@ -1,7 +1,7 @@
 # Plan: archived plans retire at the release tag
 
 **Source proposal**: [dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md](../proposals/archive/2026-11-20-claude-consumer-removal-pass.md) (part B only; A is built, C and D exist in `dev/modules/consumer.md`)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal); done `0aa572f2`, REVISE answered below. No Security Review; the Maintainer (chat, 2026-12-01): "No Security Review is needed for the consumer propoosal"
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`, `dev/agent_collaboration.md` > "Plans and records"
@@ -134,3 +134,15 @@ Dry run, on a disposable worktree at commit `51f3ffff` standing in for `T` (no t
 Not checked: the real pass after the tag; `blob/T` links before the tag is pushed; any pytest or test-graph run (Maintainer order). The disposable commits warned that files were unclaimed; the warning is warn-only and the commits went through.
 
 Remaining: none known in the module. Archive of this plan stays with the lifecycle step.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7700 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| code-review fixes | claude-haiku-5-5 | low | 16 | 84207.34 | unknown |
+| code-review | claude-sonnet-5-5 | medium | 4 | 52417.7 | unknown |
+| implement | claude-haiku-5-5 | low | 20 | 51569.685 | unknown |
+| revise-plan | claude-sonnet-5-5 | medium | 5 | 150641.7 | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 4 | 62599.6 | unknown |
