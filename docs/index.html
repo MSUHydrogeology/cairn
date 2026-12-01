@@ -255,6 +255,34 @@
   <a href="https://github.com/MSUHydrogeology/cairn/tree/master/examples/scientific-minimal">See real files from a small change.</a></p>
 </section>
 
+<section id="testing" aria-labelledby="testing-h">
+  <h2 id="testing-h">Testing that scales with agent-written code</h2>
+  <p>AI agents write tests quickly and rarely remove one, so a suite grows faster
+  than the code, slows every change and stops saying what it protects. In Cairn,
+  each test names the promise it guards: the behaviour a caller can rely on,
+  written beside the code that keeps it. The test graph reads those guards and,
+  after a change, reruns only the tests the change can affect. Every other
+  result stays green until something it guards changes.</p>
+  <figure>
+    <img src="assets/promise-to-rerun.svg" alt="Two edits to the same function. A body edit reruns only the test that guards that function; an edit to the promise text also reruns the test of a direct caller. The test guarding the other function stays green in both cases.">
+  </figure>
+  <p><a href="https://github.com/MSUHydrogeology/cairn/blob/master/docs/testing.md">Testing that scales</a> explains promises, guards and the test graph.</p>
+</section>
+
+<section id="costs" aria-labelledby="costs-h">
+  <h2 id="costs-h">See what agentic work costs</h2>
+  <p>Agentic coding has a running cost that is easy to spend and hard to see.
+  With your consent, Cairn's usage meter counts the AI usage of every reply and
+  puts it on the plan it served, step by step, with the test time and the
+  number of commits. You can then see what drives the cost, such as the model
+  chosen, the length of what agents read and write, or the size of a plan, and
+  change how the next piece of work is run.</p>
+  <figure>
+    <img src="assets/plan-cost-table.svg" alt="A plan's cost table: one row per step with the model, its tier, the replies, the weighted tokens and the test time, then a line counting the plan's commits.">
+  </figure>
+  <p><a href="https://github.com/MSUHydrogeology/cairn/blob/master/docs/measuring-costs.md">Measuring what agentic work costs</a> explains the meter, the cost table and what stays private.</p>
+</section>
+
 <section aria-labelledby="science-h">
   <h2 id="science-h">Passing tests are not scientific validity</h2>
   <p>A passing test does not establish that a model represents the right physical
