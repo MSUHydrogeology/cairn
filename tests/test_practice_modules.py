@@ -1,15 +1,15 @@
 """
 Tests for the practice-discipline modules.
 
+* Install-path: each new module installs to the modules tree on selection
+  and respects skip-if-exists.
+* Classification -- the two modules are team-gated and NOT default-on
+  (an omit-`modules:` install does not pull them in).
+
 Guards:
 - install/scaffold.py
 - templates/modules/team-gated/doc-drift-prevention.md
 - templates/modules/team-gated/examples-gallery.md
-
-* Install-path: each new module installs to the modules tree on selection
-  and respects skip-if-exists.
-* Classification: the two modules are team-gated and NOT default-on
-  (an omit-`modules:` install does not pull them in).
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/

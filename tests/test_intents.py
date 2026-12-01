@@ -8,6 +8,7 @@ blocks the commit.
 
 Guards:
 - dev/tools/intent.py
+- dev/tools/_intent/identity.py
 - dev/tools/_intent/
 - dev/tools/git_read.py
 - dev/tools/meter.py
