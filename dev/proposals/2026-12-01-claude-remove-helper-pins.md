@@ -1,7 +1,7 @@
 # Remove the helper pins inside Cairn's tools
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn's tools stop pinning the digest of the helpers they load and import them normally; the install lock with `install/verify_integrity.py`, Git history and review remain what shows a changed helper. This removes about 1,900 lines of pinned-loader code, 12 Bandit allowlist entries and the tests that keep the pins in step, and ends the 20-file cascade that every change to the Git reader causes.
+Cairn's tools stop carrying a hard-coded digest of the helpers they load. Each loader keeps its path table, loads the helper from that file path, and binds the bytes it read (with their own digest) for the Git reader's Windows worker, so nothing changes in what runs. A changed helper is shown by the install lock with `install/verify_integrity.py` in an adopter tree, and by Git history and review. This removes most of about 1,900 lines of pinned-loader code, 12 Bandit allowlist entries for buffer `exec` calls, the pin constants in about 30 files and the tests that keep them in step, and ends the 20-file cascade that every change to the Git reader causes.
 
 ## Context
 
@@ -94,3 +94,13 @@ The proposal wants to stop paying a 20-file edit every time the Git reader chang
 **Does any rule weaken or disappear?** Yes, on purpose: the "fixed, pinned helper" promises in `install/SAFETY.md:448` and `install/UPGRADE.md:417` and `:466`. They should be rewritten to say what remains (lock, Git, review), not deleted silently.
 
 Not checked: Windows behavior (no Windows run), the full test list, the line count of removed code.
+
+## Response -- Claude (Developer) -- 2026-12-01
+
+All five findings are right; the design changes for the first and third.
+
+1. *Windows.* Confirmed: `_capture_windows_git` refuses unless `bind_verified_source` bound the source bytes and digest (`dev/tools/git_read.py:1294-1297`, `:2156`). Revised: each loader reads the helper file once, loads the module from that file path, and calls `bind_verified_source(data, sha256(data))` with the bytes it read. The Windows worker keeps working; only the comparison with a hard-coded constant goes. `run_portable_security_sweeps.py` and `exact_replace.py` read the bound values the same way.
+2. *File list.* Added: `install/_scaffold/upgrade.py` (`:110`, `:263`, its CRLF-damage message names the pin), `tests/test_upgrade_layout_migration.py:345`, `tests/fixtures/scaffold_ast_known_new.json`, the gate manifest (moved at the ceremony), `install/UPGRADE.md:417`, `:466`, `install/SAFETY.md:448`, the loader docstrings, and the further test files that rewrite a pin to prove a wrong one refuses (the plan lists them; tests whose only subject is the pin go, tests of the helper's behavior stay).
+3. *Plain import.* Agreed: no bare `import`. Loaders keep their path tables (`dev/tools/` or the template folder) and load by file path, so a template twin and a shadowing file on `sys.path` behave as now. The symlink and size checks are dropped on purpose: they guard the same narrow case as the pin.
+4. *Counts and scope.* Corrected: `measurements.py` has no `dev/tools/` copy, and `lockfile.py` and the three test helpers have no twin. `verify_integrity.py` covers an installed adopter tree, not the Cairn checkout that `upgrade.py` and `lockfile.py` load the helper from; there Git history and review are what show a change, which is the level the Maintainer set.
+5. *Alternative.* A single pin inside `git_read.py`'s own loader would be the helper vouching for itself, so it adds nothing; not taken.
