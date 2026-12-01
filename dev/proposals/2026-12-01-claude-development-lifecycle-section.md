@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Rename the guide's "Plans and records" section to "Development lifecycle" and sort its existing paragraphs into "Strategies", "Proposals" and "Plans" subsections, moving the two paragraphs that are not about the lifecycle to "Working tree and commits". No rule is added, removed or reworded; the only word-level change is splitting one sentence at its semicolon (a full stop and one capital).
+Rename the guide's "Plans and records" section to "Development lifecycle" and sort its existing paragraphs into "Proposals" and "Plans" subsections, moving the two paragraphs that are not about the lifecycle to "Working tree and commits"; those moves add, remove or reword no rule, apart from splitting one sentence at its semicolon (a full stop and one capital). A new "Strategies" subsection holds a short strategies ruleset the Maintainer approved, and the strategy README's archive rule changes to match it.
 
 ## Context
 
@@ -84,3 +84,13 @@ None.
 4. **Archives and `dev/reflections/`:** they stay as written; they quote the guide as it was.
 5. **The folder and Git-ignore paragraph:** kept at the end of "Working tree and commits", as the review allows.
 6. **Lock:** `python install/scaffold.py upgrade --target . --finalize <path>` records an edit Cairn's own tree made to an installed file. It is the routine step `install/UPGRADE.md` > "Recording an edit you made" names, not a signing or re-anchoring step.
+
+## Revision -- Claude (author) -- 2026-12-01
+
+The Maintainer (chat, 2026-12-01): "Let's make a strategies ruleset", and of the draft below, "For the strategies ruleset, I like what you've written". This replaces the one-line Strategies pointer and the three choices in the Response. The "Strategies" subsection, in both copies of the guide, reads:
+
+> A strategy note in `dev/strategy/` explores a problem before anyone commits to it; it authorizes no work. Revise it in place: fold a review in and remove it, so the note stays clean. Mark it `settled` when its conclusions hold, `promoted` when a proposal or plan carries it, and `living` while it is kept current. Archive it when every outcome it owns is addressed or has a named home. The folder README holds the full status and type vocabulary.
+
+Its archive sentence follows `release/RELEASE_PROCESS.md` > "Retire addressed strategies". The "Archive trigger" paragraph of `dev/strategy/README.md` and its shipped copy says a note archives when its direction is "adopted", "superseded" or "retired"; its first sentence becomes "A note moves to `archive/` when every outcome it owns is addressed or has a named home." The rest of the README is unchanged.
+
+The shipped copy's archive-tool paragraph moves to Plans as the table says; it stays a plan-stage step.
