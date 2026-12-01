@@ -24,10 +24,8 @@ from typing import NamedTuple
 import link_check
 from claim_check import scannable_lines
 
-# A plain ``import git_read`` is unbound: on Windows its ``run_git`` refuses
-# until the helper was loaded from its literal pin and bound. link_check loads
-# the pinned helper that way, so archive uses that same bound module instead
-# of carrying a second loader.
+# link_check loads the Git reader by file path, so archive uses that same
+# module instead of carrying a second loader.
 git_read = link_check._GIT_READ
 
 

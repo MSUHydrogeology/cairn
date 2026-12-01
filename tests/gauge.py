@@ -43,17 +43,14 @@ from __future__ import annotations
 import argparse
 import collections
 import datetime as _dt
-import hashlib
 import importlib.util
 import json
 import locale
 import math
 import os
 import re
-import stat
 import subprocess
 import sys
-import types
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -61,102 +58,19 @@ from typing import Dict, List, Optional, Tuple
 
 _TOOL_DIR = Path(__file__).resolve().parent
 ROOT = _TOOL_DIR.parent.parent if _TOOL_DIR.name == "tools" and _TOOL_DIR.parent.name == "dev" else _TOOL_DIR.parent
-_GIT_READ_SHA256 = "c0c80855dbf2d2d42417f9091a88bfa3c029771d751dd91af3dbd9be581d2947"
-_GIT_READ_MAX_BYTES = 256 * 1024
 
 
 def _load_verified_git_read():
-    """Execute only the bounded, pinned helper buffer from the fixed tools root."""
+    """Load this delivery's sibling Git reader by its file path."""
     path = os.path.abspath(os.path.join(ROOT, "dev", "tools", "git_read.py"))
     if not os.path.exists(path):
         path = os.path.abspath(os.path.join(ROOT, "tools", "git_read.py"))
-    chain = []
-    current = os.path.splitdrive(path)[0] + os.sep
-    for part in path[len(current):].split(os.sep):
-        if not part:
-            continue
-        current = os.path.join(current, part)
-        try:
-            info = os.lstat(current)
-        except OSError:
-            raise RuntimeError("git-read-binding-failed") from None
-        attrs = getattr(info, "st_file_attributes", 0)
-        reparse = bool(attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
-        if stat.S_ISLNK(info.st_mode) or reparse:
-            raise RuntimeError("git-read-binding-failed")
-        if current != path and not stat.S_ISDIR(info.st_mode):
-            raise RuntimeError("git-read-binding-failed")
-        chain.append((current, info))
-    try:
-        before = chain[-1][1]
-        if (not stat.S_ISREG(before.st_mode) or before.st_size < 0
-                or before.st_size > _GIT_READ_MAX_BYTES):
-            raise RuntimeError("git-read-binding-failed")
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-        fd = os.open(path, flags)
-        try:
-            opened = os.fstat(fd)
-
-            def key(row):
-                return (
-                    int(row.st_dev), int(row.st_ino), int(row.st_mode),
-                    int(row.st_size), int(row.st_mtime_ns), int(row.st_ctime_ns),
-                    int(getattr(row, "st_uid", 0) or 0),
-                    int(getattr(row, "st_gid", 0) or 0),
-                    int(getattr(row, "st_file_attributes", 0) or 0),
-                    int(getattr(row, "st_reparse_tag", 0) or 0),
-                )
-
-            def opened_matches(path_info, descriptor_info):
-                if (not stat.S_ISREG(path_info.st_mode)
-                        or not stat.S_ISREG(descriptor_info.st_mode)):
-                    return False
-                opened_compare_key = list(key(descriptor_info))
-                if os.name == "nt":
-                    path_birth = getattr(path_info, "st_birthtime_ns", None)
-                    descriptor_birth = getattr(
-                        descriptor_info, "st_birthtime_ns", None)
-                    if (type(path_birth) is not int
-                            or type(descriptor_birth) is not int
-                            or path_info.st_ctime_ns != path_birth
-                            or path_birth != descriptor_birth):
-                        return False
-                    opened_compare_key[5] = descriptor_birth
-                return tuple(opened_compare_key) == key(path_info)
-
-            if not opened_matches(before, opened):
-                raise RuntimeError("git-read-binding-failed")
-            chunks = []
-            remaining = _GIT_READ_MAX_BYTES + 1
-            while remaining:
-                part = os.read(fd, min(65536, remaining))
-                if not part:
-                    break
-                chunks.append(part)
-                remaining -= len(part)
-            source = b"".join(chunks)
-            after = os.fstat(fd)
-            current_chain = [(name, os.lstat(name)) for name, _old in chain]
-            if (key(after) != key(opened)
-                    or tuple((name, key(row)) for name, row in current_chain)
-                    != tuple((name, key(row)) for name, row in chain)
-                    or len(source) != opened.st_size
-                    or len(source) > _GIT_READ_MAX_BYTES):
-                raise RuntimeError("git-read-binding-failed")
-        finally:
-            os.close(fd)
-    except (OSError, IndexError):
-        raise RuntimeError("git-read-binding-failed") from None
-    if hashlib.sha256(source).hexdigest() != _GIT_READ_SHA256:
+    spec = importlib.util.spec_from_file_location("_cairn_verified_git_read", path)
+    if spec is None or spec.loader is None:
         raise RuntimeError("git-read-binding-failed")
-    module = types.ModuleType("_cairn_verified_git_read")
-    module.__file__ = "<verified tools/git_read.py buffer>"
-    module.__verified_source__ = source
-    module.__verified_sha256__ = _GIT_READ_SHA256
+    module = importlib.util.module_from_spec(spec)
     try:
-        exec(compile(source, module.__file__, "exec", dont_inherit=True), module.__dict__)
-        module.bind_verified_source(source, _GIT_READ_SHA256)
+        spec.loader.exec_module(module)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module

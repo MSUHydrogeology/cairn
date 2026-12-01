@@ -59,6 +59,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import importlib.util
 import json
 import os
 import platform
@@ -86,109 +87,17 @@ elif _HERE.name == "tools" and _HERE.parent.name == "dev":
 else:
     _REPO_ROOT = _HERE.parent
     _GIT_READ_REL = ("tools", "git_read.py")
-_GIT_READ_SHA256 = "c0c80855dbf2d2d42417f9091a88bfa3c029771d751dd91af3dbd9be581d2947"
-_GIT_READ_MAX_BYTES = 256 * 1024
 
 
 def _load_verified_git_read():
-    """Execute only the fixed, caller-pinned helper buffer from this delivery."""
+    """Load this delivery's sibling Git reader by its file path."""
     path = os.path.abspath(os.path.join(_REPO_ROOT, *_GIT_READ_REL))
-    chain = []
-    current = os.path.splitdrive(path)[0] + os.sep
-    for part in path[len(current):].split(os.sep):
-        if not part:
-            continue
-        current = os.path.join(current, part)
-        try:
-            info = os.lstat(current)
-        except OSError:
-            raise RuntimeError("git-read-binding-failed") from None
-        attrs = getattr(info, "st_file_attributes", 0)
-        reparse = bool(attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
-        if stat.S_ISLNK(info.st_mode) or reparse:
-            raise RuntimeError("git-read-binding-failed")
-        if current != path and not stat.S_ISDIR(info.st_mode):
-            raise RuntimeError("git-read-binding-failed")
-        chain.append((current, info))
-    try:
-        before = chain[-1][1]
-        if not stat.S_ISREG(before.st_mode) or before.st_size < 0 \
-                or before.st_size > _GIT_READ_MAX_BYTES:
-            raise RuntimeError("git-read-binding-failed")
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-        fd = os.open(path, flags)
-        try:
-            opened = os.fstat(fd)
-
-            def key(row):
-                owner = (
-                    int(getattr(row, "st_uid", 0) or 0),
-                    int(getattr(row, "st_gid", 0) or 0),
-                    int(getattr(row, "st_file_attributes", 0) or 0),
-                    int(getattr(row, "st_reparse_tag", 0) or 0),
-                )
-                if stat.S_ISDIR(row.st_mode):  # folder times are noise
-                    return (int(row.st_dev), int(row.st_ino),
-                            int(row.st_mode), *owner)
-                return (
-                    int(row.st_dev), int(row.st_ino), int(row.st_mode),
-                    int(row.st_size), int(row.st_mtime_ns),
-                    int(row.st_ctime_ns), *owner,
-                )
-
-            def opened_matches(path_info, descriptor_info):
-                if (not stat.S_ISREG(path_info.st_mode)
-                        or not stat.S_ISREG(descriptor_info.st_mode)):
-                    return False
-                opened_compare_key = list(key(descriptor_info))
-                if os.name == "nt":
-                    path_birth = getattr(path_info, "st_birthtime_ns", None)
-                    descriptor_birth = getattr(
-                        descriptor_info, "st_birthtime_ns", None)
-                    if (type(path_birth) is not int
-                            or type(descriptor_birth) is not int
-                            or path_info.st_ctime_ns != path_birth
-                            or path_birth != descriptor_birth):
-                        return False
-                    opened_compare_key[5] = descriptor_birth
-                return tuple(opened_compare_key) == key(path_info)
-
-            if not opened_matches(before, opened):
-                raise RuntimeError("git-read-binding-failed")
-            chunks = []
-            remaining = _GIT_READ_MAX_BYTES + 1
-            while remaining:
-                part = os.read(fd, min(65536, remaining))
-                if not part:
-                    break
-                chunks.append(part)
-                remaining -= len(part)
-            source = b"".join(chunks)
-            after = os.fstat(fd)
-            current_chain = []
-            for name, _old in chain:
-                row = os.lstat(name)
-                current_chain.append((name, row))
-            if (key(after) != key(opened)
-                    or tuple((name, key(row)) for name, row in current_chain)
-                    != tuple((name, key(row)) for name, row in chain)
-                    or len(source) != opened.st_size
-                    or len(source) > _GIT_READ_MAX_BYTES):
-                raise RuntimeError("git-read-binding-failed")
-        finally:
-            os.close(fd)
-    except (OSError, IndexError):
-        raise RuntimeError("git-read-binding-failed") from None
-    if hashlib.sha256(source).hexdigest() != _GIT_READ_SHA256:
+    spec = importlib.util.spec_from_file_location("_cairn_verified_portable_git_read", path)
+    if spec is None or spec.loader is None:
         raise RuntimeError("git-read-binding-failed")
-    module = types.ModuleType("_cairn_verified_portable_git_read")
-    module.__file__ = "<verified tools/git_read.py buffer>"
-    module.__verified_source__ = source
-    module.__verified_sha256__ = _GIT_READ_SHA256
+    module = importlib.util.module_from_spec(spec)
     try:
-        exec(compile(source, module.__file__, "exec", dont_inherit=True), module.__dict__)
-        module.bind_verified_source(source, _GIT_READ_SHA256)
+        spec.loader.exec_module(module)
     except Exception:
         raise RuntimeError("git-read-binding-failed") from None
     return module
@@ -2184,8 +2093,9 @@ def _write_git_shim(path: str, git: Resolved, target: Path,
     shebang = f"#!{python.resolved} -ISB\n"
     if len(shebang.encode("utf-8")) > 127:
         raise Degraded("the isolated shim interpreter exceeds the kernel shebang limit")
-    source = _GIT_READ.__verified_source__
-    pin = _GIT_READ.__verified_sha256__
+    source, _identity, _chain = _GIT_READ._checked_bytes(
+        os.path.abspath(_GIT_READ.__file__), _GIT_READ.HELPER_MAX_BYTES)
+    pin = hashlib.sha256(source).hexdigest()
     expected = (git.lexical, git.resolved, git.digest)
     shim_source = r'''@@SHEBANG@@
 import base64, hashlib, json, os, signal, sys, types
@@ -2204,10 +2114,7 @@ if hashlib.sha256(_SOURCE).hexdigest() != _PIN:
     raise SystemExit(3)
 _git_read = types.ModuleType("_cairn_sweep_git_read")
 _git_read.__file__ = "<verified embedded Git reader>"
-_git_read.__verified_source__ = _SOURCE
-_git_read.__verified_sha256__ = _PIN
 exec(compile(_SOURCE, _git_read.__file__, "exec", dont_inherit=True), _git_read.__dict__)
-_git_read.bind_verified_source(_SOURCE, _PIN)
 _TARGET = @@TARGET@@
 _RECORD = @@RECORD@@
 _RUN = @@RUN@@

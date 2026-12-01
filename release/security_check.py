@@ -72,107 +72,14 @@ _REQUIRED_ERROR_FIELDS = ("filename", "reason")
 #: LOW findings there -- and was deleted rather than left as a latch. Its
 #: rationale (the opt-in, SSRF-guarded external-link probe) is preserved in
 #: that module and in ``SECURITY.md``'s documented residual risks. The current
-#: entries below classify guarded Pulse XML parsing and fixed-pin,
-#: verified-buffer helper loading; they remain subject to the same
-#: report-liveness check.
+#: entry below classifies guarded Pulse XML parsing; it remains subject to
+#: the same report-liveness check.
 ALLOWLIST: dict[tuple[str, str], str] = {
-    ("install/_scaffold/lockfile.py", "B102"):
-        "`_git_read_helper` executes only the bounded single-descriptor bytes "
-        "from the fixed source-layout helper after literal `_GIT_READ_SHA256` "
-        "comparison and descriptor/component rechecks; no target-supplied "
-        "Python is executed.",
-    ("dev/tools/content_scan_runner.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from its fixed delivery root after the literal "
-        "`_GIT_READ_SHA256` pin matches; target and CWD data do not select code.",
-    ("dev/tools/prose_diff.py", "B102"):
-        "`_load_git` executes only bounded, revalidated bytes from the fixed "
-        "Git-helper destination after literal digest and applicable installed-lock "
-        "checks; no target-supplied Python is executed.",
-    ("dev/tools/exact_replace.py", "B102"):
-        "`_load_module` executes only bounded, revalidated captured bytes for the "
-        "fixed Git-helper or sibling-report destination after its caller-literal "
-        "digest and applicable installed-lock checks; no target-supplied Python "
-        "is executed.",
-    ("templates/modules/team-gated/content_scan_runner.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from the trusted packaged delivery root after the literal "
-        "`_GIT_READ_SHA256` pin matches; inspected target and CWD data do not "
-        "select code.",
-    ("templates/modules/team-gated/prose_diff.py", "B102"):
-        "`_load_git` executes only bounded, revalidated bytes from the fixed "
-        "Git-helper destination after literal digest and applicable installed-lock "
-        "checks; no target-supplied Python is executed.",
-    ("templates/modules/team-gated/exact_replace.py", "B102"):
-        "`_load_module` executes only bounded, revalidated captured bytes for the "
-        "fixed Git-helper or sibling-report destination after its caller-literal "
-        "digest and applicable installed-lock checks; no target-supplied Python "
-        "is executed.",
-    ("templates/skills/_lib/git_read.py", "B102"):
-        "`load_verified_module` executes only the bounded bytes whose digest "
-        "matches its explicit caller pin, without reopening, linked-path "
-        "components, bytecode or module-cache reuse; this helper API does not "
-        "authenticate the caller-supplied pin.",
     ("templates/skills/_lib/pulse.py", "B314"):
         "`_parse_pulse_report` parses only bounded UTF-8 text after rejecting "
         "NUL, non-UTF-8 declarations, DOCTYPE and ENTITY; the input checks "
         "precede its sole ElementTree call. Reassess this path/rule allowance "
         "if that changes.",
-    ("templates/skills/_lib/session.py", "B102"):
-        "`_load_git_read_helper` executes only its bounded, revalidated "
-        "sibling helper bytes after the literal `_GIT_READ_SHA256` pin "
-        "matches; no target-selected source or unverified cached module is "
-        "executed.",
-    ("templates/modules/team-gated/_intent/conflict.py", "B102"):
-        "`_git_read` resolves only its fixed packaged source/tools layout and "
-        "literal `_GIT_READ_SHA256`, performs a bounded single-descriptor "
-        "no-follow read with component and identity rechecks, then executes "
-        "only that verified buffer with `dont_inherit=True`; target/CWD data "
-        "select neither helper bytes nor expected pin.",
-    ("tests/gen_legacy_code_review_passes.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from the fixed source/tools layout after the literal "
-        "`_GIT_READ_SHA256` pin matches; baseline and target data do not select code.",
-    ("dev/tools/link_check.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from the fixed source/tools layout after the literal "
-        "`_GIT_READ_SHA256` pin matches; target and CWD data do not select code.",
-    ("tests/gauge.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded buffer read from "
-        "the fixed repository helper path after descriptor and path-component "
-        "rechecks and a match to the literal `_GIT_READ_SHA256` pin.",
-    ("templates/modules/default-on/measurements.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from the fixed installed path after the literal "
-        "`_GIT_READ_SHA256` pin matches; registry data do not select code.",
-    ("tests/measurements.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from the fixed source/tools layout after the literal "
-        "`_GIT_READ_SHA256` pin matches; registered measurements do not select code.",
-    ("dev/tools/run_portable_security_sweeps.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded single-descriptor "
-        "helper buffer from its fixed packaged source/tools root after literal "
-        "`_GIT_READ_SHA256` comparison and component/identity rechecks; "
-        "`dont_inherit=True` and source binding precede Git use, and target/CWD "
-        "data selects neither code nor expected pin.",
-    ("dev/tools/sync_doc_snippets.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from the fixed source/tools layout after the literal "
-        "`_GIT_READ_SHA256` pin matches; snippet inputs do not select code.",
-    ("templates/modules/team-gated/link_check.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from the trusted packaged source/tools layout after the "
-        "literal `_GIT_READ_SHA256` pin matches; target data does not select code.",
-    ("templates/modules/team-gated/run_portable_security_sweeps.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded single-descriptor "
-        "helper buffer from its fixed packaged source/tools root after literal "
-        "`_GIT_READ_SHA256` comparison and component/identity rechecks; "
-        "`dont_inherit=True` and source binding precede Git use, and target/CWD "
-        "data selects neither code nor expected pin.",
-    ("templates/modules/team-gated/sync_doc_snippets.py", "B102"):
-        "`_load_verified_git_read` executes only the bounded, revalidated "
-        "helper bytes from the trusted packaged source/tools layout after the "
-        "literal `_GIT_READ_SHA256` pin matches; snippet inputs do not select code.",
 }
 
 

@@ -22,13 +22,11 @@ Promises:
 from __future__ import annotations
 
 import datetime
-import hashlib
+import importlib.util
 import json
 import os
 import shlex
-import stat
 import sys
-import types
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -200,13 +198,11 @@ def _git_path(*args: str) -> Optional[str]:
     return value or None
 
 
-_GIT_READ_SHA256 = "c0c80855dbf2d2d42417f9091a88bfa3c029771d751dd91af3dbd9be581d2947"
-_GIT_READ_MAX_BYTES = 256 * 1024
 _GIT_READ_MODULE = None
 
 
 def _git_read():
-    """Execute the once-read, pinned helper beside this delivered tools tree."""
+    """Load the Git reader beside this delivered tools tree by its file path."""
     global _GIT_READ_MODULE
     if _GIT_READ_MODULE is not None:
         return _GIT_READ_MODULE
@@ -221,96 +217,13 @@ def _git_read():
     else:
         helper = os.path.abspath(os.path.join(
             caller_dir, os.pardir, "git_read.py"))
-    drive, tail = os.path.splitdrive(helper)
-    current = drive + os.sep
-    checked = []
-    try:
-        for part in tail.lstrip(os.sep).split(os.sep):
-            if not part:
-                continue
-            current = os.path.join(current, part)
-            info = os.lstat(current)
-            attrs = getattr(info, "st_file_attributes", 0)
-            if (stat.S_ISLNK(info.st_mode)
-                    or attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):
-                raise OSError
-            if current != helper and not stat.S_ISDIR(info.st_mode):
-                raise OSError
-            checked.append((current, info))
-        before = checked[-1][1]
-        if (not stat.S_ISREG(before.st_mode) or before.st_size < 0
-                or before.st_size > _GIT_READ_MAX_BYTES):
-            raise OSError
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-        fd = os.open(helper, flags)
-        try:
-            opened = os.fstat(fd)
-
-            def key(row):
-                owner = (
-                    int(getattr(row, "st_uid", 0) or 0),
-                    int(getattr(row, "st_gid", 0) or 0),
-                    int(getattr(row, "st_file_attributes", 0) or 0),
-                    int(getattr(row, "st_reparse_tag", 0) or 0),
-                )
-                if stat.S_ISDIR(row.st_mode):  # folder times are noise
-                    return (int(row.st_dev), int(row.st_ino),
-                            int(row.st_mode), *owner)
-                return (
-                    int(row.st_dev), int(row.st_ino), int(row.st_mode),
-                    int(row.st_size), int(row.st_mtime_ns),
-                    int(row.st_ctime_ns), *owner,
-                )
-
-            def opened_matches(path_info, descriptor_info):
-                if (not stat.S_ISREG(path_info.st_mode)
-                        or not stat.S_ISREG(descriptor_info.st_mode)):
-                    return False
-                opened_compare_key = list(key(descriptor_info))
-                if os.name == "nt":
-                    path_birth = getattr(path_info, "st_birthtime_ns", None)
-                    descriptor_birth = getattr(
-                        descriptor_info, "st_birthtime_ns", None)
-                    if (type(path_birth) is not int
-                            or type(descriptor_birth) is not int
-                            or path_info.st_ctime_ns != path_birth
-                            or path_birth != descriptor_birth):
-                        return False
-                    opened_compare_key[5] = descriptor_birth
-                return tuple(opened_compare_key) == key(path_info)
-
-            if not opened_matches(before, opened):
-                raise OSError
-            chunks = []
-            remaining = _GIT_READ_MAX_BYTES + 1
-            while remaining:
-                part = os.read(fd, min(65536, remaining))
-                if not part:
-                    break
-                chunks.append(part)
-                remaining -= len(part)
-            source = b"".join(chunks)
-            after = os.fstat(fd)
-            after_chain = [(name, os.lstat(name)) for name, _ in checked]
-            if (key(after) != key(opened)
-                    or tuple((name, key(row)) for name, row in after_chain)
-                    != tuple((name, key(row)) for name, row in checked)
-                    or len(source) != opened.st_size
-                    or len(source) > _GIT_READ_MAX_BYTES):
-                raise OSError
-        finally:
-            os.close(fd)
-    except (OSError, IndexError):
-        raise RuntimeError("intent: Git read helper binding failed") from None
-    if hashlib.sha256(source).hexdigest() != _GIT_READ_SHA256:
+    spec = importlib.util.spec_from_file_location(
+        "_cairn_verified_intent_git_read", helper)
+    if spec is None or spec.loader is None:
         raise RuntimeError("intent: Git read helper binding failed")
-    module = types.ModuleType("_cairn_verified_intent_git_read")
-    module.__file__ = "<verified tools/git_read.py buffer>"
+    module = importlib.util.module_from_spec(spec)
     try:
-        exec(compile(source, module.__file__, "exec", dont_inherit=True),
-             module.__dict__)
-        module.bind_verified_source(source, _GIT_READ_SHA256)
+        spec.loader.exec_module(module)
     except Exception:
         raise RuntimeError("intent: Git read helper binding failed") from None
     _GIT_READ_MODULE = module

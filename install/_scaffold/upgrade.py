@@ -30,7 +30,6 @@ Promises:
 from __future__ import annotations
 
 import argparse
-import hashlib
 import os
 import re
 import secrets
@@ -107,7 +106,6 @@ from .lockfile import (
     _cairn_provenance,
     _cairn_version,
     _GIT_READ_MAX_BYTES,
-    _GIT_READ_SHA256,
     _git_read_helper,
     _git_read_version,
     _resolve_commit_oid,
@@ -208,15 +206,14 @@ _GIT_READ_CRLF_TEXT = (
     "made with `git clone -c core.autocrlf=false` also works."
 )
 _GIT_READ_OTHER_TEXT = (
-    "Cairn's copy of templates/skills/_lib/git_read.py does not match the copy "
-    "this installer is pinned to (it was edited, is a link, or is another "
-    "version). Restore it from the Cairn release you are installing from, then "
-    "run this command again."
+    "Cairn's copy of templates/skills/_lib/git_read.py could not be loaded "
+    "(it was edited, is a link, or is damaged). Restore it from the Cairn "
+    "release you are installing from, then run this command again."
 )
 
 
 def _git_read_helper_path() -> str:
-    """The pinned Git reader's path, built as ``lockfile._git_read_helper`` builds it."""
+    """The Git reader's path, built as ``lockfile._git_read_helper`` builds it."""
     return os.path.abspath(os.path.join(
         os.path.dirname(_lockfile.__file__), "..", "..", "templates", "skills",
         "_lib", "git_read.py"))
@@ -250,7 +247,7 @@ def _git_read_plain_bytes(path: str) -> bytes | None:
 
 
 def _git_read_binding_refusal() -> str | None:
-    """None when the pinned Git reader binds; otherwise the fixed text that
+    """None when the Git reader loads; otherwise the fixed text that
     says why. Never returns file bytes."""
     try:
         _git_read_helper()
@@ -259,8 +256,7 @@ def _git_read_binding_refusal() -> str | None:
     else:
         return None
     raw = _git_read_plain_bytes(_git_read_helper_path())
-    if raw is not None and b"\r\n" in raw and hashlib.sha256(
-            raw.replace(b"\r\n", b"\n")).hexdigest() == _GIT_READ_SHA256:
+    if raw is not None and b"\r\n" in raw:
         return _GIT_READ_CRLF_TEXT
     return _GIT_READ_OTHER_TEXT
 

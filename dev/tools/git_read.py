@@ -83,8 +83,6 @@ _ORIGIN_CONFIG_PATTERN = (
 )
 _VERSION_CACHE: dict[tuple[object, ...], tuple[tuple[int, int, int], bytes]] = {}
 _VERSION_LOCK = threading.Lock()
-_VERIFIED_SOURCE: bytes | None = None
-_VERIFIED_SHA256: str | None = None
 _WINDOWS_JOB_HANDLE = None
 
 
@@ -109,12 +107,12 @@ _WORKER_REASONS = frozenset({
     "filter-name-unrepresentable", "forbidden-read-option",
     "git-inside-inspected-repository", "git-start-failed",
     "git-version-below-read-floor", "git-version-unavailable",
-    "helper-execution-failed", "helper-pin-mismatch", "hook-index-cleanup-incomplete",
+    "hook-index-cleanup-incomplete",
     "hook-index-format-invalid", "hook-index-locator-invalid",
     "hook-index-locator-outside-admin", "hook-index-repository-changed",
     "hook-index-repository-unavailable", "hook-index-snapshot-changed",
     "hook-index-snapshot-mismatch", "hook-index-snapshot-write-failed",
-    "invalid-helper-pin", "invalid-path", "invalid-path-environment",
+    "invalid-path", "invalid-path-environment",
     "invalid-read-argument", "invalid-read-budget", "linked-path-component",
     "linked-path-unavailable", "neutral-working-directory-changed",
     "neutral-working-directory-unavailable", "nondirectory-path-parent",
@@ -124,7 +122,7 @@ _WORKER_REASONS = frozenset({
     "process-or-cleanup-incomplete", "repository-marker-unreadable",
     "safe-process-supervision-unavailable", "target-path-unavailable",
     "unsupported-hook-index-read", "unsupported-read-form",
-    "verified-helper-buffer-unavailable", "windows-job-api-unavailable",
+    "windows-job-api-unavailable",
     "windows-job-create-failed", "windows-job-install-failed",
     "windows-worker-abi-unavailable", "worker-interpreter-changed",
     "worker-load-failed", "worker-reply-failed", "worker-request-invalid",
@@ -342,37 +340,6 @@ def _checked_digest(path: str, limit: int) -> tuple[tuple[int, int, int, int, in
         return _stat_key(after), digest.hexdigest()
     finally:
         os.close(fd)
-
-
-def load_verified_module(path: str | os.PathLike[str], expected_sha256: str,
-                         module_name: str):
-    """Execute only the single-read buffer that matches a caller-owned pin.
-
-    Trusted first importers must provide the literal pin from their reviewed
-    bytes. This routine never inserts or reuses a ``sys.modules`` entry.
-    """
-    if (not isinstance(expected_sha256, str) or len(expected_sha256) != 64
-            or any(char not in "0123456789abcdef" for char in expected_sha256)):
-        raise GitReadError("invalid-helper-pin")
-    source_path = _absolute(path)
-    data, _identity, _chain = _checked_bytes(source_path, HELPER_MAX_BYTES)
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != expected_sha256:
-        raise GitReadError("helper-pin-mismatch")
-    import types
-    module = types.ModuleType(module_name)
-    module.__file__ = source_path
-    module.__package__ = ""
-    module.__verified_source__ = data
-    module.__verified_sha256__ = expected_sha256
-    try:
-        code = compile(data, source_path, "exec", dont_inherit=True)
-        exec(code, module.__dict__)
-    except BaseException:
-        raise GitReadError("helper-execution-failed") from None
-    module._VERIFIED_SOURCE = data
-    module._VERIFIED_SHA256 = expected_sha256
-    return module
 
 
 def _path_identity(path: str) -> tuple[str, str]:
@@ -1190,8 +1157,6 @@ try:
     stage = "worker-load-failed"
     module = types.ModuleType("_cairn_verified_git_read_worker")
     module.__file__ = "<verified git_read buffer>"
-    module.__verified_source__ = source
-    module.__verified_sha256__ = expected
     exec(compile(source, module.__file__, "exec", dont_inherit=True), module.__dict__)
     stage = "worker-run-failed"
     result = module._windows_worker_run(request)
@@ -1292,10 +1257,13 @@ def _capture_windows_git(argv: list[str], env: dict[str, str], cwd: str,
                          input_data: bytes | None = None,
                          exclusions: tuple[str, ...] | None = None,
                          hook_index_snapshot: _Snapshot | None = None) -> ReadResult:
-    source = _VERIFIED_SOURCE
-    pin = _VERIFIED_SHA256
-    if source is None or pin is None or hashlib.sha256(source).hexdigest() != pin:
-        raise GitReadError("verified-helper-buffer-unavailable")
+    # The worker runs this file's own bytes, read afresh at each worker start.
+    # The parent is the only caller here, so it has a real ``__file__``; the
+    # worker's placeholder ``__file__`` is never read. The digest only detects
+    # damage on the pipe to the worker.
+    source, _identity, _chain = _checked_bytes(
+        os.path.abspath(__file__), HELPER_MAX_BYTES)
+    pin = hashlib.sha256(source).hexdigest()
     if exclusions is None:
         exclusions = worktree_exclusions(target)
     request = {
@@ -2151,13 +2119,3 @@ def read_origin_from_config(config_bytes: bytes, *,
         return ReadResult("completed", result.returncode, origin)
     except GitReadError as exc:
         return ReadResult("failed", None, b"", str(exc))
-
-
-def bind_verified_source(data: bytes, expected_sha256: str) -> None:
-    """Bind the source bytes and caller pin for the Windows worker boundary."""
-    if not isinstance(data, bytes) or hashlib.sha256(data).hexdigest() != expected_sha256:
-        raise GitReadError("helper-pin-mismatch")
-    global _VERIFIED_SOURCE, _VERIFIED_SHA256
-    _VERIFIED_SOURCE = data
-    _VERIFIED_SHA256 = expected_sha256
-

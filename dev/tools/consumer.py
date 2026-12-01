@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from fnmatch import fnmatchcase
-import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import posixpath
@@ -24,10 +23,6 @@ from urllib.parse import unquote, urlsplit
 
 import git_read
 from link_check import _LINK_RE, _REFDEF_RE, file_anchors
-
-# Windows runs Git through a worker that needs the reader bound to its own source.
-_GIT_READ_SOURCE = Path(git_read.__file__).read_bytes()
-git_read.bind_verified_source(_GIT_READ_SOURCE, hashlib.sha256(_GIT_READ_SOURCE).hexdigest())
 
 
 _RECORD = "dev/release/consumer.md"

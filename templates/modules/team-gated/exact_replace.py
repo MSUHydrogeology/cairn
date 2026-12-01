@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 from array import array
 import hashlib
+import importlib.util
 import json
 import os
 import queue
@@ -25,7 +26,6 @@ import stat
 import sys
 import threading
 import time
-import types
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _SOURCE = (os.path.basename(_HERE) == "team-gated"
@@ -40,7 +40,6 @@ _GIT_REL = ("templates/skills/_lib/git_read.py" if _SOURCE else
             "dev/tools/git_read.py" if _RELOCATED else "tools/git_read.py")
 _REPORT_REL = ("templates/modules/team-gated/prose_diff.py" if _SOURCE else
                "dev/tools/prose_diff.py" if _RELOCATED else "scripts/prose_diff.py")
-_REPORT_SHA256 = "1a4651e62de87d64393dc3821813f6e2ff66428d5dd66c73ac06714147894940"
 _HELPER_CAP = 256 * 1024
 _FILE_CAP = 8 * 1024 * 1024
 _JSON_CAP = 16 * 1024 * 1024
@@ -201,45 +200,22 @@ def _read_source(path, cap):
     return _stream_source(path, cap)
 
 
-def _load_module(path, digest, name):
-    data, _ = _open_checked(path, _HELPER_CAP)
-    if hashlib.sha256(data).hexdigest() != digest:
-        raise Refused("trusted module hash mismatch")
-    module = types.ModuleType(name)
-    module.__file__ = "<verified source buffer>"
-    module.__verified_source__ = data
-    module.__verified_sha256__ = digest
-    exec(compile(data, module.__file__, "exec", dont_inherit=True), module.__dict__)
+def _load_module(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise Refused("trusted module is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        raise Refused("trusted module failed to load") from None
     return module
 
 
-def _require_lock_hash(destination, digest):
-    path = os.path.join(_ROOT, "dev", ".cairn", "cairn-lock.yml")
-    raw, _ = _open_checked(path, 2 * 1024 * 1024)
-    try:
-        body = "\n".join(line for line in raw.decode("utf-8", "strict").splitlines()
-                           if not line.lstrip().startswith("#"))
-        lock = json.loads(body)
-    except (UnicodeError, ValueError, RecursionError, MemoryError):
-        raise Refused("install lock is invalid") from None
-    files = lock.get("files") if isinstance(lock, dict) else None
-    if not isinstance(files, list): raise Refused("install lock has no file records")
-    matches = [row for row in files if isinstance(row, dict) and row.get("dst") == destination]
-    if (len(matches) != 1 or matches[0].get("verbatim") is not True or
-            matches[0].get("hash") != "sha256:" + digest):
-        raise Refused("install lock does not uniquely pin the trusted binding")
-
-
-def _git_binding(digest):
+def _git_binding():
     if not (_SOURCE or _RELOCATED or _OLD):
         raise Refused("unrecognized tool location")
-    if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
-        raise Refused("trusted report has no valid Git reader fingerprint")
-    if not _SOURCE: _require_lock_hash(_GIT_REL, digest)
-    path = os.path.join(_ROOT, _GIT_REL)
-    helper = _load_module(path, digest, "_cairn_verified_git_read")
-    helper.bind_verified_source(helper.__verified_source__,
-                                helper.__verified_sha256__)
+    helper = _load_module(os.path.join(_ROOT, _GIT_REL), "_cairn_verified_git_read")
     global _identity
     _identity = helper._executable_component_key
     return helper
@@ -248,9 +224,7 @@ def _git_binding(digest):
 def _report_binding():
     if not (_SOURCE or _RELOCATED or _OLD):
         raise Refused("unrecognized tool location")
-    if not _SOURCE: _require_lock_hash(_REPORT_REL, _REPORT_SHA256)
-    path = os.path.join(_ROOT, _REPORT_REL)
-    return _load_module(path, _REPORT_SHA256, "_cairn_verified_prose_diff")
+    return _load_module(os.path.join(_ROOT, _REPORT_REL), "_cairn_verified_prose_diff")
 
 
 def _parse_batch(raw):
@@ -423,7 +397,7 @@ def _apply(args):
     _deadline()
     # Bind both trusted entry points before reading any user-supplied source.
     report = _report_binding()
-    git_helper = _git_binding(getattr(report, "_GIT_SHA256", None))
+    git_helper = _git_binding()
     target = _target_path(os.fsencode(args.target))
     full = os.path.join(_ROOT, *target.split("/"))
     old_target, target_rows, mode = _target_read(full)

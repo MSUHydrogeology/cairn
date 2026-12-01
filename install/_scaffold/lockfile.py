@@ -57,115 +57,29 @@ _LOCKFILE_REL = "dev/.cairn/cairn-lock.yml"        # tracked machinery (in .cair
 _BASE_CACHE_REL = "dev/.cairn/base"         # tracked raw-template cache
 _PROFILE_REL = "dev/.cairn/profile.yml"     # canonical committed install-config (BOOTSTRAP.md)
 _LOCK_SCHEMA = 1
-# Pinned source-layout reader used by the engine's ordinary Git observations.
-_GIT_READ_SHA256 = "c0c80855dbf2d2d42417f9091a88bfa3c029771d751dd91af3dbd9be581d2947"
+# Source-layout Git reader used by the engine's ordinary Git observations.
 _GIT_READ_MAX_BYTES = 256 * 1024
 _GIT_READ_MODULE = None
 
 
 def _git_read_helper():
-    """Load only the caller-pinned source-layout Git reader bytes."""
+    """Load the source-layout Git reader by its file path."""
     global _GIT_READ_MODULE
     if _GIT_READ_MODULE is not None:
         return _GIT_READ_MODULE
-    import hashlib
+    import importlib.util
     import os
-    import stat
-    import types
 
     path = os.path.abspath(os.path.join(
         os.path.dirname(__file__), "..", "..", "templates", "skills", "_lib",
         "git_read.py"))
-    chain = []
-    current = os.path.splitdrive(path)[0] + os.sep
-    try:
-        for part in path[len(current):].split(os.sep):
-            if not part:
-                continue
-            current = os.path.join(current, part)
-            info = os.lstat(current)
-            attrs = getattr(info, "st_file_attributes", 0)
-            if (stat.S_ISLNK(info.st_mode)
-                    or attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
-                raise RuntimeError("Git read helper binding failed")
-            if current != path and not stat.S_ISDIR(info.st_mode):
-                raise RuntimeError("Git read helper binding failed")
-            chain.append((current, info))
-        before = chain[-1][1]
-        if (not stat.S_ISREG(before.st_mode) or before.st_size < 0
-                or before.st_size > _GIT_READ_MAX_BYTES):
-            raise RuntimeError("Git read helper binding failed")
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-        fd = os.open(path, flags)
-        try:
-            opened = os.fstat(fd)
-
-            def key(row):
-                owner = (
-                    int(getattr(row, "st_uid", 0) or 0),
-                    int(getattr(row, "st_gid", 0) or 0),
-                    int(getattr(row, "st_file_attributes", 0) or 0),
-                    int(getattr(row, "st_reparse_tag", 0) or 0),
-                )
-                if stat.S_ISDIR(row.st_mode):  # folder times are noise
-                    return (int(row.st_dev), int(row.st_ino),
-                            int(row.st_mode), *owner)
-                return (
-                    int(row.st_dev), int(row.st_ino), int(row.st_mode),
-                    int(row.st_size), int(row.st_mtime_ns),
-                    int(row.st_ctime_ns), *owner,
-                )
-
-            def opened_matches(path_info, descriptor_info):
-                if (not stat.S_ISREG(path_info.st_mode)
-                        or not stat.S_ISREG(descriptor_info.st_mode)):
-                    return False
-                opened_compare_key = list(key(descriptor_info))
-                if os.name == "nt":
-                    path_birth = getattr(path_info, "st_birthtime_ns", None)
-                    descriptor_birth = getattr(
-                        descriptor_info, "st_birthtime_ns", None)
-                    if (type(path_birth) is not int
-                            or type(descriptor_birth) is not int
-                            or path_info.st_ctime_ns != path_birth
-                            or path_birth != descriptor_birth):
-                        return False
-                    opened_compare_key[5] = descriptor_birth
-                return tuple(opened_compare_key) == key(path_info)
-
-            if not opened_matches(before, opened):
-                raise RuntimeError("Git read helper binding failed")
-            chunks = []
-            remaining = _GIT_READ_MAX_BYTES + 1
-            while remaining:
-                part = os.read(fd, min(65536, remaining))
-                if not part:
-                    break
-                chunks.append(part)
-                remaining -= len(part)
-            source = b"".join(chunks)
-            after = os.fstat(fd)
-            after_chain = [(name, os.lstat(name)) for name, _row in chain]
-            if (key(after) != key(opened)
-                    or tuple((name, key(row)) for name, row in after_chain)
-                    != tuple((name, key(row)) for name, row in chain)
-                    or len(source) != opened.st_size
-                    or len(source) > _GIT_READ_MAX_BYTES):
-                raise RuntimeError("Git read helper binding failed")
-        finally:
-            os.close(fd)
-    except (OSError, IndexError):
-        raise RuntimeError("Git read helper binding failed") from None
-    if hashlib.sha256(source).hexdigest() != _GIT_READ_SHA256:
+    spec = importlib.util.spec_from_file_location(
+        "_cairn_verified_engine_git_read", path)
+    if spec is None or spec.loader is None:
         raise RuntimeError("Git read helper binding failed")
-    module = types.ModuleType("_cairn_verified_engine_git_read")
-    module.__file__ = "<verified source git_read.py buffer>"
-    module.__verified_source__ = source
-    module.__verified_sha256__ = _GIT_READ_SHA256
+    module = importlib.util.module_from_spec(spec)
     try:
-        exec(compile(source, module.__file__, "exec", dont_inherit=True), module.__dict__)
-        module.bind_verified_source(source, _GIT_READ_SHA256)
+        spec.loader.exec_module(module)
     except Exception:
         raise RuntimeError("Git read helper binding failed") from None
     _GIT_READ_MODULE = module
@@ -173,7 +87,7 @@ def _git_read_helper():
 
 
 def _git_read_version(target: str, timeout: float = 10.0):
-    """Read the pinned helper's version probe with the caller's time budget."""
+    """Read the helper's version probe with the caller's time budget."""
     helper = _git_read_helper()
     snapshot = helper.select_git(target)
     if snapshot is None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -13,7 +13,6 @@ import stat
 import sys
 import threading
 import time
-import types
 import difflib
 import unicodedata
 from pathlib import Path
@@ -29,8 +28,6 @@ _ROOT = (os.path.abspath(os.path.join(_HERE, "../../..")) if _SOURCE else
          os.path.dirname(os.path.dirname(_HERE)) if _RELOCATED else os.path.dirname(_HERE))
 _GIT_REL = ("templates/skills/_lib/git_read.py" if _SOURCE else
             "dev/tools/git_read.py" if _RELOCATED else "tools/git_read.py")
-_GIT_SHA256 = "c0c80855dbf2d2d42417f9091a88bfa3c029771d751dd91af3dbd9be581d2947"
-_HELPER_CAP = 256 * 1024
 _FILE_CAP = 8 * 1024 * 1024
 _TOTAL_CAP = 128 * 1024 * 1024
 _TREE_CAP = 64 * 1024 * 1024
@@ -160,36 +157,16 @@ def _checked_file(path: str, limit: int) -> bytes:
 def _load_git():
     if not (_SOURCE or _RELOCATED or _OLD):
         raise Incomplete("unrecognized tool location")
-    if not _SOURCE:
-        _require_lock_hash(_GIT_REL, _GIT_SHA256)
-    data = _checked_file(os.path.join(_ROOT, _GIT_REL), _HELPER_CAP)
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != _GIT_SHA256:
-        raise Incomplete("trusted Git helper hash mismatch")
-    mod = types.ModuleType("_cairn_verified_prose_git_read")
-    mod.__file__ = "<verified git_read.py buffer>"
-    mod.__verified_source__ = data
-    mod.__verified_sha256__ = digest
-    exec(compile(data, mod.__file__, "exec", dont_inherit=True), mod.__dict__)
-    mod.bind_verified_source(data, digest)
-    return mod
-
-
-def _require_lock_hash(destination: str, digest: str) -> None:
-    lock_path = os.path.join(_ROOT, "dev", ".cairn", "cairn-lock.yml")
-    raw = _checked_file(lock_path, 2 * 1024 * 1024)
+    path = os.path.join(_ROOT, _GIT_REL)
+    spec = importlib.util.spec_from_file_location("_cairn_prose_git_read", path)
+    if spec is None or spec.loader is None:
+        raise Incomplete("Git helper is unavailable")
+    mod = importlib.util.module_from_spec(spec)
     try:
-        body = "\n".join(line for line in raw.decode("utf-8", "strict").splitlines()
-                           if not line.lstrip().startswith("#"))
-        lock = json.loads(body)
-    except (UnicodeError, ValueError, RecursionError, MemoryError):
-        raise Incomplete("install lock is invalid") from None
-    files = lock.get("files") if isinstance(lock, dict) else None
-    if not isinstance(files, list): raise Incomplete("install lock has no file records")
-    matches = [row for row in files if isinstance(row, dict) and row.get("dst") == destination]
-    if (len(matches) != 1 or matches[0].get("verbatim") is not True or
-            matches[0].get("hash") != "sha256:" + digest):
-        raise Incomplete("install lock does not uniquely pin the trusted binding")
+        spec.loader.exec_module(mod)
+    except Exception:
+        raise Incomplete("Git helper failed to load") from None
+    return mod
 
 
 def _git(helper, root: str, args: tuple[str, ...], cap: int = _TOTAL_CAP) -> bytes:
