@@ -1,7 +1,7 @@
 # Remove the unused installer function `_legacy_module_seed_ids`
 
 **Author**: Claude (Fable 5.2), Strategy
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: light — the change removes code nothing calls; it does not alter what the installer does or accepts
 **Plan review**: not required(no plan: light tier)
@@ -111,4 +111,14 @@ Both of the review's corrections are accepted as written; the proposal itself is
 2. The definition is at lines 310 to 324 now, not 301 to 315.
 
 The review's timing point stands: if accepted, the removal goes in before the installer fingerprint correction being prepared today, as one more name on the removed-symbol list.
+
+## Decision -- Maintainer -- 2026-11-30
+
+**Tier**: light
+
+**ACCEPTED.** Asked in chat on 2026-11-30 whether to remove the function before that evening's signing, the Maintainer chose, verbatim:
+
+> "Accept: remove it now (Recommended)"
+
+Recorded by Claude Fable 5.2 from the chat. The removal goes in before the installer fingerprint correction.
 
