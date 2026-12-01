@@ -45,6 +45,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Fixed** — Several tools refused a read when another program created a file in a parent folder at the same moment, which made them fail at random on a busy machine: the intent tools, the link checker, the content scanner's runner, the security sweeps, the snippet syncer, the measurements helper, `session.py` and the installer's lockfile reader. They now compare parent folders by identity only; a swapped folder is still refused. On Windows, the Consumer now binds the Git reader before using it, and the archive tool prints forward-slash paths and no longer calls an unchanged file changed. One unused installer function was removed.
+
 - **Fixed** — The prose tools (`exact_replace.py`, `prose_diff.py`) and the session start no longer refuse a read because another program created or removed a file in a parent folder while they read. A parent folder that is swapped or replaced by a link is still refused.
 - **Fixed** — If `.agents` or `.agents/skills` in your project is a link, the install now stops with a short message telling you to replace the link with a real folder, instead of a Python traceback. Nothing is written through the link.
 - **Changed** — The proposal and plan templates are much shorter. Proposals and plans are now reviewed with different questions: a proposal review asks about the idea, how it fits the project and what it would affect, and a plan review asks about the specific changes. The scope delta stays.
