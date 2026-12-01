@@ -349,7 +349,7 @@
     {
       "base_hash": "sha256:103ab77aa55a721618b4fea175b7877833fc9ca4cba57d68841b4071a71a64ff",
       "dst": "dev/tools/check_model_selection.py",
-      "hash": "sha256:c25a5cdabcd5c2b7a946af1600dd68096d1910d8dbed4afe374dd21d6d1c2edf",
+      "hash": "sha256:3aac7a2074ef53f4ba4e571b67a8ba213a2a774447e0787c4507cbee8267510d",
       "src": "modules/team-gated/check_model_selection.py",
       "verbatim": true
     },

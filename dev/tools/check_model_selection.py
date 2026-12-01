@@ -254,8 +254,8 @@ def check_mapping(mapping_path: Path, *, quiet: bool = False) -> int:
         if not quiet:
             print(
                 f"check_model_selection: mapping file not found: {mapping_path}\n"
-                "  Run `python bootstrap/scaffold.py install` (or "
-                "`scaffold.py upgrade`) to seed it.",
+                "  Re-run the installer: `python <cairn>/install/scaffold.py --config <profile> --target .`, "
+                "or run `scaffold.py upgrade --adopt-module model-selection` to seed it.",
                 file=sys.stderr,
             )
         return 2
