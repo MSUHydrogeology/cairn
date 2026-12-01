@@ -19,11 +19,10 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 A tightening release: defects first, then the cost of testing, the rules and the security tooling, with a signing after step 2 and one at the end. Listing an item authorizes no work.
 
-Finished rows are removed: step 1: 13, step 2: 18, step 3: 17, step 4: 1, step 5: 1, step 6: 5 (55 items). Their records are in `plans/archive/` and the changelog.
+Finished rows are removed: step 1: 13, step 2: 19, step 3: 17, step 4: 1, step 5: 1, step 6: 5 (56 items). Their records are in `plans/archive/` and the changelog.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 2 | Two session-binding test files skip whole on Windows because their stand-in interpreter is a shell script, so a real Windows check may be hidden | give the tests a Windows stand-in, or accept the skip | `tests/test_session_binding_untracked.py`, `tests/test_session_binding_gate_and_printing_hold.py` |
 | 2 | Restore the two retirement records in Cairn's own lock (`CLAUDE.md`, `RULES.md`), dropped by the 2026-11-30 fingerprint and lock correction | `upgrade --retire-wrapper NAME` in Cairn's tree; check `upgrade --plan --target .` offers neither back | `dev/.cairn/cairn-lock.yml`; Maintainer, 2026-11-30: "Make sure that steps 2 and 3 make it up on the board" |
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
 | 3 | The Consumer: a removal pass after each release | prototype done; first live pass after the tag | [archived plan](plans/archive/2026-11-27-consumer-prototype.md), [module](modules/consumer.md) |
