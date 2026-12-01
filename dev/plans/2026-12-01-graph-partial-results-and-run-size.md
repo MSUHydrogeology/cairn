@@ -1,7 +1,7 @@
 # Plan: keep partial graph results, and make large runs state their size
 
 **Source proposal**: none; the Maintainer's direction in chat, 2026-12-01
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal); done `266dc81e`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/testing.md`, `dev/agent_collaboration.md` > "Working tree and commits"
@@ -98,7 +98,11 @@ Findings only, read from the code; no tests or graph run. Numbered 1 to 3 are ch
 **Accepted gaps, as the review stated.** A per-file save does not make the end-of-run exit-status cross-check. A run killed partway leaves the old recipe, and its launch count starts again.
 
 Remaining: the first run after `f6c46985` asks for `--new-environment` and a canary on every board and host, and the release verdict says the environment needs the canary until then. Release note needed. Home: the coordinator's CHANGELOG.md entry for this plan.
-Remaining: `test_a_whole_file_guard_names_a_file_with_a_promise_block` fails on the live tree because `dev/proposals/archive/2026-11-03-claude-agent-continuation.md` is listed in `_WHOLE_GUARDS_AWAITING_BLOCKS` but no longer qualifies. Home: the coordinator, to route.
+The live-tree failure in `test_a_whole_file_guard_names_a_file_with_a_promise_block` was fixed in `00ebb5b0`.
+
+Code review fold: findings 1 to 3 are folded and 4 to 5 accepted as written. A kept port test now saves green files under `-n 2` while a later file waits for them. A later failure merged at the same snapshot replaces a saved pass, because `merge_outcomes` adds it with a higher `seq`. The clerical-settings test also drops a `root_files` name.
+
+`root_files` check: `select_tests` sees `root_files` only through `_kind` (which root files enter the tree, and so the snapshot ids) and guard parsing; it never changes what pytest runs, so it left the fingerprint.
 
 ## Code review -- Claude (Sonnet 5.5, fresh code Reviewer) -- 2026-12-01
 

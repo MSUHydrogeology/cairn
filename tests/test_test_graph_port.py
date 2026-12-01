@@ -1042,9 +1042,9 @@ def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph
     _graph(graph_root, 'run', '--files', CANARY)
     (graph_root / 'canary-ran').unlink()
     text = pyproject.read_text(encoding='utf-8')
-    assert 'unread_files = ["dev/PLANNING.md"]' in text and 'skip_marker = ""' in text
-    pyproject.write_text(text.replace('unread_files = ["dev/PLANNING.md"]', 'unread_files = ["dev/NOTES.md"]'),
-                         encoding='utf-8')
+    assert 'unread_files = ["dev/PLANNING.md"]' in text and '"SECURITY.md",' in text and 'skip_marker = ""' in text
+    text = text.replace('unread_files = ["dev/PLANNING.md"]', 'unread_files = ["dev/NOTES.md"]')
+    pyproject.write_text(text.replace('"SECURITY.md",', ''), encoding='utf-8')  # root_files loses one name
     _graph(graph_root, 'run', '--files', TARGET)
     assert (graph_root / 'target-ran').is_file() and not (graph_root / 'canary-ran').exists()
 
@@ -1104,6 +1104,27 @@ def test_a_crashed_run_keeps_the_files_that_finished_green(graph_root):
     assert "kept: 1 test file(s) saved green as they finished" in crashed.stderr
     status = _graph(root, "status").stdout
     assert "test_target.py:" not in status and "test_zz_live.py: stale" in status
+
+
+def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkeypatch):
+    pytest.importorskip("xdist")
+    from dev.tools import test_graph, test_graph_run as runner
+
+    monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
+    root = graph_root
+    (root / LIVE).write_text(_live_body([TARGET, NEIGHBOR]), encoding="utf-8")
+    _git(root, "add", LIVE)
+    _graph(root, "run", "--files", CANARY)
+    (root / "graph-live").touch()
+    result = _graph(root, "run", "-n", "2", "--files", TARGET, NEIGHBOR, LIVE)
+    assert "per-file saving stopped" not in result.stderr and "ran 3 test file(s): 3 passed" in result.stdout
+
+    # A failure the end of a run records for a file saved green earlier replaces that pass.
+    config = test_graph.load_config(root / "dev/tools")
+    _, ids = test_graph.read_worktree(root, config)
+    assert runner.write_board(runner.find_store(root), runner.pytest_hash(root, config=config), lambda board: runner.merge_run(
+        board, ids, {TARGET: {"outcome": "fail", "skipped": 0, "seconds": 0.0}}, {}, "end of run"), config=config)
+    assert "test_target.py: failed" in _graph(root, "status").stdout
 
 
 def test_a_resumed_run_saves_one_file_after_another(graph_root):
