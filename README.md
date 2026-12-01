@@ -36,6 +36,12 @@ the repository, so work can continue across sessions, tools, and collaborators.
   [Cairn Plain Language](docs/plain-language.md) puts the conclusion first,
   keeps what was measured apart from what was assumed, and says what was not
   checked.
+- A testing design that scales with agent-written code: each test names the
+  promise it guards, and the test graph reruns only the tests a change can
+  affect. [Testing that scales](docs/testing.md)
+- A measure of what agentic work costs: with your consent, each plan records
+  the AI usage and test time of every step, so you can see what drives the
+  cost. [Measuring what agentic work costs](docs/measuring-costs.md)
 - Guidance for testing, documentation, security, and scientific-software practice.
 - A versioned record of decisions, unfinished work, and context for the next session.
 - Installation and update tools for adapting the method to a particular project.
@@ -158,9 +164,6 @@ An install writes ordinary files into your repository:
   which runs only the Python tests a change can affect; a usage meter that,
   with your consent, puts each plan's cost on the plan; and `archive.py`,
   which archives a finished plan with that cost table.
-
-Two guides explain the newest of these: [Testing that scales](docs/testing.md)
-and [Measuring what agentic work costs](docs/measuring-costs.md).
 
 Your project conventions and local instructions remain yours to change. Updates
 use a three-way merge so local customizations are retained, with conflicts
