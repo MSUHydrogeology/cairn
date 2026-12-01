@@ -54,9 +54,25 @@ Part B as accepted, with two differences, both from facts since 2026-11-21: the 
 
 Not checked: the real first pass, which runs after the tag; whether the tag is pushed (the Maintainer's step) before the `blob/T` links resolve.
 
-## Plan review -- <reviewer> -- <date>
+## Plan review -- Claude (Sonnet 5.5) -- 2026-12-01
 
-Open.
+Verdict: REVISE. The design is sound; one check would pass falsely and three lists are short.
+
+**Foundations**
+
+1. **What already exists?** `link_check` already catches broken live links after removal; the plan leans on it correctly.
+2. **Is the arc complete?** Not yet; see findings 1-3.
+3. **Is there a simpler set of changes?** No; three commits with a deletions-only last commit is as simple as the accepted shape.
+
+**Findings**
+
+1. **The citation search misses relative links.** The pass and its final check use `git grep -F` on the full path `dev/plans/archive/<file>`. Most live citations are relative (`plans/archive/<file>`, `../plans/archive/<file>`); a full-path search over all 307 files found only 8 files outside the archives and missed `dev/PLANNING.md`, the 2026-11-05 budgeted-work proposal and the security strategy. The "finds nothing" check would pass with live links still broken, and archived proposals and strategies that cite by relative link (for example `dev/strategy/archive/2026-10-28-codex-v06-decision-master.md`) would get no "Plan removed" line. Fix: search for the suffix `plans/archive/<file>`, and make the planted test document in "Shown working" use a relative link.
+2. **Item 1 is short.** `tests/test_install_time_onboarding.py:348` names an archived plan in a comment and the check covers `tests/`. `dev/architecture_review.md:21`, the budgeted-work proposal line 235 and the oversight-website strategy line 8 cite `dev/plans/<file>` without `archive/`. Fix: add them to item 1, or state that findings of the check are fixed in the same commit.
+3. **Measurement is excluded without a reason.** `dev/measurement/README.md:52` cites `dev/plans/2026-11-04-metered-cost.md`, which is not in the tree. Fix: say why `dev/measurement/` is excluded, or repoint that line.
+4. **README in the archive folder.** `board.py` and the status-vocabulary advisory read plan files for a Status line (`tests/test_board.py:62` walks the folder). Fix: confirm in the closeout that `board.py` raises nothing for the new README.
+5. **Figure to recount.** `CHANGELOG.md` has 122 lines and 128 distinct URLs with `blob/master/dev/plans/archive/`, not 151. Fix: recount before item 3 depends on it.
+
+Not checked: I ran no tests and no test graph (Maintainer order: no graph runs on any host until ship); I did not run `claim_check` or `link_check` to confirm the allow-list and generator claims, and I did not run the pass on a worktree.
 
 ## Implementation closeout -- <agent> -- <date>
 
