@@ -29,7 +29,7 @@ Four practices carry that promise today:
 
 ## What Cairn ships today
 
-Cairn is a citable, DOI-bearing repository ([`CITATION.cff`](../../CITATION.cff), [`CHANGELOG.md`](../../CHANGELOG.md)), dual-licensed under CC BY 4.0 for prose and templates ([`LICENSE-CC-BY.md`](../../LICENSE-CC-BY.md)) and MIT for code and scripts ([`LICENSE-MIT.md`](../../LICENSE-MIT.md)). Its shipped surfaces are:
+Cairn is a citable, DOI-bearing repository ([`CITATION.cff`](../../CITATION.cff), [`CHANGELOG.md`](../../CHANGELOG.md)), licensed under MIT ([`LICENSE`](../../LICENSE)). Its shipped surfaces are:
 
 * **[`docs/methodology/`](../../docs/methodology/README.md)** — the methodology reference: the lifecycle, single-stance Dual-Review, roles, session routines, coordination, documentation governance, onboarding, consolidation review, and the research rationale.
 * **[`templates/core/`](../../templates/core/) and [`templates/modules/`](../../docs/templates.md)** — the invariant kernel (`AGENTS.md`, `VENDOR.md`, `NOTICE.md`, and the `dev/` templates) plus default-on and team-gated modules.

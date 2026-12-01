@@ -37,6 +37,10 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ## Unreleased
 
+### Minor changes
+
+- **Changed: One license, MIT.** All of Cairn, prose, templates, diagrams and the brand mark included, is now MIT in a single `LICENSE` file; `NOTICE.md` says so. Releases before 0.9.0 keep the licenses they shipped with.
+
 ## 0.9.0 — 2026-12-01
 
 Cairn now works better across the board, making sure adopters are guided toward its features using fewer rules — and fewer tokens. We have added a new and innovative testing feature, designed to scale from small to large projects, while keeping testing time under control.

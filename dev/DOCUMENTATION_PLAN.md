@@ -245,20 +245,10 @@ that embeds it: `dual-review-independence.svg`, never
 tied to a page decays the moment the figure is reused or the page is
 reorganized.
 
-**License family -- declared per file.**  Cairn's by-file split has
-three families and they must not overlap:
-
-* **Explanatory diagrams** -- CC BY 4.0 (`LICENSE-CC-BY.md`).
-* **The project-identity brand mark alone** -- CC BY-ND 4.0
-  (`LICENSE-CC-BY-ND.md`), so the mark stays canonical.
-* **A generator or tooling script**, wherever it lives -- MIT
-  (`LICENSE-MIT.md`).
-
-The license files name the covered assets **by path**, so adding an
-asset means adding it there too.  Two records must agree: the
-license file and the asset's own header.  If they disagree, the
-asset is unlicensed in practice, because a reader cannot tell which
-is authoritative.
+**License -- one for everything.**  All of Cairn, diagrams and the
+brand mark included, is MIT (`LICENSE`).  An asset's own header
+should say MIT; if it names another license, the asset's terms are
+unclear, because a reader cannot tell which is authoritative.
 
 **The header block.**  Every asset opens with an XML comment
 carrying four things, in this order:
@@ -268,12 +258,12 @@ carrying four things, in this order:
    against the doctrine it illustrates;
 3. **`Provenance:`** -- hand-authored or generated, which proposal or
    plan produced it, and whether any external tool was involved;
-4. **`License:`** -- the family by name, and a pointer to the
-   license file or deed.
+4. **`License:`** -- MIT, and a pointer to the
+   license file.
 
 **Inertness.**  A figure is a document, not a program.  No
 `<script>`, no `<image>`, no `xlink:href`, no `@import`, and no URL
-that *loads* anything -- a license-deed URL inside the comment is
+that *loads* anything -- a URL inside the comment is
 fine, because nothing fetches it.  Fonts are generic stacks
 (`ui-sans-serif, system-ui, ...`), never a named face the reader may
 not have.  Every asset carries a `viewBox` so it scales rather than

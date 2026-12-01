@@ -48,7 +48,6 @@ owner or file it checks. Prefer a small test of an external promise to a
 test of a private helper. See [Testing promises](https://github.com/MSUHydrogeology/cairn/blob/master/dev/rules/testing.md)
 for the declaration format and Markdown guidance.
 
-Code is MIT, prose and templates are
-CC BY 4.0, and the brand mark is CC BY-ND; preserve existing notices and add
+All of Cairn is MIT; preserve existing notices and add
 appropriate notices to new work. These descriptions do not replace routed
 rules or the project's review and verification requirements.

@@ -53,7 +53,7 @@
       "base_cache": "dev/.cairn/base/NOTICE.md",
       "base_hash": "sha256:c3efe0ad84c504aa92af310baadccf0d539750f6d95bb9382e8a072b9424fd4f",
       "dst": "NOTICE.md",
-      "hash": "sha256:c3efe0ad84c504aa92af310baadccf0d539750f6d95bb9382e8a072b9424fd4f",
+      "hash": "sha256:904bcc046ff7f9f4334226b1a171ff46c5c833388c37a04bbba4c6cc5651cbed",
       "src": "core/NOTICE.md",
       "verbatim": false
     },
@@ -105,7 +105,7 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:70372e394ace4bb362d4e2ba5920640435a8607b7d26a53166e4d00ee6dff6ab",
+      "hash": "sha256:33a8d0014c126d8abcb42d4cc97fd448545b1a75698995a7cc82256bf0570e3b",
       "src": "core/dev/agent_collaboration.md",
       "unrecoverable_base": true,
       "verbatim": false

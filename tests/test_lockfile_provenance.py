@@ -81,7 +81,7 @@ def test_install_records_only_the_licenses_under_license_not_the_keywords(tmp_pa
     keywords as licences."""
     assert _install(tmp_path) == 0
     lock = _read_lock_json(tmp_path / "dev" / ".cairn" / "cairn-lock.yml")
-    assert lock["source_licenses"] == ["CC-BY-4.0", "MIT"]
+    assert lock["source_licenses"] == ["MIT"]
 
 
 # --- Writer nodes ---------------------------------------------------------

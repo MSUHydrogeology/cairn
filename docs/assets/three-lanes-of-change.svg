@@ -18,8 +18,7 @@
   Revised 2026-10-26 under plan no-plan-changes-end-to-end: the trivial lane
   lost its code review chip.
 
-  License: Creative Commons Attribution 4.0 International (CC BY 4.0).
-  See LICENSE-CC-BY.md.
+  License: MIT. See LICENSE.
 
   Theme-adaptive: a prefers-color-scheme media query flips the box fills and
   a foreground ink custom property, so the figure reads on light and dark.

@@ -3,8 +3,7 @@
   Depicts protected authority, confined sessions/jobs, and approved external destinations.
   Provenance: hand-authored by Codex for the 2026-10-19 assai runtime architecture
   strategy; no external drawing service; rendered and inspected locally.
-  License: Creative Commons Attribution 4.0 International (CC BY 4.0).
-  See ../../LICENSE-CC-BY.md.
+  License: MIT. See ../../LICENSE.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1050" role="img" aria-labelledby="title description">
   <title id="title">Access and outbound disclosure require explicit permission</title>

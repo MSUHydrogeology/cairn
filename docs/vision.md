@@ -79,8 +79,7 @@ trust through how it is built. Five areas, each with a concrete commitment:
 * **User focus** — two ways in (read the guidance, or install it) and
   a profile chosen at install, with its day-one task list, let you choose
   how deep to go.
-* **Sustainability** — code under the MIT license; prose, templates and
-  diagrams under CC BY 4.0; the brand mark alone under CC BY-ND 4.0. No vendor
+* **Sustainability** — everything under the MIT license. No vendor
   lock-in: the record is plain files in git.
 * **Technology** — the installer makes no network requests
   (`install/SAFETY.md`), and Cairn ships an export-safety scrub, content

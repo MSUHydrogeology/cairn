@@ -12,8 +12,7 @@
   2026-06-09) and redrawn when the review model became one stance at every
   stage. Faithfully depicts docs/methodology/dual-review.md.
 
-  License: Creative Commons Attribution 4.0 International (CC BY 4.0).
-  See LICENSE-CC-BY.md.
+  License: MIT. See LICENSE.
 
   Theme-adaptive: a prefers-color-scheme media query flips both the box fills
   and a foreground ink custom property (labels, arrows, dividers), so the

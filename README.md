@@ -9,8 +9,7 @@ Agents: read `AGENTS.md`, then use this guide for the project.
 ![Cairn — stacked stones trail-marker logo with project tagline](docs/assets/cairn-banner.svg)
 
 [![DOI](https://zenodo.org/badge/1244751141.svg)](https://doi.org/10.5281/zenodo.23500751)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE-MIT.md)
-[![License: CC BY 4.0](https://img.shields.io/badge/License-CC_BY_4.0-blue.svg)](LICENSE-CC-BY.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Language: Python](https://img.shields.io/badge/Language-Python_3.12%2B-blue.svg)](https://www.python.org/)
 [![Documentation: GitHub Pages](https://img.shields.io/badge/Documentation-GitHub_Pages-blue.svg)](https://msuhydrogeology.github.io/cairn/)
 
@@ -263,10 +262,9 @@ See [the documentation plan](https://github.com/MSUHydrogeology/cairn/blob/maste
 
 ## License and citation
 
-Source code is [MIT licensed](LICENSE-MIT.md), wherever it lives. Prose,
-document templates, and explanatory diagrams are
-[CC BY 4.0](LICENSE-CC-BY.md). The Cairn brand mark alone is
-[CC BY-ND 4.0](LICENSE-CC-BY-ND.md).
+All of Cairn (code, prose, templates, diagrams and the brand mark) is
+[MIT licensed](LICENSE) from release 0.9.0 on. Releases before 0.9.0 keep the
+licenses they shipped with.
 
 If you use Cairn, see [CITATION.cff](CITATION.cff) for citation details.
 Cite using the DOI ([10.5281/zenodo.23500751](https://doi.org/10.5281/zenodo.23500751)) or the version and repository URL.

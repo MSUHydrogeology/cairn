@@ -146,7 +146,7 @@ about three months after release, is the check.
 
 ## Using it in your own project
 
-The standard is versioned, licensed CC BY 4.0, and its rules name nothing
+The standard is versioned, licensed MIT, and its rules name nothing
 specific to Cairn. Rule numbers never change between versions, so "rule 15"
 means the same thing in any project.
 
@@ -172,7 +172,7 @@ tool, and you can use it without editing it. Keep the rule numbers.
 *Version 1.1. Each rule has one number and one topic. A finding cites the
 number and quotes the clause. Numbers never change: a withdrawn rule keeps
 its number, marked withdrawn, and a reworded rule is a new version with a
-changelog line. Licensed CC BY 4.0.*
+changelog line. Licensed MIT.*
 
 Every review and decision depends on the reader understanding what an agent
 wrote. These rules apply to anything an agent writes for a person: chat

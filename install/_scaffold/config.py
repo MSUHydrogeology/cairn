@@ -557,7 +557,7 @@ _CORE_MAPPINGS: tuple[tuple[str, str], ...] = (
     ("core/CHANGELOG.md",                           "CHANGELOG.md"),
     ("core/RULES.md",                               "RULES.md"),
     # Licensing notice: discharges the MIT
-    # notice-retention + CC-BY attribution obligations for the whole
+    # notice-retention obligation for the whole
     # installed tree with one file. Installs unconditionally, like AGENTS.md.
     ("core/NOTICE.md",                              "NOTICE.md"),
     # Thin vendor wrapper (foldback #12): installed as VENDOR.md, a

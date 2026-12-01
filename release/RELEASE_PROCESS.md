@@ -293,9 +293,7 @@ and publication stay with the Maintainer.
 * `CITATION.cff` — bump `version` and `date-released`.
 * `.zenodo.json` — check that its title, description, creators and keywords
   still match `CITATION.cff`. It carries no version number. Its `license`
-  differs on purpose: Zenodo accepts only one license per record, so
-  `.zenodo.json` names MIT, while `CITATION.cff` lists both MIT and CC BY 4.0.
-  Do not "fix" that difference.
+  names MIT, the same as `CITATION.cff`, which lists the single license.
 * `CHANGELOG.md` — first consolidate `## Unreleased` for a human reader: merge
   entries that describe the same change, drop entries a later entry undid, and
   group what remains by what a user or adopter notices. Then rename it to

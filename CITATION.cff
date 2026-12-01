@@ -18,7 +18,6 @@ date-released: "2026-12-01"
 doi: "10.5281/zenodo.23500751"
 repository-code: "https://github.com/MSUHydrogeology/cairn"
 license:
-  - CC-BY-4.0
   - MIT
 keywords:
   - human-AI collaboration

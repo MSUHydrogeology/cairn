@@ -135,7 +135,7 @@ check and positive control even when the intended result is unchanged.
 *Version 1.1. Each rule has one number and one topic. A finding cites the
 number and quotes the clause. Numbers never change: a withdrawn rule keeps
 its number, marked withdrawn, and a reworded rule is a new version with a
-changelog line. Licensed CC BY 4.0.*
+changelog line. Licensed MIT.*
 
 Every review and decision depends on the reader understanding what an agent
 wrote (`AGENTS.md`, the comprehension rule). These rules apply to anything

@@ -195,7 +195,7 @@ the first `.json` under `templates/` to set an unexamined precedent:
 | File | Family |
 |---|---|
 | `run_portable_security_sweeps.py` | **code — MIT**, SPDX header in the first four lines |
-| `portable-security-sweeps.md` | **document template — CC BY 4.0** |
+| `portable-security-sweeps.md` | **document template — MIT** |
 | `portable_security_policy.json` | **code — MIT.** A data asset with no comment syntax, so it carries **no header**; it is a machine-read policy input to an MIT script, not prose. |
 
 ## No exception — `api-access-security` and `web-hosting-security`
@@ -246,7 +246,7 @@ is installed once per capability), on the same footing as Exception 3's table:
 | File | Family |
 |---|---|
 | `api_access_security.py`, `web_hosting_security.py`, and the four `_security_net` members | **code — MIT**, SPDX header in the first four lines |
-| `api-access-security.md`, `web-hosting-security.md` | **document template — CC BY 4.0** |
+| `api-access-security.md`, `web-hosting-security.md` | **document template — MIT** |
 | `api_access_policy_stub.json`, `web_hosting_policy_stub.json` | **code — MIT.** Data assets with no comment syntax, so they carry **no header** — machine-read policy inputs to MIT scripts, not prose. |
 
 ## The canonical interpreter — Python 3.13.x

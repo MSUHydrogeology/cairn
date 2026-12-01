@@ -10,8 +10,7 @@ Everything Cairn ships to adopters is standard-library-only. Read
 Files use uppercase names for landmarks and lowercase-kebab for content.
 Plans use `<YYYY-MM-DD>-<slug>.md`; proposal and strategy files use
 `<YYYY-MM-DD>-<author>-<slug>.md`. Keep test code, scripts and assets in
-canonical homes. Code is MIT, prose/templates CC BY 4.0, and the brand mark
-CC BY-ND.
+canonical homes. All of Cairn is MIT (file `LICENSE`).
 
 Keep `AGENTS.md` and `OPERATOR.md` at or under 2,000 words.
 
