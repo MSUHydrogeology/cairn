@@ -2406,3 +2406,25 @@ def test_plain_run_and_status_leave_out_files_not_flagged_for_the_host(graph_roo
     named = _graph(graph_root, 'run', '--files', NEIGHBOR)
     assert '1 test file(s) deselected by the host roster' in named.stdout
     assert 'test_neighbor.py' not in _graph(graph_root, 'status').stdout
+
+
+def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, monkeypatch):
+    """The runs log gets one line per run; its identity is the one intent.py stage records, or null.
+
+    The helper is called directly, so no test graph runs.
+    """
+    import runpy
+    for name in ('CODEX_THREAD_ID', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_AGENT_ID', 'ANTIGRAVITY_CONVERSATION_ID'):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.syspath_prepend(str(ROOT / 'dev' / 'tools'))
+    root = tmp_path.resolve()
+    subprocess.run(['git', 'init', '-q', str(root)], check=True, capture_output=True)
+    log_run = runpy.run_path(str(ROOT / 'dev' / 'tools' / 'test_graph_run.py'), run_name='graph_run_port')['_log_run']
+    log_run(root, 100.0, 104.5, 0)
+    monkeypatch.setenv('CODEX_THREAD_ID', 'thread-port-1')
+    log_run(root, 200.0, 201.0, 1)
+    records = [json.loads(line) for line in
+               (root / '.git' / 'test-graph' / 'runs.jsonl').read_text(encoding='utf-8').splitlines()]
+    assert records[0] == {'start': 100.0, 'end': 104.5, 'status': 0, 'run': None}
+    assert records[1]['start'] == 200.0 and records[1]['end'] == 201.0 and records[1]['status'] == 1
+    assert len(records[1]['run']) == 64 and set(records[1]['run']) <= set('0123456789abcdef')

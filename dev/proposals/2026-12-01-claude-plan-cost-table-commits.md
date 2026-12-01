@@ -96,3 +96,25 @@ The Maintainer (chat, 2026-12-01): "I would really like to have a settled design
 > "Yes, go ahead"
 
 Earlier in the same exchange: "Graph runs is totally fine".
+
+## Implementation verification -- Claude (Developer) -- 2026-12-01
+
+**What changed, in plain words.** The plan cost table now has a Test time column in place of Wait, and one line below it counts the plan's commits. The graph runner writes one local line per `run` to a runs log in the Git store (never committed). The archive adds up each run's wall time to the plan step that the run's identity last declared before it started.
+
+**Files (one commit, explicit paths).** `dev/tools/archive.py` and `dev/tools/test_graph_run.py`, each with its shipped copy `templates/modules/default-on/archive.py` and `templates/modules/default-on/test_graph_run.py`. `cmp` shows each pair byte-identical. `tests/test_archive.py` (header and commit line; one new test: a run inside a declared step lands in that step's Test time) and `tests/test_test_graph_port.py` (one new test: `_log_run` appends one well-formed line; the test calls the helper directly and runs no graph).
+
+**Checks run (measured).**
+- Focused pytest, cairn environment (`/Users/kendal30/conda_envs/cairn/bin/python`), 2 files, 6 tests: 6 passed in 7.8 s.
+- Rerun check in a scratch repository (not committed): a second archive pass leaves one Commits line and identical output; an old table with the Wait column is replaced by the new table.
+
+**Checks not run.** No test-graph run on any host (Maintainer order). No full suite. No real archive of a real plan: this Mac has no runs log and no saved meter report, so the Test time cells read "unknown" until a graph run is recorded after ship.
+
+**Scope delta (for the Maintainer to allow or refuse).** Item 2 of the Revision asked for each runs-log line to carry the file count and the summed file seconds. The line carries start, end, exit status and identity instead. The table does not use the two omitted figures, and adding them would mean changing the runner's internals. Say if you want them added.
+
+**Limits to know.**
+- The identity comes from `_intent`, which ships in the team-gated module, so the runner imports it lazily. Without that module every run logs `run: null`, and every Test time cell reads "none".
+- Table rows still come from the saved meter report. Without meter consent there are no step rows, so no Test time appears, as before for the other columns.
+- Only the `run` verb is logged. `--preview`, `status`, `certify` and `--release-spot-check` write no line.
+- The Commits count is commits found in the local history; a shallow clone shows fewer.
+
+Status header left at `accepted`; the lifecycle move to archive is not part of this change.

@@ -16,6 +16,7 @@ import json
 import runpy
 import shutil
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -82,9 +83,33 @@ def test_a_ready_plan_is_moved_marked_archived_and_gets_its_cost_table(repo, mon
     run_archive(repo, monkeypatch, report)
     text = (repo / ARCHIVED).read_text(encoding="utf-8")
     assert "**Status**: archived" in text
+    assert "| Step | Model | Tier | Replies | Weighted tokens | Test time |" in text
     assert "| C1 | m | high | 3 | 1200 | unknown |" in text
+    assert "Commits: 1 before the archive commit (changed the plan or name it)." in text
     staged = git(repo, "status", "--porcelain").stdout
     assert f"R  {PLAN} -> {ARCHIVED}" in staged or f"RM {PLAN} -> {ARCHIVED}" in staged
+
+
+def test_a_graph_run_inside_a_declared_step_lands_in_that_steps_test_time(repo, monkeypatch):
+    commit_plan(repo, "ready-to-archive")
+    declared = datetime(2027, 1, 15, 8, 0, 0, tzinfo=timezone.utc)
+    stamp = declared.strftime("%Y-%m-%dT%H:%M:%SZ")
+    began = declared.timestamp() + 60
+    stages = [{"event": "stage", "ts": stamp, "run": "run-a", "plan": PLAN, "step": "C1"},
+              {"event": "stage", "ts": stamp, "run": "run-b", "plan": PLAN, "step": "C2"}]
+    runs = [{"start": began, "end": began + 4.5, "status": 0, "run": "run-a"},
+            {"start": began + 10, "end": began + 11, "status": 0, "run": "run-unknown"},
+            {"start": began + 20, "end": began + 25, "status": 0, "run": None}]
+    (repo / "dev/intents.jsonl").write_text("".join(json.dumps(s) + "\n" for s in stages), encoding="utf-8")
+    (repo / ".git/test-graph").mkdir(parents=True)
+    (repo / ".git/test-graph/runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
+    report = {"by_plan_step": [
+        {"plan": PLAN, "step": "C1", "model": "m", "tier": "high", "events": 3, "reference_tokens": {"total": 1200}},
+        {"plan": PLAN, "step": "C2", "model": "m", "tier": "high", "events": 2, "reference_tokens": {"total": 50}}]}
+    run_archive(repo, monkeypatch, report)
+    text = (repo / ARCHIVED).read_text(encoding="utf-8")
+    assert "| C1 | m | high | 3 | 1200 | 4.5 s |" in text
+    assert "| C2 | m | high | 2 | 50 | none |" in text
 
 
 def test_without_meter_costs_the_table_says_unknown(repo, monkeypatch, capsys):

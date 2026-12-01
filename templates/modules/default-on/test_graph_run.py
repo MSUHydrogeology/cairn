@@ -3980,6 +3980,33 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
     return 0
 
 
+def _run_identity():
+    """The run identity that ``intent.py stage`` records here, or None when none resolves or the intent engine is absent."""
+    try:
+        from _intent import identity
+        return identity.stage_fingerprint()
+    except (ImportError, ValueError, OSError, RuntimeError):
+        return None
+
+
+def _log_run(root, started, ended, exit_status):
+    """Append one JSON line for a graph run to the store's local runs log, never committed.
+
+    The line holds the start and end (seconds since the epoch), the exit status and the run identity, or
+    null. The archive reads it for the plan's Test time. A store that cannot be written records nothing,
+    and the run's result is never changed.
+    """
+    try:
+        pathStore = find_store(root, create=True)
+        if pathStore is None:
+            return
+        record = {'start': started, 'end': ended, 'status': exit_status, 'run': _run_identity()}
+        with open(pathStore / 'runs.jsonl', 'a', encoding='utf-8') as handle:
+            handle.write(json.dumps(record, sort_keys=True) + '\n')
+    except (OSError, ValueError, RuntimeError):
+        return
+
+
 def main(argv=None, out=None, err=None, start=None):
     """Run the command line; return the exit status.
 
@@ -4108,21 +4135,27 @@ def main(argv=None, out=None, err=None, start=None):
         if args.seed is not None and not (args.spot is not None and 0 <= args.seed < _MAX_SEED):
             print(f'usage: --seed goes with --spot and is from 0 to {_MAX_SEED - 1}', file=err)
             return 2
+        started, exit_status = time.time(), 2
         try:
             if candidate is not None:
-                return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
-                                   config=config, named=args.files, candidate=candidate,
-                                   collect_roster=args.collect_roster)
-            ordinary = dict(config, ordinaryNewEnvironment=args.new_environment,
-                            ordinaryPlatform=_platform_files(root) if args.cross_platform else _host_roster(root),
-                            ordinaryReleaseOnly=_release_only_files(root), ordinaryStrict=args.cross_platform)
-            return _run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
-                                 config=ordinary, named=args.files, preview=args.preview,
-                                 approved=args.maintainer_approved, resume=args.resume)
+                exit_status = run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
+                                          config=config, named=args.files, candidate=candidate,
+                                          collect_roster=args.collect_roster)
+            else:
+                ordinary = dict(config, ordinaryNewEnvironment=args.new_environment,
+                                ordinaryPlatform=_platform_files(root) if args.cross_platform else _host_roster(root),
+                                ordinaryReleaseOnly=_release_only_files(root), ordinaryStrict=args.cross_platform)
+                exit_status = _run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
+                                            config=ordinary, named=args.files, preview=args.preview,
+                                            approved=args.maintainer_approved, resume=args.resume)
+            return exit_status
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             reason = test_graph._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
             print(f'run failed: {reason}', file=err)
             return 2
+        finally:
+            if not args.preview:
+                _log_run(root, started, time.time(), exit_status)
     try:
         pathStore = find_store(root)
         if pathStore is None:

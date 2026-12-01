@@ -9,9 +9,10 @@ Promises:
   ``rejected`` or ``superseded``, or a settled or promoted strategy note; refuse
   anything else, a file that is untracked or differs from HEAD, or an existing
   archive destination, and change nothing.
-- Set a plan's Status to ``archived`` and write its cost table from the saved
-  meter report; without meter consent and a saved refresh, write
-  "costs unknown" and warn.
+- Set a plan's Status to ``archived`` and write its cost table: each step's
+  replies and tokens from the saved meter report, its graph test time from the
+  local runs log, and a count of the commits that changed or name the plan.
+  Without meter consent and a saved refresh, write "costs unknown" and warn.
 - Move each file with ``git mv`` into its folder's ``archive/`` and repoint
   the old repository path, and relative Markdown links to it, in tracked text
   files (including allowlist keys such as ``dev/.cairn/claim-check-allow.json``).
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import os
 import posixpath
 import re
@@ -27,6 +29,7 @@ import subprocess
 import sys
 import time
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 _HERE = Path(__file__).resolve().parent
@@ -49,8 +52,9 @@ DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
 REGULAR = {b"100644", b"100755"}
 FILE_LIMIT = 16 * 1024 * 1024
 COST_HEADER = re.compile(
-    r"(?m)^\| Step \| Model \| Tier \| Replies \| Weighted(?: tokens)? \|(?: Wait \|| Elapsed \|)?\n"
+    r"(?m)^\| Step \| Model \| Tier \| Replies \| Weighted(?: tokens)? \|(?: (?:Wait|Elapsed|Test time) \|)?\n"
     r"(?:\|[^\n]+\|\n)*"
+    r"(?:\nCommits: [^\n]*\n)?"
 )
 LINK = re.compile(r"(\]\()([^)\s#]+)((?:#[^)\s]*)?\))")
 
@@ -151,7 +155,81 @@ def _closeout_lines(text):
     return lines
 
 
-def _cost_table(text, path, report, note):
+def _lines(path):
+    try:
+        return path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _records(lines):
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(record, dict):
+            yield record
+
+
+def _test_times(root, path):
+    """Seconds of graph runs per plan step, or None when a log cannot be read.
+
+    The runs log is ``runs.jsonl`` in the shared test-graph store (local, never committed). A run counts
+    toward the step that its identity last declared for this plan in ``dev/intents.jsonl``, before the run
+    started. A run whose identity is null counts toward no step.
+    """
+    try:
+        common = Path(os.fsdecode(_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")).strip())
+    except ValueError:
+        return None
+    runs = _lines(common / "test-graph" / "runs.jsonl")
+    intents = _lines(root / "dev" / "intents.jsonl")
+    if runs is None or intents is None:
+        return None
+    stages = []
+    for event in _records(intents):
+        if event.get("event") != "stage" or event.get("plan") != str(path) or not event.get("run"):
+            continue
+        try:
+            when = datetime.fromisoformat(str(event["ts"]).replace("Z", "+00:00")).timestamp()
+            stages.append((when, event["run"], str(event["step"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    seconds = defaultdict(float)
+    for run in _records(runs):
+        if not run.get("run"):
+            continue
+        try:
+            start, end = float(run["start"]), float(run["end"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        declared = [(when, step) for when, identity, step in stages if identity == run["run"] and when <= start]
+        if declared:
+            seconds[max(declared)[1]] += max(0.0, end - start)
+    return seconds
+
+
+def _test_time_cell(seconds, step):
+    if seconds is None:
+        return None
+    if step not in seconds:
+        return "none"
+    return f"{round(seconds[step], 1):g} s"
+
+
+def _commit_count(root, path):
+    """Commits that changed the plan's file or name it, read before the archive commit; None if Git cannot say."""
+    name = PurePosixPath(path).name
+    try:
+        found = set(_git(root, "log", "--format=%H", "--", path).split())
+        found |= set(_git(root, "log", "--format=%H", "-F", f"--grep={name}").split())
+    except ValueError:
+        return None
+    return len(found)
+
+
+def _cost_table(root, text, path, report, note):
     closeout_lines = _closeout_lines(text)
     matches = []
     for match in COST_HEADER.finditer(text):
@@ -161,20 +239,15 @@ def _cost_table(text, path, report, note):
             matches.append(match)
     if len(matches) > 1:
         raise ValueError(f"ambiguous cost tables in {path}")
-    lines = ["| Step | Model | Tier | Replies | Weighted tokens | Wait |",
+    lines = ["| Step | Model | Tier | Replies | Weighted tokens | Test time |",
              "|---|---|---|---:|---:|---:|"]
     if report:
-        waits = defaultdict(int)
-        for row in report["wait"]["by_plan_step"]:
-            if row["plan"] == path:
-                waits[row["step"]] += row["wall_wait_ms"]
+        seconds = _test_times(root, path)
         for row in report["by_plan_step"]:
             if row["plan"] == path and row["events"] > 0:
                 step = row["step"]
-                wait = waits.pop(step, None)
                 fields = (step, row["model"], row["tier"], row["events"],
-                          row["reference_tokens"]["total"],
-                          f"{wait / 1000:g} s" if wait is not None else None)
+                          row["reference_tokens"]["total"], _test_time_cell(seconds, step))
                 lines.append("| " + " | ".join(map(_literal, fields)) + " |")
     if len(lines) == 2:
         if matches and re.search(r"(?m)^\|[^|\n]*\|[^|\n]*\|[^|\n]*\| [1-9]\d* \|", matches[0][0]):
@@ -186,7 +259,10 @@ def _cost_table(text, path, report, note):
                   "Refresh Meter and check the plan's stage declarations.", file=sys.stderr)
         else:
             print(f"archive: warning: costs unknown for {path}. {note}.", file=sys.stderr)
-    table = note + "\n\n" + "\n".join(lines) + "\n"
+    commits = _commit_count(root, path)
+    commit_line = (f"Commits: {commits} before the archive commit (changed the plan or name it)."
+                   if commits is not None else "Commits: unknown (Git history could not be read).")
+    table = note + "\n\n" + "\n".join(lines) + "\n\n" + commit_line + "\n"
     if matches:
         span = matches[0]
         prefix = text[:span.start()]
@@ -292,7 +368,7 @@ def archive(root, names):
             raw = (root / path).read_bytes()
             text = _status(raw.decode("utf-8"), path)
             if path.parts[1] == "plans":
-                text = _cost_table(text, str(path), report, note)
+                text = _cost_table(root, text, str(path), report, note)
             data = text.encode("utf-8") if text.encode("utf-8") != raw else None
         plan.append((path, target, data))
     for path, target, data in plan:
