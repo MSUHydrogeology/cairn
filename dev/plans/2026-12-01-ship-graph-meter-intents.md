@@ -1,7 +1,9 @@
 # Plan: ship the test graph, a working meter and the intent tool to adopters
 
+<!-- claim-check-allow: dev/modules/coordination-tiers.md, dev/modules/testing-discipline.md -->
+
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md](../proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal); done `8c9b5284`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `install/SAFETY.md`, `dev/agent_collaboration.md` > "Working tree and commits"
@@ -90,3 +92,31 @@ Read against the tree at `a5525335`. Findings only. I ran nothing.
 - Item 9: Cairn's own lock, `dev/.cairn/profile.yml:21` and `dev/modules/*.md` also name both modules; "finalize changed installed copies" should list them, since Cairn runs these tools on itself.
 
 **Not checked:** I did not run the installer, upgrade or any test, did not read the full text of `meter.py` beyond the cited lines, and did not check the `docs/methodology/coordination.md` or README edits.
+
+## Implementation closeout -- Claude (Opus 5.5, implementer) -- 2026-12-01
+
+**Works, by plain pytest only.** All nine items are in (commits `53b13fc3`, `27a1bb6a`, `3bb55319`, `34aa1c57`). No graph run was made on any host, as the Maintainer ordered; plain `pytest` in the `cairn` environment (Python 3.13.13) only:
+- `tests/test_meter.py` 13 passed; `tests/test_intents.py` 8 passed (new: built-in weights equal `dev/.cairn/meter-models.json` and are named; no consent reads no agent log, consent as the known positive).
+- `tests/test_test_graph_port.py` and `tests/contract/test_test_graph_roster.py`: 148 passed after placing `test_archive` in the roster. New: `init` on a `src/` project, then `select` and a two-file `run` reach green in a temporary repository; one parameterized refusal test (existing table, linked `pyproject.toml`, no `tests/`, bad `pythonpath`).
+- `tests/test_archive.py` (new): 4 passed (status refusal, cost table, "unknown" without meter costs, path, link and allowlist-key repointing).
+- Ten installer test files: 462 passed, 7 failed. Two seed-roster assertions were fixed; four `--to <ref>` tests compare the committed renderer with the running one and passed after the commit (4 passed); one self-heal test passed on rerun. The new retired-module upgrade test passed. `test_presets`, `test_practice_modules`, `test_install_report_slots`: 29 passed.
+- `tests/check_cairn.py`: changed pages OK; layout OK.
+
+**Differed from the plan.**
+- `init` sets `pytest_config` to `pytest.ini` when that file exists, else `pyproject.toml`: running pytest with `-c pyproject.toml` would drop a project's `pytest.ini` settings.
+- The runner refuses a first run without the canary, so `init` writes a canary test under `tests/` (it imports the project) when no `tests/` subfolder holds tests.
+- `pythonpath` also strips its folder from the selector's dotted module names and maps each package under it as a code root, so imports in a `src/` layout select tests.
+- The meter names the built-in table with a new benign coverage reason, `models_config_builtin` (`pulse.py`, both copies).
+- A retired name in a profile or lock reads as its successor everywhere (`succeed_retired_modules`); upgrade's apply also rewrites the lock roster and module list items in `dev/.cairn/profile.yml`.
+- `archive.py` checks a proposal's Status only (the Decision-wording check and race guards are gone, as the proposal says, for Cairn's own copy too).
+- Item 9: no full self-upgrade. Cairn's lock is at 0.3.0 and the report owes 29 review-only merges, 2 conflicts and 9 fork adoptions unrelated to this plan. Instead the two old pages were removed (records cleared by a scoped `--finalize`) and the two new pages copied in.
+
+**Not checked.**
+- The shown-working scratch install (fresh `scaffold.py` install, `init`, `select`, `run`) was refused as a graph run under the Maintainer's order; the port test covers `init` and a run, not a fresh install.
+- `archive.py` with real meter consent and a refresh was not run: it would write the account's own `~/.cairn/meter.json`. The cost-table test supplies the saved report.
+- Linux and Windows; the doctrine and prose edits had prose gates only.
+- `test_graph.py select 03391f65 HEAD` picks 103 test files; about 16 were run by plain pytest.
+
+Remaining: the plan's closing graph run of the 103 selected files on Mac, Linux and Windows, with the Maintainer's approval of each host's count, once the Maintainer says ready to ship. Home: this plan, before archive.
+Remaining: Cairn's lock `modules` list still names `coordination-tiers` and `testing-discipline` (read as their successors); a later full self-upgrade rewrites it. Home: the board.
+Remaining: `dev/modules/test-graph.md` and `dev/modules/work-intents.md` are new pages that no test guards (`coverage` reports them; their promises are prose). Home: the code review.
