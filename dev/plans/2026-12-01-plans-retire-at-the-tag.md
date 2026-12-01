@@ -1,7 +1,7 @@
 # Plan: archived plans retire at the release tag
 
 **Source proposal**: [dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md](../proposals/archive/2026-11-20-claude-consumer-removal-pass.md) (part B only; A is built, C and D exist in `dev/modules/consumer.md`)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal); done `0aa572f2`, REVISE answered below. No Security Review; the Maintainer (chat, 2026-12-01): "No Security Review is needed for the consumer propoosal"
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`, `dev/agent_collaboration.md` > "Plans and records"
@@ -77,6 +77,18 @@ Not checked: I ran no tests and no test graph (Maintainer order: no graph runs o
 
 Review findings 1 to 3 are answered by the Maintainer's direction: the search is by name (so relative links and bare names count), a plan any live file names stays (so `tests/`, `dev/architecture_review.md`, the `dev/plans/<file>` citations and `dev/measurement/` need no list or exclusion), and nothing is repointed. Finding 4 is a closeout check (item 5); finding 5 is recounted above (122 lines, 128 links).
 
-## Implementation closeout -- <agent> -- <date>
+## Implementation closeout -- Claude (Haiku 5.5) -- 2026-12-01
 
-Open.
+Works: yes, for the pre-tag steps. Commit `dc11e199` adds the Consumer section "Retire archived plans" (step 1), the post-tag sentence (step 2), the two prose sentences and the Unreleased entry (step 3), the Consumer row 26 change (step 4, row 28 kept), and `dev/plans/archive/README.md` (step 5). The removal itself waits for the tag and is not part of this plan.
+
+Measured on HEAD, search by name with the plan's exclusions: 235 units with no live hit, 52 kept. Matches the plan.
+
+Discrepancies found:
+1. The plan says `dev/rules/planning-board.md:15` and `docs/methodology/plans.md:73` already say an archived plan stays until a later tag. They did not. I added that sentence as new wording.
+2. The plan's "Shown working" disposable-worktree run of the steps was not done. The counts were measured on HEAD, not in a worktree with a local tag `T`.
+
+Checks run: `dev/tools/link_check.py` OK (212 Markdown files); `dev/tools/board.py` rc 0; `dev/tools/claim_check.py` rc 0 on each changed file; `pytest tests/test_board.py` with `/Users/kendal30/conda_envs/cairn/bin/python` (Python 3.13.13): 11 passed. An earlier run used bare `python`; it was not the cairn environment and is superseded by this one.
+
+Not checked: the disposable-worktree dry run (discrepancy 2); the real removal after the tag; the `blob/T` links, which resolve only after the Maintainer pushes the tag; the test graph (Maintainer order: none until ship).
+
+Remaining: archive this plan and remove `dev/PLANNING.md` row 28. Home: the archive step after code review; that is the lifecycle step, not a Consumer job.
