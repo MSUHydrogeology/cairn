@@ -1743,7 +1743,6 @@ def test_fresh_repository_creates_only_the_new_store(graph_root):
 # only shrinks: plan 2 removes an entry in the same commit that adds the file's block or drops its last
 # whole guard, and deletes this constant when it is empty.
 _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
-    "dev/PLANNING.md",
     "dev/modules/model-selection.md",
     "dev/plans/_template.md",
     "dev/proposals/_template.md",

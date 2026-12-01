@@ -15,7 +15,6 @@ Guards:
 - templates/core/dev/PLANNING.md
 - install/_scaffold/install.py
 - install/_scaffold/cli.py
-- dev/PLANNING.md
 - dev/proposals/archive/2026-11-03-claude-agent-continuation.md
 - docs/build-a-board-view.md
 - docs/methodology/lifecycle.md
