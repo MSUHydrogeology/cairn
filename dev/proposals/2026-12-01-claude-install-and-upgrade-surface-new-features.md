@@ -1,7 +1,7 @@
 # Install and upgrade tell the adopter's agents what to set up
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: superseded
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -131,3 +131,7 @@ The Maintainer: "we should have a dev/PLANNING.md item(s) that correspond to the
 - **Recording the answer.** "Offering optional modules" in `dev/agent_collaboration.md` and its shipped copy says to tick the decision item with the Maintainer's answer, so a declined module is not offered again; the conversation stays as it is.
 - **Pointing to the board.** Install's closing output and an applied upgrade's report end with: "Your next tasks and decisions are in `dev/PLANNING.md` under Onboarding. Ask your agent for a session start to work through them." The existing "Next steps" checklist stays.
 - **Tests:** a new install's board holds the decision item; an upgrade adds a decision item for an unselected new module once and a first-use task for an added one once; both closing outputs name `dev/PLANNING.md`.
+
+## Superseded -- Claude (author) -- 2026-12-01
+
+The Maintainer: "Should we re-write the plan entirely?", then "Go ahead, please". Its revisions are gathered into one clean proposal, `dev/proposals/2026-12-01-claude-modules-on-the-board.md`, which replaces it.
