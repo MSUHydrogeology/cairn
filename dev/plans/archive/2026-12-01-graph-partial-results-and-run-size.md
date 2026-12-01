@@ -1,7 +1,7 @@
 # Plan: keep partial graph results, and make large runs state their size
 
 **Source proposal**: none; the Maintainer's direction in chat, 2026-12-01
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal); done `266dc81e`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/testing.md`, `dev/agent_collaboration.md` > "Working tree and commits"
@@ -115,3 +115,14 @@ Read the diff `7ff19fbd..HEAD` and the changed code paths; ran plain pytest on `
 5. A stated N is refused when wrong even for a run under the routine limit; stricter than the plan, harmless. `vm.graph` counts the preview's files while the runner counts the union with earlier launches and `--retry`; a mismatch refuses safely.
 
 Not checked: any graph run, per-file save cost on the VMs or a full board, Windows, and whether `merge_outcomes` replaces a pass with a later fail.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7700 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| revise-code | claude-opus-5-5 | high | 8 | 662722.2 | unknown |
+| implement | claude-opus-5-5 | high | 96 | 7078071.6 | unknown |
+| code-review | claude-sonnet-5-5 | medium | 2 | 39030.2 | unknown |
+| plan-review | claude-sonnet-5-5 | medium | 12 | 413020.8 | unknown |
