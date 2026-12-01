@@ -18,11 +18,10 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 A tightening release: defects first, then the cost of testing, the rules and the security tooling, with the release signing at the end (the signed test gate was retired on 2026-12-01). Listing an item authorizes no work.
 
-Finished rows are removed: step 1: 13, step 2: 20, step 3: 17, step 4: 1, step 5: 4, step 6: 9 (64 items). Their records are in `plans/archive/` and the changelog.
+Finished rows are removed: step 1: 13, step 2: 20, step 3: 18, step 4: 1, step 5: 4, step 6: 9 (65 items). Their records are in `plans/archive/` and the changelog.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
 | 6 | Plan cost table settled: Test time filled from graph runs, plus a commit count | implementing (light), then archive | [proposal](proposals/2026-12-01-claude-plan-cost-table-commits.md) |
 | 6 | Closing graph runs on Mac, Linux and Windows for today's plans; the first run on each host asks for `--new-environment` and a canary (settings fingerprint changed); plus one fresh-install check (install, `init`, `select`, run) | only when the Maintainer says we are ready to ship | archived [gate](plans/archive/2026-12-01-retire-the-signed-test-gate.md), [helper-pin](plans/archive/2026-12-01-remove-helper-pins.md), [partial-results](plans/archive/2026-12-01-graph-partial-results-and-run-size.md) and [ship](plans/archive/2026-12-01-ship-graph-meter-intents.md) plans |
 | 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
