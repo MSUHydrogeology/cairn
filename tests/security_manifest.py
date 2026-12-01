@@ -210,22 +210,15 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('nt', 'tests/security/test_git_interpreter_binding_portable.py::test_windows_reparse_points_refuse_binding_access[source-binding-directory]'),
     ('nt', 'tests/security/test_git_interpreter_binding_portable.py::test_windows_reparse_points_refuse_binding_access[source-binding-leaf]'),
     ('nt', 'tests/security/test_git_interpreter_binding_portable.py::test_windows_reparse_points_refuse_binding_access[source-dot-git]'),
-    ('nt', 'tests/test_intents_tool.py::test_windows_drive_case_normalization_for_pointer_chain'),
     ('nt', 'tests/security/test_prose_tools.py::test_replacer_reads_rewritten_windows_fragment_after_creation'),
     ('nt', 'tests/test_portable_security_sweeps.py::test_native_windows_reduced_entry_runs_version_and_current_tree'),
     ('nt', 'tests/test_portable_security_sweeps.py::test_native_windows_worker_translates_a_bounded_version_timeout'),
     ('nt', 'tests/test_doc_drift_tools.py::test_release_boundary_native_windows_containment'),
-    ('posix', 'tests/integration/test_meter.py::test_config_rejects_directory_and_fifo_leaves'),
-    ('posix', 'tests/integration/test_meter.py::test_disabled_cli_does_not_open_configured_sources_or_ledger'),
-    ('posix', 'tests/integration/test_meter.py::test_enabled_cli_stops_before_source_or_ledger_io'),
-    ('posix', 'tests/integration/test_meter.py::test_fixed_user_home_uses_posix_account_and_equal_uids'),
     ('posix', 'tests/security/test_code_map.py::test_interrupted_reads_count_against_total_budget'),
     ('posix', 'tests/security/test_code_map.py::test_race_substituting_a_file_for_a_link_is_refused'),
     ('posix', 'tests/security/test_code_map.py::test_real_cli_refuses_a_linked_root'),
     ('posix', 'tests/security/test_code_map.py::test_real_cli_refuses_fifo'),
     ('posix', 'tests/test_board_json_contract.py::TestSymlinkedSourcesAreNotRead::test_named_pipe_entry_fails_loudly_without_hanging'),
-    ('posix', 'tests/test_intents_tool.py::TestGitignoreSeedWritesByReplacing::test_pipe_refused_before_open'),
-    ('posix', 'tests/test_intents_tool.py::test_strict_claim_reader_refuses_leaf_swap_before_open[fifo]'),
     ('posix', 'tests/test_security_finding_confidentiality.py::test_d3_report_file_mode_is_private[clean]'),
     ('posix', 'tests/test_security_finding_confidentiality.py::test_d3_report_file_mode_is_private[findings]'),
     ('posix', 'tests/test_security_leaf.py::TestReadRegularBytesRefusesAnythingElse::test_posix_special_files_refused_without_blocking'),
@@ -443,10 +436,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_doc_drift_tools.py::test_each_markdown_owner_refuses_hostile_git_and_catches_path_route_mutant[templates/modules/team-gated/sync_doc_snippets.py]'),
     ('posix', 'tests/test_doc_drift_tools.py::test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mutant[link-dev/tools/link_check.py]'),
     ('posix', 'tests/test_doc_drift_tools.py::test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mutant[snippet-dev/tools/sync_doc_snippets.py]'),
-    ('posix', 'tests/test_intents_tool.py::test_generated_precommit_hook_refuses_target_local_git_routes[template-rename]'),
-    ('posix', 'tests/test_intents_tool.py::test_generated_precommit_hook_refuses_target_local_git_routes[template-staged]'),
-    ('posix', 'tests/test_intents_tool.py::test_generated_precommit_hook_refuses_target_local_git_routes[tools-rename]'),
-    ('posix', 'tests/test_intents_tool.py::test_generated_precommit_hook_refuses_target_local_git_routes[tools-staged]'),
     ('posix', 'tests/test_replacement_tools.py::test_legacy_ls_tree_refuses_target_local_path_git_route'),
     ('posix', 'tests/test_replacement_tools.py::test_legacy_show_refuses_target_local_path_git_route'),
     ('posix', 'tests/test_replay_ordinary_c2_mutants.py::test_restore_keeps_exact_bytes_and_mode_and_replacement_is_never_overwritten'),
@@ -469,10 +458,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_session_kernel.py::test_session_start_git_routes_refuse_hostile_path_and_tripwire_bypass[tools-session.py-tracked-interpreter]'),
     ('posix', 'tests/test_security_leaf.py::test_public_seed_gitignore_rejects_hardlink_swap_during_staging_without_deleting_unowned_name'),
     ('posix', 'tests/test_upgrade_removes_retired_files.py::test_retired_fifo_is_refused_in_a_bounded_owned_child'),
-    ('posix', 'tests/test_intents_tool.py::test_generated_postcommit_hook_refuses_target_local_git_routes[tools-head]'),
-    ('posix', 'tests/test_intents_tool.py::test_generated_postcommit_hook_refuses_target_local_git_routes[template-head]'),
-    ('posix', 'tests/test_intents_tool.py::test_generated_postcommit_hook_refuses_target_local_git_routes[tools-paths]'),
-    ('posix', 'tests/test_intents_tool.py::test_generated_postcommit_hook_refuses_target_local_git_routes[template-paths]'),
     ('posix', 'tests/security/test_git_read.py::test_normal_git_exit_kills_a_quiet_term_ignoring_descendant'),
     ('posix', 'tests/security/test_git_read.py::test_continuous_overflow_cannot_renew_owned_group_cleanup_budget'),
     ('posix', 'tests/test_portable_security_sweeps.py::test_verify_version_support_emits_a_complete_record'),
@@ -528,10 +513,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_security_leaf.py::test_public_seed_gitignore_staging_failure_preserves_destination_and_cleans_owned_temp[fchmod]'),
     ('posix', 'tests/test_doc_drift_tools.py::test_release_boundary_resists_ancestor_replacement'),
     ("posix", "tests/test_manifest.py::TestProvenanceWarning::test_clean_tagged_source_with_trailing_space_is_silent"),
-    ('posix', 'tests/integration/test_meter.py::test_an_antigravity_conversation_with_an_unreadable_file_is_left_unattributed'),
-    ('posix', 'tests/integration/test_meter.py::test_a_folder_swapped_for_a_link_during_the_antigravity_search_is_not_followed'),
-    ('posix', 'tests/integration/test_meter.py::test_an_antigravity_conversation_with_an_unreadable_folder_is_left_unattributed'),
-    ('posix', 'tests/test_intents_tool.py::TestHookDiversity::test_refuse_without_mutation[non-executable]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[prune-lone-cr-stays-escaped]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[prune-cr-lf-pair-is-one-line-break]'),
     ('posix', 'tests/test_session_binding_gate_and_printing_hold.py::test_only_a_cr_directly_before_lf_is_folded_in_child_output[prune-cr-before-cr-lf-pair-stays-escaped]'),
@@ -551,7 +532,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_verify_integrity.py::test_a_backslash_in_a_path_is_not_taken_for_an_escape'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:af1f821f7c43c5285d263e36500c0651c7e56b4e08a9d2f619d2c7a59e57a49f"
+NATIVE_ONLY_POLICY_ID = "sha256:41c43c9a59a0ee280bd3a775e3dae504f67e76764fddd3ad6db69699299798d1"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -584,6 +565,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 30 or len(grouped["posix"]) != 334:
+    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 316:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}

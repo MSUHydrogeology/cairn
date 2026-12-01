@@ -1,0 +1,305 @@
+# SPDX-License-Identifier: MIT
+"""What a person relies on from the usage meter, exercised through its command line.
+
+A realistic small usage log from each provider is refreshed with consent and has to
+land under the right plan and step. Without consent nothing is read. The exported
+project file holds no private text. A plan with no recorded stages reports its cost
+as unknown and nothing fails.
+
+Guards:
+- dev/tools/meter.py
+- dev/tools/pulse.py
+- dev/.cairn/meter-models.json
+
+Whole-file guard reasons:
+dev/tools/meter.py — every test drives its `refresh` command and reads the files it writes.
+dev/tools/pulse.py — the `--report` test reads the public report the meter prints.
+dev/.cairn/meter-models.json — a refresh needs the installed model settings.
+"""
+
+import builtins
+import io
+import json
+import os
+import runpy
+import shutil
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from tests._repo_root import repository_root
+
+ROOT = repository_root(Path(__file__))
+METER = ROOT / "dev/tools/meter.py"
+MODELS = ROOT / "dev/.cairn/meter-models.json"
+
+START = datetime(2026, 11, 4, 0, 0, tzinfo=timezone.utc)   # the first refresh
+LATER = datetime(2026, 11, 6, 0, 0, tzinfo=timezone.utc)   # every refresh after it
+WHEN = "2026-11-05T12:00:00Z"                                # when the logged work happened
+REMOTE = "https://example.test/team/project.git"
+PLAN = "dev/plans/sample-plan.md"
+
+CODEX_THREAD = "019a0000-0000-7000-8000-000000000001"
+CLAUDE_SESSION = "claude-session-0001"
+AG_CONVERSATION = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d"
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="the meter keeps its files private by POSIX modes")
+
+
+class Setup:
+    """A throwaway account home with one project and one folder of logs per provider."""
+
+    def __init__(self, root, consent=True):
+        self.home = root / "account-home"
+        (self.home / ".cairn").mkdir(parents=True, mode=0o700)
+        (self.home / ".cairn").chmod(0o700)
+        self.project = root / "approved-project"
+        for folder in (".git", "dev/measurement"):
+            (self.project / folder).mkdir(parents=True)
+        (self.project / ".git/config").write_text(
+            '[remote "origin"]\n\turl = %s\n' % REMOTE, encoding="utf-8")
+        (self.project / "dev/intents.jsonl").write_bytes(b"")
+        self.roots = {name: root / (name + "-logs") for name in ("codex", "claude", "antigravity")}
+        for folder in self.roots.values():
+            folder.mkdir()
+        if consent:
+            config = {"version": 1, "enabled": True,
+                      "sources": [{"alias": name + "-source", "tool": name, "root": str(folder)}
+                                  for name, folder in self.roots.items()],
+                      "projects": [{"alias": "sample", "path": str(self.project), "remote": REMOTE}]}
+            self.write_private(self.home / ".cairn/meter.json", json.dumps(config).encode())
+        self.write_private(self.home / ".cairn/meter-models.json", MODELS.read_bytes())
+
+    @staticmethod
+    def write_private(path, data):
+        path.write_bytes(data)
+        path.chmod(0o600)
+
+    def export(self):
+        return self.project / "dev/measurement/meter.json"
+
+    def stage(self, run_key, step):
+        """A stage line as `intent.py stage` writes it: when, which run, which plan and step."""
+        line = {"event": "stage", "ts": "2026-11-05T11:00:00Z", "run": run_key,
+                "plan": PLAN, "step": step}
+        with open(self.project / "dev/intents.jsonl", "ab") as handle:
+            handle.write(json.dumps(line).encode() + b"\n")
+
+
+def lines(*records):
+    return b"".join(json.dumps(record).encode() + b"\n" for record in records)
+
+
+def codex_log(project):
+    usage = {"input_tokens": 20, "cached_input_tokens": 8, "cache_write_input_tokens": 0,
+             "output_tokens": 4, "reasoning_output_tokens": 2, "total_tokens": 24}
+    row = lambda kind, payload: {"type": kind, "timestamp": WHEN, "payload": payload}
+    return lines(
+        row("session_meta", {"id": CODEX_THREAD, "session_id": CODEX_THREAD, "source": "cli",
+                             "thread_source": "user", "history_mode": "legacy"}),
+        row("turn_context", {"turn_id": "turn-a", "cwd": str(project)}),
+        row("token_usage_record", {"thread_id": CODEX_THREAD, "session_id": CODEX_THREAD,
+                                   "turn_id": "turn-a", "root_turn_id": "turn-a",
+                                   "response_id": "response-a", "usage": usage,
+                                   "turn_token_usage": usage, "thread_token_usage": usage}))
+
+
+def claude_log(project):
+    return lines(
+        {"type": "user", "timestamp": WHEN, "sessionId": CLAUDE_SESSION,
+         "message": {"content": "SECRET-PROMPT: refactor the loader"}},
+        {"type": "assistant", "timestamp": WHEN, "sessionId": CLAUDE_SESSION,
+         "requestId": "request-a", "cwd": str(project),
+         "message": {"id": "message-a", "model": "synthetic-model", "content": "SECRET-REPLY",
+                     "usage": {"input_tokens": 10, "output_tokens": 4,
+                               "cache_creation_input_tokens": 2, "cache_read_input_tokens": 8}}})
+
+
+def antigravity_log():
+    return lines({"created_at": WHEN, "input_tokens": 120, "output_tokens": 30,
+                  "content": "SECRET-REPLY"})
+
+
+def write_logs(setup, *providers):
+    """Add logs after the start refresh, as a person's tools would while they work."""
+    if "codex" in providers:
+        (setup.roots["codex"] / "session.jsonl").write_bytes(codex_log(setup.project))
+    if "claude" in providers:
+        (setup.roots["claude"] / "session.jsonl").write_bytes(claude_log(setup.project))
+    if "antigravity" in providers:
+        logs = setup.roots["antigravity"] / "brain" / AG_CONVERSATION / ".system_generated/logs"
+        logs.mkdir(parents=True)
+        (logs / "transcript.jsonl").write_bytes(antigravity_log())
+        # The tool names the project in the conversation's saved notes; that is how it is attributed.
+        (logs.parent.parent / "notes.md").write_text("worked in %s today\n" % setup.project,
+                                                     encoding="utf-8")
+
+
+def run_meter(setup, monkeypatch, capsys, *arguments, now=LATER):
+    """Run `meter.py <arguments>` as the command line does; the account home is the sandbox."""
+    namespace = runpy.run_path(str(METER), run_name="meter_cli_test")
+    main = namespace["main"]
+    main.__globals__["_fixed_user_home"] = lambda: setup.home
+    main.__globals__["_now_utc"] = lambda: now
+    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
+    monkeypatch.setattr(sys, "argv", [str(METER), *arguments])
+    monkeypatch.chdir(setup.project)
+    code = main()
+    return code, capsys.readouterr().out
+
+
+def refresh_after_work(setup, monkeypatch, capsys, *providers):
+    """The first refresh marks the start; the second counts logs written since."""
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    write_logs(setup, *providers)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0 and json.loads(out)["status"] == "ok", out
+    return json.loads(setup.export().read_text(encoding="utf-8"))
+
+
+def run_key(provider, kind, native_id):
+    namespace = runpy.run_path(str(METER), run_name="meter_key_test")
+    return namespace["_scoped_run_key"](provider, kind, native_id)
+
+
+PROVIDERS = [
+    pytest.param("codex", ("thread", CODEX_THREAD), "C1",
+                 {"fresh_input": 12, "cache_read": 8, "cache_write": 0, "output": 4}, id="codex"),
+    pytest.param("claude", ("session", CLAUDE_SESSION), "C2",
+                 {"fresh_input": 10, "cache_read": 8, "cache_write": 2, "output": 4}, id="claude"),
+    pytest.param("antigravity", ("conversation", AG_CONVERSATION), "C3",
+                 {"fresh_input": 120, "cache_read": None, "cache_write": None, "output": 30},
+                 id="antigravity"),
+]
+
+
+@pytest.mark.parametrize("provider, native, step, kinds", PROVIDERS)
+def test_one_provider_log_is_tied_to_its_plan_and_step(
+        tmp_path, monkeypatch, capsys, provider, native, step, kinds):
+    setup = Setup(tmp_path)
+    setup.stage(run_key(provider, *native), step)
+    export = refresh_after_work(setup, monkeypatch, capsys, provider)
+    row, = export["by_plan_step"]
+    assert (row["plan"], row["step"], row["events"]) == (PLAN, step, 1)
+    assert row["kinds"] == kinds
+    assert export["untied"] is None
+
+
+def test_all_three_providers_land_in_one_report_with_their_own_steps(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    for provider, native, step, _kinds in (p.values for p in PROVIDERS):
+        setup.stage(run_key(provider, *native), step)
+    export = refresh_after_work(setup, monkeypatch, capsys, "codex", "claude", "antigravity")
+    assert sorted(row["step"] for row in export["by_plan_step"]) == ["C1", "C2", "C3"]
+    plan, = export["by_plan"]
+    assert (plan["plan"], plan["events"]) == (PLAN, 3)
+
+
+def test_a_repeat_refresh_does_not_count_the_same_log_twice(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
+    refresh_after_work(setup, monkeypatch, capsys, "claude")
+    code, _out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    assert code == 0 and export["by_plan_step"][0]["events"] == 1
+
+
+def test_log_written_before_the_first_refresh_is_not_counted(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    write_logs(setup, "claude")
+    code, _out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    code, _out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    assert code == 0 and export["by_plan_step"] == [] and export["untied"] is None
+
+
+def test_without_a_consent_file_refresh_reads_no_provider_logs(tmp_path, monkeypatch, capsys):
+    opened = []
+    real_open, real_os_open, real_scandir = builtins.open, os.open, os.scandir
+
+    def spy(real):
+        def wrapper(path, *args, **kwargs):
+            opened.append(str(path))
+            return real(path, *args, **kwargs)
+        return wrapper
+    monkeypatch.setattr(builtins, "open", spy(real_open))
+    monkeypatch.setattr(os, "open", spy(real_os_open))
+    monkeypatch.setattr(os, "scandir", spy(real_scandir))
+
+    def reads_of_logs(setup):
+        return [path for path in opened if "-logs" in path]
+
+    # Known positive: with consent the same logs are opened.
+    consenting = Setup(tmp_path / "with")
+    write_logs(consenting, "claude", "codex")
+    run_meter(consenting, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert reads_of_logs(consenting)
+    opened.clear()
+
+    bare = Setup(tmp_path / "without", consent=False)
+    write_logs(bare, "claude", "codex")
+    code, out = run_meter(bare, monkeypatch, capsys, "refresh", "--json")
+    assert json.loads(out)["status"] != "written"
+    assert reads_of_logs(bare) == []
+    assert not (bare.home / ".cairn/meter").exists() and not bare.export().exists()
+
+
+def test_exported_project_file_holds_no_private_paths_prompts_or_log_contents(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    refresh_after_work(setup, monkeypatch, capsys, "claude", "codex", "antigravity")
+    text = setup.export().read_text(encoding="utf-8")
+    for private in (str(tmp_path), str(setup.home), "account-home", "approved-project",
+                    "SECRET-PROMPT", "SECRET-REPLY", "refactor the loader", "session.jsonl",
+                    CLAUDE_SESSION, CODEX_THREAD, AG_CONVERSATION, REMOTE, "request-a",
+                    "message-a"):
+        assert private not in text, private
+    assert json.loads(text)["project_alias"] == "sample"
+
+
+def test_report_prints_the_public_pulse_without_private_text(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
+    refresh_after_work(setup, monkeypatch, capsys, "claude")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
+    pulse = json.loads(out)
+    assert code == 0 and pulse["schema"] == "cairn-pulse/1"
+    assert pulse["project_usage"]["project_alias"] == "sample"
+    assert "SECRET" not in out and CLAUDE_SESSION not in out and str(tmp_path) not in out
+
+
+def test_a_plan_with_no_recorded_stages_has_unknown_cost_and_nothing_fails(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)      # no stage line is ever written
+    export = refresh_after_work(setup, monkeypatch, capsys, "claude", "codex")
+    assert export["by_plan_step"] == [] and export["by_plan"] == []
+    assert export["untied"]["events"] == 2     # the usage is kept, tied to no plan
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
+    pulse = json.loads(out)
+    assert code == 0
+    assert pulse["project_usage"]["by_plan"] == []
+
+
+def test_a_malformed_stage_line_is_skipped_and_the_refresh_still_succeeds(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    with open(setup.project / "dev/intents.jsonl", "ab") as handle:
+        handle.write(b'{"event":"stage","plan":\n')
+    export = refresh_after_work(setup, monkeypatch, capsys, "claude")
+    assert export["by_plan_step"] == [] and export["stage_skipped_lines"] >= 1
+
+
+def test_a_disabled_consent_file_reads_nothing_and_reports_disabled(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    config = json.loads((setup.home / ".cairn/meter.json").read_text(encoding="utf-8"))
+    config["enabled"] = False
+    setup.write_private(setup.home / ".cairn/meter.json", json.dumps(config).encode())
+    write_logs(setup, "claude")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0 and json.loads(out)["status"] == "disabled"
+    assert not (setup.home / ".cairn/meter").exists()
