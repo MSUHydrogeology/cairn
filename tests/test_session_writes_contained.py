@@ -8,7 +8,6 @@ Guards:
 - templates/skills/_lib/session.py
 - templates/modules/default-on/prune_reflections.py
 - install/_scaffold/install.py
-- tests/gauge.py
 """
 from __future__ import annotations
 

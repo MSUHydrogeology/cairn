@@ -3,7 +3,6 @@
 
 Guards:
 - dev/tools/board.py
-- tests/gauge.py
 - tests/audit_report.py
 - dev/tools/pulse.py
 - tests/gen_legacy_code_review_passes.py
@@ -37,7 +36,7 @@ CAIRN_ROOT = repository_root(Path(__file__))
 
 
 def _load(name: str):
-    path = CAIRN_ROOT / ("dev/tools" if name == "board" else "tests") / f"{name}.py"
+    path = CAIRN_ROOT / ("dev/tools" if name in ("board", "pulse") else "tests") / f"{name}.py"
     spec = importlib.util.spec_from_file_location(f"_cairn_{name}", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -45,7 +44,7 @@ def _load(name: str):
 
 
 board = _load("board")
-gauge = _load("gauge")
+pulse = _load("pulse")
 audit = _load("audit_report")
 
 
@@ -375,53 +374,6 @@ class TestTheBoardReadsHeadersAndJudgesNothing:
             assert advisory and advisory[0].endswith(shown), advisory
 
 
-class TestTheGaugeNeverBucketsWhatItCannotClassify:
-    """The hand-built table could not be reproduced by an independent reader,
-    which is the whole reason a classifier is committed. A rule that silently
-    absorbed unknown paths would reintroduce exactly that opacity."""
-
-    def test_an_unknown_path_is_unclassified_not_product(self) -> None:
-        assert gauge.classify("some/path/nobody/ruled/on.txt") is None
-
-    @pytest.mark.parametrize("path,expected", [
-        ("dev/plans/x.md", "dev"),
-        ("bootstrap/security_check.py", "security-machinery"),
-        ("bootstrap/_scaffold/install.py", "product"),
-        ("bootstrap/_scaffold/config.py", "product"),
-        ("bootstrap/scaffold.py", "product"),
-        (".zenodo.json", "product"),
-        ("docs/methodology/rationale.md", "product"),
-        ("bootstrap/tests/test_upgrade.py", "other-machinery"),
-    ])
-    def test_representative_paths_land_in_their_class(self, path, expected) -> None:
-        assert gauge.classify(path) == expected
-
-    def test_security_rules_win_over_the_broader_machinery_prefix(self) -> None:
-        """`bootstrap/` would claim these too. First match wins, so rule order
-        is the rule -- and a reordering that quietly reclassified the security
-        column would move the number the gauge exists to report."""
-        assert gauge.classify("bootstrap/tests/test_security_lint.py") == "security-machinery"
-        assert gauge.classify("bootstrap/tests/test_upgrade.py") == "other-machinery"
-
-    def test_non_pulse_command_keeps_output_shape_and_reports_unmatched_paths(
-            self, tmp_path, monkeypatch, capsys) -> None:
-        rows = [
-            ("2026-01-05", "bootstrap/scaffold.py", 4),
-            ("2026-01-05", "bootstrap/_scaffold/install.py", 6),
-            ("2026-01-05", "bootstrap/security_check.py", 2),
-            ("2026-01-05", "bootstrap/tests/test_upgrade.py", 3),
-            ("2026-01-05", ".zenodo.json", 1),
-            ("2026-01-05", "unclassified/item.txt", 5),
-        ]
-        monkeypatch.setattr(gauge, "_numstat", lambda root, since: rows)
-        assert gauge.main(["--root", str(tmp_path), "--since", "2026-01-01"]) == 0
-        lines = capsys.readouterr().out.splitlines()
-        assert lines[0] == "gauge: week | dev | security-machinery | other-machinery | product | product share"
-        assert lines[1] == "gauge: 2026-01-05 | 0 | 2 | 3 | 11 | 68%"
-        assert lines[2] == "gauge: UNCLASSIFIED (reported, never bucketed):"
-        assert lines[3] == "gauge:   unclassified/ -- 5 line(s)"
-
-
 @pytest.mark.parametrize("ledger, expected_state, falsification_output", [
     pytest.param(
         "**Author**: Same Name\n**Status**: archived\n**Risk**: low\n\n"
@@ -581,7 +533,7 @@ def test_public_pulse_attaches_multiple_explicit_sidefiles_and_leaves_ambiguous_
     assert audit.main(args) == 0
     bundle = root / "pulse-input.json"
     bundle.write_text(capsys.readouterr().out, encoding="utf-8")
-    assert gauge.main(["--pulse", "--artifact-input", str(bundle), "--json"]) == 0
+    assert pulse.main(["--artifact-input", str(bundle), "--json"]) == 0
     result = json.loads(capsys.readouterr().out)
     metrics = result["artifacts"]
     parent = next(row for row in metrics["parents"] if row["artifact"] == "dev/plans/p.md")

@@ -30,7 +30,7 @@ them.
   figure which must be re-measured every time it is wanted *will* be
   re-measured every time it is wanted, and lost again in between.
 
-* **Public test reports** — `tests/gauge.py --pulse` reads explicitly named
+* **Public test reports** — `dev/tools/pulse.py` reads explicitly named
   JUnit XML reports and optional aggregate before/after inventories from
   `python -B dev/tools/test_graph_run.py roster list --json`. It prints case-record, outcome, duration,
   and tier file/line deltas. Case records are not unique tests or collected
@@ -40,7 +40,7 @@ them.
 
 * **Explicit public artifact pulse** — `tests/audit_report.py --pulse-input`
   can emit a bounded snapshot from caller-named Markdown files, and
-  `tests/gauge.py --pulse --artifact-input PATH` can render that snapshot beside
+  `dev/tools/pulse.py --artifact-input PATH` can render that snapshot beside
   the ordinary test pulse. The snapshot reports caller-declared cohort week and
   file labels, parent/sidefile word and byte counts, review records, declared
   model-tier observations, and chars/4 manifest estimates. Cohort selection,
@@ -50,7 +50,7 @@ them.
 
   ```sh
   python tests/audit_report.py --pulse-input --root . --week 2026-W45 --project-alias cairn --artifact dev/plans/2026-11-04-metered-cost.md --always-loaded AGENTS.md --deliberation dev/agent_collaboration.md --model-tier Sol=high > /tmp/cairn-pulse-artifacts.json
-  python tests/gauge.py --pulse --artifact-input /tmp/cairn-pulse-artifacts.json
+  python dev/tools/pulse.py --artifact-input /tmp/cairn-pulse-artifacts.json
   ```
 
   Replace the example labels with the explicit cohort and manifests being
@@ -203,7 +203,7 @@ them.
   `--before-tier-inventory PATH`, or `--artifact-input PATH` arguments to
   `refresh --report`. These bounded files are not discovered automatically.
   Do not pass `--meter-aggregate` to this route; Meter supplies the fresh
-  aggregate in memory. The standalone Gauge and pulse CLIs remain available
+  aggregate in memory. The standalone pulse CLI remains available
   for rendering explicit public inputs without private collection. Optional
   `--commit-label`, `--python-label`, `--selection-label`, and `--seed-label`
   (and their `--before-` counterparts) are caller-supplied identifiers, not

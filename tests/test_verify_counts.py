@@ -8,7 +8,6 @@ exercise the real files, not a re-implementation.
 Guards:
 - tests/verify_counts.py
 - tests/measurements.py
-- tests/gauge.py
 - templates/skills/_lib/pulse.py
 
 Checks:
@@ -114,10 +113,6 @@ def _run_public_git_route(
     caller = delivery / rel
     caller.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(CAIRN_ROOT / rel, caller)
-    if rel == "tests/gauge.py":
-        pulse_dst = delivery / "dev" / "tools" / "pulse.py"
-        pulse_dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(CAIRN_ROOT / "dev/tools/pulse.py", pulse_dst)
     tools = delivery / "tools"
     tools.mkdir(exist_ok=True)
     helper = tools / "git_read.py"
@@ -297,10 +292,6 @@ def _bound_member_run(base: Path, rel: str, mutation: str | None = None):
         b"        _binding_marker.write('helper-ran\\n')\n"
     )
     helper.write_bytes(helper_bytes)
-    if rel == "tests/gauge.py":
-        pulse_dst = delivery / "dev" / "tools" / "pulse.py"
-        pulse_dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(CAIRN_ROOT / "dev/tools/pulse.py", pulse_dst)
     _seed_binding_repo(delivery)
 
     outside = base / "outside"

@@ -125,8 +125,8 @@ them.
   `--before-tier-inventory PATH`, or `--artifact-input PATH` to the report
   command to include named public files. They are bounded and are not found by
   discovery. Do not pass `--meter-aggregate` to `refresh --report`; the fresh
-  aggregate is joined in memory. Standalone `dev/tools/pulse.py` and Gauge pulse
-  views remain available for explicit public inputs. `--commit-label`,
+  aggregate is joined in memory. Standalone `dev/tools/pulse.py`
+  remains available for explicit public inputs. `--commit-label`,
   `--python-label`, `--selection-label`, and `--seed-label` (with their
   `--before-` counterparts) are caller-supplied identifiers; they do not
   establish that two cohorts are equivalent.

@@ -316,7 +316,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="Sample salt; change it to draw a different sample.")
     parser.add_argument("--root", default=None)
     parser.add_argument("--pulse-input", action="store_true",
-                        help="Emit a bounded public artifact snapshot for gauge --pulse.")
+                        help="Emit a bounded public artifact snapshot for dev/tools/pulse.py.")
     parser.add_argument("--week", help="Caller-declared cohort week (YYYY-Www).")
     parser.add_argument("--project-alias", help="Explicit project label for this snapshot.")
     parser.add_argument("--artifact", action="append", default=[], metavar="PATH",
