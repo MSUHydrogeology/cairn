@@ -27,7 +27,7 @@ Finished rows are removed: step 1: 13, step 2: 20, step 3: 17, step 4: 1, step 5
 | 6 | Close the gate-retirement and helper-pin plans | closing graph run on Mac, Linux and Windows, then archive | [gate plan](plans/2026-12-01-retire-the-signed-test-gate.md), [helper-pin plan](plans/2026-12-01-remove-helper-pins.md) |
 | 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
 | 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
-| 5 | Ship the test graph, a working meter and the intent tool to every adopter | proposal in review, then plan | [proposal](proposals/2026-12-01-claude-ship-graph-meter-intents.md) |
+| 5 | Ship the test graph, a working meter and the intent tool to every adopter | plan in review, then implementation | [plan](plans/2026-12-01-ship-graph-meter-intents.md) |
 | 6 | Recount review passes under the one-round rule | at the end | [proposal](proposals/archive/2026-11-20-claude-one-round-reviews.md) |
 
 ## Parked: the big picture
