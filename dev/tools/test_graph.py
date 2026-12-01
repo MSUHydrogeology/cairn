@@ -455,11 +455,12 @@ _RESERVED_NAMES = frozenset(
 def _kind(path, config):
     """Return the kind of the root a path is under (see ``config['kinds']``), or None.
 
-    A path under one of the table's ``unread_folders`` has no kind: the graph does not read it.
+    A path under one of the table's ``unread_folders``, or named in its ``unread_files``, has no kind: the
+    graph does not read it.
     """
     if path in config['rootFiles']:
         return 'root_file'
-    if path.startswith(config.get('unread', ())):
+    if path.startswith(config.get('unread', ())) or path in config.get('unreadFiles', ()):
         return None
     for prefix, kind in config['kinds'].items():
         if path.startswith(prefix):
@@ -2879,7 +2880,7 @@ _CONFIG_STRING = 100
 _CONFIG_LIST = 32
 _CONFIG_KINDS = {'package': 'walked', 'tests': 'walked', 'code': 'code', 'plain': 'plain',
                  'listed': 'listed', 'declared': 'declared'}
-_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'text_guards'}
+_OPTIONAL_CONFIG_KEYS = {'watched_distributions', 'unread_folders', 'unread_files', 'text_guards'}
 _CONFIG_KEYS = {
     'roots': list, 'root_files': list, 'reexport_module': str, 'dispatch_file': str, 'dispatch_prefix': str,
     'skip_marker': str, 'skip_folder': str, 'skip_plugin': str, 'guard_marker': str,
@@ -2976,6 +2977,14 @@ def _validate_table(table):
         _config_path(value, key)
     if len(set(unread)) != len(unread):
         raise ValueError(f'{key}: folders must be unique')
+    key = 'unread_files'
+    unread = table.get(key, [])
+    if not isinstance(unread, list) or len(unread) > _CONFIG_LIST:
+        raise ValueError(f'{key}: must be a list of at most {_CONFIG_LIST} files')
+    for value in unread:
+        _config_path(value, key)
+    if len(set(unread)) != len(unread):
+        raise ValueError(f'{key}: files must be unique')
     if not isinstance(table.get('text_guards', True), bool):
         raise ValueError('text_guards: must be true or false')
     for key in ('root_files', 'canary_folders', 'broad_folders', 'program_folders', 'home_files', 'deps_skip_extras',
@@ -3148,6 +3157,7 @@ def load_config(start):
     config['kinds'] = {}
     config['text_guards'] = table.get('text_guards', True)
     config['unread'] = tuple(path + '/' for path in table.get('unread_folders', []))
+    config['unreadFiles'] = frozenset(table.get('unread_files', []))
     toolCase = [part.casefold() for part in toolParts]
     for entry in table['roots']:
         prefix = entry['path'] + '/'

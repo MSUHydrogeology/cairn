@@ -19,6 +19,7 @@ watched_distributions = []
 text_guards = false
 # Planning documents are not test inputs: the graph does not read these folders.
 unread_folders = ["dev/plans", "dev/proposals", "dev/strategy", "dev/reflections", "dev/scratch"]
+unread_files = ["dev/PLANNING.md"]
 canary_folders = ["unit"]
 broad_folders = []
 reexport_module = ""
