@@ -1,7 +1,7 @@
 # Plan: ship the test graph, a working meter and the intent tool to adopters
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md](../proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal); done `8c9b5284`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `install/SAFETY.md`, `dev/agent_collaboration.md` > "Working tree and commits"
