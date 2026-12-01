@@ -77,8 +77,7 @@ The two fields must not contradict:
 
 ## Archive trigger
 
-A note moves to `archive/` when its direction has been **adopted**
-into a proposal/plan, **superseded** by a later note, or **retired**. Read an
+A note moves to `archive/` when every outcome it owns is addressed or has a named home. Read an
 archived note for historical context; do **not** treat it as current direction
 unless a live proposal, plan, `dev/PLANNING.md` item, or doc cites it.
 

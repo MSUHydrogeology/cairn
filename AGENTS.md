@@ -14,7 +14,7 @@ operative `AGENTS.md` and `dev/` tree.
 
 ## Lifecycle and records
 
-Developers follow `dev/agent_collaboration.md` > "Plans and records"
+Developers follow `dev/agent_collaboration.md` > "Development lifecycle"
 for statuses, review limits and archive steps.
 Before you edit for a plan, declare your step (`python dev/tools/intent.py stage --plan <plan> --step <step>`) and claim your files (`python dev/tools/intent.py claim`); then commit your own work, an implementer its changes and a reviewer its review appended to the artifact.
 

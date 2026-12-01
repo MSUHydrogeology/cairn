@@ -102,3 +102,24 @@ The shipped copy's archive-tool paragraph moves to Plans as the table says; it s
 **ACCEPTED.** The Maintainer's words, verbatim:
 
 > "Yes, I accept the lifecycle proposal. Go ahead"
+
+## Implementation verification -- Claude (Implementer) -- 2026-12-01
+
+**Changed (seven tracked files, one lock file):**
+- `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`: the heading is now "Development lifecycle", with "Strategies" (the approved text), "Proposals" and "Plans" subsections. The paragraphs moved by slicing the existing text, not retyping it. The Working tree and commits section now ends with the `dev/` folder and Git-ignore paragraph.
+- `AGENTS.md` and `templates/core/AGENTS.md`: the citation now reads "Development lifecycle".
+- `dev/strategy/README.md` and `templates/core/dev/strategy/README.md`: the first sentence of the "Archive trigger" paragraph now reads "A note moves to `archive/` when every outcome it owns is addressed or has a named home." The rest of the paragraph is unchanged.
+- `dev/strategy/2026-08-05-codex-security-strategy.md`: one link anchor changed from `#plans-and-records` to `#development-lifecycle`. This was not in the proposal's table. The note is live, not a dated record, so the link would have broken without it.
+- `dev/.cairn/cairn-lock.yml`: three hashes advanced, for `AGENTS.md`, `dev/agent_collaboration.md` and `dev/strategy/README.md`, each matching its record before the edit.
+
+**Word-level check (measured):** comparing each guide with its `HEAD` version, the only words removed are "records" (old heading) and "place;" (now "place." after the split). Every other change is an added heading, the approved Strategies text, or the capital in "A proposal's".
+
+**Gates (measured):**
+- `claim_check` on all seven prose files: no flags.
+- `link_check` on the seven files: 7 scanned, no issues.
+- `python tests/check_cairn.py`: exit 0, 212 Markdown files, no issues. One advisory review-ID warning at `CHANGELOG.md:238` and one unused allowlist entry in `dev/.cairn/scanner-check-allow.json` were already present and are outside this change.
+
+**Not done:**
+- `dev/plans/2026-12-01-plans-retire-at-the-tag.md` still cites "Plans and records" in its header. Another agent is working on that file and the Maintainer ordered it left alone, so it is a remaining item for that plan.
+- `dev/modules/consumer.md` has uncommitted changes from another agent and is not part of this commit.
+- No test-graph runs, per the Maintainer's order. No pytest run. `verify_integrity` was not rerun as a whole tree, because it already reported mismatches in other files before this change.

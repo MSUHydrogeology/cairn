@@ -285,19 +285,29 @@ The proposal Decision sets the tier: `light` (one short review, no plan), `stand
 
 **Execution retries.** For a correctable error in work at or above its capability floor, allow up to two same-tier retries. Each retry uses concrete failure feedback, keeps the earlier failure evidence, and reruns only the affected check. After two failed retries, re-run once one tier up. Escalate at once if the failure shows the task exceeds the assigned tier; work below its floor is not eligible. Retries never replace independent review or Security Review, waive a criterion or required check, expand authority, or cross a plan fence or data-governance boundary. Before repeating a potentially destructive operation, establish what the earlier attempt did. A review finding is not a retry.
 
-## Plans and records
+## Development lifecycle
 
-A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. Split a large proposal into several plans, each one change a reviewer can hold in one read, such as shipping a tool apart from retiring a module. A plan is revised in place; a proposal's header and Decision summary are rewritten to stay current and everything else in it is appended. Commit each lifecycle transition on its own, and commit a file meant to ship in the turn you write it.
+Commit each lifecycle transition on its own, and commit a file meant to ship in the turn you write it.
+
+When work finishes, update the roadmap and changelog records the project's rules require, at the commit or archive that finishes it, not at session end.
+
+### Strategies
+
+A strategy note in `dev/strategy/` explores a problem before anyone commits to it; it authorizes no work. Revise it in place: fold a review in and remove it, so the note stays clean. Mark it `settled` when its conclusions hold, `promoted` when a proposal or plan carries it, and `living` while it is kept current. Archive it when every outcome it owns is addressed or has a named home. The folder README holds the full status and type vocabulary.
+
+### Proposals
+
+A proposal's header and Decision summary are rewritten to stay current and everything else in it is appended.
+
+### Plans
+
+A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. Split a large proposal into several plans, each one change a reviewer can hold in one read, such as shipping a tool apart from retiring a module. A plan is revised in place.
 
 Each agent working on a plan step declares it first, so its cost lands in the plan's cost table: `python dev/tools/intent.py stage --plan <plan> --step <step>` (see the [Meter instructions](measurement/README.md) if the runtime does not supply its ID).
 
 Approved scientific observation remains implementation across days; missing evidence stays unverified.
 
-When work finishes, update the roadmap and changelog records the project's rules require, at the commit or archive that finishes it, not at session end.
-
 A routine human-run trust or release operation is not a completion prerequisite or a final chunk: track it as a separate named board wait with its owner, evidence and a link to the implementation, and create no release plan. Archive is not permission to activate or release; fixing an issue closes it at the fixing commit, not at release.
-
-Before adding a folder under `dev/`, obtain the Maintainer’s permission. Git ignore is not secrecy; keep private evidence out of commits and releases.
 
 ## Working tree and commits
 
@@ -328,6 +338,8 @@ Do not edit shared roadmap/changelog files except at their defined
 serialization points. For commit bodies, target 15–30 lines with source
 artifact, concise changed surfaces and concrete verification; keep them to 30
 lines excluding verbatim Decision quotations.
+
+Before adding a folder under `dev/`, obtain the Maintainer’s permission. Git ignore is not secrecy; keep private evidence out of commits and releases.
 
 ## Verification
 
