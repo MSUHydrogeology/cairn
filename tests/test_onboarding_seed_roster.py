@@ -146,7 +146,9 @@ def test_unselected_modules_have_no_tasks_or_inventory_rows(tmp_path: Path) -> N
     inventory = (tmp_path / "dev/modules/README.md").read_text(encoding="utf-8")
     assert "**reflections**" in slot
     assert "module id=reflections" in inventory
-    assert "**dual-review**" not in slot
+    # The decision item names unselected modules by design (2026-12-01); what
+    # must not appear is a task for one.
+    assert "* [ ] **dual-review**" not in slot
     assert "module id=dual-review" not in inventory
 
 

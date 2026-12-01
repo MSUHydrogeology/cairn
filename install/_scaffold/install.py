@@ -1251,6 +1251,7 @@ def _rendered_onboarding_overlay(
         for block in seed_blocks
     ]
     seed_blocks.extend(_module_task_blocks(modules or [], skip=represented))
+    seed_blocks.extend(install_board_extras(modules or []))
     return _render_onboarding_slot(preset_name, seed_blocks)
 
 
@@ -1266,9 +1267,66 @@ def _module_task_blocks(modules: list[str], *, skip: set[str] | None = None) -> 
     ]
 
 
+#: Closing pointer for an install and for an applied upgrade (2026-12-01 proposal).
+BOARD_POINTER = (
+    "Your next tasks and decisions are in `dev/PLANNING.md` under Onboarding. "
+    "Ask your agent about invoking the session start skill to begin working "
+    "through them.")
+
+#: Marks the meter task on the board, so a rerun finds it present (ticked or not).
+METER_TASK_MARKER = "<!-- cairn:board-offer id=meter -->"
+
+
+def _meter_task_block() -> str:
+    return (
+        "* [ ] **Turn on the usage meter.** Cairn's meter counts what each plan "
+        "costs in AI usage, and fills in each plan's cost table when the plan is "
+        "archived. It reads your AI tools' local logs, and only after you agree. "
+        "To turn it on, ask your agent for a session start (\"good morning\"); it "
+        "will show which logs it would read and ask for your yes. Until then, cost "
+        "tables read \"costs unknown\".\n"
+        f"  {METER_TASK_MARKER}")
+
+
+def _optional_modules_block(names: list[str]) -> str:
+    lines = [
+        "* [ ] **Decide on optional modules.** Cairn has these modules this "
+        "project has not adopted. Each is opt-in: ask your agent for its purpose "
+        "and cost, then tick this item with your answer, so a declined module is "
+        "not offered again."]
+    for name in names:
+        purpose = _MODULE_DISCOVERY[name][0]
+        lines.append(f"  - **{name}** — {purpose} To adopt, run `upgrade --target . "
+                     f"--adopt-module {name}` from the Cairn source you installed from.")
+    return "\n".join(lines)
+
+
+def install_board_extras(modules: list[str]) -> list[str]:
+    """The meter task and the optional-modules decision item for a fresh board.
+
+    Unselected modules are every module in the table not in *modules*.
+    """
+    selected = set(modules)
+    unselected = [name for name in _MODULE_DISCOVERY if name not in selected]
+    blocks = [_meter_task_block()]
+    if unselected:
+        blocks.append(_optional_modules_block(unselected))
+    return blocks
+
+
+def install_board_tokens(modules: list[str]) -> list[str]:
+    """Ledger tokens for what :func:`install_board_extras` plus the module tasks write."""
+    selected = set(modules)
+    unselected = [name for name in _MODULE_DISCOVERY if name not in selected]
+    tokens = [f"task:{name}" for name in modules if name in _MODULE_DISCOVERY]
+    tokens.append("meter")
+    tokens.extend(f"offered:{name}" for name in unselected)
+    return tokens
+
+
 def _render_module_task_overlay(modules: list[str]) -> str:
     """Render explicit-roster tasks without adding preset metadata or seeds."""
-    blocks = _module_task_blocks(modules)
+    blocks = _module_task_blocks(modules) + install_board_extras(modules)
     return "\n\n".join(blocks) + ("\n" if blocks else "")
 
 
@@ -2186,6 +2244,7 @@ def write_install_lockfile(
     profile: dict[str, Any],
     allow_secret_tokens: tuple[str, ...] = (),
     onboarding_preset: str | None = None,
+    board_offers: list[str] | None = None,
 ) -> dict[str, Any] | None:
     """Write ``dev/.cairn/cairn-lock.yml`` + the scoped base-template cache.
 
@@ -2387,6 +2446,10 @@ def write_install_lockfile(
         "tokens": dict(tokens),
         "files": file_records,
     }
+    # Optional field (no schema bump): the board items this install wrote, so
+    # an upgrade never writes one of them again.
+    if board_offers is not None:
+        lock["board_offers"] = sorted(set(board_offers))
     for cache_path, raw in cache_writes:
         _assert_safe_write(cache_path, target)
         cache_path.parent.mkdir(parents=True, exist_ok=True)

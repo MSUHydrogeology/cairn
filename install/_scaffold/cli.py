@@ -85,6 +85,8 @@ from .config import (
 )
 from .lockfile import _BASE_CACHE_REL, _LOCKFILE_REL
 from .install import (
+    BOARD_POINTER,
+    install_board_tokens,
     _display_name,
     InstallResult,
     ModuleDiscoveryConflict,
@@ -818,12 +820,16 @@ def main(argv: list[str] | None = None) -> int:
     # lockfile is already there, and the install still succeeds.
     lock_profile: dict[str, Any] = {"preset": cfg.get("preset")}
     lock_profile["axes"] = embedded_axes
+    planning = target / "dev" / "PLANNING.md"
+    board_written = any(path == planning and status == "installed"
+                        for path, _u, _s, status in onboarding_results)
     try:
         lock = write_install_lockfile(
             target, cairn_root, templates_root,
             tokens=tokens, modules=modules, optional=optional,
             profile=lock_profile,
             onboarding_preset=preset_name,
+            board_offers=install_board_tokens(modules) if board_written else None,
         )
     except PresetError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -836,9 +842,6 @@ def main(argv: list[str] | None = None) -> int:
         # The pointer goes last, and only when this run wrote the slot and the
         # lockfile: a refused lockfile (its guidance goes to stderr) must stay
         # the last word, and a slot nobody wrote has no list to point at.
-        planning = target / "dev" / "PLANNING.md"
-        if any(path == planning and status == "installed"
-               for path, _u, _s, status in onboarding_results):
-            print("Day-one tasks for your profile: dev/PLANNING.md, "
-                  "section Onboarding.")
+        if board_written:
+            print(BOARD_POINTER)
     return 0

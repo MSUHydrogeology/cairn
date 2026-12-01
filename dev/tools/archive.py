@@ -258,7 +258,9 @@ def _cost_table(root, text, path, report, note):
             print(f"archive: warning: costs unknown for {path}. "
                   "Refresh Meter and check the plan's stage declarations.", file=sys.stderr)
         else:
-            print(f"archive: warning: costs unknown for {path}. {note}.", file=sys.stderr)
+            print(f"archive: warning: costs unknown for {path}. {note}. "
+                  "To turn on the usage meter, see its Onboarding task in dev/PLANNING.md.",
+                  file=sys.stderr)
     commits = _commit_count(root, path)
     commit_line = (f"Commits: {commits} before the archive commit (changed the plan or name it)."
                    if commits is not None else "Commits: unknown (Git history could not be read).")

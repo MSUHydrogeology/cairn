@@ -210,7 +210,9 @@ anchor 16.
 When an upgrade plan lists unselected modules, read the list, this project's
 installed module inventory and module descriptions in the exact Cairn source used
 for that upgrade. Explain each available module's purpose and concrete known
-costs; say when a cost is unknown. Ask the Maintainer which, if any, to adopt.
+costs; say when a cost is unknown. Ask the Maintainer which, if any, to adopt,
+and record the answer by ticking the decision item in `dev/PLANNING.md` under
+Onboarding, so a declined module is not offered again.
 Explain separately that apply adds new unconditional core and skills files and
 that additions to already selected modules follow their selection.
 

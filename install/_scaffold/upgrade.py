@@ -119,9 +119,13 @@ from .lockfile import (
     read_lockfile,
 )
 from .install import (
+    BOARD_POINTER,
+    METER_TASK_MARKER,
     _display_name,
     _lock_file_list,
+    _meter_task_block,
     _module_task_blocks,
+    _optional_modules_block,
     _ONBOARDING_PRESETS,
     fan_out_skills,
     ModuleDiscoveryConflict,
@@ -2461,6 +2465,74 @@ def _record_discovery_outputs(
     lock["files"] = files
 
 
+def _insert_board_blocks(text: str, blocks: list[str]) -> str:
+    """Insert *blocks* at the end of the Onboarding section, or at the board's end when it has none."""
+    body = "\n\n".join(blocks) + "\n"
+    heading = re.search(r"(?m)^## Onboarding[ \t]*$", text)
+    if heading is None:
+        if not text:
+            return body
+        sep = "" if text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
+        return text + sep + body
+    following = re.search(r"(?m)^## ", text[heading.end():])
+    at = heading.end() + following.start() if following else len(text)
+    head = text[:at].rstrip("\n")
+    tail = "\n" + text[at:] if at < len(text) else ""
+    return head + "\n\n" + body + tail
+
+
+def _apply_board_offers(
+    target: Path, templates_root: Path, new_lock: dict[str, Any],
+    *, old_modules: list[str], ledger: set[str],
+) -> set[str]:
+    """Write the Onboarding items an applied upgrade owes, once each (2026-12-01 proposal).
+
+    Owed: the first-use task of each module the upgrade added to the lock (a
+    retired module's successor), the meter task unless the board already has
+    it or a meter export exists, and one decision item listing each unselected
+    module not offered before. *ledger* holds what earlier writes recorded
+    (``board_offers``); the returned tokens join it. A board that is missing,
+    unreadable, not UTF-8 or unsafe to write is skipped with one line; the
+    upgrade goes on and nothing is recorded.
+    """
+    planning = target / "dev" / "PLANNING.md"
+    try:
+        _assert_safe_write(planning, target)
+        if not planning.is_file():
+            raise ModuleDiscoveryConflict("dev/PLANNING.md is missing")
+        text = planning.read_bytes().decode("utf-8")
+        new_modules = [str(n) for n in (new_lock.get("modules") or [])]
+        old = set(old_modules)
+        blocks: list[str] = []
+        handled: set[str] = set()
+        for name in new_modules:
+            if name in old or name not in _MODULE_DISCOVERY or f"task:{name}" in ledger:
+                continue
+            blocks.extend(_module_task_blocks([name]))
+            handled.add(f"task:{name}")
+        if "meter" not in ledger:
+            if METER_TASK_MARKER in text:
+                handled.add("meter")
+            elif not (target / "dev" / "measurement" / "meter.json").exists():
+                blocks.append(_meter_task_block())
+                handled.add("meter")
+        pending = [name for name in _MODULE_DISCOVERY
+                   if name not in set(new_modules) and f"offered:{name}" not in ledger]
+        if pending:
+            blocks.append(_optional_modules_block(pending))
+            handled.update(f"offered:{name}" for name in pending)
+        if not blocks:
+            return handled
+        data = _insert_board_blocks(text, blocks).encode("utf-8")
+        _write_by_replacing(planning, data, target)
+        _record_discovery_outputs(target, templates_root, new_lock, [(planning, data)], [])
+        return handled
+    except (ScaffoldSecurityError, ModuleDiscoveryConflict, UnicodeError, OSError) as exc:
+        print(f"  [note] dev/PLANNING.md was not updated with this upgrade's "
+              f"Onboarding items ({exc}); the upgrade went on.", file=sys.stderr)
+        return set()
+
+
 def _cmd_adopt_module(
     target: Path, name: str, cairn_root: Path, templates_root: Path,
 ) -> int:
@@ -4267,6 +4339,13 @@ def _apply_upgrade(
         if rec.get("dst") in _LIVING_STATE_DSTS:
             rec["living_state"] = True
     new_lock["files"] = new_files
+    # Onboarding items owed by this upgrade, written before the lock so the
+    # ledger never names an item that is not on the board.
+    ledger = {t for t in (lock.get("board_offers") or []) if isinstance(t, str)}
+    board_handled = _apply_board_offers(
+        target, templates_root, new_lock,
+        old_modules=[str(n) for n in (lock.get("modules") or [])], ledger=ledger)
+    new_lock["board_offers"] = sorted(ledger | board_handled)
     (target / _LOCKFILE_REL).parent.mkdir(parents=True, exist_ok=True)
     _write_by_replacing(
         target / _LOCKFILE_REL, _emit_lock_yaml(new_lock).encode("utf-8"), target
@@ -4298,6 +4377,7 @@ def _apply_upgrade(
     added_note = f" (+{len(added_dsts)} new core-like)" if added_dsts else ""
     print(f"Applied {len(staged_meta)} file(s){added_note}; advanced "
           f"{_LOCKFILE_REL} + the base cache to {new_lock['cairn_commit']}.")
+    print(BOARD_POINTER)
     return 0
 
 

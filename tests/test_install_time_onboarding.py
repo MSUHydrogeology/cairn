@@ -127,9 +127,9 @@ class TestInstallLockfileRecordsKeepTheirShape:
 
     RECORD_KEYS = {"base_cache", "base_hash", "dst", "hash", "living_state",
                    "src", "verbatim"}
-    TOP_KEYS = {"cairn_commit", "cairn_version", "files", "modules",
-                "optional_templates", "profile", "schema", "source_licenses",
-                "source_repository", "tokens"}
+    TOP_KEYS = {"board_offers", "cairn_commit", "cairn_version", "files",
+                "modules", "optional_templates", "profile", "schema",
+                "source_licenses", "source_repository", "tokens"}
 
     @pytest.mark.parametrize("preset", (*PROFILES, None))
     def test_a_fresh_installs_lockfile_has_the_expected_key_sets(
@@ -149,7 +149,10 @@ class TestInstallLockfileRecordsKeepTheirShape:
 # The install report ends with a pointer to the day-one list.
 # --------------------------------------------------------------------------
 
-POINTER = "Day-one tasks for your profile: dev/PLANNING.md, section Onboarding."
+POINTER = (
+    "Your next tasks and decisions are in `dev/PLANNING.md` under Onboarding. "
+    "Ask your agent about invoking the session start skill to begin working "
+    "through them.")
 
 
 def _last_line(text: str) -> str:
@@ -345,8 +348,10 @@ PROFILE_FILES = tuple(f"templates/onboarding/{p}.md" for p in PROFILES)
 #: What each profile seeds. A growing list is a first-contact cost, so the
 #: counts are pinned and a change to one is a decision, not an accident.
 #: Each preset gained one task, the style-guide seed.
-SEEDED_TASKS = {"solo-greenfield": 7, "collaborative-team": 11,
-                "high-rigor-legacy": 12}
+#: Two items more than before (2026-12-01): the usage-meter task and the
+#: optional-modules decision item.
+SEEDED_TASKS = {"solo-greenfield": 9, "collaborative-team": 13,
+                "high-rigor-legacy": 14}
 SLOT_OPEN = "<!-- cairn:slot onboarding-tasks -->"
 SLOT_END = "<!-- cairn:end onboarding-tasks -->"
 MULTI_TYPE = "concurrent-multi-type"
@@ -360,7 +365,7 @@ def _slot(target: Path) -> str:
 
 def _seed_count(slot: str) -> int:
     tasks = re.findall(r"^\* \[ \]", slot, re.MULTILINE)
-    modules = re.findall(r"^\* \[ \] \*\*[^*]+\*\*", slot, re.MULTILINE)
+    modules = re.findall(r"^\* \[ \] \*\*[^*]+\*\* —", slot, re.MULTILINE)
     return len(tasks) - len(modules)
 
 

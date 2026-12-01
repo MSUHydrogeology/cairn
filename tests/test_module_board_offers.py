@@ -1,0 +1,127 @@
+"""Board offers: what the Onboarding section gets, and that each item is written once.
+
+Covers the pure board helpers and the apply-side writer (`_apply_board_offers`)
+with a temporary board. A full upgrade run is not needed to pin these rules.
+"""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from install._scaffold.config import _MODULE_DISCOVERY  # noqa: E402
+from install._scaffold.install import (  # noqa: E402
+    METER_TASK_MARKER,
+    install_board_extras,
+    install_board_tokens,
+)
+from install._scaffold.upgrade import (  # noqa: E402
+    _apply_board_offers,
+    _insert_board_blocks,
+)
+
+BOARD = (
+    "# Board\n\n## Onboarding\n\n<!-- cairn:slot onboarding-tasks -->\n"
+    "<!-- cairn:end onboarding-tasks -->\n\n## Current release\n\n| Step |\n"
+)
+
+
+def _board(root: Path, text: str = BOARD) -> Path:
+    planning = root / "dev" / "PLANNING.md"
+    planning.parent.mkdir(parents=True, exist_ok=True)
+    planning.write_text(text, encoding="utf-8")
+    return planning
+
+
+def _lock(modules: list[str]) -> dict:
+    return {"modules": modules, "files": []}
+
+
+class TestInsertion:
+    def test_items_land_inside_the_onboarding_section(self) -> None:
+        out = _insert_board_blocks(BOARD, ["* [ ] **x** — y"])
+        assert out.index("* [ ] **x**") < out.index("## Current release")
+        assert out.index("## Onboarding") < out.index("* [ ] **x**")
+
+    def test_a_board_without_the_section_gets_items_at_its_end(self) -> None:
+        out = _insert_board_blocks("# Board\n", ["* [ ] **x** — y"])
+        assert out.endswith("* [ ] **x** — y\n")
+
+
+class TestInstallItems:
+    def test_meter_task_and_decision_item_are_written_with_the_marker(self) -> None:
+        blocks = install_board_extras(["claim-check"])
+        text = "\n".join(blocks)
+        assert METER_TASK_MARKER in text
+        assert "**Decide on optional modules.**" in text
+        assert "--adopt-module test-graph" in text
+        assert "--adopt-module claim-check" not in text
+
+    def test_ledger_names_the_meter_and_every_unselected_module(self) -> None:
+        tokens = install_board_tokens(["claim-check"])
+        assert "meter" in tokens and "task:claim-check" in tokens
+        assert "offered:test-graph" in tokens
+        assert "offered:claim-check" not in tokens
+        assert len(tokens) == len(set(tokens))
+
+
+class TestApplyWritesOnce:
+    def test_missing_board_is_skipped_and_nothing_is_recorded(
+            self, tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+        written = _apply_board_offers(
+            tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
+        assert written == set()
+        assert not (tmp_path / "dev" / "PLANNING.md").exists()
+        assert "not updated" in capsys.readouterr().err
+
+    def test_non_utf8_board_is_skipped(self, tmp_path: Path) -> None:
+        planning = tmp_path / "dev" / "PLANNING.md"
+        planning.parent.mkdir(parents=True)
+        planning.write_bytes(b"\xff\xfe bad")
+        before = planning.read_bytes()
+        assert _apply_board_offers(
+            tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set()) == set()
+        assert planning.read_bytes() == before
+
+    def test_a_first_apply_writes_meter_and_decision_once(self, tmp_path: Path) -> None:
+        planning = _board(tmp_path)
+        lock = _lock(["claim-check"])
+        first = _apply_board_offers(
+            tmp_path, tmp_path, lock, old_modules=["claim-check"], ledger=set())
+        text = planning.read_text(encoding="utf-8")
+        assert text.count(METER_TASK_MARKER) == 1
+        assert "**Decide on optional modules.**" in text
+        assert "meter" in first and "offered:test-graph" in first
+        # A rerun, given the recorded ledger, writes nothing.
+        again = _apply_board_offers(
+            tmp_path, tmp_path, lock, old_modules=["claim-check"], ledger=first)
+        assert again == set()
+        assert planning.read_text(encoding="utf-8") == text
+
+    def test_a_ticked_meter_task_is_not_written_again(self, tmp_path: Path) -> None:
+        ticked = BOARD.replace("## Current release", (
+            "* [x] **Turn on the usage meter.** done\n"
+            f"  {METER_TASK_MARKER}\n\n## Current release"))
+        planning = _board(tmp_path, ticked)
+        _apply_board_offers(tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
+        assert planning.read_text(encoding="utf-8").count(METER_TASK_MARKER) == 1
+
+    def test_a_successor_module_gets_its_first_use_task(self, tmp_path: Path) -> None:
+        planning = _board(tmp_path)
+        written = _apply_board_offers(
+            tmp_path, tmp_path, _lock(["work-intents"]),
+            old_modules=["coordination-tiers"], ledger=set())
+        assert "task:work-intents" in written
+        assert "**work-intents**" in planning.read_text(encoding="utf-8")
+
+    def test_a_module_already_in_the_ledger_is_not_written_again(self, tmp_path: Path) -> None:
+        planning = _board(tmp_path)
+        before = planning.read_text(encoding="utf-8")
+        ledger = {"task:work-intents", "meter"} | {
+            f"offered:{n}" for n in _MODULE_DISCOVERY if n != "work-intents"}
+        _apply_board_offers(
+            tmp_path, tmp_path, _lock(["work-intents"]),
+            old_modules=["coordination-tiers"], ledger=ledger)
+        assert planning.read_text(encoding="utf-8") == before
