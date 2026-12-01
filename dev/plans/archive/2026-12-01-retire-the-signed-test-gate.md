@@ -1,7 +1,7 @@
 # Plan: retire the signed gate over Cairn's own test machinery
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md](../proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal); done `ed838504`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `release/RELEASE_PROCESS.md`, `dev/agent_collaboration.md` > "Review rules"
@@ -139,3 +139,11 @@ Folded in `edce982c` and `e490ef47`: the cut list now matches added lines too (f
 **Loosened, on purpose (for the release note).** The certifying run's protected set is now the 38 security-tier test files, not 90 roster paths plus the frozen list, so about 33 formerly frozen test files may carry accepted platform skips; the scaffold engine's AST fingerprint is gone; nothing is signed between releases. The release tag signature, the install lock and the graph stay.
 
 **Checked.** Focused runs only: the changed tools' and contracts' tests (443 passed, 1 skipped, implementer), `tests/test_consumer.py` and `tests/test_security_marker.py` (42 passed, reviewer), the prose gate (215 files). **Not run, by the Maintainer's word** ("Don't run the tree again without my explicit say-so until we are ready to ship"): the closing graph run on Mac, Linux and Windows. It moves to ship time, together with the other plans' runs.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7679 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| implement | claude-sonnet-5-5 | medium | 83 | 1797494.2 | unknown |

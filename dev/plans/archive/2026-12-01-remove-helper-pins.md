@@ -1,7 +1,7 @@
 # Plan: remove the helper pins inside Cairn's tools
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-remove-helper-pins.md](../proposals/archive/2026-12-01-claude-remove-helper-pins.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal); done `22bc23ed`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/agent_collaboration.md` > "Working tree and commits"
@@ -133,3 +133,11 @@ Other things I checked and found sound:
 **Loosened, on purpose (for the release note).** A helper reached through a link, oversized, or changed after install is no longer refused by the loader (the install lock and `verify_integrity.py` still report a changed file); `exact_replace.py` and `prose_diff.py` no longer check the install lock; an edited copy with CRLF line endings is reported as CRLF damage; a cached `.pyc` can run while the Windows worker gets the `.py` bytes; the per-loader wrong-layout tests are gone.
 
 **Checked.** Mac: the Git reader, prose tools, sweeps, skills, security stack and verify-counts files (284 passed, 14 skipped; 339 passed, 17 skipped; 100 passed); Windows: the Git reader, routes, prose tools and sweeps (321 passed, 22 skipped), and the worker and native-route tests alone (15 passed, 3 POSIX-only skips). **Not run, by the Maintainer's word:** the closing graph run; it moves to ship time.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7679 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| implement | claude-sonnet-5-5 | medium | 133 | 3510384 | unknown |
