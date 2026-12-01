@@ -39,7 +39,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ## 0.9.0 — 2026-12-01
 
-The main changes: the test graph, a new way to test that reruns only the tests a change can affect, now installs for every project; each archived plan records what its work cost in AI usage and test time; install and upgrade put every module on your board as a task or a decision; and agents spend fewer tokens through shorter documents, fewer rules and one-line briefs. The guidance every install carries is a quarter shorter (23,879 to 18,016 words), its rules a tenth shorter even with the new testing rules added, and Cairn's own test suite lost a third of its code.
+The main changes: the test graph, a new way to test that reruns only the tests a change can affect, now installs for every project; each archived plan records what its work cost in AI usage and test time; install and upgrade put every module on your board as a task or a decision; and agents spend fewer tokens through shorter documents, fewer rules and one-line briefs. The rules every install carries, templates included, are a quarter shorter (23,879 to 18,016 words) even with the new testing rules added, and Cairn's own test suite lost a third of its code.
 
 ### Major changes
 
