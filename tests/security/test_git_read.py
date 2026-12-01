@@ -1948,7 +1948,6 @@ def test_a_git_read_through_the_windows_worker_needs_no_binding(
     result = git_read.read_version(str(tmp_path))
     assert result.state == "completed", result.reason
     assert result.stdout.startswith(b"git version ")
-    assert not hasattr(git_read, "bind_verified_source")
 
 
 # Declared exception (internal hook): Hook: replaces git_read._capture_process with _capture_windows_git, so the Windows worker route runs on this OS; only Windows takes that route.

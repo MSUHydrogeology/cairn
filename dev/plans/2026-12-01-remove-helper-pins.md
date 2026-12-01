@@ -1,7 +1,7 @@
 # Plan: remove the helper pins inside Cairn's tools
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-remove-helper-pins.md](../proposals/archive/2026-12-01-claude-remove-helper-pins.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal); done `22bc23ed`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/agent_collaboration.md` > "Working tree and commits"
@@ -60,3 +60,33 @@ Findings only. Evidence is at commit 56d8fbfc.
 
 Not run: any test, Bandit, or a Windows run; this review is from reading the code at the commit named above.
 
+## Implementation -- Claude (Sonnet 5.5) -- 2026-12-01
+
+**What changed** (commits `00f2f6a2`, `62f5c007`, `4be80c08`, `89e6e2a6`, and this closeout).
+
+- `git_read.py` (both copies): `_capture_windows_git` reads its own file with `_checked_bytes(os.path.abspath(__file__), HELPER_MAX_BYTES)` at each worker start and keeps sending the digest as `"pin"`, so the worker bootstrap's transport check and its tests stay. Removed `_VERIFIED_SOURCE`, `_VERIFIED_SHA256`, `bind_verified_source`, `load_verified_module`, the worker's `__verified_*` assignments, and the reason tokens only they used (`helper-execution-failed`, `helper-pin-mismatch`, `invalid-helper-pin`, `verified-helper-buffer-unavailable`). Accepted, as the plan says: a file replaced after import is what the next worker runs.
+- Loaders: `content_scan_runner`, `link_check`, `run_portable_security_sweeps`, `sync_doc_snippets`, `session` (git reader and `skill_copy_receipts`), `_intent/conflict`, `measurements` (template), `install/_scaffold/lockfile.py`, `tests/gauge.py`, `tests/measurements.py`, `tests/gen_legacy_code_review_passes.py` keep their path tables and load with `importlib.util.spec_from_file_location` + `module_from_spec` + `exec_module`. `consumer.py` drops its self-digest binding. The portable-sweeps POSIX shim reads the reader bytes with `_checked_bytes` and keeps its own `_PIN` transport check (a digest of those bytes) but no `bind_verified_source`. `exact_replace.py` loads `prose_diff.py` and `git_read.py` the same way; its installed-lock check (`_require_lock_hash`) and `prose_diff.py`'s are gone (decision for review finding 4: the lock check goes, `verify_integrity.py` owns file-against-lock checks).
+- `upgrade.py`: the CRLF message now keys on `\r\n` in the helper alone; the other message was reworded because "does not match the copy this installer is pinned to" is no longer true.
+- `release/security_check.py`: all 13 `B102` allowlist entries removed; only the Pulse `B314` entry remains.
+- Tests: deleted the pin-only tests and the whole first-binding family in `tests/test_security_stack.py`; trimmed fixtures and loader tests elsewhere (see commit `62f5c007`); added one Windows-only test, `test_a_git_read_through_the_windows_worker_needs_no_binding`. The existing `test_hook_index_completes_through_the_windows_route_on_any_os` also runs the worker on this Mac with no binding.
+- Prose: `install/SAFETY.md` (helper paragraph and Windows worker sentence), `install/UPGRADE.md`, `dev/rules/development-environment.md`, comments in `dev/tools/archive.py`, docstrings and `Promises:` lists of the changed loaders.
+- Lock: nine installed records finalized (`git_read`, `_intent/conflict`, `content_scan_runner`, `exact_replace`, `link_check`, `prose_diff`, `run_portable_security_sweeps`, `session`, `sync_doc_snippets`). `consumer.py` and `archive.py` are not in the lock.
+
+**Checks run** (interpreter `/Users/kendal30/conda_envs/cairn/bin/python`, Python 3.13, macOS, xdist):
+- `tests/security/test_git_read.py` + `test_git_read_routes.py`: 99 passed, 14 skipped.
+- `tests/security/test_prose_tools.py`: 68 passed, 1 skipped.
+- `tests/test_portable_security_sweeps.py`, `tests/test_skills_install.py`, plus the two Git reader files and the prose tools file above (one run): 339 passed, 17 skipped. An earlier run of the sweeps file failed only on the lock record test until the lock was finalized.
+- Final run after every edit: `tests/test_security_stack.py`, `tests/test_security_verification.py`, `tests/security/test_git_read.py`: 284 passed, 14 skipped.
+- `tests/test_doc_drift_tools.py` + `tests/test_check_cairn_content.py`: 60 passed, 1 skipped after the edits. `tests/test_intents_tool.py`: 219 passed, 1 skipped. `tests/test_verify_counts.py` + `tests/test_replacement_tools.py`: 34 and 65 passed. `tests/test_upgrade_layout_migration.py`: 21 passed; `tests/unit/test_environment_canary.py` passed in the same run as `test_security_verification.py`.
+- `bandit -t B102` over the changed non-test files: no finding. (The release `security_check.py --bandit <sha>` command was not run.)
+- `claim_check.py` on every changed file: rc 0 each. Twins byte-identical (`cmp`). `git grep` for the four constant names and the two removed functions finds nothing outside dated records.
+
+**Not checked.** Windows: no Windows host here, so the real worker run (the new test and the native worker tests) has not run; the coordinator runs it on `cairn-windows`. No graph run, no `test_graph.py coverage`, no `release/security_check.py --bandit`.
+
+**Differences from the plan.**
+- The plan's AST fixtures, gate manifest and re-pin tool no longer exist (signed gate retired); no step for them.
+- Loaders no longer refuse a linked leaf, a linked parent, an oversized helper or a changed helper: a plain path load does not check these. Tests for those refusals were deleted with the pins; "missing helper refused" and "cache poisoning ignored" stay. `tests/test_security_stack.py::test_real_audit_binds_helper_before_injection` keeps the orchestrator's lock checks (missing record, duplicate record, missing leaf, tampered leaf, linked leaf) and loses the "linked parent" case, which only the loader refused.
+- In `upgrade.py` an edited CRLF copy is now called CRLF damage; the "edited" message only appears when the helper is not CRLF. Its test now has one case.
+- `test_security_stack.py`'s first-binding family (fixtures, member-command test, `TestNativeFirstImporterBirthChangeTime`) was removed without a replacement; no loader-by-loader "refuses a wrong layout" test remains there.
+- `tests/test_verify_counts.py::test_installed_measurement_security_and_history` lost its last check (an altered installed helper is refused); that refusal was the pin.
+- The plan names 13 allowlist entries; the file had 21 exec entries plus Pulse. All `B102` entries went.
