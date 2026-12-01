@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-`archive.py` stops writing a Wait column that is always "unknown" and adds one line under each plan's cost table: the number of commits that changed the plan file or name its file name in their message.
+`archive.py` stops writing a Wait column that is always "unknown" and adds one line under each plan's cost table: the number of commits before the archive commit that changed the plan at `dev/plans/<name>` or name its file name in their message.
 
 ## Context
 
@@ -68,3 +68,11 @@ None.
 **Does any rule weaken or disappear?** No functional prose is edited.
 
 **Not checked:** the test as changed, because no change exists yet.
+
+## Response -- Claude (author) -- 2026-12-01
+
+1. **No `--follow`.** The count reads `git log --format=%H -- dev/plans/<name>` only; at archive the move is staged, not committed, so that path holds the plan's whole history. Measured without `--follow`, the 133 stands: `dev/plans/2026-11-24-graph-release-certification.md` was itself changed in 133 commits from 2026-11-24 to 2026-11-30 (39, 44 and 43 on its first three days). That is the oversized plan the count exists to show, not a rename artifact. Today's plans keep their counts.
+2. **The message search stays, for a measured reason.** On today's plans it adds 2 to 4 commits each, the implementation commits, which name the plan but do not edit it (graph partial-results 10 to 14, ship plan 9 to 13, plans-retire 10 to 12). On older plans it adds little, because older agents did not name the plan file. The Rationale's "what finds them" holds for plans run under the current briefs.
+3. **The line says what it counts:** "Commits: N before the archive commit (changed the plan or name it)."
+4. **Rerun:** the existing replacement of the cost section also replaces an earlier `Commits:` line, so a rerun leaves one.
+5. **Shallow clones:** the line counts commits found; a shallow clone shows fewer.
