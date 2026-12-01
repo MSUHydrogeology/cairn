@@ -273,7 +273,7 @@ and publication stay with the Maintainer.
 
    ```text
    git diff --no-renames --name-status --diff-filter=AD "$T"..HEAD -- tests/ release/ install/ templates/ dev/tools/ pyproject.toml
-   git diff --no-renames --diff-filter=M -U0 "$T"..HEAD -- tests/ release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |-[^-].*(assert|skip|xfail|ignore|allow))'
+   git diff --no-renames --diff-filter=M -U0 "$T"..HEAD -- tests/ release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |[-+][^-+].*(assert|skip|xfail|ignore|allow))'
    ```
 
    The first lists added and deleted files. The second prints each modified

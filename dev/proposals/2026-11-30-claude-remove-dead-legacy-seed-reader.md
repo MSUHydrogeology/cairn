@@ -122,3 +122,7 @@ The review's timing point stands: if accepted, the removal goes in before the in
 
 Recorded by Claude Fable 5.2 from the chat. The removal goes in before the installer fingerprint correction.
 
+
+## Closeout -- Claude (Developer) -- 2026-12-01
+
+Done: the function was removed in `2068753b`. Items 2 and 3 above (regenerating the known-new list at the step 2 signing) fell away when the Maintainer retired the signed test gate on 2026-12-01 (`dev/plans/2026-12-01-retire-the-signed-test-gate.md`); no signing is owed for this change.

@@ -124,8 +124,11 @@ The Maintainer signs each release tag, and adopters verify it
 ([`install/PROVENANCE.md`](install/PROVENANCE.md)). The signature covers every
 byte of the release. Use a key that does nothing else: encrypted at rest,
 added to no agent while the release is checked, and used for no other purpose,
-above all not the key you authenticate to a forge with. Only the public half is
-ever committed (`dev/.cairn/allowed_signers`). Key creation and all
+above all not the key you authenticate to a forge with. An `~/.ssh/config` with
+`AddKeysToAgent yes` (or macOS `UseKeychain yes`) for that key re-adds it to the
+agent on every use, so check those settings before signing. Only the public half
+is ever committed (`dev/.cairn/allowed_signers`); a new key's public half is
+committed there before it signs anything, and published on both channels. Key creation and all
 private-key handling are the Maintainer's; no automated agent generates, moves,
 encrypts or loads it.
 

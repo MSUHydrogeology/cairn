@@ -17,7 +17,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## v0.9: the order of work
 
-A tightening release: defects first, then the cost of testing, the rules and the security tooling, with a signing after step 2 and one at the end. Listing an item authorizes no work.
+A tightening release: defects first, then the cost of testing, the rules and the security tooling, with the release signing at the end (the signed test gate was retired on 2026-12-01). Listing an item authorizes no work.
 
 Finished rows are removed: step 1: 13, step 2: 19, step 3: 17, step 4: 1, step 5: 1, step 6: 5 (56 items). Their records are in `plans/archive/` and the changelog.
 
