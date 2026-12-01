@@ -19,7 +19,7 @@ Checks:
 * An annotation whose key is not registered is refused, with exit 1.
 * Path measurements refuse targets that escape their root through symlinks or "..", and refuse unsafe git rev-ranges.
 * A failed git history read is reported as an error, never as zero commits.
-* The measurement helper runs only from its pinned copy; a tampered, cached or misplaced copy is refused.
+* The measurement helper runs from its own installed copy; a cached module or a decoy in the working directory is not used.
 
 Pins the proposal/plan provisions:
 

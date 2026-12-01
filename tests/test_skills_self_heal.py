@@ -73,7 +73,7 @@ def _adopter_tree(root: Path, *, claude_parent: bool = True) -> Path:
         json.dumps(_VENDOR_TABLE), encoding="utf-8",
     )
     (root / "dev" / ".cairn").mkdir(parents=True)
-    # An installed tree carries the pinned helper that session-start loads.
+    # An installed tree carries the helper that session-start loads.
     (root / "dev" / "tools").mkdir(parents=True)
     (root / "dev" / "tools" / "skill_copy_receipts.py").write_bytes(
         (MODULE_PATH.parent / "skill_copy_receipts.py").read_bytes())
