@@ -1,6 +1,6 @@
 {
   "schema": "cairn-meter-models/1",
-  "ratio_version": "cairn-api-token-index/2026-11-22",
+  "ratio_version": "cairn-api-token-index/2026-12-01",
   "tiers": ["frontier", "high", "medium", "low"],
   "models": {
     "claude-fable-5-2": {
@@ -164,6 +164,35 @@
       "fresh_input": [3, 2],
       "cache_read": [3, 40],
       "output": [15, 2],
+      "cache_write_mode": "unbilled"
+    },
+    "gpt-6.2-astra": {
+      "tier": "frontier",
+      "fresh_input": [8, 1],
+      "cache_read": [2, 5],
+      "output": [40, 1],
+      "cache_write_mode": "unbilled",
+      "long_prompt": {
+        "over_tokens": 272000,
+        "fresh_input": [16, 1],
+        "cache_read": [4, 5],
+        "output": [60, 1]
+      }
+    },
+    "gemini-4-carbon": {
+      "tier": "frontier",
+      "prefixes": ["gemini-4-carbon-"],
+      "fresh_input": [4, 1],
+      "cache_read": [1, 5],
+      "output": [20, 1],
+      "cache_write_mode": "unbilled"
+    },
+    "gemini-3.8-flash": {
+      "tier": "low",
+      "prefixes": ["gemini-3.8-flash-"],
+      "fresh_input": [3, 4],
+      "cache_read": [3, 40],
+      "output": [15, 4],
       "cache_write_mode": "unbilled"
     }
   },
