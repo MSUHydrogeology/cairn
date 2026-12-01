@@ -17,6 +17,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
+import time
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -180,6 +182,47 @@ def run_fingerprint(raw_run_id: str) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _own_claude_agent_id(session, argv):
+    """Find this delegated Claude agent's native id from its own transcript.
+
+    The harness gives an agent no id variable, so look in the parent session's
+    ``subagents`` folder for the one recently written transcript whose latest
+    shell call is this very command.  Return ``None`` unless exactly one
+    transcript matches.
+    """
+    # vendor-ok: Claude log folder layout read by the existing Meter adapter
+    root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "projects"
+    cutoff = time.time() - 300
+    found = set()
+    for path in root.glob(f"*/{session}/subagents/agent-*.jsonl"):
+        try:
+            if path.stat().st_mtime < cutoff:
+                continue
+            with path.open("rb") as handle:
+                handle.seek(0, os.SEEK_END)
+                handle.seek(max(0, handle.tell() - 262144))
+                lines = handle.read().decode("utf-8", "replace").splitlines()
+        except OSError:
+            continue
+        for line in reversed(lines):
+            if '"tool_use"' not in line or '"command"' not in line:
+                continue
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            content = (record.get("message") or {}).get("content")
+            commands = [item.get("input", {}).get("command", "") for item in content
+                        if isinstance(item, dict) and item.get("type") == "tool_use"
+                        ] if isinstance(content, list) else []
+            if commands:
+                if any(isinstance(text, str) and "intent.py" in text and all(arg in text for arg in argv)
+                       for text in commands) and isinstance(record.get("agentId"), str):
+                    found.add(record["agentId"])
+                break
+    return found.pop() if len(found) == 1 else None
+
+
 def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
     """Bind a stage to one native provider and run identity."""
     # vendor-ok: process environment names for the existing Meter adapters
@@ -202,6 +245,17 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
     if kind is None:
         if provider == "claude":
             kind = "agent" if os.environ.get(choices["agent"], "").strip() else "session"
+            child = os.environ.get("CLAUDE_CODE_CHILD_SESSION", "").strip()
+            if kind == "session" and raw is None and child:
+                for _ in range(10):
+                    own = _own_claude_agent_id(os.environ.get(choices["session"], "").strip(), sys.argv[1:])
+                    if own is not None:
+                        break
+                    time.sleep(0.5)
+                if own is None:
+                    raise ValueError("this is a delegated Claude agent but its own agent id was not found; "
+                                     "supply --run-kind agent --run with the agent's ID")
+                kind, raw = "agent", own
         else:
             kind = next(iter(choices), None)
     if kind not in choices:

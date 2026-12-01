@@ -91,6 +91,8 @@ _IDENTITY_VARS = (
     "CAIRN_AGENT",
     "CAIRN_PYTHON",
     "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_CODE_AGENT_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
     "CODEX_THREAD_ID",
     "ANTIGRAVITY_CONVERSATION_ID",
     "ANTIGRAVITY_TRAJECTORY_ID",
@@ -3915,6 +3917,11 @@ def test_stage_cli_hashes_run_rejects_bad_inputs_and_ignores_ca_agent(
     assert set(payload) == {"event", "ts", "run", "plan", "step"}
     assert payload["run"] == meter_mod._scoped_run_key("claude", "session", "raw-claude-id")
     assert "raw-claude-id" not in ok.stdout
+    child = _run_tool(
+        tool, ["stage", "--plan", "dev/plans/sample.md", "--step", "C1"],
+        cwd=tmp_path, env=env | {"CLAUDE_CODE_CHILD_SESSION": "1", "CLAUDE_CONFIG_DIR": str(tmp_path / "none")},
+    )
+    assert child.returncode == 2 and "agent id was not found" in child.stderr
     log = tmp_path / "dev" / "intents.jsonl"
     raw_lines = log.read_bytes().splitlines(keepends=True)
     assert len(raw_lines) == 1 and len(raw_lines[0]) < 512
