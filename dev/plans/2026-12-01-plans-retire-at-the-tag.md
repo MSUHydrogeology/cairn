@@ -109,3 +109,28 @@ Observation, no change owed: the plan's "What exists" says the two prose sentenc
 Checked: full diff of `dc11e199`; the 235/52 count (above); `link_check.py` OK (212 files); `board.py` rc 0 with the new README.
 
 Not checked: the real removal, the `blob/T` links before the tag is pushed, the scanner behavior in finding 4, tests that glob the real archive (`tests/audit_report.py:92` and `:360`, `tests/test_archive.py`, `tests/integration/test_verify_stems.py`), and any test or test-graph run (Maintainer order).
+
+## Review-fix closeout -- Claude (Haiku 5.5) -- 2026-12-01
+
+Works: yes, for the fixes to code review `e120c384`. Only `dev/modules/consumer.md` changed.
+
+Changes, by review finding:
+1. Search command: "Search by name" now searches the full entry name (`<file>`, or `<file>/` for a folder) and has one worked `git grep` command with the pathspecs.
+2. `<name>` is now `<file>` in Commits 2 and 3.
+3. Dry run done (below).
+4. Checks: `link_check.py` runs again after Commit 2, and reads the scanner allow-list.
+
+Found while testing, also fixed: `claim_check.py` takes one file, so the module now runs it per changed file. Commit 1 writes one line per removed unit a file names (not one per file).
+
+Measured on `HEAD` `51f3ffff`: 287 units; 30 kept; 257 in the removal set. The earlier 235/52 figures used a different search and are superseded.
+
+Dry run, on a disposable worktree at commit `51f3ffff` standing in for `T` (no tag created or moved; worktree removed after):
+- The module's own command block, extracted and run: 30 kept, 257 removal set.
+- Two planted live citations (a relative link and a bare name in `dev/strategy/`) on two units: both kept; 32 kept, 255 removal set.
+- Commits 1 to 3 applied: 269 lines in 117 files (commit 1); 6 CHANGELOG replacements (commit 2); deletions plus README (commit 3). Archive has 33 entries left (32 kept plus README).
+- Checks after the commits: `claim_check.py` exit 0 on all 120 changed files; `link_check.py` OK (212 files; this includes the scanner allow-list); `board.py` exit 0. The planted units survive; `git show <T>:dev/plans/archive/<file>` reads a removed plan.
+- The removed unit `2026-11-02-stray-finding-id.md` is in the removal set and its CHANGELOG link was rewritten; the scanner check still passed.
+
+Not checked: the real pass after the tag; `blob/T` links before the tag is pushed; any pytest or test-graph run (Maintainer order). The disposable commits warned that files were unclaimed; the warning is warn-only and the commits went through.
+
+Remaining: none known in the module. Archive of this plan stays with the lifecycle step.
