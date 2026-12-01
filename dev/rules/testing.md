@@ -6,7 +6,7 @@
 
 Check a change with the test graph, from the `cairn` environment ([development environments](development-environment.md)): `python -B dev/tools/test_graph_run.py run --files <paths>`. Only a graph run records a result; plain `pytest` records nothing. Run the fewest checks that show a change is right, once. The [verification rules](../agent_collaboration.md#verification) govern run scope and [certifying runs](certifying-runs.md) governs certification.
 
-More than ten distinct files on one host, or a whole-graph run, needs the Maintainer's approval ([approved named run guidance](../../tests/README.md#approve-a-larger-run)).
+More than ten distinct files on one host, or a whole-graph run, needs the Maintainer's approval of the file count ([approved named run guidance](../../tests/README.md#approve-a-larger-run)).
 
 Plain `pytest` is for a check you will delete before the plan archives and while writing a test. The runner's own test files, `dev/tools/test_graph*.py`, also run with plain `pytest`, because the runner cannot check itself; the plan records the command and result. Each plan closes with a graph run of the tests the selector picks for its edits (`python -B dev/tools/test_graph.py select BASE HEAD`) on the hosts available at that time. `-n 2` before `--files` uses two xdist workers; a run with workers records results like any other.
 

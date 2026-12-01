@@ -18,8 +18,8 @@ Usage::
 
     python dev/tools/vm.py sync linux
     python dev/tools/vm.py run windows -- {python} -m pytest -q tests/security/test_git_read.py
-    python dev/tools/vm.py graph linux                       # preview: files and time
-    python dev/tools/vm.py graph linux --maintainer-approved # run what the preview selected
+    python dev/tools/vm.py graph linux                          # preview: files and time
+    python dev/tools/vm.py graph linux --maintainer-approved N  # run the N files the preview selected
 
 Promises:
 - ``sync`` bundles the branch with its tags, copies it to the host's transfer
@@ -31,7 +31,9 @@ Promises:
   configured interpreter; on Windows the configured folder goes first on
   ``PATH`` for that command only.
 - ``graph`` previews the VM's graph and prints the selected files; it runs them
-  only with ``--maintainer-approved``.
+  only with ``--maintainer-approved N``, where N is the number of files the
+  Maintainer approved, refuses when N differs from the selection, and passes N
+  on to the graph runner, which checks it again.
 - After ``run`` and ``graph``, and on ``clean``, it deletes pytest's temporary
   folder for the VM user and reports, without deleting, any file in the checkout
   that differs from Git.
@@ -171,7 +173,7 @@ def selected_files(preview_text: str) -> list[str]:
     return sorted(set(re.findall(r"(?m)^    (tests/\S+)", preview_text)))
 
 
-def graph(host: dict, approved: bool, retry: bool) -> int:
+def graph(host: dict, approved: int | None, retry: bool) -> int:
     runner = ["{python}", "dev/tools/test_graph_run.py", "run"]
     preview = _ssh(host, remote_command(host, runner + ["--preview"]), capture=True)
     text = preview.stdout + preview.stderr
@@ -180,9 +182,13 @@ def graph(host: dict, approved: bool, retry: bool) -> int:
         if not line.startswith("    tests/"):
             print(line)
     print(f"selected {len(files)} file(s)")
-    if not files or not approved:
+    if not files or approved is None:
         return preview.returncode
-    words = runner + ["--maintainer-approved", "-n", str(host.get("workers", 2))]
+    if approved != len(files):
+        print(f"graph: --maintainer-approved {approved} does not match the {len(files)} selected file(s); "
+              "nothing run", file=sys.stderr)
+        return 2
+    words = runner + ["--maintainer-approved", str(approved), "-n", str(host.get("workers", 2))]
     words += (["--retry"] if retry else []) + ["--files", *files]
     done = _ssh(host, remote_command(host, words)).returncode
     clean(host)
@@ -200,8 +206,8 @@ def main(argv: list[str] | None = None) -> int:
         if name == "run":
             p.add_argument("words", nargs=argparse.REMAINDER, help="-- then the command")
         if name == "graph":
-            p.add_argument("--maintainer-approved", action="store_true",
-                           help="the Maintainer approved running this host's selection")
+            p.add_argument("--maintainer-approved", type=int, default=None, metavar="N",
+                           help="the number of files in the Maintainer's approval of this host's selection")
             p.add_argument("--retry", action="store_true")
     args = parser.parse_args(argv)
     try:

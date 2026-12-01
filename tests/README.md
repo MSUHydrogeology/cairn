@@ -16,7 +16,7 @@ controller and workers to agree before recording results.
 When the runner saves unfinished work, use `run --resume`. For a named run,
 also supply `--files` with the original file list. If a launch or continuation
 would cover the whole ordinary graph, it requires approval for that invocation
-with `--maintainer-approved`. Release checks use the native release procedure.
+with `--maintainer-approved N`. Release checks use the native release procedure.
 
 ## Approve a larger run
 
@@ -24,8 +24,11 @@ Ordinary work above ten distinct test files on one host requires Maintainer
 approval for the exact list. Include environment checks, follow-ups and
 earlier launches in the same scope. Keep the approval in the existing plan
 or task record. Preview the named graph run, then add
-`--maintainer-approved --files` with the approved paths. Supply the same paths
-and the opt-in on resume.
+`--maintainer-approved N --files` with the approved paths. N is the number of
+test files in the Maintainer's message approving the host and list, never a
+count taken from the preview. `--full` needs the same count. A later batch that
+would take the run past N stops and prints its new total for a new approval.
+Supply the same paths and the newly approved N on resume.
 
 For direct pytest, an approved partial run names the files explicitly and
 sets `CAIRN_APPROVED_TEST_FILES` to a JSON pair with the host's Python
