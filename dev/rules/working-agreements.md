@@ -31,7 +31,3 @@ Maintainer decisions on how agents work on Cairn, with their dates.
 - Test only what was written, through its public promises, then integrations at the end. (Maintainer, chat 2026-11-12: "Plan, review, code, review, test ONLY the code that was written--its public promises only. Decide dispositions, archive. Next plan, repeat. At the end--or at absolutely critical points--test integrations.")
 - Do not run a test that pins wording; delete it.
 - For mutation evidence, use one targeted probe per mutant. Never run solvers or production-model workflows inside a mutation loop.
-
-## After a gate re-anchor
-
-- A supervised re-anchor rewrites commit SHAs and keeps the content. If work looks missing after `HEAD` moves, check `git reflog`, then search the tree for a distinctive string from the change, then `git log -S "<string>"`. A SHA that is no longer an ancestor is weak evidence; absent content is strong evidence.

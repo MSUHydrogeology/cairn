@@ -441,6 +441,6 @@ do not auto-propagate.
 `install/` contains the installer and its inputs, including dimensions and the
 on-ramp; `templates/` contains exactly the files installed into projects, with
 its catalog in `docs/templates.md`. `tests/` contains Cairn tests and supporting tools;
-`release/` contains release and re-anchor machinery. `dev/` holds Cairn records,
+`release/` contains release machinery. `dev/` holds Cairn records,
 state and installed tools under `dev/tools/`. Case studies live in
 `docs/case-studies/`.

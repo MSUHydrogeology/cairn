@@ -70,9 +70,8 @@ a downstream adopter's agents. Include a reproducer where possible.
 
 ## Release security checklist
 
-*This checklist and the sections after it, through "Residuals, accepted and
-dated", describe how Cairn's own maintainers release Cairn and authorize changes
-to its own gate files (the re-anchor ceremony). They are not part of installing
+*This checklist and the section after it describe how Cairn's own maintainers
+release Cairn. They are not part of installing
 or upgrading Cairn. The verification steps for an adopter are in
 [`install/PROVENANCE.md`](install/PROVENANCE.md); the install and upgrade
 steps are in [`install/BOOTSTRAP.md`](install/BOOTSTRAP.md) and
@@ -119,125 +118,21 @@ machinery — on any of:** a second release Maintainer; accepting release-path
 contributions from outside the trusted set; adding forge automation that can
 cut or publish a tag; or a check being missed in practice even once.
 
-## The authorization model, and what it rests on
+## The release-signing key
 
-Authorization is a **Maintainer-signed checkpoint bound to a canonical
-range-review report**, not a property of the commits in the range.
+The Maintainer signs each release tag, and adopters verify it
+([`install/PROVENANCE.md`](install/PROVENANCE.md)). The signature covers every
+byte of the release. Use a key that does nothing else: encrypted at rest,
+added to no agent while the release is checked, and used for no other purpose,
+above all not the key you authenticate to a forge with. Only the public half is
+ever committed (`dev/.cairn/allowed_signers`). Key creation and all
+private-key handling are the Maintainer's; no automated agent generates, moves,
+encrypts or loads it.
 
-The report binds the anchor, the candidate head and tree, the branch and its
-expected-old value, the manifest schema and digest, and **every changed path in
-exactly one class with the complete sorted list per class** — the
-outside-coverage set listed in full rather than counted. Path identity is raw
-bytes, carried as base64 with a deterministic ASCII-only rendering, so no
-locale, filesystem decoding or terminal decides what a path *is*. The
-checkpoint's message carries the report digest, and the constructed commit
-object is re-read and checked before either ref moves.
-
-### The key channel: two invocations, and what that buys
-
-The re-anchor ceremony runs as **two separate processes**, not one paused one.
-
-* **Stage 1** executes candidate code — it produces the pytest collection, which
-  nothing else can derive — and writes a single authorization package naming the
-  exact state it observed. It **holds no signing key**, it is invoked with **no
-  agent socket at all**, and it probes the configured key path with a
-  timeout-bounded signing attempt that is **required to fail** before it will
-  run anything.
-
-  **The probe is timeout-bounded but not silent, and an operator needs to know
-  that in advance.** `ssh-keygen` reads a passphrase from `/dev/tty`, not from
-  standard input, so on a terminal an encrypted key produces an ordinary
-  `Enter passphrase for ...` prompt — indistinguishable from every other
-  passphrase prompt of the day. **That prompt is the refusal working.** It is
-  the ceremony asking whether the key is reachable; typing the passphrase
-  answers *yes*, which makes the probe succeed, which is the failure case.
-  **Decline it.** Declining is the act that establishes the precondition for
-  that run. Nothing else in the ceremony asks you to withhold something, so
-  nothing else is this easy to get backwards.
-* Between the stages the Maintainer confirms the package's digest independently,
-  reads the report it carries, repeats the pre-signing checks, and *only then*
-  runs stage 2. The key is added to no agent at any point: the signer asks for
-  its passphrase once, at stage 2.
-* **Stage 2** re-extracts and hash-verifies its own checker bytes, seals
-  candidate execution before deriving anything, validates the package against
-  the confirmed digest, and signs. No candidate code runs in it at any point.
-
-**What this does not claim.** Three things, stated because the earlier
-single-process wording claimed protection at a strength it did not deliver:
-
-* **It is sequencing, not containment.** Candidate code that ran in stage 1
-  shared the machine with the key stage 2 loads and may have left persistence
-  neither stage can see. Splitting the processes removes the *simultaneity*, not
-  the residual.
-* **Stage 1's probe reports the key channel; it cannot close it.** A readable,
-  unencrypted private key next to its public half is findable by
-  `ssh-keygen -Y sign` even under `env -i` with no agent socket — so no program
-  running as that user can make the key unavailable to itself. The probe is
-  evidence, and a `REFUSE` when it *can* sign is a real stop, but the property
-  is established by the Maintainer keeping the key **encrypted at rest and
-  loaded into no agent** during stage 1. If that cannot be arranged, the
-  ceremony stops before stage 1 rather than proceeding with a weaker claim.
-* **The confirmed digest authenticates bytes, not a decision.** It proves stage
-  2 is acting on exactly the file stage 1 wrote. Whether the state that file
-  describes *should* be anchored is the Maintainer's reading of the report
-  inside it, which no digest can perform.
-
-### The ceremony key is dedicated, and why a shared one is worse than it looks
-
-**Use a key that does nothing else.** Encrypted at rest, added to no agent, and
-used for no other purpose — not for signing your ordinary commits, and above all
-not the key you authenticate to a forge with.
-
-The requirement reads like hygiene and is not. The stage-1 precondition is that
-the key is unreachable while candidate code runs, and **a shared authentication
-key is one you are constantly making reachable on purpose.**
-
-* **Agent auto-loading re-breaks the precondition between attempts.** A
-  `~/.ssh/config` carrying `AddKeysToAgent yes` (or macOS `UseKeychain yes`) for
-  that key means any ordinary use of it — one `git fetch`, one `ssh` to a host —
-  silently re-adds it to the agent. The operator cannot satisfy the precondition
-  *once*; they must re-satisfy it before every stage-1 attempt, against a
-  configuration that keeps undoing it. **A dedicated key that is auto-loaded is
-  not dedicated**, so check those settings before the rollover rather than
-  after.
-* **Removing a shared key from the agent breaks the rest of your day.** The
-  operator who follows the instruction discovers their forge access is gone,
-  puts the key back, and has now quietly reverted the control. A dedicated key
-  can be withheld at no cost, which is the only version of this instruction that
-  survives contact with a working day.
-* **The roster is what makes a key the ceremony key.** A dedicated key that the
-  anchored `allowed_signers` roster does not name cannot verify — and the
-  ceremony discovers that at stage 2, one stage and one full authorization
-  package later. Rolling over therefore means committing the new public half to
-  the roster *in the same reviewed transition* that blesses it; the old anchored
-  key authorizes exactly that one transition, and every ceremony after it uses
-  the new key.
-
-**Only the public half is ever committed.** Key creation and all private-key
-handling are the Maintainer's, and no automated agent generates, moves,
-encrypts, or loads it. That is a fence rather than a preference: an agent that
-can load the ceremony key is an agent that can perform the ceremony, which is
-the one thing the two-stage split exists to prevent.
-
-### Residuals, accepted and dated
-
-* **An unauthorized second person with write access can create an unsigned
-  intermediate commit** indistinguishable from an agent commit by signature
-  status alone. The checkpoint is safe only because the Maintainer compares the
-  printed values and controls the signing act.
-* **Signing authenticates a key, not a person or a process.**
-* **The report proves what a scanner can prove.** It makes the authorized state
-  bounded and inspectable; it does not establish that anyone read every diff.
-  The ceremony asks for no outside reader: a fresh local session of the
-  builder's own vendor reads the change and fixed scanners run, so a harmful
-  change that both miss is not stopped by the ceremony.
-
-**This posture is dated to the solo trusted-contributor model and expires**
-when the checkout is not solely Maintainer-controlled, when another human gains
-ordinary write authority, or when the ceremony key's availability cannot be
-separated operationally. At that point branch/forge authorization and
-contributor identity need a new design — silently restoring automatic
-per-commit signing is not the default.
+Signing authenticates a key, not a person or a process. This posture is dated
+to the solo trusted-contributor model and expires when the checkout is not
+solely Maintainer-controlled or another human gains ordinary write authority;
+at that point branch and forge authorization need a new design.
 
 ## Documented residual risks (consciously accepted)
 

@@ -113,7 +113,7 @@ collection, outcomes and checkout-local origins.
 ### Graphical signing prompt
 
 The local Homebrew installation includes `ssh-askpass` 1.5.1. For
-`repin.py baseline-install` and manual release-tag signing, select it in the
+manual release-tag signing, select it in the
 Maintainer's Terminal before running the signing command:
 
 ```sh
@@ -121,10 +121,7 @@ export SSH_ASKPASS=/opt/homebrew/bin/ssh-askpass
 export SSH_ASKPASS_REQUIRE=force
 ```
 
-The [Maintainer-only signing procedure](../../release/REANCHOR_RUNBOOK.md)
-still applies. The prompt does not apply to `repin.py ceremony`: its signing stage receives only
-`HOME`, `PATH`, `TERM` and `LANG`, so the passphrase is typed in the terminal
-(see the card at the top of the runbook).
+The Maintainer alone signs the tag.
 
 ## The VMs: Transfer, Code and the `cairn` environment
 

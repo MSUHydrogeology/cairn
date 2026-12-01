@@ -166,9 +166,9 @@ third job.
 
 **Certifying run** — the full test suite on a clean, committed tree. It is run
 only before a push when required (pushing may require a certifying run; ask the
-Maintainer), before the Maintainer's re-anchor ceremony, before a release cut,
+Maintainer), before a release cut,
 or when the Maintainer asks. One green run certifies every change at or before
-it. Each actual run is recorded once in the applicable release or re-anchor
+it. Each actual run is recorded once in the applicable release
 evidence, or in a useful commit message for other authorized runs. The
 change-verification record remains separate.
 

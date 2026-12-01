@@ -80,14 +80,10 @@ reasoning behind it.
   checks the quote mechanically; the next reviewer and the Maintainer at
   the Decision are the check.
 
-**No standing call survives.** The re-anchor ceremony
-(`release/REANCHOR_RUNBOOK.md`) asks for no External read. A fresh local
-session that wrote nothing in the range reads the change and runs fixed
-scanners, and the Maintainer compares printed values and signs. Each ceremony's
-record states that the reader is a session of the builder's own vendor, and that
-this is a statement git cannot check. The Maintainer may still ask for an
-External read of one named artifact under the rule above; the ceremony never
-requires one, and no agent selects or substitutes for it.
+**No standing call survives.** The release cut asks for no External read.
+The Maintainer may still ask for an External read of one named artifact under
+the rule above; no release step requires one, and no agent selects or
+substitutes for it.
 
 **Legacy records keep their wording.** An archived record keeps its
 `External` tokens and passes. A legacy `(External)` label on a pass nobody

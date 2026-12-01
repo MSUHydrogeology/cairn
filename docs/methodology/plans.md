@@ -400,8 +400,8 @@ its commands and its certification triggers unchanged.
 
 Work confined to ordinary prose or deliberation records runs the applicable
 claim, link, snippet, schema, and neutrality gates rather than an unrelated
-engine suite, on any surface, a high-risk one included. The record of such work is the gates run. Executable snippets, generated or frozen
-fixtures, gate manifests, and contracts whose plans name test coverage are not
+engine suite, on any surface, a high-risk one included. The record of such work is the gates run. Executable snippets, generated
+fixtures, manifests, and contracts whose plans name test coverage are not
 ordinary prose.
 A **substantive surface** is anything that is not ordinary prose under the
 prose-only rule: code, tests, executable templates and snippets, fixtures,
@@ -465,7 +465,7 @@ later plan-only commit, so live `HEAD` may advance without changing the tested
 implementation bytes.
 
 Record each actual tree-certification run once in its existing evidence home.
-For a release cut or re-anchor, use that ceremony's existing evidence record.
+For a release cut, use its existing evidence record.
 For a required push or Maintainer-requested run outside those ceremonies,
 include a `Tree certification -- <tested SHA>` section in a useful commit
 message in shared project history; do not create a commit solely for the

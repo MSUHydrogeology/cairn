@@ -51,7 +51,7 @@ A stock install can run its content check. Optional local API and web checks sta
 
 ### Authority, release, and reporting
 
-The Maintainer decides and signs. Reviewers read the committed work. An agent recording a decision quotes the Maintainer’s authorization. Release certification uses saved test graph results from Mac, Linux, and Windows for the selected commit. Separate security checks still apply. Adopters can verify a signed release using independently checked key fingerprints. [Agent collaboration](../agent_collaboration.md#plans-and-records) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run) · [Signing runbook](../../release/REANCHOR_RUNBOOK.md) · [Release provenance](../../install/PROVENANCE.md)
+The Maintainer decides and signs. Reviewers read the committed work. An agent recording a decision quotes the Maintainer’s authorization. Release certification uses saved test graph results from Mac, Linux, and Windows for the selected commit. Separate security checks still apply. Adopters can verify a signed release using independently checked key fingerprints. [Agent collaboration](../agent_collaboration.md#plans-and-records) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run) · [Release provenance](../../install/PROVENANCE.md)
 
 Use private reporting for a suspected vulnerability. GitHub reports that private vulnerability reporting is enabled for Cairn. [Reporting route](../../SECURITY.md#reporting-a-vulnerability) · [GitHub setting](https://api.github.com/repos/MSUHydrogeology/cairn/private-vulnerability-reporting)
 

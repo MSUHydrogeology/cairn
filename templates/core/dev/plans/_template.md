@@ -101,7 +101,7 @@ existing homes.
 
 
 
-Record each tree certification once in its existing release/re-anchor
+Record each tree certification once in its existing release
 record. For another authorized run, include SHA, commands, results and failures
 in a useful commit message under `Tree certification -- <tested SHA>`; readers
 can find it with `git log --all --grep='Tree certification --'` among locally

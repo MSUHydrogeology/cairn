@@ -251,9 +251,7 @@ is installed once per capability), on the same footing as Exception 3's table:
 
 ## The canonical interpreter — Python 3.13.x
 
-Every gate in this record assumes one interpreter. The gate manifest pins it
-(`tests/fixtures/gate_manifest.json`, `interpreter.version`), and
-running the suite under a different minor changes the results on an otherwise
+Every gate in this record assumes one interpreter. Running the suite under a different minor changes the results on an otherwise
 identical tree.
 
 Measured 2026-07-22, one tree, nothing differing between the two runs but the
