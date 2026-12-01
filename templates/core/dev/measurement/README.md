@@ -46,7 +46,7 @@ them.
   a one-way SHA-256 `run` fingerprint). Let the agent running the step use
   its native session identity. When the runtime does not supply it, use
   `--provider`, `--run-kind` and `--run` with the provider's native ID.
-  A Claude sub-agent also needs `--parent-session`. Each summary (`cairn-meter-project/4`)
+  A delegated sub-agent also needs `--parent-session`. Each summary (`cairn-meter-project/4`)
   replaces `artifact` with `plan`, `step`, and `tie_status` (`"tied"`,
   `"untied"`, or `"before_run_tracking"`), adds `by_plan_step` (capped at 200
   entries plus an `other` overflow rollup), `by_plan`, `untied`,

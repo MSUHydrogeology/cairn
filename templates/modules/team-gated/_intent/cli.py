@@ -619,8 +619,8 @@ def _build_parser():
     p_stage.add_argument("--provider", choices=("codex", "claude", "antigravity"),
                          help="Which provider supplied the native run ID.")
     p_stage.add_argument("--run-kind", choices=("thread", "session", "agent", "conversation"),
-                         help="Native run kind. A delegated Claude run uses agent.")
-    p_stage.add_argument("--parent-session", help="Native parent session of a delegated Claude run.")
+                         help="Native run kind. A delegated run uses agent.")
+    p_stage.add_argument("--parent-session", help="Native parent session of a delegated run.")
     p_stage.add_argument(
         "--json", action="store_true",
         help="Emit the hashed JSON stage record to stdout.",

@@ -11,7 +11,7 @@ intra-package dependencies.
 Promises:
 - Resolve the agent identity from the available harness session, explicit configuration and fallback sources.
 - Derive a per-session token from the complete harness session identifier.
-- Read a delegated Claude agent's log only when the account's meter consent file is enabled.
+- Read a delegated agent's log only when the account's meter consent file is enabled.
 """
 from __future__ import annotations
 
@@ -206,7 +206,7 @@ def _meter_enabled():
 
 def _recent_claude_agents(session):
     """True when the session has an agent transcript written in the last five minutes."""
-    # vendor-ok: Claude log folder layout read by the existing Meter adapter
+    # Agent log folder layout read by the existing Meter adapter
     root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "projects"
     cutoff = time.time() - 300
     for path in root.glob(f"*/{session}/subagents/agent-*.jsonl"):
@@ -219,14 +219,14 @@ def _recent_claude_agents(session):
 
 
 def _own_claude_agent_id(session, argv):
-    """Find this delegated Claude agent's native id from its own transcript.
+    """Find this delegated agent's native id from its own transcript.
 
     The harness gives an agent no id variable, so look in the parent session's
     ``subagents`` folder for the one recently written transcript whose latest
     shell call is this very command.  Return ``None`` unless exactly one
     transcript matches.
     """
-    # vendor-ok: Claude log folder layout read by the existing Meter adapter
+    # Agent log folder layout read by the existing Meter adapter
     root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "projects"
     cutoff = time.time() - 300
     found = set()
@@ -268,7 +268,7 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
         "antigravity": {"conversation": "ANTIGRAVITY_CONVERSATION_ID"},
     }
     if provider is None and raw is not None and kind is None and parent is None:
-        # A harness with one run kind (Codex, Antigravity) tags the run the same
+        # A harness with one run kind tags the run the same
         # way with or without --run; anything else keeps the legacy fingerprint.
         found = [name for name, kinds in variables.items() if len(kinds) == 1
                  and any(os.environ.get(variable, "").strip() for variable in kinds.values())]
@@ -317,10 +317,10 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
     if provider == "claude" and kind == "agent":
         parent = parent if parent is not None else os.environ.get(choices["session"])
         if parent is None:
-            raise ValueError("a Claude agent stage requires its native parent session")
+            raise ValueError("a delegated agent stage requires its native parent session")
         parent = _clean_run_id(parent)
     elif parent is not None:
-        raise ValueError("--parent-session is only valid for a Claude agent")
+        raise ValueError("--parent-session is only valid for a delegated agent")
     payload = json.dumps(["run-v2", provider, kind, _clean_run_id(raw), parent], ensure_ascii=True).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 

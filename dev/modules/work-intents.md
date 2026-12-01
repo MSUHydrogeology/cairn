@@ -20,7 +20,7 @@ second session sees the overlap when it claims.
 - `python dev/tools/intent.py release <id>` closes a claim by hand.
 - `python dev/tools/intent.py stage --plan <plan> --step <step>` declares the
   plan step a run is working on, so the meter can put its cost on that plan.
-  A delegated Claude agent's own log is read to find its run only when the
+  A delegated agent's own log is read to find its run only when the
   meter's consent file `~/.cairn/meter.json` is enabled; otherwise the step is
   recorded for the parent session, and the tool says so.
 - `python dev/tools/intent.py whoami` prints the identity claims are recorded under.
