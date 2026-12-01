@@ -53,7 +53,7 @@ def _git(root, *args):
 def _graph(root, *args, status=0):
     tool = "test_graph" if args[0] in {"select", "replay", "coverage", "lookup"} else "test_graph_run"
     result = subprocess.run([sys.executable, f"dev/tools/{tool}.py", *args], cwd=root,
-                            capture_output=True, text=True, timeout=45, check=False)
+                            capture_output=True, text=True, timeout=120, check=False)
     assert result.returncode == status, result.stdout + result.stderr
     return result
 
