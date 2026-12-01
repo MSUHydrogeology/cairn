@@ -30,3 +30,4 @@ exception.
 - Record public behavior in its owner's `Promises:` list and update it when behavior changes. Follow [Testing promises](testing.md) for exact test guards.
 - Test public promises and meaningful refusals, not private wording.
 - Preserve notices and apply the correct license to new work.
+- Shipped files, code and tests never cite a strategy, proposal or plan; name the rule, doc or code that holds the outcome.
