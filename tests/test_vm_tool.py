@@ -1,0 +1,55 @@
+"""The VM tool builds the right remote commands and reads its host file safely.
+
+Guards:
+- dev.tools.vm.remote_command
+- dev.tools.vm.selected_files
+- dev.tools.vm.load_hosts
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from dev.tools import vm
+
+POSIX = {"ssh": "linux-dev", "os": "posix", "checkout": "/home/cairn/Code/cairn",
+         "transfer": "/home/cairn/Transfer", "python": "/home/cairn/env/bin/python3.13"}
+WINDOWS = {"ssh": "cairn-windows", "os": "windows", "checkout": "C:\\Users\\cairn\\Code\\cairn",
+           "transfer": "C:\\Users\\cairn\\Transfer", "python": "C:\\envs\\cairn\\python.exe",
+           "path_prefix": "C:\\Program Files\\Git\\usr\\bin"}
+
+
+def test_posix_command_runs_in_the_checkout_with_the_configured_python_and_quotes_words():
+    got = vm.remote_command(POSIX, ["{python}", "-m", "pytest", "-k", "a b", "refs/tags/*:refs/tags/*"])
+    assert got == ("cd /home/cairn/Code/cairn && /home/cairn/env/bin/python3.13 -m pytest -k 'a b' "
+                   "'refs/tags/*:refs/tags/*'")
+
+
+def test_windows_command_changes_drive_puts_the_prefix_first_on_path_and_quotes_spaces():
+    got = vm.remote_command(WINDOWS, ["{python}", "-k", "a b", "x&y"])
+    assert got == ('cd /d "C:\\Users\\cairn\\Code\\cairn" && '
+                   'set "PATH=C:\\Program Files\\Git\\usr\\bin;%PATH%" && '
+                   'C:\\envs\\cairn\\python.exe -k "a b" "x&y"')
+
+
+def test_selected_files_reads_only_the_indented_launch_lines():
+    preview = ("preview: 2 initial test file(s)\n  refresh: 2 file(s)\n"
+               "    tests/test_b.py  guarded definition changed; prior 1s\n"
+               "    tests/test_a.py  own file edited\n  tests/not_a_launch.py\n")
+    assert vm.selected_files(preview) == ["tests/test_a.py", "tests/test_b.py"]
+
+
+def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_path):
+    with pytest.raises(ValueError, match="no host file"):
+        vm.load_hosts(tmp_path / "absent.json")
+    path = tmp_path / "vms.json"
+    path.write_text(json.dumps({"linux": {k: v for k, v in POSIX.items() if k != "python"}}))
+    with pytest.raises(ValueError, match="lacks python"):
+        vm.load_hosts(path)
+    path.write_text(json.dumps({"mac": dict(POSIX, os="darwin")}))
+    with pytest.raises(ValueError, match="os must be"):
+        vm.load_hosts(path)
+    path.write_text(json.dumps({"linux": POSIX}))
+    assert vm.load_hosts(path) == {"linux": POSIX}

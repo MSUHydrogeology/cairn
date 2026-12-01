@@ -78,6 +78,7 @@ system_independent = [
     "test_stewardship_rules_ship",
     "test_verification_boundaries",
     "test_verify_stems",
+    "test_vm_tool",
     "test_writing_rules_ship",
 ]
 
@@ -152,6 +153,7 @@ patterns = [
     "test_merge_module",
     "test_module_merge",
     "test_module_merge_lockfile",
+    "test_vm_tool",
 ]
 
 # End to end through a public command against a small installed fixture: install, upgrade, profiles
