@@ -86,7 +86,7 @@ elif _HERE.name == "tools" and _HERE.parent.name == "dev":
 else:
     _REPO_ROOT = _HERE.parent
     _GIT_READ_REL = ("tools", "git_read.py")
-_GIT_READ_SHA256 = "e29f38935490c2619130bdf79fc072088618221bb0d2e64ff404c61aff3d5a7a"
+_GIT_READ_SHA256 = "c0c80855dbf2d2d42417f9091a88bfa3c029771d751dd91af3dbd9be581d2947"
 _GIT_READ_MAX_BYTES = 256 * 1024
 
 
@@ -239,7 +239,7 @@ _ADAPTER = "gitleaks"
 #:
 #: **Nothing this program does can mutate this set; it ships empty for
 #: unmeasured triples and currently admits the verified ``8.30.1`` builds
-#: recorded in ``dev/measurement/gitleaks-version-support.md``.**
+#: recorded in ``dev/release/gitleaks-version-support.md``.**
 #: ``--verify-version-support`` emits an *evidence record*; **emitting one
 #: admits nothing**.  A version enters this set only at the fourth step of a
 #: four-step, deliberately un-automated ceremony: the project supplies a

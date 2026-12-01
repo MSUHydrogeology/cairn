@@ -1,6 +1,6 @@
 """Scaffold engine -- lockfile data / read / emit / classify core (scaffold-split Stage 5).
 
-The install lockfile is the second trust anchor: ``bootstrap/verify_integrity.py``
+The install lockfile is the second trust anchor: ``install/verify_integrity.py``
 attests the shipped Cairn apparatus against the recorded hashes. This module owns
 that surface -- the lockfile path/cache/profile constants, the living-state
 exclusion set, the secret-token guard, the deterministic JSON-as-YAML emit, the
@@ -58,7 +58,7 @@ _BASE_CACHE_REL = "dev/.cairn/base"         # tracked raw-template cache
 _PROFILE_REL = "dev/.cairn/profile.yml"     # canonical committed install-config (BOOTSTRAP.md)
 _LOCK_SCHEMA = 1
 # Pinned source-layout reader used by the engine's ordinary Git observations.
-_GIT_READ_SHA256 = "e29f38935490c2619130bdf79fc072088618221bb0d2e64ff404c61aff3d5a7a"
+_GIT_READ_SHA256 = "c0c80855dbf2d2d42417f9091a88bfa3c029771d751dd91af3dbd9be581d2947"
 _GIT_READ_MAX_BYTES = 256 * 1024
 _GIT_READ_MODULE = None
 
@@ -207,7 +207,7 @@ def _git_read_version(target: str, timeout: float = 10.0):
 #: would *launder* a real apparatus swap -- the very thing the check defends --
 #: so ``--finalize`` stays an explicit, deliberate re-attestation.)
 #:
-#: The retired ``dev/collaboration_agreement.md`` remains here only for
+#: The retired collaboration agreement (dev/collaboration_agreement.md) remains here only for
 #: projects that installed it earlier. Their copy is project-owned living
 #: state; this path must never be reused for a shipped file. The verifier
 #: honors ``living_state`` only for a ``dst`` in this authoritative set and

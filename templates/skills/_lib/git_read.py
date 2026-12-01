@@ -294,9 +294,10 @@ def _checked_bytes(path: str, limit: int) -> tuple[bytes, tuple[int, int, int, i
         data = b"".join(chunks)
         after = os.fstat(fd)
         after_chain = _lstat_chain(path, leaf_regular=True)
+        # A busy parent folder changes its times; compare folders by identity, the file in full.
         if (_stat_key(after) != _stat_key(opened)
-                or tuple(_stat_key(row) for row in after_chain)
-                != tuple(_stat_key(row) for row in before_chain)):
+                or not _component_signatures_match(tuple(_stat_key(row) for row in before_chain),
+                                                   tuple(_stat_key(row) for row in after_chain))):
             raise GitReadError("file-changed-during-read")
         if len(data) != opened.st_size or len(data) > limit:
             raise GitReadError("file-size-changed")

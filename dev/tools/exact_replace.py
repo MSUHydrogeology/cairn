@@ -40,7 +40,7 @@ _GIT_REL = ("templates/skills/_lib/git_read.py" if _SOURCE else
             "dev/tools/git_read.py" if _RELOCATED else "tools/git_read.py")
 _REPORT_REL = ("templates/modules/team-gated/prose_diff.py" if _SOURCE else
                "dev/tools/prose_diff.py" if _RELOCATED else "scripts/prose_diff.py")
-_REPORT_SHA256 = "3547958e29828cbc8680bfdc57074b6a62e648b0d06e4c2cb54e3653b8cb4630"
+_REPORT_SHA256 = "1a4651e62de87d64393dc3821813f6e2ff66428d5dd66c73ac06714147894940"
 _HELPER_CAP = 256 * 1024
 _FILE_CAP = 8 * 1024 * 1024
 _JSON_CAP = 16 * 1024 * 1024

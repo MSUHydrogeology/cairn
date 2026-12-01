@@ -133,7 +133,7 @@ _BLOCKING = ("revise", "request changes", "block")
 _VERDICT_RE = re.compile(r"^Verdict:[ \t]*(?P<value>.*?)[ \t]*$", re.M)
 _EMPHASIS_RE = re.compile(r"\*\*|__")
 
-_GIT_READ_SHA256 = "e29f38935490c2619130bdf79fc072088618221bb0d2e64ff404c61aff3d5a7a"
+_GIT_READ_SHA256 = "c0c80855dbf2d2d42417f9091a88bfa3c029771d751dd91af3dbd9be581d2947"
 _GIT_READ_MAX_BYTES = 256 * 1024
 
 
