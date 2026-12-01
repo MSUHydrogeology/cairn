@@ -16,6 +16,7 @@ import json
 import runpy
 import shutil
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -58,6 +59,8 @@ def commit_plan(root, status, extra=None):
 
 
 def run_archive(root, monkeypatch, report=None):
+    # The tool imports its siblings in this process; keep bytecode out of the scratch repo.
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
     namespace = runpy.run_path(str(root / "dev/tools/archive.py"), run_name="archive_test")
     archive = namespace["archive"]
     archive.__globals__["_saved_costs"] = lambda _root: (

@@ -61,7 +61,7 @@ class Tree:
                         ignore=shutil.ignore_patterns("__pycache__"))
         for folder in ("dev/proposals/archive", "dev/plans/archive"):
             (root / folder).mkdir(parents=True)
-        self.env = {**os.environ, "CAIRN_AGENT": "alice"}
+        self.env = {**os.environ, "CAIRN_AGENT": "alice", "PYTHONDONTWRITEBYTECODE": "1"}
         self.add("dev/intents.jsonl", "")
         self.add("dev/proposals/archive/2026-01-01-source.md", SOURCE)
         self.add("dev/proposals/2026-01-01-loader.md", PROPOSAL)
