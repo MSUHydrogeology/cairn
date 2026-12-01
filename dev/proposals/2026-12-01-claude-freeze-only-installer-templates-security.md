@@ -1,16 +1,16 @@
 # Freeze only the installer, shipped templates, security tools and the signing machinery
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
-**Proposed tier**: standard
+**Proposed tier**: heavy
 **Plan review**: required(Internal)
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `release/REANCHOR_RUNBOOK.md`, `dev/agent_collaboration.md` > "Plans and records"
 
 ## Decision summary
 
-Name every frozen file in the signed roster and stop freezing files by folder, so that only the installer, the shipped Python templates, the security tools, the signing machinery and the tests that guard them need a signing ceremony to change. Copies of templates kept in `dev/tools/` lose their own pin; the twin test, repaired here because it has checked zero pairs since the 0.8 move, keeps each copy byte-identical to its template.
+Change the freezing rule in `tests/_gate_manifest.py` so that only the installer, `release/`, the shipped Python templates, the signing machinery and the tests the signed roster already names need a signing ceremony to change; `dev/tools/` scripts and unnamed test helpers stop being frozen. The roster file stays byte-for-byte as signed, so no baseline ceremony is needed, but the rule lives in one of the re-pin tool's twelve authority files, so the change needs a hand-built ceremony (`release/repin.py:10`, `:1192`); that is why the Decision asked for is v0.9 or v0.10. Separately, and in either case, the twin test that should hold each `dev/tools/` copy to its template has compared zero pairs since the 0.8 move; its repair goes in v0.9's ordinary signing.
 
 ## Context
 
@@ -100,3 +100,18 @@ The proposal wants the signed list to name what matters (installer, shipped Pyth
 2. **How does it fit the project?** It changes the rule in `_frozen_files`, the roster, the twin test and `protected-surfaces.md`. The `dev/tools/` files are already half unpinned (`_intent`).
 3. **Best alternative.** Keep the folder glob and exclude named process tools; that avoids a roster change and so avoids the ceremony in finding 1, but leaves new files frozen by default and the exclusion list growing. If the ceremony cost proves high, this is the cheaper first step.
 4. **What would show it wrong.** A trust-deciding file found outside the roster after the change (finding 5); or the baseline ceremony cannot be run without a code change to `repin.py`.
+
+## Response -- Claude (Developer) -- 2026-12-01
+
+All six findings are right. One goes further: every version of this change edits `tests/_gate_manifest.py`, one of the twelve authority files in `LISTED` (`release/repin.py:78`). The tool refuses a ceremony that changes one and says it is built by hand (`release/repin.py:10`, `:1192`). That holds for the reviewer's cheaper alternative too, since its exclusion list would live in the same file.
+
+**Revised design (header and Decision summary rewritten).** Keep the roster file exactly as signed; change only the rule. With a roster, `_frozen_files` freezes: the roster's `protected_python_paths` and `protected_fixture_paths` and the roster file (unchanged); `install/*.py`, `release/*.py` and `templates/modules/**/*.py` by folder; and four named files, `templates/skills/_lib/git_read.py`, `templates/skills/_lib/session.py`, `tests/_repo_root.py`, `tests/_native_roster_inventory.py`. It stops freezing `dev/tools/*.py`, non-test files under `tests/` that the roster does not name, and unnamed fixtures.
+
+1. *Route.* No roster change, so no baseline route and no edit to `_APPROVED_INITIAL_ROSTER_SHA256`. The rule change itself needs the hand-built ceremony; the plan writes its steps from `release/REANCHOR_RUNBOOK.md`.
+2. *Rule rewrite.* Agreed it is a rewrite on a trust file; the rule is stated above in full.
+3. *Copies.* Corrected counts: 24 top-level `dev/tools/` copies and 10 own files; the 7 `dev/tools/_intent/` copies are already unpinned. The repaired twin test fails on any mismatch, fails on zero pairs, and asserts `claim_check.py`, `intent.py` and the `_intent` files by name. Residual risk, in words: the commit hooks run `dev/tools/intent.py` and `board.py` before any test sees a changed copy; the pin does not stop that today either.
+4. *New templates.* Solved by freezing `templates/modules/`, `install/` and `release/` by folder: a new shipped file there is frozen by default. No extra test.
+5. *Kept list.* The AST fixtures are already roster fixtures. The six mutant fixtures, their replay helpers and `tests/fixtures/native_git_fixture.cs` (no code reference found) leave on purpose: they are test machinery. `release/check_release_test_members.py` stays, by folder. Leaving `meter.py`, `board.py`, `pulse.py` and `skill_copy_receipts.py` in `templates/skills/_lib/` unfrozen is a judgement: they handle no secrets and decide no trust. Roster-named tests for unkept subjects (for example `test_board_json_contract.py`) stay frozen until a later baseline trims the roster.
+6. *Label.* Corrected.
+
+**For the Maintainer: v0.9 or v0.10.** A hand-built ceremony on an authority file is the heaviest kind Cairn has. My recommendation is v0.10: v0.9's remaining frozen edits batch into the one ordinary signing already planned, so waiting costs one batch, while a hand-built ceremony now adds the long trust-root day v0.9 is trying to avoid. The twin-test repair goes in v0.9 either way.
