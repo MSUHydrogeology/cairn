@@ -11,12 +11,14 @@ intra-package dependencies.
 Promises:
 - Resolve the agent identity from the available harness session, explicit configuration and fallback sources.
 - Derive a per-session token from the complete harness session identifier.
+- Read a delegated Claude agent's log only when the account's meter consent file is enabled.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import stat
 import sys
 import time
 from pathlib import Path
@@ -182,6 +184,26 @@ def run_fingerprint(raw_run_id: str) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _meter_enabled():
+    """True only when ``~/.cairn/meter.json`` is a small regular JSON file with ``"enabled": true``.
+
+    A missing, linked, unreadable, oversized or invalid file means False, so
+    no agent log is read without the account's meter consent.
+    """
+    path = Path.home() / ".cairn" / "meter.json"
+    try:
+        info = os.lstat(path)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 65536:
+            return False
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+        descriptor = os.open(path, flags)
+        with os.fdopen(descriptor, "rb") as handle:
+            value = json.loads(handle.read(65537).decode("utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(value, dict) and value.get("enabled") is True
+
+
 def _recent_claude_agents(session):
     """True when the session has an agent transcript written in the last five minutes."""
     # vendor-ok: Claude log folder layout read by the existing Meter adapter
@@ -271,15 +293,19 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
                 # a missing agent transcript means "record as the session".
                 session_id = os.environ.get(choices["session"], "").strip()
                 own = None
-                for _ in range(10 if _recent_claude_agents(session_id) else 0):
-                    own = _own_claude_agent_id(session_id, sys.argv[1:])
-                    if own is not None:
-                        break
-                    time.sleep(0.5)
-                if own is None:
-                    print("intent: no delegated agent transcript matched; recorded as the session",
-                          file=sys.stderr)
+                if not _meter_enabled():
+                    print("intent: the meter is not enabled in ~/.cairn/meter.json, so no agent "
+                          "log was read; recorded as the session", file=sys.stderr)
                 else:
+                    for _ in range(10 if _recent_claude_agents(session_id) else 0):
+                        own = _own_claude_agent_id(session_id, sys.argv[1:])
+                        if own is not None:
+                            break
+                        time.sleep(0.5)
+                    if own is None:
+                        print("intent: no delegated agent transcript matched; recorded as the session",
+                              file=sys.stderr)
+                if own is not None:
                     kind, raw = "agent", own
         else:
             kind = next(iter(choices), None)

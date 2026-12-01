@@ -127,6 +127,32 @@ def test_stage_records_the_run_key_the_meter_reads_and_no_raw_session_id(repo):
     assert session not in repo.log.read_text(encoding="utf-8") + stage.stdout + stage.stderr
 
 
+def test_stage_reads_a_delegated_agent_log_only_with_meter_consent(repo):
+    session = "claude-session-0002"
+    agents = repo.root / "claude-config/projects/p" / session / "subagents"
+    agents.mkdir(parents=True)
+    command = "python tools/intent.py stage --plan dev/plans/p.md --step C1"
+    (agents / "agent-a.jsonl").write_text(json.dumps(
+        {"agentId": "agent-native-1", "message": {"content": [
+            {"type": "tool_use", "input": {"command": command}}]}}) + "\n", encoding="utf-8")
+    env = {"CLAUDE_CODE_SESSION_ID": session, "CLAUDE_CODE_CHILD_SESSION": "1",
+           "CLAUDE_CONFIG_DIR": str(repo.root / "claude-config")}
+    meter = runpy.run_path(str(ROOT / "dev/tools/meter.py"), run_name="meter_key_test")
+    session_key = meter["_scoped_run_key"]("claude", "session", session)
+
+    bare = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1", **env)
+    assert bare.returncode == 0 and "no agent log was read" in bare.stderr
+    assert repo.records()[-1]["run"] == session_key
+
+    # Known positive: with consent the same log is read and the agent is recorded.
+    consent = repo.root / "empty-home/.cairn/meter.json"
+    consent.parent.mkdir()
+    consent.write_text('{"enabled": true}', encoding="utf-8")
+    agreed = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1", **env)
+    assert agreed.returncode == 0, agreed.stderr
+    assert repo.records()[-1]["run"] != session_key
+
+
 def test_stage_without_any_run_identity_is_refused_and_records_nothing(repo):
     stage = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1")
     assert stage.returncode != 0

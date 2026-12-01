@@ -303,3 +303,15 @@ def test_a_disabled_consent_file_reads_nothing_and_reports_disabled(tmp_path, mo
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0 and json.loads(out)["status"] == "disabled"
     assert not (setup.home / ".cairn/meter").exists()
+
+
+def test_without_an_account_weights_file_the_built_in_table_applies_and_is_named(
+        tmp_path, monkeypatch, capsys):
+    namespace = runpy.run_path(str(METER), run_name="meter_builtin_test")
+    assert namespace["BUILTIN_MODELS_CONFIG"] == MODELS.read_bytes()
+    setup = Setup(tmp_path)
+    (setup.home / ".cairn/meter-models.json").unlink()
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "C2")
+    export = refresh_after_work(setup, monkeypatch, capsys, "claude")
+    assert export["ratio_version"] == json.loads(MODELS.read_bytes())["ratio_version"]
+    assert "models_config_builtin" in export["coverage"]["reasons"]

@@ -144,10 +144,10 @@ them.
   the model maker's public list prices, in US dollars per million tokens, from
   Cairn's external model table (`dev/.cairn/meter-models.json`, schema
   `cairn-meter-models/1`, dated 2026-11-22). Pricing weights, tier rules, and
-  adapter field settings load only from `~/.cairn/meter-models.json` or an
-  explicit `models_config`; without one, raw token counts stay intact while
-  `tier` and `weighted` stay unknown (emitting `models_config_missing` without
-  marking the pulse incomplete). A configured `models_config` cannot lie inside
+  adapter field settings load from `~/.cairn/meter-models.json` or an
+  explicit `models_config`; without one, the meter uses its built-in table
+  (Cairn's own, dated 2026-12-01) and the report says so with
+  `models_config_builtin`, without marking the pulse incomplete. A configured `models_config` cannot lie inside
   any approved `projects` or `sources` folder and never uses links or hardlinks.
   A weighted total is a reference figure for comparing work, never a bill; the
   table leaves out taxes, subscriptions and introductory prices (Gemini 4 Argon's,

@@ -644,8 +644,247 @@ def validate_models_config_bytes(raw):
         raise Unavailable("config_invalid") from None
 
 
+#: The built-in model weights: the JSON text of Cairn's own
+#: `dev/.cairn/meter-models.json` at commit 152f6de0.  They apply when the account
+#: has no `~/.cairn/meter-models.json`; an account file (or `models_config`) wins.
+BUILTIN_MODELS_CONFIG = b"""{
+  "schema": "cairn-meter-models/1",
+  "ratio_version": "cairn-api-token-index/2026-12-01",
+  "tiers": ["frontier", "high", "medium", "low"],
+  "models": {
+    "claude-fable-5-2": {
+      "tier": "frontier",
+      "prefixes": ["claude-fable-5-2-"],
+      "fresh_input": [8, 1],
+      "cache_read": [1, 5],
+      "output": [40, 1],
+      "cache_write_mode": "ttl_split",
+      "cache_write_5m": [10, 1],
+      "cache_write_1h": [16, 1]
+    },
+    "claude-opus-5-5": {
+      "tier": "high",
+      "prefixes": ["claude-opus-5-5-"],
+      "fresh_input": [4, 1],
+      "cache_read": [1, 5],
+      "output": [20, 1],
+      "cache_write_mode": "ttl_split",
+      "cache_write_5m": [5, 1],
+      "cache_write_1h": [8, 1]
+    },
+    "claude-sonnet-4-6": {
+      "tier": "medium",
+      "prefixes": ["claude-sonnet-4-6-"],
+      "fresh_input": [3, 1],
+      "cache_read": [3, 10],
+      "output": [15, 1],
+      "cache_write_mode": "ttl_split",
+      "cache_write_5m": [15, 4],
+      "cache_write_1h": [6, 1]
+    },
+    "claude-sonnet-5-5": {
+      "tier": "medium",
+      "prefixes": ["claude-sonnet-5-5-"],
+      "fresh_input": [2, 1],
+      "cache_read": [1, 10],
+      "output": [10, 1],
+      "cache_write_mode": "ttl_split",
+      "cache_write_5m": [5, 2],
+      "cache_write_1h": [4, 1]
+    },
+    "claude-haiku-4-5-20251001": {
+      "tier": "low",
+      "fresh_input": [1, 1],
+      "cache_read": [1, 10],
+      "output": [5, 1],
+      "cache_write_mode": "ttl_split",
+      "cache_write_5m": [5, 4],
+      "cache_write_1h": [2, 1]
+    },
+    "claude-haiku-5-5": {
+      "tier": "low",
+      "prefixes": ["claude-haiku-5-5-"],
+      "fresh_input": [1, 10],
+      "cache_read": [1, 100],
+      "output": [1, 2],
+      "cache_write_mode": "ttl_split",
+      "cache_write_5m": [1, 8],
+      "cache_write_1h": [1, 5],
+      "long_prompt": {
+        "over_tokens": 100000,
+        "fresh_input": [1, 2],
+        "cache_read": [1, 20],
+        "output": [5, 2],
+        "cache_write_5m": [5, 8],
+        "cache_write_1h": [1, 1]
+      }
+    },
+    "gpt-5.3-codex": {
+      "tier": "high",
+      "fresh_input": [7, 4],
+      "cache_read": [7, 40],
+      "output": [14, 1],
+      "cache_write_mode": "unbilled"
+    },
+    "gpt-6.2-sol": {
+      "tier": "high",
+      "fresh_input": [2, 1],
+      "cache_read": [1, 10],
+      "output": [10, 1],
+      "cache_write_mode": "unbilled",
+      "long_prompt": {
+        "over_tokens": 272000,
+        "fresh_input": [4, 1],
+        "cache_read": [1, 5],
+        "output": [15, 1]
+      }
+    },
+    "gpt-6.1-sol": {
+      "tier": "high",
+      "fresh_input": [2, 1],
+      "cache_read": [1, 10],
+      "output": [10, 1],
+      "cache_write_mode": "unbilled",
+      "long_prompt": {
+        "over_tokens": 272000,
+        "fresh_input": [4, 1],
+        "cache_read": [1, 5],
+        "output": [15, 1]
+      }
+    },
+    "gpt-6-sol": {
+      "tier": "high",
+      "fresh_input": [2, 1],
+      "cache_read": [1, 5],
+      "output": [10, 1],
+      "cache_write_mode": "unbilled",
+      "long_prompt": {
+        "over_tokens": 272000,
+        "fresh_input": [4, 1],
+        "cache_read": [2, 5],
+        "output": [15, 1]
+      }
+    },
+    "gpt-6.1-terra": {
+      "tier": "medium",
+      "fresh_input": [1, 1],
+      "cache_read": [1, 20],
+      "output": [5, 1],
+      "cache_write_mode": "unbilled",
+      "long_prompt": {
+        "over_tokens": 272000,
+        "fresh_input": [2, 1],
+        "cache_read": [1, 10],
+        "output": [15, 2]
+      }
+    },
+    "gpt-6-luna": {
+      "tier": "low",
+      "fresh_input": [1, 10],
+      "cache_read": [1, 100],
+      "output": [1, 2],
+      "cache_write_mode": "unbilled",
+      "long_prompt": {
+        "over_tokens": 272000,
+        "fresh_input": [1, 5],
+        "cache_read": [1, 50],
+        "output": [3, 4]
+      }
+    },
+    "gemini-4-argon": {
+      "tier": "high",
+      "prefixes": ["gemini-4-argon-"],
+      "fresh_input": [4, 1],
+      "cache_read": [1, 5],
+      "output": [20, 1],
+      "cache_write_mode": "unbilled"
+    },
+    "gemini-4-neon": {
+      "tier": "medium",
+      "prefixes": ["gemini-4-neon-"],
+      "fresh_input": [3, 1],
+      "cache_read": [3, 20],
+      "output": [15, 1],
+      "cache_write_mode": "unbilled"
+    },
+    "gemini-4-hydrogen": {
+      "tier": "low",
+      "prefixes": ["gemini-4-hydrogen-"],
+      "fresh_input": [3, 2],
+      "cache_read": [3, 40],
+      "output": [15, 2],
+      "cache_write_mode": "unbilled"
+    },
+    "gpt-6.2-astra": {
+      "tier": "frontier",
+      "fresh_input": [8, 1],
+      "cache_read": [2, 5],
+      "output": [40, 1],
+      "cache_write_mode": "unbilled",
+      "long_prompt": {
+        "over_tokens": 272000,
+        "fresh_input": [16, 1],
+        "cache_read": [4, 5],
+        "output": [60, 1]
+      }
+    },
+    "gemini-4-carbon": {
+      "tier": "frontier",
+      "prefixes": ["gemini-4-carbon-"],
+      "fresh_input": [4, 1],
+      "cache_read": [1, 5],
+      "output": [20, 1],
+      "cache_write_mode": "unbilled"
+    },
+    "gemini-3.8-flash": {
+      "tier": "low",
+      "prefixes": ["gemini-3.8-flash-"],
+      "fresh_input": [3, 4],
+      "cache_read": [3, 40],
+      "output": [15, 4],
+      "cache_write_mode": "unbilled"
+    }
+  },
+  "tier_rules": [
+    {"prefix": "claude-fable-", "tier": "frontier"},
+    {"prefix": "claude-opus-", "tier": "high"},
+    {"prefix": "claude-sonnet-", "tier": "medium"},
+    {"prefix": "claude-haiku-", "tier": "low"},
+    {"segment": "fable", "tier": "frontier"},
+    {"segment": "astra", "tier": "frontier"},
+    {"segment": "carbon", "tier": "frontier"},
+    {"segment": "opus", "tier": "high"},
+    {"segment": "sol", "tier": "high"},
+    {"segment": "argon", "tier": "high"},
+    {"segment": "sonnet", "tier": "medium"},
+    {"segment": "terra", "tier": "medium"},
+    {"segment": "neon", "tier": "medium"},
+    {"segment": "haiku", "tier": "low"},
+    {"segment": "luna", "tier": "low"},
+    {"segment": "hydrogen", "tier": "low"}
+  ],
+  "tools": {
+    "antigravity": {
+      "log_filename": "transcript.jsonl",
+      "cache_read_field": "cache_read_tokens",
+      "lead_factor": 10,
+      "max_bytes": 134217728,
+      "max_entries": 20000
+    }
+  }
+}
+"""
+
+
 def load_models_config(home, config):
-    """Read account-owned model weights & adapter settings; fail closed on invalid/linked/contained files."""
+    """Return `(weights, source)`: the account file's, else the built-in table.
+
+    Promises:
+    - An account file or explicit `models_config` wins; source is `"account"`.
+    - With no account file and no explicit path, the built-in table applies
+      through the same validator; source is `"builtin"`.
+    - An invalid, linked or contained file fails closed.
+    """
     explicit = config.get("models_config")
     target = (explicit if explicit is not None
               else str(Path(home) / ".cairn" / "meter-models.json"))
@@ -656,8 +895,8 @@ def load_models_config(home, config):
     raw = _read_account_json(target, MAX_CONFIG_BYTES,
                              missing_ok=(explicit is None), reason="config_invalid")
     if raw is None:
-        return None
-    return validate_models_config_bytes(raw)
+        return validate_models_config_bytes(BUILTIN_MODELS_CONFIG), "builtin"
+    return validate_models_config_bytes(raw), "account"
 
 
 def _enumerate_jsonl(root):
@@ -4192,7 +4431,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
 def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incoming_stages,
                 project_remotes, capture_status, scan_reasons, verified_forks,
                 fork_conflicts, starts=None, now=None, agent_runs=None,
-                models_config=None, stage_skipped_lines=None):
+                models_config=None, stage_skipped_lines=None, models_builtin=False):
     starts = prior["starts"] if starts is None else starts
     now = _now_utc() if now is None else now
     if agent_runs is None:
@@ -4313,6 +4552,8 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
     reasons = set(scan_reasons)
     if models_config is None:
         reasons.add("models_config_missing")
+    if models_builtin:
+        reasons.add("models_config_builtin")
     if runs["summaries"] or runs["unclassified"] > 0:
         reasons.add("agent_runs_incomplete")
     if any(row["project_alias"] is None and row["tool"] == "antigravity"  # vendor-ok: tokens that may be any project's
@@ -4406,7 +4647,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
             return {"status": "disabled", "reason": "config_missing"}
         if not config["enabled"]:
             return {"status": "disabled", "reason": "disabled"}
-        models_config = load_models_config(home, config)
+        models_config, models_source = load_models_config(home, config)
         report_project = (_current_report_project(config, report_current_directory)
                           if report_current_directory is not None else None)
         area = _meter_area(home)
@@ -4447,7 +4688,8 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
                                 capture_status, scan_reasons, verified_forks,
                                 fork_conflicts, starts=starts, now=now, agent_runs=runs,
                                 models_config=models_config,
-                                stage_skipped_lines=stage_skipped_by_alias)
+                                stage_skipped_lines=stage_skipped_by_alias,
+                                models_builtin=(models_source == "builtin"))
         result = _atomic_replace_ledger(area, candidate)
         current_aggregate = None
         for project in sorted(config["projects"], key=lambda item: item["alias"]):
