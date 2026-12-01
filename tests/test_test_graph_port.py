@@ -71,6 +71,9 @@ def _test_body(marker, outcome):
 @pytest.fixture
 def graph_root(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    # Fixture tests are rewritten in place at the same size, often within one
+    # second; a bytecode cache keyed on mtime and size would run the old body.
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
     inherited = os.environ.get("PYTHONPATH", "")
     isolated = []
     for entry in inherited.split(os.pathsep):
