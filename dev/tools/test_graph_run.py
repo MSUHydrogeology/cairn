@@ -1738,6 +1738,7 @@ def launch_pytest(argv, *, cwd, env, watch=None, **options):
     prefixes = ([sys.executable, '-m', 'pytest'], [sys.executable, '-B', '-m', 'pytest'])
     if not any(argv[:len(prefix)] == prefix for prefix in prefixes) or 'shell' in options:
         raise ValueError('the launch needs the active interpreter and pytest module')
+    _RUN_TOTALS['launched'] = True
     if watch is None:
         return subprocess.run(argv, cwd=cwd, env=env, **options)
     options.pop('check', None)
@@ -3855,7 +3856,7 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
     return 0
 
 
-_RUN_TOTALS = {}  # the last printed run's file count and summed file seconds, read by _log_run
+_RUN_TOTALS = {}  # the last printed run's file count and summed file seconds, and whether pytest started; read by _log_run
 
 
 def _run_identity():
@@ -3872,12 +3873,14 @@ def _log_run(root, started, ended, exit_status):
 
     The line holds the start and end (seconds since the epoch), the exit status, the run identity or
     null, and the test-file count and summed file seconds, or null when the run reported none. The archive
-    reads it for the plan's Test time. A store that cannot be written records nothing, and the run's result
-    is never changed.
+    reads it for the plan's Test time. Only a run that started pytest is logged, and logging never creates
+    the store folder. A store that cannot be written records nothing, and the run's result is never changed.
     """
     try:
-        pathStore = find_store(root, create=True)
-        if pathStore is None:
+        if not _RUN_TOTALS.get('launched'):
+            return
+        pathStore = find_store(root)
+        if pathStore is None or not pathStore.is_dir():
             return
         record = {'start': started, 'end': ended, 'status': exit_status, 'run': _run_identity(),
                   'files': _RUN_TOTALS.get('files'), 'seconds': _RUN_TOTALS.get('seconds')}

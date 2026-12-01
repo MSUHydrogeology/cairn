@@ -101,3 +101,5 @@ The Maintainer (chat, 2026-12-01): "Go ahead and pre-populate that store from th
 - A receipt now needs its file green or skipped on the tree and its own key to match; a later ordinary pass after a failure at the same key makes the file green, and the receipt applies again.
 - Converted records have no commit, so the unguarded list and the miss report stay empty for them until a new run records one.
 - `blobs/` is still created and pruned by the store code; only the conversion reads it, and a write removes every blob no other platform's older board names.
+
+**Addendum (runs log).** The five failures above came from the runs log creating `.git/test-graph` after a refused run. `_log_run` now writes a line only for a run that started pytest (`launch_pytest` marks it) and never creates the store folder; both runner copies stay byte-identical. The five tests pass unchanged; `test_a_graph_run_appends_one_line_with_the_identity_it_ran_under` now also checks that an unstarted run logs nothing. Final run of `tests/test_test_graph_port.py`, `tests/contract/test_test_graph_roster.py` and `tests/test_notice_install.py` (`-n 4`, cairn env): 155 passed, 0 failed.

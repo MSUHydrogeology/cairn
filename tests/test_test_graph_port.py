@@ -2316,6 +2316,12 @@ def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, m
     subprocess.run(['git', 'init', '-q', str(root)], check=True, capture_output=True)
     namespace = runpy.run_path(str(ROOT / 'dev' / 'tools' / 'test_graph_run.py'), run_name='graph_run_port')
     log_run, totals = namespace['_log_run'], namespace['_RUN_TOTALS']
+    log_run(root, 50.0, 51.0, 4)  # pytest never started: no line, and no store folder
+    assert not (root / '.git' / 'test-graph').exists()
+    totals['launched'] = True
+    log_run(root, 100.0, 104.5, 0)  # a run that started pytest, but no store exists yet: still no folder made
+    assert not (root / '.git' / 'test-graph').exists()
+    namespace['find_store'](root, create=True)
     log_run(root, 100.0, 104.5, 0)
     monkeypatch.setenv('CODEX_THREAD_ID', 'thread-port-1')
     totals.update(files=3, seconds=2.5)
