@@ -19,7 +19,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 A tightening release: defects first, then the cost of testing, the rules and the security tooling, with a signing after step 2 and one at the end. Listing an item authorizes no work.
 
-Finished rows are removed: step 1: 13, step 2: 18, step 3: 17, step 4: 1, step 5: 1, step 6: 4 (54 items). Their records are in `plans/archive/` and the changelog.
+Finished rows are removed: step 1: 13, step 2: 18, step 3: 17, step 4: 1, step 5: 1, step 6: 5 (55 items). Their records are in `plans/archive/` and the changelog.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
@@ -33,7 +33,6 @@ Finished rows are removed: step 1: 13, step 2: 18, step 3: 17, step 4: 1, step 5
 | 6 | A second signing, for every frozen-file change in steps 3 to 5, as one transition ceremony that also carries the new freezing rule | rehearse in a scratch clone, then the Maintainer's ceremony | [plan](plans/2026-12-01-freeze-only-installer-templates-security.md), `release/REANCHOR_RUNBOOK.md` |
 | 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
 | 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
-| 6 | Check the published v0.8.0 tag through both routes in Windows Git Bash | any time | `install/PROVENANCE.md` |
 | 6 | Recount review passes under the one-round rule | at the end | [proposal](proposals/archive/2026-11-20-claude-one-round-reviews.md) |
 
 ## Parked: the big picture

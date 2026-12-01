@@ -102,7 +102,8 @@ the stronger one. The commands in both routes are written for a POSIX shell;
 on Windows, run them in Git Bash (installed with Git for Windows), as
 [Windows: run both routes in Git Bash](#windows-run-both-routes-in-git-bash)
 below says. Both routes were run there on 2026-11-16 (record:
-[Windows route evidence, preserved in the historical snapshot](https://github.com/MSUHydrogeology/cairn/blob/master/dev/release/README.md));
+[Windows route evidence, preserved in the historical snapshot](https://github.com/MSUHydrogeology/cairn/blob/master/dev/release/README.md)),
+and again for the published `v0.8.0` tag on 2026-12-01, both passing;
 PowerShell versions are not provided. To find the newest stable tag,
 open `https://github.com/MSUHydrogeology/cairn/releases` and take the newest
 release that is not marked Pre-release; step 1 below checks it.
