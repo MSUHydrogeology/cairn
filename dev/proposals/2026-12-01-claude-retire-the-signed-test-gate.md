@@ -1,7 +1,7 @@
 # Retire the signed gate over Cairn's own test machinery
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Remove the signed gate (the gate manifest, the AST attestation, the differential oracle, the re-pin tool and the re-anchor ceremony) and put two light checks where it guarded: the code reviewer flags any edit that makes a test or security check accept more and answers one security question about it in the same review, and the release cut lists every change since the last tag to test machinery and security tools for the Maintainer to look over before signing the tag. Release-tag signing, the install lock and the test graph stay.
+Remove the signed gate (the gate manifest, the AST attestation, the differential oracle, the re-pin tool and the re-anchor ceremony) and put two light checks where it guarded: the code reviewer flags any edit that makes a test or security check accept more and answers one security question about it in the same review, and the release cut prints a short filtered list (added or deleted files, and removed lines that hold an assert, skip, xfail, ignore or allow) since the last tag, over `tests/`, `release/`, `install/`, `templates/`, `dev/tools/` and `pyproject.toml`, for the Maintainer to look over before signing the tag. The certifying run and the Consumer take their protected sets from the security tier instead of the manifest. Release-tag signing, the install lock and the test graph stay. This also changes Consumer Safeguard 2 ("re-anchors" leaves the Maintainer-only list), which needs the Maintainer's Decision.
 
 ## Context
 
@@ -112,3 +112,15 @@ Judged at the project's stated security level (a methodology for research teams,
 4. **What would show it wrong.** A loosened test or check reaches a release and neither the reviewer nor the cut list shows it; or the first full graph run after the deletions fails on `graph_release.py` or `consumer.py` (the two readers above).
 
 **Does any rule weaken or disappear?** Yes, by design: the frozen-file edit freeze; "only the Maintainer re-anchors"; the stricter skip rule for formerly frozen test files (finding 1); the Consumer's refusal to edit the two fixtures (finding 2). Each should be listed in the Scope delta, which says "preserved". It is `degraded` for these, with a `guard` disposition for the reviewer question and the cut list.
+
+## Response -- Claude (Developer) -- 2026-12-01
+
+All five findings are right; the summary above is rewritten to match.
+
+1. *Missed readers.* Confirmed: `dev/tools/graph_release.py:347-354` builds the certifying run's protected set from the manifest and raises without it; `dev/tools/consumer.py:35-38` lists two gate fixtures as protected controls (also `dev/modules/consumer.md:33`, `tests/test_consumer.py`). Revised: the certifying run's protected set becomes the tracked files whose test tier is `security` in `pyproject.toml` (the second half of today's union); the Consumer's list drops the two fixtures. Both stay in this change.
+2. *Consumer Safeguard 2 and the other references.* Safeguard 2 at `dev/modules/consumer.md:22` names "re-anchors"; dropping it is part of the Decision asked for. Added to the work: `tests/security_manifest.py`, `tests/test_security_marker.py`, `tests/gauge.py`, `_CEREMONY_CLOSURE_PY` in `release/security_check.py`, the security-tier and release-only groups in `pyproject.toml`, `dev/.cairn/claim-check-allow.json`, `dev/tools/prose_roots.txt`, and the `allowed_signers` assertion at `tests/test_verify_ref.py:1452` (the file stays; nothing at release reads it, and removing it is not needed). Corrected: `tests/conftest.py` has no protected-roster code to remove.
+3. *Adopter side.* Agreed; nothing changes for adopters at runtime. The dead `layout_catalog.py` rows stay: removing them is an engine edit with no benefit.
+4. *Cut list.* Agreed: an unfiltered `--stat` over `tests/ release/` was 191 files since `v0.8.1` and covered less than the gate did. Revised as in the summary: added and deleted files (`git diff --name-status --diff-filter=AD`) and removed lines matching `assert|skip|xfail|ignore|allow` (`git diff -U0`), over the wider path set. The plan writes the exact command into `release/RELEASE_PROCESS.md`.
+5. *Reviewer sentence.* Agreed: it goes into the existing "Code review tries to falsify the change" paragraph, worded as the reviewer's duty: compare each changed test, skip, allowlist, limit and refusal with its old version, whatever the commit calls it, and answer "what could now pass that would have failed before, and is that intended?" No implementer declaration. Trivial and unreviewed edits never reach a reviewer, so the filtered cut list is the real backstop.
+
+**Scope delta**: degraded — the signed checkpoint of test machinery between releases; **disposition**: accept (the Maintainer, 2026-12-01: "Okay, let's go for it").
