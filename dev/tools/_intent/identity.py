@@ -232,7 +232,13 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
         "antigravity": {"conversation": "ANTIGRAVITY_CONVERSATION_ID"},
     }
     if provider is None and raw is not None and kind is None and parent is None:
-        return run_fingerprint(raw)
+        # A harness with one run kind (Codex, Antigravity) tags the run the same
+        # way with or without --run; anything else keeps the legacy fingerprint.
+        found = [name for name, kinds in variables.items() if len(kinds) == 1
+                 and any(os.environ.get(variable, "").strip() for variable in kinds.values())]
+        if len(found) != 1:
+            return run_fingerprint(raw)
+        provider = found[0]
     if provider is None:
         found = [name for name, kinds in variables.items()
                  if any(os.environ.get(variable, "").strip() for variable in kinds.values())]

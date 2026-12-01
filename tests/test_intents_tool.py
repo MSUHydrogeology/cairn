@@ -3922,6 +3922,10 @@ def test_stage_cli_hashes_run_rejects_bad_inputs_and_ignores_ca_agent(
         cwd=tmp_path, env=env | {"CLAUDE_CODE_CHILD_SESSION": "1", "CLAUDE_CONFIG_DIR": str(tmp_path / "none")},
     )
     assert child.returncode == 2 and "agent id was not found" in child.stderr
+    from unittest import mock
+    with mock.patch.dict(os.environ, {"ANTIGRAVITY_CONVERSATION_ID": "raw-ag-id"}):
+        assert sys.modules[shared.run_fingerprint.__module__].stage_fingerprint(raw="raw-ag-id") == meter_mod._scoped_run_key(
+            "antigravity", "conversation", "raw-ag-id")
     log = tmp_path / "dev" / "intents.jsonl"
     raw_lines = log.read_bytes().splitlines(keepends=True)
     assert len(raw_lines) == 1 and len(raw_lines[0]) < 512

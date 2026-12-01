@@ -104,7 +104,7 @@ MAX_SOURCE_FILES = 10_000
 # `chunks/` (the other 46 held fewer than 5,000); the per-refresh entry cap stays at 50,000.
 MAX_ATTRIBUTION_BYTES = 128 * 1024 * 1024
 MAX_ATTRIBUTION_ENTRIES = 20_000
-MAX_ATTRIBUTION_DEPTH = 8
+MAX_ATTRIBUTION_DEPTH = 12
 MAX_ATTRIBUTION_RUN_BYTES = 256 * 1024 * 1024
 MAX_ATTRIBUTION_RUN_ENTRIES = 50_000
 # The project named by the most files wins when its count is at least this many times
@@ -2860,7 +2860,7 @@ def _recompute_aggregates(events, config, models_config=None, stages=()):
         group["events"].append(event)
         if tie_status == "tied" and instant_dt is not None:
             group["instants"].append(instant_dt)
-        if any(value is None for value in event["kinds"].values()):
+        if _has_unknown_kind(event, models_config):
             group["unknown"] += 1
     result = []
     for (project, day, tie_status, plan, step, tool, model, model_provenance, effective_model), group in sorted(
@@ -3225,7 +3225,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
         group["events"].append(event)
         if tie_status == "tied" and instant_dt is not None:
             group["instants"].append(instant_dt)
-        if any(value is None for value in event["kinds"].values()):
+        if _has_unknown_kind(event, models_config):
             group["unknown"] += 1
     aggregates = []
     tied_records = []
@@ -4918,6 +4918,17 @@ def _resolve_model_tier(model, models_config):
     return "unknown"
 
 
+def _has_unknown_kind(event, models_config=None):
+    """True when a kind is unknown, except an omitted cache write the model does not bill."""
+    model = event["effective_model"]
+    if model is None and event["model_provenance"] == "selected_context":
+        model = event["model"]
+    weights = _lookup_model_weights(model, models_config)
+    unbilled = weights is not None and weights["cache_write_mode"] == "unbilled"
+    return any(value is None and not (unbilled and name == "cache_write")
+               for name, value in event["kinds"].items())
+
+
 def _weighted_reference_tokens(event, models_config=None):
     """Return hypothetical reference-token equivalents; never actual spend."""
     model = event["effective_model"]
@@ -5355,6 +5366,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     antigravity_id = (_antigravity_conversation_id(conversation, lines)
                       if tool == "antigravity" else None)  # vendor-ok: one id per log
     kind = None
+    ag_parent = ag_started = ag_model = None  # vendor-ok: a delegated run names its parent in its first message
     for line in lines:
         kind = None
         line_ordinal += 1
@@ -5372,6 +5384,16 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 except (KeyError, TypeError, ValueError, OverflowError):
                     issues.add("delegation_proof_unavailable")
             if tool == "antigravity":  # vendor-ok: producer token-record shape
+                if line_ordinal == 1 and antigravity_id is not None:
+                    found = re.search(r"\[Message\][^\n]*? sender=([0-9A-Fa-f-]{36})",
+                                      record.get("content") if isinstance(record.get("content"), str) else "")
+                    try:
+                        parent = _codex_uuid(found.group(1)) if found else None
+                        ag_started = _utc_stamp(record.get("created_at"))
+                    except (ValueError, TypeError, OverflowError):
+                        parent = None
+                    ag_parent = _scoped_run_key("antigravity", "conversation", parent) \
+                        if parent not in (None, antigravity_id) else None
                 # A reply is a complete token record with a zone-aware time; a
                 # line with neither token field is skipped (a `usage` key shows
                 # a changed format); anything half-formed is closed and uncounted.
@@ -5384,9 +5406,11 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                             record_model = _safe_alias(record["model"])
                             model_provenance = "usage_record"
                             effective_model = record_model
+                            ag_model = record_model
                         else:
-                            record_model = None
-                            model_provenance = "unknown"
+                            # no model on the record: price it as the conversation's latest named model
+                            record_model = ag_model
+                            model_provenance = "unknown" if ag_model is None else "selected_context"
                             effective_model = None
                 except (ValueError, TypeError, OverflowError):
                     issues.add("invalid_record")
@@ -5451,8 +5475,11 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     project_state="current_local_verified" if bound else "unknown",
                     ownership="proven" if bound else "unknown",
                     run_key=ag_run_key,
-                    run_kind=("session" if ag_run_key is not None else "unknown"),
+                    run_kind=("unknown" if ag_run_key is None
+                              else "subagent" if ag_parent is not None else "session"),
                     run_scope=_scoped_run_key("antigravity", "conversation", antigravity_id))
+                if ag_parent is not None and candidate["run_scope"] is not None:
+                    candidate["delegation"] = {"parent_scope": ag_parent, "started_at": ag_started}
                 candidates.append((candidate, tuple(candidate["kinds"].items()),
                                    (antigravity_id, None, None, None), None, line_ordinal))
                 continue
