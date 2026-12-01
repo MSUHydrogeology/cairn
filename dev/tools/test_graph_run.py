@@ -401,7 +401,8 @@ def _valid_board(board, oldFormat=False, *, config):
             return False
         retired = set()
         if not oldFormat:
-            outside = {path for path in paths if _under_no_root(path, config)}
+            outside = {path for path in paths if _under_no_root(path, config)
+                       or path in config.get('unreadFiles', ())}  # a file later made unread is dropped, not fatal
             if name in certified_snapshots:
                 retired = {path for path in outside if '/' not in path}
             for path in outside - retired:
