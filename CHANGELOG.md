@@ -51,6 +51,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed: Archived plans leave at the tag.** After each release tag the Consumer also removes archived plans that no live document names, and links to the removed plans point at the tag. Plans that live documents still name stay.
+
 - **Changed: Roles and authority.** Operators and developers have separate entry routes; installing or upgrading provides the operator guide and keeps project-owned rules. A recorded order can authorize one named agent to carry out a specific push or handoff cleanup after its source and destination are verified; Decisions, signing, merging and tagging stay with the Maintainer. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
 
 - **Changed: The board and claims.** The shipped planning board shows release work in step order and keeps completed rows until the next release cut; the upgrade guide shows how to update an existing board in place. Work claims can cover more files, and the board names the holder when a claim blocks work. ([board proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md))

@@ -70,7 +70,7 @@ not rename existing archived records. Each status names who holds it next.
 * **ready-to-archive** — review has passed and the archive commit is
   owed.
 * **archived** — lasting truth has migrated to durable homes and the
-  plan moves to `dev/plans/archive/`.
+  plan moves to `dev/plans/archive/`. It stays there until a later release tag removes it, unless a live document still names it.
 
 ### Completion and human operations
 

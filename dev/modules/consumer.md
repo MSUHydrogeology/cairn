@@ -14,6 +14,17 @@ Decide each eligible test removal and record one dated line in the [Consumer rec
 
 Removal, combination, rename or move of any other test or rule covered by the [protected-surface rule](../rules/protected-surfaces.md) requires its existing Security Review. This includes test functions in `tests/security_manifest.py` and files matched by the security tier patterns in `pyproject.toml`. Items in the safeguards list remain off limits to the Consumer even after Security Review.
 
+## Retire archived plans
+
+After the tag, the same pass also removes archived plans that no live document names. Let `T` be the new tag, present locally, and start on a clean tree. The safeguards and closeout checks below apply to this step too.
+
+- **Unit.** A unit is a file or folder directly under `dev/plans/archive/`, other than the README, that `git ls-tree -r --name-only T -- dev/plans/archive` lists and `HEAD` still has. A plan archived after `T` is not in the set.
+- **Search by name.** For each unit, take its name without `.md` and run `git grep -q -F <name>` over the tracked tree, leaving out `dev/**/archive/`, `CHANGELOG.md`, `dev/reflections/`, `dev/release/`, `dev/.cairn/` and `dev/intents.jsonl`. These hold history, dated evidence and allow-list keys, not live use. A unit with any hit stays, whether the hit is in the board, a proposal, a plan, a strategy note, a rule, a tool or a test. A name that is a substring of other text keeps its unit. The rest is the removal set.
+- **Commit 1.** Append one line to each file under `dev/proposals/` and `dev/strategy/` (archive folders included) that names a unit in the removal set: "Plan removed at `T`; read it with `git show T:<path>`."
+- **Commit 2.** In `CHANGELOG.md`, change `blob/master/dev/plans/archive/<name>` to `blob/T/dev/plans/archive/<name>` for each unit in the set, by exact replacement from a file list.
+- **Commit 3, deletions only.** `git rm` the set, and rewrite `dev/plans/archive/README.md` to say that plans at or before `T` which no live document named were removed, and to give the `git show T:dev/plans/archive/<file>` form for reading them.
+- **Checks.** Run `python dev/tools/claim_check.py`, `python dev/tools/link_check.py` and `python dev/tools/board.py` over the tree. Each must pass. Add one dated line to the [Consumer record](../release/consumer.md) with the units removed, the units kept and `T`. Show the Maintainer no list. A kept unit leaves at a later tag, once nothing live names it.
+
 ## Safeguards
 
 Read this section and its governing sources at the starting commit. Stop before touching a listed item or its installed equivalent.

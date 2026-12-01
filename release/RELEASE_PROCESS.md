@@ -364,7 +364,7 @@ An Implementation agent runs the [Consumer module](../dev/modules/consumer.md)
 first after each release tag, outside the release gate. The module owns the
 start conditions, safeguards, checks, and release record. Keep the pre-cut
 sweep in effect while the Consumer is unavailable and preserve the sweep's
-other jobs.
+other jobs. The Consumer also removes archived plans that no live document names.
 
 ## Adding a sweep type
 
