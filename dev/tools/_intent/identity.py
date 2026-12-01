@@ -182,6 +182,20 @@ def run_fingerprint(raw_run_id: str) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _recent_claude_agents(session):
+    """True when the session has an agent transcript written in the last five minutes."""
+    # vendor-ok: Claude log folder layout read by the existing Meter adapter
+    root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "projects"
+    cutoff = time.time() - 300
+    for path in root.glob(f"*/{session}/subagents/agent-*.jsonl"):
+        try:
+            if path.stat().st_mtime >= cutoff:
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def _own_claude_agent_id(session, argv):
     """Find this delegated Claude agent's native id from its own transcript.
 
@@ -253,15 +267,20 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
             kind = "agent" if os.environ.get(choices["agent"], "").strip() else "session"
             child = os.environ.get("CLAUDE_CODE_CHILD_SESSION", "").strip()
             if kind == "session" and raw is None and child:
-                for _ in range(10):
-                    own = _own_claude_agent_id(os.environ.get(choices["session"], "").strip(), sys.argv[1:])
+                # The desktop app marks main sessions as child sessions too, so
+                # a missing agent transcript means "record as the session".
+                session_id = os.environ.get(choices["session"], "").strip()
+                own = None
+                for _ in range(10 if _recent_claude_agents(session_id) else 0):
+                    own = _own_claude_agent_id(session_id, sys.argv[1:])
                     if own is not None:
                         break
                     time.sleep(0.5)
                 if own is None:
-                    raise ValueError("this is a delegated Claude agent but its own agent id was not found; "
-                                     "supply --run-kind agent --run with the agent's ID")
-                kind, raw = "agent", own
+                    print("intent: no delegated agent transcript matched; recorded as the session",
+                          file=sys.stderr)
+                else:
+                    kind, raw = "agent", own
         else:
             kind = next(iter(choices), None)
     if kind not in choices:

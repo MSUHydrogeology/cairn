@@ -3921,15 +3921,17 @@ def test_stage_cli_hashes_run_rejects_bad_inputs_and_ignores_ca_agent(
         tool, ["stage", "--plan", "dev/plans/sample.md", "--step", "C1"],
         cwd=tmp_path, env=env | {"CLAUDE_CODE_CHILD_SESSION": "1", "CLAUDE_CONFIG_DIR": str(tmp_path / "none")},
     )
-    assert child.returncode == 2 and "agent id was not found" in child.stderr
+    assert child.returncode == 0, child.stderr
+    assert "recorded as the session" in child.stderr
     from unittest import mock
     with mock.patch.dict(os.environ, {"ANTIGRAVITY_CONVERSATION_ID": "raw-ag-id"}):
         assert sys.modules[shared.run_fingerprint.__module__].stage_fingerprint(raw="raw-ag-id") == meter_mod._scoped_run_key(
             "antigravity", "conversation", "raw-ag-id")
     log = tmp_path / "dev" / "intents.jsonl"
     raw_lines = log.read_bytes().splitlines(keepends=True)
-    assert len(raw_lines) == 1 and len(raw_lines[0]) < 512
-    assert b"raw-claude-id" not in raw_lines[0]
+    assert len(raw_lines) == 2
+    assert all(len(line) < 512 and b"raw-claude-id" not in line for line in raw_lines)
+    assert json.loads(raw_lines[1])["run"] == payload["run"]
 
     explicit = _run_tool(
         tool,
@@ -3939,9 +3941,9 @@ def test_stage_cli_hashes_run_rejects_bad_inputs_and_ignores_ca_agent(
     assert explicit.returncode == 0, explicit.stderr
     assert "explicit-sub-id" not in explicit.stdout
     lines = log.read_bytes().splitlines()
-    assert len(lines) == 2
-    assert json.loads(lines[1])["run"] == meter_mod._digest("run", "explicit-sub-id")
-    assert b"explicit-sub-id" not in lines[1]
+    assert len(lines) == 3
+    assert json.loads(lines[2])["run"] == meter_mod._digest("run", "explicit-sub-id")
+    assert b"explicit-sub-id" not in lines[2]
 
     delegated = _run_tool(
         tool, ["stage", "--plan", "dev/plans/sample.md", "--step", "C3", "--json",
