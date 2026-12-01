@@ -9,7 +9,7 @@
   agent declared with intent.py stage; weighted tokens divided by 1,000,000
   is about the list price in US dollars (implement is about $7.08); Test
   time comes from the test graph's own runs; the commit line shows how big
-  the plan grew. The figures are an example as supplied by the coordinator.
+  the plan grew. The rows are an illustration of the layout.
 
   Provenance: hand-authored SVG, no external tool; produced for a docs page
   on the Maintainer's direction, 2026-12-01.
@@ -130,5 +130,5 @@
   <text x="606" y="330" class="t callt">that changed the plan</text>
   <text x="606" y="346" class="t callt">or name it.</text>
 
-  <text x="380" y="418" text-anchor="middle" class="t note">Example figures. Step names, models and tiers come from the plan's own record.</text>
+  <text x="380" y="418" text-anchor="middle" class="t note">An illustration of the table's layout, not a record of a real plan.</text>
 </svg>

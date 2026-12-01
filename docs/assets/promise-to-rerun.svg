@@ -6,8 +6,8 @@
   Shown, top: a code file flow.py with two functions, each carrying a
   promise block (route_flow: returns a flow for every reach; write_report:
   one row per reach), and three test files with their Guards: line
-  (test_route.py guards flow.py::route_flow; test_report.py guards
-  flow.py::write_report; test_pipeline.py guards pipeline.py::run, and run
+  (test_route.py guards flow.route_flow; test_report.py guards
+  flow.write_report; test_pipeline.py guards pipeline.run, and run
   calls route_flow). Bottom, two cases side by side. A: an edit to the body
   of route_flow reruns only test_route.py. B: an edit to the promise text
   of route_flow reruns test_route.py and test_pipeline.py (the test of a
@@ -26,7 +26,7 @@
 <svg viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg"
      role="img" aria-labelledby="fig-title fig-desc">
   <title id="fig-title">From promise to rerun: an edit to a function's body reruns only its own test; an edit to its promise also reruns the test of a direct caller.</title>
-  <desc id="fig-desc">The code file flow.py holds two functions, each with a promise block: route_flow promises to return a flow for every reach, and write_report promises one row per reach. Three test files each name what they guard: test_route.py guards flow.py::route_flow, test_report.py guards flow.py::write_report, and test_pipeline.py guards pipeline.py::run, where run calls route_flow. Case A: an edit to the body of route_flow reruns only test_route.py; test_report.py and test_pipeline.py keep their green results. Case B: an edit to the promise text of route_flow reruns test_route.py and test_pipeline.py, the test of a direct caller; test_report.py keeps its green result. Green marks a kept result and amber marks a rerun.</desc>
+  <desc id="fig-desc">The code file flow.py holds two functions, each with a promise block: route_flow promises to return a flow for every reach, and write_report promises one row per reach. Three test files each name what they guard: test_route.py guards flow.route_flow, test_report.py guards flow.write_report, and test_pipeline.py guards pipeline.run, where run calls route_flow. Case A: an edit to the body of route_flow reruns only test_route.py; test_report.py and test_pipeline.py keep their green results. Case B: an edit to the promise text of route_flow reruns test_route.py and test_pipeline.py, the test of a direct caller; test_report.py keeps its green result. Green marks a kept result and amber marks a rerun.</desc>
   <style>
     svg { --ink: #1f2328; }
     .code  { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.4; }
@@ -77,13 +77,13 @@
   <text x="392" y="52" class="t side">Tests</text>
   <rect x="392" y="60" width="352" height="40" rx="6" class="test"/>
   <text x="402" y="77" class="m mono">test_route.py</text>
-  <text x="402" y="93" class="t body">Guards: flow.py::route_flow</text>
+  <text x="402" y="93" class="t body">Guards: flow.route_flow</text>
   <rect x="392" y="108" width="352" height="40" rx="6" class="test"/>
   <text x="402" y="125" class="m mono">test_report.py</text>
-  <text x="402" y="141" class="t body">Guards: flow.py::write_report</text>
+  <text x="402" y="141" class="t body">Guards: flow.write_report</text>
   <rect x="392" y="156" width="352" height="40" rx="6" class="test"/>
   <text x="402" y="173" class="m mono">test_pipeline.py</text>
-  <text x="402" y="189" class="t body">Guards: pipeline.py::run  (run calls route_flow)</text>
+  <text x="402" y="189" class="t body">Guards: pipeline.run  (run calls route_flow)</text>
 
   <!-- Case A -->
   <rect x="16" y="214" width="358" height="190" rx="9" class="panel"/>
