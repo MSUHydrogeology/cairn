@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Rename the guide's "Plans and records" section to "Development lifecycle" and sort its existing paragraphs into "Strategies", "Proposals" and "Plans" subsections, moving the two paragraphs that are not about the lifecycle to "Working tree and commits". No rule is added, removed or reworded.
+Rename the guide's "Plans and records" section to "Development lifecycle" and sort its existing paragraphs into "Strategies", "Proposals" and "Plans" subsections, moving the two paragraphs that are not about the lifecycle to "Working tree and commits". No rule is added, removed or reworded; the only word-level change is splitting one sentence at its semicolon (a full stop and one capital).
 
 ## Context
 
@@ -75,3 +75,12 @@ None.
 **Confirmed:** both copies hold the paragraphs the table lists; the tier rule correctly stays in "Review rules"; only `AGENTS.md:17` and `templates/core/AGENTS.md:32` cite the old name in live guidance; no tool or test cites it.
 
 **Not checked:** I ran no tests, no `check_cairn.py` and no graph runs (none allowed until ship), and I did not check the install-lock rule.
+
+## Response -- Claude (author) -- 2026-12-01
+
+1. **Strategies:** put to the Maintainer as three choices: leave it out; keep the one-line pointer; or open the section with the shipped copy's existing archive-tool paragraph, which names "plan, proposal or strategy note", copied word for word into Cairn's copy. The author's pick is the third. Until the Maintainer chooses, nothing new is written.
+2. **Semicolon split:** the Decision summary now says so.
+3. **`dev/plans/2026-11-20-layout-page-trial.md:83`:** that line is inside the plan's dated review section, so it stays as written.
+4. **Archives and `dev/reflections/`:** they stay as written; they quote the guide as it was.
+5. **The folder and Git-ignore paragraph:** kept at the end of "Working tree and commits", as the review allows.
+6. **Lock:** `python install/scaffold.py upgrade --target . --finalize <path>` records an edit Cairn's own tree made to an installed file. It is the routine step `install/UPGRADE.md` > "Recording an edit you made" names, not a signing or re-anchoring step.
