@@ -34,6 +34,7 @@ for statuses, review limits and archive steps.
 
 ## Review
 
+Append and commit your review to the artifact you review.
 Use `dev/agent_collaboration.md` > "Review rules" and "The review loop"
 for review limits, evidence, audience and Maintainer decisions.
 

@@ -23,6 +23,7 @@ Edit functional prose by exact replacement or patch; never regenerate or rewrap 
 
 ## Review
 
+Append and commit your review to the artifact you review.
 Use `dev/agent_collaboration.md` > "Review rules" and "The review loop"
 for review limits, evidence, audience and Maintainer decisions.
 
