@@ -2419,12 +2419,15 @@ def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, m
     monkeypatch.syspath_prepend(str(ROOT / 'dev' / 'tools'))
     root = tmp_path.resolve()
     subprocess.run(['git', 'init', '-q', str(root)], check=True, capture_output=True)
-    log_run = runpy.run_path(str(ROOT / 'dev' / 'tools' / 'test_graph_run.py'), run_name='graph_run_port')['_log_run']
+    namespace = runpy.run_path(str(ROOT / 'dev' / 'tools' / 'test_graph_run.py'), run_name='graph_run_port')
+    log_run, totals = namespace['_log_run'], namespace['_RUN_TOTALS']
     log_run(root, 100.0, 104.5, 0)
     monkeypatch.setenv('CODEX_THREAD_ID', 'thread-port-1')
+    totals.update(files=3, seconds=2.5)
     log_run(root, 200.0, 201.0, 1)
     records = [json.loads(line) for line in
                (root / '.git' / 'test-graph' / 'runs.jsonl').read_text(encoding='utf-8').splitlines()]
-    assert records[0] == {'start': 100.0, 'end': 104.5, 'status': 0, 'run': None}
+    assert records[0] == {'start': 100.0, 'end': 104.5, 'status': 0, 'run': None, 'files': None, 'seconds': None}
     assert records[1]['start'] == 200.0 and records[1]['end'] == 201.0 and records[1]['status'] == 1
+    assert records[1]['files'] == 3 and records[1]['seconds'] == 2.5
     assert len(records[1]['run']) == 64 and set(records[1]['run']) <= set('0123456789abcdef')

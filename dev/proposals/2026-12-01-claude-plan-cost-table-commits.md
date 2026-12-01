@@ -118,3 +118,5 @@ Earlier in the same exchange: "Graph runs is totally fine".
 - The Commits count is commits found in the local history; a shallow clone shows fewer.
 
 Status header left at `accepted`; the lifecycle move to archive is not part of this change.
+
+**Revision (coordinator, same day).** Each runs.jsonl line now also carries `files` (the run's test-file count) and `seconds` (the summed file seconds), or null when the run reported none; this closes the scope delta above. Correction: work-intents is default-on, so `_intent` ships to every project, and the identity limit above does not apply. Checks: focused pytest, cairn environment, `tests/test_archive.py` (5 tests) and the one new port test, 6 passed; the port file's other tests run nested scratch graphs and were not run.

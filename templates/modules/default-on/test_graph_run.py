@@ -3473,6 +3473,9 @@ def _progress_pass(line, paths, evidence, workers):
 
 
 def _print_run_results(plan, results, accepted, out, groups=None):
+    _RUN_TOTALS.clear()
+    summed = sum(result.get('seconds') or 0.0 for result in results.values())
+    _RUN_TOTALS.update(files=len(results), seconds=float(summed))
     outcomes = [result['outcome'] for result in results.values()]
     failed = sorted(path for path, result in results.items() if result['outcome'] == 'fail')
     print(f"ran {len(results)} test file(s): {outcomes.count('pass')} passed, "
@@ -3980,6 +3983,9 @@ def _run_release_spot_check(candidate, board, path_store, seed, out, err, *, con
     return 0
 
 
+_RUN_TOTALS = {}  # the last printed run's file count and summed file seconds, read by _log_run
+
+
 def _run_identity():
     """The run identity that ``intent.py stage`` records here, or None when none resolves or the intent engine is absent."""
     try:
@@ -3992,15 +3998,17 @@ def _run_identity():
 def _log_run(root, started, ended, exit_status):
     """Append one JSON line for a graph run to the store's local runs log, never committed.
 
-    The line holds the start and end (seconds since the epoch), the exit status and the run identity, or
-    null. The archive reads it for the plan's Test time. A store that cannot be written records nothing,
-    and the run's result is never changed.
+    The line holds the start and end (seconds since the epoch), the exit status, the run identity or
+    null, and the test-file count and summed file seconds, or null when the run reported none. The archive
+    reads it for the plan's Test time. A store that cannot be written records nothing, and the run's result
+    is never changed.
     """
     try:
         pathStore = find_store(root, create=True)
         if pathStore is None:
             return
-        record = {'start': started, 'end': ended, 'status': exit_status, 'run': _run_identity()}
+        record = {'start': started, 'end': ended, 'status': exit_status, 'run': _run_identity(),
+                  'files': _RUN_TOTALS.get('files'), 'seconds': _RUN_TOTALS.get('seconds')}
         with open(pathStore / 'runs.jsonl', 'a', encoding='utf-8') as handle:
             handle.write(json.dumps(record, sort_keys=True) + '\n')
     except (OSError, ValueError, RuntimeError):
@@ -4135,6 +4143,7 @@ def main(argv=None, out=None, err=None, start=None):
         if args.seed is not None and not (args.spot is not None and 0 <= args.seed < _MAX_SEED):
             print(f'usage: --seed goes with --spot and is from 0 to {_MAX_SEED - 1}', file=err)
             return 2
+        _RUN_TOTALS.clear()
         started, exit_status = time.time(), 2
         try:
             if candidate is not None:
