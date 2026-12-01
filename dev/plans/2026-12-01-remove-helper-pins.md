@@ -90,3 +90,38 @@ Not run: any test, Bandit, or a Windows run; this review is from reading the cod
 - `test_security_stack.py`'s first-binding family (fixtures, member-command test, `TestNativeFirstImporterBirthChangeTime`) was removed without a replacement; no loader-by-loader "refuses a wrong layout" test remains there.
 - `tests/test_verify_counts.py::test_installed_measurement_security_and_history` lost its last check (an altered installed helper is refused); that refusal was the pin.
 - The plan names 13 allowlist entries; the file had 21 exec entries plus Pulse. All `B102` entries went.
+
+## Code review -- Claude (Sonnet 5.5, fresh reviewer) -- 2026-12-01
+
+Findings only. Evidence is the diff `71018a0d..ec90671e` (VM tool files left out) and the code at `ec90671e`. Windows not run here.
+
+**Answer to "what could now pass that would have failed before, and is that intended?"**
+
+| Change | Now passes that failed before | Matches accepted proposal? |
+|---|---|---|
+| Linked, oversized or changed helper no longer refused (all loaders) | A symlinked or replaced `git_read.py` / `skill_copy_receipts.py` / `prose_diff.py` runs | Yes. Proposal reply 3: "The symlink and size checks are dropped on purpose." |
+| First-binding test family deleted (`test_security_stack.py`) | Nothing new reaches the code; the tests only proved the pins | Yes (pin tests removed), with finding 1 below |
+| `test_verify_counts.py` loses its altered-helper check | An altered installed measurement helper runs | Yes, same reason |
+| Lock check in `exact_replace.py` / `prose_diff.py` removed | An installed `prose_diff.py` or `git_read.py` that disagrees with the lock now runs | Not in the proposal. It came from the plan (finding 4 of the plan review), and `install/verify_integrity.py` still reports it. Say so in the release note; no code fix. |
+| CRLF-edited copy reported as CRLF damage (`upgrade.py`, the `b"\r\n" in raw` test) | A helper that is both CRLF and edited gets the CRLF text, not the "edited" text | Plan item 4 allows it. The text still tells the user to restore the file. Fine. |
+| 21 `B102` allowlist entries removed (plan and proposal said 12 and 13) | Nothing. The 21 are every exec entry; Bandit over `dev install release templates tests -t B102` finds none (one Medium finding remains, not B102) | Yes. Fix the count in the plan; the proposal's 12 was low. |
+| Windows worker reads `git_read.py` at each worker start | A file replaced after import is what the next worker runs | Yes, named as accepted in item 1. |
+
+Other things I checked and found sound:
+- Every loader keeps its path table and loads once per call. I read the diffs of `link_check`, `exact_replace`, `prose_diff`, `session` (both loaders), `_intent/conflict`, `lockfile`, `consumer`, `run_portable_security_sweeps` and the shim; none was missed. `git grep` finds none of the eight removed names outside dated records.
+- `git_read.py:1264` reads `os.path.abspath(__file__)` with `_checked_bytes`. Only the parent calls `_capture_windows_git`; the worker's placeholder `__file__` (`:1159`) is never read. Path load, template path load and temp-folder loads all get a real `__file__`. The `"pin"` transport check is intact (`:1153` compare; `:1270` sent; `:1466` key list) and its wrong-digest tests stay. The shim (`run_portable_security_sweeps.py:2111-2117`) is POSIX only and never calls `_capture_windows_git`.
+- `git_read.py` twins and the seven team-gated twins, plus `session.py`, are byte-identical (`cmp`). Lock hashes for all 36 `dev/tools` records match the files on disk (read from `dev/.cairn/cairn-lock.yml`).
+
+**Findings**
+
+1. **A guard lost its test: the source-tree runner ignores a helper planted in the audited target.** Old `tests/test_security_stack.py::test_source_runner_ignores_target_helper_and_installed_import_rejects_it` (at `71018a0d:1069`) planted a marker-writing `dev/tools/git_read.py` in the target and showed `csr.audit(root)` did not run it. That is a path-selection guard, not a pin, and it is now untested, so a loader change that read the helper from the target would pass the suite. Fix: restore only the first half in `tests/test_security_stack.py` (plant the marker helper, call `csr.audit(root)`, assert the marker file does not exist), drop the installed-import half. About 12 lines.
+2. **Same gap for the other loaders' path choice, smaller.** The deleted "wrong layout refused" cases were the only check that a loader finds the helper in the right one of dev/tools and template locations, as the plan notes ("no loader-by-loader refuses a wrong layout test remains"). `tests/test_security_stack.py`'s real-audit test and the loaders' own use in the suite cover the positive path for source and installed layouts, so I count this as a residual, not a defect. Fix: none required; name it in the closing record as untested.
+3. **Compiled-code cache now runs.** The old loaders ran the bytes they read and ignored `__pycache__`. `spec_from_file_location(...).exec_module` uses a cached `.pyc` when its source stamp matches, so the parent can run code that differs from the `.py` the Windows worker is sent (`git_read.py:1264`). Same-user only, in the class the proposal accepts; no fix, but add it to the release note's list of what was loosened.
+4. **Stale words.** `tests/test_verify_counts.py:23` still says "runs only from its pinned copy; a tampered, cached or misplaced copy is refused", which is no longer true. `tests/integration/test_gauge.py:1326` (`test_real_cli_executes_its_pinned_helper`) and `tests/test_skills_self_heal.py:76` ("the pinned helper") still say pinned. Fix: edit each by exact replacement ("its helper copy; a missing copy is refused", "executes its helper", "the helper").
+5. **Plan record counts.** The plan's item 5 says 13 entries and its "What exists" says 12; the file had 21. The Implementation section already says so. Fix: none beyond a one-line correction in the plan's item 5 if the Maintainer wants the record consistent.
+
+**New-check rule.** The only check that changed what it accepts is the Windows worker's source check. Its accepted-input path is the real worker run on Windows (not run here). The transport check still refuses a planted wrong digest: `tests/security/test_git_read.py` bootstrap tests near `:1766-1795` feed a wrong digest and assert the worker refuses; that suite part was in my test selection (see below).
+
+**Uncertain, not checked:** Windows worker end to end (the new test is Windows-only); the two release gates (`release/security_check.py --bandit <sha>`, graph); behavior when a repository sits under a Windows junction, where `_checked_bytes` now refuses the helper read for the worker (before, the loader refused earlier, so the outcome is the same but the reason text differs).
+
+**Tests I ran** (`/Users/kendal30/conda_envs/cairn/bin/python -m pytest`, one run, five files): `tests/security/test_git_read.py`, `tests/security/test_prose_tools.py`, `tests/test_verify_counts.py`, `tests/test_upgrade_layout_migration.py`, `tests/test_skills_self_heal.py`: 206 passed, 16 skipped. Also Bandit `-t B102` over the repo (no B102 finding) and a hash comparison of the 36 `dev/tools` lock records. Not run: the other test files, the graph, Windows.
