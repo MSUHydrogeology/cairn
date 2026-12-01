@@ -16,49 +16,50 @@
     },
     "CHANGELOG.md": {
       "paths": [
-        "docs/DOCUMENTATION_PLAN.md",
-        "dev/NEXT_SESSION.md",
-        "templates/core/dev/NEXT_SESSION.md",
-        "dev/reflections/next-session.md",
-        "dev/collaboration_agreement.md",
-        "templates/core/dev/collaboration_agreement.md",
         "bootstrap/tests/test_lifecycle_cli.py",
         "bootstrap/tests/test_lifecycle_contract.py",
+        "bootstrap/tests/test_onboarding_activation_helper.py",
         "dev/.cairn/agent-identities.json",
         "dev/.cairn/cairn_foldback.md",
+        "dev/.cairn/onboarding-activated.jsonl",
+        "dev/NEXT_SESSION.md",
+        "dev/architecture_review.md",
+        "dev/cairn-lock.yml",
+        "dev/collaboration_agreement.md",
+        "dev/plans/2026-06-04-claude-cairn-foldback-drain.md",
+        "dev/plans/archive/2026-05-28-claude-cairn-progressive-onboarding.md",
+        "dev/plans/archive/2026-06-04-claude-retire-verify-doc-links.md",
+        "dev/plans/byline-classification.md",
+        "dev/plans/cairn-profile-sized-assembly.md",
+        "dev/proposals/archive/0001-add-mass-balance-invariant-test.md",
+        "dev/proposals/archive/2026-06-03-claude-cairn-doctrine-token-efficiency.md",
+        "dev/proposals/archive/2026-06-03-claude-cairn-model-tier-efficiency.md",
+        "dev/proposals/archive/2026-06-04-claude-cairn-foldback-drain-7-candidates.md",
+        "dev/proposals/archive/2026-06-08-claude-cairn-lifecycle-template-thinning.md",
+        "dev/reflections/next-session.md",
+        "docs/DOCUMENTATION_PLAN.md",
+        "docs/developer/style.md",
+        "docs/developer/vision.md",
+        "docs/style.md",
         "doctrine/fold-back.md",
+        "scripts/_onboarding/",
+        "scripts/onboarding_activate.py",
+        "templates/core/dev/NEXT_SESSION.md",
+        "templates/core/dev/collaboration_agreement.md",
         "templates/modules/default-on/_lifecycle_metrics/",
+        "templates/modules/default-on/_onboarding/",
         "templates/modules/default-on/fold-back-active-prompt.md",
         "templates/modules/default-on/fold-back-ledger.md",
         "templates/modules/default-on/foldback_export_scan.py",
         "templates/modules/default-on/foldback_suggest.py",
         "templates/modules/default-on/lifecycle-metrics.md",
         "templates/modules/default-on/lifecycle_metrics.py",
+        "templates/modules/default-on/onboarding_activate.py",
         "templates/skills/_lib/lifecycle_planner.py",
+        "tests/test_intents_tool.py",
         "tools/lifecycle.py",
         "tools/lifecycle_planner.py",
-        "tools/suite_cost.py",
-        "scripts/onboarding_activate.py",
-        "scripts/_onboarding/",
-        "templates/modules/default-on/onboarding_activate.py",
-        "templates/modules/default-on/_onboarding/",
-        "bootstrap/tests/test_onboarding_activation_helper.py",
-        "dev/.cairn/onboarding-activated.jsonl",
-        "dev/plans/byline-classification.md",
-        "dev/proposals/archive/2026-06-04-claude-cairn-foldback-drain-7-candidates.md",
-        "dev/proposals/archive/2026-06-08-claude-cairn-lifecycle-template-thinning.md",
-        "dev/proposals/archive/2026-06-03-claude-cairn-model-tier-efficiency.md",
-        "dev/proposals/archive/2026-06-03-claude-cairn-doctrine-token-efficiency.md",
-        "dev/proposals/archive/0001-add-mass-balance-invariant-test.md",
-        "dev/plans/cairn-profile-sized-assembly.md",
-        "dev/plans/archive/2026-06-04-claude-retire-verify-doc-links.md",
-        "dev/plans/archive/2026-05-28-claude-cairn-progressive-onboarding.md",
-        "dev/plans/2026-06-04-claude-cairn-foldback-drain.md",
-        "dev/cairn-lock.yml",
-        "dev/architecture_review.md",
-        "docs/developer/vision.md",
-        "docs/developer/style.md",
-        "docs/style.md"
+        "tools/suite_cost.py"
       ]
     },
     "dev/PLANNING.md": {
@@ -400,7 +401,7 @@
         "tests/contract/test_test_tiers.py"
       ]
     },
-    "dev/plans/2026-12-01-retire-the-signed-test-gate.md": {
+    "dev/plans/archive/2026-12-01-retire-the-signed-test-gate.md": {
       "paths": [
         "dev/ceremony-record.md",
         "release/AST_BASELINE_RUNBOOK.md",
@@ -413,7 +414,7 @@
         "tests/test_gate_manifest.py"
       ]
     },
-    "dev/plans/2026-12-01-remove-helper-pins.md": {
+    "dev/plans/archive/2026-12-01-remove-helper-pins.md": {
       "paths": [
         "tests/fixtures/gate_manifest.json",
         "tests/fixtures/scaffold_ast_known_new.json",

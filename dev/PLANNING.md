@@ -18,13 +18,14 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 A tightening release: defects first, then the cost of testing, the rules and the security tooling, with the release signing at the end (the signed test gate was retired on 2026-12-01). Listing an item authorizes no work.
 
-Finished rows are removed: step 1: 13, step 2: 20, step 3: 17, step 4: 1, step 5: 2, step 6: 6 (59 items). Their records are in `plans/archive/` and the changelog.
+Finished rows are removed: step 1: 13, step 2: 20, step 3: 17, step 4: 1, step 5: 2, step 6: 7 (60 items). Their records are in `plans/archive/` and the changelog.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
 | 3 | The Consumer: a removal pass after each release | prototype done; first live pass after the tag | [archived plan](plans/archive/2026-11-27-consumer-prototype.md), [module](modules/consumer.md) |
-| 6 | Close the gate-retirement and helper-pin plans | closing graph run on Mac, Linux and Windows, then archive | [gate plan](plans/2026-12-01-retire-the-signed-test-gate.md), [helper-pin plan](plans/2026-12-01-remove-helper-pins.md) |
+| 5 | Keep partial graph results; runs over ten files state their file count; report against the selection; clerical settings stay out of the environment | plan in review, then implementation | [plan](plans/2026-12-01-graph-partial-results-and-run-size.md) |
+| 6 | Closing graph runs on Mac, Linux and Windows for today's plans | only when the Maintainer says we are ready to ship | archived [gate](plans/archive/2026-12-01-retire-the-signed-test-gate.md) and [helper-pin](plans/archive/2026-12-01-remove-helper-pins.md) plans |
 | 6 | Check whether the Maintainer can correct the trial layout page without opening code | manual check at the cut | [layout trial](plans/2026-11-20-layout-page-trial.md) |
 | 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
 | 5 | Ship the test graph, a working meter and the intent tool to every adopter | plan in review, then implementation | [plan](plans/2026-12-01-ship-graph-meter-intents.md) |
