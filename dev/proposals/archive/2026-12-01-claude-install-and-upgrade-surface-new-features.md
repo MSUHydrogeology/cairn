@@ -134,4 +134,4 @@ The Maintainer: "we should have a dev/PLANNING.md item(s) that correspond to the
 
 ## Superseded -- Claude (author) -- 2026-12-01
 
-The Maintainer: "Should we re-write the plan entirely?", then "Go ahead, please". Its revisions are gathered into one clean proposal, `dev/proposals/2026-12-01-claude-modules-on-the-board.md`, which replaces it.
+The Maintainer: "Should we re-write the plan entirely?", then "Go ahead, please". Its revisions are gathered into one clean proposal, `dev/proposals/archive/2026-12-01-claude-modules-on-the-board.md`, which replaces it.
