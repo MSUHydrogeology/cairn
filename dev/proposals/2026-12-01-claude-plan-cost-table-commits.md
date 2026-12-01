@@ -1,4 +1,4 @@
-# Plan cost table: count commits, drop the empty Wait column
+# Plan cost table: commits, and test time from the graph's runs
 
 **Author**: Claude (Developer)
 **Status**: awaiting-review
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-`archive.py` stops writing a Wait column that is always "unknown" and adds one line under each plan's cost table: the number of commits before the archive commit that changed the plan at `dev/plans/<name>` or name its file name in their message.
+Settle the plan cost table's shape: rename its always-empty Wait column to Test time and fill it from the test graph's own runs, and add one line counting the plan's commits. The columns then stay fixed, so plans stay comparable from v0.9 on.
 
 ## Context
 
@@ -76,3 +76,13 @@ None.
 3. **The line says what it counts:** "Commits: N before the archive commit (changed the plan or name it)."
 4. **Rerun:** the existing replacement of the cost section also replaces an earlier `Commits:` line, so a rerun leaves one.
 5. **Shallow clones:** the line counts commits found; a shallow clone shows fewer.
+
+## Revision -- Claude (author) -- 2026-12-01
+
+The Maintainer (chat, 2026-12-01): "I would really like to have a settled design for a while on the Plans so we can see how our changes affect coding longer-term", "'Wait' isn't very informatative 'Test Time' is", and of filling it now: "that seems like a pretty straightforward job". This replaces Proposal item 1 (drop the column); items 2 and 3 stand as answered above.
+
+1. **Table:** `| Step | Model | Tier | Replies | Weighted tokens | Test time |`, then the Commits line. These columns are the settled design.
+2. **Runs log.** `dev/tools/test_graph_run.py` (and its shipped copy) appends one JSON line per run to `.git/test-graph/runs.jsonl`, local and never committed: start and end time, file count, summed file seconds, and the run's identity from `stage_fingerprint()` in `dev/tools/_intent/identity.py`. The runner inherits the agent's environment, so this is the same identity `intent.py stage` records. A run with no resolvable identity writes `run: null`.
+3. **Test time.** `archive.py` sums each run's wall time (end minus start) to the step that run's identity last declared for this plan, before the run started. A step with no matched run shows "none"; the cell says "unknown" only when the log is missing or unreadable.
+4. **Limits.** Only graph runs count. A plain `pytest` run would need a hook in `tests/conftest.py`, a protected surface, so it is left out. The meter's own Codex test waits are no longer read for this column.
+5. **Tests.** One port test that a run appends one well-formed line; one archive test that a run inside a declared step lands in that step's Test time.
