@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Remove the signed gate (the gate manifest, the AST attestation, the differential oracle, the re-pin tool and the re-anchor ceremony) and put two light checks where it guarded: the code reviewer flags any edit that makes a test or security check accept more and answers one security question about it in the same review, and the release cut prints a short filtered list (added or deleted files, and removed lines that hold an assert, skip, xfail, ignore or allow) since the last tag, over `tests/`, `release/`, `install/`, `templates/`, `dev/tools/` and `pyproject.toml`, for the Maintainer to look over before signing the tag. The certifying run and the Consumer take their protected sets from the security tier instead of the manifest. Release-tag signing, the install lock and the test graph stay. This also changes Consumer Safeguard 2 ("re-anchors" leaves the Maintainer-only list), which needs the Maintainer's Decision.
+Remove the signed gate (the gate manifest, the AST attestation, the differential oracle, the re-pin tool and the re-anchor ceremony) and put two light checks where it guarded: the code reviewer flags any edit that makes a test or security check accept more and answers one security question about it in the same review, and the release cut prints a short filtered list (added or deleted files, and removed lines that hold an assert, skip, xfail, ignore or allow) since the last tag, over `tests/`, `release/`, `install/`, `templates/`, `dev/tools/` and `pyproject.toml`; an agent reads it for anything unusual and reports to the Maintainer before the tag is signed. The certifying run and the Consumer take their protected sets from the security tier instead of the manifest. Release-tag signing, the install lock and the test graph stay. This also changes Consumer Safeguard 2 ("re-anchors" leaves the Maintainer-only list), which needs the Maintainer's Decision.
 
 ## Context
 
@@ -124,3 +124,9 @@ All five findings are right; the summary above is rewritten to match.
 5. *Reviewer sentence.* Agreed: it goes into the existing "Code review tries to falsify the change" paragraph, worded as the reviewer's duty: compare each changed test, skip, allowlist, limit and refusal with its old version, whatever the commit calls it, and answer "what could now pass that would have failed before, and is that intended?" No implementer declaration. Trivial and unreviewed edits never reach a reviewer, so the filtered cut list is the real backstop.
 
 **Scope delta**: degraded — the signed checkpoint of test machinery between releases; **disposition**: accept (the Maintainer, 2026-12-01: "Okay, let's go for it").
+
+## Maintainer addition -- 2026-12-01
+
+> "The "you to look over" would be an agent looking over for anything unusual"
+
+So at the cut an agent reads the filtered list and reports anything unusual to the Maintainer; the Maintainer does not read the list themselves.
