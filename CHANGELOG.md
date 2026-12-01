@@ -39,7 +39,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ## 0.9.0 — 2026-12-01
 
-Cairn now works better across the board, making sure adopters are guided toward its features using fewer rules — and fewer tokens. We have added a new and innovative testing feature, designed to scale from small to large projects, while keeping testing time under control. The main changes: the test graph, a new way to test that reruns only the tests a change can affect, now installs for every project; each archived plan records what its work cost in AI usage and test time; install and upgrade put every module on your board as a task or a decision; and agents spend fewer tokens through shorter documents, fewer rules and one-line briefs. The rules every install carries, templates included, are a quarter shorter (23,879 to 18,016 words) even with the new testing rules added, and Cairn's own test suite lost a third of its code.
+Cairn now works better across the board, making sure adopters are guided toward its features using fewer rules — and fewer tokens. We have added a new and innovative testing feature, designed to scale from small to large projects, while keeping testing time under control.
 
 ### Major changes
 
@@ -51,7 +51,7 @@ Cairn now works better across the board, making sure adopters are guided toward 
 
 - **Changed: Session start can work your roadmap and issues.** It picks up eligible items from your current release and previews GitHub issues, and leaves work that waits on you parked. ([roadmap proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md); [issue proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md))
 
-- **Changed: Fewer agent tokens used.** Proposals, plans and reviews are much shorter, the rules are fewer and tighter, and an agent is briefed in one line while the repository holds the rest. Each review is one round of findings, and a large proposal splits into plans a reviewer can read in one sitting. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
+- **Changed: Fewer agent tokens used.** Proposals, plans and reviews are much shorter; the rules every install carries, templates included, are a quarter shorter (23,879 to 18,016 words) even with the new testing rules added; and an agent is briefed in one line while the repository holds the rest. Each review is one round of findings, and a large proposal splits into plans a reviewer can read in one sitting. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
 
 - **Added: File claims for every project.** The `work-intents` module lets agents claim files before editing and record which plan step they are on, replacing `coordination-tiers`. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md))
 
@@ -67,7 +67,7 @@ Cairn now works better across the board, making sure adopters are guided toward 
 
 - **Changed: Steadier tools.** Cairn's tools no longer fail at random when another program changes a folder they are reading, and a linked `.agents` folder stops the install with a short message. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-remove-helper-pins.md))
 
-- **Removed: Unused tests and code.** Cairn's own suite dropped 631 test functions (2,146 to 1,515) that checked tool internals rather than promises, and the signed test gate and its ceremony tools are gone; releases now rest on code review and the signed release tag. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md))
+- **Removed: Unused tests and code.** Cairn's own suite lost a third of its code (117,959 to 76,796 lines) and 631 test functions (2,146 to 1,515) that checked tool internals rather than promises, and the signed test gate and its ceremony tools are gone; releases now rest on code review and the signed release tag. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md))
 
 - **Fixed: Installs and upgrades.** Older module lists upgrade cleanly, moved commit hooks can be found and refreshed, and your security-sweep policy survives an upgrade. ([retired modules](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md); [hooks](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md))
 
