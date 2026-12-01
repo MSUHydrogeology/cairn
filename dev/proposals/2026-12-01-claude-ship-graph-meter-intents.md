@@ -1,7 +1,7 @@
 # Ship the test graph, a working meter and the intent tool to adopters in v0.9
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal)
@@ -127,3 +127,15 @@ All five findings are right; the Decision summary is rewritten to match.
 > "Rules to use these tools also need to ship. Is that in the proposal?"
 
 It was only partly. Added as item 7: the working rules ship with the tools, worded for adopters, in `templates/core/dev/agent_collaboration.md` and a shipped testing rules page beside it. Testing: write promise blocks and narrow `Guards:` lists; close each plan with a graph run of the tests its edits select; a run over ten test files needs the Maintainer's approval of the host and file list, then `--maintainer-approved`; a green graph certifies. Intents: claim before editing, by explicit path; commit with the paths on the commit line; release stale claims; run `stage` when starting a plan step. Archiving: archive finished plans and proposals with `archive.py` from the main checkout, so the cost table is written. The source is Cairn's own `dev/rules/testing.md` and `dev/agent_collaboration.md`, trimmed to what an adopter needs.
+
+## Decision -- Maintainer -- 2026-12-01
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim (chosen in chat from the options offered):
+
+> "Accept (Recommended)"
+
+The option read: accept as revised with the rules; a plan with one plan review, then implementation and the closing graph runs.
+
+Scribed by Claude (Developer), 2026-12-01.
