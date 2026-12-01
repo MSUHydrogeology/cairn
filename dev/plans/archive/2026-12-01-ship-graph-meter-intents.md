@@ -3,7 +3,7 @@
 <!-- claim-check-allow: dev/modules/coordination-tiers.md, dev/modules/testing-discipline.md, tests/canary/ -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md](../proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal); done `8c9b5284`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `install/SAFETY.md`, `dev/agent_collaboration.md` > "Working tree and commits"
@@ -150,3 +150,11 @@ Folded the code review's findings 1 and 2, and the `docs/quickstart.md:242` coun
 - **Plan path warning:** the reviewer's text cites `tests/canary/`, which exists only in a project after `init`. I added it to this plan's `claim-check-allow` line and did not edit the review text.
 
 Checks run: plain pytest in the `cairn` environment, `tests/test_archive.py` and the `init`/refusal cases of `tests/test_test_graph_port.py` (29 passed); a scratch rollback check; `python tests/check_cairn.py` (OK, 213 files). Not run: the test graph, the other meter/intent tests, Linux and Windows.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7700 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| implementation | claude-opus-5-5 | high | 239 | 17186901 | unknown |
