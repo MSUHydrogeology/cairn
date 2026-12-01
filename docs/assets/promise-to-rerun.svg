@@ -1,0 +1,122 @@
+<!--
+  promise-to-rerun.svg - Conceptual diagram: how an edit selects which
+  tests rerun, through the promise a function carries and the test files
+  that name it in a Guards: line.
+
+  Shown, top: a code file flow.py with two functions, each carrying a
+  promise block (route_flow: returns a flow for every reach; write_report:
+  one row per reach), and three test files with their Guards: line
+  (test_route.py guards flow.py::route_flow; test_report.py guards
+  flow.py::write_report; test_pipeline.py guards pipeline.py::run, and run
+  calls route_flow). Bottom, two cases side by side. A: an edit to the body
+  of route_flow reruns only test_route.py. B: an edit to the promise text
+  of route_flow reruns test_route.py and test_pipeline.py (the test of a
+  direct caller). In both cases test_report.py keeps its green result.
+  Legend: green is a kept result, amber is a rerun.
+
+  Provenance: hand-authored SVG, no external tool; produced for a docs page
+  on the Maintainer's direction, 2026-12-01.
+
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+  See LICENSE-CC-BY.md.
+
+  Theme-adaptive: a prefers-color-scheme media query flips the box fills and
+  a foreground ink custom property, so the figure reads on light and dark.
+-->
+<svg viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg"
+     role="img" aria-labelledby="fig-title fig-desc">
+  <title id="fig-title">From promise to rerun: an edit to a function's body reruns only its own test; an edit to its promise also reruns the test of a direct caller.</title>
+  <desc id="fig-desc">The code file flow.py holds two functions, each with a promise block: route_flow promises to return a flow for every reach, and write_report promises one row per reach. Three test files each name what they guard: test_route.py guards flow.py::route_flow, test_report.py guards flow.py::write_report, and test_pipeline.py guards pipeline.py::run, where run calls route_flow. Case A: an edit to the body of route_flow reruns only test_route.py; test_report.py and test_pipeline.py keep their green results. Case B: an edit to the promise text of route_flow reruns test_route.py and test_pipeline.py, the test of a direct caller; test_report.py keeps its green result. Green marks a kept result and amber marks a rerun.</desc>
+  <style>
+    svg { --ink: #1f2328; }
+    .code  { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.4; }
+    .fn    { fill: #f6f8fa; stroke: #3b82f6; stroke-width: 1; }
+    .test  { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.2; }
+    .panel { fill: none; stroke: #d0d7de; stroke-width: 1; }
+    .kept  { fill: #dcfce7; stroke: #22c55e; stroke-width: 1.4; }
+    .rerun { fill: #fef9c3; stroke: #eab308; stroke-width: 1.8; }
+    .t { font-family: ui-sans-serif, system-ui, -apple-system,
+         BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--ink); }
+    .m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         fill: var(--ink); }
+    .title { font-size: 18px; font-weight: 700; }
+    .side  { font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+             text-transform: uppercase; opacity: 0.6; }
+    .head  { font-size: 14.5px; font-weight: 700; }
+    .body  { font-size: 13px; opacity: 0.85; }
+    .mono  { font-size: 13px; font-weight: 600; }
+    .tag   { font-size: 13px; font-weight: 700; }
+    .note  { font-size: 12.5px; font-style: italic; opacity: 0.75; }
+    .edit  { stroke: #ef4444; stroke-width: 2; fill: none; }
+    @media (prefers-color-scheme: dark) {
+      svg { --ink: #e6edf3; }
+      .code  { fill: #1e3a5f; stroke: #60a5fa; }
+      .fn    { fill: #161b22; stroke: #60a5fa; }
+      .test  { fill: #161b22; stroke: #30363d; }
+      .panel { stroke: #30363d; }
+      .kept  { fill: #14391f; stroke: #4ade80; }
+      .rerun { fill: #3b2f07; stroke: #fbbf24; }
+      .edit  { stroke: #f87171; }
+    }
+  </style>
+
+  <text x="380" y="26" text-anchor="middle" class="t title">From promise to rerun</text>
+
+  <!-- Code file -->
+  <text x="16" y="52" class="t side">Code</text>
+  <rect x="16" y="60" width="340" height="132" rx="9" class="code"/>
+  <text x="30" y="82" class="m mono">flow.py</text>
+  <rect x="28" y="92" width="316" height="42" rx="6" class="fn"/>
+  <text x="38" y="109" class="m mono">route_flow</text>
+  <text x="38" y="126" class="t body">Promises: returns a flow for every reach</text>
+  <rect x="28" y="140" width="316" height="42" rx="6" class="fn"/>
+  <text x="38" y="157" class="m mono">write_report</text>
+  <text x="38" y="174" class="t body">Promises: one row per reach</text>
+
+  <!-- Test files -->
+  <text x="392" y="52" class="t side">Tests</text>
+  <rect x="392" y="60" width="352" height="40" rx="6" class="test"/>
+  <text x="402" y="77" class="m mono">test_route.py</text>
+  <text x="402" y="93" class="t body">Guards: flow.py::route_flow</text>
+  <rect x="392" y="108" width="352" height="40" rx="6" class="test"/>
+  <text x="402" y="125" class="m mono">test_report.py</text>
+  <text x="402" y="141" class="t body">Guards: flow.py::write_report</text>
+  <rect x="392" y="156" width="352" height="40" rx="6" class="test"/>
+  <text x="402" y="173" class="m mono">test_pipeline.py</text>
+  <text x="402" y="189" class="t body">Guards: pipeline.py::run  (run calls route_flow)</text>
+
+  <!-- Case A -->
+  <rect x="16" y="214" width="358" height="190" rx="9" class="panel"/>
+  <text x="30" y="238" class="t head">A. Edit the body of route_flow</text>
+  <text x="30" y="256" class="t note">The promise text is unchanged.</text>
+  <rect x="30" y="268" width="330" height="36" rx="6" class="rerun"/>
+  <text x="42" y="291" class="m mono">test_route.py</text>
+  <text x="348" y="291" text-anchor="end" class="t tag">rerun</text>
+  <rect x="30" y="312" width="330" height="36" rx="6" class="kept"/>
+  <text x="42" y="335" class="m mono">test_report.py</text>
+  <text x="348" y="335" text-anchor="end" class="t tag">kept green</text>
+  <rect x="30" y="356" width="330" height="36" rx="6" class="kept"/>
+  <text x="42" y="379" class="m mono">test_pipeline.py</text>
+  <text x="348" y="379" text-anchor="end" class="t tag">kept green</text>
+
+  <!-- Case B -->
+  <rect x="386" y="214" width="358" height="190" rx="9" class="panel"/>
+  <text x="400" y="238" class="t head">B. Edit the promise text of route_flow</text>
+  <text x="400" y="256" class="t note">A direct caller relied on that promise.</text>
+  <rect x="400" y="268" width="330" height="36" rx="6" class="rerun"/>
+  <text x="412" y="291" class="m mono">test_route.py</text>
+  <text x="718" y="291" text-anchor="end" class="t tag">rerun</text>
+  <rect x="400" y="312" width="330" height="36" rx="6" class="kept"/>
+  <text x="412" y="335" class="m mono">test_report.py</text>
+  <text x="718" y="335" text-anchor="end" class="t tag">kept green</text>
+  <rect x="400" y="356" width="330" height="36" rx="6" class="rerun"/>
+  <text x="412" y="379" class="m mono">test_pipeline.py</text>
+  <text x="718" y="379" text-anchor="end" class="t tag">rerun (caller's test)</text>
+
+  <!-- Legend -->
+  <rect x="16" y="422" width="22" height="16" rx="4" class="kept"/>
+  <text x="46" y="435" class="t body">kept: the earlier green result stands</text>
+  <rect x="300" y="422" width="22" height="16" rx="4" class="rerun"/>
+  <text x="330" y="435" class="t body">rerun: selected to run again</text>
+  <text x="380" y="460" text-anchor="middle" class="t note">test_report.py guards a function the edit did not touch, so it is never selected.</text>
+</svg>

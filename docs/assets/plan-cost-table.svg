@@ -1,0 +1,134 @@
+<!--
+  plan-cost-table.svg - Annotated example: how to read the cost table at
+  the end of a plan.
+
+  Shown: one table with the columns Step, Model, Tier, Replies, Weighted
+  tokens and Test time, and four rows (plan-review, implement, code-review,
+  revise-code), followed by the line "Commits: 14 before the archive commit
+  (changed the plan or name it)." Four callouts: each row is a step an
+  agent declared with intent.py stage; weighted tokens divided by 1,000,000
+  is about the list price in US dollars (implement is about $7.08); Test
+  time comes from the test graph's own runs; the commit line shows how big
+  the plan grew. The figures are an example as supplied by the coordinator.
+
+  Provenance: hand-authored SVG, no external tool; produced for a docs page
+  on the Maintainer's direction, 2026-12-01.
+
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+  See LICENSE-CC-BY.md.
+
+  Theme-adaptive: a prefers-color-scheme media query flips the fills and a
+  foreground ink custom property, so the figure reads on light and dark.
+-->
+<svg viewBox="0 0 760 450" xmlns="http://www.w3.org/2000/svg"
+     role="img" aria-labelledby="fig-title fig-desc">
+  <title id="fig-title">Reading a plan's cost table: each row is a declared step, weighted tokens give about the dollar price, test time comes from the test graph, and the commit line shows how big the plan grew.</title>
+  <desc id="fig-desc">A table with columns Step, Model, Tier, Replies, Weighted tokens and Test time. Rows: plan-review, claude-sonnet-5-5, medium, 12 replies, 413,021 weighted tokens, no test time. implement, claude-opus-5-5, high, 96 replies, 7,078,072 weighted tokens, no test time. code-review, claude-sonnet-5-5, medium, 2 replies, 39,030 weighted tokens, no test time. revise-code, claude-opus-5-5, high, 8 replies, 662,722 weighted tokens, no test time. Below the table: Commits: 14 before the archive commit (changed the plan or name it). Callouts: each row is a step an agent declared with intent.py stage; weighted tokens divided by 1,000,000 is about the list price in US dollars, so implement is about $7.08; test time comes from the test graph's own runs; the commit line shows how big the plan grew.</desc>
+  <style>
+    svg { --ink: #1f2328; }
+    .hdr  { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.4; }
+    .row  { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
+    .hot  { fill: #fef9c3; stroke: #eab308; stroke-width: 1.6; }
+    .call { fill: #dcfce7; stroke: #22c55e; stroke-width: 1.4; }
+    .t { font-family: ui-sans-serif, system-ui, -apple-system,
+         BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--ink); }
+    .m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         fill: var(--ink); }
+    .title { font-size: 18px; font-weight: 700; }
+    .th    { font-size: 13px; font-weight: 700; }
+    .cell  { font-size: 13px; }
+    .callt { font-size: 13px; }
+    .callh { font-size: 13px; font-weight: 700; }
+    .note  { font-size: 12.5px; font-style: italic; opacity: 0.75; }
+    .lead  { stroke: var(--ink); stroke-opacity: 0.45; stroke-width: 1.2; fill: none; }
+    @media (prefers-color-scheme: dark) {
+      svg { --ink: #e6edf3; }
+      .hdr  { fill: #1e3a5f; stroke: #60a5fa; }
+      .row  { fill: #161b22; stroke: #30363d; }
+      .hot  { fill: #3b2f07; stroke: #fbbf24; }
+      .call { fill: #14391f; stroke: #4ade80; }
+    }
+  </style>
+
+  <text x="380" y="26" text-anchor="middle" class="t title">Reading a plan's cost table</text>
+
+  <!-- Table: columns at x = 24 (Step), 140 (Model), 280 (Tier), 340 (Replies right 420), Weighted tokens right 560, Test time 580 -->
+  <rect x="16" y="42" width="728" height="30" rx="6" class="hdr"/>
+  <text x="28" y="62" class="t th">Step</text>
+  <text x="140" y="62" class="t th">Model</text>
+  <text x="290" y="62" class="t th">Tier</text>
+  <text x="430" y="62" text-anchor="end" class="t th">Replies</text>
+  <text x="570" y="62" text-anchor="end" class="t th">Weighted tokens</text>
+  <text x="600" y="62" class="t th">Test time</text>
+
+  <rect x="16" y="76" width="728" height="28" rx="5" class="row"/>
+  <text x="28" y="95" class="m cell">plan-review</text>
+  <text x="140" y="95" class="m cell">claude-sonnet-5-5</text>
+  <text x="290" y="95" class="t cell">medium</text>
+  <text x="430" y="95" text-anchor="end" class="t cell">12</text>
+  <text x="570" y="95" text-anchor="end" class="t cell">413,021</text>
+  <text x="600" y="95" class="t cell">none</text>
+
+  <rect x="16" y="108" width="728" height="28" rx="5" class="hot"/>
+  <text x="28" y="127" class="m cell">implement</text>
+  <text x="140" y="127" class="m cell">claude-opus-5-5</text>
+  <text x="290" y="127" class="t cell">high</text>
+  <text x="430" y="127" text-anchor="end" class="t cell">96</text>
+  <text x="570" y="127" text-anchor="end" class="t cell">7,078,072</text>
+  <text x="600" y="127" class="t cell">none</text>
+
+  <rect x="16" y="140" width="728" height="28" rx="5" class="row"/>
+  <text x="28" y="159" class="m cell">code-review</text>
+  <text x="140" y="159" class="m cell">claude-sonnet-5-5</text>
+  <text x="290" y="159" class="t cell">medium</text>
+  <text x="430" y="159" text-anchor="end" class="t cell">2</text>
+  <text x="570" y="159" text-anchor="end" class="t cell">39,030</text>
+  <text x="600" y="159" class="t cell">none</text>
+
+  <rect x="16" y="172" width="728" height="28" rx="5" class="row"/>
+  <text x="28" y="191" class="m cell">revise-code</text>
+  <text x="140" y="191" class="m cell">claude-opus-5-5</text>
+  <text x="290" y="191" class="t cell">high</text>
+  <text x="430" y="191" text-anchor="end" class="t cell">8</text>
+  <text x="570" y="191" text-anchor="end" class="t cell">662,722</text>
+  <text x="600" y="191" class="t cell">none</text>
+
+  <rect x="16" y="208" width="728" height="28" rx="5" class="hdr"/>
+  <text x="28" y="227" class="t cell">Commits: 14 before the archive commit (changed the plan or name it).</text>
+
+  <!-- Callouts -->
+  <path d="M82,104 L82,258" class="lead"/>
+  <rect x="16" y="258" width="176" height="130" rx="8" class="call"/>
+  <text x="26" y="278" class="t callh">Each row is a step</text>
+  <text x="26" y="298" class="t callt">An agent declared it</text>
+  <text x="26" y="314" class="t callt">with intent.py stage.</text>
+  <text x="26" y="334" class="t callt">One row per declared</text>
+  <text x="26" y="350" class="t callt">step, not per commit.</text>
+
+  <path d="M520,136 L520,258 M520,258 L404,258" class="lead"/>
+  <rect x="204" y="258" width="200" height="130" rx="8" class="call"/>
+  <text x="214" y="278" class="t callh">Weighted tokens = price</text>
+  <text x="214" y="298" class="t callt">Divide by 1,000,000 for</text>
+  <text x="214" y="314" class="t callt">about the list price in</text>
+  <text x="214" y="330" class="t callt">US dollars.</text>
+  <text x="214" y="350" class="t callt">implement: 7,078,072</text>
+  <text x="214" y="366" class="t callt">gives about $7.08.</text>
+
+  <path d="M640,200 L640,258" class="lead"/>
+  <rect x="416" y="258" width="168" height="130" rx="8" class="call"/>
+  <text x="426" y="278" class="t callh">Test time</text>
+  <text x="426" y="298" class="t callt">Comes from the test</text>
+  <text x="426" y="314" class="t callt">graph's own runs.</text>
+  <text x="426" y="334" class="t callt">none means the step</text>
+  <text x="426" y="350" class="t callt">recorded no test run.</text>
+
+  <path d="M680,236 L680,258" class="lead"/>
+  <rect x="596" y="258" width="148" height="130" rx="8" class="call"/>
+  <text x="606" y="278" class="t callh">Commit line</text>
+  <text x="606" y="298" class="t callt">Shows how big the</text>
+  <text x="606" y="314" class="t callt">plan grew: commits</text>
+  <text x="606" y="330" class="t callt">that changed the plan</text>
+  <text x="606" y="346" class="t callt">or name it.</text>
+
+  <text x="380" y="418" text-anchor="middle" class="t note">Example figures. Step names, models and tiers come from the plan's own record.</text>
+</svg>
