@@ -1,7 +1,7 @@
 # Plan: keep partial graph results, and make large runs state their size
 
 **Source proposal**: none; the Maintainer's direction in chat, 2026-12-01
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal); done `266dc81e`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/testing.md`, `dev/agent_collaboration.md` > "Working tree and commits"

@@ -147,7 +147,8 @@ _SHOWN_CHANGED = 5
 # The environment fingerprint. ``pytestIni`` (the hash of the pytest settings file) is the newest part: a fingerprint
 # stored before it existed has only the first three, is still valid, and never matches the current one,
 # so the first run after the change makes one canary (accepted and expected), then stores the new kind.
-# ``config`` (format 5) is the hash of the validated ``[tool.test_graph]`` table: any edit of the table runs the canary.
+# ``config`` (format 5) is the hash of the validated ``[tool.test_graph]`` table without its clerical keys
+# (``test_graph.settings_hash``): an edit of any other key runs the canary.
 _OLD_ENVIRONMENT_KEYS = ('deps', 'python', 'programs')
 _PYTEST_ENVIRONMENT_KEYS = (*_OLD_ENVIRONMENT_KEYS, 'pytestIni')
 _ENVIRONMENT_KEYS = (*_PYTEST_ENVIRONMENT_KEYS, 'config')
@@ -1515,7 +1516,8 @@ def environment_fingerprint(root, *, config):
     every existing candidate in the root (Windows only), each absolute PATH entry and each of the table's
     ``program_folders`` under the home folder, each with its PATHEXT extensions on Windows, plus one per
     ``home_files`` entry (keyed by its file name).
-    ``config`` is the hash of the validated table, so any edit of it runs the canary.
+    ``config`` is ``test_graph.settings_hash`` of the validated table: an edit of a key that can change a
+    test's result runs the canary; the clerical keys (what the selector reads, which files a canary runs) do not.
     ``pytestIni`` is the hash of the table's ``pytest_config`` file (``pytest_hash``: the hash of nothing when it is
     absent or unreadable): an edit to it changes the fingerprint and so runs the canary, instead of
     emptying the board. Nothing is executed, asked for a version or cached.
@@ -1542,7 +1544,7 @@ def environment_fingerprint(root, *, config):
         'python': f'{sys.version_info.major}.{sys.version_info.minor}',
         'programs': json.dumps(programs, sort_keys=True),
         'pytestIni': pytest_hash(root, config=config),
-        'config': config.get('nativeHash', config['hash']),
+        'config': config['settingsHash'],
     }
 
 
@@ -2559,7 +2561,7 @@ def _ordinary_fingerprint(root, *, config, measured=None):
     fingerprint = environment_fingerprint(root, config=config)
     if config.get('watched_distributions'):
         measured = _measure_environment(config) if measured is None else measured
-        fingerprint['config'] = _binding([config['hash'], test_graph_environment.identity(measured)])
+        fingerprint['config'] = _binding([config['settingsHash'], test_graph_environment.identity(measured)])
     return fingerprint
 
 

@@ -1026,13 +1026,35 @@ def test_a_roster_edit_changes_neither_the_settings_hash_nor_the_environment_fin
 
     def measured():
         config = test_graph.load_config(graph_root / 'dev/tools')
-        return config['hash'], config['nativeHash'], runner.environment_fingerprint(graph_root, config=config)
+        return config['hash'], config['settingsHash'], runner.environment_fingerprint(graph_root, config=config)
 
     plain = measured()
     pyproject.write_text(base + '\n[tool.test_graph_roster]\nsystem_independent = ["test_one"]\n', encoding='utf-8')
     with_table = measured()
     pyproject.write_text(base + '\n[tool.test_graph_roster]\nsystem_independent = ["test_two"]\n', encoding='utf-8')
     assert measured() == with_table == plain
+
+
+def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph_root):
+    from dev.tools import test_graph
+
+    pyproject = graph_root / 'pyproject.toml'
+    _graph(graph_root, 'run', '--files', CANARY)
+    (graph_root / 'canary-ran').unlink()
+    text = pyproject.read_text(encoding='utf-8')
+    assert 'unread_files = ["dev/PLANNING.md"]' in text and 'skip_marker = ""' in text
+    pyproject.write_text(text.replace('unread_files = ["dev/PLANNING.md"]', 'unread_files = ["dev/NOTES.md"]'),
+                         encoding='utf-8')
+    _graph(graph_root, 'run', '--files', TARGET)
+    assert (graph_root / 'target-ran').is_file() and not (graph_root / 'canary-ran').exists()
+
+    import tomllib
+    table = tomllib.loads(pyproject.read_text(encoding='utf-8'))['tool']['test_graph']
+    assert test_graph.settings_hash(dict(table, pytest_config='pytest.toml')) != test_graph.settings_hash(table)
+    pyproject.write_text(pyproject.read_text(encoding='utf-8').replace('skip_marker = ""', 'skip_marker = "slow"'),
+                         encoding='utf-8')
+    stopped = _graph(graph_root, 'run', '--files', NEIGHBOR, status=3)
+    assert 'graph settings' in stopped.stderr and '--new-environment' in stopped.stderr
 
 
 def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_root):

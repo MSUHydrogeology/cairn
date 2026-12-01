@@ -2887,6 +2887,10 @@ _CONFIG_KEYS = {
     'pytest_config': str, 'canary_folders': list, 'broad_folders': list, 'program_folders': list, 'home_files': list,
     'deps_skip_extras': list, 'deps_skip_packages': list, 'programs': list,
 }
+# Table keys that only steer what the selector reads or which files a canary runs. They cannot change a
+# test's result, so the environment fingerprint's settings hash leaves them out.
+_CLERICAL_KEYS = frozenset({'unread_folders', 'unread_files', 'canary_folders', 'broad_folders', 'text_guards',
+                            'root_files', 'home_files'})
 _NAME = r'[A-Za-z_][A-Za-z0-9_]{0,99}'
 _PROGRAM_NAME = r'[A-Za-z0-9][A-Za-z0-9._-]{0,39}'
 _FOLDER_PART = r'[A-Za-z0-9_][A-Za-z0-9._-]*'
@@ -3111,6 +3115,17 @@ def read_pyproject(folder):
         raise ValueError(problem) from None
 
 
+def settings_hash(table):
+    """Return the hash of the settings that can change a test's result: the environment fingerprint's part.
+
+    The table minus ``_CLERICAL_KEYS`` and ``watched_distributions`` (the runner binds the measured
+    distributions separately), as sorted JSON. A key not named there counts.
+    """
+    kept = {key: value for key, value in table.items()
+            if key not in _CLERICAL_KEYS and key != 'watched_distributions'}
+    return hashlib.sha256(json.dumps(kept, sort_keys=True).encode('utf-8')).hexdigest()
+
+
 def load_config(start):
     """Return the validated ``[tool.test_graph]`` table of the repository the tool is in, as a plain dict.
 
@@ -3121,8 +3136,8 @@ def load_config(start):
     The result holds the table's own keys with their validated
     values, plus ``root`` (a ``Path``), ``toolFolder`` (the tool's folder, ``/``-separated, relative to the
     root: ``start``), ``packagePrefix``, ``packageName``, ``testsPrefix`` and ``kinds``
-    (prefix ending in ``/`` to ``walked``, ``code``, ``plain`` or ``listed``), and ``hash`` (SHA-256 of the
-    table alone, as sorted JSON, so it is the same in every worktree).
+    (prefix ending in ``/`` to ``walked``, ``code``, ``plain`` or ``listed``), ``hash`` (SHA-256 of the
+    table alone, as sorted JSON, so it is the same in every worktree) and ``settingsHash`` (``settings_hash``).
 
     Every failure is a ``ValueError`` naming the key and the rule, or one with fixed text for a file that
     cannot be read; no file content is quoted. Nothing is imported or run.
@@ -3171,9 +3186,7 @@ def load_config(start):
         if toolCase[:prefix.count('/')] == [part.casefold() for part in prefix.split('/')[:-1]]:
             raise ValueError('roots: the tool folder may not be at or under the tests or package root')
     config['hash'] = hashlib.sha256(json.dumps(table, sort_keys=True).encode('utf-8')).hexdigest()
-    if 'watched_distributions' in table:
-        native = {key: value for key, value in table.items() if key != 'watched_distributions'}
-        config['nativeHash'] = hashlib.sha256(json.dumps(native, sort_keys=True).encode('utf-8')).hexdigest()
+    config['settingsHash'] = settings_hash(table)
     for entry in table['roots']:
         _exact_entry(folder, entry['path'].split('/'), 'roots')
     if config['packagePrefix']:
