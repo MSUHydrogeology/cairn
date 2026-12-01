@@ -1,10 +1,10 @@
 # Proposal: Check conda-forge packages in the Python security audit
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
-**Proposed tier**: heavy
-**Plan review**: required(Internal + Internal Security Review)
+**Proposed tier**: standard (Maintainer Decision, 2026-12-01; proposed heavy)
+**Plan review**: required(Internal)
 **Opened**: 2026-11-28
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
 
@@ -15,7 +15,9 @@ vulnerabilities in installed conda-forge packages, including native
 libraries. This uses Basilisk, a public advisory service. A separate
 opt-in would send only public package identities and build details.
 The report would say which packages were checked and which still need
-review. This is proposed for v0.10.
+review. It uses a fixed HTTPS address with normal certificate checks and
+no redirects, and honours the network's proxy settings. Accepted for v0.10
+at standard tier.
 
 ## Context
 
@@ -182,3 +184,15 @@ A negative result must cover the requested artifact completely.
 ### Withdrawn / superseded commitments
 
 None.
+
+## Decision -- Maintainer -- 2026-12-01
+
+**Tier**: standard
+
+**ACCEPTED.** The Maintainer's words, verbatim (chosen in chat from the options offered):
+
+> "Accept, lighter (Recommended)"
+
+The option read: accept for v0.10 at standard tier, one plan review and no second Security Review; drop "ignore ambient proxy settings", which would break the check on networks that require a proxy, and keep a fixed URL, normal certificate checks and no redirects; keep the stop rule if the beta service cannot show reliable coverage.
+
+Scribed by Claude (Developer), 2026-12-01.

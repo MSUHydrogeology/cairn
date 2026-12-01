@@ -1,7 +1,7 @@
 # Plan: freeze only the installer, shipped templates, release tools and the signing machinery
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-freeze-only-installer-templates-security.md](../proposals/archive/2026-12-01-claude-freeze-only-installer-templates-security.md)
-**Status**: implementing
+**Status**: archived
 **Plan review**: required(Internal); done `349ae62e`. Security Review: the one for this work was at the proposal (`e816cd66`)
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `release/REANCHOR_RUNBOOK.md`, `dev/agent_collaboration.md` > "Plans and records"
@@ -65,3 +65,15 @@ Findings only. I read the code and ran small read-only snippets; I ran no tests 
 8. **Process gap.** The proposal is heavy, and the review loop puts the Security Review at the plan stage when a plan follows (`dev/agent_collaboration.md`, "Review rules"). This plan is a high-risk edit (an authority file) and its header names only `required(Internal)`. The Security Review on the proposal (`e816cd66`) may be what the Maintainer meant; the plan should say so in one line, or say it is owed. I cannot decide this; only the Maintainer authorizes further review.
 
 **Not covered.** I did not run the transition or the ordinary ceremony, the gate tests, or `produce` on the live tree. I did not check that the lockfile and AST pins owe nothing at the transition commit; `build_transaction` (`repin.py:1186-1230`) would refuse if they did.
+
+## Closeout -- Claude (Developer) -- 2026-12-01
+
+Superseded, not implemented. The Maintainer accepted the retirement of the signed gate the same day ([proposal](../proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md)), so there is no frozen set left to narrow. Of this plan's work, only item 3 landed, the twin-test repair (`a11b96d1`), which stands on its own. The new freezing rule stayed a patch and was never committed; no ceremony was run.
+
+## Plan costs
+
+checkout is not configured for Meter
+
+| Step | Model | Tier | Replies | Weighted tokens | Wait |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
