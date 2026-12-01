@@ -92,3 +92,20 @@ Checks run: `dev/tools/link_check.py` OK (212 Markdown files); `dev/tools/board.
 Not checked: the disposable-worktree dry run (discrepancy 2); the real removal after the tag; the `blob/T` links, which resolve only after the Maintainer pushes the tag; the test graph (Maintainer order: none until ship).
 
 Remaining: archive this plan and remove `dev/PLANNING.md` row 28. Home: the archive step after code review; that is the lifecycle step, not a Consumer job.
+
+## Code review -- Claude (Sonnet 5.5) -- 2026-12-01
+
+Verdict: ACCEPT, with two wording fixes and one risk to check. The pre-tag text matches the plan's steps 1-5; the removal itself runs after the tag and is not shown by this review.
+
+**Findings**
+
+1. **The search command is not written out.** `dev/modules/consumer.md` > "Search by name" says to leave out six paths but gives no pathspec. `dev/**/archive/` needs glob magic in git; a literal reading could miss it and keep far too many plans. Closes it: add one worked command to that bullet, e.g. `git grep -q -F -e <name> -- ':(top)' ':(top,exclude,glob)dev/**/archive/**' ':(top,exclude)CHANGELOG.md' ':(top,exclude)dev/reflections' ':(top,exclude)dev/release' ':(top,exclude)dev/.cairn' ':(top,exclude)dev/intents.jsonl'`. With these pathspecs I re-ran the search on HEAD: 52 kept, 235 in the removal set, matching the plan.
+2. **`<name>` means two things.** In "Search by name" it has no `.md`; in Commit 2 the URL needs the full file name. Closes it: write `<file>` for the full entry name in Commits 2 and 3. A shorter name that is a substring of a kept plan's name is itself kept, so no wrong rewrite follows.
+3. **The "Shown working" dry run was not done** (closeout discrepancy 2). Closes it: run it once on a disposable worktree with a local tag, with a planted relative-link case, or record the gap as accepted in the closeout.
+4. **Commit 2 may trip the scanner check.** `dev/.cairn/scanner-check-allow.json:235` holds a `context` string for a CHANGELOG entry linking `2026-11-02-stray-finding-id`; Commit 2 rewrites that URL. The stored string uses a relative link, so it may already differ from the CHANGELOG line. Closes it: add "run the scanner check after Commit 2" to the module's Checks bullet, or run it in the dry run of finding 3.
+
+Observation, no change owed: the plan's "What exists" says the two prose sentences already existed; the closeout correctly reports they were new wording.
+
+Checked: full diff of `dc11e199`; the 235/52 count (above); `link_check.py` OK (212 files); `board.py` rc 0 with the new README.
+
+Not checked: the real removal, the `blob/T` links before the tag is pushed, the scanner behavior in finding 4, tests that glob the real archive (`tests/audit_report.py:92` and `:360`, `tests/test_archive.py`, `tests/integration/test_verify_stems.py`), and any test or test-graph run (Maintainer order).
