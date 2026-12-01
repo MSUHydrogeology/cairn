@@ -15,7 +15,7 @@ each test file's state and writes nothing, and ``run``, the only code that start
 It uses only the standard library.
 
   python test_graph_run.py status
-  python test_graph_run.py run [--preview] [--full | --allow-whole-graph] [--retry] [-n N]
+  python test_graph_run.py run [--preview] [--full | --maintainer-approved] [--retry] [-n N]
   python test_graph_run.py run --resume [--files PATH ...]
   python test_graph_run.py run --release-spot-check [--seed N]
   python test_graph_run.py certify
@@ -2983,11 +2983,11 @@ def _whole_graph(plan, launches):
 def _scope_refusal(plan, launches, limit, allow_whole):
     whole_graph = _whole_graph(plan, launches)
     if whole_graph and not allow_whole:
-        return 'the whole graph requires --allow-whole-graph'
+        return 'the whole graph requires --maintainer-approved'
     if len(launches) > limit and not (allow_whole and (plan.named or whole_graph)):
         return (f'{len(launches)} test files exceed the routine limit of {limit}. '
-                'Obtain approval for the host and exact file list, then use '
-                '--allow-whole-graph with the named --files')
+                'Ask the Maintainer to approve this host and the exact file list, then use '
+                '--maintainer-approved with the named --files')
     return ''
 
 
@@ -3011,7 +3011,7 @@ def _print_preview(plan, allowWhole, out, config, limit):
     if plan.pending:
         print(f"resume: {plan.pending['phase']}; {len(counted)} file(s) including earlier launches", file=out)
     if _whole_graph(plan, counted) and not allowWhole:
-        print('initial launches require --allow-whole-graph', file=out)
+        print('initial launches require --maintainer-approved', file=out)
     _print_scope_refusal(plan, counted, limit, allowWhole, out)
     for batch in plan.initial:
         print(f'  {batch.label}: {len(batch.paths)} file(s)', file=out)
@@ -3370,9 +3370,9 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
             if saved:
                 _print_run_results(plan, results, bool(plan.canaries), out)
             if installed and plan.named is not None:
-                print('resume with --resume --allow-whole-graph and the original --files list', file=err)
+                print('resume with --resume --maintainer-approved and the original --files list', file=err)
             elif installed and _whole_graph(plan, launched | set(batch.paths)):
-                print('resume with --resume --allow-whole-graph after whole-graph approval', file=err)
+                print('resume with --resume --maintainer-approved after whole-graph approval', file=err)
             elif installed:
                 print('start a named run for the outstanding files after approval', file=err)
         return 4
@@ -3724,8 +3724,8 @@ def main(argv=None, out=None, err=None, start=None):
     parserRun.add_argument('--retry', action='store_true', help='also rerun the files that failed or skipped at this content')
     parserRun.add_argument('--preview', action='store_true', help='show the launch preparation without running or writing')
     parserRun.add_argument('--resume', action='store_true', help='validate and resume previously saved ordinary work')
-    parserRun.add_argument('--allow-whole-graph', action='store_true',
-                           help='approve a whole-graph launch for this invocation')
+    parserRun.add_argument('--maintainer-approved', action='store_true',
+                           help='the Maintainer approved this host and exact file list (over the routine limit, or the whole graph)')
     parserRun.add_argument('-n', dest='workers', type=int, default=None, help='xdist workers, 1 to 64')
     parserRun.add_argument('--spot', type=int, default=None, help='also rerun N green files chosen at random, 1 to 50')
     parserRun.add_argument('--seed', type=int, default=None, help='repeat a spot check using its recorded seed')
@@ -3740,7 +3740,7 @@ def main(argv=None, out=None, err=None, start=None):
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
     release_spot = getattr(args, 'release_spot_check', False)
-    if release_spot and (args.retry or args.preview or args.resume or args.allow_whole_graph
+    if release_spot and (args.retry or args.preview or args.resume or args.maintainer_approved
                          or args.workers is not None or args.spot is not None
                          or args.certification or args.collect_roster or args.cross_platform):
         print('usage: --release-spot-check may only be combined with --seed', file=err)
@@ -3776,7 +3776,7 @@ def main(argv=None, out=None, err=None, start=None):
             print(f'refused: {test_graph._safe(str(error))}', file=err)
             return 2
     if args.verb == 'run' and not release_spot:
-        if args.certification and (args.preview or args.resume or args.allow_whole_graph):
+        if args.certification and (args.preview or args.resume or args.maintainer_approved):
             print('usage: ordinary preview, resume and approval options cannot be used for certification', file=err)
             return 2
         if args.resume and (args.full or args.retry or args.spot is not None or args.workers is not None):
@@ -3816,7 +3816,7 @@ def main(argv=None, out=None, err=None, start=None):
                             ordinaryReleaseOnly=_release_only_files(root), ordinaryStrict=args.cross_platform)
             return _run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                  config=ordinary, named=args.files, preview=args.preview,
-                                 allowWhole=args.allow_whole_graph, resume=args.resume)
+                                 allowWhole=args.maintainer_approved, resume=args.resume)
         except (OSError, RuntimeError, ValueError, MemoryError) as error:
             reason = test_graph._safe(str(error)) if isinstance(error, ValueError) else type(error).__name__
             print(f'run failed: {reason}', file=err)

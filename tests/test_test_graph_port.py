@@ -992,7 +992,7 @@ def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
     assert '1 test file(s) deselected' in empty.stdout
     assert not (graph_root / 'canary-ran').exists()
 
-    result = _graph(graph_root, 'run', '--allow-whole-graph', '--cross-platform', '--files', TARGET, NEIGHBOR)
+    result = _graph(graph_root, 'run', '--maintainer-approved', '--cross-platform', '--files', TARGET, NEIGHBOR)
     assert '1 test file(s) deselected' in result.stdout
     assert 'ran 1 test file(s)' in result.stdout
     assert (graph_root / 'target-ran').is_file()
@@ -1073,7 +1073,7 @@ def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_ro
 def test_preview_is_read_only_and_whole_graph_requires_current_approval(graph_root):
     files = [CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL]
     preview = _graph(graph_root, "run", "--preview", "--files", *files)
-    assert "initial launches require --allow-whole-graph" in preview.stdout
+    assert "initial launches require --maintainer-approved" in preview.stdout
     refused = _graph(graph_root, "run", "--files", *files, status=4)
     assert "refused before launch" in refused.stderr
     assert not (graph_root / ".git/test-graph").exists()
@@ -1094,7 +1094,7 @@ def test_partial_graph_launch_above_ten_needs_named_approval(graph_root):
     assert not (root / "canary-ran").exists()
     assert not (root / ".git/test-graph").exists()
 
-    result = _graph(root, "run", "--allow-whole-graph", "--files", *selected)
+    result = _graph(root, "run", "--maintainer-approved", "--files", *selected)
     assert "ran 11 test file(s)" in result.stdout
     assert (root / "scope-9-ran").is_file()
 
@@ -1127,12 +1127,12 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     _git(graph_root, "add", "dev/caller.py", "tests")
     _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Add a direct caller")
-    _graph(graph_root, "run", "--allow-whole-graph", "--files", *names)
+    _graph(graph_root, "run", "--maintainer-approved", "--files", *names)
     store = runner.find_store(graph_root)
     (graph_root / "neighbor-ran").unlink()
     (graph_root / TARGET).write_text(_test_body("target-ran", 2), encoding="utf-8")
     pending = _graph(graph_root, "run", "--files", *names, status=4)
-    assert "resume with --resume --allow-whole-graph and the original --files list" in pending.stderr
+    assert "resume with --resume --maintainer-approved and the original --files list" in pending.stderr
     recipe = store / runner._PENDING_NAME
     _graph(graph_root, "run", "--resume", "--files", TARGET, NEIGHBOR, status=4)
     assert not (graph_root / "neighbor-ran").exists()
@@ -1158,7 +1158,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
 
 def test_a_changed_environment_stops_until_confirmed(graph_root):
     names = sorted([CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL])
-    _graph(graph_root, "run", "--allow-whole-graph", "--files", *names, status=1)
+    _graph(graph_root, "run", "--maintainer-approved", "--files", *names, status=1)
     (graph_root / "canary-ran").unlink()
     with (graph_root / "pyproject.toml").open("a", encoding="utf-8") as handle:
         handle.write('\n[project]\nname = "fixture"\ndependencies = ["example-package"]\n')
@@ -2189,7 +2189,7 @@ def test_plain_run_and_status_leave_out_files_not_flagged_for_the_host(graph_roo
         'def release_only_paths(root):\n'
         '    return set()\n',
         encoding='utf-8')
-    result = _graph(graph_root, 'run', '--allow-whole-graph', '--full')
+    result = _graph(graph_root, 'run', '--maintainer-approved', '--full')
     assert 'ran 2 test file(s)' in result.stdout
     assert not (graph_root / 'neighbor-ran').exists()
     named = _graph(graph_root, 'run', '--files', NEIGHBOR)

@@ -16,7 +16,7 @@ controller and workers to agree before recording results.
 When the runner saves unfinished work, use `run --resume`. For a named run,
 also supply `--files` with the original file list. If a launch or continuation
 would cover the whole ordinary graph, it requires approval for that invocation
-with `--allow-whole-graph`. Release checks use the native release procedure.
+with `--maintainer-approved`. Release checks use the native release procedure.
 
 ## Approve a larger run
 
@@ -24,7 +24,7 @@ Ordinary work above ten distinct test files on one host requires Maintainer
 approval for the exact list. Include environment checks, follow-ups and
 earlier launches in the same scope. Keep the approval in the existing plan
 or task record. Preview the named graph run, then add
-`--allow-whole-graph --files` with the approved paths. Supply the same paths
+`--maintainer-approved --files` with the approved paths. Supply the same paths
 and the opt-in on resume.
 
 For direct pytest, an approved partial run names the files explicitly and
