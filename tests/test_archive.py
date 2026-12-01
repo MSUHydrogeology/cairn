@@ -100,6 +100,8 @@ def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkey
         "dev/PLANNING.md": "See [the plan](plans/2026-01-01-sample.md#work) and `%s`.\n" % PLAN,
         "dev/.cairn/claim-check-allow.json": json.dumps(allow),
         "notes.txt": "dev/plans/2026-01-01-other.md stays\n",
+        # A longer path or file name that only contains the moved path is not repointed.
+        "longer.txt": "old/%s and %s.bak stay\n" % (PLAN, PLAN),
     })
     _moved, changed = run_archive(repo, monkeypatch)
     board = (repo / "dev/PLANNING.md").read_text(encoding="utf-8")
@@ -107,3 +109,5 @@ def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkey
     keys = json.loads((repo / "dev/.cairn/claim-check-allow.json").read_text())["exemptions"]
     assert list(keys) == [ARCHIVED]
     assert "notes.txt" not in changed
+    assert "longer.txt" not in changed
+    assert (repo / "longer.txt").read_text(encoding="utf-8") == "old/%s and %s.bak stay\n" % (PLAN, PLAN)

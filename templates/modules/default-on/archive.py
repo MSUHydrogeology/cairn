@@ -214,7 +214,10 @@ def _tracked(root):
 def _repoint_text(text, name, moved):
     """Replace each moved repository path, and relative Markdown links to it."""
     for old, new in moved:
-        text = text.replace(old, new)
+        # Whole paths only: not inside a longer path (x/dev/plans/...) and not with a longer
+        # file name (...sample.md.bak).
+        pattern = r"(?<![\w./-])" + re.escape(old) + r"(?![\w/-]|\.\w)"
+        text = re.sub(pattern, lambda _match, new=new: new, text)
     if name.endswith(".md"):
         folder = posixpath.dirname(name)
         targets = dict(moved)
@@ -246,7 +249,11 @@ def _repoint(root, moved):
             continue
         updated = _repoint_text(text, name, moved)
         if updated != text:
-            path.write_bytes(updated.encode("utf-8"))
+            # Write beside the file and rename over it, so a failure leaves the old bytes.
+            temporary = path.with_name("." + path.name + ".repoint-tmp")
+            temporary.write_bytes(updated.encode("utf-8"))
+            os.chmod(temporary, path.stat().st_mode & 0o7777)
+            os.replace(temporary, path)
             changed.append(name)
     return changed
 

@@ -1,9 +1,9 @@
 # Plan: ship the test graph, a working meter and the intent tool to adopters
 
-<!-- claim-check-allow: dev/modules/coordination-tiers.md, dev/modules/testing-discipline.md -->
+<!-- claim-check-allow: dev/modules/coordination-tiers.md, dev/modules/testing-discipline.md, tests/canary/ -->
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md](../proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal); done `8c9b5284`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `install/SAFETY.md`, `dev/agent_collaboration.md` > "Working tree and commits"
@@ -138,3 +138,15 @@ Read against `886870be`. Ran only focused tests, no graph run: `tests/test_archi
 4. I did not verify that each `_RETIRED_INSTALLS` digest covers every released version of the two pages (the git history of the pages shows a rename I could not follow cheaply), nor read the changelog, doctrine or README prose, nor run the 103 selected files. All remain with the ship-time run.
 
 **Not run:** any graph run, Linux or Windows, the installer on a fresh project, `archive.py` with real meter consent.
+
+## Review fold -- Claude (Implementation) -- 2026-12-01
+
+Folded the code review's findings 1 and 2, and the `docs/quickstart.md:242` count drift that `check_cairn` reported. No graph run on any host; the Maintainer's order holds.
+
+- **Finding 1 (archive repoint):** `_repoint_text` now matches whole paths only: not inside a longer path, not before a longer file name. `_repoint` writes each changed file beside it and renames over it, keeping the file mode. Across files it is still not one transaction: a failure partway leaves earlier files repointed. History text is still rewritten as designed. Regression case added to `tests/test_archive.py`.
+- **Finding 2 (init canary):** `init` writes the canary folder inside the same try as the temp file, before the commit point (`os.replace`). A failure before the commit removes the folder and leaves `pyproject.toml` unchanged. Checked in a scratch project with the commit forced to fail: no folder, no table, no temp file; a rerun succeeds.
+- **Drift:** `docs/quickstart.md` now says 8 modules and lists `work-intents` and `test-graph`. The count rose because this plan made both default-on; the invariant `solo_greenfield_module_count` measures the preview output.
+- **Twins:** `dev/tools/archive.py` and `dev/tools/test_graph.py` are byte-identical to their `templates/modules/default-on/` copies.
+- **Plan path warning:** the reviewer's text cites `tests/canary/`, which exists only in a project after `init`. I added it to this plan's `claim-check-allow` line and did not edit the review text.
+
+Checks run: plain pytest in the `cairn` environment, `tests/test_archive.py` and the `init`/refusal cases of `tests/test_test_graph_port.py` (29 passed); a scratch rollback check; `python tests/check_cairn.py` (OK, 213 files). Not run: the test graph, the other meter/intent tests, Linux and Windows.

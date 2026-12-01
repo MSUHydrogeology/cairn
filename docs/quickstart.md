@@ -239,10 +239,10 @@ have the same shape with different presets.
 > anything yet.
 
 The `--summary` flag only previews: nothing is written.  For the
-`solo-greenfield` profile you should see **6** modules listed <!-- verify: solo_greenfield_module_count -->
+`solo-greenfield` profile you should see **8** modules listed <!-- verify: solo_greenfield_module_count -->
 (the modules every install gets): `reflections`, `claim-check`,
 `incident-trackers`, `documentation-plan`, `content-security`,
-`security-verification`.
+`security-verification`, `work-intents`, `test-graph`.
 
 > **What the six axes are.** Cairn chooses installed modules based on six
 > parts of your project: **age** (greenfield or legacy), **size**
