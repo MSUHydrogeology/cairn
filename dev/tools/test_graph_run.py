@@ -2845,6 +2845,29 @@ def _canary_batch(label, mark, paths, applicable, roster, named, config):
     return RunBatch(label, mark, sorted(paths & applicable), dict.fromkeys(paths, label))
 
 
+_ENVIRONMENT_LABELS = {'deps': 'declared dependencies', 'python': 'Python version',
+                       'programs': 'programs on PATH', 'pytestIni': 'pytest settings',
+                       'config': 'graph settings or installed packages'}
+
+
+def _environment_change_notice(board, fingerprint):
+    """Say what differs from the newest accepted environment and how to go on."""
+    newest = max(board['fingerprints'], key=lambda entry: entry['seq'])
+    changed = []
+    for key in _ENVIRONMENT_KEYS:
+        if newest.get(key) != fingerprint.get(key):
+            label = _ENVIRONMENT_LABELS[key]
+            if key == 'python':
+                label += f" ({fingerprint.get('python')} here, {newest.get('python')} accepted)"
+            changed.append(label)
+    running = f'{sys.executable} ({sys.version.split()[0]})'
+    return ('stopped: this environment differs from the one the graph last accepted: '
+            + '; '.join(changed or ['an older record'])
+            + f'.\n  running: {test_graph._safe(running)}'
+            + '\n  Nothing was run. If the change is intended, run again with --new-environment; '
+              'the canary files run first.')
+
+
 def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     """Use one read-only plan for previews and launches, including older receipts."""
     why = _startup_refusal(Path(root), config)
@@ -2878,6 +2901,9 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         print(f'environment not accepted: {test_graph._safe(str(error))}', file=err)
         return None, 4
     admitted = _is_admitted(board, fingerprint)
+    if not admitted and not full and board['fingerprints'] and not config.get('ordinaryNewEnvironment'):
+        print(_environment_change_notice(board, fingerprint), file=err)
+        return None, 3
     tree, ids = test_graph.read_worktree(root, config, err)
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
@@ -3707,6 +3733,8 @@ def main(argv=None, out=None, err=None, start=None):
     parserRun.add_argument('--collect-roster', action='store_true', help='collect the exact release roster')
     parserRun.add_argument('--cross-platform', action='store_true',
                            help='filter the requested files and canaries to this host’s test roster')
+    parserRun.add_argument('--new-environment', action='store_true',
+                           help='run although the environment differs from the accepted one; the canary runs first')
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
@@ -3783,7 +3811,8 @@ def main(argv=None, out=None, err=None, start=None):
                 return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                    config=config, named=args.files, candidate=candidate,
                                    collect_roster=args.collect_roster)
-            ordinary = dict(config, ordinaryPlatform=_platform_files(root) if args.cross_platform else _host_roster(root),
+            ordinary = dict(config, ordinaryNewEnvironment=args.new_environment,
+                            ordinaryPlatform=_platform_files(root) if args.cross_platform else _host_roster(root),
                             ordinaryReleaseOnly=_release_only_files(root), ordinaryStrict=args.cross_platform)
             return _run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                  config=ordinary, named=args.files, preview=args.preview,
@@ -3828,5 +3857,31 @@ def main(argv=None, out=None, err=None, start=None):
     return 0
 
 
+def _bound_interpreter():
+    """The interpreter this worktree is bound to (``dev/tools/session.py``), or None."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import session
+        with contextlib.redirect_stderr(io.StringIO()):
+            path, source = session._resolve_interpreter(Path.cwd().resolve())
+    except Exception:  # no session tool or no worktree root: run as started
+        return None
+    finally:
+        del sys.path[0]
+    return path if source == 'local-env.json' else None
+
+
+def _relaunch_under_binding():
+    """Run under the bound interpreter when another one started this tool; None otherwise."""
+    bound = None if os.environ.get('CAIRN_GRAPH_RELAUNCHED') else _bound_interpreter()
+    if bound is None or Path(bound).resolve() == Path(sys.executable).resolve():
+        return None
+    print(f'test graph: running under the bound interpreter {bound} (started with {sys.executable})',
+          file=sys.stderr)
+    env = dict(os.environ, CAIRN_GRAPH_RELAUNCHED='1')
+    return subprocess.run([bound, str(Path(__file__).resolve()), *sys.argv[1:]], env=env, check=False).returncode
+
+
 if __name__ == '__main__':
-    sys.exit(main())
+    relaunched = _relaunch_under_binding()
+    sys.exit(main() if relaunched is None else relaunched)

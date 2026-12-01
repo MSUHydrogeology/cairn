@@ -1156,6 +1156,20 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     assert board["format"] == 9 and "pending" not in board
 
 
+def test_a_changed_environment_stops_until_confirmed(graph_root):
+    names = sorted([CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL])
+    _graph(graph_root, "run", "--allow-whole-graph", "--files", *names, status=1)
+    (graph_root / "canary-ran").unlink()
+    with (graph_root / "pyproject.toml").open("a", encoding="utf-8") as handle:
+        handle.write('\n[project]\nname = "fixture"\ndependencies = ["example-package"]\n')
+    stopped = _graph(graph_root, "run", "--files", CANARY, TARGET, status=3)
+    assert "differs from the one the graph last accepted: declared dependencies" in stopped.stderr
+    assert "--new-environment" in stopped.stderr and "running:" in stopped.stderr
+    assert not (graph_root / "canary-ran").exists()
+    _graph(graph_root, "run", "--new-environment", "--files", CANARY, TARGET)
+    assert (graph_root / "canary-ran").is_file()
+
+
 @pytest.mark.parametrize("guard_edit", [False, True])
 def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch, guard_edit):
     import io
