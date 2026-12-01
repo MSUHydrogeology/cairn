@@ -1,41 +1,40 @@
 # Plan: archived plans retire at the release tag
 
 **Source proposal**: [dev/proposals/archive/2026-11-20-claude-consumer-removal-pass.md](../proposals/archive/2026-11-20-claude-consumer-removal-pass.md) (part B only; A is built, C and D exist in `dev/modules/consumer.md`)
-**Status**: awaiting-plan-review
-**Plan review**: required(Internal)
+**Status**: ready-to-implement
+**Plan review**: required(Internal); REVISE answered below
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/planning-board.md`, `dev/rules/working-agreements.md`, `dev/agent_collaboration.md` > "Plans and records"
 
 ## Build summary
 
-Before today's v0.9 tag, the Consumer gains a written, ready-to-run step that removes every archived plan the tag holds, and live documents stop citing those plans.
+Before today's v0.9 tag, the Consumer gains a written, ready-to-run step that removes the archived plans no live document names.
 
 ## What exists
 
-- `dev/plans/archive/` holds 307 tracked files (287 plans, seven or more nested folders, 17 non-Markdown). It has no README in Cairn's own tree; `templates/core/dev/plans/archive/README.md` ships to adopters and stays as it is (adopters have no Consumer).
+- `dev/plans/archive/` holds 307 tracked files in 287 entries (files and folders). Cairn's own tree has no README there; `templates/core/dev/plans/archive/README.md` ships to adopters and stays as it is (adopters have no Consumer).
 - The Consumer module `dev/modules/consumer.md` and `release/RELEASE_PROCESS.md` > "After the tag" own the pass. `dev/release/consumer.md` is the record.
-- Archived sources are skipped by `link_check` and `claim_check` (`dev/**/archive/`), so links inside archived proposals rot by design; live documents are checked.
-- The gate, its manifest and the re-anchor runbook are gone (`dev/plans/archive/2026-12-01-retire-the-signed-test-gate.md`). The proposal's sentence about changing the two generators, their pins or the gate manifest is therefore moot. I read both generators (`tests/gen_legacy_passes.py`, `tests/gen_legacy_code_review_passes.py`): they run only when a person types them and walk whatever `dev/plans` holds; their tests use scratch trees. They need no change and no separate commit.
-- Allow-list keys naming removed plans (`dev/.cairn/claim-check-allow.json`, by reading `claim_check.py:1084-1116, 1447`) are read per checked document, so a key for a missing file is never read. They stay. Not run.
-- `CHANGELOG.md` has 151 links of the form `https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/<file>`. They would break once `master` loses the files.
+- `link_check` and `claim_check` skip `dev/**/archive/` sources, so links inside archived proposals rot by design; live documents are checked.
+- The gate is retired (`dev/plans/archive/2026-12-01-retire-the-signed-test-gate.md`), so the proposal's clause on the two generators, their pins and the gate manifest is moot. Both generators (`tests/gen_legacy_passes.py`, `tests/gen_legacy_code_review_passes.py`) run only when typed, walk whatever `dev/plans` holds, and are tested on scratch trees; they need no change.
+- Allow-list keys for removed plans (`dev/.cairn/claim-check-allow.json`) are read per checked document, so a key for a missing file is never read (by reading `claim_check.py:1084-1116, 1447`; not run). They stay.
+- `CHANGELOG.md` has 122 lines (128 distinct links) of the form `https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/<file>`.
+- Measured today with the search below: 235 of the 287 entries have no live mention; 52 are named by a live document and would stay.
 
 ## The work
 
-**Before the tag (this plan's commits).**
+Maintainer directions, chat, 2026-12-01: "It should just search for the plan document by name"; "I think we should only remove plans that no live items cite"; "The consumer is removing dead content." No live citation is repointed.
 
-1. **Live citations.** Point each live (non-archive) mention of a plan at that plan's source proposal, per accepted part A ("live documents cite the proposal, not the plan"). Files: `dev/PLANNING.md` (lines 15, 25-27, 29, 51), `dev/architecture_review.md` (19, 84, 145-146, 151), `dev/proposals/2026-11-05-codex-budgeted-unattended-work.md` (29, 30, 36, 237), `dev/strategy/2026-08-05-codex-security-strategy.md` (42, 50, 67, 72), `dev/strategy/2026-11-10-claude-local-oversight-website.md` (55). Each plan's header names its source proposal. Where a plan has none, or the row needs the plan's own evidence, cite the CHANGELOG entry. Left alone: dated records (`dev/release/secrets-scan-review-2026-11-23.md`, `portable_security_policy.json`), the CHANGELOG (item 3), `examples/` and `docs/case-studies/` (they name their own folders, not Cairn's), and the three allow-list files.
-2. **`dev/modules/consumer.md`**: a short section "Retire archived plans" after "Start and make cuts"; no change to Safeguards or the checks. It reads, in substance:
-   - `T` is the new tag. Start on a clean tree with `T` present locally. The set is `git ls-tree -r --name-only T -- dev/plans/archive`, minus the README, limited to paths still in `HEAD`. A plan archived after `T` is not in the set.
-   - Commit 1: append one line to each file under `dev/proposals/` and `dev/strategy/` (archive folders included) that names a path in the set: "Plan removed at `T`; read it with `git show T:<path>`." Find them with `git grep -l -F` per path.
-   - Commit 2: in `CHANGELOG.md`, change `blob/master/dev/plans/archive/<file>` to `blob/T/dev/plans/archive/<file>` for each file in the set (exact replacement, set from a file list).
-   - Check: `git grep -F` for each path in the set outside `dev/**/archive/`, `CHANGELOG.md`, `dev/release/`, `dev/.cairn/`, `dev/measurement/` and `dev/reflections/` finds nothing. Anything found is fixed as in item 1 before going on.
-   - Commit 3, deletions only: `git rm` the set and rewrite `dev/plans/archive/README.md` to say plans at or before `T` were removed and are read with `git show T:dev/plans/archive/<file>`.
-   - Then `python dev/tools/claim_check.py`, `python dev/tools/link_check.py` and `python dev/tools/board.py` pass over the tree. One dated line goes in `dev/release/consumer.md`: the count removed and `T`. No test list is shown to the Maintainer.
-   The module's own rule that sweeps cannot edit it still holds; this edit is by this plan, before the tag.
-3. **`release/RELEASE_PROCESS.md`** > "After the tag": one sentence that the Consumer also retires the archived plans the tag holds, per the module.
-4. **Rules prose**: `dev/rules/planning-board.md:15` and `docs/methodology/plans.md:73` say an archived plan stays until the next release tag, then leaves; the changelog and the proposal keep the record. `CHANGELOG.md`: one entry under Unreleased.
-5. **Board**: remove row 28 of `dev/PLANNING.md` when this plan archives; the Consumer row (26) gains "also retires plans".
-6. Create `dev/plans/archive/README.md` now (Cairn's tree only), saying the folder's plans are removed after each tag and where to read them. The Consumer rewrites it with the tag.
+1. **`dev/modules/consumer.md`**: a section "Retire archived plans" after "Start and make cuts"; Safeguards and the checks are unchanged. In substance:
+   - `T` is the new tag, present locally; start on a clean tree. A unit is a file or folder directly under `dev/plans/archive/`, other than the README, that is in `git ls-tree -r --name-only T -- dev/plans/archive` and still in `HEAD`. A plan archived after `T` is not in the set.
+   - **Search by name.** For each unit, take its name without `.md` and run `git grep -q -F <name>` over the tracked tree, leaving out `dev/**/archive/`, `CHANGELOG.md`, `dev/reflections/`, `dev/release/`, `dev/.cairn/` and `dev/intents.jsonl` (history, dated evidence and allow-list keys, none of which is a live use). The name alone finds full paths, relative links and bare names. A unit with any hit stays, whether the hit is in the board, an open proposal or plan, a live strategy note, a rule, a doc, a tool or a test. A name that is a substring of other text keeps its plan; the search errs toward keeping. The rest is the removal set.
+   - Commit 1: append one line to each file under `dev/proposals/` and `dev/strategy/` (archive folders included) that names a unit in the removal set: "Plan removed at `T`; read it with `git show T:<path>`."
+   - Commit 2: in `CHANGELOG.md`, change `blob/master/dev/plans/archive/<name>` to `blob/T/dev/plans/archive/<name>` for each unit in the set (exact replacement from a file list).
+   - Commit 3, deletions only: `git rm` the set and rewrite `dev/plans/archive/README.md` to say plans at or before `T` that no live document named were removed, and are read with `git show T:dev/plans/archive/<file>`.
+   - Then `python dev/tools/claim_check.py`, `link_check.py` and `board.py` pass over the tree. One dated line goes in `dev/release/consumer.md`: units removed, units kept, `T`. No list is shown to the Maintainer. A kept plan leaves at a later tag, once nothing live names it.
+2. **`release/RELEASE_PROCESS.md`** > "After the tag": one sentence that the Consumer also removes archived plans no live document names.
+3. **Prose**: `dev/rules/planning-board.md:15` and `docs/methodology/plans.md:73` say an archived plan stays until a later release tag removes it, unless a live document still names it. One `CHANGELOG.md` entry under Unreleased.
+4. **Board**: remove row 28 of `dev/PLANNING.md` when this plan archives; the Consumer row (26) gains "also removes unnamed archived plans".
+5. Create `dev/plans/archive/README.md` now (Cairn's tree only): plans move out after each tag when nothing live names them; read one with `git show <tag>:<path>`. The Consumer rewrites it with the tag. Check at closeout that `board.py` and the status-vocabulary advisory raise nothing for it.
 
 Doctrine surface: `docs/methodology/plans.md` (one sentence).
 
@@ -44,15 +43,15 @@ Proposed paths:
 
 ## Scope check
 
-Part B as accepted, with two differences, both from facts since 2026-11-21: the generator and gate-manifest clause is dropped (the gate is retired), and the live-document citations are repointed before the tag, not by the pass. No Maintainer quote is needed; nothing accepted is dropped. Choice 1 (a), removal in one step at the first pass, is kept. The removal commit holds only deletions and the README, as accepted.
+Part B as accepted, with two differences. The generator and gate-manifest clause is dropped (the gate is retired). Removal is limited to plans no live document names, by the Maintainer's words quoted above; it narrows what leaves at the first pass and drops nothing else. Choice 1 (a), removal in one step at the first pass, and the deletions-only removal commit are kept.
 
 ## Shown working
 
-- On a disposable worktree, with a local lightweight tag standing in for `T`, the pass steps run once; the three checks end clean. This tests the written commands and counts, not the real removal.
-- A planted live document that still names a plan in the set makes the `git grep` check print it; run once.
+- On a disposable worktree, with a local lightweight tag standing in for `T`, the steps run once: the removal set equals the 235 measured, and the three checks end clean. This tests the written commands, not the real removal.
+- A plan named only by a bare name in a live document (planted) stays in the set; run once.
 - `python tests/check_cairn.py`, `claim_check` and `link_check` on the changed prose. No test run, and no test-graph run on any host.
 
-Not checked: the real first pass, which runs after the tag; whether the tag is pushed (the Maintainer's step) before the `blob/T` links resolve.
+Not checked: the real pass, which runs after the tag; the tag must be pushed (the Maintainer's step) before `blob/T` links resolve.
 
 ## Plan review -- Claude (Sonnet 5.5) -- 2026-12-01
 
@@ -73,6 +72,10 @@ Verdict: REVISE. The design is sound; one check would pass falsely and three lis
 5. **Figure to recount.** `CHANGELOG.md` has 122 lines and 128 distinct URLs with `blob/master/dev/plans/archive/`, not 151. Fix: recount before item 3 depends on it.
 
 Not checked: I ran no tests and no test graph (Maintainer order: no graph runs on any host until ship); I did not run `claim_check` or `link_check` to confirm the allow-list and generator claims, and I did not run the pass on a worktree.
+
+## Revision -- Claude (Sonnet 5.5) -- 2026-12-01
+
+Review findings 1 to 3 are answered by the Maintainer's direction: the search is by name (so relative links and bare names count), a plan any live file names stays (so `tests/`, `dev/architecture_review.md`, the `dev/plans/<file>` citations and `dev/measurement/` need no list or exclusion), and nothing is repointed. Finding 4 is a closeout check (item 5); finding 5 is recounted above (122 lines, 128 links).
 
 ## Implementation closeout -- <agent> -- <date>
 
