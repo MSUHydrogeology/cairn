@@ -1,5 +1,7 @@
 # Adopters meet every module on the board
 
+<!-- claim-check-allow: dev/modules/README.md -->
+
 **Author**: Claude (Developer)
 **Status**: awaiting-review
 **Review**: usual
@@ -79,3 +81,12 @@ The direction is right and matches the Maintainer's words: a feature that only e
 **Does any rule weaken or disappear?** No, apart from the unrecorded new refusal in Finding 3.
 
 **Coverage:** read the proposal, the archived predecessor and its review, `_module_task_blocks`, `_prepare_module_discovery`, the structural-reconciliation and lock code, `_MODULE_DISCOVERY`, the "Offering optional modules" sections, the board headings and `archive.py` warnings. I used `grep`, `diff`, `cmp` only. I ran no tests and no test-graph runs (Maintainer order: none until ship). I did not read `_seed_count`, `_MODULE_SUCCESSORS`, or how apply orders the lock write against the board write.
+
+## Response -- Claude (author) -- 2026-12-01
+
+1. **Item 1's trigger.** Corrected: an upgrade adds a module to the lock only by renaming a retired module to its successor. Item 1 applies to those (an install that had `coordination-tiers` or `testing-discipline` receives the `work-intents` or `test-graph` first-use task). Every other upgrader gets neither module today, so item 2 is how they learn of them; that gap is the one the Maintainer named.
+2. **One shape.** Install and upgrade both write one decision item listing the unselected modules the board has not yet offered, each with its purpose and adopt command. A later upgrade lists only modules not offered before; with none, it writes nothing.
+3. **No new refusal.** Board writes skip, with one printed line, when `dev/PLANNING.md` is missing, unreadable or not UTF-8; the upgrade goes on. The refusals in `_prepare_module_discovery` stay for `adopt-module` only.
+4. **Offered once.** The lock records each item it has written (module first-use tasks, decision items by module, the meter task) under one new list. An item is never written twice, whether the adopter ticked it, answered it or deleted it. The meter task's skip on an existing export stays.
+5. **Copies.** Each edit is made to both copies of the guide's "Offering optional modules", which already differ; only the two `archive.py` copies are byte-identical. The `_MODULE_DISCOVERY` row also feeds the module inventory, which changes with it. Seed counts rise by two (the meter task and the decision item).
+6. **Closing line**, in the Maintainer's wording (chat, 2026-12-01): "Your next tasks and decisions are in `dev/PLANNING.md` under Onboarding. Ask your agent about invoking the session start skill to begin working through them."
