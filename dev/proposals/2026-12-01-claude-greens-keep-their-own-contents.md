@@ -103,3 +103,28 @@ The Maintainer (chat, 2026-12-01): "Go ahead and pre-populate that store from th
 - `blobs/` is still created and pruned by the store code; only the conversion reads it, and a write removes every blob no other platform's older board names.
 
 **Addendum (runs log).** The five failures above came from the runs log creating `.git/test-graph` after a refused run. `_log_run` now writes a line only for a run that started pytest (`launch_pytest` marks it) and never creates the store folder; both runner copies stay byte-identical. The five tests pass unchanged; `test_a_graph_run_appends_one_line_with_the_identity_it_ran_under` now also checks that an unstarted run logs nothing. Final run of `tests/test_test_graph_port.py`, `tests/contract/test_test_graph_roster.py` and `tests/test_notice_install.py` (`-n 4`, cairn env): 155 passed, 0 failed.
+
+## Code review -- Claude (Reviewer, light) -- 2026-12-01
+
+**Verdict: ACCEPT, with one wording fix and three open points for the Maintainer.** The change does what the Decision and Revision 2 ask and matches the settled design (`dev/strategy/2026-11-30-claude-the-promise-graph.md`, items 4 to 6). Each result record carries its key and commit. Green means the record's key equals the key of today's tree. The snapshot table and its eviction are gone, and release certification reads status.
+
+**What I checked.** I read the code at fda0a97f, not the proposal's summary of it. I ran `tests/test_test_graph_port.py`, `tests/contract/test_test_graph_roster.py` and `tests/test_notice_install.py` with `-n 4` in the cairn env: 155 passed in 99 s. That matches the Implementer's count. I ran no graph and did not touch `.git/test-graph`. I did not read the real store, so converting it is still untested here.
+
+- **Green rule** (`board_report`, `dev/tools/test_graph_run.py`). A record is live only when `key_mismatch(record key, today's key)` is empty. `key_mismatch` fails closed. An entry missing on one side, or a current value of `unresolved` or `unverified:`, always counts as a difference. A new result replaces only the record with its own key, so a green survives later runs of other content. This is the outcome the Maintainer asked for.
+- **Two copies.** `test_graph_certify.py` is byte-identical to its template copy (`cmp`). `test_graph_run.py` is identical to its template copy too (`cmp` printed nothing).
+- **Certification.** `gap_reason` in `graph_release.py` now requires the receipt's own key to match today's key, and the file to be green or skipped on this tree. A failure recorded at the same key is reported. It keeps its identity, collection and runtime checks, so I found no check weakened. The Revision 1 scope delta covers the file.
+- **Fail-open probes.** (a) A fail at a key that no longer matches stops blocking a pass, and the file reads stale and reruns. I accept this because it errs toward rerunning, but it should be named in the module doc (finding 3). (b) `merge_outcomes` skips a result with no key (`if path not in keys: continue`) without any message. A run that passed can then vanish from the board silently. The callers key every listed test file, so I could not reach it, but it should fail loudly (finding 2).
+
+**Findings**
+
+1. **Stale wording** (consistency, lens 5). The module docstring of `dev/tools/test_graph_run.py` (line 55, and the same line in the template copy) still says a result is recorded only after "an unchanged snapshot". Closes with: replace "an unchanged snapshot" with "an unchanged tree".
+2. **Silent skip in `merge_outcomes`** (fail-closed, lens 4). Closes with: raise `ValueError` for a result whose path has no key, or add a one-line test showing the path cannot occur. The author picks.
+3. **Behavior note** (drift, lens 6). The "Known changes in behavior" list is in this proposal only. Closes with: a three-line note in the module docstring of `dev/tools/test_graph_run.py` that a failure at a changed key no longer blocks a later pass, and that converted records have no commit, so the unguarded list and the miss report stay empty for them.
+
+**Open points for the Maintainer (not defects)**
+
+- **Blobs.** Revision 2 item 3 says the `blobs` folder goes. The Implementer kept `blobs/` for conversion and pruning, and says so. This is a lighter mechanism that still delivers every outcome, so I count it as no scope reduction. Remove it once every host has converted its store.
+- **Untested conversion.** The format 3 import has no test, and conversion of the real store has not run. A snapshot with a missing blob drops its records, so those files read stale and rerun. That is safe, but some greens may be lost. A scratch-tree test of a format 9 board with one missing blob would cover it.
+- **Shipped docs.** `dev/modules/test-graph.md` has no "snapshot" mention (grep). I did not find a stale mention outside finding 1, so the Implementer's "not reread" gap looks empty.
+
+**Not run.** No graph run on any host. No mutation or planted-fault run of the new green rule. No test of the conversion against a real format 9 store.
