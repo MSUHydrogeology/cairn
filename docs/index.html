@@ -259,10 +259,11 @@
   <h2 id="testing-h">Testing that scales with agent-written code</h2>
   <p>AI agents write tests quickly and rarely remove one, so a suite grows faster
   than the code, slows every change and stops saying what it protects. In Cairn,
-  each test names the promise it guards: the behaviour a caller can rely on,
-  written beside the code that keeps it. The test graph reads those guards and,
-  after a change, reruns only the tests the change can affect. Every other
-  result stays green until something it guards changes.</p>
+  every piece of code and functional Markdown declares what it does, as
+  promises: the behaviour a caller can rely on, written beside the code that
+  keeps it. Each test names the promises it guards, and the test graph pairs the
+  two: after a change it reruns only the tests whose promises, or the code
+  keeping them, changed. Every other result stays green.</p>
   <figure>
     <img src="assets/promise-to-rerun.svg" alt="Two edits to the same function. A body edit reruns only the test that guards that function; an edit to the promise text also reruns the test of a direct caller. The test guarding the other function stays green in both cases.">
   </figure>

@@ -36,9 +36,10 @@ the repository, so work can continue across sessions, tools, and collaborators.
   [Cairn Plain Language](docs/plain-language.md) puts the conclusion first,
   keeps what was measured apart from what was assumed, and says what was not
   checked.
-- A testing design that scales with agent-written code: each test names the
-  promise it guards, and the test graph reruns only the tests a change can
-  affect. [Testing that scales](docs/testing.md)
+- A testing design that scales with agent-written code: every piece of code
+  and functional Markdown declares what it does, as promises; each test names
+  the promises it guards; and the test graph pairs the two to rerun only the
+  tests a change can affect. [Testing that scales](docs/testing.md)
 - A measure of what agentic work costs: with your consent, each plan records
   the AI usage and test time of every step, so you can see what drives the
   cost. [Measuring what agentic work costs](docs/measuring-costs.md)
