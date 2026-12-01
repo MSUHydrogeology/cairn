@@ -35,7 +35,7 @@
     },
     {
       "dst": "AGENTS.md",
-      "hash": "sha256:d38312409f9066efa727235486ddb8506839deeac5a0e8a24634d7ac4b8fc2fd",
+      "hash": "sha256:6c31f4d1b2ad8f9c3622a6843b7c76ed75d58c8db20b26b96dce213a24c05571",
       "src": "core/AGENTS.md",
       "unrecoverable_base": true,
       "verbatim": false

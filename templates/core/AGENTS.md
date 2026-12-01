@@ -31,10 +31,10 @@ format and how to handle an existing history.
 
 Developers follow `dev/agent_collaboration.md` > "Plans and records"
 for statuses, review limits and archive steps.
+Before you edit for a plan, declare your step (`python dev/tools/intent.py stage --plan <plan> --step <step>`) and claim your files (`python dev/tools/intent.py claim`); then commit your own work, an implementer its changes and a reviewer its review appended to the artifact.
 
 ## Review
 
-Append and commit your review to the artifact you review.
 Use `dev/agent_collaboration.md` > "Review rules" and "The review loop"
 for review limits, evidence, audience and Maintainer decisions.
 
