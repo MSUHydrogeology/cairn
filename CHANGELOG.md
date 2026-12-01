@@ -47,7 +47,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 - **Changed: Session start can work your roadmap and issues.** It picks up eligible items from your current release and previews GitHub issues, and leaves work that waits on you parked. ([roadmap proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md); [issue proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md))
 
-- **Changed: Shorter proposals, plans and reviews.** Templates are much shorter, each review is one round of findings, and a large proposal splits into plans a reviewer can read in one sitting. Agents are briefed in one line and commit their own work. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
+- **Changed: Fewer agent tokens used.** Proposals, plans and reviews are much shorter, the rules are fewer and tighter, and an agent is briefed in one line while the repository holds the rest. Each review is one round of findings, and a large proposal splits into plans a reviewer can read in one sitting. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
 
 - **Added: File claims for every project.** The `work-intents` module lets agents claim files before editing and record which plan step they are on, replacing `coordination-tiers`. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md))
 
@@ -62,6 +62,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 - **Changed: The board and claims.** The shipped board lists release work in step order, and a claim that blocks work names its holder. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md))
 
 - **Changed: Steadier tools.** Cairn's tools no longer fail at random when another program changes a folder they are reading, and a linked `.agents` folder stops the install with a short message. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-remove-helper-pins.md))
+
+- **Removed: Unused tests and code.** Cairn's own suite dropped 631 test functions (2,146 to 1,515) that checked tool internals rather than promises, and the signed test gate and its ceremony tools are gone; releases now rest on code review and the signed release tag. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md))
 
 - **Fixed: Installs and upgrades.** Older module lists upgrade cleanly, moved commit hooks can be found and refreshed, and your security-sweep policy survives an upgrade. ([retired modules](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md); [hooks](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md))
 
