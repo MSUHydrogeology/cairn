@@ -2355,3 +2355,30 @@ def test_a_file_later_made_unread_leaves_the_stored_board_readable():
     board["format"] = 9
     board["snapshots"] = {snapshot: {"used": 1, "paths": {"dev/tools/test_graph.py": "md-file:" + "b" * 40}}}
     assert not runner._valid_board(board, config=config)
+
+
+def test_whole_file_guard_without_a_promise_block_keys_on_the_file(graph_root):
+    from dev.tools import test_graph as graph
+
+    probe = "tests/test_whole_file.py"
+    (graph_root / "notes").mkdir()
+    (graph_root / "notes/plan.md").write_text("one\n", encoding="utf-8")
+    (graph_root / probe).write_text(
+        '"""Whole-file guards.\n\nGuards:\n- notes/plan.md\n- notes/missing.md\n"""\n\ndef test_it():\n    pass\n',
+        encoding="utf-8")
+    _git(graph_root, "add", ".")
+    _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Add whole-file guard")
+    config = graph.load_config(graph_root / "dev/tools")
+
+    def key():
+        tree, ids = graph.read_worktree(graph_root, config)
+        return graph.result_keys(tree, ids, config)[probe]
+
+    saved = key()
+    assert saved["guard:notes/missing.md"] == "unresolved"
+    assert saved["guard:notes/plan.md"] != "unresolved"
+    # The missing path fails closed; the file guard alone reads green after a pass and stale after an edit.
+    assert graph.key_mismatch(saved, key()) == ["guard:notes/missing.md"]
+    (graph_root / "notes/plan.md").write_text("two\n", encoding="utf-8")
+    assert "guard:notes/plan.md" in graph.key_mismatch(saved, key())

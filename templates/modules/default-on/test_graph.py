@@ -2666,6 +2666,41 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
     yield prefix + '@rest', _lines_hash(layout['lines'], rest), holders
 
 
+def _guarded_content(token, ids, config, tracked):
+    """Return a hash of the tracked file or folder a guard names, or None if there is none.
+
+    This is for a guard that has no promise block to resolve to. A file's value is
+    its Git blob id; a folder (a token ending in ``/``) gets a hash of the sorted
+    ``(path, blob id)`` pairs of the tracked files under it. The blob id comes from
+    ``ids`` when the path is listed there, else from the working file. ``tracked``
+    caches the ``HEAD`` listing across calls. A name that is not tracked, or has no
+    readable file, gives None, so the entry stays ``unresolved``.
+    """
+    root = config.get('root')
+    if root is None:
+        return None
+    if 'paths' not in tracked:
+        try:
+            sha = _verify_revision(root, 'HEAD')
+            tracked['paths'] = set() if sha is None else set(_list_revision(root, sha))
+        except (OSError, RuntimeError):
+            tracked['paths'] = set()
+    folder = token.endswith('/')
+    names = sorted(path for path in tracked['paths'] if path.startswith(token)) if folder else (
+        [token] if token in tracked['paths'] else [])
+    pairs = []
+    for path in names:
+        if path in ids:
+            pairs.append([path, _blob_of(path, ids)])
+            continue
+        found = _read_tracked(root, path, False)
+        if found is not None:
+            pairs.append([path, found[0]])
+    if not pairs:
+        return None
+    return pairs[0][1] if not folder else _sha256(json.dumps(pairs))
+
+
 def result_keys(tree, ids, config):
     """Return ``{test path: {entry: value}}``: what each test file's saved result rests on.
 
@@ -2776,9 +2811,11 @@ def result_keys(tree, ids, config):
         layout = layouts[ownerPath]
         digest = None if layout is None else _owner_hash(layout, ownerName)
         put(f'body:{ownerPath}::{ownerName}', digest or _sha256(ids.get(ownerPath, '')), tests)
+    tracked = {}
     for kind, test, token in sorted(issues):
         if kind in ('unresolved-guard', 'ambiguous-guard', 'unreadable-guard') and test in keys:
-            keys[test]['guard:' + token] = 'unresolved'
+            value = _guarded_content(token, ids, config, tracked) if kind == 'unresolved-guard' else None
+            keys[test]['guard:' + token] = value or 'unresolved'
 
     # Data files.
     for path in dataPaths:
