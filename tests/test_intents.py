@@ -38,7 +38,7 @@ IDENTITY_VARS = ("CAIRN_AGENT", "CAIRN_PYTHON", "CLAUDE_CODE_SESSION_ID", "CLAUD
 
 def env_for(home, **overrides):
     env = {k: v for k, v in os.environ.items() if k not in IDENTITY_VARS}
-    env["HOME"] = str(home)
+    env["HOME"] = env["USERPROFILE"] = str(home)  # Path.home() reads USERPROFILE on Windows
     env.update(overrides)
     return env
 
