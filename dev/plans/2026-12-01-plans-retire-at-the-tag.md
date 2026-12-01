@@ -38,7 +38,7 @@ Maintainer directions, chat, 2026-12-01: "It should just search for the plan doc
 
 Doctrine surface: `docs/methodology/plans.md` (one sentence).
 
-Proposed paths:
+Created at implementation (commit `dc11e199`):
 - `dev/plans/archive/README.md`
 
 ## Scope check
