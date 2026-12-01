@@ -23,7 +23,6 @@ Finished rows are removed: step 1: 13, step 2: 20, step 3: 17, step 4: 1, step 5
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |
-| 3 | The Consumer: a removal pass after each release; also removes unnamed archived plans | prototype done; first live pass after the tag | [archived plan](plans/archive/2026-11-27-consumer-prototype.md), [module](modules/consumer.md) |
 | 6 | Plan cost table settled: Test time filled from graph runs, plus a commit count | implementing (light), then archive | [proposal](proposals/2026-12-01-claude-plan-cost-table-commits.md) |
 | 6 | Closing graph runs on Mac, Linux and Windows for today's plans; the first run on each host asks for `--new-environment` and a canary (settings fingerprint changed); plus one fresh-install check (install, `init`, `select`, run) | only when the Maintainer says we are ready to ship | archived [gate](plans/archive/2026-12-01-retire-the-signed-test-gate.md), [helper-pin](plans/archive/2026-12-01-remove-helper-pins.md), [partial-results](plans/archive/2026-12-01-graph-partial-results-and-run-size.md) and [ship](plans/archive/2026-12-01-ship-graph-meter-intents.md) plans |
 | 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
@@ -40,7 +39,7 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 
 ## v0.10
 
-Focus: code architecture (Maintainer, 2026-12-01). First, the Consumer's post-tag pass.
+Focus: code architecture (Maintainer, 2026-12-01). First, the Consumer's post-tag pass, which now also removes archived plans no live document names ([module](modules/consumer.md)).
 
 - Find the repository root by a marker ([#90](https://github.com/MSUHydrogeology/cairn/issues/90)) and repoint live links when archiving ([#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3: `archive.py` shipped in v0.9 does this, but also edits archived files, which the issue asked it not to). [Release decision](proposals/archive/2026-11-20-claude-v09-defect-arc.md).
 - Code architecture, one strategy note first: what the `architecture-review` module, the code-evolution map, the layout page and promise blocks are each for, and what a trial on a real project should show. Then move the architecture review into `dev/measurement/`: [proposal](proposals/2026-12-01-claude-move-architecture-review-to-measurement.md), revising after its review.
