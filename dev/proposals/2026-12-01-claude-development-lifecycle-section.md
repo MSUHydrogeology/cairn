@@ -1,7 +1,7 @@
 # Reorganize "Plans and records" into a "Development lifecycle" section
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -94,3 +94,11 @@ The Maintainer (chat, 2026-12-01): "Let's make a strategies ruleset", and of the
 Its archive sentence follows `release/RELEASE_PROCESS.md` > "Retire addressed strategies". The "Archive trigger" paragraph of `dev/strategy/README.md` and its shipped copy says a note archives when its direction is "adopted", "superseded" or "retired"; its first sentence becomes "A note moves to `archive/` when every outcome it owns is addressed or has a named home." The rest of the README is unchanged.
 
 The shipped copy's archive-tool paragraph moves to Plans as the table says; it stays a plan-stage step.
+
+## Decision -- Maintainer (scribed by Claude) -- 2026-12-01
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Yes, I accept the lifecycle proposal. Go ahead"
