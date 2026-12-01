@@ -996,9 +996,8 @@ def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
     assert not (graph_root / 'neighbor-ran').exists()
     assert not (graph_root / 'canary-ran').exists()
 
-    ordinary = _graph(graph_root, 'run', '--full')
-    assert 'ran 2 test file(s)' in ordinary.stdout
-    assert (graph_root / 'canary-ran').exists()
+    ordinary = _graph(graph_root, 'run', '--full')  # the host roster now applies to a plain run too
+    assert 'ran 1 test file(s)' in ordinary.stdout
     assert not (graph_root / 'neighbor-ran').exists()
 
 
@@ -2162,3 +2161,20 @@ def test_every_line_of_a_support_file_is_in_exactly_one_entry():
         assert len(numbers) == len(set(numbers)), name
     groups, rest = graph._line_groups(graph._source_layout(sources["shared-lines"]))
     assert {",".join(sorted(names)) for names in groups} == {"A,B", "C", "D", "f", "os,sys", "X"}
+
+
+def test_plain_run_and_status_leave_out_files_not_flagged_for_the_host(graph_root):
+    pyproject = graph_root / 'pyproject.toml'
+    pyproject.write_text(pyproject.read_text(encoding='utf-8') + '\n[tool.test_graph_roster]\n', encoding='utf-8')
+    (graph_root / 'dev/tools/test_graph_roster.py').write_text(
+        'def files_for_host(root, host):\n'
+        f'    return {{{TARGET!r}, {CANARY!r}}}\n'
+        'def release_only_paths(root):\n'
+        '    return set()\n',
+        encoding='utf-8')
+    result = _graph(graph_root, 'run', '--allow-whole-graph', '--full')
+    assert 'ran 2 test file(s)' in result.stdout
+    assert not (graph_root / 'neighbor-ran').exists()
+    named = _graph(graph_root, 'run', '--files', NEIGHBOR)
+    assert '1 test file(s) deselected by the host roster' in named.stdout
+    assert 'test_neighbor.py' not in _graph(graph_root, 'status').stdout

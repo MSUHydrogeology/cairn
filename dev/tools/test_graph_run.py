@@ -2049,6 +2049,23 @@ def _platform_files(root):
     return files
 
 
+def _host_roster(root):
+    """This host's roster files, or None when there is no roster or the host is not mac, linux or windows.
+
+    Plain ``run``, ``status`` and ``certify`` leave out every test file not flagged for this host."""
+    if _roster(root) is None or sys.platform not in ('darwin', 'linux', 'win32'):
+        return None
+    return _platform_files(root)
+
+
+def _on_host(report, config):
+    """Drop the files the host roster does not flag for this host from a board report (no roster: unchanged)."""
+    hostFiles = config.get('ordinaryPlatform')
+    if hostFiles is None:
+        return report
+    return dict(report, files={path: info for path, info in report['files'].items() if path in hostFiles})
+
+
 def _release_only_files(root):
     roster = _roster(root)
     return frozenset() if roster is None else roster.release_only_paths(root)
@@ -2551,8 +2568,9 @@ def _ordinary_roster(tree, config, named):
     release_only = config.get('ordinaryReleaseOnly', frozenset())
     platform = config.get('ordinaryPlatform')
     if platform is not None:
-        return roster & platform - release_only
-    return roster - (release_only - set(named or ()))
+        roster = roster & platform
+    allowed = set() if config.get('ordinaryStrict') else set(named or ())
+    return roster - (release_only - allowed)
 
 
 def _ordinary_paths(root, tree, config, named):
@@ -3483,7 +3501,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
               file=err)
         return 3
     tree, ids = test_graph.read_worktree(root, config)
-    files = board_report(board, pathStore / 'blobs', tree, ids, config=config)['files']
+    files = _on_host(board_report(board, pathStore / 'blobs', tree, ids, config=config), config)['files']
     try:
         environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
     except (OSError, RuntimeError, ValueError):
@@ -3517,7 +3535,10 @@ def certify_command(root, board, pathStore, out, err, *, config):
     if rows:
         print('not green:', file=out)
         print('\n'.join(rows), file=out)
+    leftOut = config.get('ordinaryPlatform')
     for path in sorted(accepted):
+        if leftOut is not None and path in tree and path not in leftOut:
+            continue
         if path not in files or files[path]['state'] == 'green':
             print(f'warning: stale acceptance: {test_graph._safe(path)} '
                   f'({"not in the tree" if path not in files else "it is green"})', file=out)
@@ -3762,8 +3783,8 @@ def main(argv=None, out=None, err=None, start=None):
                 return run_command(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                    config=config, named=args.files, candidate=candidate,
                                    collect_roster=args.collect_roster)
-            ordinary = dict(config, ordinaryPlatform=_platform_files(root) if args.cross_platform else None,
-                            ordinaryReleaseOnly=_release_only_files(root))
+            ordinary = dict(config, ordinaryPlatform=_platform_files(root) if args.cross_platform else _host_roster(root),
+                            ordinaryReleaseOnly=_release_only_files(root), ordinaryStrict=args.cross_platform)
             return _run_ordinary(root, args.full, args.workers, out, err, args.retry, args.spot, args.seed,
                                  config=ordinary, named=args.files, preview=args.preview,
                                  allowWhole=args.allow_whole_graph, resume=args.resume)
@@ -3777,6 +3798,8 @@ def main(argv=None, out=None, err=None, start=None):
             print('refused: no usable store for this repository', file=err)
             return 3
         board = read_board(pathStore, pytest_hash(root, config=config), config=config)
+        if not release_spot and candidate is None:
+            config = dict(config, ordinaryPlatform=_host_roster(root))
         if release_spot:
             if args.seed is not None and not 0 <= args.seed < _MAX_SEED:
                 print(f'usage: --seed is from 0 to {_MAX_SEED - 1}', file=err)
@@ -3791,7 +3814,7 @@ def main(argv=None, out=None, err=None, start=None):
                   f'{_older_board_note(pathStore, config)}', file=out)
             return 0
         tree, ids = test_graph.read_worktree(root, config)
-        render_board(board_report(board, pathStore / 'blobs', tree, ids, config=config), out,
+        render_board(_on_host(board_report(board, pathStore / 'blobs', tree, ids, config=config), config), out,
                      codeLabel='package' if config['packagePrefix'] else 'code-root')
         misses = board.get(_MISS_KEY, [])
         if misses:
