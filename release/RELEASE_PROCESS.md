@@ -260,20 +260,35 @@ and publication stay with the Maintainer.
    reviewed false positives in `dev/release/portable_security_policy.json` name
    that clone path and the history's commit ids and line numbers
    (`dev/release/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
-   rewritten commit or an edit to an archived file or to the roster fixture
+   rewritten commit or an edit to an archived file
    gives exit 10, so repeat the scan on the final commit and, for a new hit,
    review it the same way and commit the entry before the tag. Before pushing,
    confirm that `git rev-parse master` prints the full commit recorded by the
    security scans.
+
+   Before the tag is signed, an agent reads what this release changed in the
+   checks themselves. With `T` the previous tag, it runs these two commands
+   with the six paths written out (zsh does not split an unquoted variable,
+   and the commands then print nothing):
+
+   ```text
+   git diff --no-renames --name-status --diff-filter=AD "$T"..HEAD -- tests/ release/ install/ templates/ dev/tools/ pyproject.toml
+   git diff --no-renames --diff-filter=M -U0 "$T"..HEAD -- tests/ release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |-[^-].*(assert|skip|xfail|ignore|allow))'
+   ```
+
+   The first lists added and deleted files. The second prints each modified
+   file's name (the `+++` line) and the removed lines that mention an
+   assertion, skip, expected failure, ignore or allowance. The agent groups
+   the hits by file and reads only the files where removed lines outnumber
+   added ones (`allow` also matches names such as `allowed`). It reads both
+   lists for anything unusual, such as a deleted test, a dropped assertion, a
+   new skip or a wider allowance, and reports to the Maintainer before the tag
+   is signed.
 4. Push `master`. Then create the signed tag on the gate commit and push the tag.
 5. Build the Cairn ZIP from the tag, attach it to the GitHub Release, then
    publish the Release and run the publication check with that local ZIP.
 6. Ask the Maintainer for the version DOI Zenodo mints for the published
    Release, and record it (last bullet below).
-
-A re-anchor adds its own signed commit to the branch, so run it after the tag,
-never between the records and the tag. It is a separate ceremony and does not
-gate a cut: it changes the trust record, not the files that ship.
 
 * `CITATION.cff` — bump `version` and `date-released`.
 * `.zenodo.json` — check that its title, description, creators and keywords

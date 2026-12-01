@@ -114,7 +114,10 @@ systems and numerical edges.
 uncertain. Mutation is optional unless a requirement calls for it. Keep
 existing negative controls; a new security check, or a change to what one
 accepts, is shown once to refuse one planted bad input, with the command and
-result recorded; the planted case need not be kept as a test. Preserve every
+result recorded; the planted case need not be kept as a test. Compare each changed test, skip,
+allowlist, limit and refusal with its old version, whatever the commit calls it,
+and answer: what could now pass that would have failed before, and is that
+intended? Preserve every
 applicable security check and review. For scientific work that touches
 an assumption or a published or acted-on result, retain the independent error
 check and positive control even when the intended result is unchanged.
@@ -256,7 +259,7 @@ exact remote service or location and artifact. Before acting, verify the
 proposed push update matches the recorded source, remote and destination, or
 that cleanup matches its recorded location and artifact; stop on any
 difference. Preserve applicable checks. An order never delegates choosing a
-target, a Decision, signing, re-anchoring, merging or tagging. Drain's
+target, a Decision, signing, merging or tagging. Drain's
 no-remote-write rule and goodnight's lack of push authority remain in force.
 
 <!-- promises: Gives developers the planning-board, lifecycle, review, model-tier, commit and verification rules. Ordered remote actions require a matching Maintainer order covering the actor, target, limits and existing checks. -->
