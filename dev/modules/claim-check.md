@@ -225,7 +225,7 @@ deferred hook above is the **Markdown content gate** — a `pre-commit`
 wrapping *this* checker (`python dev/tools/claim_check.py`), which scans
 proposals / plans / docs for broken path claims and out-of-bounds line
 citations. It is **distinct** from the **work-intent pre-commit check**
-shipped (opt-in) by the team-gated `coordination-tiers` module, which
+shipped (opt-in) by the default-on `work-intents` module, which
 warns when an about-to-be-committed edit touches a collision-prone path
 with no active work-intent claim. Different surface (Markdown content vs.
 coordination claims), different tool (`claim_check` vs. the intent tool);

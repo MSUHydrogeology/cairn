@@ -79,7 +79,7 @@ Commit the review.
 ## Step 5 -- coordinate work-intents going forward
 
 With two or more agents writing to the tree, the work-intent
-mechanism (from the `coordination-tiers` module) starts to pay off.
+mechanism (from the `work-intents` module) starts to pay off.
 Each agent claims the files it will edit:
 
 ```bash

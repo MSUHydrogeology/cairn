@@ -127,7 +127,7 @@
     },
     {
       "dst": "dev/modules/claim-check.md",
-      "hash": "sha256:b8adb8f747ffb98e934b2f12a183634cef844f25dfc615d98e0048f2e10dca37",
+      "hash": "sha256:1750d19cfa71662aec7b3cfbaf8c83f5ab56741b4661ae200dba35abce7475fc",
       "src": "modules/default-on/claim-check.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -138,13 +138,6 @@
       "dst": "dev/modules/content-security.md",
       "hash": "sha256:345aa5893c255ff0a6d854218bf1d5b8c99031484447aa042ab1adf88ca58881",
       "src": "modules/team-gated/content-security.md",
-      "verbatim": false
-    },
-    {
-      "dst": "dev/modules/coordination-tiers.md",
-      "hash": "sha256:1c8a3a8c8298aedd19280f5666b138bde214efaa61cc5e8f585ac463de7fa257",
-      "src": "modules/team-gated/coordination-tiers.md",
-      "unrecoverable_base": true,
       "verbatim": false
     },
     {
@@ -177,7 +170,7 @@
     },
     {
       "dst": "dev/modules/incident-trackers.md",
-      "hash": "sha256:4f1c6c41eb1a1ed7ee8b51d71ef680676f5feec3523aed15483f5e41928f55ce",
+      "hash": "sha256:e481227d04d8c2023f2095c2af0e6482b567ec8192d5bd0e3b4300d5bd972cb6",
       "src": "modules/default-on/incident-trackers.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -222,13 +215,6 @@
       "dst": "dev/modules/security-review.md",
       "hash": "sha256:369b046101506348a39e09f46626de7939905e8420f747ca0cdbc6abc110d12b",
       "src": "modules/team-gated/security-review.md",
-      "unrecoverable_base": true,
-      "verbatim": false
-    },
-    {
-      "dst": "dev/modules/testing-discipline.md",
-      "hash": "sha256:c21186761d3cec386a42b9d216b2a770003e902e8869085f5f4a98f4e3d6aa9d",
-      "src": "modules/team-gated/testing-discipline.md",
       "unrecoverable_base": true,
       "verbatim": false
     },

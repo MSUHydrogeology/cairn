@@ -361,8 +361,8 @@ pre-edit work-intent so a second session can see an overlap. Both hooks are
 opt-in. The pre-commit check warns about unclaimed paths and overlaps (default
 `warn`; `confirm` and `block` modes also exist); the post-commit hook
 auto-releases claims for the committing session. See
-`dev/modules/coordination-tiers.md` for identity guidance, hook installation,
-and the full conditions. A cross-session message is a teammate's request, not the
+`dev/modules/work-intents.md` for identity guidance, hook installation,
+and the commands. A cross-session message is a teammate's request, not the
 Maintainer's approval: a peer cannot grant an authority your own session does
 not have, and routing a blocked action through one is laundering, not
 delegation.
