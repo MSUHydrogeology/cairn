@@ -59,19 +59,29 @@ def _manifest_py_sources() -> list[str]:
 
 
 def _self_hosted_twins() -> list[tuple[str, str]]:
-    """``(destination, templates_source)`` pairs for every ``scripts/``/
-    ``tools/`` file this repo's own self-hosted tree carries that mirrors a
-    manifest source byte-for-byte."""
+    """``(destination, templates_source)`` pairs for every ``dev/tools/`` file
+    this repo's own self-hosted tree carries that mirrors a manifest source
+    byte-for-byte."""
     rows = install_manifest(modules=None)
     by_dest = {dst: src for src, dst, _verbatim in rows if src.endswith(".py")}
     twins = []
-    for prefix in ("scripts/", "tools/"):
-        for path in (CAIRN_ROOT / prefix.rstrip("/")).rglob("*.py"):
-            dst = str(path.relative_to(CAIRN_ROOT))
-            src = by_dest.get(dst)
-            if src is not None and (CAIRN_ROOT / "templates" / src).is_file():
-                twins.append((dst, f"templates/{src}"))
+    for path in (CAIRN_ROOT / "dev" / "tools").rglob("*.py"):
+        dst = path.relative_to(CAIRN_ROOT).as_posix()
+        src = by_dest.get(dst)
+        if src is not None and (CAIRN_ROOT / "templates" / src).is_file():
+            twins.append((dst, f"templates/{src}"))
     return sorted(twins)
+
+
+# A copy of a template carries no pin of its own; this test holds it. These
+# run on every commit or in the signing ceremony, so they must be found.
+_REQUIRED_TWINS = (
+    "dev/tools/claim_check.py",
+    "dev/tools/intent.py",
+    "dev/tools/_intent/hooks.py",
+    "dev/tools/session.py",
+    "dev/tools/git_read.py",
+)
 
 
 def _has_header(path: Path) -> bool:
@@ -92,8 +102,12 @@ def test_every_self_hosted_twin_stays_byte_identical_to_its_source():
     """A header applied to one side of a twin pair but not the other (or applied differently)
     would silently diverge Cairn's own self-hosted tree from what
     ``install.py``'s divergence/base-hash check expects."""
+    twins = _self_hosted_twins()
+    found = {dst for dst, _src in twins}
+    assert twins, "no self-hosted twins found; the search folder is wrong"
+    assert not [name for name in _REQUIRED_TWINS if name not in found], found
     mismatches = []
-    for dst, src in _self_hosted_twins():
+    for dst, src in twins:
         dst_bytes = (CAIRN_ROOT / dst).read_bytes()
         src_bytes = (CAIRN_ROOT / src).read_bytes()
         if dst_bytes != src_bytes:
