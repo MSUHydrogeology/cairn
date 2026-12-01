@@ -1492,8 +1492,9 @@ def _heal_skills_fanout(root: Path) -> List[Tuple[str, str, str]]:
             results.append((name, "copy", "unresolved parent"))
             continue
         if parent_info is None:
-            _warn("skills copy refresh refused a redirected or non-directory .claude parent")
-            results.append((name, "copy", "unresolved parent"))
+            # The parent folder is missing: a project that never used this
+            # agent has no such folder, so skip quietly. Redirects and
+            # non-directories raise LifecycleError above instead.
             continue
         try:
             helper = _load_skill_copy_receipts(root)
