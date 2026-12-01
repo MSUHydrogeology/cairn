@@ -134,9 +134,12 @@ Two unrelated blocked self-hosted additions from the accepted role and skills wo
 
 Dispositions: none for this plan. No graph, full test suite, baseline operation or release ran.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
-| C2 | Codex | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| C2 | gpt-6.2-sol | high | 67 | 6115193.8 | unknown |
+
+Commits: 0 before the archive commit (changed the plan or name it).
 
 **Elapsed**: unknown. **Tokens**: unknown.

@@ -385,3 +385,13 @@ Remaining: `tests/integration/test_meter.py` changed, so one hash line at the Ma
 Remaining: Antigravity usage, which the Maintainer placed in v0.8.1. Home: the Mac session's fourth job, in `dev/PLANNING.md` under "Waiting on you".
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).

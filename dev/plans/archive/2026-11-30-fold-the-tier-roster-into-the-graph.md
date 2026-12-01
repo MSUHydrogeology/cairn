@@ -272,8 +272,10 @@ The plan's agent-owned scope, reviews and applicable checks are complete. Status
 
 ## Plan costs
 
-Saved Meter report age 3198 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
 
-| Step | Model | Tier | Replies | Weighted tokens | Wait |
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
 |---|---|---|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

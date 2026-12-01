@@ -142,8 +142,10 @@ Folded in `edce982c` and `e490ef47`: the cut list now matches added lines too (f
 
 ## Plan costs
 
-Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7679 project replies have no plan assignment.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Wait |
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
 |---|---|---|---:|---:|---:|
 | implement | claude-sonnet-5-5 | medium | 83 | 1797494.2 | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).

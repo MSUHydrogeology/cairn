@@ -147,9 +147,12 @@ Focused public checks on the same committed files passed: macOS, three cases (tr
 
 Dispositions: the existing main-checkout skill link remains its owner's decision and is tracked separately on the board. The gate deliberately fails on that link in the affected checkout.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
-| C2 | Codex | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 0 before the archive commit (changed the plan or name it).
 
 **Elapsed**: unknown. **Tokens**: unknown.

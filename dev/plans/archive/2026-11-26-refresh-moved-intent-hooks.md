@@ -248,7 +248,10 @@ recovered the usage tied to this plan through archive commit `b47630c6`.
 Later activity is outside the table. Coverage is partial. Independent
 review usage and meter-measured test wait are unreported. Recorded focused verification took 49 seconds.
 
-| Step | Model | Tier | Replies | Weighted tokens |
-|---|---|---|---:|---:|
-| Implementation | GPT-6.2 Sol | high | 44 | 1,202,360 |
-| **Attributed total** | | | **44** | **1,202,360** |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| implementation | gpt-6.2-sol | high | 121 | 4797190.6 | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).

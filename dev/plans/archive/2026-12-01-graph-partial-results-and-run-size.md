@@ -118,11 +118,13 @@ Not checked: any graph run, per-file save cost on the VMs or a full board, Windo
 
 ## Plan costs
 
-Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7700 project replies have no plan assignment.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Wait |
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
 |---|---|---|---:|---:|---:|
 | revise-code | claude-opus-5-5 | high | 8 | 662722.2 | unknown |
 | implement | claude-opus-5-5 | high | 96 | 7078071.6 | unknown |
 | code-review | claude-sonnet-5-5 | medium | 2 | 39030.2 | unknown |
 | plan-review | claude-sonnet-5-5 | medium | 12 | 413020.8 | unknown |
+
+Commits: 14 before the archive commit (changed the plan or name it).

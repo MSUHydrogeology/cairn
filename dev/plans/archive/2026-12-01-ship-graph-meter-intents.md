@@ -153,8 +153,10 @@ Checks run: plain pytest in the `cairn` environment, `tests/test_archive.py` and
 
 ## Plan costs
 
-Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7700 project replies have no plan assignment.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Wait |
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
 |---|---|---|---:|---:|---:|
 | implementation | claude-opus-5-5 | high | 239 | 17186901 | unknown |
+
+Commits: 13 before the archive commit (changed the plan or name it).

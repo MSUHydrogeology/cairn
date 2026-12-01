@@ -321,3 +321,13 @@ Seen: on Windows the pulse refuses a report it has just written; and the weights
 Changed outside this plan's own files: three line citations of `tests/security_manifest.py` in two other documents were moved to where the same lines now sit (`68e92ceb`).
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

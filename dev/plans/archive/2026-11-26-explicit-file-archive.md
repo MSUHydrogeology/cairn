@@ -213,8 +213,10 @@ review work. Native Windows and the full suite were outside this check.
 No issue was assigned. One approved Meter refresh made the saved
 project export available for this closeout.
 
-Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 1906 project replies have no plan assignment.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Wait |
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
 |---|---|---|---:|---:|---:|
 | implementation | gpt-6.2-sol | high | 118 | 9549979.2 | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).

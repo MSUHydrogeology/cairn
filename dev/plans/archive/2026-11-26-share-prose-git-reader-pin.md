@@ -202,11 +202,14 @@ recovered the usage tied to this plan through archive commit `3c953b28`.
 Later activity is outside the table. Coverage is partial. Independent
 review usage and meter-measured test wait are unreported. The recorded focused run took 7 seconds.
 
-| Step | Model | Tier | Replies | Weighted tokens |
-|---|---|---|---:|---:|
-| Plan drafting | GPT-6.2 Sol | high | 3 | 97,051.6 |
-| Plan response | GPT-6.2 Sol | high | 3 | 95,463.6 |
-| C1 | GPT-6.2 Sol | high | 6 | 193,034 |
-| Code review handoff | GPT-6.2 Sol | high | 4 | 121,647.6 |
-| Archive preparation | GPT-6.2 Sol | high | 3 | 192,268 |
-| **Attributed total** | | | **19** | **699,464.8** |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| archive-preparation | gpt-6.2-sol | high | 102 | 8554283.2 | unknown |
+| code-review-handoff | gpt-6.2-sol | high | 4 | 121647.6 | unknown |
+| C1 | gpt-6.2-sol | high | 6 | 193034 | unknown |
+| plan-response | gpt-6.2-sol | high | 3 | 95463.6 | unknown |
+| plan-author | gpt-6.2-sol | high | 3 | 97051.6 | unknown |
+
+Commits: 0 before the archive commit (changed the plan or name it).

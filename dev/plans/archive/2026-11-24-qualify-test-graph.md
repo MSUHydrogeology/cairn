@@ -161,3 +161,13 @@ Focused macOS checks used Python 3.13.13 and isolated xdist 3.8.0. The actual tw
 | Step | Model | Tier | Replies | Weighted | Wait |
 |---|---|---|---|---|---|
 | C1–C3 | unknown | unknown | unknown | unknown | unknown |
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| C2 Compare serial and two workers on three hosts | gpt-6.2-sol | high | 83 | 6497233.2 | unknown |
+
+Commits: 16 before the archive commit (changed the plan or name it).

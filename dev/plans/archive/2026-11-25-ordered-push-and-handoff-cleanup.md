@@ -202,8 +202,12 @@ links passed, and the root guidance stays below its word budget.
 
 Dispositions: none.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 0 before the archive commit (changed the plan or name it).
 
 **Elapsed**: unknown. **Tokens**: unknown.

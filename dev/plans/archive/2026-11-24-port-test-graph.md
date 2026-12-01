@@ -160,6 +160,13 @@ Remaining: Migrate the rest of Cairn's source promises and test guards. Home: `d
 
 Elapsed and tokens unknown apart from the recorded check durations. The local Meter export has no per-plan measurements for these steps.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1–C2 | unknown | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Close named launch and store writer findings | gpt-6.2-sol | high | 122 | 3344864.8 | unknown |
+| Record C2 verification and hand off code review | gpt-6.2-sol | high | 21 | 407964.8 | unknown |
+| C1 Port the upstream modules and add Cairn roots | gpt-6.2-sol | high | 25 | 480696.4 | unknown |
+| Close plan review findings | gpt-6.2-sol | high | 15 | 201152 | unknown |
+
+Commits: 12 before the archive commit (changed the plan or name it).

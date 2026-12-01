@@ -291,15 +291,17 @@ The implementation evidence above comes from focused checks on macOS.
 
 ## Plan costs
 
-Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Wait |
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
 |---|---|---|---:|---:|---:|
-| Closeout | gpt-6.2-sol | high | 1 | 16230.8 | unknown |
+| Closeout | gpt-6.2-sol | high | 189 | 10029074.8 | unknown |
+| Code-security-review | gpt-6.2-sol | high | 55 | 813901.6 | unknown |
+| Code-review | gpt-6.1-terra | medium | 55 | 335148.4 | unknown |
 | C3 | gpt-6.2-sol | high | 40 | 668154 | unknown |
-| Code-security-review | gpt-6.2-sol | high | 19 | 291268 | unknown |
-| Code-review | gpt-6.1-terra | medium | 12 | 74965.6 | unknown |
 | Plan-security-review | gpt-6.2-sol | high | 10 | 109322 | unknown |
 | Plan-review | gpt-6.1-terra | medium | 11 | 49777.8 | unknown |
 | C2 | gpt-6.2-sol | high | 28 | 2551605.4 | unknown |
 | C1 | gpt-6.2-sol | high | 11 | 1025642.8 | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

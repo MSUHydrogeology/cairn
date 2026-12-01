@@ -208,8 +208,11 @@ recovered the usage tied to this plan through archive commit `a621f19b`.
 Later activity is outside the table. Coverage is partial. Independent
 review usage and meter-measured test wait are unreported. Recorded focused verification took 35 seconds.
 
-| Step | Model | Tier | Replies | Weighted tokens |
-|---|---|---|---:|---:|
-| Plan drafting | GPT-6.2 Sol | high | 18 | 1,409,027.4 |
-| Implementation | GPT-6.2 Sol | high | 43 | 660,704.4 |
-| **Attributed total** | | | **61** | **2,069,731.8** |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| implementation | gpt-6.2-sol | high | 100 | 1848999.2 | unknown |
+| plan-author | gpt-6.2-sol | high | 18 | 1409027.4 | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

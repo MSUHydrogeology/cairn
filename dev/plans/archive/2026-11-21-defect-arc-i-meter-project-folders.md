@@ -177,3 +177,13 @@ What the two reviews found passes to that work where it still applies: the walk 
 Nothing is owed under this plan. No code or test was changed for it.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 4 before the archive commit (changed the plan or name it).

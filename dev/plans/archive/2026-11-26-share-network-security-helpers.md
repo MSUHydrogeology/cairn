@@ -177,11 +177,14 @@ recovered the usage tied to this plan through archive commit `6ea9480f`.
 Later activity is outside the table. Coverage is partial. Independent
 review usage and meter-measured test wait are unreported. Test runtime was unrecorded.
 
-| Step | Model | Tier | Replies | Weighted tokens |
-|---|---|---|---:|---:|
-| Plan drafting | GPT-6.2 Sol | high | 20 | 566,519.6 |
-| Plan transition | GPT-6.2 Sol | high | 1 | 28,849.6 |
-| C1 | GPT-6.2 Sol | high | 7 | 215,380 |
-| Code review handoff | GPT-6.2 Sol | high | 20 | 595,726.4 |
-| Archive preparation | GPT-6.2 Sol | high | 8 | 273,386.8 |
-| **Attributed total** | | | **56** | **1,679,862.4** |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| archive-preparation | gpt-6.2-sol | high | 9 | 335822.8 | unknown |
+| code-review-handoff | gpt-6.2-sol | high | 20 | 595726.4 | unknown |
+| C1 | gpt-6.2-sol | high | 7 | 215380 | unknown |
+| plan-transition | gpt-6.2-sol | high | 1 | 28849.6 | unknown |
+| plan-author | gpt-6.2-sol | high | 20 | 566519.6 | unknown |
+
+Commits: 0 before the archive commit (changed the plan or name it).

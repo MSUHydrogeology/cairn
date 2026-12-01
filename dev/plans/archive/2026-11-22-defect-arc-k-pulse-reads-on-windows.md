@@ -239,3 +239,13 @@ Seen: in real use on Windows the snapshot step (`tests/audit_report.py --pulse-i
 Seen: the pulse prints each usage row's counts and not its weighted total. Home: `dev/PLANNING.md`, section 1, item (t).
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

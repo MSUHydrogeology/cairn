@@ -275,10 +275,10 @@ All acceptance criteria **C1–C5** hold on branch `step1-cost-per-plan` (`4e041
 
 Not checked in worktree: live private `~/.cairn/meter.json` refresh, `CAIRN_FULL_SUITE=1` (Step 6 certification), Windows execution, and `tests/fixtures/gate_manifest.json` re-signing (Step 6). No accepted scope or follow-up work remains open.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | unknown | unknown | unknown | unknown | unknown |
-| C2 | unknown | unknown | unknown | unknown | unknown |
-| C3 | unknown | unknown | unknown | unknown | unknown |
-| C4 | unknown | unknown | unknown | unknown | unknown |
-| C5 | unknown | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

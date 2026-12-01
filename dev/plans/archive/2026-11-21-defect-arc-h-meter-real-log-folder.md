@@ -339,3 +339,13 @@ Accepted limits: a reply whose records fall in two refreshes still loses its tim
 Seen: on the Windows Server machine an app-capability identifier holds full control of `AppData`, so the meter refuses any path under it; and from a clean temp path the Windows-only tests answer `git_parser_failed`, cause not found. Home: `dev/PLANNING.md`, section 1, "The meter still does not run on the Windows Server machine".
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).

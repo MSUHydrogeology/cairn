@@ -307,3 +307,13 @@ The plan's own criteria held when it was built. Its check on the real machine is
 Nothing is owed under this plan. The wider record is the simple meter's plan, `dev/plans/archive/2026-11-21-simple-meter.md`.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).

@@ -596,8 +596,16 @@ The Maintainer, chat, 2026-11-30: "Go ahead and close those old plans."
 
 ## Plan costs
 
-Saved Meter report age 3348 min. Overall coverage is unknown. Recent attribution recovery was partial. 2024 project replies have no plan assignment. No measured rows match this plan.
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
 
-| Step | Model | Tier | Replies | Weighted tokens | Wait |
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
 |---|---|---|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown |
+| C4 | gpt-6.2-sol | high | 17 | 536856 | unknown |
+| C3 | gpt-6.2-sol | high | 81 | 1872951.6 | unknown |
+| C2 | gpt-6.2-sol | high | 82 | 1233274.4 | unknown |
+| C1 | gpt-6.2-sol | high | 42 | 3724284.6 | unknown |
+| C2 | gpt-6-luna | low | 48 | 38914.4 | unknown |
+| Plan-security-review | gpt-6.2-sol | high | 5 | 77098 | unknown |
+| Plan-review | gpt-6.1-terra | medium | 6 | 39593.8 | unknown |
+
+Commits: 24 before the archive commit (changed the plan or name it).

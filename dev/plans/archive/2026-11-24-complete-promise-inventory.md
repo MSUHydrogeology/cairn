@@ -199,3 +199,14 @@ The scoped Security Review accepted the declaration, fixture and mirror boundari
 | Inventory plan | unavailable | unavailable |
 
 The cached Meter reported collection unavailable.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| C2 | gpt-6.2-sol | high | 136 | 10974421.2 | unknown |
+| C3 canonical docs promises | gpt-6.2-sol | high | 30 | 1977835 | unknown |
+
+Commits: 18 before the archive commit (changed the plan or name it).

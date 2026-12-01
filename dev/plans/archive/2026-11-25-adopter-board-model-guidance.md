@@ -145,9 +145,12 @@ The current installer AST baseline remains unpassed. A comparison with the pre-s
 
 Dispositions: no additional plan-owned work. Existing release signing and AST baseline work stay separately queued.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | GPT-6 Luna | low | unknown | unknown | unknown |
-| C2 | Codex | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| C2 | gpt-6.2-sol | high | 200 | 8489145.4 | unknown |
+
+Commits: 0 before the archive commit (changed the plan or name it).
 
 **Elapsed**: unknown. **Tokens**: unknown.

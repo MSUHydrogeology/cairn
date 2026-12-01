@@ -224,3 +224,13 @@ Folded all findings from both required 1-round Code Reviews (`B1` from Usual Rev
 Delivered across commits `bfec19e2` (C1), `f00c25cf` (C2), `45c1b65d` (C3), `fed51674` (C4), and `63e262cd` (Code Review `B1`/`SB1`/`N1` fixes) on `meter-config-tiers-v081`:
 - External model config `dev/.cairn/meter-models.json` (`cairn-meter-models/1`, `frontier`/`high`/`medium`/`low` tiers with `Fable`, `Astra`, `Carbon` in `frontier`), `dev/.cairn/model-selection-mapping.yml`, `v6->v7` in-place ledger migration, `cairn-meter-project/3` with `tier` and `by_tier`, `pulse.py` `/3` validation & rendering, Antigravity single-transcript/`model`/`cache_read_tokens`/`ANTIGRAVITY_CONVERSATION_ID`, `dev/rules/custom_session_routines.md`, synced twins, vendor-neutral template docs (`neutrality` `fail=0`), updated `cairn-lock.yml`, and verification tests.
 - **Not covered**: Full test suite (reserved for release certification on all three hosts), native Windows runtime (`1 skipped` in `tests/test_intents_tool.py`), and post-merge live `~/.cairn/` setup (completed right after merge in Phase C).
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

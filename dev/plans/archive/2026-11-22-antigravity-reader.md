@@ -360,3 +360,13 @@ Remaining: tie an Antigravity run to a declared plan stage; the run identity her
 Dispositions: W1 and W2 are named waits on the board; the cost-per-plan item is accepted work in that proposal; nothing is deferred without the Maintainer's word.
 
 Answered 2026-11-22, after the closeout: W2 is closed. The Maintainer confirmed attribution B (chat: *"Just scan the text in Antigravity to identify the conversation"*), and he added the Antigravity source to his consent file (*"Add the antigravity consent file."*); the first refresh ran at 20:10Z. W1 now waits only for new Antigravity replies to count.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 19 before the archive commit (changed the plan or name it).

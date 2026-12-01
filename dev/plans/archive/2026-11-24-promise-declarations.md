@@ -165,6 +165,12 @@ Remaining: Record the changed fingerprints at Step 2 signing. Home: `dev/PLANNIN
 
 The local Meter export has no per-plan measurements for these steps. Elapsed and tokens unknown outside the recorded test durations.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1–C2 | unknown | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Close reviewed promise cohort | gpt-6.2-sol | high | 10 | 150361.6 | unknown |
+| C2 | gpt-6.2-sol | high | 60 | 5180386.4 | unknown |
+| C1 | gpt-6.2-sol | high | 4 | 378826.2 | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).

@@ -154,6 +154,11 @@ The ordinary and Security code reviews accepted without findings. The five focus
 
 The available meter export lacks per-plan counts.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| C1 | unknown | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| archive-preparation | gpt-6.2-sol | high | 90 | 7630368 | unknown |
+| C1 | gpt-6.2-sol | high | 27 | 1757532.6 | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

@@ -166,7 +166,10 @@ Remaining: independently review and approve applying and signing the real candid
 
 **Benefit versus cost**: worth it -- the existing commands now prepare both corrections from signed prior tools. The final handoff check took 14.63 seconds. Revisit the workflow if a future transition still requires a separate driver decision.
 
-| Step | Model | Tier | Replies | Weighted | Wait |
-|---|---|---|---|---|---|
-| 1 | Luna | low | unknown | unknown | unknown |
-| 2 | unknown | unknown | unknown | unknown | unknown |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| 2 | gpt-6.2-sol | high | 1243 | 64873767 | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

@@ -344,3 +344,13 @@ Open: weighting a Codex reply by its turn's selected model is Strategy's choice.
 Seen: Gemini 4 Argon is weighted at its standard price, which starts on 2026-12-01; until 2026-11-30 its introductory price is half that.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).

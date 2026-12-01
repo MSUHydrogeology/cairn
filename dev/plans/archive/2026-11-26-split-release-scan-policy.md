@@ -265,15 +265,18 @@ recovered the usage tied to this plan through archive commit `65effa5e`.
 Later activity is outside the table. Coverage is partial. Independent
 review usage and meter-measured test wait are unreported. The final focused run took 8.81 seconds.
 
-| Step | Model | Tier | Replies | Weighted tokens |
-|---|---|---|---:|---:|
-| Plan drafting | GPT-6.2 Sol | high | 28 | 481,553.2 |
-| Plan response | GPT-6.2 Sol | high | 5 | 96,090.8 |
-| Implementation start | GPT-6.2 Sol | high | 3 | 62,900.8 |
-| C1 | GPT-6.2 Sol | high | 9 | 207,986 |
-| C2 | GPT-6.2 Sol | high | 18 | 477,790.4 |
-| C2 verification | GPT-6.2 Sol | high | 10 | 233,416 |
-| Code review handoff | GPT-6.2 Sol | high | 15 | 353,078.8 |
-| Code review fixes | GPT-6.2 Sol | high | 19 | 489,233.2 |
-| Archive preparation | GPT-6.2 Sol | high | 3 | 86,966 |
-| **Attributed total** | | | **110** | **2,489,015.2** |
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| archive-preparation | gpt-6.2-sol | high | 6 | 169078.8 | unknown |
+| code-review-fixes | gpt-6.2-sol | high | 19 | 489233.2 | unknown |
+| code-review-handoff | gpt-6.2-sol | high | 15 | 353078.8 | unknown |
+| C2-verification | gpt-6.2-sol | high | 10 | 233416 | unknown |
+| C2 | gpt-6.2-sol | high | 18 | 477790.4 | unknown |
+| C1 | gpt-6.2-sol | high | 9 | 207986 | unknown |
+| implementation-start | gpt-6.2-sol | high | 3 | 62900.8 | unknown |
+| plan-response | gpt-6.2-sol | high | 5 | 96090.8 | unknown |
+| plan-author | gpt-6.2-sol | high | 28 | 481553.2 | unknown |
+
+Commits: 2 before the archive commit (changed the plan or name it).

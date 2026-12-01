@@ -164,3 +164,13 @@ Remaining: docstrings and strings in the same tools that still name an old folde
 Seen: a work claim naming eleven files was refused because its record was over 512 bytes, so the edit commit carried no claim. Home: `dev/PLANNING.md`, section 1, "A work claim that names many files is refused".
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 9 before the archive commit (changed the plan or name it).

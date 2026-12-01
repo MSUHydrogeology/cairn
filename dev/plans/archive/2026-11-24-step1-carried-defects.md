@@ -188,3 +188,19 @@ The available meter export lacks per-plan counts.
 | C2 | unknown | unknown | unknown | unknown | unknown |
 | C3 | unknown | unknown | unknown | unknown | unknown |
 | C4 | unknown | unknown | unknown | unknown | unknown |
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 7704 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| code-review-fixes | gpt-6.2-sol | high | 41 | 1067401.2 | unknown |
+| C4 | gpt-6.2-sol | high | 31 | 591027.6 | unknown |
+| C3 | gpt-6.2-sol | high | 13 | 266012 | unknown |
+| C1 | gpt-6.2-sol | high | 13 | 235816.8 | unknown |
+| C2 | gpt-6.2-sol | high | 6 | 91042.4 | unknown |
+| plan-review-response | gpt-6.2-sol | high | 12 | 158070.4 | unknown |
+| plan-review-internal | gemini-4-hydrogen-high | low | 34 | 859519.8 | unknown |
+
+Commits: 11 before the archive commit (changed the plan or name it).
