@@ -1,7 +1,7 @@
 # Retire the signed gate over Cairn's own test machinery
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal)
@@ -130,3 +130,15 @@ All five findings are right; the summary above is rewritten to match.
 > "The "you to look over" would be an agent looking over for anything unusual"
 
 So at the cut an agent reads the filtered list and reports anything unusual to the Maintainer; the Maintainer does not read the list themselves.
+
+## Decision -- Maintainer -- 2026-12-01
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer's words, verbatim (chosen in chat from the options offered):
+
+> "Accept (Recommended)"
+
+The option read: accept as revised, including the Consumer Safeguard 2 change; heavy tier, a plan with one plan review and no second Security Review; it lands before the helper-pin work.
+
+Scribed by Claude (Developer), 2026-12-01.
