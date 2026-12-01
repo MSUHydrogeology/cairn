@@ -335,6 +335,10 @@ def _hostile_candidate(lab: Lab, root: Path) -> tuple[Path, Path]:
     # wrote to stderr and exited 1 would make the node pass for the wrong reason.
     forger.write_text(
         "#!/usr/bin/env bash\n"
+        # Drain stdin first: git streams the signed payload to the program, and a
+        # forger that exits unread makes that write fail (EPIPE) whenever the
+        # program wins the race, so git reports a failed verification.
+        "cat >/dev/null\n"
         f'echo ran > "{witness}"\n'
         f'echo \'Good "git" signature for {GENUINE_PRINCIPAL} with ED25519 key SHA256:forged\'\n'
         "exit 0\n"
