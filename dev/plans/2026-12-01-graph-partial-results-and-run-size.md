@@ -1,7 +1,7 @@
 # Plan: keep partial graph results, and make large runs state their size
 
 **Source proposal**: none; the Maintainer's direction in chat, 2026-12-01
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal); done `266dc81e`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/testing.md`, `dev/agent_collaboration.md` > "Working tree and commits"
@@ -78,3 +78,24 @@ Findings only, read from the code; no tests or graph run. Numbered 1 to 3 are ch
 
 **Missing from Shown working**: a port test that kills the child after one file (the plan names it, but needs a progress-file kill, not a mock), a resumed run saving two files in a row (finding 7), a marked canary batch saving nothing per file (6), and `--full` with the wrong N (10).
 
+## Implementation closeout -- Claude (Opus 5.5, implementer) -- 2026-12-01
+
+**Works, by plain pytest only.** All four items are in (commits `f6c46985`, `a46dda4a`, `31dcd28a`, `b8b367b5`, `c34128db`). `tests/test_test_graph_port.py` and `tests/test_vm_tool.py`: 111 passed, 1 failed. The one failure, `test_a_whole_file_guard_names_a_file_with_a_promise_block`, reads the live tree and fails the same way at `7ff19fbd` in a clean worktree. No graph run was made, on any host, as ordered.
+
+**Differed from the plan.**
+- The progress file sits in the run's temporary folder, beside `results.json`, not in the store. The runner is the only reader and saves live, so a store copy would only leave stray files after a kill.
+- `board_report` keeps the selector's answers for a run across its saves. One selector comparison on this repository measured 14.9 s, and every save asked again.
+- The rule edit is four words ("of the file count"), not one.
+- Summary groups say "selected as stale", not "selected by edits": a stale file can also be one with no pass yet.
+- A test for `vm.graph` was added after `coverage 7ff19fbd HEAD` named `dev/tools/vm.py` new and uncovered.
+
+**Not checked.**
+- No port test covers a marked canary batch. A per-file save needs an admitted environment, and canary batches run only before admission. The port test checks that a canary run and the batch after it save nothing.
+- A per-file save took 0.33 to 0.39 s, measured once in a scratch clone with an empty board, on the Mac only. It was not measured on a full board or on the VMs.
+- Per-file saving with two workers was checked once, ad hoc in a scratch file, and is not a kept test.
+- Windows was not checked.
+
+**Accepted gaps, as the review stated.** A per-file save does not make the end-of-run exit-status cross-check. A run killed partway leaves the old recipe, and its launch count starts again.
+
+Remaining: the first run after `f6c46985` asks for `--new-environment` and a canary on every board and host, and the release verdict says the environment needs the canary until then. Release note needed. Home: the coordinator's CHANGELOG.md entry for this plan.
+Remaining: `test_a_whole_file_guard_names_a_file_with_a_promise_block` fails on the live tree because `dev/proposals/archive/2026-11-03-claude-agent-continuation.md` is listed in `_WHOLE_GUARDS_AWAITING_BLOCKS` but no longer qualifies. Home: the coordinator, to route.
