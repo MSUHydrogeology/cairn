@@ -8,10 +8,11 @@ the code, slows every change, and stops saying what it protects: nobody can
 tell which test guards which behaviour, so nobody dares delete one. Cairn's
 answer is a testing design that stays narrow as a project grows.
 
-## Promises: what a test is for
+## Promises: the code says what it does
 
-A **promise** is behaviour a caller can rely on, including what is refused. It
-lives with the code that keeps it:
+In Cairn, every piece of code and every functional Markdown page declares what
+it does. Each declaration is a **promise**: behaviour a caller can rely on,
+including what is refused. It lives with the code that keeps it:
 
 * in Python, a `Promises:` list in the docstring of a public function, class or
   module;
@@ -27,7 +28,7 @@ def route_flow(network, inflow):
     """
 ```
 
-A test exists to keep a promise true. It says which promises it checks in a
+A test exists to keep a promise true. It names the promises it checks in a
 `Guards:` list at the top of its docstring, naming the function, class, module
 or file whose promise it guards:
 
@@ -47,8 +48,8 @@ public entry point.
 
 ## The test graph: run only what a change can affect
 
-The guards form a map from promises to the tests that check them. Cairn's test
-graph reads that map, and after a change it reruns only the tests that the
+Promises and guards together form a map from what the code does to the tests
+that check it. Cairn's test graph reads that map, and after a change it reruns only the tests that the
 change can affect:
 
 * **An edit to a function's body** reruns the tests that guard that function.
