@@ -1,7 +1,7 @@
 # Ship the test graph, a working meter and the intent tool to adopters in v0.9
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal)
@@ -10,9 +10,9 @@
 
 ## Decision summary
 
-Every Cairn install gets three things it lacks today: the test graph that runs promise-based testing (selector, runner, pytest plug-in, certifier, coverage, environment and roster tools, with the promise and `Guards:` guidance and a one-command default setup); a meter that ties cost to plans out of the box (shipped default model weights, and `archive.py` to write each plan's cost table); and the intent tool for every team, so claims prevent overlapping work and `stage` ties meter costs to plan steps. The `coordination-tiers` module is retired: its claim guidance moves into the default collaboration rules, and its unimplemented typed-event tier is dropped. Release certification (`graph_release.py`), the Consumer and the VM tool stay Cairn-only.
+Every Cairn install gets three things it lacks today. **The test graph**: the promise and `Guards:` guidance goes to every project with tests; the selector, runner, pytest plug-in, certifier, coverage, environment and roster tools go to Python projects, with `test_graph.py init` writing a complete default table, a configurable `pythonpath` for `src/` layouts, and the Cairn-only release and roster paths cut from shipped commands. **A meter that ties cost to plans**: default model weights built into `meter.py` (the account file still wins), and `archive.py` to write each plan's cost table; reading provider logs still needs the adopter's consent. **The intent tool for every team**: claims and `stage` ship default-on, its read of Claude's agent logs runs only under the meter's consent, and its commit hooks stay an opt-in step. The `coordination-tiers` and `testing-discipline` modules are retired, with an upgrade step that keeps installed files. Release certification, the Consumer and the VM tool stay Cairn-only.
 
-Proposed paths: `templates/skills/_data/meter-models.json`, `templates/modules/default-on/test-graph.md`
+Proposed paths: `templates/modules/default-on/test-graph.md`; `templates/skills/_data/meter-models.json` (first draft only, superseded by the built-in default; see the Response)
 
 ## Context
 
@@ -111,3 +111,13 @@ The proposal sets out to give every adopter the graph, a priced meter and claims
 4. **What would show it wrong.** A fresh Python install that needs more than `init` plus an editable install to reach green (finding 1, 2), or a claim in a project that never agreed to the meter reading its session logs (finding 8).
 
 Does any rule weaken or disappear? Yes, one: the claim guidance is rewritten in the default collaboration rules and the typed-event tier is dropped, which the proposal says. The rule I cannot confirm is preserved is the scaffold's "never mutates `.git/hooks`" promise (finding 9).
+
+## Response -- Claude (Developer) -- 2026-12-01
+
+All five findings are right; the Decision summary is rewritten to match.
+
+1. *Graph in an adopter project.* `init` writes all required keys (`dev/tools/test_graph.py:2883`) with working defaults, including one canary folder; the runner takes a configured `pythonpath` so a `src/` layout imports (`dev/tools/test_graph_run.py:2734`); the shipped commands stop reaching `graph_release` (`:1989`) and the roster's read of `tests/security_manifest.py` (`dev/tools/test_graph_roster.py:165`), which stay Cairn-only. The first run needs `--maintainer-approved` like any run over ten files, which is the approval rule working; the module page says so, and that `-n` belongs on the command line, not in `addopts`.
+2. *Weights.* Built into `meter.py` as its default table; `~/.cairn/meter-models.json` still wins when present; a weights file inside a project stays refused (`dev/tools/meter.py:647`). "Works on install" is corrected: the consent file `~/.cairn/meter.json` is still required, offered at an attended session start as today.
+3. *Privacy and hooks.* The intent tool's read of `~/.claude/projects/*/subagents/*.jsonl` to name a delegated agent (`dev/tools/_intent/identity.py:188-275`) runs only when the meter's consent file is enabled; without it `stage` records the session and says so. Installing the commit hooks stays an adopter step.
+4. *Archive.* It loads the Git reader by path like every tool after the helper-pin change, and imports nothing from a team-gated module. Link and allowlist repointing is new behaviour, named as such in the plan.
+5. *Retirement and coverage.* The plan lists every reader of the two modules the reviewer found (`install/_scaffold/upgrade.py:517`, `:1994`, `install/_scaffold/config.py` seeds and gates, `install/_scaffold/install.py:300`, `:1877`, `session.py` warnings, `install/BOOTSTRAP.md`, `install/fidelity-check.md`, `install/_scaffold/layout_catalog.py`, `templates/modules/team-gated/dual-language-tests.md:13`, `templates/core/dev/method-background.md`, `tests/check_cairn.py:904`). Guidance goes to every project with tests; only the tools are limited to Python.
