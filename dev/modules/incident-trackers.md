@@ -14,7 +14,7 @@ tracker migration** step in the session-routines / goodnight doctrine.
 
 The incident-trackers module is the **deployment-side measurement
 substrate** the rate-limit gate doctrine (`docs/methodology/rationale.md` >
-"Adaptive-doctrine rate-limit gate") evaluates against. Cairn's
+"How the doctrine evolves under evidence") evaluates against. Cairn's
 doctrine names the structural commitment ("no doctrine change from a
 single incident; recurrence ≥2 in a rolling window triggers
 adjustment"); this module ships the substrate that makes the
@@ -122,7 +122,7 @@ installed". <!-- cairn-internal-ref: docs/methodology/session-routines.md reason
 
 ## Cross-reference to the rate-limit gate
 
-`docs/methodology/rationale.md` > "Adaptive-doctrine rate-limit gate" is
+`docs/methodology/rationale.md` > "How the doctrine evolves under evidence" is
 the doctrine the trackers are the substrate for. The gate's
 "recurrence" count operates on `Impact = occurred` rows within the
 rolling-window boundary the adopter chose (typically 14 days; the

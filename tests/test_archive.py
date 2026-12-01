@@ -139,3 +139,20 @@ def test_paths_and_links_to_the_plan_are_repointed_in_tracked_files(repo, monkey
     assert "notes.txt" not in changed
     assert "longer.txt" not in changed
     assert (repo / "longer.txt").read_text(encoding="utf-8") == "old/%s and %s.bak stay\n" % (PLAN, PLAN)
+
+
+def test_a_failed_git_mv_reports_its_message_with_control_bytes_escaped(repo, monkeypatch):
+    """Git's message for a failed move reaches the terminal with control bytes escaped, not raw."""
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
+    namespace = runpy.run_path(str(repo / "dev/tools/archive.py"), run_name="archive_escape_test")
+    git_mv = namespace["_git_mv"]
+
+    class Failed:
+        returncode, stdout, stderr = 1, "", "fatal: \x1b[31mbad\x07 path\n"
+
+    monkeypatch.setattr(git_mv.__globals__["subprocess"], "run", lambda *a, **k: Failed())
+    with pytest.raises(ValueError) as caught:
+        git_mv(repo, "dev/plans/a.md", "dev/plans/archive/a.md")
+    message = str(caught.value)
+    assert "\x1b" not in message and "\x07" not in message
+    assert "\\x1b[31mbad\\x07 path" in message

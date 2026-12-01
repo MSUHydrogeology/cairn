@@ -169,5 +169,4 @@ path):
   is limited to the relays found in review. Child-tool output relayed by
   `session.py` is escaped line by line. Git-derived lines are escaped but not
   length-capped. Invalid UTF-8 is replaced or degrades to `(no status line)`. A
-  relay added later is covered only if it uses the same encoder. Known gap:
-  `dev/tools/archive.py` prints a failed `git mv`'s stderr unescaped.
+  relay added later is covered only if it uses the same encoder.

@@ -343,7 +343,9 @@ def _git_mv(root, source, target):
     result = subprocess.run([snapshot.resolved, "-C", str(root), "mv", "--", source, target],
                             capture_output=True, text=True)
     if result.returncode != 0:
-        raise ValueError(f"git mv failed for {source}: {result.stderr.strip()}")
+        # Escape Git's own message: control bytes from a hostile path or config never reach the terminal.
+        shown = "".join(c if c.isprintable() else f"\\x{ord(c):02x}" for c in result.stderr.strip())
+        raise ValueError(f"git mv failed for {source}: {shown}")
 
 
 def archive(root, names):
