@@ -1584,7 +1584,7 @@ def test_native_worker_version_hang_is_not_absence_or_empty_success(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "version-hang")
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=6)
+        target=target, path_value=str(case), timeout=5)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "version"
 
@@ -1595,7 +1595,7 @@ def test_native_worker_config_hang_is_not_absence_or_empty_success(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "config-hang")
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=6)
+        target=target, path_value=str(case), timeout=5)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "config"
 

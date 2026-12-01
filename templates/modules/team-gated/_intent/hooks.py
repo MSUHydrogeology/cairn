@@ -572,9 +572,11 @@ def _inspect_hook(raw, name):
     return manual
 
 
-def _file_key(info):
+def _file_key(info, handle=False):
+    # A Windows handle stat reports another ctime than the path stat.
+    ctime = 0 if handle and os.name == "nt" else info.st_ctime_ns
     return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
-            info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+            info.st_size, info.st_mtime_ns, ctime)
 
 
 def _plain_hook(info):
@@ -598,8 +600,9 @@ def _read_hook(path, directory_fd):
         def still_same():
             opened = os.fstat(stream.fileno())
             named = os.stat(path, dir_fd=directory_fd, follow_symlinks=False)
-            return all(_plain_hook(info) and _file_key(info) == _file_key(before)
-                       for info in (opened, named))
+            return (_plain_hook(opened) and _plain_hook(named)
+                    and _file_key(opened, True) == _file_key(before, True)
+                    and _file_key(named) == _file_key(before))
 
         if not still_same():
             raise OSError("hook changed while opening")
