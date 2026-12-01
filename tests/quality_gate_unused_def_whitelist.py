@@ -58,6 +58,26 @@ WHITELIST: frozenset[str] = frozenset({
     # names that conftest plugins / pytest discovers by attribute name.
     "pytest_collection_modifyitems",
     "pytest_addoption",
+    # The test graph's pytest plugin (templates/modules/default-on/test_graph_plugin.py).
+    "pytest_load_initial_conftests",
+    "pytest_cmdline_main",
+    "pytest_configure",
+    "pytest_collection_finish",
+    "pytest_deselected",
+    "pytest_xdist_node_collection_finished",
+    "pytest_testnodedown",
+    "pytest_collectreport",
+    "pytest_runtest_makereport",
+    "pytest_runtest_logreport",
+    "pytest_sessionfinish",
+    # tests/security_manifest.py: conftest.py reaches this through getattr,
+    # and tests/test_security_marker.py calls release_excluded_files.
+    "validated_native_only_nodes",
+    "release_excluded_files",
+    # Unused since the graph's store format 10 (ca53f79a). Kept for v0.9.0 only, because
+    # deleting them reruns most of the graph; the v0.10 guard audit removes them.
+    "guard_history_may_overlap",
+    "write_blob",
     # Public-API exports in shipped modules.  Adopter code calls
     # these by name; static analysis from inside Cairn's own tree
     # sees no reference because the call site is in the adopter
