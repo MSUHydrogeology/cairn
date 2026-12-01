@@ -3270,11 +3270,40 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
     return True, installed
 
 
-def _print_run_results(plan, results, accepted, out):
+_RUN_GROUPS = ('selected as stale', 'full run', 'canary', 'failure spread', 'retry', 'spot check')
+
+
+def _run_group(batch, path):
+    """Return why ``path`` ran in ``batch``: one of ``_RUN_GROUPS``."""
+    if 'canary' in batch.label:
+        return 'canary'
+    if batch.label in ('failure spread', 'full'):
+        return 'failure spread' if batch.label == 'failure spread' else 'full run'
+    reason = batch.wanted.get(path, '')
+    if reason.startswith('retry:') or reason == 'standing skip after marked canary':
+        return 'retry'
+    return 'spot check' if reason == 'spot check' else 'selected as stale'
+
+
+def _print_run_results(plan, results, accepted, out, groups=None):
     outcomes = [result['outcome'] for result in results.values()]
     failed = sorted(path for path, result in results.items() if result['outcome'] == 'fail')
     print(f"ran {len(results)} test file(s): {outcomes.count('pass')} passed, "
           f"{outcomes.count('skip')} skipped, {len(failed)} failed", file=out)
+    for group in _RUN_GROUPS if groups is not None else ():
+        paths = [path for path in results if groups.get(path) == group]
+        if paths:
+            other = sum(results[path]['outcome'] != 'pass' for path in paths)
+            print(f"  {group}: {len(paths)} file(s), {f'{other} not green' if other else 'all green'}", file=out)
+    if groups is not None:
+        states = {path: plan.report['files'].get(path, {}).get('state') for path in plan.applicable - results.keys()}
+        outside = sorted(path for path, state in states.items() if state == 'stale')
+        print(f"reused: {sum(state == 'green' for state in states.values())} green file(s) not rerun", file=out)
+        if outside:
+            shown = ', '.join(test_graph._safe(path) for path in outside[:_SHOWN_STANDING])
+            more = f' and {len(outside) - _SHOWN_STANDING} more' if len(outside) > _SHOWN_STANDING else ''
+            print(f'{len(outside)} stale file(s) outside this run (release certification covers them): '
+                  f'{shown}{more}', file=out)
     for path in failed:
         print(f'  failed: {test_graph._safe(path)}', file=out)
     for state in ('failed', 'skipped'):
@@ -3325,6 +3354,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     workers = plan.options['workers']
     scope = plan.applicable if plan.named is None else plan.applicable.intersection(plan.named)
     cutoffs = {}
+    groups = {}  # each run file's reason group, for the summary
 
     def blocked(batch):
         return _print_scope_refusal(plan, launched | set(batch.paths), limit, approved, err, exact=False)
@@ -3359,6 +3389,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
             return code, None
         if batch.mark == general:
             whole.update(batch.paths)
+        groups.update({path: _run_group(batch, path) for path in folded})
         return code, folded
 
     def save(pending=None):
@@ -3383,12 +3414,12 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         print(f'incomplete: {batch.label} needs launch approval', file=err)
         if pending is None:
             if results:
-                _print_run_results(plan, results, False, out)
+                _print_run_results(plan, results, False, out, groups)
             print('environment not accepted; preview and approve the exact named scope', file=err)
         else:
             saved, installed = save(pending)
             if saved:
-                _print_run_results(plan, results, bool(plan.canaries), out)
+                _print_run_results(plan, results, bool(plan.canaries), out, groups)
             count = len(launched | set(batch.paths))
             if installed and plan.named is not None:
                 print(f'resume with --resume --maintainer-approved {count} and the original --files list, '
@@ -3443,7 +3474,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
             results.update(foldedSpread)
         _print_misses(find_misses(plan.report, plan.board, plan.blobs, plan.tree, plan.ids, results,
                                 test_graph._safe(Path(root).name)[:200], config=config), out)
-        _print_run_results(plan, results, False, out)
+        _print_run_results(plan, results, False, out, groups)
         print(f'environment not accepted: {batch.label} did not pass; nothing recorded', file=err)
         return 4
 
@@ -3478,7 +3509,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     saved, _installed = save()
     if not saved:
         return 4
-    return _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out)
+    return _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out, groups)
 
 
 def _read_accepted(root, *, config):

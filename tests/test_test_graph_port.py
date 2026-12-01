@@ -1057,6 +1057,16 @@ def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph
     assert 'graph settings' in stopped.stderr and '--new-environment' in stopped.stderr
 
 
+def test_the_summary_names_why_each_file_ran_and_the_stale_files_outside(graph_root):
+    first = _graph(graph_root, 'run', '--files', CANARY, TARGET).stdout
+    assert '  canary: 1 file(s), all green' in first and '  selected as stale: 1 file(s), all green' in first
+    assert 'reused: 0 green file(s) not rerun' in first
+    assert f'3 stale file(s) outside this run (release certification covers them): {FAILURE}, ' in first
+    second = _graph(graph_root, 'run', '--files', CANARY, TARGET, FAILURE, status=1).stdout
+    assert '  selected as stale: 1 file(s), 1 not green' in second
+    assert 'reused: 2 green file(s) not rerun' in second
+
+
 def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_root):
     root = graph_root
     store = root / ".git/test-graph"
