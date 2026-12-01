@@ -19,11 +19,10 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 A tightening release: defects first, then the cost of testing, the rules and the security tooling, with a signing after step 2 and one at the end. Listing an item authorizes no work.
 
-Finished rows are removed: step 1: 12, step 2: 18, step 3: 17, step 4: 1, step 5: 1, step 6: 3 (52 items). Their records are in `plans/archive/` and the changelog.
+Finished rows are removed: step 1: 13, step 2: 18, step 3: 17, step 4: 1, step 5: 1, step 6: 3 (53 items). Their records are in `plans/archive/` and the changelog.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 1 | ~~Ten strings in protected tools still name pre-0.8 folders (8 docstrings, a help text in two copies)~~; 4 labels optional (Option A kept), 2 kept on purpose | partial (**done**: 10 strings applied; remaining: step 2 signing) | [#104](https://github.com/MSUHydrogeology/cairn/issues/104), [proposal](proposals/2026-11-23-argon-step1-stale-tool-strings.md) |
 | 2 | Two session-binding test files skip whole on Windows because their stand-in interpreter is a shell script, so a real Windows check may be hidden | give the tests a Windows stand-in, or accept the skip | `tests/test_session_binding_untracked.py`, `tests/test_session_binding_gate_and_printing_hold.py` |
 | 2 | Restore the two retirement records in Cairn's own lock (`CLAUDE.md`, `RULES.md`), dropped by the 2026-11-30 fingerprint and lock correction | `upgrade --retire-wrapper NAME` in Cairn's tree; check `upgrade --plan --target .` offers neither back | `dev/.cairn/cairn-lock.yml`; Maintainer, 2026-11-30: "Make sure that steps 2 and 3 make it up on the board" |
 | 3 | Real-use meter comparisons and `Tokens` retirement | check real v0.9 closeouts, then retire in same proposal | [meter plan](plans/archive/2026-11-04-metered-cost.md), [cost-per-plan](plans/archive/2026-11-23-cost-per-plan.md) |

@@ -387,7 +387,7 @@
       ],
       "_comment": "The adopter-side measurement registry described here is installed by the claim-check module; it does not exist in Cairn's own tree."
     },
-    "dev/proposals/2026-11-23-argon-step1-stale-tool-strings.md": {
+    "dev/proposals/archive/2026-11-23-argon-step1-stale-tool-strings.md": {
       "paths": [
         "tests/tier_inventory.py",
         "tests/test_tiers.json",
