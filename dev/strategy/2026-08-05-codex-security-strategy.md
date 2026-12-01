@@ -3,7 +3,7 @@
 **Author**: Codex (Strategy), Antigravity (Strategy)
 **Model**: GPT-6.2 Sol
 **Date**: 2026-08-05
-**Last checked**: 2026-11-27
+**Last checked**: 2026-12-01
 **Status**: living
 **Type**: living-reference
 **Surfaces this feeds**: [Planning board](../PLANNING.md), [security statement](../../SECURITY.md), [installer safety](../../install/SAFETY.md), [release provenance](../../install/PROVENANCE.md), and [upgrade guidance](../../install/UPGRADE.md).
@@ -18,7 +18,7 @@ Three limits matter most in practice:
 - **Text can still mislead an AI agent.** A scanner can flag known patterns, and display checks can prevent misleading formatting. Ordinary-looking text can still give harmful instructions. Treat project, issue, and tool output as data, and have a person review instructions before trusting them.
 - **Signing assumes the Maintainer controls the machine.** A signature ties an exact commit to a key. A program running with the Maintainer’s privileges can affect the checks, so use a trusted machine and keep the key unavailable to candidate programs.
 
-The open v0.9 security work is release evidence and signing. The [residual register](#live-residual-register) names other risks and when to act.
+The open v0.9 security work is the closing release evidence and the signed release tag. On 2026-12-01 the signed test gate was retired and the stored digests of the shared Git reader were removed. The [residual register](#live-residual-register) names other risks and when to act.
 
 ## Security objective and threat posture
 
@@ -39,7 +39,7 @@ The installer checks project paths, profiles, lockfiles, and repository settings
 
 ### 1. One shared sterile `git` runner for untrusted repositories (`[BND-3 / TRU-6]`)
 
-The shared Git reader lets named tools inspect adopter repositories without handing control to project Git settings. Signing and release tools have separate jobs and controls. Session startup gets its Python binding from Git’s administrative area for the current checkout rather than from a project file. [Safe Git reads](../plans/archive/2026-11-06-safe-git-reads.md) · [Interpreter binding](../plans/archive/2026-10-30-git-interpreter-binding.md)
+The shared Git reader lets named tools inspect adopter repositories without handing control to project Git settings. Signing and release tools have separate jobs and controls. Since 2026-12-01 tools load the reader by its path without checking a stored digest of it; the install lock and `verify_integrity.py` still report a changed copy. [Helper-pin removal](../plans/archive/2026-12-01-remove-helper-pins.md) Session startup gets its Python binding from Git’s administrative area for the current checkout rather than from a project file. [Safe Git reads](../plans/archive/2026-11-06-safe-git-reads.md) · [Interpreter binding](../plans/archive/2026-10-30-git-interpreter-binding.md)
 
 ### Installation and upgrade
 
@@ -47,17 +47,17 @@ The installer checks where reads and writes can go. Upgrade refuses paths into G
 
 ### Adopter security checks
 
-A stock install can run its content check. Optional local API and web checks stay on the local machine. The API check receives only credentials named by its validated local policy. A clean scan covers the files and patterns it actually inspected. [Dispatcher](../../templates/modules/default-on/run_security_verification.py) · [Local API credentials](../plans/archive/2026-10-30-api-dispatch-credentials.md)
+A stock install can run its content check. Optional local API and web checks stay on the local machine. The API check receives only credentials named by its validated local policy. A clean scan covers the files and patterns it actually inspected. The intent tool reads Claude's agent logs only when the meter's consent file `~/.cairn/meter.json` is enabled. [Dispatcher](../../templates/modules/default-on/run_security_verification.py) · [Local API credentials](../plans/archive/2026-10-30-api-dispatch-credentials.md)
 
 ### Authority, release, and reporting
 
-The Maintainer decides and signs. Reviewers read the committed work. An agent recording a decision quotes the Maintainer’s authorization. Release certification uses saved test graph results from Mac, Linux, and Windows for the selected commit. Separate security checks still apply. Adopters can verify a signed release using independently checked key fingerprints. [Agent collaboration](../agent_collaboration.md#plans-and-records) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run) · [Release provenance](../../install/PROVENANCE.md)
+The Maintainer decides and signs. Reviewers read the committed work. An agent recording a decision quotes the Maintainer’s authorization. Release certification uses saved test graph results from Mac, Linux, and Windows for the selected commit. Separate security checks still apply. Since 2026-12-01 only the release tag is signed: the signed test gate (its manifest, attestation and re-pin ceremony) is retired. In its place, each code review asks, for every changed test, skip, allowlist, limit or refusal, what could now pass that would have failed before and whether that is intended, and before the tag an agent reads the release's added skips and removed assertions and reports to the Maintainer. [Gate retirement](../plans/archive/2026-12-01-retire-the-signed-test-gate.md) · [Signing key](../../SECURITY.md#the-release-signing-key) · [The cut](../../release/RELEASE_PROCESS.md#the-cut) Adopters can verify a signed release using independently checked key fingerprints. [Agent collaboration](../agent_collaboration.md#plans-and-records) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run) · [Release provenance](../../install/PROVENANCE.md)
 
 Use private reporting for a suspected vulnerability. GitHub reports that private vulnerability reporting is enabled for Cairn. [Reporting route](../../SECURITY.md#reporting-a-vulnerability) · [GitHub setting](https://api.github.com/repos/MSUHydrogeology/cairn/private-vulnerability-reporting)
 
 ## Current release work
 
-Finish the named graph evidence gaps and resolve signing with the changed release driver through the existing v0.9 work. A check that cannot verify the candidate keeps its result open. At the cut, run a shuffled spot check on each native platform and run Bandit and the portable sweep separately. [Planning board](../PLANNING.md) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run)
+Run the closing graph runs on Mac, Linux and Windows once the Maintainer says the release is ready, then sign the release tag with the dedicated key. A check that cannot verify the candidate keeps its result open. At the cut, run a shuffled spot check on each native platform and run Bandit and the portable sweep separately. [Planning board](../PLANNING.md) · [Release checks](../../release/RELEASE_PROCESS.md#checks-to-run)
 
 ## Live residual register
 
