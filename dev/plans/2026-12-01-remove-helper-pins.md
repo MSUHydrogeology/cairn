@@ -1,7 +1,7 @@
 # Plan: remove the helper pins inside Cairn's tools
 
 **Source proposal**: [dev/proposals/archive/2026-12-01-claude-remove-helper-pins.md](../proposals/archive/2026-12-01-claude-remove-helper-pins.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal); done `22bc23ed`
 **Opened**: 2026-12-01
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`, `dev/agent_collaboration.md` > "Working tree and commits"
