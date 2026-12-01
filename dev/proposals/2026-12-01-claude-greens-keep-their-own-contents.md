@@ -69,3 +69,35 @@ The key builder exists: `result_keys` and `key_mismatch` in `dev/tools/test_grap
 5. **Store format 10.** A format 9 record whose snapshot is present gets its key computed from that snapshot's files once, at conversion; any other record stays stale. No green is lost if its snapshot survives.
 
 Broad selection then comes only from broad guards (a whole-file guard yields a `file:` entry, so any edit to that file reruns it); narrowing guards is guard-writing work, not the store's.
+
+## Implementation verification -- Claude (Implementer) -- 2026-12-01
+
+Built as amended by Revision 1 and Revision 2 (light tier, no plan), in two commits: ca53f79a (the store, the green rule, the conversion, the release status check) and the commit that adds this section (the dead snapshot code removed from `dev/tools/graph_release.py`).
+
+The Maintainer (chat, 2026-12-01): "Go ahead and pre-populate that store from the last green runs". Reading a format 4 to 9 board therefore converts it in memory (`read_board` calls `convert_board`), so `status` and `run --preview` already show the converted greens; the first writing run saves the converted store.
+
+**What changed**
+
+- `dev/tools/test_graph_run.py` (and its byte-identical shipped copy): store format 10. A record holds `key` (the test file's `result_keys` entry) and `commit` (HEAD when it ran, or '' when converted) in place of `snapshot`. `board_report` marks a record live when `key_mismatch(record key, today's key)` is empty; green, skipped, failed and stale follow as before. The `snapshots` table, `_MAX_SNAPSHOTS` eviction, `_guard_overlap`, the moved-record carry, `_oldest_retained_sequence` and the certification base are gone. `merge_run(board, keys, commit, results, name, misses)` writes records. The unguarded list, the unguarded flag and the miss report read the changes since a record's commit (`read_revision`).
+- Conversion: each record of a format 4 to 9 board whose snapshot and source blobs are present gets the key computed from that snapshot's files; any other record is dropped. Receipts keep their fields and gain the same key. The format 3 import converts the same way from the old folder's blobs, and no longer copies blobs.
+- `dev/tools/test_graph_certify.py` (and shipped copy): `merge_outcomes` writes records with their key; `project` and `merge` lose the base.
+- `dev/tools/graph_release.py`: `gap_reason` certifies from status (the file is green or skipped, no newer live failure, and the receipt's own key equals today's). `recover_legacy_snapshots`, `verify_snapshot_code`, `validate_current_base` and `_origin_path_config` are removed.
+- `tests/test_test_graph_port.py`: two new tests (a format 9 board reads green where its guarded blocks are unchanged and stale where a guarded file changed; a green survives more runs than the old cap), the snapshot, eviction and legacy-recovery tests removed or rewritten for keys, and the blob-pruning tests now take their blob references from another platform's format 9 board.
+
+**Checks run** (`/Users/kendal30/conda_envs/cairn/bin/python -B -m pytest -n 4`): `tests/test_test_graph_port.py`, `tests/contract/test_test_graph_roster.py`, `tests/test_notice_install.py`. Result for the last run: 150 passed, 5 failed. The five failures also fail on the unmodified commit (checked in a clean worktree of HEAD): `test_the_runner_refuses_roster_work_without_a_roster_table`, `test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets`, `test_preview_is_read_only_and_whole_graph_requires_current_approval`, `test_partial_graph_launch_above_ten_needs_named_approval`, `test_extra_pytest_target_is_refused_before_its_setup_runs`; each asserts that no `.git/test-graph` folder exists after a refused run, and the run log now creates it. `dev/tools/claim_check.py` on this proposal: exit 0.
+
+**Measured**: on this repository's tree, `result_keys` takes 8.3 s and the keys of all 130 test files serialize to 2.4 MB, under the 16 MiB board limit.
+
+**Not run**
+
+- No test-graph run on any host, and nothing read or written in the real store under `.git/test-graph`. Conversion of the real store is therefore untested: it needs the stored blobs, and a snapshot with a missing blob drops its records. Converting costs one `result_keys` build (about 8 s here) for each stored snapshot, once per process.
+- The format 3 import path has no test.
+- The shipped test-graph module docs and `dev/modules/test-graph.md` were not reread for stale mentions of snapshots.
+
+**Known changes in behavior**
+
+- A file keeps up to three records of an outcome, each for a different key (the old cap was one per snapshot, eight snapshots); a result with the same key replaces its record.
+- A failure recorded at a different key (a guard-list edit, or an unreadable declaration since repaired) no longer blocks a later pass or reads as failed; the file reads stale and reruns.
+- A receipt now needs its file green or skipped on the tree and its own key to match; a later ordinary pass after a failure at the same key makes the file green, and the receipt applies again.
+- Converted records have no commit, so the unguarded list and the miss report stay empty for them until a new run records one.
+- `blobs/` is still created and pruned by the store code; only the conversion reads it, and a write removes every blob no other platform's older board names.

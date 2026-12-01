@@ -5,7 +5,8 @@ Promises:
 - A verdict sees the same exact candidate before and after reading evidence.
 - Bind saved evidence to its original source, host, interpreter and relevant
   environment data. A missing or inapplicable receipt remains a gap.
-- Verify a saved root file list against its own committed configuration.
+- Certify from status: a receipt applies only while its file is green on the tree and the receipt's own
+  result key still matches.
 """
 from __future__ import annotations
 
@@ -18,7 +19,6 @@ import os
 import platform
 import re
 import sys
-import tomllib
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -506,176 +506,6 @@ def _origin_tests(root: Path, head: str) -> dict[str, str]:
     return entries
 
 
-def _origin_path_config(candidate: Candidate, head: str, entries: dict, config: dict) -> dict:
-    """Use a past root-file list only after checking its exact committed bytes."""
-    if head == candidate.head:
-        return config
-    from release import security_check
-
-    path = 'pyproject.toml'
-    mode, oid = entries[path]
-    if mode not in ('100644', '100755'):
-        raise ValueError('historical graph configuration is not a regular blob')
-    sized = security_check._git_bytes_at(
-        candidate.root, '--no-replace-objects', 'cat-file', '-s', oid)
-    if sized.returncode or not sized.stdout.strip().isdigit():
-        raise ValueError('historical graph configuration size could not be checked')
-    size = int(sized.stdout.strip())
-    if size > test_graph._CONFIG_LIMIT:
-        raise ValueError('historical graph configuration exceeds the size limit')
-    raw = security_check._read_committed_payloads(candidate.root, {path: (mode, oid)})[path]
-    digest = test_graph._blob_digest(len(raw))
-    digest.update(raw)
-    if len(raw) != size or digest.hexdigest() != oid:
-        raise ValueError('historical graph configuration does not match its Git blob')
-    tool = tomllib.loads(raw.decode('utf-8'))['tool']
-    if 'test_board' in tool:
-        raise ValueError('historical graph configuration has an unsupported table')
-    table = tool['test_graph']
-    test_graph._validate_table(table)
-    earlier, current = table['roots'], config['roots']
-    # Listed and declared roots track the same paths and Git blob IDs. The
-    # current classifier loads exact historical source bytes for selection.
-    if len(earlier) != len(current) or any(
-            old != new and not (new['kind'] == 'declared' and old == dict(new, kind='listed'))
-            for old, new in zip(earlier, current)):
-        raise ValueError('historical graph root directories differ from the candidate')
-    return dict(config, rootFiles=frozenset(table['root_files']))
-
-
-def recover_legacy_snapshots(candidate: Candidate, board: dict, config: dict, paths=None) -> dict:
-    """Rebuild a bounded set of evicted legacy inputs from their exact Git objects.
-
-    The returned rows are ephemeral selector inputs; this function never
-    changes the board or writes recovered objects. Each distinct acquisition
-    is read at most once. Invalid, oversized, or nonmatching history is simply
-    left unrecovered so its receipt remains a named gap.
-    """
-    try:
-        from release import security_check
-    except ImportError:
-        return {}
-    recovered, seen = {}, set()
-    receipts = board.get('certification', {})
-    needed = set(paths) if paths is not None else set(candidate.files)
-    if len(needed) > 20000:
-        return {}
-    tasks = []
-    base = board.get('certification_base')
-    if isinstance(base, dict):
-        tasks.append({'snapshot': base.get('snapshot'),
-                      'origin': {'head': base.get('head'), 'tree': base.get('tree')},
-                      '_base': True})
-    legacy = base is None
-    tasks.extend(receipt for path, receipt in receipts.items()
-                 if path in needed and isinstance(receipt, dict)
-                 and receipt.get('test') is None and legacy)
-    for receipt in tasks:
-        if not isinstance(receipt, dict):
-            continue
-        snapshot = receipt.get('snapshot')
-        origin = receipt.get('origin')
-        head = origin.get('head') if isinstance(origin, dict) else None
-        if (not isinstance(snapshot, str) or not re.fullmatch(r'[0-9a-f]{64}', snapshot)):
-            continue
-        stored = board.get('snapshots', {}).get(snapshot)
-        if not isinstance(head, str) or not re.fullmatch(test_graph._HEX40, head):
-            continue
-        key = (head, snapshot)
-        if key in seen or len(seen) >= len(needed) + (1 if isinstance(base, dict) else 0):
-            continue
-        seen.add(key)
-        try:
-            tree_result = security_check._git_bytes_at(
-                candidate.root, '--no-replace-objects', 'rev-parse', '--verify', f'{head}^{{tree}}')
-            tree_id = tree_result.stdout.decode('ascii').strip() if tree_result.returncode == 0 else ''
-            if tree_id != origin.get('tree') or not re.fullmatch(test_graph._HEX40, tree_id):
-                continue
-            entries = security_check._committed_blobs(candidate.root, head)
-            origin_config = _origin_path_config(candidate, head, entries, config)
-            paths_typed, paths_plain, tree, code_entries = {}, {}, {}, {}
-            for path, (mode, oid) in entries.items():
-                kind = test_graph._kind(path, origin_config)
-                if kind is None:
-                    continue
-                if mode not in ('100644', '100755', '120000'):
-                    raise ValueError('unsupported committed input mode')
-                symlink = mode == '120000'
-                content = b'\0symlink ' + oid.encode('ascii') if symlink else None
-                paths_typed[path] = paths_plain[path] = oid
-                if not test_graph._is_code_path(path, origin_config):
-                    value = test_graph._data_value(path, oid, content)
-                    paths_typed[path] = value.decode('ascii')
-                    tree[path] = value
-                if test_graph._has_source_bytes(path, origin_config):
-                    if symlink:
-                        tree[path] = content
-                    else:
-                        code_entries[path] = (mode, oid)
-            if len(code_entries) > 20000:
-                continue
-            payloads = security_check._read_committed_payloads(candidate.root, code_entries)
-            size = 0
-            for path, (_mode, oid) in code_entries.items():
-                payload = payloads[path]
-                size += len(payload)
-                if size > 16 * 1024 * 1024 or len(payload) > 2 * 1024 * 1024:
-                    raise ValueError('recovered code exceeds the bounded input size')
-                digest = test_graph._blob_digest(len(payload))
-                digest.update(payload)
-                if digest.hexdigest() != oid:
-                    raise ValueError('a recovered code blob does not match its Git identity')
-                tree[path] = payload
-            typed_digest = hashlib.sha256(json.dumps(sorted(paths_typed.items())).encode('utf-8')).hexdigest()
-            plain_digest = hashlib.sha256(json.dumps(sorted(paths_plain.items())).encode('utf-8')).hexdigest()
-            if typed_digest == snapshot:
-                paths = paths_typed
-            elif plain_digest == snapshot:
-                paths = paths_plain
-            else:
-                continue
-            if isinstance(stored, dict) and stored.get('paths') != paths:
-                continue
-            recovered[snapshot] = {'paths': paths, 'tree': tree, 'head': head}
-        except (OSError, RuntimeError, ValueError, UnicodeError, KeyError, TypeError):
-            continue
-    return recovered
-
-
-def verify_snapshot_code(candidate: Candidate, board: dict, snapshot: str, config: dict) -> str:
-    """Verify every code blob named by a later failure snapshot before comparison."""
-    entry = board.get('snapshots', {}).get(snapshot)
-    if not isinstance(entry, dict) or not isinstance(entry.get('paths'), dict):
-        return 'a newer failure input record is missing or expired'
-    digest = hashlib.sha256(json.dumps(sorted(entry['paths'].items())).encode('utf-8')).hexdigest()
-    if digest != snapshot:
-        return 'a newer failure input record does not match its stored digest'
-    try:
-        from release import security_check
-
-        code_entries = {}
-        for path, identity in entry['paths'].items():
-            oid = test_graph._source_blob_id(path, identity, config)
-            if oid is not None:
-                code_entries[path] = ('100644', oid)
-        if len(code_entries) > 20000:
-            return 'a newer failure input record exceeds the verification limit'
-        payloads = security_check._read_committed_payloads(candidate.root, code_entries)
-        size = 0
-        for path, (_mode, oid) in code_entries.items():
-            payload = payloads[path]
-            size += len(payload)
-            if size > 16 * 1024 * 1024 or len(payload) > 2 * 1024 * 1024:
-                return 'a newer failure input record exceeds the verification limit'
-            digest = test_graph._blob_digest(len(payload))
-            digest.update(payload)
-            if digest.hexdigest() != oid:
-                return 'a newer failure code blob does not match its Git identity'
-    except (OSError, RuntimeError, ValueError, UnicodeError, KeyError, TypeError):
-        return 'a newer failure code blob could not be verified'
-    return ''
-
-
 def verified_acquisition_tests(candidate: Candidate, receipts: dict, paths) -> dict:
     """Return test blob IDs only for exact, raw-Git verified acquisition commits."""
     try:
@@ -720,52 +550,6 @@ def verified_acquisition_tests(candidate: Candidate, receipts: dict, paths) -> d
         except (OSError, RuntimeError, ValueError, UnicodeError, KeyError, TypeError):
             continue
     return verified
-
-
-def validate_current_base(candidate: Candidate, board: dict, config: dict, verified_inputs=None) -> str:
-    """Prove the saved rolling input map names its committed candidate exactly."""
-    base = board.get('certification_base')
-    if base is None:
-        return ''  # format 7/8 receipts use their original acquisition input
-    if (not isinstance(base, dict) or base.get('version') != 1
-            or base.get('host') != candidate.host or not isinstance(base.get('head'), str)
-            or not re.fullmatch(test_graph._HEX40, base['head'])
-            or not isinstance(base.get('tree'), str) or not re.fullmatch(test_graph._HEX40, base['tree'])):
-        return 'the current release input record is malformed or belongs to another host'
-    if _origin_tree(candidate.root, base['head']) != base['tree']:
-        return 'the current release input record does not match its committed tree'
-    snapshot = base.get('snapshot')
-    stored = board.get('snapshots', {}).get(snapshot)
-    if not isinstance(stored, dict) or not isinstance(stored.get('paths'), dict):
-        return 'the current release input record is missing or expired'
-    recovered = (verified_inputs or {}).get(snapshot)
-    if (isinstance(recovered, dict) and recovered.get('head') == base['head']
-            and recovered.get('paths') == stored['paths']):
-        return ''
-    try:
-        from release import security_check
-
-        entries = security_check._committed_blobs(candidate.root, base['head'])
-        origin_config = _origin_path_config(candidate, base['head'], entries, config)
-        expected = {}
-        for path, (mode, oid) in entries.items():
-            if test_graph._kind(path, origin_config) is None:
-                continue
-            if mode not in ('100644', '100755', '120000'):
-                return 'the current release input record contains an unsupported Git mode'
-            content = b'\0symlink ' + oid.encode('ascii') if mode == '120000' else None
-            expected[path] = (oid if test_graph._is_code_path(path, origin_config)
-                              else test_graph._data_value(path, oid, content).decode('ascii'))
-        digest = hashlib.sha256(json.dumps(sorted(expected.items())).encode('utf-8')).hexdigest()
-        if (digest != snapshot or expected != stored['paths']):
-            return 'the current release input record differs from its committed candidate'
-        code_problem = ('' if snapshot in (verified_inputs or {}) else
-                        verify_snapshot_code(candidate, board, snapshot, config))
-        if code_problem:
-            return 'the current release input code could not be verified'
-    except (OSError, RuntimeError, ValueError, UnicodeError, KeyError, TypeError):
-        return 'the current release input record could not be verified'
-    return ''
 
 
 def gap_reason(candidate: Candidate, path: str, record: object, state: object, key: object, *,
