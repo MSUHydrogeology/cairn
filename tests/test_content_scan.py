@@ -346,7 +346,6 @@ class TestPlanReviewRefinements:
 
 # ---------------------------------------------------------------------------
 # The two separators nothing detected: U+2028 / U+2029
-# (dev/plans/separator-detection.md, Chunk B)
 #
 # Class names are plan-specific by convention, binding on both this plan and
 # content-scan-detectors: a duplicate top-level class name SHADOWS the whole
@@ -447,7 +446,6 @@ class TestSeparatorDetectionCoexistence:
 
 # ---------------------------------------------------------------------------
 # Change 1 -- the PRECIS ignorable channel and the Tag block
-# (dev/plans/content-scan-detectors.md, Chunk B rows B6-B10)
 #
 # Every fixture is built with chr() / \uXXXX escapes; the code-point literals
 # are the ORACLE, typed here by a human, and are never read back from the
@@ -647,7 +645,6 @@ class TestUnicodeTableCoverage:
 
 # ---------------------------------------------------------------------------
 # Change 2 -- the homoglyph rule becomes confusability-aware
-# (dev/plans/content-scan-detectors.md, Chunk D rows D4-D13)
 #
 # ORACLE, stated because it is the property that makes these tests worth
 # running: every code point below is a literal typed here by a human from the
@@ -824,8 +821,6 @@ class TestGreekDomainArity:
 
 # ===========================================================================
 # The DEFAULT-ADOPTION CORPUS, the binding acceptance contract
-# (dev/plans/content-scan-detectors.md, Chunk D, "The default-adoption
-# corpus")
 #
 # This is the named test file and the binding test contract that the plan's
 # Gate D-ON condition **D-ON-3** refers to. Prose that cites an example does

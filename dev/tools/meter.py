@@ -93,8 +93,8 @@ _ANTIGRAVITY_EXCLUDED_FIELDS = frozenset({
 MAX_SOURCE_ROOT_DEPTH = 32
 MAX_REFRESH_ENTRIES = 100_000
 MAX_SOURCE_FILES = 10_000
-# The antigravity attribution search (plan 2026-11-22-antigravity-reader, rule 5, as
-# changed by proposal 2026-11-22-claude-antigravity-dominant-project): per conversation,
+# The antigravity attribution search (proposal
+# 2026-11-22-claude-antigravity-dominant-project): per conversation,
 # then per refresh. A conversation over a cap is left unattributed, never guessed; one
 # the refresh cannot pay for waits. The per-conversation byte cap is 128 MiB because a
 # whole count needs the whole search: measured on one Mac, 47 conversations had a median

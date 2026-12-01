@@ -30,8 +30,8 @@ vermin>=1.8.0
 bandit>=1.9.0
 
 # pip-audit: dependency CVE check, the other half of Exception 1.  Needed to
-# MEASURE the tool's real argv and JSON schema rather than assume them
-# (dev/plans/dependency-advisory-coverage.md, Chunk 0).  Note its presence
+# MEASURE the tool's real argv and JSON schema rather than assume them.
+# Note its presence
 # changes what bootstrap/tests/test_security_stack.py asserts -- see the
 # `_HAS_BANDIT and _HAS_PIP_AUDIT` branch at :710.
 pip-audit>=2.10.0

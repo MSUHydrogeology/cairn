@@ -38,7 +38,7 @@ The one sentence that today joins the proposal rule to the plan rule is split at
 
 **Strategies** has no rule in the guide; its rules live in `dev/strategy/README.md`. This subsection would hold only a pointer: "Strategy notes, their statuses and when they archive: `dev/strategy/README.md`." That pointer is the only new text. If the Maintainer prefers no new words at all, drop the Strategies subsection and keep two.
 
-Both `AGENTS.md` copies change `"Plans and records"` to `"Development lifecycle"`. The live plan `dev/plans/2026-12-01-plans-retire-at-the-tag.md` cites the old name in its header; it is updated. Dated records that quote the old name stay as written.
+Both `AGENTS.md` copies change `"Plans and records"` to `"Development lifecycle"`. The live plan `dev/plans/archive/2026-12-01-plans-retire-at-the-tag.md` cites the old name in its header; it is updated. Dated records that quote the old name stay as written.
 
 The tier rule ("The proposal Decision sets the tier…") stays under "Review rules", where `AGENTS.md` > Review points for review limits.
 
@@ -120,6 +120,6 @@ The shipped copy's archive-tool paragraph moves to Plans as the table says; it s
 - `python tests/check_cairn.py`: exit 0, 212 Markdown files, no issues. One advisory review-ID warning at `CHANGELOG.md:238` and one unused allowlist entry in `dev/.cairn/scanner-check-allow.json` were already present and are outside this change.
 
 **Not done:**
-- `dev/plans/2026-12-01-plans-retire-at-the-tag.md` still cites "Plans and records" in its header. Another agent is working on that file and the Maintainer ordered it left alone, so it is a remaining item for that plan.
+- `dev/plans/archive/2026-12-01-plans-retire-at-the-tag.md` still cites "Plans and records" in its header. Another agent is working on that file and the Maintainer ordered it left alone, so it is a remaining item for that plan.
 - `dev/modules/consumer.md` has uncommitted changes from another agent and is not part of this commit.
 - No test-graph runs, per the Maintainer's order. No pytest run. `verify_integrity` was not rerun as a whole tree, because it already reported mismatches in other files before this change.

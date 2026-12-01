@@ -344,8 +344,7 @@ class TestAnEditedOldHelperFailsTheIntegrityCheck:
 PROFILE_FILES = tuple(f"templates/onboarding/{p}.md" for p in PROFILES)
 #: What each profile seeds. A growing list is a first-contact cost, so the
 #: counts are pinned and a change to one is a decision, not an accident.
-#: Each preset gained one task (the style-guide seed) by the accepted
-#: dev/plans/archive/2026-11-18-style-guides.md, C2.
+#: Each preset gained one task, the style-guide seed.
 SEEDED_TASKS = {"solo-greenfield": 7, "collaborative-team": 11,
                 "high-rigor-legacy": 12}
 SLOT_OPEN = "<!-- cairn:slot onboarding-tasks -->"

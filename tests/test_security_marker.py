@@ -103,9 +103,8 @@ def test_the_two_selections_partition_the_suite() -> None:
         f"{sorted(everything - (marked | unmarked))[:5]}")
 
 
-#: The manifest's exact membership as reviewed for Chunk E's Security Review
-#: (2026-08-24) -- see ``dev/plans/convergent-lifecycle.md``, "## Security
-#: review (Internal)". Every check above is differential against the *live*
+#: The manifest's exact membership as reviewed by its Security Review
+#: (2026-08-24). Every check above is differential against the *live*
 #: manifest, so a member added (or dropped, unless it happens to be the one
 #: hardcoded victim above) alongside a plausible owner/reason passes every one
 #: of them: the expected set and the observed set are both read from the same

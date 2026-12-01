@@ -589,9 +589,7 @@ def test_adopt_module_records_api_access_security_into_an_existing_lockfile(
 # the living-state policy destinations
 #
 # These are the criteria that need a FILLED policy or a living-state record,
-# which is why they are the policy row's and not the landing part's. Its authorization
-# and its owed Security Review are recorded in
-# `dev/plans/api-web-security-modules.md`.
+# which is why they are the policy row's and not the landing part's.
 # ---------------------------------------------------------------------------
 
 _FILLED_POLICY = """{

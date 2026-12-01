@@ -451,4 +451,4 @@ def test_the_check_runs_before_the_option_hook_it_used_to_live_in(
 
 
 # --------------------------------------------------------------------------
-# Chunk S -- the sibling seam (dev/plans/full-suite-interception.md, row A6)
+# The sibling seam

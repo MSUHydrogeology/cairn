@@ -225,7 +225,7 @@ CHANNEL_TOKENS = {
 #: phase can be executed as a genuine one-line source mutation applied to a
 #: throwaway copy of this engine — the alternative being to assert
 #: confidentiality over a channel the runner may never reach, which proves
-#: nothing.  See D-2 in ``dev/plans/api-web-security-modules.md``.
+#: nothing.
 _CHANNEL_PASSTHROUGH: frozenset = frozenset()
 
 
