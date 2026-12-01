@@ -31,6 +31,8 @@ NO_PRESET_MODULE_SENTINELS = {
     "content-security": "dev/tools/content_scan.py",
     "security-verification": "dev/tools/run_security_verification.py",
     "python-security": "dev/tools/run_security_audit.py",
+    "work-intents": "dev/tools/intent.py",
+    "test-graph": "dev/tools/test_graph.py",
 }
 
 
