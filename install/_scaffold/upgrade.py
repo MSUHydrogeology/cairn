@@ -2620,10 +2620,15 @@ def _inventory_stage_bytes(
             "by hand, then re-run --stage")
     tables = _release_module_tables(cairn_root)
     removed: list[str] = []
-    kept: list[str] = []
+    kept: list[tuple[str, str]] = []
     working = ours_text
     for rid in _RETIRED_INVENTORY_IDS:
-        match = next((m for m in _INVENTORY_SPAN.finditer(working) if m.group(1) == rid), None)
+        # Only entries between the generated markers count: an adopter note below
+        # the end marker that quotes an entry is not touched.
+        body_start = working.index(_INVENTORY_START) + len(_INVENTORY_START)
+        body_end = working.index(_INVENTORY_END)
+        match = next((m for m in _INVENTORY_SPAN.finditer(working, body_start, body_end)
+                      if m.group(1) == rid), None)
         if match is None:
             continue
         if _entry_matches_a_release(match.group(0), rid, tables):
@@ -2632,21 +2637,23 @@ def _inventory_stage_bytes(
                 working = working[:match.start()] + working[match.start() + 1:]
             removed.append(rid)
         else:
-            kept.append(match.group(0))
+            # A placeholder line keeps the entry's place; the reconciler sees only
+            # text there, and the entry is put back byte for byte afterwards.
+            placeholder = f"<!-- cairn:kept-retired {rid} -->"
+            kept.append((placeholder, match.group(0)))
             print(f"  note: the retired inventory entry {rid} is kept: its text matches no "
                   "Cairn release from v0.7.0 on, so it may be yours; check it by hand.",
                   file=sys.stderr)
-            working = working[:match.start()] + working[match.end():]
-            if working[match.start():match.start() + 1] == "\n":
-                working = working[:match.start()] + working[match.start() + 1:]
+            working = working[:match.start()] + placeholder + working[match.end():]
     roster = [name for name in succeed_retired_modules(list(lock.get("modules") or ()))
               if name not in _RETIRED_INVENTORY_IDS]
     reconciled = _reconcile_generated_blocks(working, roster, kind="inventory")
-    if kept:
-        body_start = reconciled.index(_INVENTORY_START) + len(_INVENTORY_START)
-        reconciled = (reconciled[:body_start]
-                      + "".join("\n" + span for span in kept)
-                      + reconciled[body_start:])
+    for placeholder, span in kept:
+        if reconciled.count(placeholder) != 1:
+            raise ModuleDiscoveryConflict(
+                f"the kept retired entry could not be placed back in {_INVENTORY_DST}; "
+                "restore it by hand, then re-run --stage")
+        reconciled = reconciled.replace(placeholder, span, 1)
     if reconciled == ours_text:
         return None
     return ours, reconciled.encode("utf-8")

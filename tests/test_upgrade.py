@@ -3922,6 +3922,78 @@ def test_a_committed_edit_to_a_kept_entry_survives(tmp_path: Path) -> None:
     assert "id=coordination-tiers" not in after
 
 
+def _inventory_unit(tmp_path: Path, body_entries: list[str], below: str = "") -> tuple:
+    """A synthetic inventory with the generated block holding *body_entries*."""
+    from install._scaffold import upgrade as u
+    (tmp_path / "dev").mkdir(exist_ok=True)
+    (tmp_path / "dev" / "PLANNING.md").write_text("# Board\n", encoding="utf-8")
+    inv = tmp_path / "dev" / "modules" / "README.md"
+    inv.parent.mkdir(parents=True, exist_ok=True)
+    inv.write_text("# Installed modules\n" + _INV_START + "\n" + "\n".join(body_entries)
+                   + "\n" + _INV_END + "\n" + below, encoding="utf-8", newline="\n")
+    lock = {"files": [{"dst": "dev/modules/README.md",
+                       "src": "core/dev/modules/README.md", "verbatim": False}],
+            "modules": ["reflections", "claim-check", "incident-trackers",
+                        "coordination-tiers", "testing-discipline"]}
+    return u, inv, lock
+
+
+def _release_entry(u, name: str) -> str:
+    """The entry a Cairn release tag renders for *name*, as the installer wrote it."""
+    for table in u._release_module_tables(CAIRN_ROOT):
+        if name in table:
+            return u._rendered_inventory_entry(name, table[name])
+    raise AssertionError(f"no release table renders {name}")
+
+
+def test_a_kept_retired_entry_goes_back_where_it_was(tmp_path: Path) -> None:
+    """A retired entry that matches no release stays in its place: the third
+    entry stays third, byte for byte, while a release-matching retired entry
+    before it leaves the block."""
+    from install._scaffold import upgrade as u
+    from install._scaffold.install import _render_module_inventory
+    edited = ("<!-- cairn:module id=coordination-tiers -->\n"
+              "- **coordination-tiers** -- edited by the adopter.\n"
+              "<!-- cairn:module-end id=coordination-tiers -->")
+    _u, inv, lock = _inventory_unit(tmp_path, [
+        _release_entry(u, "testing-discipline"),
+        _render_module_inventory(["reflections"]),
+        _render_module_inventory(["claim-check"]),
+        edited,
+        _render_module_inventory(["incident-trackers"]),
+    ])
+    staged = u._inventory_stage_bytes(tmp_path, lock, [], CAIRN_ROOT)
+    assert staged is not None
+    new_text = staged[1].decode("utf-8")
+    ids = re.findall(r"<!-- cairn:module id=([a-z0-9-]+) -->", new_text)
+    # The reconciler appends the successor modules the new roster adds, after the
+    # entries that stay; the kept entry keeps its place among them.
+    assert ids[:4] == ["reflections", "claim-check", "coordination-tiers", "incident-trackers"]
+    assert set(ids[4:]) <= {"work-intents", "test-graph"}
+    assert edited in new_text
+    assert "id=testing-discipline" not in new_text
+
+
+def test_an_adopter_note_below_the_end_marker_is_untouched(tmp_path: Path) -> None:
+    """Only entries between the generated markers are searched: a note below the
+    end marker that quotes a retired entry stays as it was."""
+    from install._scaffold import upgrade as u
+    from install._scaffold.install import _render_module_inventory
+    quoted = _release_entry(u, "coordination-tiers")
+    note = "\nAn adopter note that quotes an old entry:\n" + quoted + "\nEnd of note.\n"
+    _u, inv, lock = _inventory_unit(tmp_path, [
+        quoted,
+        _render_module_inventory(["reflections"]),
+    ], below=note)
+    staged = u._inventory_stage_bytes(tmp_path, lock, [], CAIRN_ROOT)
+    assert staged is not None
+    new_text = staged[1].decode("utf-8")
+    assert new_text.endswith(note)
+    opener = "<!-- cairn:module id=coordination-tiers -->"
+    assert new_text.count(opener) == 1
+    assert new_text.split(_INV_END, 1)[0].count(opener) == 0
+
+
 @pytest.mark.parametrize("tag", ["v0.8.1", "v0.9.0"])
 def test_a_07_install_whose_lock_names_a_later_release_still_stages(tmp_path: Path, tag: str) -> None:
     """A real 0.7 install whose lock names a later release still stages: its
