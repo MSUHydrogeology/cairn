@@ -54,7 +54,7 @@ Edited: `install/_scaffold/upgrade.py`, `tests/test_upgrade.py`, `install/UPGRAD
 
 ## Scope check
 
-The accepted proposal as written. Scope delta, per the Maintainer's Decision of 2026-12-02 ("Accept as proposed (Recommended)"): degraded; wontfix for chaining the three prep commits (#107 section 1), defer for a checker of citations of moved rules (#107 section 5). Scope delta, added at the Security Review answer: **preserved outcome, wider mechanism, for the Maintainer to allow or refuse before C1**. (1) C1's ancestry change: for historical revisions, `_layout_blob` accepts a retired owner name that the installer's own constant maps to the catalog owner. The proposal said the ancestry check "still runs"; it runs, but now accepts the old owner names, without which item 1 cannot work at `v0.7.0` (Security Review probe). (2) C4 renders at `--stage` instead of `--apply` (lighter; same outcome). Not touched: the release commit ID work, the lockfile schema, any manifest.
+The accepted proposal as written. Scope delta, per the Maintainer's Decision of 2026-12-02 ("Accept as proposed (Recommended)"): degraded; wontfix for chaining the three prep commits (#107 section 1), defer for a checker of citations of moved rules (#107 section 5). Scope delta, added at the Security Review answer: **preserved outcome, wider mechanism, for the Maintainer to allow or refuse before C1**. (1) C1's ancestry change: for historical revisions, `_layout_blob` accepts a retired owner name that the installer's own constant maps to the catalog owner. The proposal said the ancestry check "still runs"; it runs, but now accepts the old owner names, without which item 1 cannot work at `v0.7.0` (Security Review probe). (2) C4 renders at `--stage` instead of `--apply` (lighter; same outcome). **Allowed by the Maintainer, 2026-12-02** (question dialog, both items): "Allow both (Recommended)". Not touched: the release commit ID work, the lockfile schema, any manifest.
 
 ## Shown working
 
@@ -96,4 +96,4 @@ Answer to the Security Review at 4a5e52e9. All six findings are folded in above;
 5. Folded into C2: "moved" defined, derived path, recovery skip, repoint before the hash refresh, wrapper out of scope, and the one-merge note in C6.
 6. (a) The `install/SAFETY.md` sentence is added to C3 and the edited-files line. (b) C6 targets `:125`, not the pinned step block.
 
-No blocking finding is open; the plan is `ready-to-implement`. Waiting on the Maintainer only for the two Scope delta items above, before C1.
+No blocking finding is open; the plan is `ready-to-implement`. Waiting on the Maintainer only for the two Scope delta items above, before C1. (Allowed 2026-12-02; see Scope check.)
