@@ -1,7 +1,7 @@
 # Let the Meter map a Windows Codex workdir to a WSL project
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -133,3 +133,9 @@ Folded all four findings and the minor notes into the proposal above.
 4. **Re-attribution.** Not claimed; old events keep their attribution, and the README will say so.
 
 Minor: the trailing-backslash clause is dropped (already refused). `_windows_component` (1773) refuses `:` and the other reserved characters, which I read. The unapproved-root test is added. Tier stays standard.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Standard tier, review usual (done), plan review required. Asked in the question dialog, the Maintainer chose "Accept, standard (Recommended)".
+
+**Elapsed**: unknown. **Tokens**: unknown.
