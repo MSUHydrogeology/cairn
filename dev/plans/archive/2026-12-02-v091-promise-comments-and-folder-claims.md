@@ -1,7 +1,7 @@
 # Plan: Name the word that trips the promise-comment scan, and let a claim cover a folder
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-promise-comments-and-folder-claims.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/conventions.md
@@ -133,3 +133,16 @@ Conclusion first: the code does what the plan says and the tests pass, but C3 le
 - Review findings at `c382c3cd` are folded in the commit that adds this line: the lock line for `dev/modules/content-security.md`, the `..` refusal in `claim_entry`, and the folder wording in both work-intents copies.
 
 **Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
+
+## Plan costs
+
+Saved Meter report age 401 min. Overall coverage is unknown. Recent attribution recovery was partial. 7870 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| C3-fixes | claude-haiku-5-5 | low | 18 | 200837.575 | none |
+| C3 | claude-haiku-5-5 | low | 29 | 323284.3 | none |
+| C2 | claude-haiku-5-5 | low | 32 | 270681.12 | none |
+| C1 | claude-haiku-5-5 | low | 10 | 12878.125 | none |
+
+Commits: 11 before the archive commit (changed the plan or name it).
