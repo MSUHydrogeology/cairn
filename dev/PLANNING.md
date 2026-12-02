@@ -19,7 +19,7 @@ v0.9.0 was tagged on `fe661f18` and published on 2026-12-01: green graphs on Mac
 
 ## v0.9.1: the order of work
 
-A rollup patch release of the adopter upgrade findings (Maintainer, 2026-12-01). Each row needs triage: a defect repair, or a proposal. Listing an item authorizes no work.
+A rollup patch release: every problem the three adopter projects meet while upgrading to 0.9.0 goes in (Maintainer, 2026-12-01). Two projects have reported, in #107; the third has not yet. Each row needs triage: a defect repair, or a proposal.
 
 | Item | Next | Record |
 |---|---|---|
