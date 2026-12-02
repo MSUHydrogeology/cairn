@@ -2292,7 +2292,7 @@ _KEY_CASES = {
     "module-block": ("promise", [_sub("dev/component.py", "- The module returns integers.", "- The module returns numbers.")], set(), True, None),
     "no-second-level": ("promise", [_sub("dev/component.py", "- Return one.", "- Return a one.")], set(), True, None),
     "test-edit": ("test", [_sub("tests/test_target.py", "== 1", "== 2")], set(), True, None),
-    "test-comment": ("test", [_sub("tests/test_target.py", "def test_target", "# a comment\ndef test_target")], {"tests/test_target.py"}, False, None),
+    "test-comment": ("test", [_sub("tests/test_target.py", "def test_target", "# a comment\ndef test_target")], set(), False, None),  # a comment-only edit changes no key (v0.9.1)
     "guard-edit": ("guards", [_sub("tests/test_plain.py", "dev.other.plain", "other.plain")], set(), True, None),
     "new-test": ("absent", [_put("tests/test_new.py", _guarded())], set(), True, None),
     "conftest-fixture": ("support", [_sub("tests/unit/conftest.py", "return LIMIT", "return LIMIT + 0")], {"tests/unit/test_box.py"}, False, None),
@@ -2359,7 +2359,7 @@ def test_select_picks_only_files_whose_key_changes(case):
     assert stale - selected == expected, sorted((stale - selected) ^ expected)
 
 
-_KEY_FIXTURE_DIGEST = "38cdae9ec5a82df231fe01e52563d961336ada4c0b9906409bcf89286478a6e8"
+_KEY_FIXTURE_DIGEST = "d28c9dbddf5cbd15bae7b0443de523564d71e73be0b085585ec62339aeb623e7"  # v0.9.1: comment-free hashes
 
 
 def test_keys_are_independent_of_the_python_version(monkeypatch):
@@ -2548,6 +2548,72 @@ def test_whole_file_guard_without_a_promise_block_keys_on_the_file(graph_root):
     assert graph.key_mismatch(saved, key()) == ["guard:notes/missing.md"]
     (graph_root / "notes/plan.md").write_text("two\n", encoding="utf-8")
     assert "guard:notes/plan.md" in graph.key_mismatch(saved, key())
+
+
+def test_comment_and_blank_line_edits_leave_a_python_key_unchanged(graph_root):
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(graph_root / "dev/tools")
+    component = graph_root / "dev/component.py"
+    component.write_text('"""Docs."""\n\ndef result():\n    return 1\n', encoding="utf-8")
+
+    def keys():
+        tree, ids = graph.read_worktree(graph_root, config)
+        return graph.result_keys(tree, ids, config)[TARGET], ids
+
+    saved, ids = keys()
+    assert saved["file:dev/component.py"].startswith("code:")
+    assert saved["file:dev/component.py"] != ids["dev/component.py"]
+    component.write_text('# a new comment\n"""Docs."""\n\n\n# another, \u00e9\ndef result():  # trailing\n'
+                         '\n    return 1\n\n', encoding="utf-8")
+    edited, edited_ids = keys()
+    assert edited_ids["dev/component.py"] != ids["dev/component.py"]  # the bytes did change
+    assert graph.key_mismatch(saved, edited) == []
+    component.write_text('"""Docs, changed."""\n\ndef result():\n    return 1\n', encoding="utf-8")
+    assert "file:dev/component.py" in graph.key_mismatch(saved, keys()[0])  # a docstring edit still reruns
+    component.write_text('"""Docs."""\n\ndef result():\n    return 2\n', encoding="utf-8")
+    assert "file:dev/component.py" in graph.key_mismatch(saved, keys()[0])  # a code edit still reruns
+    component.write_text('"""Docs."""\n\ndef result(:\n', encoding="utf-8")
+    broken = keys()[0]["file:dev/component.py"]
+    assert not broken.startswith("code:")  # a file that does not parse keeps its blob id
+    # The test file's own key ignores a comment too (the docstring cut is made after the strip).
+    test_file = graph_root / TARGET
+    before = keys()[0]
+    test_file.write_text(test_file.read_text(encoding="utf-8") + "\n\n# trailing remark\n", encoding="utf-8")
+    after = keys()[0]
+    assert before["test:" + TARGET] == after["test:" + TARGET]
+
+
+def test_a_comment_free_hash_is_the_same_on_each_python_and_keeps_strings(tmp_path):
+    from dev.tools import test_graph as graph
+
+    source = ('#!/usr/bin/env python\n"""Doc\n\n# not a comment\n"""\nX = 1  # na\u00efve \u00e9\n\n\n# remark\n'
+              'Y = f"""a\n\n# b {X}\nc"""  # real\n'
+              'Z = "caf\u00e9"  # \u00e9\n').encode()
+    lines = graph._comment_free_lines(source)
+    assert lines is not None
+    assert "" in lines and "# b {X}" in lines and "# not a comment" in lines  # string content kept, blank included
+    assert "#!/usr/bin/env python" in lines and not any(line and "real" in line for line in lines)
+    assert graph._stable_hash("m.py", source + b"# more\n\n", "blob") == graph._stable_hash("m.py", source, "blob")
+    assert graph._stable_hash("m.py", source.replace(b"# not a comment", b"# a comment"), "blob") != graph._stable_hash(
+        "m.py", source, "blob")
+    assert graph._stable_hash("m.txt", source, "blob") == "blob"
+    assert graph._stable_hash("m.py", b"def (:\n", "blob") == "blob"
+    path = tmp_path / "sample.py"
+    path.write_bytes(source)
+    script = ("import sys; sys.path.insert(0, sys.argv[1]); import test_graph as g; "
+              "print(g._stable_hash('m.py', open(sys.argv[2], 'rb').read(), 'blob'))")
+    outputs = {}
+    for name in {sys.executable, shutil.which("python3") or sys.executable, shutil.which("python3.12") or sys.executable,
+                 shutil.which("python3.13") or sys.executable}:
+        done = subprocess.run([name, "-c", script, str(ROOT / "dev/tools"), str(path)], capture_output=True,
+                              text=True, timeout=60, check=False)
+        if done.returncode == 0:
+            version = subprocess.run([name, "-c", "import sys; print(sys.version_info[:2])"], capture_output=True,
+                                     text=True, timeout=60, check=False).stdout
+            outputs[version] = done.stdout
+    outputs[repr(sys.version_info[:2])] = graph._stable_hash("m.py", source, "blob") + "\n"
+    assert len(set(outputs.values())) == 1, outputs
 
 
 _HOST = os.name

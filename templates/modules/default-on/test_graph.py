@@ -68,6 +68,7 @@ import ast
 import configparser
 import copy
 import hashlib
+import io
 import json
 import os
 import re
@@ -76,6 +77,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import tokenize
 import tomllib
 import warnings
 import xml.etree.ElementTree
@@ -128,6 +130,79 @@ def _normalize_newlines(rawBytes):
         The same source with LF line endings.
     """
     return rawBytes.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+
+
+_CODING_LINE = re.compile(r'[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+')
+_COMMENT_FREE = {}  # hash of normalized source -> its comment-free lines (or None); a small cache, cleared when full
+_TOKEN_ERRORS = (*_OPAQUE_ERRORS, tokenize.TokenError, LookupError)
+
+
+def _comment_free_lines(source):
+    """Return a source file's lines with comments and blank lines removed, or None if it cannot be tokenized or parsed.
+
+    ``source`` is newline-normalized bytes. The result has one entry per line of ``source.split(b'\\n')``: the
+    decoded line with its comment cut (and trailing blanks removed from a line that had one), or None for a line
+    that is blank after the cut and not inside a multi-line string. Comments are the ``tokenize`` comment tokens,
+    cut from the decoded text (token columns count characters, not bytes); a comment inside an f-string's braces is
+    kept. A line any string token spans, whatever its type (``STRING``, or on Python 3.12 and later
+    ``FSTRING_START`` to ``FSTRING_END``), is kept whole. A shebang and a ``coding:`` comment in the first two
+    lines stay. A file that is not UTF-8 gives None: the callers then use the file's Git blob id.
+    """
+    cacheKey = hashlib.blake2b(source, digest_size=16).digest()
+    if cacheKey in _COMMENT_FREE:
+        return _COMMENT_FREE[cacheKey]
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            ast.parse(source)
+            encoding = tokenize.detect_encoding(io.BytesIO(source).readline)[0]
+            if encoding not in ('utf-8', 'utf-8-sig'):
+                raise ValueError('not UTF-8')
+            lines = source.decode(encoding).split('\n')
+            opened, held, cuts = [], set(), {}
+            starting, ending = getattr(tokenize, 'FSTRING_START', None), getattr(tokenize, 'FSTRING_END', None)
+            for token in tokenize.generate_tokens(io.StringIO('\n'.join(lines)).readline):
+                if token.type == tokenize.COMMENT and not opened:
+                    row, column = token.start
+                    line = lines[row - 1]
+                    if not (row == 1 and line.startswith('#!') or row <= 2 and _CODING_LINE.match(line)):
+                        cuts[row] = column
+                elif token.type == tokenize.STRING:
+                    held.update(range(token.start[0], token.end[0] + 1))
+                elif starting is not None and token.type == starting:
+                    opened.append(token.start[0])
+                elif ending is not None and token.type == ending:
+                    held.update(range(opened.pop(), token.end[0] + 1))
+            result = []
+            for number, line in enumerate(lines, 1):
+                if number in cuts:
+                    line = line[:cuts[number]].rstrip()
+                result.append(None if not line.strip() and number not in held else line)
+    except _TOKEN_ERRORS:
+        result = None
+    if len(_COMMENT_FREE) >= 256:
+        _COMMENT_FREE.clear()
+    _COMMENT_FREE[cacheKey] = result
+    return result
+
+
+def _comment_free_text(source):
+    """Return the text of ``_comment_free_lines`` joined by newlines, or None."""
+    lines = _comment_free_lines(source)
+    return None if lines is None else '\n'.join(line for line in lines if line is not None)
+
+
+def _stable_hash(path, raw, blob):
+    """Return the key value for a whole file: the hash of a Python file's source without comments and blank
+    lines (``code:`` and 64 hex characters), else its Git blob id ``blob``.
+
+    A file that is not ``.py``, was not read, or cannot be tokenized or parsed keeps its blob id, so an edit
+    to a comment or a blank line changes the key of no Python file that parses.
+    """
+    if not (path.endswith('.py') and isinstance(raw, bytes) and len(raw) <= _SIZE_LIMIT_BYTES):
+        return blob
+    text = _comment_free_text(_normalize_newlines(raw))
+    return blob if text is None else 'code:' + hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
 def _doc_section(node, name):
@@ -2441,7 +2516,7 @@ def _source_layout(rawBytes):
     """Return the lines of a source file and where its names are bound, or None if it cannot be parsed.
 
     The result is a dict: ``lines`` (bytes, newline-normalized), ``tree``,
-    ``named`` (``[(names, first line, last line)]`` for each statement outside
+    ``source`` (the newline-normalized bytes), ``named`` (``[(names, first line, last line)]`` for each statement outside
     function and class bodies that binds names) and ``qualified`` (``{qualified
     definition name: [(first line, last line)]}``).
     """
@@ -2461,13 +2536,21 @@ def _source_layout(rawBytes):
                 qualified.setdefault(qualName, []).append(_span(node))
     except _OPAQUE_ERRORS:
         return None
-    return {'lines': normalized.split(b'\n'), 'tree': tree, 'named': named, 'qualified': qualified}
+    return {'lines': normalized.split(b'\n'), 'tree': tree, 'named': named, 'qualified': qualified,
+            'source': normalized}
 
 
-def _lines_hash(lines, numbers):
-    """Return the SHA-256 of the numbered lines (1-based), in file order."""
-    digest = hashlib.sha256(b'\n'.join(lines[number - 1] for number in sorted(numbers)))
-    return digest.hexdigest()
+def _lines_hash(lines, numbers, source=None):
+    """Return the SHA-256 of the numbered lines (1-based), in file order.
+
+    With ``source`` (the file's normalized bytes) the lines are taken without comments and blank lines
+    (``_comment_free_lines``) when the file allows it.
+    """
+    stripped = None if source is None else _comment_free_lines(source)
+    if stripped is not None:
+        text = '\n'.join(stripped[number - 1] for number in sorted(numbers) if stripped[number - 1] is not None)
+        return hashlib.sha256(text.encode('utf-8')).hexdigest()
+    return hashlib.sha256(b'\n'.join(lines[number - 1] for number in sorted(numbers))).hexdigest()
 
 
 def _line_groups(layout):
@@ -2514,25 +2597,47 @@ def _line_groups(layout):
 
 
 def _owner_hash(layout, name):
-    """Return the SHA-256 of the lines of the owner ``name`` (qualified, or a bound name), or None."""
+    """Return the SHA-256 of the lines of the owner ``name`` (qualified, or a bound name), or None.
+
+    The lines are taken without comments and blank lines when the file allows it (``_comment_free_lines``).
+    """
     spans = set(layout['qualified'].get(name, ()))
     spans.update((first, last) for names, first, last in layout['named'] if name in names)
     if not spans:
         return None
     numbers = [number for first, last in sorted(spans) for number in range(first, last + 1)]
+    stripped = _comment_free_lines(layout['source'])
+    if stripped is not None:
+        text = '\n'.join(stripped[number - 1] for number in numbers if stripped[number - 1] is not None)
+        return hashlib.sha256(text.encode('utf-8')).hexdigest()
     return hashlib.sha256(b'\n'.join(layout['lines'][number - 1] for number in numbers)).hexdigest()
 
 
 def _test_hash(raw, layout):
-    """Return the SHA-256 of a test file without its module docstring, or of all of it if it reads ``__doc__``."""
+    """Return the SHA-256 of a test file without its module docstring, or of all of it if it reads ``__doc__``.
+
+    Comments and blank lines are removed first (``_comment_free_lines``; a file that allows no removal is hashed
+    as it is), then the docstring is cut from what is left, so a comment-only or blank-line-only edit changes
+    nothing.
+    """
     normalized = _normalize_newlines(raw)
-    first = layout['tree'].body[0] if layout['tree'].body else None
+    tree = layout['tree']
+    text = _comment_free_text(normalized)
+    if text is not None:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                tree = ast.parse(text.encode('utf-8'))
+            normalized = text.encode('utf-8')
+        except _OPAQUE_ERRORS:
+            tree = layout['tree']
+    first = tree.body[0] if tree.body else None
     if b'__doc__' in raw or not (
         isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
     ):
         return hashlib.sha256(normalized).hexdigest()
     starts = [0]
-    for line in layout['lines']:
+    for line in normalized.split(b'\n'):
         starts.append(starts[-1] + len(line) + 1)
     start = starts[first.lineno - 1] + first.col_offset
     end = starts[first.end_lineno - 1] + first.end_col_offset
@@ -2643,16 +2748,16 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
         holders = set()
         for name in names:
             holders |= holders_of(name)
-        yield prefix + ','.join(sorted(names)), _lines_hash(layout['lines'], numbers), holders
+        yield prefix + ','.join(sorted(names)), _lines_hash(layout['lines'], numbers, layout['source']), holders
     holders = _module_guards(index, path) | fileGuards | from_coverage(edges, (path, ''))
     if b'__doc__' in raw:
         holders |= _unit_guards(index, path, '@__doc__', 'changed')[0]
     if setup:
         holders |= below
-    yield prefix + '@rest', _lines_hash(layout['lines'], rest), holders
+    yield prefix + '@rest', _lines_hash(layout['lines'], rest, layout['source']), holders
 
 
-def _guarded_content(token, ids, config, tracked):
+def _guarded_content(token, ids, config, tracked, tree=None):
     """Return a hash of the tracked file or folder a guard names, or None if there is none.
 
     This is for a guard that has no promise block to resolve to. A file's value is
@@ -2660,7 +2765,9 @@ def _guarded_content(token, ids, config, tracked):
     ``(path, blob id)`` pairs of the tracked files under it. The blob id comes from
     ``ids`` when the path is listed there, else from the working file. ``tracked``
     caches the ``HEAD`` listing across calls. A name that is not tracked, or has no
-    readable file, gives None, so the entry stays ``unresolved``.
+    readable file, gives None, so the entry stays ``unresolved``. A ``.py`` file's value is the hash of its
+    source without comments and blank lines (``_stable_hash``; its source is read from ``tree`` or from the
+    working file, one read more per guarded Python file); any other file keeps its blob id.
     """
     root = config.get('root')
     if root is None:
@@ -2676,12 +2783,17 @@ def _guarded_content(token, ids, config, tracked):
         [token] if token in tracked['paths'] else [])
     pairs = []
     for path in names:
+        python = path.endswith('.py')
         if path in ids:
-            pairs.append([path, _blob_of(path, ids)])
+            raw = (tree or {}).get(path)
+            if python and raw is None:
+                found = _read_tracked(root, path, True)
+                raw = None if found is None else found[1]
+            pairs.append([path, _stable_hash(path, raw, _blob_of(path, ids))])
             continue
-        found = _read_tracked(root, path, False)
+        found = _read_tracked(root, path, python)
         if found is not None:
-            pairs.append([path, found[0]])
+            pairs.append([path, _stable_hash(path, found[1], found[0])])
     if not pairs:
         return None
     return pairs[0][1] if not folder else _sha256(json.dumps(pairs))
@@ -2746,7 +2858,8 @@ def result_keys(tree, ids, config):
             continue
         declared = _kind(path, config) == 'declared'
         if path in opaque:
-            value = 'unverified:' + _blob_of(path, ids) if declared and _refused_source(codeTree[path]) else ids[path]
+            value = ('unverified:' + _blob_of(path, ids) if declared and _refused_source(codeTree[path])
+                     else _stable_hash(path, codeTree[path], ids[path]))
             put('opaque:' + path, value, testSet, path)
             continue
         for unit, digest in _block_digests(codeTree[path]).items():
@@ -2790,7 +2903,7 @@ def result_keys(tree, ids, config):
     layouts = {}
     for (ownerPath, ownerName), tests in sorted(edges.items()):
         if ownerName == '':
-            put(f'file:{ownerPath}', ids[ownerPath], tests)
+            put(f'file:{ownerPath}', _stable_hash(ownerPath, codeTree.get(ownerPath), ids[ownerPath]), tests)
             continue
         if ownerPath not in layouts:
             layouts[ownerPath] = None if ownerPath in opaque else _source_layout(codeTree.get(ownerPath))
@@ -2800,7 +2913,7 @@ def result_keys(tree, ids, config):
     tracked = {}
     for kind, test, token in sorted(issues):
         if kind in ('unresolved-guard', 'ambiguous-guard', 'unreadable-guard') and test in keys:
-            value = _guarded_content(token, ids, config, tracked) if kind == 'unresolved-guard' else None
+            value = _guarded_content(token, ids, config, tracked, tree) if kind == 'unresolved-guard' else None
             keys[test]['guard:' + token] = value or 'unresolved'
 
     # Data files.
