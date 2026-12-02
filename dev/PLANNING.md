@@ -31,6 +31,8 @@ A rollup patch release: every problem the three adopter projects meet while upgr
 | 6 | Look up known vulnerabilities in conda-forge packages (Basilisk); moved from v0.10 by the Maintainer, 2026-12-02 | [plan](plans/2026-12-02-basilisk-conda-forge-audit.md) awaiting plan review ([proposal](proposals/archive/2026-11-28-codex-basilisk-conda-forge-audit.md) accepted 2026-12-01, standard) | the proposal |
 | 7 | Remove existing tests that pin a file's hash or exact bytes, per the new testing rule; keep hashes that code verifies or that keep twins byte-identical; protected tests only through a Security Review (Maintainer, 2026-12-02) | triage: list them | [rule proposal](proposals/archive/2026-12-02-claude-no-file-hash-tests.md) |
 | 8 | The 0.9.0 upgrade did not offer to turn on the meter, and no meter task reached the adopter's `dev/PLANNING.md` (Maintainer, 2026-12-02) | triage: find the cause | Maintainer, 2026-12-02 |
+| 9 | The install report counts only slots the project must fill: a basic install shows 20, not 20 plus 2 (moved from the deferred list by the Maintainer, 2026-12-02) | triage | [plan](plans/archive/engine-batch-f8-slots.md), Scope delta |
+| 10 | Upgrades go directly from either of the two previous minor releases (0.9.x from 0.7 or 0.8); an older project upgrades one release at a time. Write the rule where adopters read it, and have `upgrade` say so to an older project (Maintainer, 2026-12-02) | triage: a short proposal, or ride step 1's plan | Maintainer, 2026-12-02 |
 
 ## v0.10
 
@@ -66,6 +68,7 @@ Focus: code architecture and scientist use, not testing; testing work goes to v0
 **Step 7. Learning from use** (Maintainer, 2026-12-02): [strategy note](strategy/2026-12-02-claude-learning-from-use.md).
 
 - Encourage a session end at the close of each real work day. Cairn's last handoff was 2026-11-22; LHM's and modflow_tools' were 2026-11-13.
+- Five problems seen once each in August 2026, to count if they recur: feature lists on entry pages go stale; withdrawal records lose their reasoning; pre-reviewing a revision cut accepted scope; revisions silently drop sections; review dispositions go stale between commits (moved from the deferred list, 2026-12-02; detail: long board, "Deferred follow-ups").
 - More ways for Cairn to learn from its use: lessons from reflections and the Maintainer's corrections reach shared rules, not only one agent's private memory.
 
 ## v0.11
@@ -83,12 +86,8 @@ Not scheduled; each returns when its trigger fires. Detail and records: long boa
 
 - Review-load check: measure on 2026-11-30.
 - Watch the new review header, and proposals written at medium tier: keep watching.
-- Report only live install-report slots: with the next change to that test.
 - Decision rights after the collaboration agreement's removal: when a real conflict reaches a decision.
 - Naming sections and proving all were handled: when a second rule needs it.
-- Stale feature lists, withdrawal records that lose their reasoning, pre-reviewed revisions, revisions that drop sections, stale dispositions: on a repeat.
 - Evaluate Cairn Plain Language: late January 2027.
-- Stage re-pins in a clean worktree; warn at session start when a pin is stale: if the trouble recurs.
 - A quickstart that adapts to the project; more adopter-facing count checks: when adopters ask.
-- Check instruction changes at pull-request merge: when such a pull request is about to merge.
-- Remove `upgrade --documentation-plan-moved`: in the release that stops upgrades from 0.8 (the Maintainer names it).
+- Remove `upgrade --documentation-plan-moved`: in v0.11, which under the two-release upgrade rule (v0.9.1 step 10) no longer upgrades from 0.8.
