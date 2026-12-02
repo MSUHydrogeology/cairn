@@ -1,7 +1,7 @@
 # Plan: Fix the 0.7 and 0.8 upgrade path found by two adopters
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-upgrade-path-fixes.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Security Review)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md
@@ -203,3 +203,18 @@ Remaining:
 - Not run: any graph; any whole test file; the C3 refresh before the move.
 
 **Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
+
+## Plan costs
+
+Saved Meter report age 401 min. Overall coverage is unknown. Recent attribution recovery was partial. 7870 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| C3 | claude-haiku-5-5 | low | 5 | 69873.3 | none |
+| C1 | claude-haiku-5-5 | low | 69 | 540577.19 | none |
+| C2 | claude-haiku-5-5 | low | 62 | 936610.75 | none |
+| answer-security-review | claude-sonnet-5-5 | medium | 4 | 139782.7 | none |
+| plan-authoring | claude-sonnet-5-5 | medium | 9 | 321083.7 | none |
+| plan-security-review | claude-opus-5-5 | high | 13 | 739652 | none |
+
+Commits: 25 before the archive commit (changed the plan or name it).
