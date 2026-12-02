@@ -13,6 +13,11 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_upgrade
+- install._scaffold.upgrade._commit_lock_and_caches
+- install._scaffold.upgrade._writeset_dirty_collisions
+- install._scaffold.install._install_one
+- install._scaffold.install.write_install_lockfile
 - install._scaffold.upgrade._cmd_retire_wrapper
 - install._scaffold.upgrade._wrapper_retired
 - install._scaffold.upgrade._resolve_vendor_wrapper

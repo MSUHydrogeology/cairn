@@ -17,6 +17,9 @@ Guards:
 - install._scaffold.install._provenance_bytes_match
 - install._scaffold.install.install_modules
 - install._scaffold.install.install_core
+- install._scaffold.install._install_one
+- install._scaffold.config.load_config
+- install._scaffold.config.missing_required_tokens
 - install._scaffold.cli.main
 - install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.config._SKILLS_MAPPINGS

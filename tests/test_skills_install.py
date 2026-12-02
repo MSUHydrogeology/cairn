@@ -17,6 +17,8 @@ A real scaffold of a scratch adopter repo must:
 
 Guards:
 - install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.cli.main
 - install/_scaffold/install.py
 - templates/skills/_data/vendor_targets.yml

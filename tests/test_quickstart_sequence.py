@@ -34,18 +34,34 @@ finding):
 
 Guards:
 - install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._SKILLS_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.expand_preset
+- install._scaffold.config.resolve_axes
+- install._scaffold.config.load_config
+- install._scaffold.install.install_skills
+- install._scaffold.install._install_one
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.install.print_report
+- install._scaffold.slotmerge.find_block_slots
+- install._scaffold.slotmerge.apply_module_merges
 - install._scaffold.config.format_profile_summary
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install.install_modules
 - install._scaffold.install.create_dev_tree
 - install._scaffold.install.install_onboarding
+- install/scaffold.py
+- templates/core/
+- templates/modules/default-on/
 - docs/quickstart.md
 - install/profiles/solo-greenfield.yml
 
 Whole-file guard reasons:
 docs/quickstart.md — the test extracts and runs the commands of Steps 1 to 3 from the whole page.
 install/profiles/solo-greenfield.yml — the quickstart installs from this whole profile.
+install/scaffold.py — the test runs this file by path as the quickstart's install command (a subprocess), so its bytes decide every install assertion.
+templates/core/ and templates/modules/default-on/ (folders) — the test compares the page's count of unfilled block slots and of listed modules with what the install of every file in them produces, so any template edit can change the counts.
 
 Run from the cairn repo root::
 

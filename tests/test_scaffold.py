@@ -18,18 +18,30 @@ Guards:
 - install._scaffold.install.create_dev_tree
 - install._scaffold.install._install_one
 - install._scaffold.install._display_name
+- install._scaffold.install.install_onboarding
+- install._scaffold.install._substitute_module_inventory
+- install._scaffold.install._render_module_inventory
+- install._scaffold.config.expand_preset
+- install._scaffold.config._yaml_load
+- install._scaffold.config._CORE_MAPPINGS
 - install._scaffold.cli.build_arg_parser
 - install._scaffold.cli.main
 - templates/core/OPERATOR.md
 - templates/core/AGENTS.md
 - templates/core/RULES.md
 - templates/core/VENDOR.md
+- templates/core/CHANGELOG.md
+- templates/core/dev/README.md
+- templates/modules/team-gated/code_map.py
 
 Whole-file guard reasons:
 templates/core/OPERATOR.md — the test compares every byte of the installed copy with this file.
 templates/core/AGENTS.md — the test checks the installed copy's slots and a customized block across the whole file.
 templates/core/RULES.md — the test checks the installed starter's word budget and that a rerun keeps the project's bytes.
 templates/core/VENDOR.md — the test checks the wrapper installs by default as a whole file.
+templates/core/CHANGELOG.md — the test reads the installed heading with the project name substituted.
+templates/core/dev/README.md — the test reads the installed copy for the substituted project name.
+templates/modules/team-gated/code_map.py — the test compares the installed copy byte for byte with this file.
 
 Run from the cairn repo root:
     python -m pytest tests/test_scaffold.py

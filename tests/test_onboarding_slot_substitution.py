@@ -16,6 +16,14 @@ Guards:
 - install._scaffold.config.strip_conditional_regions
 - install._scaffold.cli.main
 - install._scaffold.install.install_onboarding
+- install._scaffold.install._module_task_blocks
+- install._scaffold.install._render_module_task_overlay
+- install._scaffold.install._install_one
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
+- install._scaffold.config.load_config
+- install._scaffold.config._MODULE_DISCOVERY
+- install._scaffold.layout_catalog.ONBOARDING_GUIDES
 - install._scaffold.install._render_onboarding_slot
 - install._scaffold.install._substitute_slot
 - install._scaffold.install._extract_seed_tasks
@@ -29,6 +37,7 @@ Guards:
 - templates/onboarding/solo-greenfield.md
 - templates/onboarding/collaborative-team.md
 - templates/onboarding/high-rigor-legacy.md
+- templates/modules/default-on/documentation-plan.md
 
 Whole-file guard reasons:
 templates/core/dev/PLANNING.md — the shipped board supplies the slots into which seeds are inserted.
@@ -37,6 +46,7 @@ templates/onboarding/dev-tour.md — the adopter install keeps the tour with res
 templates/onboarding/solo-greenfield.md — the preset document supplies source onboarding text and slots.
 templates/onboarding/collaborative-team.md — the preset document supplies source onboarding text and slots.
 templates/onboarding/high-rigor-legacy.md — the preset document supplies source onboarding text and slots.
+templates/modules/default-on/documentation-plan.md — the test reads the installed copy for its '## Style guide' heading, to show the guide was delivered.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_onboarding_slot_substitution.py

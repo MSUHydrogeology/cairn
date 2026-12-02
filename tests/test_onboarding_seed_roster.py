@@ -24,22 +24,37 @@ Guards:
 - install._scaffold.install._substitute_module_inventory
 - install._scaffold.install._module_task_blocks
 - install._scaffold.install._rendered_onboarding_overlay
+- install._scaffold.install._extract_seed_tasks
+- install._scaffold.install._render_onboarding_slot
+- install._scaffold.install._optional_modules_block
+- install._scaffold.install._install_one
+- install._scaffold.install.install_core
+- install._scaffold.install._lock_file_list
 - install._scaffold.install._reconcile_generated_blocks
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.config._PRESETS
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config._MODULE_DISCOVERY
 - install._scaffold.config.expand_preset
+- install._scaffold.config.load_config
+- install._scaffold.config._can_staff_module
+- install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.config.resolve_axes
 - install._scaffold.lockfile.read_lockfile
 - templates/core/dev/PLANNING.md
 - templates/core/dev/modules/README.md
-- templates/modules/team-gated/model-selection.md
+- templates/onboarding/solo-greenfield.md
+- templates/onboarding/collaborative-team.md
+- templates/onboarding/high-rigor-legacy.md
+- dev/tools/board.py
 
 Whole-file guard reasons:
 templates/core/dev/PLANNING.md — the board supplies the slot and project-owned text.
 templates/core/dev/modules/README.md — the installed inventory scaffold supplies the managed interval.
-templates/modules/team-gated/model-selection.md — the module document supplies its onboarding seed.
+templates/onboarding/solo-greenfield.md — the test asserts a seed line of this preset document appears in the installed slot.
+templates/onboarding/collaborative-team.md — the test asserts which seed lines of this preset document are kept or stripped by the agent_team setting, and the model-mapping reminder.
+templates/onboarding/high-rigor-legacy.md — the test asserts which seed lines of this preset document are kept or stripped, and the model-mapping reminder.
+dev/tools/board.py — the test runs this command line on the installed board and asserts it lists the model-mapping reminder.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_onboarding_seed_roster.py

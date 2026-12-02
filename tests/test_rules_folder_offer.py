@@ -5,16 +5,25 @@ fresh installed copies so the checks follow the same paths an adopter gets.
 
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_upgrade
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.install._install_one
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install.install_skills
 - install.verify_integrity.verify
+- install/scaffold.py
 - install/verify_integrity.py
 - templates/core/dev/rules/README.md
 - templates/skills/session-start/SKILL.md
 - templates/skills/_lib/session.py
 
 Whole-file guard reasons:
+install/scaffold.py — the test runs this file by path as a subprocess (`upgrade --plan`) and compares its output with and without the record.
 install/verify_integrity.py — the test asserts the integrity check's verdicts on whole trees, which every check in the file decides.
 templates/core/dev/rules/README.md — the test reads the installed copy's section between '## When this folder grows' and '## Contents' and checks the count command in it.
 templates/skills/session-start/SKILL.md — the test reads one bullet and one command of the installed skill copy; the bullet's place in the file is not fixed.
