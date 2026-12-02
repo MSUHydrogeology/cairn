@@ -1,7 +1,7 @@
 # Plan: Meter maps a Windows Codex workdir to a WSL project
 
 **Source proposal**: dev/proposals/archive/2026-12-02-claude-meter-windows-workdir-mapping.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: `dev/rules/protected-surfaces.md` (`dev/tools/meter.py` is not listed; the template copy is, see "The work"); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Development lifecycle"
@@ -89,3 +89,13 @@ Finding 1 is closed with tests, no code change. Three tests reach the delegation
 ## Code review follow-up -- Claude (Sonnet 5.5), Reviewer -- 2026-12-02
 
 **Verdict: ACCEPT.** Commit b8d56fc9f closes finding 1. The new tests drive the delegation, spawn-proof and wait sites with two projects and a mapped label. By reading, each would fail if its site reverted to path equality, because a mapped label equals no project path. I ran `pytest tests/test_meter.py` once: 38 passed. I did not repeat the implementer's mutation runs.
+
+## Plan costs
+
+Saved Meter report age 456 min. Overall coverage is unknown. Recent attribution recovery was partial. 7870 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).

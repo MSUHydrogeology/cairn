@@ -23,13 +23,12 @@ A rollup patch release: every problem the three adopter projects meet while upgr
 
 **Push order (Maintainer, 2026-12-02, chat: "Go ahead and push").** Actor: the coordinating Claude session. Source: the commit that records this order, on `0.9.1-dev`. Remote: origin (github.com/MSUHydrogeology/cairn). Destination: `refs/heads/0.9.1-dev`, a new branch. Limits: no force, no tag, no other ref.
 
-Finished and archived 2026-12-02: 13 rows (plans and proposals in `plans/archive/` and `proposals/archive/`; closing runs recorded green on the Mac graph at b0b674902; Linux and Windows run at certify).
+Finished and archived 2026-12-02: 14 rows (with #109, the meter's Windows workdir mapping) (plans and proposals in `plans/archive/` and `proposals/archive/`; closing runs recorded green on the Mac graph at b0b674902; Linux and Windows run at certify).
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 1 | Audit every test's guards, assuming each is too broad until its test and purpose justify it: narrow whole-file and folder guards to the promise blocks or functions the test checks; split a file only where its tests share no setup and check unrelated promises; tests and guards name public promises only (Maintainer, 2026-12-01) | [plan](plans/2026-12-02-v091-test-guard-audit.md): batches 1 to 6 done or in review; next a retro pass over batches 1 to 4 and every remaining test file (Maintainer, 2026-12-02); 44-item comparison running | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
-| 2 | The meter cannot attribute Codex usage when Codex runs on Windows and the project lives in WSL: let the operator bind an exact Windows workdir label to one configured WSL project (Assai, Maintainer 2026-12-02) | [plan](plans/2026-12-02-meter-windows-workdir-mapping.md): built; answering the code review (one missing test) | [#109](https://github.com/MSUHydrogeology/cairn/issues/109) |
-| 3 | One function, repo_root.py in dev/tools, knows where it is installed and returns the project root; tools stop counting parent folders. Symlink tests outside `tests/security/` skip on Windows without the privilege; `archive.py` stops editing archived files (accepted, standard, Maintainer 2026-12-02) | plan being written | [#90](https://github.com/MSUHydrogeology/cairn/issues/90), [#91](https://github.com/MSUHydrogeology/cairn/issues/91) |
+| 1 | Audit every test's guards, assuming each is too broad until its test and purpose justify it: narrow whole-file and folder guards to the promise blocks or functions the test checks; split a file only where its tests share no setup and check unrelated promises; tests and guards name public promises only (Maintainer, 2026-12-01) | [plan](plans/2026-12-02-v091-test-guard-audit.md): batches 1 to 6 done or in review; next a retro pass over batches 1 to 4 and every remaining test file (Maintainer, 2026-12-02); 44-item comparison done (594 to 450 selected tests) | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
+| 2 | One function, repo_root.py in dev/tools, knows where it is installed and returns the project root; tools stop counting parent folders. Symlink tests outside `tests/security/` skip on Windows without the privilege; `archive.py` stops editing archived files (accepted, standard, Maintainer 2026-12-02); the parent-counting check covers installed tools only (Maintainer, 2026-12-02) | [plan](plans/2026-12-02-root-function-and-windows-frictions.md): answering its plan review | [#90](https://github.com/MSUHydrogeology/cairn/issues/90), [#91](https://github.com/MSUHydrogeology/cairn/issues/91) |
 
 ## v0.10
 
@@ -43,7 +42,8 @@ Focus: code architecture and scientist use, not testing; testing work goes to v0
 **Step 2. Foundations: anything that moves files waits on these.**
 
 - Remove lifecycle citations from shipped files, code and tests (about 60 shipped and 45 test files: dated proposal or plan names, and labels such as "Chunk F" or "Stage N"), per `dev/rules/conventions.md` (Maintainer, 2026-12-01).
-- Move `release/` (the release procedure and its scripts) into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together (Maintainer, 2026-12-01). After #90 and #91 (v0.9.1 step 3).
+- Move `release/` (the release procedure and its scripts) into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together (Maintainer, 2026-12-01). After #90 and #91 (v0.9.1 step 2).
+- Extend the no-parent-counting check from installed tools to `tests/` (44 files; they have their own root helper), `install/` and `release/` (8 files), moving each onto a root helper (Maintainer, 2026-12-02: "Installed tools now").
 
 **Step 3. Code architecture.**
 
