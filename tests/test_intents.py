@@ -161,6 +161,20 @@ def test_stage_without_any_run_identity_is_refused_and_records_nothing(repo):
     assert not repo.log.exists() or repo.records() == []
 
 
+def test_stage_names_its_run_kind_and_warns_when_a_subagent_cannot_name_itself(repo):
+    session = "claude-session-0003"
+    bare = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1",
+                       CLAUDE_CODE_SESSION_ID=session)
+    assert bare.returncode == 0, bare.stderr
+    assert "kind=session" in bare.stderr and "cannot supply its own ID" in bare.stderr
+    assert session not in bare.stderr
+
+    named = repo.intent("stage", "--plan", "dev/plans/p.md", "--step", "C1", "--provider", "claude",
+                        "--run-kind", "agent", "--run", "agent-native-2", "--parent-session", session)
+    assert named.returncode == 0, named.stderr
+    assert "kind=agent" in named.stderr and "cannot supply its own ID" not in named.stderr
+
+
 def test_the_commit_hook_warns_about_an_unclaimed_file_and_never_blocks(repo):
     assert repo.intent("install-precommit").returncode == 0
     repo.write("dev/a.md")

@@ -48,7 +48,7 @@ from .identity import (
     effective_harness_vars,
     resolve_agent_identity,
     resolve_session_token,
-    stage_fingerprint,
+    stage_identity,
 )
 from .conflict import (
     _read_claim_ttl_hours,
@@ -147,7 +147,8 @@ def _cmd_stage(args) -> int:
         Path(args.log_path) if args.log_path is not None else INTENTS_LOG_PATH
     )
     try:
-        run_hash = stage_fingerprint(args.provider, args.run_kind, args.run, args.parent_session)
+        run_hash, provider, run_kind = stage_identity(
+            args.provider, args.run_kind, args.run, args.parent_session)
         record = write_stage(
             run=run_hash,
             plan=args.plan,
@@ -162,10 +163,16 @@ def _cmd_stage(args) -> int:
             json.dumps(record.to_dict(), ensure_ascii=True, sort_keys=True) + "\n"
         )
     else:
+        kind_note = f", kind={run_kind}" if run_kind is not None else ""
         sys.stderr.write(
             f"intent: stage recorded (plan={record.plan!r}, "
-            f"step={record.step!r}, run={record.run[:12]}...).\n"
+            f"step={record.step!r}, run={record.run[:12]}...{kind_note}).\n"
         )
+    if (provider == "claude" and run_kind == "session"
+            and os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip()
+            and not os.environ.get("CLAUDE_CODE_AGENT_ID", "").strip()):
+        sys.stderr.write("intent: a delegated agent cannot supply its own ID; its parent must "
+                         "have declared a step before launching it.\n")
     return 0
 
 

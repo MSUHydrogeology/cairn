@@ -39,6 +39,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed: `intent.py stage` says which run kind it recorded.** It prints `kind=` and, when a Claude Code session stage cannot name a delegated agent, a one-line warning that the parent must declare its step before launching the subagent. The stored run fingerprint is unchanged, and the Meter notes now say how a parent stages a subagent's replies. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/2026-12-02-claude-subagent-stage-identity.md))
+
 - **Fixed: A partial meter refresh no longer skips the session-end prune.** The handoff prune continues with a warning when the meter refresh covered usage only partly, since the step records the prune removes are saved first; a failed refresh still skips it, and now says so plainly.
 
 - **Changed: The test graph says "graph", not "board".** Every message, help line and doc now says "graph". The results file is now `graph-<platform>.json` and the accepted-files list is `tests/graph_accepted.txt`. Both old names are still read: an old `board_accepted.txt` works and prints a line telling you to rename it, and having both is refused. The first write after you upgrade turns the old `board-<platform>.json` into a short stub, so older tool code stops with "written by newer tool code" instead of reading a stale graph. Reading the old results-file name ends when the results-file format number next changes. A project that still has an old-name accepted-files list (for example `modflow_tools`) renames it on upgrade.

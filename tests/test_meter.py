@@ -315,3 +315,25 @@ def test_without_an_account_weights_file_the_built_in_table_applies_and_is_named
     export = refresh_after_work(setup, monkeypatch, capsys, "claude")
     assert export["ratio_version"] == json.loads(MODELS.read_bytes())["ratio_version"]
     assert "models_config_builtin" in export["coverage"]["reasons"]
+
+
+def _delegated_record(started_at):
+    return {"run_scope": "child", "run_key": "child", "run_kind": "agent",
+            "delegation": {"parent_scope": "parent", "started_at": started_at}}
+
+
+def test_a_delegated_reply_ties_to_the_parent_step_staged_before_its_launch():
+    tie = runpy.run_path(str(METER), run_name="meter_tie_test")["_tie_record"]
+    stages = {("proj", "parent"): [(datetime(2026, 12, 2, 9, 59, tzinfo=timezone.utc), "planA", "s1")]}
+    reply = datetime(2026, 12, 2, 10, 0, 30, tzinfo=timezone.utc)
+    assert tie("proj", _delegated_record("2026-12-02T10:00:00+00:00"), reply, stages) == (
+        "tied", "planA", "s1")
+
+
+def test_a_parent_step_change_during_the_subagent_leaves_its_reply_untied():
+    tie = runpy.run_path(str(METER), run_name="meter_tie_test")["_tie_record"]
+    stages = {("proj", "parent"): [
+        (datetime(2026, 12, 2, 9, 59, tzinfo=timezone.utc), "planA", "s1"),
+        (datetime(2026, 12, 2, 10, 0, 10, tzinfo=timezone.utc), "planA", "s2")]}
+    reply = datetime(2026, 12, 2, 10, 0, 30, tzinfo=timezone.utc)
+    assert tie("proj", _delegated_record("2026-12-02T10:00:00+00:00"), reply, stages)[0] == "untied"

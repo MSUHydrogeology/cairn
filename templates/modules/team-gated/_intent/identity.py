@@ -261,6 +261,15 @@ def _own_claude_agent_id(session, argv):
 
 def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
     """Bind a stage to one native provider and run identity."""
+    return stage_identity(provider, kind, raw, parent)[0]
+
+
+def stage_identity(provider=None, kind=None, raw=None, parent=None):
+    """Return ``(fingerprint, provider, kind)`` for a stage.
+
+    This is the one place that decides the run kind. ``provider`` and ``kind``
+    are ``None`` on the legacy fingerprint path, which names no provider.
+    """
     # vendor-ok: process environment names for the existing Meter adapters
     variables = {
         "codex": {"thread": "CODEX_THREAD_ID"},
@@ -273,7 +282,7 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
         found = [name for name, kinds in variables.items() if len(kinds) == 1
                  and any(os.environ.get(variable, "").strip() for variable in kinds.values())]
         if len(found) != 1:
-            return run_fingerprint(raw)
+            return run_fingerprint(raw), None, None
         provider = found[0]
     if provider is None:
         found = [name for name, kinds in variables.items()
@@ -322,7 +331,7 @@ def stage_fingerprint(provider=None, kind=None, raw=None, parent=None):
     elif parent is not None:
         raise ValueError("--parent-session is only valid for a delegated agent")
     payload = json.dumps(["run-v2", provider, kind, _clean_run_id(raw), parent], ensure_ascii=True).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+    return hashlib.sha256(payload).hexdigest(), provider, kind
 
 
 def resolve_raw_harness_session_id(

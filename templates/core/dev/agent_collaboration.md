@@ -320,7 +320,7 @@ A proposal's header and Decision summary are rewritten to stay current and every
 
 A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. Split a large proposal into several plans, each one change a reviewer can hold in one read, such as shipping a tool apart from retiring a module. A plan is revised in place.
 
-Each agent working on a plan step declares it first, so its cost lands on the plan: `python dev/tools/intent.py stage --plan <plan> --step <step>`.
+Each agent working on a plan step declares it first, so its cost lands on the plan: `python dev/tools/intent.py stage --plan <plan> --step <step>`. A Claude Code subagent cannot supply its own ID, so its parent declares its step before launching it and keeps that step until the subagent returns.
 
 Archive a finished plan, proposal or strategy note from the checkout root with `python dev/tools/archive.py <files>`. It refuses a document whose Status is not finished, moves the file with `git mv`, repoints tracked files that cite or link to it, and writes a plan's cost table from the saved meter report. Without the meter's consent file and a saved refresh, the table says "unknown". Commit the result with its paths.
 

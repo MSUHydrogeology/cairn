@@ -142,3 +142,14 @@ The doc says to start a cross-plan subagent as a background call and stage it at
 **ACCEPTED.** Light tier, review usual (done). Asked to accept the documented rule and the stage message (meter.py unchanged), or also the meter option of leaving early delegated replies untied, the Maintainer chose "Accept, light (Recommended)". The meter option stays out of scope.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Claude (Implementer) -- 2026-12-02
+
+Done as accepted: light, no plan, Response findings 1 to 5 applied.
+
+* Code, with byte-identical twins (`cmp` passed): `dev/tools/_intent/identity.py` and `dev/tools/_intent/cli.py` under `templates/modules/team-gated/_intent/`. A new `stage_identity` returns the fingerprint with the provider and run kind; `stage_fingerprint` keeps its signature and returns the same hash. `stage` prints `kind=` on stderr, and for a Claude session stage with `CLAUDE_CODE_SESSION_ID` set and no `CLAUDE_CODE_AGENT_ID`, the warning "a delegated agent cannot supply its own ID; its parent must have declared a step before launching it." The warning also prints under `--json`; stdout is unchanged. `meter.py` is unchanged.
+* Prose, exact replacements: `dev/measurement/README.md` and `templates/core/dev/measurement/README.md` (the `--parent-session` sentence now carries the pre-launch rule, the post-launch change limit, the background-only `--run-kind agent` form and the cross-plan limit); `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md` (the stage sentence in the lifecycle section).
+* Tests: `tests/test_intents.py::test_stage_names_its_run_kind_and_warns_when_a_subagent_cannot_name_itself`; `tests/test_meter.py::test_a_delegated_reply_ties_to_the_parent_step_staged_before_its_launch` and `::test_a_parent_step_change_during_the_subagent_leaves_its_reply_untied` (hand-built stage index, no real data).
+* Ran with `/Users/kendal30/conda_envs/cairn/bin/python`: `tests/test_intents.py` (14 passed); the two tie tests (2 passed).
+* Not run: other tests, any graph, any meter refresh, a live subagent, or real transcript data. Whether a real subagent's replies tie after this change is not measured.
+* Remaining (Response's stated limit, unchanged): replies from a subagent on another plan, before its per-subagent stage, tie to the parent's plan. The Meter change for this is out of scope.
