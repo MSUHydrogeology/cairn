@@ -9,8 +9,21 @@ noticing. This file imports the kernel unconditionally: if the kernel is gone,
 these tests error, loudly, which is the whole point.
 
 Guards:
+- dev/tools/session.py
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
+- dev.tools.content_scan._ZERO_WIDTH
+- dev.tools.content_scan._BIDI
+- dev.tools.content_scan._LINE_SEPARATORS
+- dev.tools.content_scan._IGNORABLE_RANGES
+- dev.tools.content_scan._NONCHARACTER_RANGES
+- dev.tools.content_scan._TAG_RANGE
+- dev.tools.content_scan._ASCII_GUARD
+
+Whole-file guard reasons:
+dev/tools/session.py — the test loads this copy as the kernel, compares its bytes with the shipped twin, and the route test rewrites one Git call in its source and runs it (protected: refusal path stays whole).
+templates/skills/_lib/session.py — the shipped twin: compared byte for byte, its source is scanned for embedded invisible characters, and the route test runs it.
+templates/skills/_lib/git_read.py — the route test delivers this helper beside each copy of `session.py` and the hostile-PATH refusals run through its `run_git` and `read_version` (protected: refusal path stays whole).
 
 Checks:
 - Display text from the project is escaped for non-printing and display-

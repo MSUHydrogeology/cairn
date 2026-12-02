@@ -20,6 +20,11 @@ Guards:
 - install/_scaffold/upgrade.py
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.lockfile._sha256_hex
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._read_regular_bytes
+- install._scaffold.merge.merge_file
+- install._scaffold.merge._three_way_merge
 - install/verify_integrity.py
 - templates/modules/default-on/documentation_plan_template.md
 - install/UPGRADE.md

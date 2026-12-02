@@ -35,12 +35,21 @@ result, and the review-only line, whose text is fixed in a real run.
 Guards:
 - install._scaffold.merge._capped_names
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_upgrade
+- install._scaffold.upgrade._theirs_text
+- install._scaffold.merge._three_way_merge
+- install._scaffold.merge._transplant_slots
+- install._scaffold.slotmerge.substitute_tokens
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade.FilePlan
 - install._scaffold.merge.merge_file
 - install._scaffold.merge.parse_slots
+- install/scaffold.py
+
+Whole-file guard reasons:
+install/scaffold.py — every case runs this file by path as a subprocess (`run_scaffold`), so its loader decides each case's output.
 
 Run from the cairn repo root:
     python -m pytest tests/test_upgrade_added_slots.py

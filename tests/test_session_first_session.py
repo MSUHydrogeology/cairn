@@ -11,7 +11,25 @@ Run from the repository root:
     python -m pytest tests/test_session_first_session.py
 
 Guards:
-- templates/skills/_lib/session.py
+- templates.skills._lib.session.main
+- templates.skills._lib.session.cmd_session_start
+- templates.skills._lib.session._in_flight
+- templates.skills._lib.session._in_flight_items
+- templates.skills._lib.session._in_flight_status_advisory
+- templates.skills._lib.session._status_advisory
+- templates.skills._lib.session._status_of
+- templates.skills._lib.session._split_lines
+- templates.skills._lib.session._safe_field
+- templates.skills._lib.session.encode_display
+- templates.skills._lib.session.encode_display_path
+- templates.skills._lib.session._escape_code_point
+- templates.skills._lib.session._display_unsafe_code_point
+- templates.skills._lib.session._DISPLAY_SYNTAX_CHARS
+- templates.skills._lib.session._resolve_interpreter
+
+Not guarded: the rest of `session.py` (handoff lock, reflections, pruning, meter
+refresh, skill-copy healing). The test runs `session-start` past them but
+asserts nothing they decide.
 """
 from __future__ import annotations
 

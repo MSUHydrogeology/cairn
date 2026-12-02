@@ -23,6 +23,9 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_manifest
 - install._scaffold.install.install_core
+- install._scaffold.lockfile._sha256_hex
+- install._scaffold.merge.merge_file
+- install._scaffold.merge._three_way_merge
 - install._scaffold.config._SKILLS_MAPPINGS
 - install/_scaffold/upgrade.py
 - install/_scaffold/layout_migration.py

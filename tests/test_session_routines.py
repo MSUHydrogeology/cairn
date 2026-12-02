@@ -21,20 +21,21 @@ Covers Chunk 1 of the executing plan
 
 Guards:
 - templates/skills/_lib/session.py
-- templates/skills/session-start/SKILL.md
-- templates/skills/session-end/SKILL.md
+- templates/modules/team-gated/intent.py
+- templates/modules/team-gated/_intent/__init__.py
+- templates/modules/team-gated/_intent/cli.py
+- templates/modules/team-gated/_intent/conflict.py
+- templates/modules/team-gated/_intent/record_io.py
+- templates/modules/team-gated/_intent/shared.py
 
-Checks:
-- `session-start` reports commits since the last handoff marker, falls back to recent commits when there is none, and runs on a fresh repo.
-- `session-start` skips the work-intent listing with a note when the intent tool is not installed.
-- `session-end` scaffolds one dated reflection per session, never overwrites an existing one, and `--dry-run` writes nothing.
-- `session-end --prepare-handoff` writes no reflection or intent record and prunes nothing.
-- `session-end --handoff` refuses without the owner marker; pruning runs only behind the marker and the lock.
-- Outside a git repository, both commands fail with an actionable message, not a traceback.
-- The reflection filename identifies the session and agent; an explicit override wins.
-
-Run from the cairn repo root:
-    python -m pytest bootstrap/tests/test_lifecycle_cli.py
+Whole-file guard reasons:
+templates/skills/_lib/session.py — the tests run `session-start` and every `session-end` path (reflection, dry run, handoff, intent prune, meter refresh) through `main`, so most of the file decides an assertion.
+templates/modules/team-gated/intent.py — the intent-prune tests copy this script and run it as the prune subprocess; its loader decides whether the engine runs.
+templates/modules/team-gated/_intent/__init__.py — the copied engine package is loaded through this file.
+templates/modules/team-gated/_intent/cli.py — the prune subprocess runs its `prune` command.
+templates/modules/team-gated/_intent/conflict.py — the prune command reads the claim lifetime here, which decides whether a live claim blocks the prune.
+templates/modules/team-gated/_intent/record_io.py — `prune_released_pairs`, which drops released pairs and keeps unreleased claims, is here.
+templates/modules/team-gated/_intent/shared.py — the ledger path and repository root the prune command works on come from here.
 """
 from __future__ import annotations
 
