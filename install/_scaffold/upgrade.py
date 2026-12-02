@@ -1418,6 +1418,8 @@ def _old_tool_hook_notes(target: Path) -> list[str]:
     environment, a neutral folder, a timeout and no input.
     """
     unchecked = "could not check {}; check it by hand"
+    if not os.path.lexists(target / ".git"):
+        return []  # not a Git checkout: it has no hooks, so there is nothing to check
     try:
         snapshot = _git_read_helper().select_git(str(target))
     except (RuntimeError, OSError, ValueError):
