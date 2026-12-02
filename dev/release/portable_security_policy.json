@@ -21,9 +21,11 @@
       "c387dec733e2470559064baa561529320c4b2063:dev/plans/2026-10-28-test-trust-boundary/c1a-refresh-918638f.json:generic-api-key:2075",
       "c387dec733e2470559064baa561529320c4b2063:dev/plans/2026-10-28-test-trust-boundary/c1a-refresh-918638f.json:generic-api-key:2220",
       "c387dec733e2470559064baa561529320c4b2063:dev/plans/2026-10-28-test-trust-boundary/c1a-refresh-918638f.json:generic-api-key:2239",
+      "7d45c355c265ece3aa968b78f9a4f2f592747821:tests/test_test_graph_port.py:generic-api-key:2159",
       "d0fa454e5509b2fe70f6757590a0a4ba2a2aca48:dev/proposals/2026-08-03-claude-release-authenticity.md:generic-api-key:1166",
       "d0fa454e5509b2fe70f6757590a0a4ba2a2aca48:dev/proposals/2026-08-03-claude-release-authenticity.md:generic-api-key:1174",
       "d2a3f4b12ad3740a23e6153365f1aafa2872faa9:bootstrap/tests/test_security_finding_confidentiality.py:generic-api-key:105",
+      "d4569b3e0c995aad07ae8f93ac647a12f2aa87e3:tests/test_test_graph_port.py:generic-api-key:2109",
       "e5ecaa561db74ca98d0a65abc69e37260a06f8b3:bootstrap/tests/fixtures/gate_manifest.json:generic-api-key:2629",
       "/private/tmp/cairn-cut/dev/plans/archive/2026-10-28-test-trust-boundary/c1a-refresh-918638f.json:generic-api-key:1372",
       "/private/tmp/cairn-cut/dev/plans/archive/2026-10-28-test-trust-boundary/c1a-refresh-918638f.json:generic-api-key:1722",
@@ -44,7 +46,8 @@
       "/private/tmp/cairn-cut/tests/fixtures/protected_test_roster.json:generic-api-key:253",
       "/private/tmp/cairn-cut/tests/fixtures/protected_test_roster.json:generic-api-key:398",
       "/private/tmp/cairn-cut/tests/fixtures/protected_test_roster.json:generic-api-key:417",
-      "/private/tmp/cairn-cut/tests/test_security_finding_confidentiality.py:generic-api-key:133"
+      "/private/tmp/cairn-cut/tests/test_security_finding_confidentiality.py:generic-api-key:139",
+      "/private/tmp/cairn-cut/tests/test_test_graph_port.py:generic-api-key:2198"
     ]
   }
 }

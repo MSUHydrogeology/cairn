@@ -52,6 +52,13 @@ By file (history paths are the old paths at that commit; some begin with `bootst
 | history | the finding-confidentiality test, commit `d2a3f4b1` | 1 | test value |
 | history | the export-scan test, commit `a82dfed5` | 1 | test value |
 
+## Added at the v0.9.0 cut (2026-12-01)
+
+The cut sweep at `e7a0b0e9` gave exit 10 with two tree hits and two history hits, read the same masked way. Both are made-up test values, not credentials:
+
+- `tests/test_security_finding_confidentiality.py`: the same planted marker as above, moved from line 133 to 139 by an edit.
+- `tests/test_test_graph_port.py`: `_KEY_FIXTURE_DIGEST`, the SHA-256 hex digest the test computes from its own fixture text and compares (tree line 2198; history commits `d4569b3e` and `7d45c355`).
+
 ## How the list can break (read before the cut)
 
 - **History entries are tied to commit ids.** Each is `<commit>:<path>:<rule>:<line>`. If any of those 10 commits is rewritten (rebase, amend, history filter), its entries stop matching and the scan reports the hit again with exit 10. It fails loudly; it does not pass silently.
