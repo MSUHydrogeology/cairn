@@ -1,7 +1,7 @@
 # Proposal: Sweep the tests that pin a file's hash or exact bytes
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Almost no test under `tests/` needs cutting under the new hash rule: of the 42 files my second scan flagged (plus a few more found by the first scan and the grep), all are allowed except one test (the key-fixture digest in `tests/test_test_graph_port.py`) should lose its digest line. No protected test is cut, so no Security Review is needed unless the reviewer disagrees with the "allowed" ruling on a protected file listed below. This is v0.9.1 board row 7.
+Three non-protected tests should lose a pin of a file's exact bytes or hash, and one protected script needs its own Security Review; every other flagged test is allowed. The three: the key-fixture digest in `tests/test_test_graph_port.py`, the inline copy of the `.gitattributes` template in `tests/test_gitattributes_install.py`, and the dead stance replay script `tests/replay_default_security_stance_mutants.py`. The follow-up: `tests/replay_ordinary_c2_mutants.py` (protected; stale fixture path plus a self-checked fixture digest), named as its own item and routed through a Security Review before any cut or fix. This is v0.9.1 board row 7.
 
 ## Context
 
@@ -148,3 +148,19 @@ Leniency holds for 18 of 21 sampled cases and the twin and verified-digest group
 1. Add the gitattributes pin to "Remove or replace" with the replacement above; no Security Review (not protected).
 2. Correct the stance-script side finding (path, not absence) and either list it as a removal or keep it a side finding; name the c2 script's stale path and pin as its own follow-up.
 3. Update the count in the Decision summary, Proposal and Scope delta.
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-02
+
+The review at `8c3b9fe3` is right on all three requested revisions. I re-checked its facts before accepting: `tests/fixtures/default_security_stance_promise_mutants.json` and `tests/fixtures/ordinary_c2_promise_mutants.json` both exist, `bootstrap/` holds only `scaffold.py`, both replay scripts read `bootstrap/tests/fixtures/...` (stance script line 18, c2 script line 31), and `tests/test_gitattributes_install.py` keeps the template as `EXPECTED_TEMPLATE` (line 46) and asserts against it at line 105.
+
+**Corrections to the Results above** (the header and Decision summary carry the current counts; the sections above stay as first written):
+
+1. **Gitattributes pin, added to remove-or-replace (not protected).** Delete line 105 (`content == EXPECTED_TEMPLATE`) and keep the next comparison against `ATTRS.read_bytes()`, an allowed twin; derive the CRLF case (line 120) and the stderr lines (line 134) from `ATTRS` instead of a second copy. The reader-based check for the same promise already exists (`test_no_crlf_rule_matches_an_installed_path`, line 223). My pass 2 missed it because the comparison is against a bytes literal, not a hash-named value; pass 3 only flagged comparisons of `read_bytes()` itself, not a variable assigned from a literal.
+2. **Stance replay script, corrected and moved to remove.** My side finding said the fixture does not exist. It does exist, under `tests/fixtures/`; the script looks in `bootstrap/tests/fixtures/`, which does not. Nothing calls the script, so its stored digest (`DATA_SHA256`) cannot have run since the path went stale. Remove the script (not in `tests/security_manifest.py`, not named by the two security documents). The sealed fixture stays; only the dead script goes.
+3. **The c2 replay script is a named follow-up, not a cut here.** `tests/replay_ordinary_c2_mutants.py` and its test `tests/test_replay_ordinary_c2_mutants.py` are in the security manifest. It has the same stale path and the same kind of self-checked pin (`FIXTURE_SHA256`, `DESCRIPTION_SHA256`). My earlier statement that the code checks its digest in place was wrong, since that code cannot reach its file. Follow-up item: "fix or retire `replay_ordinary_c2_mutants.py`'s stale fixture path and fixture digest", reviewed through a Security Review before any edit; the Maintainer decides whether it enters v0.9.1.
+4. **Counts.** Remove or replace: 3 (was 1). Allowed: the remaining flagged files, less the stance script and gitattributes test moved out. Protected and kept: unchanged, minus none; the c2 script is on the follow-up, not cut. Sample size: the reviewer read 21 allowed cases and 18 held; with findings 1 and 2 the headline is "all but three", not "all but one".
+5. **Optional, left alone.** `tests/test_content_scan.py:652` hashes a file before and after a scan to show no write; it is not a pin, and I make no change.
+
+**Scope delta**: preserved, enlarged by two. The proposal now cuts or replaces three tests instead of one and names one follow-up. No removed unit; **disposition**: the c2 item is `defer` to its own Security Review.
+
+The Tier stays light: all three cuts are test-only and none is protected.
