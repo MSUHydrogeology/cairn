@@ -1,7 +1,8 @@
 # Plan: Bring modflow_tools' graph features into Cairn, plan 2 (applicability)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
+**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-01
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
