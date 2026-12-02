@@ -17,6 +17,10 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 v0.9.0 was tagged on `fe661f18` and published on 2026-12-01: green graphs on Mac, Linux and Windows, clean Bandit and secrets scans, and a verified ZIP (closed [#94](https://github.com/MSUHydrogeology/cairn/issues/94)). Its 68 items' records are in `plans/archive/` and the [changelog](../CHANGELOG.md).
 
+## v0.9.1: rollup
+
+A rollup patch release of what lands after the tag (Maintainer, 2026-12-01). So far: the version DOI and these board rows (5b790b8e, 41e17696, 66fc44ae). modflow_tools is upgrading to 0.9.0 now and drafting fold-back findings (eight items, item 8 being the v0.10 platform-specific testing row); the Maintainer decides what joins.
+
 ## Parked: the big picture
 
 Kept until the Maintainer picks them up; none is authorized work. Detail: long board, "Parked: the big picture".
