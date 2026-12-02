@@ -1,7 +1,7 @@
 # Plan: One root function, Windows symlink skips, archive.py leaves archives
 
 **Source proposal**: dev/proposals/archive/2026-12-02-claude-root-marker-and-windows-frictions.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: `dev/rules/protected-surfaces.md` (install rows are added; nothing a listed surface accepts changes); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Development lifecycle"
@@ -68,3 +68,7 @@ Also `python tests/check_cairn.py` and `python dev/tools/claim_check.py` on each
 Findings 2 to 5 and 7 are folded into the plan above. Finding 1 (check scope) is answered below. 2: `intent.py` and the six template-only tools are in chunk 2, migrated, not allowlisted. 3: the install row is the manifest line (`install_manifest`), `docs/tool-usage.md` needs none, and `install/UPGRADE.md:613` gains the name. 4: the existing files edited are listed under The work. 5: one root test per copy folder. 7: host, count and an unmeasured time estimate are given for chunks 2 and 4, to be replaced by a `--preview` figure before asking. Finding 6 needed no change. I did not run the tests, the preview or the graph.
 
 **Finding 1, answered.** The Maintainer, 2026-12-02, in the question dialog, chose "Installed tools now (Recommended)". The scope of this plan is therefore as written: the parent-counting check covers `dev/tools/` and its template copies. The scope cut from the proposal's item 3 is confirmed, not assumed. The follow-up goes to v0.10: `tests/` (44 files), `install/` and `release/` (8 files), recorded on the board in `8fe3ff72d`.
+
+## Plan review follow-up -- Claude (Reviewer) -- 2026-12-02
+
+**Verdict**: ACCEPT. Read at ce64038d4 and 298be556d. Finding 1 is closed by the Maintainer's quoted answer ("Installed tools now"). Findings 2 to 5 and 7 are folded in: `intent.py` and the six template-only tools are in chunk 2, the manifest line is explained, edited files are listed, per-folder root tests are added, and host, count and unmeasured time are given for chunks 2 and 4. Both runs still need the Maintainer's yes before starting. Status set to ready-to-implement.
