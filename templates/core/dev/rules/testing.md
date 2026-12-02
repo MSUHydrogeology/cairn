@@ -48,6 +48,11 @@ file also carries its own promise block saying what the guarding tests check.
   pins and input variations that take the same code branch.
 - Prefer properties to snapshots: assert invariants such as conservation or a
   round trip. Test each input regime and its transitions once.
+- Do not test a file by its hash or exact bytes. Such a test fails on every
+  edit, comments included, cannot say what broke, and is updated rather than
+  read. Check what the file promises through its reader instead. Assert a hash
+  only where the hash is itself the contract: a digest that code verifies, or
+  two files that must stay byte-identical.
 - A guard is proven by bad input that it refuses loudly, not only by the happy path.
 - A test written while debugging is scratch work; delete it before the plan archives.
 - Never weaken an assertion, tolerance, input or mock just to make a check pass.

@@ -18,7 +18,7 @@ Before archiving, return every development test file the plan made stale to gree
 
 ## Where promises live
 
-The shipped file owns its promise. Exercise it through its public entry point or a fresh install from that source; where Cairn keeps an installed twin, verify the bytes match. Name a callable's inputs, outcome or refusal in a `Promises:` list in its docstring; a module-level list can own a shared contract. For a live Markdown page, use a `promises:` HTML comment. Machine-read headings, markers and commands are contracts: check them through their actual reader.
+The shipped file owns its promise. Exercise it through its public entry point or a fresh install from that source; where Cairn keeps an installed twin, verify the bytes match. Do not test a file by its hash or exact bytes: such a test fails on every edit, comments included, cannot say what broke, and is updated rather than read. Check what the file promises through its reader; assert a hash only where code verifies that digest. Name a callable's inputs, outcome or refusal in a `Promises:` list in its docstring; a module-level list can own a shared contract. For a live Markdown page, use a `promises:` HTML comment. Machine-read headings, markers and commands are contracts: check them through their actual reader.
 
 The callers embed a live digest for `dev/tools/git_read.py`, so it and its byte-identical `templates/skills/_lib/git_read.py` twin stay unchanged in the inventory.
 
