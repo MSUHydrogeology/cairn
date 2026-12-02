@@ -151,7 +151,7 @@ Reviewed commits: `c09be0d1` (C2), `974674f3` (C3)
 
 **Sequencing.** C2 started after board step 1 reached ready-to-archive (`f24a8f03`, last fix `08568d1b`), not at its archive. The wait guarded conflicting edits to `install/_scaffold/upgrade.py`; that conflict was gone, so the outcome is the same. The Maintainer-facing record is the coordinator's note in the review above.
 
-**Gates.** `tests/check_cairn.py` exits 1 on one issue in another session's plan, `dev/plans/2026-12-02-selector-trusts-narrow-guards.md:85` (one cited test path does not resolve). This plan does not touch that file. A review-ID advisory sits at `CHANGELOG.md:272`, outside this plan's lines.
+**Gates.** `tests/check_cairn.py` exits 1 on one issue in another session's plan, `dev/plans/archive/2026-12-02-selector-trusts-narrow-guards.md:85` (one cited test path does not resolve). This plan does not touch that file. A review-ID advisory sits at `CHANGELOG.md:272`, outside this plan's lines.
 
 Remaining: C4 closing runs: the named tests, the prose gates, and the graph refresh at ship. Home: `dev/PLANNING.md` rows 8 and 9, held for the Maintainer's ship order.
 

@@ -14,7 +14,7 @@ The test graph tools will say "graph" in every message, help string, doc and com
 
 Terms are the proposal's; where its Response differs from its first text, the Response governs. The *stub* is the old `board-<platform>.json` rewritten with a format number above any older tool code reads. The Maintainer's Decision: "Accept, with the stub (Recommended)". Tier: standard.
 
-**Order.** Start only after plan review. Step 3's code-review fix (the v0.9.1 graph fixes plan, `dev/plans/2026-12-02-v091-graph-fixes.md`) landed at `399a02ed`; it edited the same two files, `dev/tools/test_graph_run.py` and `tests/test_test_graph_port.py`, so re-read both at the new HEAD before C1; the line numbers below were read at `5f2d7b82` and will have moved.
+**Order.** Start only after plan review. Step 3's code-review fix (the v0.9.1 graph fixes plan, `dev/plans/archive/2026-12-02-v091-graph-fixes.md`) landed at `399a02ed`; it edited the same two files, `dev/tools/test_graph_run.py` and `tests/test_test_graph_port.py`, so re-read both at the new HEAD before C1; the line numbers below were read at `5f2d7b82` and will have moved.
 
 ## What exists
 
