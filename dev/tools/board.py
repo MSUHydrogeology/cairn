@@ -991,7 +991,7 @@ def _roadmap_result(root: Path, release: Optional[str] = None) -> Dict[str, obje
         if release is not None:
             # --release is read-only: the artifact comes from full links, with no
             # wait pass, claims check or status lookup, and no row is a drain move.
-            refs = (_roadmap_refs(record, available)
+            refs = (_roadmap_refs(record, available, bare=False)
                     | _roadmap_refs(step, available, bare=False)
                     | _roadmap_refs(work, available, bare=False))
             items.append({"work": work, "next": step, "record": record,

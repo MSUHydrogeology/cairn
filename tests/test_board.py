@@ -357,3 +357,12 @@ def test_release_skips_waits_and_prints_no_notices(tree):
     out = tree.board("--roadmap", "--release", "v0.8")
     assert "NOTICE" not in out.stdout
     assert "- Old loader | not-drain | " in out.stdout
+
+
+def test_release_artifact_uses_full_links_only(tree):
+    tree.add("dev/PLANNING.md", roadmap_table(
+        "| 1 | Loader | build the loader | 2026-01-05-loader |"))
+    out = tree.board("--roadmap", "--release", "Current")
+    assert "- Loader | not-drain | \n" in out.stdout
+    data = json.loads(tree.board("--roadmap", "--release", "Current", "--json").stdout)
+    assert data["items"][0]["artifact"] is None
