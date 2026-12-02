@@ -1,7 +1,7 @@
 # Proposal: Make select honor a folder guard for every file in the folder
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-An edit to a Python file inside a folder that a test lists under `Guards:` should select that test, the way the rule in dev/rules/testing.md already says. Today select does this only for Markdown files and for files under `templates/`; the staleness keys already hash every file in the folder, so the two disagree. The change replaces six exact-match lookups in dev/tools/test_graph.py with the ancestor-folder match that `_declared_path_guards` already uses. The Maintainer chose this fix on 2026-12-02 ("Fix the selector (Recommended)").
+An edit to any file inside a folder that a test lists under `Guards:` should select that test, as dev/rules/testing.md implies and as the staleness keys already do. Today select does this only for Markdown files and for files under `templates/`, and `coverage` matches nothing for a code-root folder. The change calls the existing `_declared_path_guards` at the exact lookups in dev/tools/test_graph.py (1900, 1907, 1987, 2015, 2112, 2451, 2729, plus 2166 and 2738), builds ancestor folders for code-root data files in `_data_guards`, and adds a folder-prefix branch to `coverage._index_guards` so the two commands agree. One permanent test keeps it. The Maintainer chose this fix on 2026-12-02 ("Fix the selector (Recommended)").
 
 ## Context
 
@@ -29,7 +29,7 @@ Why. `_test_guards` keeps a folder entry as a string with its trailing slash. `_
 
 ## Proposal
 
-Add one small helper beside `_declared_path_guards` (test_graph.py:2171): given the index and a changed path, return the tests whose `fileGuards` hold the path or any ancestor folder written with a trailing slash. Use it at each exact lookup:
+Reuse `_declared_path_guards` (test_graph.py:2172-2176), which already returns the tests whose `fileGuards` hold a path or any ancestor folder with a trailing slash; no second helper (rename it if "declared" now misleads). Call it at each exact lookup:
 
 1. test_graph.py:1900, in `_unit_guards` when an import was removed: `path in found['fileGuards']`.
 2. test_graph.py:1907, in `_unit_guards` for a module promise: `path in testSummary['fileGuards']`.
@@ -38,7 +38,7 @@ Add one small helper beside `_declared_path_guards` (test_graph.py:2171): given 
 5. test_graph.py:2451, in the opaque-module route: `path in summary['fileGuards']`.
 6. test_graph.py:2729, in the source-layout route: `fileGuards`, and the `possible` set at 2738 and 2166 that repeat the same test.
 
-Same pattern, found in passing and to be changed with them: 2166 and 2738 (the `possible` sets) and 2790. Not changed: 1738 and 1726, which already match folders. The coverage command builds its own edges (`coverage._index_guards`); I will read it and apply the same match if it also matches exactly, so `select` and `coverage` agree.
+Also changed: 2166 and 2738 (the `possible` sets). Line 2790 reuses the set built at 2729 and needs no edit of its own. Two more edits: in `_data_guards`, line 1979 sets `guards = {path}` for a data file in a code root and the lookup at 1987 reads it, so a JSON or text file in a code-root folder still misses; build the ancestor folders for that kind too (the `.md` branch already does). Not changed: 1738 and 1726, which already match folders. `coverage._index_guards` (dev/tools/test_graph_coverage.py:109-141) gives a token owners only if it is a file, a listed root or a declared root prefix; a token such as install/_scaffold/ in a code root gets no owners and is recorded as `unresolved-guard`, so it has no edges. Add a branch: any token ending in `/` that is not a listed or declared root is a folder guard whose owners are the paths starting with it. `select` reads the same edges (test_graph.py:2151, 2940), so the two then agree.
 
 Effect on selection:
 
@@ -49,7 +49,7 @@ Cost: a folder guard now selects more, as the rule already warns ("a broad one w
 
 ## Rationale
 
-The rule in dev/rules/testing.md is the contract authors wrote against, and batch 2 and later batches cut whole-file guards for folder guards on that basis. Making select match the rule and the staleness keys is smaller than finding and restoring every swapped guard, and it leaves the rule true as written.
+The rule in dev/rules/testing.md (each guard reruns the test whenever that path changes; a folder only when the test checks every file in it) implies this and is the contract authors wrote against, and batch 2 and later batches cut whole-file guards for folder guards on that basis. Making select match the rule and the staleness keys is smaller than finding and restoring every swapped guard, and it leaves the rule true as written.
 
 ## Alternatives considered
 
@@ -62,7 +62,7 @@ dev/tools/test_graph.py (the header comment near lines 46-50 should say folder g
 
 ## Evidence / verification plan
 
-Measured above. Verification after implementation: a temporary test (deleted before the change closes) builds a small repository with a code-root folder, a test listing that folder, and a `.py` edit inside it, and checks that `select` picks the test; the same with the test listing a different folder, which must not be picked. The runner's own tests, `dev/tools/test_graph*.py`, run with plain pytest as testing.md says, and the plan-close graph run covers the edited behavior. Not claimed: that no other lookup in the tool matches exactly; I will search the `fileGuards` uses with `ast`, checked against these known six.
+Measured above. Verification after implementation: one permanent case in the runner's own tests, dev/tools/test_graph*.py, builds a small repository with a code-root folder, a test listing that folder, and a `.py` edit inside it, and checks that `select` picks the test; the same with the test listing a different folder, which must not be picked, and checks that `coverage` gives the same folder token the same edges. The runner's tests run with plain pytest as testing.md says, and the plan-close graph run covers the edited behavior. Not claimed: that no other lookup in the tool matches exactly; I will search the `fileGuards` uses with `ast`, checked against these known six.
 
 ## Signals the change is wrong
 
@@ -100,3 +100,15 @@ The diagnosis is right and the fix is small. As written, the fix leaves `coverag
 **Tier.** Light fits: test tooling is not a high-risk surface (`dev/agent_collaboration.md`, "Review rules"), the change adds selection and never removes it, and no outside input is accepted. A folder guard now selects more, which costs test time only; a missed selection cannot arise from it.
 
 **Does any rule weaken or disappear?** No. Existing exact guards still select; the change is purely additive.
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-02
+
+Responding to the review at 768e5d709. All five findings accepted; the header and Decision summary above were rewritten.
+
+1. Coverage: accepted. A folder-prefix branch in `coverage._index_guards` is now in the proposal, with a coverage check in the verification plan.
+2. Data-file route: accepted. Lines 1979 and 1987 in `_data_guards` are now in the list, with ancestor folders built for code-root data files, so the claim stays "any Python or data edit".
+3. Helper: accepted. `_declared_path_guards` is called at each site; no second helper.
+4. Wording: accepted. The proposal says the rule implies member selection; no rule edit, and the header comment in test_graph.py (near lines 46-50) is the home for the explicit sentence.
+5. Test: accepted. One permanent case in dev/tools/test_graph*.py, with the same-token coverage check; it is kept because this is the selector's contract.
+
+The select table in Context was measured at 6cc542ba4 and not re-run for this revision.
