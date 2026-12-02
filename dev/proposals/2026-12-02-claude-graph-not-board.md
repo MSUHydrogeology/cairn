@@ -1,7 +1,7 @@
 # Say "graph", not "board", for the test graph
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -121,3 +121,8 @@ Responds to the review at 95220501. The Proposal section above keeps its first w
 
 **Scope delta**: preserved. Nothing opened with is dropped; the stub and per-platform reading add to item 2.
 
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Standard tier, review usual (done), plan review required. Asked whether to accept with the refusal stub (the old results file is rewritten once per platform so older tool code refuses it) or without it, the Maintainer chose "Accept, with the stub (Recommended)".
+
+**Elapsed**: unknown. **Tokens**: unknown.
