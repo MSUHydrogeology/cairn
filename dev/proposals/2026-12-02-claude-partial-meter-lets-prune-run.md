@@ -94,7 +94,7 @@ This is a judgment on a literal reading; only the Maintainer lowers or confirms 
 **Finding 2 -- Should fix: factual slips in the proposal.**
 * "Stage-capture failure (unreadable, linked or oversized log) raises `Unavailable`" is only partly right. A missing, linked or non-regular `dev/intents.jsonl` returns `attribution_unavailable` without raising (`_capture_project_stages`), and the refresh still reports ok. Only an unreadable or over-budget log raises. This does not make the change unsafe, because ok behaves the same today, but the sentence should say it. Also name that residual: a linked log skips capture on ok and partial alike.
 * "`:4687-4500`" is a backwards range; the HEAD named under Evidence (`d9b29d66`) is not this commit (`9355f9f8`).
-* `dev/rules/session-routines.md` does not exist. Drop it, or name the real file that states the skip rule; I found only the `--handoff` help text in `dev/tools/session.py` and its twin.
+* No rules file named session-routines exists, though the proposal cites one. Drop it, or name the real file that states the skip rule; I found only the `--handoff` help text in `dev/tools/session.py` and its twin.
 
 **Finding 3 -- Nit: say what the result word carries.** The proposal prints `(<reason>)` but item 2 returns only "ok, partial, or none". Return the reason string for partial, or say so.
 
