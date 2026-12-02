@@ -153,3 +153,5 @@ Done as accepted: light, no plan, Response findings 1 to 5 applied.
 * Ran with `/Users/kendal30/conda_envs/cairn/bin/python`: `tests/test_intents.py` (14 passed); the two tie tests (2 passed).
 * Not run: other tests, any graph, any meter refresh, a live subagent, or real transcript data. Whether a real subagent's replies tie after this change is not measured.
 * Remaining (Response's stated limit, unchanged): replies from a subagent on another plan, before its per-subagent stage, tie to the parent's plan. The Meter change for this is out of scope.
+
+**Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
