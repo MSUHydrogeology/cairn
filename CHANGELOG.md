@@ -43,6 +43,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 - **Changed: Claims on folders.** A claim on a folder covers the files under it, until the first commit that touches one of them.
 
+- **Added: No hash tests.** The testing rules now say not to test a file by its hash or exact bytes: check what the file promises through its reader, and keep a hash only where code verifies it or two files must stay byte-identical.
+
 ## 0.9.0 — 2026-12-01
 
 Cairn now works better across the board, making sure adopters are guided toward its features using fewer rules — and fewer tokens. We have added a new and innovative testing feature, designed to scale from small to large projects, while keeping testing time under control.

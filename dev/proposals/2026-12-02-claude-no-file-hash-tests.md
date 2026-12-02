@@ -81,3 +81,7 @@ Gates on this revision: claim_check and check_cairn.
 **ACCEPTED.** Light tier, review usual (done). Asked to accept the rule alone or with a v0.9.1 row to find and remove existing hash-pinning tests (protected ones through a Security Review), the Maintainer chose "Accept, plus a sweep row (Recommended)".
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Closeout -- Claude Opus 5.5 (Developer) -- 2026-12-02
+
+Implemented in bc9d77f3: the shipped bullet and Cairn's own sentence, by exact insertion, with the prose gates passing (claim_check, content scan, neutrality, link and snippet checks). The sweep of existing hash-pinning tests is v0.9.1 board row 9 (Maintainer's Decision). Remaining: none.
