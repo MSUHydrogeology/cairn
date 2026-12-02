@@ -3921,6 +3921,29 @@ def test_a_committed_edit_to_a_kept_entry_survives(tmp_path: Path) -> None:
     assert "id=coordination-tiers" not in after
 
 
+@pytest.mark.parametrize("tag", ["v0.8.1", "v0.9.0"])
+def test_a_07_install_whose_lock_names_a_later_release_still_stages(tmp_path: Path, tag: str) -> None:
+    """A real 0.7 install whose lock names a later release still stages: its
+    retired entries match a release tag's rendering, so they leave the block."""
+    project = _install_07_from_tag(tmp_path)
+    pinned = _pinned_checkout(tmp_path)
+    _layout_07_applied(project, pinned)
+    commit = subprocess.run(
+        ["git", "-C", str(pinned), "rev-parse", f"{tag}^{{commit}}"],
+        capture_output=True, text=True, check=True).stdout.strip()
+    lock = _lock_payload(project)
+    lock["cairn_commit"] = commit[:8]
+    (project / "dev" / ".cairn" / "cairn-lock.yml").write_bytes(
+        s._emit_lock_yaml(lock).encode("utf-8"))
+    _commit_all(project)
+    _ordinary_stage(project, pinned)
+    applied = _upgrade(project, "--apply", root=pinned)
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    inv = (project / _INV_PATH).read_text(encoding="utf-8")
+    assert "id=coordination-tiers" not in inv
+    assert "id=testing-discipline" not in inv
+
+
 def _link_or_skip(link: Path, target: Path, *, directory: bool = False) -> None:
     try:
         os.symlink(target, link, target_is_directory=directory)

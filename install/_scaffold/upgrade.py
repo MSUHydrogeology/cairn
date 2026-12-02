@@ -2500,52 +2500,81 @@ _INVENTORY_SPAN = re.compile(
     r"<!-- cairn:module id=([a-z0-9-]+) -->.*?<!-- cairn:module-end id=\1 -->", re.S)
 
 
-def _historical_inventory_entry(cairn_root: Path, lock: dict[str, Any], name: str) -> str | None:
-    """The inventory entry the install recorded in *lock* rendered for *name*.
+_RELEASE_TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 
-    Reads the module table of the Cairn revision the lockfile names, as data
-    (``ast.literal_eval``; no history is imported), and renders the entry the
-    way that revision's renderer did. None when the revision or the table cannot
-    be read: the caller then refuses rather than guess.
-    """
-    commit = lock.get("cairn_commit")
-    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{4,64}", commit):
-        return None
+
+def _release_module_tables(cairn_root: Path) -> list[dict[str, Any]]:
+    """The module table (``_MODULE_DISCOVERY``) of every Cairn release tag from
+    v0.7.0 on, read as data with ``ast.literal_eval``; no history is imported.
+    A tag that cannot be read is skipped (it then cannot match)."""
     try:
-        oid = _resolve_layout_revision(cairn_root, commit)
-    except ScaffoldSecurityError:
-        return None
-    for rel in ("install/_scaffold/config.py", "bootstrap/_scaffold/config.py"):
-        try:
-            read = _git_read_helper().run_git(
-                str(cairn_root), ("show", f"{oid}:{rel}"), timeout=30,
-                output_limit=8 * 1024 * 1024)
-        except (OSError, RuntimeError, ValueError):
-            return None
-        if read.state != "completed" or read.returncode != 0 or not read.stdout:
+        listing = _git_read_helper().run_git(
+            str(cairn_root), ("for-each-ref", "--format=%(refname:short)", "refs/tags/v0.*"),
+            timeout=30, output_limit=1024 * 1024)
+    except (OSError, RuntimeError, ValueError):
+        return []
+    if listing.state != "completed" or listing.returncode != 0:
+        return []
+    tables: list[dict[str, Any]] = []
+    for tag in listing.stdout.decode("utf-8", errors="replace").split():
+        match = _RELEASE_TAG.fullmatch(tag)
+        if match is None or tuple(int(x) for x in match.groups()) < (0, 7, 0):
             continue
-        try:
-            tree = ast.parse(read.stdout.decode("utf-8", errors="replace"))
-        except SyntaxError:
-            return None
-        for node in tree.body:
-            target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
-            if getattr(target, "id", None) == "_MODULE_DISCOVERY":
-                try:
-                    table = ast.literal_eval(node.value)
-                except ValueError:
-                    return None
-                metadata = table.get(name) if isinstance(table, dict) else None
-                if not isinstance(metadata, tuple) or len(metadata) != 4:
-                    return None
-                purpose, entry, action, result = metadata
-                return "\n".join((
-                    f"<!-- cairn:module id={name} -->",
-                    f"- **{name}** — {purpose}",
-                    f"  Entry point: `{entry}`. First use: {action} Result: {result}",
-                    f"<!-- cairn:module-end id={name} -->"))
+        for rel in ("install/_scaffold/config.py", "bootstrap/_scaffold/config.py"):
+            try:
+                read = _git_read_helper().run_git(
+                    str(cairn_root), ("show", f"{tag}:{rel}"), timeout=30,
+                    output_limit=8 * 1024 * 1024)
+            except (OSError, RuntimeError, ValueError):
+                break
+            if read.state != "completed" or read.returncode != 0 or not read.stdout:
+                continue
+            table = _module_table_from_source(read.stdout)
+            if table is None:
+                print(f"  note: the module table of {tag} could not be read as data; "
+                      "entries from that release are not matched.", file=sys.stderr)
+            else:
+                tables.append(table)
+            break
+    return tables
+
+
+def _module_table_from_source(source: bytes) -> dict[str, Any] | None:
+    """``_MODULE_DISCOVERY`` from a config module's source, by literal evaluation.
+    None when it is absent or cannot be evaluated (a note is the caller's job)."""
+    try:
+        tree = ast.parse(source.decode("utf-8", errors="replace"))
+    except (SyntaxError, RecursionError, MemoryError, ValueError):
         return None
+    for node in tree.body:
+        target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
+        if getattr(target, "id", None) == "_MODULE_DISCOVERY":
+            try:
+                table = ast.literal_eval(node.value)
+            except (ValueError, TypeError, SyntaxError, RecursionError, MemoryError):
+                return None
+            return table if isinstance(table, dict) else None
     return None
+
+
+def _rendered_inventory_entry(name: str, metadata: Any) -> str | None:
+    if not isinstance(metadata, tuple) or len(metadata) != 4:
+        return None
+    purpose, entry, action, result = metadata
+    return "\n".join((
+        f"<!-- cairn:module id={name} -->",
+        f"- **{name}** — {purpose}",
+        f"  Entry point: `{entry}`. First use: {action} Result: {result}",
+        f"<!-- cairn:module-end id={name} -->"))
+
+
+def _entry_matches_a_release(span: str, name: str, tables: list[dict[str, Any]]) -> bool:
+    """True when *span* is byte-identical to the entry some release table renders
+    for *name*: the adopter did not edit it, so it may leave the block."""
+    for table in tables:
+        if span == _rendered_inventory_entry(name, table.get(name)):
+            return True
+    return False
 
 
 def _inventory_stage_bytes(
@@ -2555,13 +2584,14 @@ def _inventory_stage_bytes(
     (current bytes, staged bytes); None when nothing changes or the file is not
     ours to re-render.
 
-    Retired entries are removed only when each one is byte-identical to what the
-    install recorded rendered for it. The rest of the generated block is rebuilt
-    by ``_reconcile_generated_blocks``, which keeps every selected entry byte for
-    byte (committed edits included) and refuses an edited entry it would drop.
-    Text outside the markers is kept byte for byte. Raises ModuleDiscoveryConflict,
-    before any stage write, when a retired entry was edited (or cannot be checked)
-    or the markers are broken.
+    A retired entry leaves the block only when its bytes match a rendering from a
+    Cairn release tag from v0.7.0 on; otherwise it stays, and a note says so.
+    Kept retired entries are not given to ``_reconcile_generated_blocks`` (it
+    refuses an unknown name), and they are put back byte for byte. The rest of
+    the block is rebuilt by that reconciler, which keeps every selected entry
+    byte for byte. Text outside the markers is kept byte for byte. Raises
+    ModuleDiscoveryConflict, before any stage write, for broken markers, an
+    unreadable file, or a reconciler refusal.
     """
     if not (target / "dev" / "PLANNING.md").is_file():
         print("  note: dev/PLANNING.md is missing, so the module inventory was not "
@@ -2588,30 +2618,38 @@ def _inventory_stage_bytes(
         raise ModuleDiscoveryConflict(
             f"{_INVENTORY_DST} has duplicate or missing generated markers; fix them "
             "by hand, then re-run --stage")
-    kept_text = ours_text
+    tables = _release_module_tables(cairn_root)
+    removed: list[str] = []
+    kept: list[str] = []
+    working = ours_text
     for rid in _RETIRED_INVENTORY_IDS:
-        match = next((m for m in _INVENTORY_SPAN.finditer(kept_text) if m.group(1) == rid), None)
+        match = next((m for m in _INVENTORY_SPAN.finditer(working) if m.group(1) == rid), None)
         if match is None:
             continue
-        expected = _historical_inventory_entry(cairn_root, lock, rid)
-        if expected is None:
-            raise ModuleDiscoveryConflict(
-                f"cannot verify the retired inventory entry {rid}: the Cairn revision "
-                f"{lock.get('cairn_commit')!r} does not give its rendering; restore "
-                "that entry or remove it by hand, then re-run --stage")
-        if match.group(0) != expected:
-            raise ModuleDiscoveryConflict(
-                f"the retired inventory entry {rid} in {_INVENTORY_DST} was edited; "
-                "restore it or remove it by hand, then re-run --stage")
-        kept_text = kept_text[:match.start()] + kept_text[match.end():]
-        if kept_text[match.start():match.start() + 1] == "\n":
-            kept_text = kept_text[:match.start()] + kept_text[match.start() + 1:]
+        if _entry_matches_a_release(match.group(0), rid, tables):
+            working = working[:match.start()] + working[match.end():]
+            if working[match.start():match.start() + 1] == "\n":
+                working = working[:match.start()] + working[match.start() + 1:]
+            removed.append(rid)
+        else:
+            kept.append(match.group(0))
+            print(f"  note: the retired inventory entry {rid} is kept: its text matches no "
+                  "Cairn release from v0.7.0 on, so it may be yours; check it by hand.",
+                  file=sys.stderr)
+            working = working[:match.start()] + working[match.end():]
+            if working[match.start():match.start() + 1] == "\n":
+                working = working[:match.start()] + working[match.start() + 1:]
     roster = [name for name in succeed_retired_modules(list(lock.get("modules") or ()))
               if name not in _RETIRED_INVENTORY_IDS]
-    new_text = _reconcile_generated_blocks(kept_text, roster, kind="inventory")
-    if new_text == ours_text:
+    reconciled = _reconcile_generated_blocks(working, roster, kind="inventory")
+    if kept:
+        body_start = reconciled.index(_INVENTORY_START) + len(_INVENTORY_START)
+        reconciled = (reconciled[:body_start]
+                      + "".join("\n" + span for span in kept)
+                      + reconciled[body_start:])
+    if reconciled == ours_text:
         return None
-    return ours, new_text.encode("utf-8")
+    return ours, reconciled.encode("utf-8")
 
 
 def _prepare_module_discovery(
