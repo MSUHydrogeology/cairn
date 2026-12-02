@@ -1,7 +1,7 @@
 # Plan: v0.9.1 test guard audit
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-test-guard-audit.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md
@@ -924,3 +924,28 @@ Pinned to `fede96ad7` (HEAD; 136 commits after the first run's `7910f171c`). Cou
 ## Closeout -- coordinator -- 2026-12-02
 
 Test time selected across the 44 items, each selected file weighted by its recorded Mac run time (`.git/test-graph/graph-darwin.json`, the same weights for all three columns, run one file at a time): Step 0 baseline 444 min (10.1 per change), first measure at `7910f171c` 395 min, now 400 min (9.1 per change), about 10% less than the baseline. File counts mislead here: most of the 97 added selections are short tests, while `test_upgrade.py` (813 s a run) gained about 29 min and `test_upgrade_module_additions.py` lost about 29 min. The retro passes R1 to R8 mostly restored or added guards that planted edits showed were missing, so the audit's lasting gain is fewer silent misses more than less test time. `test_upgrade.py` alone is the largest single cost. Skipped by the Maintainer's word: the security family (21 files). Recorded closing runs on this Mac: every applicable file green at `fede96ad7`; the eight release-only files run at certification.
+
+## Plan costs
+
+Saved Meter report age 74 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| R6 | claude-sonnet-5-5 | medium | 16 | 332628 | none |
+| R5 | claude-sonnet-5-5 | medium | 64 | 1858770 | none |
+| R4 | claude-sonnet-5-5 | medium | 100 | 3259563.7 | none |
+| batch-5-fix | claude-sonnet-5-5 | medium | 13 | 1842362.4 | none |
+| batch-6 | claude-sonnet-5-5 | medium | 14 | 1855338.6 | none |
+| batch-5 | claude-sonnet-5-5 | medium | 15 | 781410 | none |
+| batch-4-fix | claude-sonnet-5-5 | medium | 20 | 1054661.5 | none |
+| batch-3-fix | claude-sonnet-5-5 | medium | 5 | 233533.2 | none |
+| batch-4 | claude-sonnet-5-5 | medium | 16 | 1393819.7 | none |
+| batch-3 | claude-sonnet-5-5 | medium | 12 | 461360.8 | none |
+| batch-2-fix | claude-sonnet-5-5 | medium | 26 | 999735.5 | none |
+| batch-2 | claude-sonnet-5-5 | medium | 28 | 1373224.1 | none |
+| batch-1 | claude-sonnet-5-5 | medium | 32 | 594812.6 | none |
+| step-0 | claude-haiku-5-5 | low | 61 | 556359.155 | none |
+| plan-writing | claude-sonnet-5-5 | medium | 9 | 281138.7 | none |
+| plan-security-review | claude-opus-5-5 | high | 40 | 1993069.6 | none |
+
+Commits: 38 before the archive commit (changed the plan or name it).
