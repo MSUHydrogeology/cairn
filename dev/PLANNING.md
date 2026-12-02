@@ -28,6 +28,7 @@ A rollup patch release: every problem the three adopter projects meet while upgr
 | 3 | Graph fixes: keep results from surviving xdist workers (s12); say why a stored board was refused (s13); `init` with tests outside `tests/` (s3); a generation token for restarted graphs (#106); hash keys without comments and blank lines; remove the dead blob-writing code (`write_blob`, `guard_history_may_overlap`, the v0.9.0 waiver); generous test time limits | [plan](plans/2026-12-02-v091-graph-fixes.md) ready to implement after plan 2 ([proposal](proposals/archive/2026-12-01-claude-v091-graph-fixes.md) accepted, standard; one refresh after step 4) | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) sections 3, 12, 13; [#106](https://github.com/MSUHydrogeology/cairn/issues/106) |
 | 4 | Audit every test's guards, assuming each is too broad until its test and purpose justify it: narrow whole-file and folder guards to the promise blocks or functions the test checks; split a file only where its tests share no setup and check unrelated promises; tests and guards name public promises only (Maintainer, 2026-12-01) | [plan](plans/2026-12-02-v091-test-guard-audit.md) awaiting its Security Review ([proposal](proposals/archive/2026-12-01-claude-v091-test-guard-audit.md) accepted, heavy) | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
 | 5 | Promise comments trip the content scan (s4); a claim on a folder does not cover its files (s9) | [plan](plans/2026-12-02-v091-promise-comments-and-folder-claims.md) awaiting plan review ([proposal](proposals/archive/2026-12-01-claude-v091-promise-comments-and-folder-claims.md) accepted, standard, 2026-12-02) | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) sections 4, 9 |
+| 6 | Look up known vulnerabilities in conda-forge packages (Basilisk); moved from v0.10 by the Maintainer, 2026-12-02 | plan next ([proposal](proposals/2026-11-28-codex-basilisk-conda-forge-audit.md) accepted, standard, 2026-12-01) | the proposal |
 
 ## Parked: the big picture
 
@@ -40,26 +41,43 @@ Kept until the Maintainer picks them up; none is authorized work. Detail: long b
 
 ## v0.10
 
-Focus: code architecture and scientist use, not testing; testing work goes to v0.9.1 (Maintainer, 2026-12-01). First, the Consumer's post-tag pass, which now also removes archived plans no live document names ([module](modules/consumer.md)).
+Focus: code architecture and scientist use, not testing; testing work goes to v0.9.1 (Maintainer, 2026-12-01). Steps in order (Maintainer, 2026-12-02).
 
-- Remove lifecycle citations from shipped files, code and tests (about 60 shipped and 45 test files: dated proposal or plan names, and labels such as "Chunk F" or "Stage N"), per `dev/rules/conventions.md` (Maintainer, 2026-12-01).
-- Move `release/` (the release procedure and its scripts) into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together (Maintainer, 2026-12-01).
+**Step 1. The Consumer.**
+
+- The post-tag pass, which now also removes archived plans no live document names ([module](modules/consumer.md)).
+- Test the Consumer end to end on rules and test removals across current models, checking adherence, retained promises, outcome quality, and effort. Then decide whether to ship it as an optional adopter module. [Prototype decision](proposals/archive/2026-11-27-codex-consumer-prototype.md), [pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
+
+**Step 2. Foundations: anything that moves files waits on these.**
+
 - Find the repository root by a marker ([#90](https://github.com/MSUHydrogeology/cairn/issues/90)) and repoint live links when archiving ([#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3: `archive.py` shipped in v0.9 does this, but also edits archived files, which the issue asked it not to). [Release decision](proposals/archive/2026-11-20-claude-v09-defect-arc.md).
-- Code architecture, one strategy note first: what the `architecture-review` module, the code-evolution map, the layout page and promise blocks are each for, and what a trial on a real project should show. Then move the architecture review into `dev/measurement/`: [proposal](proposals/2026-12-01-claude-move-architecture-review-to-measurement.md), revising after its review.
-- A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md). The [trial](plans/2026-11-20-layout-page-trial.md) is parked here (2026-12-01): its draft, tasks and key are not on the Mac, so it needs a new draft, and the Maintainer's correction check moves with it.
+- Remove lifecycle citations from shipped files, code and tests (about 60 shipped and 45 test files: dated proposal or plan names, and labels such as "Chunk F" or "Stage N"), per `dev/rules/conventions.md` (Maintainer, 2026-12-01).
+- Move `release/` (the release procedure and its scripts) into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together (Maintainer, 2026-12-01). After #90 and #91.
+
+**Step 3. Code architecture.**
+
+- One strategy note first: what the `architecture-review` module, the code-evolution map, the layout page and promise blocks are each for, and what a trial on a real project should show. The four-view comparison on Cairn's code map feeds it (long board, v0.10 table). Then move the architecture review into `dev/measurement/`: [proposal](proposals/2026-12-01-claude-move-architecture-review-to-measurement.md), revising after its review.
+- A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md). The [trial](plans/2026-11-20-layout-page-trial.md) is parked here (2026-12-01): its draft, tasks and key are not on the Mac, so it needs a new draft, and the Maintainer's correction check moves with it. The trial also tests whether the layout page is the cheap form of architecture review for smaller code.
 - Turn architecture findings into verified improvements. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#architecture-improvement).
+
+**Step 4. Adoption levels**, in the [note's](strategy/2026-12-02-claude-adoption-levels.md) order: the page, a real level 1, presets become levels, then triggers.
+
 - Clarify what Cairn adds, what it installs, and how to try it, including one page on what a project needs at each size. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#adopter-documentation); levels and order of work: [adoption levels](strategy/2026-12-02-claude-adoption-levels.md).
-- Offers when something passes its budget. Session start already offers the rules module once `dev/rules/` passes a word count. Add the same offer for three more budgets a tool can read from the project: the test run's time, the rule text one kind of task reads, and the review commits on one plan. Add one at a time and record whether each offer was taken. [Source](strategy/archive/2026-11-19-claude-v08-strategic-review.md#4-controls-that-report).
+- Offers when something passes its budget. Session start already offers the rules module once `dev/rules/` passes a word count. Add the same offer for three more budgets a tool can read from the project: the test run's time, the rule text one kind of task reads, and the review commits on one plan. Add one at a time and record whether each offer was taken. The test graph's trigger comes first. [Source](strategy/archive/2026-11-19-claude-v08-strategic-review.md#4-controls-that-report).
+- A release module for adopters that ship software, offered by trigger: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses v0.9 step 6's keep list.
+
+**Step 5. Scientific-software dimensions and governance:** [#19](https://github.com/MSUHydrogeology/cairn/issues/19); more work to come (Maintainer, 2026-12-02).
+
+**Step 6. The Cairn Dashboard**, the local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
+
+## v0.11
+
+Moved from v0.10 by the Maintainer, 2026-12-02.
+
+- A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
+- How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
-- A release module for adopters that ship software: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses step 6's keep list.
-- Test the Consumer end to end on rules and test removals across current models, checking adherence, retained promises, outcome quality, and effort. Then decide whether to ship it as an optional adopter module. [Prototype decision](proposals/archive/2026-11-27-codex-consumer-prototype.md), [pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
-- Scientific-software dimensions and governance: [#19](https://github.com/MSUHydrogeology/cairn/issues/19).
-- A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
-- How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84). Moved from v0.9 step 3 by the Maintainer, 2026-11-30.
-- Look up known vulnerabilities in conda-forge packages (Basilisk): [proposal](proposals/2026-11-28-codex-basilisk-conda-forge-audit.md), reviewed, awaiting the Maintainer's Decision.
-- One local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
-- The four-view comparison on Cairn's code map: long board, v0.10 table.
 
 ## Deferred follow-ups
 
