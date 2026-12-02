@@ -871,11 +871,12 @@ def _roadmap_table(lines: List[str]) -> Tuple[Optional[str], List[List[str]]]:
     return None, []
 
 
-def _roadmap_refs(text: str, available: Dict[str, Tuple[str, Path, str]]) -> set[str]:
+def _roadmap_refs(text: str, available: Dict[str, Tuple[str, Path, str]],
+                  bare: bool = True) -> set[str]:
     targets = _ROADMAP_LINK.findall(text)
     # Strip full links before looking for bare names. Never use a link label.
     outside = _ROADMAP_LINK.sub(" ", text)
-    if "[" not in outside and "]" not in outside:
+    if bare and "[" not in outside and "]" not in outside:
         targets.extend(token.strip("`*.,;:()") for token in outside.split())
     found = set()
     for target in targets:
@@ -927,7 +928,12 @@ def _roadmap_result(root: Path) -> Dict[str, object]:
     claims = None
     claim_error = False
     for work, step, record in rows:
-        refs = _roadmap_refs(record, available)
+        # The Next cell contributes full links only, so a bare name there never
+        # selects an artifact. Known limit: a Next cell that names a dependency
+        # with a full link ("after" plus a link to plan A) is read as the row's
+        # artifact when it is the only one.
+        refs = (_roadmap_refs(record, available)
+                | _roadmap_refs(step, available, bare=False))
         ids = set(_ROADMAP_ISSUE.findall(f"{work} {record}"))
         row_waits = {i for i, (_, paths, issues) in enumerate(waits)
                      if paths & refs or ids & issues}

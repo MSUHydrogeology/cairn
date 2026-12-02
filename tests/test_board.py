@@ -182,3 +182,81 @@ def test_a_linked_artifact_is_named_and_never_read(tree):
 
 def test_json_and_maintainer_views_cannot_be_combined(tree):
     assert tree.board("--json", "--maintainer").returncode == 2
+
+
+PLAN_LINK = "dev/plans/2026-01-05-loader.md"
+PROPOSAL_LINK = "dev/proposals/2026-01-01-loader.md"
+ARCHIVED_LINK = "dev/proposals/archive/2026-01-01-source.md"
+
+
+def roadmap_table(*rows):
+    """A roadmap with one current-release table holding the given rows."""
+    return ("# Roadmap\n\n## Current release\n\n| Step | Item | Next | Record |\n"
+            "| --- | --- | --- | --- |\n" + "".join(row + "\n" for row in rows))
+
+
+def test_roadmap_reads_next_cell_link(tree):
+    tree.add("dev/PLANNING.md", roadmap_table(
+        f"| 1 | Loader | [build it]({PLAN_LINK}) | {ARCHIVED_LINK} |"))
+    out = tree.board("--roadmap")
+    assert out.returncode == 0
+    assert ("- Loader | implementer: start or continue the reviewed plan | "
+            f"{PLAN_LINK}") in out.stdout
+
+
+def test_roadmap_next_and_record_naming_two_artifacts_is_ambiguous(tree):
+    tree.add("dev/PLANNING.md", roadmap_table(
+        f"| 1 | Loader | [build it]({PLAN_LINK}) | [loader]({PROPOSAL_LINK}) |"))
+    out = tree.board("--roadmap")
+    assert "- Loader | ambiguous | " in out.stdout
+
+
+def test_roadmap_next_and_record_naming_one_artifact_is_not_ambiguous(tree):
+    tree.add("dev/PLANNING.md", roadmap_table(
+        f"| 1 | Loader | [build it]({PLAN_LINK}) | [plan]({PLAN_LINK}) |"))
+    out = tree.board("--roadmap")
+    assert "- Loader | implementer: start or continue the reviewed plan | " in out.stdout
+
+
+def test_roadmap_next_cell_ignores_bare_names(tree):
+    tree.add("dev/PLANNING.md", roadmap_table(
+        "| 1 | Loader | build 2026-01-05-loader | 2026-01-01-source |"))
+    out = tree.board("--roadmap")
+    assert "- Loader | no-active-artifact | " in out.stdout
+
+
+def test_roadmap_wait_matches_a_plan_linked_in_the_next_cell(tree):
+    tree.add("dev/PLANNING.md",
+             f"**Waiting on Maintainer**: [loader plan]({PLAN_LINK}) needs a decision\n\n"
+             + roadmap_table(f"| 1 | Loader | [build it]({PLAN_LINK}) | {ARCHIVED_LINK} |"))
+    out = tree.board("--roadmap")
+    assert "- Loader | maintainer-wait | " in out.stdout
+    assert "NOTICE" not in out.stdout
+
+
+def test_roadmap_three_column_table_reads_a_next_cell_link(tree):
+    tree.add("dev/PLANNING.md",
+             "# Roadmap\n\n## Current release\n\n| Work | Next step | Record |\n"
+             "| --- | --- | --- |\n"
+             f"| Loader | [build it]({PLAN_LINK}) | {ARCHIVED_LINK} |\n")
+    out = tree.board("--roadmap")
+    assert "- Loader | implementer: start or continue the reviewed plan | " in out.stdout
+
+
+def test_roadmap_record_bare_name_still_selects_an_artifact(tree):
+    tree.add("dev/PLANNING.md", roadmap_table(
+        "| 1 | Loader | build the loader | 2026-01-01-loader |"))
+    out = tree.board("--roadmap")
+    assert f"- Loader | artifact-gated | {PROPOSAL_LINK}" in out.stdout
+
+
+def test_plain_roadmap_output_is_unchanged_without_next_links(tree):
+    tree.add("dev/PLANNING.md", roadmap_table(
+        "| 1 | Loader | build the loader | dev/plans/2026-01-05-loader.md |",
+        "| 2 | Other | wait for review | 2026-01-01-loader |"))
+    out = tree.board("--roadmap")
+    assert out.returncode == 0 and out.stderr == ""
+    assert out.stdout == (
+        "ROADMAP: Current release\n"
+        "- Loader | implementer: start or continue the reviewed plan | dev/plans/2026-01-05-loader.md\n"
+        "- Other | artifact-gated | dev/proposals/2026-01-01-loader.md\n")
