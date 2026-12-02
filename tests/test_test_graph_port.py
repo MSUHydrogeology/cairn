@@ -1580,6 +1580,44 @@ def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes():
     assert graph.select_tests(edited, changed, config)["selected"] == [NEIGHBOR, TARGET]
 
 
+def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something_else():
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(ROOT / "dev/tools")
+    module = "dev/hubmod.py"
+
+    def hub(promise, result="1"):
+        return (f'"""Hub.\n\nPromises:\n- {promise}\n"""\n\n\n'
+                f'def work():\n    return {result}\n').encode()
+
+    def test_file(guards):
+        head = f'"""Guards:\n{guards}\n"""\n\n' if guards else ""
+        return (head + "import dev.hubmod as hubmod  # noqa: F401\n\n\ndef test_it():\n    pass\n").encode()
+
+    tests = {
+        "tests/test_none.py": None,
+        "tests/test_names.py": "- dev/hubmod.py",
+        "tests/test_other.py": "- dev.other.thing",
+        "tests/test_folder.py": "- dev/",
+        "tests/test_dotted.py": "- dev.hubmod.work",
+        "tests/test_unparsed.py": "- dev.other.thing\n- this line is not an entry!",
+    }
+    before = {module: hub("Return one."), "dev/other.py": b"def thing():\n    return 1\n"}
+    before.update({path: test_file(guards) for path, guards in tests.items()})
+
+    promised = {**before, module: hub("Return an integer.")}
+    verdict = graph.select_tests(before, promised, config)
+    assert sorted(verdict["selected"]) == sorted(set(tests) - {"tests/test_other.py"})
+    assert verdict["trusted"] == {module: ["tests/test_other.py"]}
+
+    # test_unparsed is picked only because its bad line is recorded under select.
+
+    body = {**before, module: hub("Return one.", result="2")}
+    verdict = graph.select_tests(before, body, config)
+    assert "tests/test_other.py" not in verdict["selected"]
+    assert verdict["trusted"] == {}
+
+
 def test_a_late_positive_is_refused_after_a_board_restart_or_a_newer_failure():
     from dev.tools import test_graph_run as runner
 

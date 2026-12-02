@@ -1411,10 +1411,9 @@ def _summarize(path, rawBytes, config, needles=(), *, declarations=False):
                     rawModules.add(target)
                     if member is not None:
                         rawModules.add(target + '.' + member)
-                issues = set() if declarations else None
+                issues = set()
                 promises, fileGuards = _test_guards(tree, config, issues)
-                if declarations:
-                    summary['guardIssues'] = issues
+                summary['guardIssues'] = issues
                 summary.update(
                     names=names, rawModules=rawModules, fixtureNames=fixtureNames,
                     promises=promises, fileGuards=fileGuards,
@@ -1722,11 +1721,41 @@ def _definition_guards(index, path, qualName, status, strict=False):
     return _module_guards(index, path), True
 
 
-def _opaque_guards(index, path):
-    """Return every test that guards or imports an opaque (unparseable) module."""
+def _names_module(summary, path, dotted):
+    """Return whether a test's Guards list names a module: the file, a folder holding it, or its dotted name."""
+    for entry in summary['fileGuards']:
+        if entry == path or path.startswith(entry.rstrip('/') + '/'):
+            return True
+    return any(entry == dotted or entry.startswith(dotted + '.') for entry in summary['promises'])
+
+
+def _trusts_list(summary, path, dotted):
+    """Return whether a test's written Guards list lets the selector ignore a bare import of the module.
+
+    The list must parse whole (no unparsed line), hold an entry, and name nothing of the module.
+    """
+    return bool(
+        not summary['guardIssues'] and (summary['promises'] or summary['fileGuards'])
+        and not _names_module(summary, path, dotted)
+    )
+
+
+def _opaque_guards(index, path, skipped=None):
+    """Return every test that guards or imports an opaque (unparseable) module.
+
+    With ``skipped`` (a set), a test that only imports the module and carries a
+    Guards list that does not name it is left out and recorded there.
+    """
     dotted = _dotted_name(path, index['config'])
     tests = _module_guards(index, path)
-    tests |= {name for name, found in index['tests'].items() if dotted in found['rawModules']}
+    for name, found in index['tests'].items():
+        if dotted not in found['rawModules']:
+            continue
+        if skipped is not None and _trusts_list(found, path, dotted):
+            if name not in tests:
+                skipped.add(name)
+            continue
+        tests.add(name)
     return tests
 
 
@@ -1977,12 +2006,16 @@ def _data_guards(index, path, prose):
     return found, bool(named)
 
 
-def _declared_guards(index, path, name):
-    """Return the tests connected to one declared source promise."""
+def _declared_guards(index, path, name, skipped=None):
+    """Return the tests connected to one declared source promise.
+
+    ``skipped``, a set, collects the importers a module promise leaves out
+    because their Guards list does not name the module.
+    """
     tests = {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
     summary = index['modules'].get(_dotted_name(path, index['config']))
     if name == _MODULE_PROMISE_UNIT:
-        tests |= _opaque_guards(index, path)
+        tests |= _opaque_guards(index, path, skipped)
         fallback, unguarded = False, []
         if summary is not None:
             for top in sorted(summary['topDefs'] | summary['topNames']):
@@ -2286,6 +2319,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     selected = set()
     unguarded = []
     fallbacks = []
+    trusted = {}
     # Nothing analyzed differs: nothing to select, so the HEAD tree is not parsed.
     needles = {_needle(path, config) for path in dataChanged if path not in proseEdits}
     testsPrefix = config['testsPrefix']
@@ -2356,12 +2390,15 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
                 continue
             productPaths.add(path)
             tests, fallback, silent = set(), False, []
+            skipped = set()
             for side in ([index] if status == 'added' else [previous_index(), index]):
-                found, broad, missed = _declared_guards(side, path, qualName)
+                found, broad, missed = _declared_guards(side, path, qualName, skipped)
                 tests |= found
                 fallback |= broad
                 silent.extend(missed)
             selected |= tests
+            if qualName == _MODULE_PROMISE_UNIT and skipped - tests:
+                trusted[path] = sorted(skipped - tests)
             unguarded.extend(silent)
             if fallback:
                 fallbacks.append((path, qualName.removesuffix(_PROMISE_SUFFIX)))
@@ -2476,6 +2513,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         'changed': report['definitions'],
         'unguarded': sorted(set(unguarded)),
         'fallbacks': sorted(set(fallbacks)),
+        'trusted': trusted,
         'setupReview': sorted(setupReview),
         'notAnalyzed': notAnalyzed,
         'notPrinted': sorted(selected - set(printable)),
@@ -3584,6 +3622,7 @@ def main(argv=None, out=None, err=None, start=None):
     select = sub.add_parser('select', help='name the test files that guard a change')
     select.add_argument('base', nargs='?', default='HEAD')
     select.add_argument('head', nargs='?', default=_WORKTREE)
+    select.add_argument('--long', action='store_true', help='also list the paths behind each trusted-list line')
     coverage = sub.add_parser('coverage', help='name tests and check explicit promise coverage')
     coverage.add_argument('base', nargs='?')
     coverage.add_argument('head', nargs='?')
@@ -3653,7 +3692,8 @@ def main(argv=None, out=None, err=None, start=None):
                 config, shas, oldListings, listings[-1], oldTree, newTree, out, err,
                 current=current, owner=args.owner if args.verb == 'lookup' else None,
             )
-        return _print_selection(select_tests(oldTree, newTree, config, None in shas), out, err, config)
+        return _print_selection(select_tests(oldTree, newTree, config, None in shas), out, err, config,
+                                long=args.long)
     except Exception as error:  # a crash must never look like "nothing to run"
         print(f'internal error: {type(error).__name__}', file=err)
         return 2
@@ -3758,7 +3798,7 @@ def _replay(root, pathCommits, pathJunit, out, err, config):
     return 0
 
 
-def _print_selection(result, out, err, config):
+def _print_selection(result, out, err, config, long=False):
     """Print a selection: test paths to ``out``, everything else to ``err``; return 0."""
     for path in result['selected']:
         print(path, file=out)
@@ -3766,6 +3806,11 @@ def _print_selection(result, out, err, config):
         print(f'unguarded: {_safe(path)} {name}'.rstrip(), file=err)
     for path, name in result['fallbacks']:
         print(f'fallback: {_safe(path)} {name}'.rstrip(), file=err)
+    for path, skippedTests in sorted(result['trusted'].items()):
+        print(f'trusted-list: {_safe(path)} skipped {len(skippedTests)} importers', file=err)
+        if long:
+            for test in skippedTests:
+                print(f'  {_safe(test)}', file=err)
     for path, name in result['setupReview']:
         print(f'setup review: {_safe(path)} {_safe(name)}'.rstrip(), file=err)
     for path in result['notAnalyzed']:
