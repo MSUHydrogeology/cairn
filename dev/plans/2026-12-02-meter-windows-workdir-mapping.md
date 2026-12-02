@@ -85,3 +85,7 @@ Checked by reading: the helper, the four swaps, off-Windows `_codex_context` (ma
 ## Response to the code review -- Developer, 2026-12-02
 
 Finding 1 is closed with tests, no code change. Three tests reach the delegation, spawn-proof and wait sites through `read_records` with a spawn record and a test-command wait: a label mapped to one of two projects confirms a spawn proof only for that project (both directions), an unmapped label confirms none, and a wait ties to the mapped project only. Each site was reverted to the old equality in turn: the proof-check and delegation reverts each fail the spawn test, the wait revert fails the wait test; the code was restored and the two meter copies are identical.
+
+## Code review follow-up -- Claude (Sonnet 5.5), Reviewer -- 2026-12-02
+
+**Verdict: ACCEPT.** Commit b8d56fc9f closes finding 1. The new tests drive the delegation, spawn-proof and wait sites with two projects and a mapped label. By reading, each would fail if its site reverted to path equality, because a mapped label equals no project path. I ran `pytest tests/test_meter.py` once: 38 passed. I did not repeat the implementer's mutation runs.
