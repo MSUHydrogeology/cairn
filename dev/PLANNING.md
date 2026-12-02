@@ -23,7 +23,7 @@ A rollup patch release: every problem the three adopter projects meet while upgr
 
 **Push order (Maintainer, 2026-12-02, chat: "Go ahead and push").** Actor: the coordinating Claude session. Source: the commit that records this order, on `0.9.1-dev`. Remote: origin (github.com/MSUHydrogeology/cairn). Destination: `refs/heads/0.9.1-dev`, a new branch. Limits: no force, no tag, no other ref.
 
-Finished and archived 2026-12-02: 14 rows (with #109, the meter's Windows workdir mapping) (plans and proposals in `plans/archive/` and `proposals/archive/`; closing runs recorded green on the Mac graph at b0b674902; Linux and Windows run at certify).
+Finished and archived 2026-12-02: 14 rows (plans and proposals in `plans/archive/` and `proposals/archive/`; closing runs recorded green on the Mac graph at b0b674902, and for #109 (the meter's Windows workdir mapping) at b8d56fc9f; Linux and Windows run at certify).
 
 | Step | Item | Next | Record |
 |---|---|---|---|
