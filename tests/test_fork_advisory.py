@@ -23,6 +23,13 @@ Guards:
 - install.verify_integrity.verify
 - install/verify_integrity.py
 - templates/modules/team-gated/intent.py
+- install._scaffold.lockfile._facade_engine_dir
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.upgrade._contained_lockfile_path
+- install._scaffold.upgrade._check_lockfile_paths
+- install._scaffold.upgrade._lockfile_refusal
+- install._scaffold.config._MODULE_MAPPINGS
 
 Whole-file guard reasons:
 install/verify_integrity.py — the test asserts the integrity check's exit code and messages for whole trees, which every check in the file decides.

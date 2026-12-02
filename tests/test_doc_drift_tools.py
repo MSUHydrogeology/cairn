@@ -14,11 +14,19 @@ Guards:
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/skills/_lib/git_read.py
+- dev/tools/link_check.py
+- dev/tools/sync_doc_snippets.py
+- dev/tools/git_read.py
+- install._scaffold.install._install_one
+- install._scaffold.config._SKILLS_MAPPINGS
 
 Whole-file guard reasons:
 templates/modules/team-gated/link_check.py — the test runs the whole script on link and anchor fixtures and checks its installed copy is verbatim.
 templates/modules/team-gated/sync_doc_snippets.py — the test runs the whole script on snippet fixtures and checks its installed copy is verbatim.
 templates/skills/_lib/git_read.py — sync_doc_snippets loads and verifies this file when it runs, so the fixtures run through all of it.
+dev/tools/link_check.py — the test copies and runs this whole script as the physical command owner on its discovery and helper-binding cases.
+dev/tools/sync_doc_snippets.py — the test copies and runs this whole script as the physical command owner on its discovery and helper-binding cases.
+dev/tools/git_read.py — the test copies these bytes beside each command owner as the trusted helper and plants a marker in them.
 
 Covered:
 

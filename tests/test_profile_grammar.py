@@ -6,7 +6,6 @@ skipif against every node in the file, so a node added to a marked module reads
 as ``SKIP-XFAIL-NEW`` (plan *Gate accounting* item (ii)).
 
 Guards:
-- install._scaffold.cli.main
 - install._scaffold.config.load_config
 - install._scaffold.config._minimal_yaml_parse
 - install._scaffold.config.ProfileGrammarError
@@ -26,15 +25,14 @@ Guards:
 - install._scaffold.upgrade._self_heal_profile_config
 - install._scaffold.upgrade._write_init_lock_profile_template
 - install/BOOTSTRAP.md
-- install/profiles/collaborative-team.yml
-- install/profiles/high-rigor-legacy.yml
-- install/profiles/solo-greenfield.yml
+- install/_scaffold/cli.py
+- install._scaffold.lockfile._PROFILE_REL
+- install/scaffold.py
 
 Whole-file guard reasons:
 install/BOOTSTRAP.md — the test reads the whole guide's profile examples between its markers and parses them.
-install/profiles/collaborative-team.yml — the test parses this whole profile and compares it with PyYAML.
-install/profiles/high-rigor-legacy.yml — the test parses this whole profile and compares it with PyYAML.
-install/profiles/solo-greenfield.yml — the test parses this whole profile and compares it with PyYAML.
+install/_scaffold/cli.py — the test reads the module docstring (the --help text) and parses its profile example; a symbol guard cannot name a module docstring.
+install/scaffold.py — the test runs this loader as a command and asserts importing it never imports yaml, which every line of the loader decides.
 
 Four properties are under test:
 

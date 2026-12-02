@@ -14,9 +14,12 @@ Guards:
 - install._scaffold.upgrade._cmd_init_lock
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - templates/modules/team-gated/run_security_audit.py
+- CITATION.cff
+- install._scaffold.upgrade._commit_lock_and_caches
 
 Whole-file guard reasons:
 templates/modules/team-gated/run_security_audit.py — the test runs this whole script's lockfile reader on a provenance-bearing lockfile.
+CITATION.cff — the test reads the licence list and repository the lockfile records from this file, and the keywords block that follows the licence.
 
 Covers:
 

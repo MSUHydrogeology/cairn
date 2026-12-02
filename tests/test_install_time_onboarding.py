@@ -20,16 +20,28 @@ Guards:
 - install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade._classify_retired_records
 - install._scaffold.config._RETIRED_INSTALLS
-- install/BOOTSTRAP.md
 - templates/core/dev/PLANNING.md
-- templates/skills/session-start/SKILL.md
 - install/verify_integrity.py
+- install._scaffold.upgrade._write_stage
+- install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.install._extract_seed_tasks
+- install._scaffold.install._render_onboarding_slot
+- install._scaffold.install._rendered_onboarding_overlay
+- install._scaffold.install._substitute_slot
+- install._scaffold.install._render_module_task_overlay
+- install._scaffold.install._module_task_blocks
+- install._scaffold.config.strip_conditional_regions
+- install._scaffold.lockfile._LIVING_STATE_DSTS
+- templates/onboarding/solo-greenfield.md
+- templates/onboarding/collaborative-team.md
+- templates/onboarding/high-rigor-legacy.md
 
 Whole-file guard reasons:
-install/BOOTSTRAP.md — the test searches the whole guide for the install pointer sentence and counts it.
 templates/core/dev/PLANNING.md — the test counts the seeded task rows of the installed copy across the whole file.
-templates/skills/session-start/SKILL.md — the test compares the installed skill copy and its onboarding bullet with this whole file.
 install/verify_integrity.py — the test asserts the integrity check's exit code on whole trees, which every check in the file decides.
+templates/onboarding/solo-greenfield.md — the test counts the day-one tasks the install seeds from this whole file.
+templates/onboarding/collaborative-team.md — the test counts the day-one tasks the install seeds from this whole file.
+templates/onboarding/high-rigor-legacy.md — the test counts the day-one tasks the install seeds from this whole file.
 """
 
 from __future__ import annotations

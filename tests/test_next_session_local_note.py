@@ -22,6 +22,14 @@ Guards:
 - install.verify_integrity.verify
 - install.verify_integrity._slot_note
 - install.verify_integrity._note_file
+- .gitignore
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.install._install_one
+- install._scaffold.install.install_modules
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.upgrade._write_stage
+- install/verify_integrity.py
 
 Whole-file guard reasons:
 dev/tools/verify_stems.py — the test runs this whole script and compares it byte for byte with its shipped twin.
@@ -29,6 +37,8 @@ templates/modules/default-on/verify_stems.py — the test runs this whole script
 dev/tools/session.py — the test compares the kernel copies and checks that the whole file names no retired file.
 templates/skills/_lib/session.py — the test compares this whole file byte for byte with its kernel twin.
 templates/modules/default-on/prune_reflections.py — the test loads and runs this whole script on a reflections folder.
+.gitignore — the test asks git whether the note path is ignored in this repository; any rule can change that answer.
+install/verify_integrity.py — the test asserts the integrity check's exit code and its unreadable count for whole trees, which every check in the file decides.
 
 Cairn no longer installs ``dev/NEXT_SESSION.md``; the owner writes a local,
 git-ignored note at ``dev/reflections/next-session.md`` instead. These nodes

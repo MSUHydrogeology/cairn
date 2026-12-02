@@ -16,10 +16,21 @@ Guards:
 - install.verify_integrity.verify
 - install/verify_integrity.py
 - templates/core/gitattributes.txt
+- install._scaffold.install._install_one
+- install._scaffold.config._SKILLS_MAPPINGS
+- install._scaffold.install.install_modules
+- install._scaffold.lockfile._KEPT_EXISTING_DSTS
+- install._scaffold.lockfile._LIVING_STATE_DSTS
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.lockfile._sha256_hex
+- install._scaffold.lockfile._git_read_helper
+- templates/skills/_lib/git_read.py
 
 Whole-file guard reasons:
 install/verify_integrity.py — the test asserts the integrity check's verdict on an edited copy, which the whole file decides.
 templates/core/gitattributes.txt — the test compares every byte of the installed copy with an expected template and with this file.
+templates/skills/_lib/git_read.py — the test replaces this reader's run_git and the install's index read runs through it.
 """
 from __future__ import annotations
 

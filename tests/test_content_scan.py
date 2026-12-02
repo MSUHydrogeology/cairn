@@ -18,9 +18,18 @@ Guards:
 - install._scaffold.install.install_modules
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/content_scan.py
+- templates/modules/team-gated/prose_diff.py
+- templates/modules/team-gated/exact_replace.py
+- templates/modules/team-gated/prose_roots.txt
+- tests/fixtures/redteam/malicious.txt
+- install._scaffold.install._install_one
 
 Whole-file guard reasons:
 templates/modules/team-gated/content_scan.py — the test exercises every detection pattern of the scanner and reads the file for raw invisible code points.
+templates/modules/team-gated/prose_diff.py — the test compares the installed copy byte for byte with this file.
+templates/modules/team-gated/exact_replace.py — the test compares the installed copy byte for byte with this file.
+templates/modules/team-gated/prose_roots.txt — the test compares the installed copy byte for byte with this file.
+tests/fixtures/redteam/malicious.txt — the test scans this whole file and expects four detection kinds from it.
 """
 
 from __future__ import annotations

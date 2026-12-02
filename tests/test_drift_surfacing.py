@@ -11,6 +11,14 @@ Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install.write_install_lockfile
+- install._scaffold.lockfile._resolve_commit_oid
+- install._scaffold.lockfile._cairn_commit
+- install._scaffold.lockfile._git_read_version
+- install._scaffold.lockfile._git_read_helper
+- templates/skills/_lib/git_read.py
+
+Whole-file guard reasons:
+templates/skills/_lib/git_read.py — the test asserts the commit count and the unavailable cases that this reader's git calls produce, which every function in the file decides.
 
 Run from the cairn repo root:
     python -m pytest tests/
