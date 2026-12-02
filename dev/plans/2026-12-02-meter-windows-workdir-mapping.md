@@ -73,3 +73,11 @@ Not a finding, a note: the label reaches the ledger only through the existing co
 ## Response to the plan review -- Developer, 2026-12-02
 
 All four findings are folded into the plan above: the scoped lock step and the note that meter.py's lock entry was already behind (finding 1); the recorded graph run of `tests/test_meter.py` (2); one line on why the template copy does not raise the tier (3); one parameterized refusal test (4). Also folded in: site 6380 checks that the mapped project is the proof's project, and a test that a label mapped under one source does not attribute a record from another.
+
+## Code review -- Claude (Sonnet 5.5), Reviewer -- 2026-12-02
+
+**Verdict: REVISE (small).** Commit 215975231 keeps the promise in code. One test gap remains.
+
+**Finding 1 (should fix): three of the four match sites have no test that reaches them.** Every new test drives only the usage site (`token_usage_record`), because `codex_log` has no spawn or wait records (no `collab_agent_spawn_end` or wait lines in `tests/test_meter.py`). Nothing exercises `_codex_delegation`, the wait match, or the spawn-proof check at `_codex_project_for(...) is project`. The plan named the proof check as the one that must compare the mapped project with the proof's project. Reverting that line to the old `cwd == project["path"]`, or dropping the identity test, would pass all 34 tests. Add one test for the proof site: a mapped label whose map points at project B must not confirm a spawn proof naming project A (and does confirm one naming B). A wait-site case is optional.
+
+Checked by reading: the helper, the four swaps, off-Windows `_codex_context` (mapped only for an exact `(source, cwd)` pair), the closed refusals (all eight listed are in `_validate_workdir_maps`), source key (`source_alias` is None when roots are ambiguous, so nothing maps), the label never joined to a path. By running: `pytest tests/test_meter.py` once, 34 passed; `cmp` of the two meter copies, identical. Not run: mutation of the code, the other sites.
