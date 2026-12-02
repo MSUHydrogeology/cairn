@@ -41,6 +41,12 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 - **Changed: Tools find the project root from one helper.** `dev/tools/repo_root.py` returns the project root for a Cairn tool in `dev/tools/` or `templates/skills/_lib/`. It checks for `AGENTS.md` and stops with a named error instead of guessing. ([plan](dev/plans/2026-12-02-root-function-and-windows-frictions.md))
 
+- **Fixed** — `session-end --handoff`, the Maintainer's guarded prune, no longer writes an empty reflection file or prints the open-threads list; it goes straight to the prune. Reported by modflow_tools.
+
+- **Fixed** — `test_coupling.py` now finds a test's private reach through the package and code folders `[tool.test_graph]` declares, and no longer scans tools named `test_*` under `dev/tools/`. Reported by LHM.
+
+- **Fixed** — `test_graph.py select` names an edited function, method or class that has a promise but no guarding test on its unguarded list, instead of printing nothing. Reported by LHM.
+
 - **Removed** — The post-commit hook no longer prints a suggested next move after each commit; run `python dev/tools/board.py --next` when you want one. An installed hook updates with `python dev/tools/intent.py install-hook --refresh`.
 
 - **Fixed: A folder guard in a test selects that test for any file in the folder.** An edit to a Python or data file under a code-root folder named in `Guards:` (for example `install/_scaffold/`) now selects the test, as an edit to a Markdown file or a file under `templates/` already did, and `coverage` reports the same edges. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/2026-12-02-claude-folder-guards-select-members.md))
