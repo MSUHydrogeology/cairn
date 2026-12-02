@@ -19,6 +19,11 @@ skims past but a parser ingests.
 This module ships the scanner that flags them **before** an agent reads the
 file.
 
+The instruction-bearing HTML comment check looks for fourteen words: ignore,
+disregard, send, email, upload, post, exfiltrate, execute, run, delete,
+overwrite, reveal, leak, and "do not" followed by "tell". A promise comment avoids them;
+when one trips the check, the flag names the word it found.
+
 ## Template content
 
 Merged into the project's docs guide:

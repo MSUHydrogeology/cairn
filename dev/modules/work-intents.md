@@ -15,7 +15,11 @@ second session sees the overlap when it claims.
 ## Commands
 
 - `python dev/tools/intent.py claim --files <paths> --action "<summary>"`
-  records a claim and warns about overlapping active claims.
+  records a claim and warns about overlapping active claims. A claim on a
+  folder (a name with a trailing `/`) covers the files under it. It ends at
+  the first commit that touches a file under the folder, so an upgrade
+  committed in several steps claims again. Claim exact files unless the work
+  really touches many.
 - `python dev/tools/intent.py list [--conflicts-with <paths>]` shows active claims.
 - `python dev/tools/intent.py release <id>` closes a claim by hand.
 - `python dev/tools/intent.py stage --plan <plan> --step <step>` declares the

@@ -39,6 +39,10 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed: Promise comments name the word.** When a promise comment trips the content scan, the flag names the word it found and says to reword the promise.
+
+- **Changed: Claims on folders.** A claim on a folder covers the files under it, until the first commit that touches one of them.
+
 ## 0.9.0 — 2026-12-01
 
 Cairn now works better across the board, making sure adopters are guided toward its features using fewer rules — and fewer tokens. We have added a new and innovative testing feature, designed to scale from small to large projects, while keeping testing time under control.
