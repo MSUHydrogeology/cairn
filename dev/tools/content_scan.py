@@ -765,9 +765,13 @@ def _scan_html_comments(text: str, lines: list[str]):
         body = m.group(1)
         if _CAIRN_MARKER_RE.match(body):
             continue  # recognized cairn marker -- exempt
-        if _IMPERATIVE_IN_COMMENT_RE.search(body):
+        hit = _IMPERATIVE_IN_COMMENT_RE.search(body)
+        if hit:
             line = text.count("\n", 0, m.start()) + 1
-            yield line, "instruction-bearing HTML comment"
+            msg = f'instruction-bearing HTML comment (word: "{hit.group(0)}")'
+            if re.match(r"\s*promises:", body):
+                msg += "; reword the promise"
+            yield line, msg
 
 
 # --------------------------------------------------------------------------
