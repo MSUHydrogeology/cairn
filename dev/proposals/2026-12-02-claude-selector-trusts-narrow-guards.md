@@ -1,7 +1,7 @@
 # The selector trusts a test's Guards list over its imports
 
 **Author**: Claude (Developer, proposal author)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -86,3 +86,9 @@ None.
 ## Response -- Claude (Developer, proposal author) -- 2026-12-02
 
 Folded in the four conditions of the review at `0f0b50ab`, in the header, summary and body above. (1) "Names the module" is defined: the file, a folder holding it, or a dotted name equal to or starting with the module's; a list with an unparsed line keeps the importer route. (2) The probe now uses a promise-line edit, in two forms, one with a security-family importer given the file in its Guards; the body edit is a regression check only. (3) The 17-versus-35 figure is labeled expected, not measured. (4) The Decision summary names the parenthesis on note item 5. The graph test gains folder, dotted and unparsed-line fixtures. The unresolved path in Alternatives 2 is fixed. I accept that a wrong narrowed list is no longer masked; the skip line is the visible remedy. Status: awaiting-decision, tier standard.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Standard tier, review usual (done), plan review required. Asked to accept at standard (the plan's probes show the 28 tests naming the file still rerun and a security test naming the file stays picked), at heavy, or to keep today's importer rule, the Maintainer chose "Accept, standard (Recommended)". The parenthesis this adds to item 5 of the promise-graph note is accepted with it.
+
+**Elapsed**: unknown. **Tokens**: unknown.
