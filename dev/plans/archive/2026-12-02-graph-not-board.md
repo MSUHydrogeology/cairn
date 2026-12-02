@@ -1,7 +1,7 @@
 # Plan: Say "graph", not "board", for the test graph
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-graph-not-board.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -112,3 +112,13 @@ What holds, from the code:
 **Not checked:** an older tool against a stub, Windows (`os.replace` over an open old file), the full test file, the graph run through the plan's "Shown working" command, `tests/check_cairn.py` on this tree.
 
 **Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
+
+## Plan costs
+
+Saved Meter report age 400 min. Overall coverage is unknown. Recent attribution recovery was partial. 7870 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).
