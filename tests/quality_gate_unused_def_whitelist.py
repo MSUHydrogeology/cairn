@@ -31,6 +31,9 @@ To add a name:
 
 If R6's false-positive rate climbs as the Cairn toolchain grows,
 add per-symbol comments explaining why each entry is on the list.
+
+Promises:
+- The redundancy gate never reports a name listed here as an unused definition.
 """
 from __future__ import annotations
 
