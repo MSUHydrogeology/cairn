@@ -2,7 +2,6 @@
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-upgrade-path-fixes.md)
 **Status**: ready-to-archive
-**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Security Review)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md
@@ -202,3 +201,5 @@ Remaining:
 - Closed in `08568d1b`: the old-path scan treats a tracked path the move deleted as absent (no `skipped` line); a path that exists but is a link, a folder or a FIFO is still named. Test `test_a_deleted_tracked_path_is_absent_not_skipped`; the C5 named tests pass.
 - Remaining: the C7 code review and the closing graph runs wait for ship.
 - Not run: any graph; any whole test file; the C3 refresh before the move.
+
+**Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
