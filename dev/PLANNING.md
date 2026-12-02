@@ -19,7 +19,7 @@ v0.9.0 was tagged on `fe661f18` and published on 2026-12-01: green graphs on Mac
 
 ## v0.9.1: rollup
 
-A rollup patch release (Maintainer, 2026-12-01). Candidates: modflow_tools' 0.9.0 upgrade findings, when they arrive; the Maintainer decides what joins.
+A rollup patch release (Maintainer, 2026-12-01). Candidates: the adopter upgrade findings in [#107](https://github.com/MSUHydrogeology/cairn/issues/107), including modflow_tools' sections 7 to 14; the Maintainer decides what joins.
 
 ## Parked: the big picture
 
