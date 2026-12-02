@@ -136,7 +136,7 @@
       "base_cache": "dev/.cairn/base/dev/modules/content-security.md",
       "base_hash": "sha256:be93184eb37dc179983ae6d4fd7b4935156bc1e527fe662f1d696a85a1f5ac0f",
       "dst": "dev/modules/content-security.md",
-      "hash": "sha256:345aa5893c255ff0a6d854218bf1d5b8c99031484447aa042ab1adf88ca58881",
+      "hash": "sha256:549bd9d6371140d20393bcb407e635d48e071948104c3ac1df8abc5988dece81",
       "src": "modules/team-gated/content-security.md",
       "verbatim": false
     },
@@ -321,7 +321,7 @@
     {
       "base_hash": "sha256:29c7f2b27dc88068d06d217e6e56dfc0cbdb43dc49b51183a6034f1641fbc423",
       "dst": "dev/tools/_intent/shared.py",
-      "hash": "sha256:29fb3ab22394fce051cda9aef6dac6f8542bd67b3ee4733488c4a193817b63fd",
+      "hash": "sha256:b37384bca691f87eefd874b04f756ab8b7c71fa475dfafa196bb20b625fbe6ed",
       "src": "modules/team-gated/_intent/shared.py",
       "verbatim": true
     },

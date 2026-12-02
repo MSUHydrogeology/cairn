@@ -223,7 +223,8 @@ def test_a_claim_on_a_file_not_yet_created_still_records(repo):
 def test_claims_refuse_the_root_a_link_an_outside_path_and_a_missing_folder(repo):
     repo.write("dev/folder/a.md")
     os.symlink(repo.root / "dev/folder", repo.root / "linked")
-    for target in (".", "..", str(repo.root), "/etc", "linked", "dev/nope/"):
+    for target in (".", "..", str(repo.root), "/etc", "linked", "dev/nope/",
+                   "dev/../dev/folder"):
         refused = repo.intent("claim", "--files", target, "--action", "bad")
         assert refused.returncode != 0, target
     assert not repo.log.exists()

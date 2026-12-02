@@ -188,10 +188,11 @@ def claim_entry(path: str, *, repo_root: Optional[Path] = None) -> str:
     name = normalize_path(path, repo_root=repo_root)
     root = Path(repo_root if repo_root is not None else _REPO_ROOT)
     if (not name or name in (".", "..") or name.startswith("../")
+            or ".." in name.split("/")
             or PurePosixPath(name).is_absolute()):
         raise ValueError(
             f"refusing claim on {path!r}: it names the repository root, a "
-            f"folder above it, or a path outside the repository")
+            f"folder above it, a '..' segment, or a path outside the repository")
     if (root / name).is_symlink():
         raise ValueError(f"refusing claim on {path!r}: it is a link")
     raw = path.replace("\\", "/").strip()
