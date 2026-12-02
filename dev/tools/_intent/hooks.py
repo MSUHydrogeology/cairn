@@ -514,6 +514,15 @@ def _old_block_matches(name, block, interpreter, markers):
     """Compare finite old forms without giving hook text execution authority."""
     paths = (_REPO_ROOT / "tools" / "intent.py", Path("tools/intent.py"),
              PurePosixPath("tools/intent.py"))
+    if name == "post-commit":
+        # v0.9.0 also ran `board.py --next` after the auto-release line.
+        quoted = shlex.quote(interpreter)
+        for path in (_intent_tool_path(), *paths):
+            board = shlex.quote(str(path.parent / "board.py"))
+            with_next = (f"{markers[0]}\n{quoted} {shlex.quote(str(path))} _auto_release || true\n"
+                         f"{quoted} {board} --next || true\n{markers[1]}")
+            if block == with_next:
+                return True
     for path in paths:
         script = _render_hook(name, interpreter, path)
         prefix = f"{shlex.quote(interpreter)} {shlex.quote(str(path))} "
