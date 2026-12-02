@@ -55,3 +55,33 @@ The accepted proposal as written, Standard tier. Scope delta, per the Maintainer
 ## Shown working
 
 Tests named in C1 and C2, each failing on the current code and run by file. Prose gates for C3: `python dev/tools/claim_check.py` (capture the exit code), `python tests/check_cairn.py`, `python dev/tools/link_check.py`. Byte comparison of each of the five twin pairs. Not measured: how many adopter pages trip the rule; case-insensitive filesystems; nothing was run while writing this plan. Independent scientific check: N/A.
+
+## Plan review -- Claude Sonnet 5.5 (Reviewer, Internal plan review, ordinary pass) -- 2026-12-02
+
+```
+Reviewed at: d40cbdad
+```
+
+**Tier**: standard (no Security Review, per the Decision)
+**Findings**: raised
+**Verdict**: REVISE
+
+Conclusion first: C1 is sound and C3 and C4 are fine. C2 has one rule that would break a common use today (claiming a file that does not exist yet) and misses two places that compare claim files, so the folder claim would be only partly wired. All three are small edits to the plan. I read the plan, the proposal, the code at `d40cbdad` and its twins; I ran no test, no graph and no pytest.
+
+**The Decision's condition (verb list and marker pattern).** `git diff d40cbdad` on `dev/tools/content_scan.py` and `templates/modules/team-gated/content_scan.py` is empty, and no scanner file changed between the proposal review's commit `c80ba874` and `d40cbdad` (the only code files in that range are the two `test_graph_run.py` copies). `_IMPERATIVE_IN_COMMENT_RE` has 14 entries: ignore, disregard, send, email, upload, post, exfiltrate, execute, run, delete, overwrite, reveal, leak, "do not tell". `_CAIRN_MARKER_RE` accepts `cairn:slot`, `cairn:end`, `cairn-accept`, `vendor-ok` (with `-begin` or `-end`), `case-study`, `claim-check-allow` (with `-count`). The plan's C1 edits only the message in `_scan_html_comments` (lines 762 to 770), so as written it changes no accepted input. The check for the implementer: after C1, the same two diffs must show changes inside `_scan_html_comments` only. The scan copies are byte-identical today (`cmp`); so are the four `_intent` pairs.
+
+**Checked and holding.** `_scan_html_comments` is the only place the message is built; no test keys on the message text (the three hits in `tests/test_content_scan.py` use the rule id; the other files holding the phrase are the two `content-security.md` copies, the cached copy under `dev/.cairn/base/`, and the proposal and plan). The three comparison sites are where the plan says (`conflict.py:682-687`, `record_io.py:823-827`, `cli.py:442-455`). The `/` suffix keeps a sibling folder with a longer name from matching, and old log lines without a `/` behave as before. The stored-entry-as-is design answers proposal finding 1.
+
+**Findings** (each names what closes it)
+
+1. **The refusal rule would also refuse a claim on a new file (production path).** C2 says the writer refuses "a folder that does not exist (when the input had a trailing `/` or the name is not a file)". A name that is not yet a file is exactly a new file an agent is about to create, and `write_claim` takes such a claim today (it only normalizes). Read literally, `claim --files dev/plans/new-plan.md` would be refused. Close by: refuse only when the input ends in `/` and the folder is missing; a name with no trailing `/` that is not an existing directory stays an exact-file claim, as now. Add a test that a claim on a not-yet-existing file still records.
+
+2. **Two more places compare claim files and the plan lists neither (consistency).** (a) `_format_conflict_warning` (`conflict.py:135-140`) marks "(overlap)" with `f in just_claimed_set`, an exact-name test; with a folder claim the warning would list overlapping files with no mark, which defeats its purpose. Close by: add it to the C2 list, using `claim_covers` both ways. (b) `conflict_check` has a second caller, `intent.py list --conflicts-with` (`cli.py:205`), and the claim command calls it with `record.files` (`cli.py:87`), which already carry the `/` from the writer and which `conflict_check` then strips. Close by: say where the folder test lives. Simplest: `conflict_check` treats an entry that already ends in `/` as a folder and runs the existing-directory test only for an entry that does not (the `--conflicts-with` path); then both callers behave the same. Add `list --conflicts-with <folder>` to the claim-against-claim test.
+
+3. **The refusal tests cover less than the proposal promised (claims).** The proposal's Security Review note asked that `..`, a link and the root not widen a claim. C2 lists tests only for the root and a missing folder, so the link, `..`, `.` and outside-the-repository refusals ship untested. Close by: add one test each for `..`, a symlink to a folder, and an absolute path outside the repository (the writer refuses; nothing is recorded). State which root the existing-directory test uses: the repository root `normalize_path` uses, not the working directory.
+
+4. **Two of the named tests cannot fail on current code (verification).** "Each fails on current code" is not true of "a sibling folder whose name is the claimed one plus a suffix is still warned": today no folder claim covers anything, so the sibling is warned already. It is a guard against the new rule over-matching, which is worth keeping. Close by: say so in "Shown working" (guard, not fail-first), or pair it with the covered-file case in one test that fails today.
+
+5. **Observations, no change needed.** The plan is 1,041 words against the 1,000-word target. Rules that apply lists `conventions.md` only while the proposal listed `protected-surfaces.md` too; that is right if nothing here touches a surface it names, which I did not find in a search of `protected-surfaces.md` for the scanner and `_intent`, but the implementer should confirm `content_scan.py` is not hash-pinned before committing it. C3's "run rules" edit is a no-op: neither `content-security.md` copy contains it, and the plan's "if it appears" already allows that. The line "first twelve entries" in both pages (about Greek letters) is unrelated to the scan's word list; do not touch it when adding the fourteen words.
+
+**Not checked:** case-insensitive filesystems; the 188 and 1 counts; whether the claim writer's existing-directory test behaves the same from a worktree; Windows path forms.
