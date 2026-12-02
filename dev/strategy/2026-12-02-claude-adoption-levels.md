@@ -35,14 +35,14 @@ Measured at `6ffafdcb`: the installer's `_DEFAULT_ON_MODULES` and `_PRESETS` in 
 |---|---|---|
 | 1 Notebook | `AGENTS.md`, rules, conventions, session routines, light proposals only, the secrets rule, one result check | — |
 | 2 Project | the full lifecycle (plans; standard and heavy tiers; independent review), claim check, documentation plan | a second contributor, or code others reuse |
-| 3 Team | work intents, the meter, model selection | two agents work at once |
+| 3 Team | work intents, the meter, the test graph, model selection | two agents work at once, or the test graph's trigger (below) |
 | 4a Large code | architecture review, code map, layout page, doc-drift prevention | the code passes a size or module count |
 | 4b Trust boundary | Security Review, Python and content security, security sweeps | credentials, private data or network access |
 | 5 Service | API-access security | the project hosts something others call |
 
-Offered at any level by its own trigger:
+Offered below its level by its own trigger:
 
-- **Test graph:** a Python test suite exists and its run passes a stated time. It leaves the default-on list.
+- **Test graph** (level 3): a Python test suite exists and its run passes a stated time. It leaves the default-on list, so levels 1 and 2 get it only by this trigger.
 - **Release guidance:** a version tag or released changelog section exists and the project has no release rule.
 - **Rules-folder guidance:** already shipped, at 5,000 words.
 
