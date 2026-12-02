@@ -1,7 +1,7 @@
 # Proposal: Testing rules say not to test a file by its hash
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -75,3 +75,9 @@ All three findings are taken; finding 4 needs no action. Where this Response and
 3. **Taken.** Adopters receive edit 1 through the ordinary upgrade; an adopter who edited their copy of `dev/rules/testing.md` gets the usual review-only notice. Nothing new in delivery.
 
 Gates on this revision: claim_check and check_cairn.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Light tier, review usual (done). Asked to accept the rule alone or with a v0.9.1 row to find and remove existing hash-pinning tests (protected ones through a Security Review), the Maintainer chose "Accept, plus a sweep row (Recommended)".
+
+**Elapsed**: unknown. **Tokens**: unknown.
