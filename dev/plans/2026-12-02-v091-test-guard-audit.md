@@ -1,7 +1,7 @@
 # Plan: v0.9.1 test guard audit
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-test-guard-audit.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md
@@ -24,10 +24,10 @@ Edited: test-file docstrings (`Guards:` and `Whole-file guard reasons:`), a few 
 
 **Step 0, set-up (nothing is edited until it is done).**
 - *Roster.* Record the command that lists the graph's own roster of test files (the graph's roster, not a folder: `tests/` has 130, the tree 148, the design note 144) and write the roster and the reasons for any gap into the plan. "Every test file" means that roster.
-- *Which side `select` reads.* Check with a known case whether `select BASE HEAD` takes guards from the old tree or the new one; the before-and-after comparison means nothing if it reads the wrong side. Record the answer.
+- *Protected roster.* List the tests the protected-surfaces rule fences: tests of `install/scaffold.py`, `install/_scaffold/` and the other high-risk surfaces; the 13 files in `SECURITY_FAMILY` (`tests/security_manifest.py`); and the tests `install/SAFETY.md` (2) and `install/_scaffold/SECURITY_MUTATIONS.md` (3) name.
 - *Comparison set.* Fix once: the design note's 38 commits (two lock-file edits and one shared test helper selected 36 to 57 files each) plus a stated list of edits to each hub file. Record the list as base and head commit pairs. Batch commits are not in it, since they edit docstrings and would show almost nothing.
-- *Baseline.* Run `select` over the set and record files selected per pair. This is the "before".
-- *Stale count.* Count, from the same set, how many tests the planned owner promise blocks will make stale (a changed block stales every test that guards it). The Maintainer approves that one count before batch 1, not a larger one at closeout.
+- *Baseline.* `select BASE HEAD` reads both trees, test files included, from the two named commits, so old commits keep their old `Guards:` lists and "after" would equal "before". Measure each pair on the current tests: in a scratch worktree at the measured commit, apply the pair's edits outside test files (`git diff BASE HEAD -- . ':(exclude)tests/' ':(exclude)dev/tools/test_*.py' | git apply`), run `select HEAD`, then reset. The "before" is this at the commit before batch 1. A pair whose edits no longer apply is listed and left out. Hub edits are written as patches and measured the same way.
+- *Stale count.* Count, from the same set, how many tests will go stale. The count is an upper bound: the test files the batches will edit (a changed `Guards:` list stales its own test) plus the tests the owner blocks make stale (a changed block stales every test that guards it), each counted once. The Maintainer approves that one count before batch 1, not a larger one at closeout.
 
 **Per test file** (read the test, its fixtures and the guarded file; decide each entry):
 1. *Narrow* to the symbol or promise block the test reaches through a public entry.
@@ -36,13 +36,13 @@ Edited: test-file docstrings (`Guards:` and `Whole-file guard reasons:`), a few 
 4. *Add the missing block* to the owner (a `Promises:` list in a docstring, or a `promises:` comment in Markdown) where narrowing needs one. A block states what a caller can rely on, not the test's steps.
 A guard left whole is not an error; the audit makes the judgment written and checkable.
 
-**Splitting.** Split a test file only where its tests share no setup, fixture, installed tree or helper and check unrelated promises. Candidates, by size: `tests/test_portable_security_sweeps.py`, `tests/test_upgrade.py`, `tests/test_test_graph_port.py`. The plan lists each split with its reason before it is made; expect few.
+**Splitting.** Split a test file only where its tests share no setup, fixture, installed tree or helper and check unrelated promises. Candidates, by size: `tests/test_upgrade.py`, `tests/test_test_graph_port.py`. No split of a `SECURITY_FAMILY` file in this plan (a split file would silently lose the family's release skip policy, which `tests/conftest.py` applies by file name). The plan lists each split with its reason before it is made; expect few.
 
-**Public promises only.** A test of a private helper (`_name`) goes through the public entry or is removed under the existing rule; it is never kept with a guard on the helper. On an unprotected file, removal takes ordinary review. On a protected file it is inside this plan's Security Review, or is left alone and listed. The named case is `tests/test_module_board_offers.py`, which has no `Guards:` list and imports `_apply_board_offers` and `_insert_board_blocks` from `install/_scaffold/upgrade.py`; the plan lists it with its disposition before batch 1.
+**Public promises only.** A test of a private helper (`_name`) goes through the public entry or is removed under the existing rule; it is never kept with a guard on the helper. On an unprotected file, removal takes ordinary review. On a protected file it is inside this plan's Security Review, or is left alone and listed. The named case is `tests/test_module_board_offers.py`, which has no `Guards:` list and imports `_apply_board_offers` and `_insert_board_blocks` from `install/_scaffold/upgrade.py`; its disposition is the Fences rule below.
 
 **Batches.** About ten test files each. Batch 1 is the files that guard the four hubs (the protected ones); then the rest by fan-in. Before each batch, write the number of selections it should remove from the comparison set. After it, run `select` over the same set and report before and after per pair. **Stop** when a batch removes under a fifth of its stated number, and record the remainder as not worth doing.
 
-**Fences.** A narrowed guard on a protected test stays at least as wide as the surface the test refuses on. Tests in `tests/security_manifest.py` change no assertion. A hash-pinned or protected owner file that needs a block is named in the plan and waits for the Security Review, not edited ahead of it. An owner with no guard is recorded as an unguarded promise in the closeout (advice only).
+**Fences.** On a protected test, keep whole every guard on a file whose code the test's refusal, containment or integrity assertions pass through, in any file; narrow only guards on files the test reaches for setup. Drop an entry only when the test's assertions do not depend on the file's bytes, including through a copy the installer makes. Batch 1 records one planted-edit probe: in a scratch worktree, disable one refusal check that a narrowed protected test depends on and show that `select HEAD` still picks the test. Tests in `tests/security_manifest.py` change no assertion. An owner block in a protected file is approved when the edit is docstring text only, states behavior a guarding test already asserts, changes no code, constant or printed text, and changes any byte-identical twin in the same commit. Any other edit to a protected file stops for the Maintainer: code, `tests/conftest.py`, `tests/security_manifest.py`, `dev/tools/run_portable_security_sweeps.py` and its twin, installer structure. In a module that prints its own docstring (`install/_scaffold/cli.py`; `git grep __doc__` lists the others), put a new block in a function docstring, never the module docstring. `tests/test_module_board_offers.py` is removed only in a commit that asserts its outcomes through the public upgrade entry (each item written once, a missing board skipped, a non-UTF-8 board skipped, the ledger). Otherwise it stays and is listed. An owner with no guard is recorded as an unguarded promise in the closeout (advice only).
 
 **One graph refresh with step 3.** The [step 3 proposal](../proposals/archive/2026-12-01-claude-v091-graph-fixes.md) (graph fixes) changes every saved key once, so every result is stale once. Neither plan refreshes the store alone: the refresh runs once, on each host, after the later plan's last edit, and each closeout names it.
 
@@ -100,3 +100,16 @@ Terms. A *saved pass* is a graph result. It counts as green while its *key*, the
 6. **Non-blocking. The up-front stale count leaves out the edited tests.** Every test whose `Guards:` list changes goes stale, because its key holds a `guards:` hash (`test_graph.py` line 2744). How to close it: "The count is an upper bound: the test files the batches will edit plus the tests the owner blocks make stale, each counted once."
 
 **What remains uncertain.** I probed one test; I did not check which other protected tests rely on a refusal check in another file. I did not check the 130, 144 and 148 rosters, or whether the 38 commits' edits still apply to the current tree. Signing: none.
+
+## Response -- Claude Sonnet 5.5 (Developer, plan author) -- 2026-12-02
+
+All six findings are folded in above, in place.
+
+1. Closed with the reviewer's words: Step 0 lists the protected roster; Fences keep whole every guard on a file the refusal assertions pass through, and batch 1 records one planted-edit probe.
+2. Closed with the reviewer's words: Step 0's baseline measures each pair on the current tests in a scratch worktree. The which-side check is removed, since both sides were old.
+3. A new block in a module that prints its own docstring goes in a function docstring.
+4. Carried verbatim in Fences: the approval conditions for protected owner blocks, the stop-for-Maintainer list, and the board-offers condition. The board-offers sentence in the Maintainer-facing text now points to Fences.
+5. `tests/test_portable_security_sweeps.py` is dropped from the split candidates; no split of a `SECURITY_FAMILY` file.
+6. The stale count is now an upper bound that includes the edited tests.
+
+No blocking finding is open; status set to ready-to-implement. Checks: claim_check only; no graph, no pytest.
