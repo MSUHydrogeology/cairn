@@ -32,15 +32,6 @@ A rollup patch release: every problem the three adopter projects meet while upgr
 | 7 | Remove existing tests that pin a file's hash or exact bytes, per the new testing rule; keep hashes that code verifies or that keep twins byte-identical; protected tests only through a Security Review (Maintainer, 2026-12-02) | triage: list them | [rule proposal](proposals/archive/2026-12-02-claude-no-file-hash-tests.md) |
 | 8 | The 0.9.0 upgrade did not offer to turn on the meter, and no meter task reached the adopter's `dev/PLANNING.md` (Maintainer, 2026-12-02) | triage: find the cause | Maintainer, 2026-12-02 |
 
-## Parked: the big picture
-
-Kept until the Maintainer picks them up; none is authorized work. Detail: long board, "Parked: the big picture".
-
-- The tightening must remove more than the defect arc added; nobody counts that yet.
-- The meter's place: keep it and make it earn it. Does he read its totals?
-- How heavy the supporting scripts are: about 62,000 lines outside the tests (2026-11-21).
-- Cost data and how the work is run: [historical cost snapshot](release/README.md#historical-snapshot) (`agent-step-costs.md`).
-
 ## v0.10
 
 Focus: code architecture and scientist use, not testing; testing work goes to v0.9.1 (Maintainer, 2026-12-01). Steps in order (Maintainer, 2026-12-02).
@@ -101,17 +92,3 @@ Not scheduled; each returns when its trigger fires. Detail and records: long boa
 - A quickstart that adapts to the project; more adopter-facing count checks: when adopters ask.
 - Check instruction changes at pull-request merge: when such a pull request is about to merge.
 - Remove `upgrade --documentation-plan-moved`: in the release that stops upgrades from 0.8 (the Maintainer names it).
-
-## Onboarding
-
-The reading and tour tasks below are not yet confirmed done. They ask for no
-extra ceremony.
-
-* Try the session-start skill; its implementation is `dev/tools/session.py`.
-* Read `docs/methodology/lifecycle.md` for the proposal/plan lifecycle.
-* Read `docs/methodology/coordination.md` for shared-tree coordination.
-* Read `dev/modules/dual-review.md`; fresh independent review is the standing
-  procedure, and an outside read is the Maintainer's call.
-* Read `dev/modules/onboarding/dev-tour.md` for the worked lifecycle example.
-* Review capability tiers and commit attribution with
-  `dev/modules/onboarding/agent-team-onboarding.md`.
