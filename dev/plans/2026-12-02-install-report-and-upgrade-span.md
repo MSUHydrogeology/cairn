@@ -124,3 +124,23 @@ Reviewed commit: `e467725a`
 **Coverage.** *Covered:* the full diff of `e467725a`, `install_onboarding`'s row creation, `slotmerge.py` raise sites, all `print_report` callers, the 12 tests. *Not covered:* the plan's one-time scratch install of each profile (I trusted the commit body and the pinned counts), the rest of the suite, and the graph.
 
 **Sequencing note (coordinator, 2026-12-02).** C2 started once step 1's plan reached ready-to-archive (f24a8f03, last fix 08568d1b) rather than at its archive, which waits only on closing graph runs at ship. The wait existed to keep two plans from editing install/_scaffold/upgrade.py at once; that was met. A lighter mechanism, same outcome.
+
+## Code review of C2 and C3 -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02
+
+Reviewed commits: `c09be0d1` (C2), `974674f3` (C3)
+
+**Verdict**: ACCEPT (two non-blocking notes)
+
+**Conclusion first.** The note only warns: it adds no refusal, stop, option or exit code. The parse is strict and the hostile lock cases print nothing. The 15 C2 cases pass in a scratch worktree at `974674f3`. Against the parent of `c09be0d1` (with the C2 tests copied in) 3 fail and 12 pass, so the three positive cases are shown to need the change; the 12 that pass there are "prints nothing" cases and pass on code with no note, which is expected. Run with the cairn env Python 3.13, `-n0`, the named tests only. No graph.
+
+**Findings**
+
+1. **Warn only (ok).** `_release_span_note` returns a string or `None`. `cmd_upgrade` passes it to `_print_upgrade_report` for `--plan` and `--stage` and does nothing else with it; the `--apply` path never reads it, and `test_apply_output_has_no_span_note` pins that. No `return`, `raise` or exit-code branch was added. New refusals: none, so the attacker-input-harm-model analysis of "Review rules" is not owed. The only new input read is `lock["cairn_version"]`, a string `upgrade` already reads.
+2. **Strict parse (ok).** `_SPAN_VERSION` is `[0-9]{1,4}\.[0-9]{1,4}(?:\.[0-9]{1,4})?` used with `fullmatch`, so a trailing newline, escape sequence, fullwidth digit, 5,000-digit run, `unknown` and `""` all fail the match and print nothing. A non-string lock value returns `None` first. `int()` only sees matched ASCII digits. Only the two integers are printed, never lock text. The hostile test checks no traceback, no note, no `\x1b`, no fullwidth digit, on both `--plan` and `--stage`.
+3. **Full-string match (ok, differs from the plan's words).** The plan said "at the start"; the implementer chose a full match and recorded it. That is the stricter reading and I accept it. On this branch `CITATION.cff` holds `version: "0.9.0"`, so the running Cairn parses as 0.9 and the note works here (the tests assert "this Cairn is 0.9"). A `-dev` or other suffix on the running version would turn the note off silently; the file holds no such suffix now. Non-blocking: a release process that adds a suffix to `CITATION.cff` would need this function changed.
+4. **Band (ok).** Same major, saved minor at least three below: 0.6 prints; 0.7, 0.8, 0.9, 0.10 (newer) and 1.6 (other major) do not. A saved version newer than the running one prints nothing. `--to HEAD` still names the running version, as the plan's review response required.
+5. **SECURITY_MUTATIONS.md (ok).** One row beside the neighbouring entries, in the file's three-column form, naming the function, the check and the property.
+6. **C3 prose (ok, one note).** The same sentence is in `install/UPGRADE.md` "Start here", `docs/tool-usage.md` and `docs/getting-started.md`, and the "0.7 or 0.8" words follow the C3 gate (the commit cites step 1's passing test; I did not check step 1's state). The note's text and the prose agree on the band. Non-blocking: `UPGRADE.md` and `tool-usage.md` say "the two previous minor releases before 0.9", which goes stale at the next minor release; a one-word fix then. The `tool-usage.md` line was added as one long unwrapped line, unlike the lines around it. The CHANGELOG has the row 8 and row 9 lines under Minor changes and says "warns only and never refuses", which matches the code.
+7. **Commit claims.** The C3 commit reports `check_cairn.py` exit 1 on one issue in another session's plan file; I did not run it.
+
+**Coverage.** *Covered:* the full diffs of both commits, `_cairn_version` in `lockfile.py`, `CITATION.cff`, the 15 C2 cases at the commit, the 3 failing and 12 passing cases at the parent. *Not covered:* the rest of `tests/test_upgrade.py`, `check_cairn.py`, the graph, step 1's 0.7 test, and the C4 closing runs.
