@@ -199,6 +199,6 @@ Hook refresh on a real 0.7 install (scratch project, not the repository): the 0.
 Audit of the C6 moved-rules table, line by line against 0.8.1 and 0.9.0 `AGENTS.md` (`75bac616`): Lifecycle, Working tree and commits, and Verification are correct. Roles was incomplete (the role frames, the model-tier rule, execution retries, session end and the local-note pointer had moved to other homes); corrected. Review was missing "The review sweep"; added. The table's lead-in no longer claims that every home is one AGENTS.md points to.
 
 Remaining:
-- Remaining: the old-path scan reports tracked paths that the move deleted as `skipped ... not a readable regular file under the size cap` (seen on the scratch 0.7 upgrade: `tools/session.py`, `dev/tools/meter.py`). That is noise, not a refusal; a missing path should count as absent. Left open.
+- Closed in `08568d1b`: the old-path scan treats a tracked path the move deleted as absent (no `skipped` line); a path that exists but is a link, a folder or a FIFO is still named. Test `test_a_deleted_tracked_path_is_absent_not_skipped`; the C5 named tests pass.
 - Remaining: the C7 code review and the closing graph runs wait for ship.
 - Not run: any graph; any whole test file; the C3 refresh before the move.
