@@ -3623,9 +3623,17 @@ def _lock_payload(project: Path) -> dict:
         line for line in text.splitlines() if not line.lstrip().startswith("#")))
 
 
-def _upgrade(project: Path, *args: str) -> subprocess.CompletedProcess:
+def _pinned_checkout(tmp_path: Path) -> Path:
+    """A clone of the committed checkout, so no other writer can move the HEAD
+    that a layout receipt resolves against."""
+    pinned = tmp_path / "cairn-pinned"
+    subprocess.run(["git", "clone", "-q", str(CAIRN_ROOT), str(pinned)], check=True)
+    return pinned
+
+
+def _upgrade(project: Path, *args: str, root: Path = CAIRN_ROOT) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, str(CAIRN_ROOT / "install" / "scaffold.py"),
+        [sys.executable, str(root / "install" / "scaffold.py"),
          "upgrade", "--target", str(project), *args],
         capture_output=True, text=True)
 
@@ -3634,16 +3642,17 @@ def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path) -> None:
     """A 0.7 lock (roster "coordination-tiers", "testing-discipline") upgrades
     with its layout moves proved against the v0.7.0 revision."""
     project = _install_07_from_tag(tmp_path)
-    plan = _upgrade(project, "--stage")
+    pinned = _pinned_checkout(tmp_path)
+    plan = _upgrade(project, "--stage", root=pinned)
     assert plan.returncode == 0, plan.stdout + plan.stderr
     assert "unproved ancestry" not in plan.stdout + plan.stderr
     receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", plan.stdout)
     assert receipt is not None, plan.stdout
-    done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1))
+    done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1), root=pinned)
     assert done.returncode == 0, done.stdout + done.stderr
-    ordinary = _upgrade(project, "--stage")
+    ordinary = _upgrade(project, "--stage", root=pinned)
     assert ordinary.returncode == 0, ordinary.stdout + ordinary.stderr
-    applied = _upgrade(project, "--apply")
+    applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode == 0, applied.stdout + applied.stderr
     lock = _lock_payload(project)
     assert "coordination-tiers" not in lock["modules"]
@@ -3718,3 +3727,24 @@ def test_the_moved_documentation_plan_keeps_its_new_merge_base(tmp_path: Path) -
     plan = _upgrade(tmp_path, "--plan")
     assert plan.returncode == 0, plan.stdout + plan.stderr
     assert "conflict" not in plan.stdout.lower()
+
+
+def test_moving_the_checkout_after_stage_names_the_cause(tmp_path: Path) -> None:
+    """A layout apply whose Cairn checkout moved since --stage refuses, and the
+    refusal names the cause (the staged and current commit), not a generic
+    receipt mismatch."""
+    project = _install_07_from_tag(tmp_path)
+    pinned = _pinned_checkout(tmp_path)
+    plan = _upgrade(project, "--stage", root=pinned)
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", plan.stdout)
+    assert receipt is not None, plan.stdout
+    subprocess.run(["git", "-C", str(pinned), "-c", "user.email=t@example.invalid",
+                    "-c", "user.name=t", "commit", "-q", "--allow-empty",
+                    "-m", "another session commits"], check=True)
+    done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1), root=pinned)
+    assert done.returncode != 0
+    combined = done.stdout + done.stderr
+    assert "the Cairn checkout moved since --stage" in combined
+    assert "re-run --stage" in combined
+    assert "no longer matches the verified plan" not in combined

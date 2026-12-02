@@ -5191,6 +5191,14 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
             comparison = None
             if source is None:
                 raise ScaffoldSecurityError("the selected source has no repository layout migration")
+        # The receipt binds the source it was staged from. A checkout that
+        # moved since --stage (another session committed) gets a refusal that
+        # names that cause, not the generic receipt mismatch.
+        staged_oid = saved["source"].get("target_commit")
+        if isinstance(staged_oid, str) and staged_oid != source.oid:
+            raise ScaffoldSecurityError(
+                "the Cairn checkout moved since --stage (staged at "
+                f"{staged_oid[:8]}, now {source.oid[:8]}); re-run --stage")
         tx, blocked = _layout_plan(target, source, comparison, saved)
         if blocked:
             raise ScaffoldSecurityError("\n".join(blocked))
