@@ -1,7 +1,7 @@
 # Plan: Bring modflow_tools' graph features into Cairn, plan 2 (applicability)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-01
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -168,3 +168,19 @@ Conclusion first: the code matches the plan's C1 to C3 wiring, the release paths
 **What remains uncertain.** The Cairn `status` counts (a regression guard only), Linux, Windows, and a test of `status` and `certify` with a real roster outside `--cross-platform` are C4 work and were not run. I did not check `pending-*.json` handling or the fixture's own CRLF path beyond the committed tests.
 
 **Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
+
+## Plan costs
+
+Saved Meter report age 400 min. Overall coverage is unknown. Recent attribution recovery was partial. 7870 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| C2 | claude-haiku-5-5 | low | 64 | 699863.34 | 712.2 s |
+| C2 | claude-opus-5-5 | high | 4 | 372766 | 712.2 s |
+| code-review-C1-C3 | claude-sonnet-5-5 | medium | 1 | 27081.2 | none |
+| C3 | claude-haiku-5-5 | low | 11 | 153467.35 | none |
+| C1 | claude-haiku-5-5 | low | 19 | 127397.59 | none |
+| plan-security-review | claude-opus-5-5 | high | 6 | 292917 | none |
+| review | claude-sonnet-5-5 | medium | 1 | 26034.2 | none |
+
+Commits: 15 before the archive commit (changed the plan or name it).
