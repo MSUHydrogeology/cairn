@@ -1,7 +1,7 @@
 # A subagent's step declaration names the right run
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -137,3 +137,8 @@ The doc says to start a cross-plan subagent as a background call and stage it at
 
 **Not run**: tests, graph, any real refresh or transcript read beyond counting result statuses.
 
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Light tier, review usual (done). Asked to accept the documented rule and the stage message (meter.py unchanged), or also the meter option of leaving early delegated replies untied, the Maintainer chose "Accept, light (Recommended)". The meter option stays out of scope.
+
+**Elapsed**: unknown. **Tokens**: unknown.
