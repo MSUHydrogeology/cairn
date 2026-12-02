@@ -53,11 +53,6 @@ import json
 import os
 import sys
 from pathlib import Path
-import runpy
-_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
-if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
-    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
-_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 CAPABILITY = "api-access-security"
 CAPABILITY_CONTRACT = "1"
@@ -357,7 +352,7 @@ def main(argv: "list[str] | None" = None) -> int:
     args = build_arg_parser().parse_args(argv)
     child = bool(getattr(args, "child_document", False))
     tool_dir = _FACADE.parent
-    repo_root = _REPO_ROOT
+    repo_root = tool_dir.parent.parent if tool_dir.name == "tools" and tool_dir.parent.name == "dev" else tool_dir.parent
     deployed = args.mode == "deployed-passive"
     section_name = "deployed" if deployed else "local"
 
