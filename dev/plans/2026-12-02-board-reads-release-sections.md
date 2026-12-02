@@ -128,6 +128,27 @@ No blocking finding is open.
 
 **Not run**: the content scan, `python tests/check_cairn.py` on this review, `claim_check`, any test outside `tests/test_board.py`, any graph. A scoped finalize of the lockfile was done by the implementer; I did not re-run `verify_integrity` (the commit message reports 19 older violations, out of scope here).
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- Claude (Implementer, Haiku) -- 2026-12-02
 
-Awaiting implementation.
+**Commits**: c78ec67e (step 1, Next-cell links); ebaea7a0 (steps 2 to 4, `--release`); 8ac7f767 (step 5, text); 5c3736ae (lockfile hashes for the session-start copy and board, scoped finalize); 2eb52f06 (review note 1: `--release` reads Record cells with full links only, plus its test); 8fb31625 (lockfile hash for the board after that change).
+
+**Checks run**: `tests/test_board.py` 31 passed, run by name with the cairn environment Python 3.13. `verify_integrity` before and after each finalize: 21 to 19, then 20 to 19; no new violation. `claim_check` on this plan: no flags. No graph run. The closing graph runs (plan 2 C4, the per-host refresh before archive, and the graph-fixes refresh) are waiting for ship.
+
+**Deviations**: `_render_roadmap` was not edited, because it already prints the row reason when a row is not eligible. The `.claude/skills/session-start/SKILL.md` copy is gitignored; its text is local only.
+
+**Real command**: `python3 dev/tools/board.py --roadmap` (read-only, current release). Each row's state, set against the linked plan's own `Status` line:
+
+| Row | Board state | Plan Status | Next text on the board |
+| --- | --- | --- | --- |
+| 1 Upgrade path | artifact-gated (no move) | ready-to-implement | not quoted here |
+| 2 Modflow plan 2 | artifact-gated (no move) | ready-to-implement | "code done and reviewed; C4 closing runs at ship" |
+| 3 Graph fixes | artifact-gated (no move) | ready-to-implement | "code done and reviewed (fixes 399a02ed); closing runs at ship, with one per-host refresh after step 4" |
+| 4 Test guard audit | artifact-gated (no move) | ready-to-implement | "batch 1 saved about 1%; batch 2 running" |
+| 5 Promise comments | artifact-gated (no move) | ready-to-implement | "code done and reviewed; closing runs at ship" |
+| 6 Basilisk | parked (step text names the Maintainer's key file) | ready-to-implement | "ready to implement (heavy...); C1 waits on the Maintainer's key file" |
+
+**Row 3 dependency text**: the earlier board text said "ready to implement after plan 2". The current text no longer says that; it says code done and closing at ship. Row 3 names plan 2 nowhere in its Next cell now, so the dependency limit did not produce a move on this run. The text that did name the dependency is no longer on the board; the limit stays in the code comment.
+
+**Stale text, not edited here**: rows 2, 3 and 5 describe their work as done or closing, but each linked plan still reads `ready-to-implement`. Row 6's Next text reads "ready to implement" while its plan reads the same status but the row is parked by its step wording. These are for the Maintainer to reconcile.
+
+**Remaining**: the closing graph runs listed above, at ship. The `--release` read of the current section is read-only and offers no drain move.
