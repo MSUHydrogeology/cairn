@@ -15,13 +15,14 @@ Guards:
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.security._read_regular_bytes
+- install._scaffold.security._write_by_replacing
+- install._scaffold.security._assert_safe_write
 - templates/modules/team-gated/check_model_selection.py
-- templates/modules/team-gated/model-selection.md
 - templates/modules/team-gated/model_selection_mapping_stub.yml
 
 Whole-file guard reasons:
 templates/modules/team-gated/check_model_selection.py — the test runs the whole checker on many mappings.
-templates/modules/team-gated/model-selection.md — the test checks the installed copy of this whole module.
 templates/modules/team-gated/model_selection_mapping_stub.yml — the test checks the installed stub against this whole file.
 
 Run from the cairn repo root::

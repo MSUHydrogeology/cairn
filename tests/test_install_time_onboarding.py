@@ -12,6 +12,8 @@ Guards:
 - install._scaffold.install.install_optional
 - install._scaffold.install.print_report
 - install._scaffold.install.write_install_lockfile
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._apply_upgrade

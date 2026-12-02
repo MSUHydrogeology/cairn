@@ -4,28 +4,31 @@ Guards:
 - dev/tools/verify_stems.py
 - templates/modules/default-on/verify_stems.py
 - dev/tools/session.py
-- dev/tools/prune_reflections.py
+- templates/skills/_lib/session.py
+- templates/modules/default-on/prune_reflections.py
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.upgrade._classify_retired_records
 - install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install.install_manifest
 - install._scaffold.lockfile._LIVING_STATE_DSTS
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - install.verify_integrity.verify
-- install/UPGRADE.md
-- templates/modules/default-on/reflections-README.md
+- install.verify_integrity._slot_note
+- install.verify_integrity._note_file
 
 Whole-file guard reasons:
 dev/tools/verify_stems.py — the test runs this whole script and compares it byte for byte with its shipped twin.
 templates/modules/default-on/verify_stems.py — the test runs this whole script and compares it byte for byte with its installed twin.
 dev/tools/session.py — the test compares the kernel copies and checks that the whole file names no retired file.
-dev/tools/prune_reflections.py — the test runs this whole script on a reflections folder.
-install/UPGRADE.md — the test reads the whole upgrade guide for the retired-handoff guidance.
-templates/modules/default-on/reflections-README.md — the test checks the installed copy of this whole file for the local-note path.
+templates/skills/_lib/session.py — the test compares this whole file byte for byte with its kernel twin.
+templates/modules/default-on/prune_reflections.py — the test loads and runs this whole script on a reflections folder.
 
 Cairn no longer installs ``dev/NEXT_SESSION.md``; the owner writes a local,
 git-ignored note at ``dev/reflections/next-session.md`` instead. These nodes
