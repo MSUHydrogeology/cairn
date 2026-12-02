@@ -8,18 +8,18 @@ list `proposed` with no sign it was retired. They warn and never refuse, so
 every artifact stays on the listing and the exit code does not change.
 
 Guards:
-- templates/skills/_lib/board.py
 - templates/skills/_lib/session.py
 - templates/core/AGENTS.md
 - docs/methodology/lifecycle.md
 - docs/methodology/plans.md
+- dev/tools/board.py
 
 Whole-file guard reasons:
-templates/skills/_lib/board.py — the test runs this whole script and asserts its status-vocabulary advisory.
 templates/skills/_lib/session.py — the test runs this whole script and asserts the advisory it prints.
 templates/core/AGENTS.md — the test checks the status words this whole file names.
 docs/methodology/lifecycle.md — the test checks the status words this whole page names.
 docs/methodology/plans.md — the test checks the status words this whole page names.
+dev/tools/board.py — the test loads and runs this whole tool and asserts the status-vocabulary advisory it prints.
 
 Checks:
 - `board` and `session-start` name each status outside the vocabulary in one advisory line, marked unknown or retired.

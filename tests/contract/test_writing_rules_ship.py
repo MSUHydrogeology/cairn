@@ -10,6 +10,8 @@ Guards:
 - templates/core/dev/plans/_template.md
 - templates/core/dev/proposals/_template.md
 - templates/core/dev/strategy/_template.md
+- install._scaffold.install._install_one
+- install._scaffold.config._CORE_MAPPINGS
 
 Whole-file guard reasons:
 dev/agent_collaboration.md — the test reads the Cairn Plain Language section of this copy and compares it with the shipped one.

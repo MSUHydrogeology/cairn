@@ -18,6 +18,11 @@ Guards:
 - docs/assets/dual-review-independence.svg
 - templates/onboarding/agent-team-onboarding.md
 - templates/onboarding/dev-tour.md
+- install._scaffold.install._install_one
+- install._scaffold.install.install_onboarding
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config.KNOWN_TOKENS
+- install._scaffold.slotmerge.find_unfilled_tokens
 
 Whole-file guard reasons:
 templates/core/ — the placeholder check reads every file under it, and the shipped loop, agent file and templates are read by name.

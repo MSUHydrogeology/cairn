@@ -13,6 +13,8 @@ Guards:
 - templates/core/dev/upstream/README.md
 - templates/core/dev/rules/README.md
 - templates/core/dev/strategy/README.md
+- install._scaffold.install._install_one
+- install._scaffold.config._CORE_MAPPINGS
 
 Whole-file guard reasons:
 install/verify_integrity.py — the test asserts which edits the integrity check tolerates and which it fails, which every check in the file decides (protected: integrity path stays whole).

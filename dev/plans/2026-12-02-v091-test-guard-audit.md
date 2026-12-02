@@ -389,6 +389,29 @@ Probes rerun (scratch worktree, edited tests as base, `select BASE HEAD`); each 
 - *Guards added where an assertion reached unguarded code:* `dev/tools/git_read.py` (replacement_tools), `dev/tools/graph_release.py`, `tests/security_manifest.py` and `pyproject.toml` (roster test). *Dropped as never read:* `portable_security_policy.json`, `test_graph_run.py`, `quality_gate.py`, `issue-capture.md`; `install/scaffold.py` and `merge.py` whole in the scientific-check test (now `merge.parse_slots`); the `install.py` whole guard of `prune_tools` (now `cli.main`, `install_modules`, `_MODULE_MAPPINGS`); the 8 redundant `templates/core/*` entries of `review_stance` (the folder guard covers them).
 - *Not read in full:* `writing_rules_ship`, `status_vocabulary_advisory` and `issue_capture_bootstrap` reasons come from their imports, fixtures and test names; `test_check_cairn_content` and `test_replacement_tools` were read at the refusal sites only. A reviewer should spot-check them.
 
+
+## Batch 6 -- Developer (Implementer) -- 2026-12-02
+
+**Scope.** The next 12 non-security test files by number of whole-file guards with no reason, short enough to read in full: unit/environment_canary, intents, integration/verify_stems, integration/deleted_tracked_markdown, contract/board_closeout_warning, integration/check_cairn_counts, quality_gate_order_independence, contract/stewardship_rules_ship, loop_fidelity_gate, integration/claim_check_allow_config, unit/merge_module, skill_contract. Batch 5's files are untouched (a reviewer is reading them). Each test was read through its assertions, not only its imports, so a non-refusal assertion keeps its guard too: the new rule from the coordinator is that a guard is cut only when no assertion reads the file. Cuts: the symbol guards that a whole-file guard already covers (`board.main`, `link_check.main`, `check_tree`, `parse_slots` and the like), and guards no assertion reads (`dev/tools/verify_stems.py` twin and the dev symbol in verify_stems, `tests/conftest.py` and `test_graph_run.py` in quality_gate_order_independence, `dev/.cairn/scanner-check-allow.json` in loop_fidelity_gate, `_intent/identity.py` inside its folder). Setup-only: `install/_scaffold/install.py` in verify_stems becomes `cli.main`, `install_modules`, `_MODULE_MAPPINGS`; the `install/scaffold.py` loader in stewardship_rules_ship becomes the engine functions its assertions read. Added: `dev/tools/git_read.py` and the `link_check.py` template (deleted_tracked_markdown).
+
+**Expected saving, written before editing.** Same 7 of 44 items. Most of these files guard tools no hub edit touches, so little is expected.
+
+| Test file | Selected before | Expected after | Expected removed |
+| --- | --- | --- | --- |
+| `environment_canary` | 1 | 1 | 0 |
+| `intents` | 1 | 1 | 0 |
+| `verify_stems` | 4 | 0 | 4 |
+| `deleted_tracked_markdown` | 0 | 0 | 0 |
+| `board_closeout_warning` | 0 | 0 | 0 |
+| `check_cairn_counts` | 0 | 0 | 0 |
+| `quality_gate_order_independence` | 0 | 0 | 0 |
+| `stewardship_rules_ship` | 1 | 0 | 1 |
+| `loop_fidelity_gate` | 0 | 0 | 0 |
+| `claim_check_allow_config` | 0 | 0 | 0 |
+| `merge_module` | 0 | 0 | 0 |
+| `skill_contract` | 0 | 0 | 0 |
+| **Total** | **7** | **2** | **5** |
+
 ## Code review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02: batch 4 fold and batch 5
 
 ```
@@ -414,3 +437,21 @@ Conclusion first: both commits change docstrings only. The batch 4 fold closes i
 **Probes of my own** (each a scratch commit on beaacdb0, `select BASE HEAD`; known positive first: a statement in the template `bootstrap_github_labels.py` selected `test_issue_capture_bootstrap`): `_install_one` corrupts the copy (not selected: `prune_tools`, `writing_rules_ship`, `issue_capture_bootstrap`); same edit on 810e0a04 (selects `prune_tools`); `_CORE_MAPPINGS` destination renamed (not selected: `writing_rules_ship`, before or after); `_SLOT_RE` broken (not selected: scientific check, before or after); statements in `dev/tools/board.py`, `templates/skills/_lib/board.py`, `dev/tools/bootstrap_github_labels.py`, `dev/tools/git_read.py`, `tests/verify_counts.py` (results in findings 2 to 4).
 
 **Not checked.** I read the assertions of the three import-based files and `test_scientific_check_guidance_ships` in full, and `test_check_cairn_content` only around its fixtures. I did not re-measure the 12 to 4 figure or rerun the batch's 26 probes. `test_review_stance_in_shipped_files` imports `KNOWN_TOKENS` (`config`) and `find_unfilled_tokens` (`slotmerge`) and guards neither; it did not before either. The plan file also holds another session's uncommitted batch 6 lines; this review commits only its own section.
+
+## Response -- Claude Sonnet 5.5 (Developer, Implementer) -- 2026-12-02: batch 4 fold and batch 5 review fold
+
+Docstrings only (AST check). The blocker and the non-blocking items are closed:
+
+1. `test_prune_tools` guards `install._scaffold.install._install_one` ("the test asserts the installer writes each installed copy unchanged from its template").
+2. `test_status_vocabulary_advisory` guards `dev/tools/board.py` (the tool the test loads) and no longer the template copy.
+3. `test_issue_capture_bootstrap` drops the two `dev/tools/` label-script guards (a destination, not a source), reasons now name the template scripts, and it guards `_install_one` and `_MODULE_MAPPINGS`.
+4. `test_scientific_check_guidance_ships`: reasons say the test counts one `acceptance-doc-tooling` slot per template; it guards `slotmerge._SLOT_RE`.
+5. `test_check_cairn_content` guards `dev/tools/git_read.py` and `tests/verify_counts.py` (copied and run by the test).
+6. `test_review_stance_in_shipped_files` guards `config.KNOWN_TOKENS` and `slotmerge.find_unfilled_tokens`.
+7. Installed-copy guards (`_install_one`, plus `_CORE_MAPPINGS` or `_MODULE_MAPPINGS` for the mapping the test reads) were added wherever a test asserts an installed copy matches its source: `writing_rules_ship`, `core_dev_folders`, `review_stance_in_shipped_files`, `issue_capture_bootstrap`, `prune_tools`, and (batch 6) `verify_stems` and `stewardship_rules_ship`.
+
+Probes (scratch worktree, edited tests as base, `select BASE HEAD`); all 17 select their test: the installer writing a copy plus one byte (`_install_one`) selects `prune_tools`, `issue_capture_bootstrap`, `writing_rules_ship`, `core_dev_folders`, `review_stance_in_shipped_files`, `verify_stems` and `stewardship_rules_ship`; the `core/dev/agent_collaboration.md` mapping's destination renamed selects `writing_rules_ship`, `core_dev_folders`, `review_stance_in_shipped_files` and `stewardship_rules_ship`; `_SLOT_RE` broken selects the scientific-check test; `board.main` touched selects `status_vocabulary_advisory`; `KNOWN_TOKENS` edited and `find_unfilled_tokens` touched select `review_stance`; `dev/tools/git_read.py` and `verify_counts.verify_text` touched select `check_cairn_content`.
+
+**Rule widened (coordinator, 2026-12-02).** Integrity includes every copy the installer makes: for each copy a test compares with its source, plant one edit in the writer (`_install_one` or the code that writes that copy) and record that `select` picks the test.
+
+**Maintainer direction, 2026-12-02, quoted exactly:** "I would like the same process applied to all test files." It is carried out in batches of about 12, each stopped and reported for a spot-check: (1) a retro pass over every file batches 1 to 4 touched, plus `tests/test_session_writes_contained.py` (skipped in batch 2); (2) the remaining files, including `tests/security/`, `test_verify_ref`, `test_upgrade.py`, `test_environment_canary` and the rest of the security family, keeping guards whole wherever the Fences require and narrowing only what a test reaches for setup; (3) every file gets a full read of its assertions and a planted edit per refusal, containment or integrity assertion (copies included).

@@ -5,10 +5,11 @@ Guards:
 - install._scaffold.merge.parse_slots
 - dev/plans/_template.md
 - templates/core/dev/plans/_template.md
+- install._scaffold.slotmerge._SLOT_RE
 
 Whole-file guard reasons:
-dev/plans/_template.md — the test compares this copy of the template with the shipped one.
-templates/core/dev/plans/_template.md — the test parses this whole template's slots and checks its guidance block.
+dev/plans/_template.md — the test counts one acceptance-doc-tooling slot in this copy of the template, as in the shipped one.
+templates/core/dev/plans/_template.md — the test counts one acceptance-doc-tooling slot in this whole template.
 """
 from pathlib import Path
 

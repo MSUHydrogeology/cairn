@@ -17,6 +17,8 @@ Guards:
 - templates/skills/_lib/git_read.py
 - templates/modules/default-on/claim_check.py
 - tests/measurements.py
+- dev/tools/git_read.py
+- tests/verify_counts.py
 
 Whole-file guard reasons:
 tests/check_cairn.py — the test runs this whole script and asserts its file-class routing, flags and switches.
@@ -25,6 +27,8 @@ templates/modules/team-gated/link_check.py — the test edits a copy of this loa
 templates/skills/_lib/git_read.py — the test's reader checks run through this helper.
 templates/modules/default-on/claim_check.py — check_cairn composes this checker.
 tests/measurements.py — check_cairn loads this registry.
+dev/tools/git_read.py — the test copies this helper beside the scripts it runs and mutates its text to assert the reader checks.
+tests/verify_counts.py — the test copies this verifier beside check_cairn, which loads it.
 """
 
 from __future__ import annotations

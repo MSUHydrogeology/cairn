@@ -10,6 +10,7 @@ Guards:
 - templates/modules/default-on/prune_reflections.py
 - templates/modules/team-gated/prune_intents.py
 - dev/tools/intent.py
+- install._scaffold.install._install_one
 
 Whole-file guard reasons:
 templates/modules/default-on/prune_reflections.py — the test runs the installed copy of this whole tool and its refusal of linked folders (protected: refusal path stays whole).
