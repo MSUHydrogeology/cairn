@@ -1,7 +1,7 @@
 # Plan: The selector trusts a test's Guards list over its imports
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-selector-trusts-narrow-guards.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md (the guard audit's fence on protected tests), dev/rules/conventions.md
@@ -108,3 +108,13 @@ Approved by the Maintainer on 2026-12-02 ("go ahead with the 44-item comparison"
 - *Time.* About 47 minutes wall (2,836 s) for 44 items by two selectors run in parallel, with other sessions' `select` runs sharing the machine; roughly 1 minute per item per selector. Build of the 44 scratch commits about 5 minutes.
 
 **Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
+
+## Plan costs
+
+Saved Meter report age 401 min. Overall coverage is unknown. Recent attribution recovery was partial. 7870 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 9 before the archive commit (changed the plan or name it).
