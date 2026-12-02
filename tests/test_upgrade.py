@@ -3821,66 +3821,65 @@ def test_a_hook_calling_the_new_path_is_not_reported(tmp_path: Path) -> None:
 
 _INV_START = "<!-- cairn:generated-modules:start -->"
 _INV_END = "<!-- cairn:generated-modules:end -->"
+_INV_PATH = "dev/modules/README.md"
 
 
-def _retired_inventory_project(tmp_path: Path, *, edited: bool = False) -> Path:
-    """An installed project whose module inventory and roster still name the
-    retired lifecycle-metrics module. When edited, only the inventory has the
-    entry; the saved ancestor does not, so the entry is an adopter edit."""
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
-    _install(tmp_path)
-    inv = tmp_path / "dev" / "modules" / "README.md"
-    base = tmp_path / "dev" / ".cairn" / "base" / "dev" / "modules" / "README.md"
-    entry = ("<!-- cairn:module id=lifecycle-metrics -->\n"
-             "- **lifecycle-metrics** -- a retired entry.\n"
-             "<!-- cairn:module-end id=lifecycle-metrics -->\n")
-    text = inv.read_text(encoding="utf-8")
-    inv.write_text(text.replace(_INV_START, _INV_START + "\n" + entry, 1), encoding="utf-8",
-                   newline="\n")
-    if not edited:
-        ancestor = base.read_text(encoding="utf-8")
-        base.write_text(ancestor.replace(_INV_START, _INV_START + "\n" + entry, 1),
-                        encoding="utf-8", newline="\n")
-    lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
-    lock = _lock_payload(tmp_path)
-    lock["modules"] = list(lock["modules"]) + ["lifecycle-metrics"]
-    (rec,) = [r for r in lock["files"] if r["dst"] == "dev/modules/README.md"]
-    rec["hash"] = "sha256:" + hashlib.sha256(inv.read_bytes()).hexdigest()
-    rec["base_hash"] = "sha256:" + hashlib.sha256(base.read_bytes()).hexdigest()
-    lock_path.write_bytes(s._emit_lock_yaml(lock).encode("utf-8"))
-    _commit_all(tmp_path)
-    return tmp_path
+def _layout_07_applied(project: Path, pinned: Path) -> None:
+    """Run the 0.7 layout move (stage and apply) from the pinned checkout."""
+    plan = _upgrade(project, "--stage", root=pinned)
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", plan.stdout)
+    assert receipt is not None, plan.stdout
+    done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1), root=pinned)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def _ordinary_stage(project: Path, pinned: Path) -> None:
+    stage = _upgrade(project, "--stage", root=pinned)
+    assert stage.returncode == 0, stage.stdout + stage.stderr
 
 
 def test_a_retired_module_leaves_the_inventory_block(tmp_path: Path) -> None:
-    """--stage and --apply re-render the generated block from the new roster: the
-    retired entry leaves it, and text outside the markers stays byte-identical."""
-    project = _retired_inventory_project(tmp_path)
-    inv = project / "dev" / "modules" / "README.md"
+    """A real 0.7 install: --stage and --apply drop the retired entries the old
+    install rendered (coordination-tiers, testing-discipline), and the text
+    outside the markers stays byte-identical."""
+    project = _install_07_from_tag(tmp_path)
+    pinned = _pinned_checkout(tmp_path)
+    _layout_07_applied(project, pinned)
+    inv = project / _INV_PATH
     before = inv.read_text(encoding="utf-8")
-    prefix, suffix = before.split(_INV_START, 1)[0], before.split(_INV_END, 1)[1]
-    assert "id=lifecycle-metrics" in before
-    stage = _upgrade(project, "--stage")
-    assert stage.returncode == 0, stage.stdout + stage.stderr
-    applied = _upgrade(project, "--apply")
+    assert "id=coordination-tiers" in before
+    prefix = before.split(_INV_START, 1)[0]
+    suffix = before.split(_INV_END, 1)[1]
+    _ordinary_stage(project, pinned)
+    applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode == 0, applied.stdout + applied.stderr
     after = inv.read_text(encoding="utf-8")
-    assert "id=lifecycle-metrics" not in after
+    assert "id=coordination-tiers" not in after
+    assert "id=testing-discipline" not in after
     assert after.startswith(prefix)
     assert after.endswith(suffix)
 
 
 def test_an_edited_retired_entry_stops_stage_with_no_file_changed(tmp_path: Path) -> None:
-    """An adopter-edited retired entry stops --stage, and the inventory and the
+    """A committed edit to a retired entry stops --stage; the inventory and the
     lockfile stay as they were."""
-    project = _retired_inventory_project(tmp_path, edited=True)
-    inv = project / "dev" / "modules" / "README.md"
-    lock_before = (project / "dev" / ".cairn" / "cairn-lock.yml").read_bytes()
+    project = _install_07_from_tag(tmp_path)
+    pinned = _pinned_checkout(tmp_path)
+    _layout_07_applied(project, pinned)
+    inv = project / _INV_PATH
+    text = inv.read_text(encoding="utf-8")
+    span = re.search(r"<!-- cairn:module id=coordination-tiers -->.*?"
+                     r"<!-- cairn:module-end id=coordination-tiers -->", text, re.S).group(0)
+    inv.write_text(text.replace(span, span.replace("Result: ", "Result: edited by the adopter ", 1), 1),
+                   encoding="utf-8", newline="\n")
+    _commit_all(project)
     inv_before = inv.read_bytes()
-    stage = _upgrade(project, "--stage")
+    lock_before = (project / "dev" / ".cairn" / "cairn-lock.yml").read_bytes()
+    stage = _upgrade(project, "--stage", root=pinned)
+    combined = stage.stdout + stage.stderr
     assert stage.returncode != 0
-    assert "the retired inventory entry lifecycle-metrics" in stage.stdout + stage.stderr
-    assert "was edited" in stage.stdout + stage.stderr
+    assert "was edited" in combined
     assert inv.read_bytes() == inv_before
     assert (project / "dev" / ".cairn" / "cairn-lock.yml").read_bytes() == lock_before
     assert not (project / "dev" / ".cairn-upgrade" / "files" / "dev" / "modules").exists()
@@ -3889,16 +3888,37 @@ def test_an_edited_retired_entry_stops_stage_with_no_file_changed(tmp_path: Path
 def test_an_uncommitted_inventory_edit_after_stage_stops_apply(tmp_path: Path) -> None:
     """An edit to the module inventory made after --stage stops --apply, and the
     edit stays as the adopter left it."""
-    project = _retired_inventory_project(tmp_path)
-    stage = _upgrade(project, "--stage")
-    assert stage.returncode == 0, stage.stdout + stage.stderr
-    inv = project / "dev" / "modules" / "README.md"
-    inv.write_text(inv.read_text(encoding="utf-8") + "\nAn adopter note.\n", encoding="utf-8",
-                   newline="\n")
+    project = _install_07_from_tag(tmp_path)
+    pinned = _pinned_checkout(tmp_path)
+    _layout_07_applied(project, pinned)
+    _ordinary_stage(project, pinned)
+    inv = project / _INV_PATH
+    inv.write_text(inv.read_text(encoding="utf-8") + "\nAn adopter note.\n",
+                   encoding="utf-8", newline="\n")
     edited = inv.read_bytes()
-    applied = _upgrade(project, "--apply")
+    applied = _upgrade(project, "--apply", root=pinned)
     assert applied.returncode != 0
     assert inv.read_bytes() == edited
+
+
+def test_a_committed_edit_to_a_kept_entry_survives(tmp_path: Path) -> None:
+    """A committed adopter edit to an entry the new roster keeps is kept byte for
+    byte; the retired entries still leave the block."""
+    project = _install_07_from_tag(tmp_path)
+    pinned = _pinned_checkout(tmp_path)
+    _layout_07_applied(project, pinned)
+    inv = project / _INV_PATH
+    text = inv.read_text(encoding="utf-8")
+    edited = text.replace("- **claim-check** — ", "- **claim-check** — the adopter's own words; ", 1)
+    assert edited != text
+    inv.write_text(edited, encoding="utf-8", newline="\n")
+    _commit_all(project)
+    _ordinary_stage(project, pinned)
+    applied = _upgrade(project, "--apply", root=pinned)
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    after = inv.read_text(encoding="utf-8")
+    assert "the adopter's own words; " in after
+    assert "id=coordination-tiers" not in after
 
 
 def _link_or_skip(link: Path, target: Path, *, directory: bool = False) -> None:

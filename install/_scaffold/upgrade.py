@@ -30,6 +30,7 @@ Promises:
 from __future__ import annotations
 
 import argparse
+import ast
 import os
 import re
 import secrets
@@ -127,6 +128,7 @@ from .install import (
     METER_TASK_MARKER,
     _display_name,
     _lock_file_list,
+    _reconcile_generated_blocks,
     _meter_task_block,
     _module_task_blocks,
     _optional_modules_block,
@@ -1674,6 +1676,10 @@ def _write_stage(
     except (UnicodeError, ModuleDiscoveryConflict) as exc:
         raise ModuleDiscoveryConflict(
             f"selected upstream module inventory cannot be rendered: {exc}") from exc
+    # The module inventory is checked before any stage write, so a refusal here
+    # leaves no staged file behind.
+    inventory_stage = (_inventory_stage_bytes(target, lock, plans, cairn_root)
+                       if review_inventory is not None else None)
     stage.mkdir(parents=True, exist_ok=True)
     # Validate EVERY planned destination is a
     # contained relative path BEFORE any stage / new-base / review-only write.
@@ -1787,19 +1793,15 @@ def _write_stage(
     # The module inventory's generated block follows the new roster at --stage, and
     # overrides the ordinary merge of that file, so --apply's swap and its guards
     # cover the re-rendered file like any other staged file.
-    if review_inventory is not None:
-        rendered_inventory = strip_conditional_regions(
-            substitute_tokens(review_inventory, review_tokens), review_axes)
-        inventory_stage = _inventory_stage_bytes(target, lock, plans, rendered_inventory)
-        if inventory_stage is not None:
-            inventory_ours, inventory_new = inventory_stage
-            staged_out = stage / "files" / _INVENTORY_DST
-            staged_out.parent.mkdir(parents=True, exist_ok=True)
-            staged_out.write_bytes(inventory_new)
-            if _INVENTORY_DST not in staged_files:
-                staged_files.append(_INVENTORY_DST)
-            kinds[_INVENTORY_DST] = "clean-locally-modified"
-            ours_hashes[_INVENTORY_DST] = "sha256:" + _sha256_hex(inventory_ours)
+    if inventory_stage is not None:
+        inventory_ours, inventory_new = inventory_stage
+        staged_out = stage / "files" / _INVENTORY_DST
+        staged_out.parent.mkdir(parents=True, exist_ok=True)
+        staged_out.write_bytes(inventory_new)
+        if _INVENTORY_DST not in staged_files:
+            staged_files.append(_INVENTORY_DST)
+        kinds[_INVENTORY_DST] = "clean-locally-modified"
+        ours_hashes[_INVENTORY_DST] = "sha256:" + _sha256_hex(inventory_ours)
     review_only_dsts: list[str] = []
     for fp in plans:
         if fp.dst in directory_blocked:
@@ -2495,14 +2497,69 @@ _INVENTORY_SPAN = re.compile(
     r"<!-- cairn:module id=([a-z0-9-]+) -->.*?<!-- cairn:module-end id=\1 -->", re.S)
 
 
+def _historical_inventory_entry(cairn_root: Path, lock: dict[str, Any], name: str) -> str | None:
+    """The inventory entry the install recorded in *lock* rendered for *name*.
+
+    Reads the module table of the Cairn revision the lockfile names, as data
+    (``ast.literal_eval``; no history is imported), and renders the entry the
+    way that revision's renderer did. None when the revision or the table cannot
+    be read: the caller then refuses rather than guess.
+    """
+    commit = lock.get("cairn_commit")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{4,64}", commit):
+        return None
+    try:
+        oid = _resolve_layout_revision(cairn_root, commit)
+    except ScaffoldSecurityError:
+        return None
+    for rel in ("install/_scaffold/config.py", "bootstrap/_scaffold/config.py"):
+        try:
+            read = _git_read_helper().run_git(
+                str(cairn_root), ("show", f"{oid}:{rel}"), timeout=30,
+                output_limit=8 * 1024 * 1024)
+        except (OSError, RuntimeError, ValueError):
+            return None
+        if read.state != "completed" or read.returncode != 0 or not read.stdout:
+            continue
+        try:
+            tree = ast.parse(read.stdout.decode("utf-8", errors="replace"))
+        except SyntaxError:
+            return None
+        for node in tree.body:
+            target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
+            if getattr(target, "id", None) == "_MODULE_DISCOVERY":
+                try:
+                    table = ast.literal_eval(node.value)
+                except ValueError:
+                    return None
+                metadata = table.get(name) if isinstance(table, dict) else None
+                if not isinstance(metadata, tuple) or len(metadata) != 4:
+                    return None
+                purpose, entry, action, result = metadata
+                return "\n".join((
+                    f"<!-- cairn:module id={name} -->",
+                    f"- **{name}** — {purpose}",
+                    f"  Entry point: `{entry}`. First use: {action} Result: {result}",
+                    f"<!-- cairn:module-end id={name} -->"))
+        return None
+    return None
+
+
 def _inventory_stage_bytes(
-    target: Path, lock: dict[str, Any], plans: list["FilePlan"], rendered: str,
+    target: Path, lock: dict[str, Any], plans: list["FilePlan"], cairn_root: Path,
 ) -> tuple[bytes, bytes] | None:
-    """The adopter's module inventory with its generated block re-rendered from
-    the new roster, as (current bytes, staged bytes); None when nothing changes
-    or the file is not ours to re-render. Text outside the markers is kept byte
-    for byte. Raises ModuleDiscoveryConflict, before any stage write, when a
-    retired entry was edited (or cannot be checked) or the markers are broken."""
+    """The adopter's module inventory rebuilt for the new roster, as
+    (current bytes, staged bytes); None when nothing changes or the file is not
+    ours to re-render.
+
+    Retired entries are removed only when each one is byte-identical to what the
+    install recorded rendered for it. The rest of the generated block is rebuilt
+    by ``_reconcile_generated_blocks``, which keeps every selected entry byte for
+    byte (committed edits included) and refuses an edited entry it would drop.
+    Text outside the markers is kept byte for byte. Raises ModuleDiscoveryConflict,
+    before any stage write, when a retired entry was edited (or cannot be checked)
+    or the markers are broken.
+    """
     if not (target / "dev" / "PLANNING.md").is_file():
         print("  note: dev/PLANNING.md is missing, so the module inventory was not "
               "re-rendered at --stage.", file=sys.stderr)
@@ -2528,29 +2585,27 @@ def _inventory_stage_bytes(
         raise ModuleDiscoveryConflict(
             f"{_INVENTORY_DST} has duplicate or missing generated markers; fix them "
             "by hand, then re-run --stage")
-    ours_spans = {m.group(1): m.group(0) for m in _INVENTORY_SPAN.finditer(ours_text)}
-    base_raw = None
-    if isinstance(rec.get("base_cache"), str):
-        base_raw = _read_regular_bytes(_contained_lockfile_path(
-            target, rec["base_cache"], "base_cache", "the project"))
+    kept_text = ours_text
     for rid in _RETIRED_INVENTORY_IDS:
-        if rid not in ours_spans:
+        match = next((m for m in _INVENTORY_SPAN.finditer(kept_text) if m.group(1) == rid), None)
+        if match is None:
             continue
-        if base_raw is None:
+        expected = _historical_inventory_entry(cairn_root, lock, rid)
+        if expected is None:
             raise ModuleDiscoveryConflict(
-                f"cannot verify the retired inventory entry {rid}; restore the saved "
-                f"ancestor of {_INVENTORY_DST}, then re-run --stage")
-        base_text = base_raw.decode("utf-8", errors="replace")
-        base_spans = {m.group(1): m.group(0) for m in _INVENTORY_SPAN.finditer(base_text)}
-        if base_spans.get(rid) != ours_spans[rid]:
+                f"cannot verify the retired inventory entry {rid}: the Cairn revision "
+                f"{lock.get('cairn_commit')!r} does not give its rendering; restore "
+                "that entry or remove it by hand, then re-run --stage")
+        if match.group(0) != expected:
             raise ModuleDiscoveryConflict(
                 f"the retired inventory entry {rid} in {_INVENTORY_DST} was edited; "
                 "restore it or remove it by hand, then re-run --stage")
-    body_start = ours_text.index(_INVENTORY_START) + len(_INVENTORY_START)
-    body_end = ours_text.index(_INVENTORY_END)
-    new_body = rendered[rendered.index(_INVENTORY_START) + len(_INVENTORY_START):
-                        rendered.index(_INVENTORY_END)]
-    new_text = ours_text[:body_start] + new_body + ours_text[body_end:]
+        kept_text = kept_text[:match.start()] + kept_text[match.end():]
+        if kept_text[match.start():match.start() + 1] == "\n":
+            kept_text = kept_text[:match.start()] + kept_text[match.start() + 1:]
+    roster = [name for name in succeed_retired_modules(list(lock.get("modules") or ()))
+              if name not in _RETIRED_INVENTORY_IDS]
+    new_text = _reconcile_generated_blocks(kept_text, roster, kind="inventory")
     if new_text == ours_text:
         return None
     return ours, new_text.encode("utf-8")
