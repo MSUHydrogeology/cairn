@@ -1,7 +1,7 @@
 # Plan: v0.9.1 test guard audit
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-test-guard-audit.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
 **Plan review**: required
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md
@@ -10,7 +10,7 @@
 
 Each test file's `Guards:` list will name only what its tests check, so one edit selects fewer tests, and every guard left whole will carry a written reason.
 
-Terms. A *guard* is a path or symbol in a test's `Guards:` list; an edit to it reruns the test. A *hub* is one of four files many tests guard: `install/scaffold.py` (37 test files), `install/_scaffold/install.py` (36), `install/_scaffold/upgrade.py` (28), `install/_scaffold/config.py` (16). Heavy tier (Maintainer, 2026-12-02, choice (a)): one plan-stage Security Review covers narrowed guards on protected installer tests and owner promise blocks added under `install/`. Board step 4. No assertion in any test changes and no shipped behavior changes.
+Terms. A *guard* is a path or symbol in a test's `Guards:` list; an edit to it reruns the test. A *hub* is one of four files many tests guard: `install/scaffold.py` (37 test files), `install/_scaffold/install.py` (36), `install/_scaffold/upgrade.py` (28), `install/_scaffold/config.py` (16). Heavy tier (Maintainer, 2026-12-02, choice (a)): one plan-stage Security Review covers narrowed guards on protected installer tests and owner promise blocks added under `install/`. Board step 4. No shipped behavior changes; the Maintainer-ordered pin cleanup changed assertions in 17 test files and deleted 4 tests (see "Pin cleanup").
 
 ## What exists
 
@@ -920,3 +920,7 @@ Pinned to `fede96ad7` (HEAD; 136 commits after the first run's `7910f171c`). Cou
 | `hub-upgrade` | 28 | 22 | 23 |
 | `hub-config` | 16 | 13 | 12 |
 | **Total (44)** | **594** | **450** | **529** |
+
+## Closeout -- coordinator -- 2026-12-02
+
+Test time selected across the 44 items, each selected file weighted by its recorded Mac run time (`.git/test-graph/graph-darwin.json`, the same weights for all three columns, run one file at a time): Step 0 baseline 444 min (10.1 per change), first measure at `7910f171c` 395 min, now 400 min (9.1 per change), about 10% less than the baseline. File counts mislead here: most of the 97 added selections are short tests, while `test_upgrade.py` (813 s a run) gained about 29 min and `test_upgrade_module_additions.py` lost about 29 min. The retro passes R1 to R8 mostly restored or added guards that planted edits showed were missing, so the audit's lasting gain is fewer silent misses more than less test time. `test_upgrade.py` alone is the largest single cost. Skipped by the Maintainer's word: the security family (21 files). Recorded closing runs on this Mac: every applicable file green at `fede96ad7`; the eight release-only files run at certification.
