@@ -108,7 +108,6 @@ patterns = [
     "test_git_read",
     "test_git_read_routes",
     "test_prose_tools",
-    "test_replay_ordinary_c2_mutants",
     "test_session_failsafe",
     "test_check_release_publication",
     "test_code_map",

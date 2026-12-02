@@ -184,6 +184,10 @@ def release_excluded_files() -> frozenset[str]:
 #: for four POSIX generated-postcommit route controls.
 #: High source classification at bce74c6e for two NT reduced-runner controls
 #: and four POSIX Git-cleanup/admission controls.
+#: C2 replay retirement (v0.9.1, Security Review 9598b0f2): three POSIX rows
+#: for tests/test_replay_ordinary_c2_mutants.py removed in place; policy ID
+#: sha256:8fa5551c1be7c915217c20ab4e5f7dee99b38f36249c0ec4e116435b90b8c5dc;
+#: counts 29 NT and 310 POSIX.
 NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('nt', 'tests/security/test_code_map.py::test_windows_native_cli_enforces_per_source_budget'),
     ('nt', 'tests/security/test_code_map.py::test_windows_native_cli_modes_succeed_with_job_and_do_not_execute_targets'),
@@ -435,9 +439,6 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_doc_drift_tools.py::test_real_discovery_cli_keeps_broken_file_with_decoy_and_catches_literal_mutant[snippet-dev/tools/sync_doc_snippets.py]'),
     ('posix', 'tests/test_replacement_tools.py::test_legacy_ls_tree_refuses_target_local_path_git_route'),
     ('posix', 'tests/test_replacement_tools.py::test_legacy_show_refuses_target_local_path_git_route'),
-    ('posix', 'tests/test_replay_ordinary_c2_mutants.py::test_restore_keeps_exact_bytes_and_mode_and_replacement_is_never_overwritten'),
-    ('posix', 'tests/test_replay_ordinary_c2_mutants.py::test_root_preflight_refuses_overlap_self_and_nested_output'),
-    ('posix', 'tests/test_replay_ordinary_c2_mutants.py::test_target_walk_rejects_linked_parent_and_hardlinked_leaf'),
     ('posix', 'tests/test_verify_counts.py::test_git_commits_in_range_refuses_target_local_path_git_route'),
     ('posix', 'tests/test_session_kernel.py::test_session_start_git_routes_refuse_hostile_path_and_tripwire_bypass[templates-skills-_lib-session.py-binding-gitdir]'),
     ('posix', 'tests/test_session_kernel.py::test_session_start_git_routes_refuse_hostile_path_and_tripwire_bypass[templates-skills-_lib-session.py-binding-root]'),
@@ -529,7 +530,7 @@ NATIVE_ONLY_NODE_IDS: tuple[tuple[str, str], ...] = (
     ('posix', 'tests/test_verify_integrity.py::test_a_backslash_in_a_path_is_not_taken_for_an_escape'),
 )
 
-NATIVE_ONLY_POLICY_ID = "sha256:b8dde7cc5a133043ef049a8f21d9eaf489088a6fc4d89b60404e15777242dd40"
+NATIVE_ONLY_POLICY_ID = "sha256:8fa5551c1be7c915217c20ab4e5f7dee99b38f36249c0ec4e116435b90b8c5dc"
 
 
 def validated_native_only_nodes() -> dict[str, frozenset[str]]:
@@ -562,6 +563,6 @@ def validated_native_only_nodes() -> dict[str, frozenset[str]]:
     identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
     if identity != NATIVE_ONLY_POLICY_ID:
         raise ValueError("native-only policy identity mismatch")
-    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 313:
+    if len(grouped["nt"]) != 29 or len(grouped["posix"]) != 310:
         raise ValueError("native-only policy member count mismatch")
     return {host: frozenset(nodeids) for host, nodeids in grouped.items()}
