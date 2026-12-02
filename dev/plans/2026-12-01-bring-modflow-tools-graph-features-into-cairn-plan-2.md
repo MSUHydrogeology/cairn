@@ -2,7 +2,6 @@
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md)
 **Status**: ready-to-archive
-**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-01
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md, dev/rules/conventions.md
@@ -167,3 +166,5 @@ Conclusion first: the code matches the plan's C1 to C3 wiring, the release paths
 5. **Observation, not a finding.** The banned list includes the attribute `compile`, so a Windows-only file that uses `re.compile` stays listed (fail-closed: it then runs and skips, so it is never green). The plan names `compile`; no change asked.
 
 **What remains uncertain.** The Cairn `status` counts (a regression guard only), Linux, Windows, and a test of `status` and `certify` with a real roster outside `--cross-platform` are C4 work and were not run. I did not check `pending-*.json` handling or the fixture's own CRLF path beyond the committed tests.
+
+**Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
