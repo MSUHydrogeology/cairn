@@ -149,3 +149,29 @@ Conclusion first: both earlier blockers are fixed, and the commits add no new wr
 5. **Resolved from round 1.** Finding 2 (committed edits lost) is fixed: kept entries come through `_reconcile_generated_blocks` and `test_a_committed_edit_to_a_kept_entry_survives` passes. Finding 3 is fixed: the hook note names the right `--refresh` per hook and says what to do before the move, and `install/SAFETY.md` now says the read runs in every mode. The `--refresh` claim on a real 0.7 hook is still unchecked. Finding 4 (the 541ba7a0 refusal) is now recorded with its attacker analysis in the plan; I accept it. Findings 5 and 6 stand as small notes; the C6 table is still unaudited.
 
 **Not checked**: a real 0.8.x or 0.9.0 upgrade leaving the 0.7 entry text in place (I changed the lock by hand); `--refresh` on a real 0.7 hook; the C6 table; any graph; any test beyond the six named.
+
+## Code review, round 3 -- Claude Sonnet 5.5 (Reviewer, Code review, ordinary pass) -- 2026-12-02
+
+```
+Reviewed commits: f1474fdd, d2e6bb83 (answering the round 2 review at b287accb)
+```
+
+**Tier**: heavy (no further Security Review; the Maintainer alone authorizes one)
+**Findings**: raised (small)
+**Verdict**: ACCEPT, with two small fixes the implementer can make as defect fixes
+
+Conclusion first: the round 2 blocker is closed. A 0.7 install whose lock names v0.8.1 or v0.9.0 now stages, the entry that matches no release is kept with a note, and "was edited" and "cannot verify" are gone. I read both commits in a separate detached worktree at d2e6bb83 and ran seven named tests through the pinned path (each test clones the committed checkout, so it runs committed code): `test_a_07_install_whose_lock_names_a_later_release_still_stages` for v0.8.1 and v0.9.0, `test_an_edited_retired_entry_is_kept_with_a_note`, `test_a_retired_module_leaves_the_inventory_block`, `test_a_committed_edit_to_a_kept_entry_survives`, `test_a_07_lock_with_old_module_names_upgrades` and `test_an_uncommitted_inventory_edit_after_stage_stops_apply`. All seven pass (Python 3.13, `cairn` environment, no graph). I did not run `--stage` by hand; one probe called `_inventory_stage_bytes` directly on a fresh install.
+
+**What I checked**
+
+- **Tag listing through the Git reader.** `for-each-ref` is on the reader's allowed list (`_READ_COMMANDS` in `templates/skills/_lib/git_read.py`), and the call goes through `run_git` with its fixed offline settings, a timeout and an output cap. Each listed name must fully match `v<digits>.<digits>.<digits>` and be at least 0.7.0, so an odd or ambiguous short name (for example `tags/v0.8.0`) is skipped, not passed to Git. Tags come from the Cairn checkout, not the adopter's lock, so the lock now picks nothing. A checkout with no tags keeps every retired entry with a note, which is safe. A table that cannot be read gives a note, and the new `except` clauses cover the `ast` and `literal_eval` errors I raised in round 2. This does not widen what the engine accepts: the read is data-only and can only decide whether an adopter's entry is removed, on a byte match.
+- **The closeout list of reachable reconciler refusals.** I compared it with every `raise` in `_reconcile_generated_blocks` (`install/_scaffold/install.py`). It covers the marker, opener and closer errors, duplicate and nested entries, a missing closer, the unknown-name refusal and the edited-entry-it-would-drop refusal. The legacy-task refusal applies only to the task kind, so it is correctly absent. The unknown-name refusal can no longer fire for a retired id, because those entries are taken out before the reconciler runs. The list is complete.
+
+**Findings**
+
+1. **Small. A kept entry is moved, not put back in place.** The commit says the entry is "put back byte for byte". The bytes of the entry are kept, but `_inventory_stage_bytes` re-inserts every kept entry directly after the start marker. Probe: a kept `lifecycle-metrics` entry that sat third in the block came out first. So the staged file differs from the adopter's even when the adopter changed nothing, and `--apply` offers a diff for a cosmetic move. Re-insert each kept entry where it was, or leave it in the text the reconciler sees and exclude it from the roster check.
+2. **Small. The entry search is not limited to the generated block.** `_INVENTORY_SPAN` is matched against the whole file. Probe: an adopter note below the end marker that quoted a complete `testing-discipline` entry was pulled up into the block. The promise "text outside the markers is byte-identical" then fails (the probe showed the text after the end marker changed). It needs the adopter to put whole entry markers at line starts outside the block, so I rate it low. Restrict the search to the text between the two markers.
+
+**Left from earlier rounds, unchanged**: the C4 paragraph in the plan still says "an edited retired entry stops `--stage` with no file changed" in its test list, followed by a sentence saying round 2 supersedes it; make the first sentence match. `--refresh` on a real 0.7 hook and the C6 moved-rules table remain unchecked. Scan cost: `--stage` now reads the module table of every release tag on each run (30 second limit per tag, 8 MB per read); I did not measure it on a checkout with many tags.
+
+**Not checked**: any graph; any test beyond the seven named; `--stage` by hand, as ordered.
