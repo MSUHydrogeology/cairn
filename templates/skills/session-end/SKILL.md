@@ -22,7 +22,8 @@ python dev/tools/session.py session-end $ARGUMENTS
 ```
 
 `$ARGUMENTS` is whatever follows the command (e.g. `/session-end
---prepare-handoff`):
+--prepare-handoff`). If it is `--handoff`, run `--prepare-handoff` instead: `--handoff` alone is
+the Maintainer's guarded prune, which they run in a terminal (step 3).
 
 * **(no arguments) -- reflection-only, the safe default every agent runs.**
   Scaffolds your per-session reflection file and surfaces open threads; writes

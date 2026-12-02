@@ -20,7 +20,8 @@ python dev/tools/session.py session-end $ARGUMENTS
 ```
 
 `$ARGUMENTS` is whatever follows the command (e.g. `/session-end
---prepare-handoff`):
+--prepare-handoff`). If it is `--handoff`, run `--prepare-handoff` instead: `--handoff` alone is
+the Maintainer's guarded prune, which they run in a terminal (step 3).
 
 * **(no arguments) -- reflection-only, the safe default every agent runs.**
   Scaffolds your per-session reflection file and surfaces open threads; writes
@@ -114,7 +115,7 @@ this one run:
 $env:CAIRN_HANDOFF_OWNER = '1'; python dev/tools/session.py session-end --handoff; Remove-Item Env:CAIRN_HANDOFF_OWNER
 ```
 
-The command may repeat the reflection preview. Under the existing
+The command writes no reflection scaffold and prints no thread survey. Under the existing
 designation-marker and fail-closed lock guards, it prunes eligible reflections,
 surfaces active intents, and attempts to prune eligible released intent pairs.
 The marker is an anti-accidental-run gate, not an authorization control. The
