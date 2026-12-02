@@ -33,11 +33,17 @@ finding):
   only evidence the prompt-mediated path works for an adopter.
 
 Guards:
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
+- install._scaffold.install.create_dev_tree
+- install._scaffold.install.install_onboarding
 - docs/quickstart.md
-- install/scaffold.py
 - install/profiles/solo-greenfield.yml
-- templates/core/AGENTS.md
-- templates/core/dev/PLANNING.md
+
+Whole-file guard reasons:
+docs/quickstart.md — the test extracts and runs the commands of Steps 1 to 3 from the whole page.
+install/profiles/solo-greenfield.yml — the quickstart installs from this whole profile.
 
 Run from the cairn repo root::
 

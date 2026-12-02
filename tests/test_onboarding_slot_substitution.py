@@ -12,11 +12,15 @@ Covers:
   writing.
 
 Guards:
-- install/scaffold.py
-- install/_scaffold/config.py
+- install._scaffold.cli.main
 - install._scaffold.install.install_onboarding
 - install._scaffold.install._render_onboarding_slot
 - install._scaffold.install._substitute_slot
+- install._scaffold.install._extract_seed_tasks
+- install._scaffold.install._ONBOARDING_PRESETS
+- install._scaffold.config._PRESETS
+- install._scaffold.config.expand_preset
+- install._scaffold.config.resolve_axes
 - templates/core/dev/PLANNING.md
 - templates/onboarding/agent-team-onboarding.md
 - templates/onboarding/dev-tour.md
@@ -25,8 +29,6 @@ Guards:
 - templates/onboarding/high-rigor-legacy.md
 
 Whole-file guard reasons:
-install/scaffold.py — the test installs each selected profile through the scaffold entry point.
-install/_scaffold/config.py — the shipped preset catalog determines the selected modules and documents.
 templates/core/dev/PLANNING.md — the shipped board supplies the slots into which seeds are inserted.
 templates/onboarding/agent-team-onboarding.md — the adopter install keeps this separate document with resolved references.
 templates/onboarding/dev-tour.md — the adopter install keeps the tour with resolved references.

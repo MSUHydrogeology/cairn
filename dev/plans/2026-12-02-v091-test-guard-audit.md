@@ -202,3 +202,32 @@ Conclusion first: the docstring-only claim holds and `tests/test_hardening.py` i
 1. *Blocking, closed.* `tests/test_model_selection_stub.py` now guards `security._read_regular_bytes`, `_write_by_replacing` and `_assert_safe_write`. Probes (scratch worktree, edited tests as base, `select BASE HEAD`): (a) the symlink refusal and the `st_nlink` check removed from `_read_regular_bytes`; (b) `_write_by_replacing` writing through the path with `os.replace` removed. Both now select `tests/test_model_selection_stub.py`.
 2. *Protected roster for the 22 files.* By Step 0's rule (a `Guards:` entry naming `install/scaffold.py` or `install/_scaffold/` before batch 2) all 22 are on it; none is in `SECURITY_FAMILY`, none is one of the five tests `SAFETY.md` and `SECURITY_MUTATIONS.md` name. The ones whose assertions are refusals, which the Fences cover: `test_hardening`, `test_incident_trackers_module` (linked archive parent), `test_model_selection_stub` (hard link, link swap), `test_fork_advisory`, `test_profile_grammar` (refuses a bad profile before any write). Batch 2's "unprotected" meant only "not security-family and not named by SAFETY.md"; the rest were treated under the Fences.
 3. *Non-blocking, closed.* `test_next_session_local_note`: guard on `dev/tools/prune_reflections.py` replaced by the template copy the test loads; `install/UPGRADE.md` and `reflections-README.md` dropped (never read); added `templates/skills/_lib/session.py`, `upgrade._cmd_finalize_lockfile`, `lockfile.read_lockfile`, `lockfile._emit_lock_yaml`, `verify_integrity._slot_note` and `_note_file`. `test_install_time_onboarding`: added `read_lockfile` and `_emit_lock_yaml`. `test_model_selection_stub`: the `model-selection.md` guard and reason dropped (no read).
+
+
+## Batch 3 -- Developer (Implementer) -- 2026-12-02
+
+**Scope.** 12 files that guard a hub: manifest, onboarding_seed_roster, onboarding_slot_substitution, presets, quickstart_sequence, retire_wrapper, rules_folder_offer, scaffold, skills_fanout, skills_install, skills_onboarding, upgrade_added_slots. Left for a later batch, as refusal-heavy or very large: upgrade_removes_retired_files, upgrade_documentation_plan_moved, verify_ref (trust files), skills_upgrade, upgrade_module_additions, upgrade_side_door_parity, scaffold_substrate, reference_scripts, upgrade_layout_migration, upgrade_edit_check_runs_no_project_programs. All 12 are on Step 0's protected roster (they name `install/scaffold.py` or `install/_scaffold/`); none is in `SECURITY_FAMILY` or named by `SAFETY.md` or `SECURITY_MUTATIONS.md`. Under the Fences, `skills_fanout` and `skills_install` assert link and containment refusals: their guards on `install/_scaffold/install.py`, `security.py` and `skill_copy_receipts.py` stay whole; only a guard the test reaches for setup (`config.py` in skills_fanout, the `install/scaffold.py` loader in skills_install) is cut. Same rule as batch 2: guards name the functions the assertions depend on.
+
+**Expected saving, written before editing.** Same method and same 7 of 44 items as batch 2's measurement (pairs `5960cb1d`, `fc30bead`, `e76b522a` and the four hub edits). It counts guard changes only; it does not count the import route that kept batch 2 files selected (files that import from `install/scaffold.py` stay selected by a facade edit), so expect the measured removal to be roughly half.
+
+| Test file | Selected before | Expected after | Expected removed |
+| --- | --- | --- | --- |
+| `tests/test_manifest.py` | 1 | 0 | 1 |
+| `tests/test_onboarding_seed_roster.py` | 5 | 0 | 5 |
+| `tests/test_onboarding_slot_substitution.py` | 2 | 0 | 2 |
+| `tests/test_presets.py` | 1 | 1 | 0 |
+| `tests/test_quickstart_sequence.py` | 1 | 0 | 1 |
+| `tests/test_retire_wrapper.py` | 2 | 0 | 2 |
+| `tests/test_rules_folder_offer.py` | 1 | 0 | 1 |
+| `tests/test_scaffold.py` | 4 | 0 | 4 |
+| `tests/test_skills_fanout.py` | 5 | 3 | 2 |
+| `tests/test_skills_install.py` | 5 | 4 | 1 |
+| `tests/test_skills_onboarding.py` | 4 | 0 | 4 |
+| `tests/test_upgrade_added_slots.py` | 1 | 0 | 1 |
+| **Total** | **32** | **8** | **24** |
+
+**Batch 3 result (12 test files edited; docstrings only).** An AST comparison with the docstring cut out shows no code changed, so no assertion changed. Checks: `select` only; no pytest, no graph.
+
+- *Measured.* `select` over the same 7 of 44 items as batch 2 (current tests in scratch worktrees): these 12 files were selected 32 times before and 17 after, 15 removed against 24 expected (62%). Nothing was added. The 17 left: 10 are the hub-scaffold edit (importers of `install/scaffold.py`, the import route noted in batch 2) and 7 are `skills_fanout` and `skills_install`, whose whole guards on `install.py`, `security.py` and `skill_copy_receipts.py` stay under the Fences (their `install/scaffold.py` loader guard and `config.py` guard were cut). Pair `2285ae4a` and the 4 other pairs were not run, as in batch 2.
+- *Planted-edit probes.* Scratch worktree, edited tests committed as base: (a) the "a wrapper file is present" refusal in `upgrade._cmd_retire_wrapper` disabled: `select` picks `tests/test_retire_wrapper.py`; (b) `install._provenance_bytes_match` made to return true: `select` picks `tests/test_manifest.py`.
+- *Judgment calls.* `test_presets` keeps the `install/scaffold.py` loader whole, since one case starts it as a standalone command with no PyYAML. `test_quickstart_sequence` drops it although the quickstart text runs `scaffold.py`: the assertions are on the installed tree, and `AGENTS.md` and `PLANNING.md` guards were dropped because the test only lists them as expected paths. `test_manifest` drops `layout_catalog.py` (not used by `install_manifest`). `test_skills_onboarding` swaps `dev-tour.md` and the two `SKILL.md` for the three preset documents that supply the seeded pointer and for `_SKILLS_MAPPINGS`. The `retire_wrapper` guard on `_cmd_retire_wrapper` covers its refusals; the test has no link case, so `security._assert_safe_write` is not added.

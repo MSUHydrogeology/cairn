@@ -8,11 +8,24 @@ whether a record is a retired wrapper (`_wrapper_retired` in
 `install/_scaffold/upgrade.py`, repeated inline in `install/verify_integrity.py`).
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_retire_wrapper
+- install._scaffold.upgrade._wrapper_retired
+- install._scaffold.upgrade._resolve_vendor_wrapper
+- install._scaffold.upgrade._linked_vendor_wrapper_names
+- install._scaffold.upgrade._wrapper_record_fits
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - install/verify_integrity.py
-- install/_scaffold/upgrade.py
-- install/_scaffold/lockfile.py
 - templates/core/VENDOR.md
+
+Whole-file guard reasons:
+install/verify_integrity.py — the retired-wrapper rule is repeated inline in this file and the test asserts its verdicts on whole trees.
+templates/core/VENDOR.md — the wrapper the test deletes and retires is the installed copy of this file.
 
 Run from the Cairn repo root:
     python -m pytest tests/test_retire_wrapper.py

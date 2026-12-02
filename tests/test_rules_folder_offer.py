@@ -4,10 +4,18 @@ The trigger and offer are prose in files Cairn installs. Exercise them from
 fresh installed copies so the checks follow the same paths an adopter gets.
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_skills
+- install.verify_integrity.verify
 - install/verify_integrity.py
 - templates/core/dev/rules/README.md
 - templates/skills/session-start/SKILL.md
+
+Whole-file guard reasons:
+install/verify_integrity.py — the test asserts the integrity check's verdicts on whole trees, which every check in the file decides.
+templates/core/dev/rules/README.md — the test reads the installed copy's trigger and offer text and counts words across the whole file.
+templates/skills/session-start/SKILL.md — the test reads the installed skill copy's trigger and offer text across the whole file.
 """
 from __future__ import annotations
 

@@ -2,17 +2,34 @@
 Unit tests for install/scaffold.py.
 
 Guards:
+- install._scaffold.slotmerge.substitute_tokens
 - install._scaffold.slotmerge.find_unfilled_tokens
+- install._scaffold.slotmerge.find_unpaired_slots
+- install._scaffold.slotmerge.find_block_slots
+- install._scaffold.config._minimal_yaml_parse
+- install._scaffold.config.load_config
+- install._scaffold.config.select_optional_templates
+- install._scaffold.config.KNOWN_TOKENS
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.install.install_core
 - install._scaffold.install.install_modules
 - install._scaffold.install.install_optional
 - install._scaffold.install.create_dev_tree
-- install/_scaffold/install.py
+- install._scaffold.install._install_one
+- install._scaffold.install._display_name
+- install._scaffold.cli.build_arg_parser
+- install._scaffold.cli.main
 - templates/core/OPERATOR.md
-- install/_scaffold/slotmerge.py
 - templates/core/AGENTS.md
 - templates/core/RULES.md
 - templates/core/VENDOR.md
+
+Whole-file guard reasons:
+templates/core/OPERATOR.md — the test compares every byte of the installed copy with this file.
+templates/core/AGENTS.md — the test checks the installed copy's slots and a customized block across the whole file.
+templates/core/RULES.md — the test checks the installed starter's word budget and that a rerun keeps the project's bytes.
+templates/core/VENDOR.md — the test checks the wrapper installs by default as a whole file.
 
 Run from the cairn repo root:
     python -m pytest tests/test_scaffold.py

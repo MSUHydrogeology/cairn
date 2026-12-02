@@ -7,7 +7,10 @@ Guards:
 - install._scaffold.config.resolve_axes
 - install._scaffold.config.load_config
 - install._scaffold.config.format_profile_summary
-- install/_scaffold/cli.py
+- install._scaffold.config._PRESETS
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.cli.main
+- install._scaffold.cli.build_arg_parser
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
@@ -15,7 +18,6 @@ Guards:
 
 Whole-file guard reasons:
 install/scaffold.py — the test also starts the public wrapper as a standalone command.
-install/_scaffold/cli.py — the exercise includes mutually exclusive profile forms, install and summary dispatch.
 install/profiles/solo-greenfield.yml — the shipped profile itself is an input to the install and summary checks.
 install/profiles/collaborative-team.yml — the shipped profile itself is an input to the install and summary checks.
 install/profiles/high-rigor-legacy.yml — the shipped profile itself is an input to the install and summary checks.

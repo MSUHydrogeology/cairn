@@ -7,11 +7,18 @@ Decision 7: the scaffolder reports the installed skill count, and a single
 row.
 
 Guards:
-- install/scaffold.py
-- install/_scaffold/install.py
-- templates/skills/session-start/SKILL.md
-- templates/skills/session-end/SKILL.md
-- templates/onboarding/dev-tour.md
+- install._scaffold.cli.main
+- install._scaffold.install.install_skills
+- install._scaffold.install.install_onboarding
+- install._scaffold.config._SKILLS_MAPPINGS
+- templates/onboarding/solo-greenfield.md
+- templates/onboarding/collaborative-team.md
+- templates/onboarding/high-rigor-legacy.md
+
+Whole-file guard reasons:
+templates/onboarding/solo-greenfield.md — the test counts the session-start pointer that this preset's whole seed list contributes.
+templates/onboarding/collaborative-team.md — the test counts the session-start pointer that this preset's whole seed list contributes.
+templates/onboarding/high-rigor-legacy.md — the test counts the session-start pointer that this preset's whole seed list contributes.
 
 Checks:
 - A fresh install of any preset reports the installed lifecycle skill count.

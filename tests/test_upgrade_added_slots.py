@@ -34,8 +34,12 @@ result, and the review-only line, whose text is fixed in a real run.
 
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
-- install/_scaffold/upgrade.py
-- install/UPGRADE.md
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.upgrade._write_stage
+- install._scaffold.upgrade.FilePlan
+- install._scaffold.merge.merge_file
+- install._scaffold.merge.parse_slots
 
 Run from the cairn repo root:
     python -m pytest tests/test_upgrade_added_slots.py
