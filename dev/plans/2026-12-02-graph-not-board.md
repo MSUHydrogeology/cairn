@@ -1,7 +1,7 @@
 # Plan: Say "graph", not "board", for the test graph
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-graph-not-board.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -19,18 +19,22 @@ Terms are the proposal's; where its Response differs from its first text, the Re
 ## What exists
 
 - Source: `templates/modules/default-on/test_graph*.py` and `graph_release.py`; `dev/tools/` holds verbatim copies (`InstallSpec(..., verbatim=True)` in `install/_scaffold/config.py`). Copy, never hand-edit the second one, then sync the lockfile hashes as the board plan did.
-- `_BOARD_NAME` (line 118) is the one name of the results file. Uses: read (630), write (950, 1036), existence checks (2438, 3116, which decide "a new store"), and the old-folder import (1025, 1068-1077, which stays on the old name inside `promise-board/`).
-- `_store_blob_references` (871-900) globs `board-*.json`, returns None (no pruning) on an unreadable file or a format outside `_READ_FORMATS`; `_MAX_PLATFORM_BOARDS = 16` counts files; `_reject_newer_board` (577) is the message older code prints for a higher format.
-- `_read_accepted` (3897) reads `_ACCEPTED_NAME` with plain-file, 64 KiB, UTF-8 and line checks. `dev/tools/test_graph.py` already refuses the old `tool.test_board` key (3311-3314): the model for the both-names refusal.
-- Counting command, from the proposal: `ast` and `tokenize` over `dev/tools/test_graph*.py` and `graph_release.py`, counting string constants matching `board`. Baseline: 26 messages in `test_graph_run.py`, 4 help strings in `test_graph_plugin.py`.
+- `_BOARD_NAME` is the one name of the results file. Uses, by function: `read_board` (read), `write_board` and its two `_reject_newer_board(_read_json(pathBoard, ...))` calls (write), `_board_file_reason` (the `status` text: "no graph file is stored for this host", "cannot be read", "written by newer tool code"), the new-store checks in the run and certify entry points, and the old-folder import and `_older_board_note`, which look inside `promise-board/` and stay on the old name.
+- `_store_blob_references` globs `board-*.json`, returns None (no pruning) on an unreadable file or a format outside `_READ_FORMATS`; `_MAX_PLATFORM_BOARDS = 16` counts files; `_reject_newer_board` prints the message older code shows for a higher format; `_generation_refusal` and `_launch_generation` keep the format 11 restart token.
+- `_read_accepted` reads `_ACCEPTED_NAME` with plain-file, 64 KiB, UTF-8 and line checks. `dev/tools/test_graph.py` already refuses the old `tool.test_board` key (the `tool.test_board` check in the pyproject reader): the model for the both-names refusal.
+- Counting command, from the proposal: `ast` and `tokenize` over `dev/tools/test_graph*.py` and `graph_release.py`, counting string constants matching `board`. Baseline at `399a02ed`: 31 non-docstring strings in `test_graph_run.py`, 15 in `test_graph_plugin.py`, 4 in `test_graph.py`, 0 elsewhere; docstring and comment counts as in C1.
 
 ## The work
 
 Edit the templates, then copy to `dev/tools/`. Functional prose by exact replacement. Internal names stay.
 
-**C1. Messages and prose.** Reword the 26 message strings, 4 help strings, and the docstrings and comments in the five graph files (37 + 12 in `test_graph_run.py`; 3, 1, 1, 1 elsewhere) from "board" to "graph". Backticked identifiers keep their names. Names stay: `promise-board`, `promise-board-4`, `board-*` patterns, the plugin's `board…` result keys, `tool.test_board` text in `test_graph.py`. Then update the test lines that assert reworded text (search all `tests/` for each of the 26 strings, not a few phrases).
+**C1. Messages and prose.** Reword the 26 message strings, 4 help strings, and the docstrings and comments in the five graph files (37 + 12 in `test_graph_run.py`; 3, 1, 1, 1 elsewhere) from "board" to "graph". Backticked identifiers keep their names. Kept strings, a closed list: in `test_graph_run.py` 5 (`promise-board-4`, `promise-board`, `board-`, `board-*.json`, `board_accepted.txt`) and the 26 messages are reworded; in `test_graph_plugin.py` the 11 `board…` result keys stay and 4 help strings are reworded; in `test_graph.py` the 4 `test_board` strings stay. The step 3 skip-mark texts ("left out by this platform's skip mark") hold no "board" and need no edit; its refusal texts already say "graph file". Then update the test lines that assert reworded text (search all `tests/` for each of the 26 strings, not a few phrases).
 
-**C2. Results file with the stub.** New `graph-<platform>.json` name; one helper returns per platform the file to read: the graph file if valid, else the old file. Reads (630), existence checks (2438, 3116: "neither name exists") and scans (871-900, counted once per platform against `_MAX_PLATFORM_BOARDS`, a stub skipped when its platform has a valid graph file) use it. The write replaces `graph-<platform>.json` first and only after that succeeds rewrites `board-<platform>.json` as the stub (format above `_READ_FORMATS`); a failure in between leaves the old file valid. The stub deletes nothing. The old-folder import keeps its old name. The file's own format number does not change.
+**C2. Results file with the stub.** New `graph-<platform>.json` name. One helper returns, per platform, the file to read: the graph file if present, else the old file, and **never an old file it recognises as a stub**, so a bad graph file reads as an empty graph, as today, and never as "newer tool code". It serves `read_board`, `write_board`, `_board_file_reason` (all three texts), the new-store checks ("neither name exists") and `_store_blob_references` (once per platform against `_MAX_PLATFORM_BOARDS`; a recognised stub is skipped when its platform has a graph file). The old-folder import and `_older_board_note` keep the old name.
+
+*The stub.* Body: `{"format": 99, "movedTo": "graph-<platform>.json"}`. Format 99 is above any format older code reads and far above `FORMAT` (11), so the next format change cannot reach it; older code stops at the `format` check with its "newer tool code" message before any other check. A stub is recognised by exactly that key set with `movedTo` equal to the expected name; a real graph file never holds `movedTo`. At the removal event (the results-file format number next changes) the old-name read is deleted; a stub left on disk stays inert and still stops older code.
+
+*Write order.* The write carries the stored `generation` token (or the one `_tokenless_generation` makes for an old file) into the new graph file unchanged, replaces `graph-<platform>.json` first, and only after that succeeds rewrites the old file as the stub. A failure in between leaves the old file valid. The stub deletes nothing. The file's own format number does not change.
 
 **C3. Accepted-files list.** `_read_accepted` reads `tests/graph_accepted.txt`; only the old name present: read it and print `rename tests/board_accepted.txt to tests/graph_accepted.txt`; both present: refuse naming both. Same checks on either name. `git mv tests/board_accepted.txt tests/graph_accepted.txt` in Cairn.
 
@@ -42,8 +46,8 @@ Same as the accepted proposal, with its Response (stub, per-platform reads, both
 
 ## Shown working
 
-- Counting command reports 0 message strings and 0 help strings containing "board" in the five files, in both copies.
-- New tests, one each, in `tests/test_test_graph_port.py`: after a write the old name holds a stub above `_READ_FORMATS` and the graph file reads; a store with only `board-<platform>.json` is read, does not trigger the old-folder import, and counts once; both accepted-files names refuse, and the old name alone reads with the warning.
+- The counting command, in both copies, reports in each file only the kept strings listed under C1 and 0 docstring or comment lines saying "board" for the graph.
+- New tests, one each, in `tests/test_test_graph_port.py` (the first three are the review's): a bad graph file plus a stub reads as an empty graph with no "newer tool code" text; `status` gives the right text on an old-name-only store, a graph-plus-stub store and a bad-graph-plus-stub store; a run launched on an old-name-only store publishes and the graph file holds the same generation token; and after a write the old name holds a stub above `_READ_FORMATS` and the graph file reads; a store with only `board-<platform>.json` is read, does not trigger the old-folder import, and counts once; both accepted-files names refuse, and the old name alone reads with the warning.
 - `cmp` of each template and its `dev/tools` copy shows no difference.
 - Run through the test graph after the fix lands: `python -B dev/tools/test_graph_run.py run --files tests/test_test_graph_port.py` plus the files C1 touches, with the `cairn` environment; plain `pytest` for the runner's own `dev/tools/test_graph*.py` files, command and result recorded. Ask the Maintainer before any run over ten files. Prose gates on C4: `claim_check.py` (capture the exit code), `tests/check_cairn.py`, `link_check.py`.
 - Not shown: an older tool run against a stub (read from the code only), and Windows.
@@ -68,3 +72,16 @@ Same as the accepted proposal, with its Response (stub, per-platform reads, both
 **Does any rule weaken or disappear?** No. C3's both-name refusal adds a refusal for a local file that the project's own user controls; the threat-model question is answered by the proposal (a rename is an upgrade step, not an attack surface). Length: 803 words, under the 1,000 target; findings 1 to 5 add about 100.
 
 **Not checked:** an older tool against a stub, Windows, the lockfile sync, `claim_check.py` on this file.
+
+## Response -- Claude (Developer) -- 2026-12-02
+
+Responds to the plan review at a86f8688. The Build summary, What exists, The work and Shown working above are rewritten in place.
+
+1. **Stub taken for a newer graph (accepted).** The helper never falls back to an old file it recognises as a stub. Test added: bad graph file plus stub reads as an empty graph with no "newer tool code" text.
+2. **Stub undefined (accepted).** Body `{"format": 99, "movedTo": "graph-<platform>.json"}`. The marker is the key `movedTo`, which no real graph file holds; the number 99 cannot meet `FORMAT` at its next change. Removal: the old-name read is deleted at the next results-file format change; a leftover stub stays inert. CHANGELOG states the same rule.
+3. **Status text (accepted).** `_board_file_reason` and the new-store checks go through the helper; `_older_board_note` stays on the old folder. Sites are cited by function name. One test of the three texts on old-name-only, graph-plus-stub and bad-graph-plus-stub stores.
+4. **Generation token (accepted).** The first write carries the old file's token (or the `_tokenless_generation` one) into the graph file; test: a run launched on an old-name-only store publishes with the same token.
+5. **Count check (accepted).** Replaced by a closed kept-strings list under C1, with the baseline from the review (31, 15, 4) at `399a02ed`. I did not re-run the count; the implementer does at the start of C1 and records it.
+6. **Skip-mark texts (accepted).** One line under C1 says they need no edit.
+
+No blocking finding is open; status set to ready-to-implement.
