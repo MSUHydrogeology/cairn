@@ -21,7 +21,7 @@
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:40867086a908482ff3401049cb591105dca35b43fa3975749996bb29102f8540",
+      "hash": "sha256:ae46edef431b5a7ffaa236b1adaa6dc190ce24277ee3bc539711d26b9a46f944",
       "src": "skills/session-start/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -328,7 +328,7 @@
     {
       "base_hash": "sha256:05195db4bf26aafd6f17267c59c24ee51acf73390d51f8128fde3d34efa76102",
       "dst": "dev/tools/board.py",
-      "hash": "sha256:0549c2b656ff0da7877c77a90ea1ba4a7ca723a56c3dfbc71ac57dbbe981e18b",
+      "hash": "sha256:91d9b888652b3d92e68b95b50415514b218fd557955f2b8869c1ddd38412c060",
       "src": "skills/_lib/board.py",
       "verbatim": true
     },
