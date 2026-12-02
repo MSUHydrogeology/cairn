@@ -407,6 +407,7 @@ def _format_9_board(root, tests, config):
             (store / "blobs" / blob).write_bytes(tree[path])
     snapshot = hashlib.sha256(json.dumps(sorted(ids.items())).encode()).hexdigest()
     board = test_graph_run._empty_board(pytest_hash)
+    del board["generation"]  # a format 9 board has no token
     board.update(format=9, seq=1, snapshots={snapshot: {"used": 1, "paths": ids}},
                  files={path: {"pass": [{"snapshot": snapshot, "seq": 1, "skipped": 0,
                                          "seconds": 0.1, "worktree": "earlier"}]} for path in tests})
@@ -414,7 +415,7 @@ def _format_9_board(root, tests, config):
     return store, pytest_hash
 
 
-def test_a_format_9_board_reads_as_format_10_with_its_greens_kept_or_stale(graph_root):
+def test_a_format_9_board_reads_as_format_11_with_its_greens_kept_or_stale(graph_root):
     """The Maintainer, 2026-12-01: "Go ahead and pre-populate that store from the last green runs"."""
     from dev.tools import test_graph, test_graph_run
 
@@ -423,7 +424,7 @@ def test_a_format_9_board_reads_as_format_10_with_its_greens_kept_or_stale(graph
     store, pytest_hash = _format_9_board(root, (TARGET, NEIGHBOR), config)
     before = (store / test_graph_run._BOARD_NAME).read_bytes()
     board = test_graph_run.read_board(store, pytest_hash, config=config)
-    assert board["format"] == 10 and "snapshots" not in board
+    assert board["format"] == 11 and "snapshots" not in board
     record = board["files"][TARGET]["pass"][0]
     assert set(record) == {"key", "commit", "seq", "skipped", "seconds", "worktree"}
     assert record["commit"] == "" and record["key"]["test:" + TARGET]
@@ -449,7 +450,57 @@ def test_a_format_9_board_reads_as_format_10_with_its_greens_kept_or_stale(graph
     for blob in (store / "blobs").iterdir():
         blob.unlink()
     board = test_graph_run.read_board(store, pytest_hash, config=config)
-    assert board["format"] == 10 and TARGET not in board["files"]
+    assert board["format"] == 11 and TARGET not in board["files"]
+
+
+def test_a_format_10_board_keeps_its_records_and_gains_one_token(graph_root):
+    from dev.tools import test_graph, test_graph_run
+
+    root = graph_root
+    config = test_graph.load_config(root)
+    store, pytest_hash = _format_9_board(root, (TARGET, NEIGHBOR), config)
+    board = test_graph_run.read_board(store, pytest_hash, config=config)
+    assert board["generation"] and set(board) >= test_graph_run._BOARD_KEYS
+    tenPath = store / test_graph_run._BOARD_NAME
+    ten = {key: value for key, value in board.items() if key != "generation"} | {"format": 10}
+    tenPath.write_text(json.dumps(ten), encoding="utf-8")
+    converted = test_graph_run.read_board(store, pytest_hash, config=config)
+    assert converted["format"] == 11 and converted["files"] == ten["files"] and converted["seq"] == ten["seq"]
+    again = test_graph_run.read_board(store, pytest_hash, config=config)
+    assert again["generation"] == converted["generation"]  # every read of the unwritten board agrees
+    assert test_graph_run.write_board(store, pytest_hash, lambda fresh: None, config=config)
+    written = json.loads(tenPath.read_text(encoding="utf-8"))
+    assert written["format"] == 11 and written["generation"] == converted["generation"]
+    assert written["files"] == ten["files"]
+    assert not test_graph_run._valid_board(ten | {"generation": converted["generation"]}, config=config)
+    assert not test_graph_run._valid_board(written | {"generation": "x"}, config=config)
+    assert test_graph_run._empty_board(pytest_hash)["generation"] != test_graph_run._empty_board(pytest_hash)["generation"]
+
+
+def test_a_replaced_graph_is_refused_even_when_its_sequence_has_climbed():
+    from dev.tools import test_graph_run as runner
+
+    first = runner._empty_board("0" * 64) | {"seq": 3}
+    rebuilt = runner._empty_board("0" * 64) | {"seq": 7}  # deleted and rebuilt: a new token, a higher sequence
+    launched = runner._launch_generation(first)
+    assert launched == first["generation"]
+    assert runner._positive_block_reason({"state": "green"}, first["seq"], rebuilt["seq"]) == ""  # the sequence check passes
+    assert "replaced after launch" in runner._generation_refusal(launched, rebuilt)
+    assert runner._generation_refusal(launched, first | {"seq": 9}) == ""  # the same graph, written since
+    assert runner._launch_generation(runner._empty_board("0" * 64)) == ""  # nothing stored: nothing to compare
+    assert runner._generation_refusal("", rebuilt) == ""
+    assert runner._launch_generation(first | {"format": runner._OLD_FORMAT}) == ""
+
+
+def test_a_resume_recipe_without_the_token_or_with_another_is_not_used():
+    from dev.tools import test_graph_run as runner
+
+    assert "generation" in runner._PENDING_KEYS
+    config = {}
+    recipe = {key: None for key in runner._PENDING_KEYS}  # no real recipe needed: the token rule comes first
+    assert not runner._valid_pending({k: v for k, v in recipe.items() if k != "generation"}, 5, config=config,
+                                     generation="a" * 32)
+    assert not runner._valid_pending(recipe | {"generation": "b" * 32}, 5, config=config, generation="a" * 32)
 
 
 def test_a_green_survives_more_runs_than_the_old_snapshot_cap(graph_root):
@@ -469,7 +520,7 @@ def test_a_green_survives_more_runs_than_the_old_snapshot_cap(graph_root):
             store, pytest_hash, lambda board: test_graph_run.merge_run(
                 board, keys, "", {NEIGHBOR: _pass_result()}, "later run"), config=config)
     board = test_graph_run.read_board(store, pytest_hash, config=config)
-    assert "snapshots" not in board and board["format"] == 10
+    assert "snapshots" not in board and board["format"] == 11
     tree, ids = test_graph.read_worktree(root, config)
     report = test_graph_run.board_report(board, tree, ids, config=config)
     assert report["files"][TARGET]["state"] == "green"
@@ -1401,7 +1452,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     assert (graph_root / "neighbor-ran").is_file()
     assert not recipe.exists()
     board = json.loads(board_path.read_text(encoding="utf-8"))
-    assert board["format"] == 10 and "pending" not in board
+    assert board["format"] == 11 and "pending" not in board
 
 
 def test_a_changed_environment_stops_until_confirmed(graph_root):
@@ -2457,6 +2508,7 @@ def test_a_file_later_made_unread_leaves_the_stored_board_readable():
 
     config = dict(test_graph.load_config(ROOT / "dev/tools"), unreadFiles=frozenset({"dev/PLANNING.md"}))
     board = runner._empty_board("0" * 64)
+    del board["generation"]  # an older board has no token
     board["format"] = 9
     snapshot = "a" * 64
     board["snapshots"] = {snapshot: {"used": 1, "paths": {
@@ -2465,6 +2517,7 @@ def test_a_file_later_made_unread_leaves_the_stored_board_readable():
     assert set(board["snapshots"][snapshot]["paths"]) == {"dev/tools/test_graph.py"}
     # Negative control: a malformed entry for a file that is read still empties the board.
     board = runner._empty_board("0" * 64)
+    del board["generation"]  # an older board has no token
     board["format"] = 9
     board["snapshots"] = {snapshot: {"used": 1, "paths": {"dev/tools/test_graph.py": "md-file:" + "b" * 40}}}
     assert not runner._valid_board(board, config=config)

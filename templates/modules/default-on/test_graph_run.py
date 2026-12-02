@@ -28,10 +28,10 @@ Promises:
 - ``read_board`` validates bounded JSON and uses only blobs matching their ids.
   An unusable board reads empty. Bad source blobs are treated as opaque.
 - ``write_board`` merges concurrent writes. Each record holds the test file's result
-  key and the commit it ran at; nothing is evicted. A board of formats 4 to 9
+  key and the commit it ran at; nothing is evicted. A board of formats 4 to 10
   is converted when it is read, in memory: a record whose snapshot is still
   stored gets the key computed from that snapshot's files, and any other record
-  is dropped. The first write saves the converted board (format 10) and removes
+  is dropped. The first write saves the converted board (format 11) and removes
   blobs no other platform's board names. A failed replacement retains the old
   file. Newer formats are left untouched.
 - A stored root file is matched exactly. A test record or miss must name a test
@@ -107,10 +107,10 @@ else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph_environment
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
-# a board this code writes. Formats 4 through 10 share ``test-graph/`` (a ``promise-board-4/`` store is moved there once). Each runner refuses to replace
+# a board this code writes. Formats 4 through 11 share ``test-graph/`` (a ``promise-board-4/`` store is moved there once). Each runner refuses to replace
 # a board above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
-FORMAT = 10
-_READ_FORMATS = (4, 5, 6, 7, 8, 9, 10)
+FORMAT = 11
+_READ_FORMATS = (4, 5, 6, 7, 8, 9, 10, 11)
 _STORE_NAME = 'test-graph'
 _MOVED_STORE_NAME = 'promise-board-4'  # the store's earlier name: moved to _STORE_NAME once, never deleted
 _OLD_STORE_NAME = 'promise-board'
@@ -129,6 +129,7 @@ _REPLACE_PAUSE = 0.2
 _BLOB_ID = re.compile(r'[0-9a-f]{40}')
 _MARKDOWN_ID = re.compile(r'md-(?:file|other):[0-9a-f]{40}')
 _SNAPSHOT_NAME = re.compile(r'[0-9a-f]{64}')
+_GENERATION = re.compile(r'[0-9a-f]{32}')
 # Nothing read from the store or the tree is ever put into the pytest start: its values come from the
 # validated table of this worktree (``config``) and from constants.
 _PLUGIN_NAME = 'test_graph_plugin'  # the plugin's module name: its file lies beside this one
@@ -144,7 +145,8 @@ _ENVIRONMENT_RESULT_KEYS = {'environment', 'workerEnvironment'}
 _LAUNCH_REQUEST = 'CAIRN_GRAPH_LAUNCH_REQUEST'
 _APPROVED_TEST_FILES = 'CAIRN_APPROVED_TEST_FILES'
 _PENDING_NAME = f'pending-{sys.platform}.json'
-_PENDING_KEYS = {'id', 'tree', 'environment', 'phase', 'options', 'launched', 'whole', 'triggers', 'spot', 'wanted', 'seq'}
+_PENDING_KEYS = {'id', 'tree', 'environment', 'phase', 'options', 'launched', 'whole', 'triggers', 'spot', 'wanted', 'seq',
+                 'generation'}
 _PENDING_OPTIONS = {'retry', 'spot', 'seed', 'workers'}
 _CERTIFICATION_KEY = 'certification'
 _RESULT_OPTIONS = ('keyword', 'markexpr', 'deselect', 'maxfail', 'lf', 'stepwise', 'ignore', 'ignore_glob')
@@ -153,7 +155,8 @@ _DROPPED_VARIABLES = ('PYTEST_ADDOPTS', 'PYTEST_PLUGINS')
 _OUTCOMES = ('pass', 'fail', 'skip')
 _LEGACY_RECORD_KEYS = {'snapshot', 'seq', 'skipped', 'seconds', 'worktree'}  # formats 4 to 9
 _RECORD_KEYS = {'key', 'commit', 'seq', 'skipped', 'seconds', 'worktree'}
-_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'fingerprints', 'files'}
+_OLD_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'fingerprints', 'files'}  # formats 4 to 10: no generation token
+_BOARD_KEYS = _OLD_BOARD_KEYS | {'generation'}  # format 11: a random token made when the board is created
 _CERTIFICATION_BASE_KEY = 'certification_base'  # formats 9 only; dropped when a board is converted
 _CERTIFICATION_BASE_KEYS = {'version', 'head', 'tree', 'host', 'python', 'environment', 'snapshot', 'seq'}
 _KEY_ENTRY_LIMIT = 500
@@ -360,15 +363,16 @@ def _board_refusal(board, oldFormat=False, *, config):
 
     Every string must encode to UTF-8 and be printable, ids must match their
     expressions in full, counts and times must be finite and non-negative, and
-    the limits on snapshots, paths and fingerprints must hold. ``format`` is 10, or 4 to 9 for a board that still holds
-    snapshots (3 with ``oldFormat``). The top-level ``pytestIni`` is
+    the limits on snapshots, paths and fingerprints must hold. ``format`` is 11, or 10 for a board without the
+    ``generation`` token, or 4 to 9 for a board that still holds snapshots (3 with ``oldFormat``). The top-level ``pytestIni`` is
     kept for boards already written: it must be 64 lowercase hex characters and is not compared
     with anything (the hash of the pytest settings file is part of the environment fingerprint now). A
     fingerprint has one of three shapes: the three old keys, plus ``pytestIni``, plus ``config``
     (format 5); each hash must be 64 lowercase hex characters. Format 7 can hold independently
     validated certification receipts. Format 8 records Markdown file type.
     Format 9 can retain one current release input record. Format 10 holds no snapshots and no release input
-    record: each record carries its test file's result key and the commit it ran at.
+    record: each record carries its test file's result key and the commit it ran at. Format 11 adds ``generation``,
+    32 lowercase hex characters made once when the board is created (``_empty_board``).
     """
     if oldFormat and not config['packagePrefix']:
         return 'the old-format board needs a package folder'
@@ -390,20 +394,22 @@ def _board_refusal(board, oldFormat=False, *, config):
         elif not (item is None or isinstance(item, (bool, int, float))):
             return 'a stored value has a type a board never holds'
     legacy = isinstance(board, dict) and 'snapshots' in board  # formats 4 to 9 (3 with ``oldFormat``)
-    allowed = _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY} | ({'snapshots', _CERTIFICATION_BASE_KEY} if legacy else set())
-    if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= allowed
-            and (legacy or _BOARD_KEYS <= set(board))):
+    tokenless = legacy or isinstance(board, dict) and board.get('format') == 10  # no generation token yet
+    required = _OLD_BOARD_KEYS if tokenless else _BOARD_KEYS
+    allowed = required | {_MISS_KEY, _CERTIFICATION_KEY} | ({'snapshots', _CERTIFICATION_BASE_KEY} if legacy else set())
+    if not (isinstance(board, dict) and required <= set(board) <= allowed):
         return 'the top-level keys are not the keys of a board'
-    if legacy and not _BOARD_KEYS | {'snapshots'} <= set(board):
+    if legacy and not required | {'snapshots'} <= set(board):
         return 'the snapshots key is missing from an older board'
     if oldFormat and not legacy:
         return 'an old-format board holds no snapshots'
     if isinstance(board['format'], bool) or board['format'] not in (
-            (_OLD_FORMAT,) if oldFormat else _READ_FORMATS[:-1] if legacy else (FORMAT,)):
+            (_OLD_FORMAT,) if oldFormat else _READ_FORMATS[:-2] if legacy else _READ_FORMATS[-2:]):
         return 'the format number is not one this tool reads'
     if not (isinstance(board['pytestIni'], str) and _SNAPSHOT_NAME.fullmatch(board['pytestIni'])
-            and _is_count(board['seq'])):
-        return 'the pytest settings hash or the sequence number is malformed'
+            and _is_count(board['seq'])
+            and (tokenless or isinstance(board['generation'], str) and _GENERATION.fullmatch(board['generation']))):
+        return 'the pytest settings hash, the sequence number or the generation token is malformed'
     if _CERTIFICATION_KEY in board:
         receipts = board[_CERTIFICATION_KEY]
         if (board['format'] < 7 or not isinstance(receipts, dict) or len(receipts) > _MAX_PATHS
@@ -534,7 +540,7 @@ def _empty_board(pytestHash):
     """Return a board with no records."""
     return {
         'format': FORMAT, 'pytestIni': pytestHash, 'seq': 0,
-        'fingerprints': [], 'files': {},
+        'fingerprints': [], 'files': {}, 'generation': os.urandom(16).hex(),
     }
 
 
@@ -571,6 +577,33 @@ def _reject_newer_board(board):
         raise _NewerBoardError(f'the board was written by newer tool code (format {version}); use that code')
 
 
+def _tokenless_generation(board):
+    """Return the token of a board that has none: a hash of its stored text, so every read of it agrees until it is written."""
+    text = json.dumps(board, sort_keys=True, allow_nan=False)
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()[:32]
+
+
+def _launch_generation(board):
+    """Return the generation token a run launched on ``board`` keeps, or '' when there was no stored graph to replace.
+
+    An empty board, and an older board still to be imported (format 3), have none: the token a read of an
+    empty board makes is not stored, so another read would not match it.
+    """
+    return board['generation'] if board['seq'] and board['format'] != _OLD_FORMAT else ''
+
+
+def _generation_refusal(launched, board):
+    """Return why a run that launched on a graph with token ``launched`` may not publish to ``board``, or ''.
+
+    The sequence check cannot see a graph that was deleted and rebuilt: its sequence may have climbed past the
+    launch value. A different token is a different graph. A run launched on no stored graph (``launched`` is '')
+    has nothing to compare.
+    """
+    if launched and board['generation'] != launched:
+        return 'nothing recorded: the graph was replaced after launch; rerun'
+    return ''
+
+
 def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
     """Return the stored board, or an empty one when anything about it is wrong.
 
@@ -591,8 +624,8 @@ def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
     Returns
     -------
     dict
-        The board; an empty one has no records. A board of formats 4 to 9 comes back converted to format 10
-        (``convert_board``); the file is replaced by the next write.
+        The board; an empty one has no records. A board of formats 4 to 10 comes back converted to format 11
+        (``convert_board``; format 10 only gains its token); the file is replaced by the next write.
     """
     board = _read_json(Path(pathStore) / _BOARD_NAME, _BOARD_LIMIT)
     if refuse_newer:
@@ -601,6 +634,9 @@ def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
         if board is not None and _valid_board(board, config=config):
             if 'snapshots' in board:
                 return convert_board(board, Path(pathStore) / 'blobs', config=config)
+            if board['format'] != FORMAT:  # format 10: every record kept, a token added
+                board['generation'] = _tokenless_generation(board)
+                board['format'] = FORMAT
             return board
     except (TypeError, ValueError, RecursionError, MemoryError, OSError):
         pass
@@ -684,7 +720,7 @@ def _snapshot_keys(pathBlobs, name, paths, *, config):
 
 
 def convert_board(board, pathBlobs, *, config):
-    """Return a format 10 board made from a valid board of formats 3 to 9, which holds snapshots.
+    """Return a format 11 board made from a valid board of formats 3 to 9, which holds snapshots.
 
     Each record of a test file whose snapshot is still stored gets the key of that file computed from the
     snapshot's files, and no commit (''); a record whose snapshot or source blobs are gone is dropped, so the
@@ -696,6 +732,7 @@ def convert_board(board, pathBlobs, *, config):
     converted = {key: copy.deepcopy(value) for key, value in board.items()
                  if key not in ('snapshots', _CERTIFICATION_BASE_KEY)}
     converted['format'] = FORMAT
+    converted['generation'] = _tokenless_generation(board)
     files = {}
     for path, entry in board['files'].items():
         kept = {}
@@ -2573,6 +2610,10 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         misses = find_misses(report, tree, ids, results, name, config=config)
 
         def change(fresh):
+            why = _generation_refusal(_launch_generation(board), fresh)
+            if why:
+                print(why, file=err)
+                return False
             if candidate is not None:
                 candidate.verify()
                 if candidate.origin(environment_fingerprint(root, config=config)) != origin:
@@ -2772,12 +2813,13 @@ def _named_paths(root, tree, names, *, config):
     return tuple(sorted(names))
 
 
-def _valid_pending(pending, seq, *, config, namedAllowed=True):
+def _valid_pending(pending, seq, *, config, generation, namedAllowed=True):
+    """Return True for a resume recipe made on the graph with this ``generation`` token (a recipe without one, or with another, is not)."""
     keys = (_PENDING_KEYS, _PENDING_KEYS | {'named'}) if namedAllowed else (_PENDING_KEYS,)
     if not (isinstance(pending, dict) and set(pending) in keys
             and all(isinstance(pending[key], str) and _SNAPSHOT_NAME.fullmatch(pending[key])
                     for key in ('id', 'tree', 'environment'))
-            and pending['phase'] in ('selection', 'spread')
+            and pending['phase'] in ('selection', 'spread') and pending.get('generation') == generation
             and _is_count(pending['seq']) and 0 < pending['seq'] <= seq):
         return False
     options = pending['options']
@@ -2820,7 +2862,7 @@ def _read_recipe(store, board, config):
     """Admit a compatible recipe as data, tied to a validated board sequence."""
     recipe = _read_json(store / _PENDING_NAME, _BOARD_LIMIT) if _store_is_plain(store) else None
     try:
-        if _valid_pending(recipe, board['seq'], config=config):
+        if _valid_pending(recipe, board['seq'], config=config, generation=board['generation']):
             return recipe
     except (KeyError, TypeError, ValueError):
         pass
@@ -3355,6 +3397,10 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
         if why:
             print(f'nothing recorded: {why}', file=err)
             return False
+        why = _generation_refusal(_launch_generation(plan.board), board)
+        if why:
+            print(why, file=err)
+            return False
         incumbent = _read_recipe(store, board, config)
         imported = not board['seq'] and plan.board['format'] == _OLD_FORMAT
         if imported:
@@ -3400,7 +3446,7 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
             if triggers:
                 bound = {
                     'phase': phase, 'tree': _binding(plan.ids), 'environment': _binding(plan.fingerprint),
-                    'options': plan.options, 'seq': board['seq'],
+                    'options': plan.options, 'seq': board['seq'], 'generation': board['generation'],
                     'launched': {path: plan.ids[path] for path in launched},
                     'whole': {path: plan.ids[path] for path in whole},
                     'spot': {path: plan.ids[path] for path in plan.spotPaths & plan.applicable},
@@ -3411,7 +3457,7 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
                 if plan.named is not None:
                     bound['named'] = list(plan.named)
                 recipe = dict(bound, id=_binding(bound))
-                if (_valid_pending(recipe, board['seq'], config=config)
+                if (_valid_pending(recipe, board['seq'], config=config, generation=board['generation'])
                         and _recipe_matches(recipe, plan.ids, plan.applicable, after, plan.fingerprint)):
                     next_recipe, update_recipe = recipe, True
         if incumbent and not update_recipe and (plan.pending or not _recipe_still_applies(
