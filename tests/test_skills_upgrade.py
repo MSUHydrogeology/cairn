@@ -10,6 +10,11 @@ upgrade machinery exactly like a ``core/`` file --
   (``test_adopter_edit_survives_an_upstream_change``).
 
 Guards:
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.config._SKILLS_GITIGNORE
+- install._scaffold.security._assert_safe_write
+- install._scaffold.install.seed_gitignore
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install.install_skills

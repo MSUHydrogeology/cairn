@@ -11,6 +11,8 @@ occupied-destination collision + duplicate-destination ownership, `--to`
 registry contract, and the UTF-8-text-only constraint).
 
 Guards:
+- install._scaffold.security._write_by_replacing
+- install._scaffold.install.write_install_lockfile
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install.install_modules

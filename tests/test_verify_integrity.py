@@ -7,6 +7,7 @@ missing file / absent lockfile -- detecting a post-install modification of a
 shipped file without trusting the file to vouch for itself.
 
 Guards:
+- install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.lockfile.read_lockfile

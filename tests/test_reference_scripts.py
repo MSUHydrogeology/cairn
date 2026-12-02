@@ -40,59 +40,39 @@ Guards:
 - templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py
 - templates/modules/team-gated/issue-capture/bootstrap_github_labels.py
 - templates/modules/team-gated/code_map.py
-- templates/modules/default-on/documentation-plan.md
-- templates/modules/default-on/documentation_plan_template.md
 - templates/modules/team-gated/test_coupling.py
-- templates/modules/team-gated/doc-drift-prevention.md
-- templates/modules/team-gated/content-security.md
-- templates/modules/team-gated/api-access-security.md
-- templates/modules/team-gated/web-hosting-security.md
-- templates/modules/team-gated/architecture-review.md
-- templates/modules/team-gated/architecture_review_template.md
-- templates/modules/team-gated/issue-capture.md
-- templates/modules/team-gated/examples-gallery.md
-- templates/modules/default-on/work-intents.md
+- templates/modules/default-on/scanner-check-allow.json
 
 Whole-file guard reasons:
-templates/modules/default-on/claim_check.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/default-on/verify_stems.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/intent.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_intent/__init__.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_intent/cli.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_intent/conflict.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_intent/hooks.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_intent/identity.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_intent/record_io.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_intent/shared.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/prune_intents.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/link_check.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/sync_doc_snippets.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/content_scan.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/content_scan_runner.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/prose_diff.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/exact_replace.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/api_access_security.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_security_net/__init__.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_security_net/policy.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_security_net/net.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/_security_net/report.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/web_hosting_security.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/code_map.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/default-on/documentation-plan.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/default-on/documentation_plan_template.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/team-gated/test_coupling.py — the test installs this script verbatim and checks the installed bytes, its stdlib-only imports and its scan-set entry across the whole file.
-templates/modules/team-gated/doc-drift-prevention.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/team-gated/content-security.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/team-gated/api-access-security.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/team-gated/web-hosting-security.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/team-gated/architecture-review.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/team-gated/architecture_review_template.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/team-gated/issue-capture.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/team-gated/examples-gallery.md — the test checks the module document installs as a whole file with its cross-links.
-templates/modules/default-on/work-intents.md — the test checks the module document installs as a whole file with its cross-links.
+templates/modules/default-on/claim_check.py — the test installs this script byte for byte, checks its lock record and scan-set entry, and runs it and checks it imports only the standard library.
+templates/modules/default-on/verify_stems.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/intent.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_intent/__init__.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_intent/cli.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_intent/conflict.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_intent/hooks.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_intent/identity.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_intent/record_io.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_intent/shared.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/prune_intents.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/link_check.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/sync_doc_snippets.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/content_scan.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/content_scan_runner.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/prose_diff.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/exact_replace.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/api_access_security.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_security_net/__init__.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_security_net/policy.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_security_net/net.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/_security_net/report.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/web_hosting_security.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/code_map.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
+templates/modules/team-gated/test_coupling.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 release/security_check.py — the test asserts every expected source is in the scan set this file builds.
+templates/modules/default-on/scanner-check-allow.json — three tests compare the installed seed with this whole file.
 
 Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):
 * install-path: scripts land verbatim in scripts/ + tools/; the .md
