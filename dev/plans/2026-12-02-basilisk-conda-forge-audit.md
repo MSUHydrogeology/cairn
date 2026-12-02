@@ -1,7 +1,7 @@
 # Plan: Look up known vulnerabilities in conda-forge packages (Basilisk)
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-28-codex-basilisk-conda-forge-audit.md)
-**Status**: ready-to-implement
+**Status**: parked (Maintainer, 2026-12-02: deferred until Basilisk matures)
 **Maintainer, 2026-12-02**: credential route allowed, tier heavy (question dialog: "Allow, heavy (Recommended)"); one plan-stage Security Review next
 **Plan review**: required(Internal + Internal Security Review) (Maintainer, 2026-12-02)
 **Opened**: 2026-12-02
@@ -196,3 +196,9 @@ Answer to the Security Review at ab981729, with the Maintainer's two answers (ve
 9. C1 sample prints status and body only and strips identifiers before fixtures.
 10. Tier sentence corrected to heavy.
 Also the egress flag at the C1 note's first item is reworded without changing meaning. No blocking finding is open; status is ready-to-implement.
+
+## Timed sample and parking -- coordinator, 2026-12-02
+
+One timed sample, approved by the Maintainer ("Send it"; "You may proceed with the trial"), sent with the scratchpad script that follows C3's transport rules (key at ~/.cairn/credentials/basilisk-token, owner-only; never printed): pkg:conda/conda-forge/pillow@10.2.0?platform=linux-aarch64 returned HTTP 200 in 12.9 s with a 2.0 MB body. `complete` was false; `advisories_truncated` was true (100 of `advisory_total` 121 listed); `resolution.artifact` was null with `artifact_count` 6, since no build was named; verdicts were 46 `globally_affected`, 52 `unaffected_on_selected_platform` and 2 `indeterminate`. Seventeen identifier fields were removed before the body was saved (scratchpad only, not committed). The stop rule still fires: a plain request is not complete, and completeness would need the build in each request and paging through truncated lists, both untested. At this rate Cairn's 391 conda packages would take about 85 minutes and 800 MB per audit.
+
+**Maintainer, 2026-12-02**: "Let's park it to deferred, waiting for more maturity in Basilisk". C2 to C6 do not start. Return trigger: Basilisk offers a batch request, smaller responses, or a complete result for a named artifact in one request. The credential route stays as designed.
