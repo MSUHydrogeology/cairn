@@ -9,7 +9,7 @@
 
 ## Summary
 
-Cairn learns when a lesson from one session reaches a file every later session reads. Today that rarely happens. Session ends are skipped for days, reflections are pruned unread, and many of the Maintainer's corrections live only in one agent's private memory. The recommendation has three parts. Make the daily session end cheap and prompted. Give lessons three routes into shared files: corrections, recurring mistakes, and adopter problems. Check that a lesson stopped the mistake, and let the Consumer remove rules that no longer earn their place. This is guidance and small changes to existing skills, with no new tool at first. It authorizes no work.
+Cairn learns when a lesson from one session reaches a file every later session reads. Today that rarely happens. Session ends are skipped for days, reflections are pruned unread, and many of the Maintainer's corrections live only in one agent's private memory. The recommendation has three parts. Make the daily session end cheap and prompted. Give lessons three routes into shared files: corrections, recurring mistakes, and a reflection on Cairn itself at every session end. Check that a lesson stopped the mistake, and let the Consumer remove rules that no longer earn their place. This is guidance and small changes to existing skills, with no new tool at first. It authorizes no work.
 
 ## The question
 
@@ -58,13 +58,13 @@ Measured on 2026-12-02 at `c04162d6`. I took handoff dates from `git log --grep=
 **2. Three routes for a lesson into shared files.**
 - **Corrections become working agreements the same day.** When the Maintainer corrects an agent, the agent proposes one working-agreement line carrying the dated quote, and adds it on the Maintainer's yes. Private memory keeps only personal preferences and the agent's own habits. Start with a one-time audit of each harness's existing memory against the repository.
 - **A mistake seen twice becomes a fix.** Before pruning, the handoff owner copies each reflection's lessons into a short tracked lessons record: one line each, with the date, the lesson and where it went. If a lesson matches an earlier line, it becomes a proposed fix. The fix is a mechanical check where one fits, otherwise a rule written plainly.
-- **Adopter problems become drafted issues.** An adopter's session end asks whether anything that went wrong is Cairn's. If so, it drafts an issue for the person to review and file. It never files one itself.
+- **Every session end also reflects on Cairn.** The reflection gains a fourth section, "How Cairn worked": what in Cairn's rules, skills or tools helped, got in the way, or was missing this session. The section is added to the skeleton that `dev/tools/session.py` writes (`_REFLECTION_SKELETON`), so every agent in every project sees it. In an adopter, a line there becomes a drafted issue for the person to review and file; the agent never files one itself. In Cairn, it goes into the lessons record like any other lesson. (Maintainer, 2026-12-02: "Session end should trigger a reflection on the Cairn level, as well".)
 
 **3. Check that learning sticks.**
 - The lessons record shows whether a lesson recurs after its fix. A recurrence means the fix did not work: try a check instead of a rule, or a plainer rule.
 - Rules added this way face the Consumer like any other rule. Learning adds and the Consumer removes, so the rules improve without only growing.
 
-**Order.** Session start showing the gap and the agent's offer come first: two small skill changes. The corrections route and the memory audit next, since that is where most lessons are now. Then the lessons record and the adopter route.
+**Order.** Session start showing the gap, the agent's offer and the "How Cairn worked" section come first: small changes to the two skills and the skeleton. The corrections route and the memory audit next, since that is where most lessons are now. Then the lessons record.
 
 **Residual risk.**
 - Every lesson can become a rule, which is the growth the v0.9 tightening fought. The bar is a second occurrence, and the Consumer is the counterweight.
