@@ -28,6 +28,7 @@ Finished and archived 2026-12-02: 13 rows (plans and proposals in `plans/archive
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | Audit every test's guards, assuming each is too broad until its test and purpose justify it: narrow whole-file and folder guards to the promise blocks or functions the test checks; split a file only where its tests share no setup and check unrelated promises; tests and guards name public promises only (Maintainer, 2026-12-01) | [plan](plans/2026-12-02-v091-test-guard-audit.md): batches 1 to 6 done or in review; next a retro pass over batches 1 to 4 and every remaining test file (Maintainer, 2026-12-02); 44-item comparison running | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
+| 2 | The meter cannot attribute Codex usage when Codex runs on Windows and the project lives in WSL: let the operator bind an exact Windows workdir label to one configured WSL project (Assai, Maintainer 2026-12-02) | proposal being written | [#109](https://github.com/MSUHydrogeology/cairn/issues/109) |
 
 ## v0.10
 
