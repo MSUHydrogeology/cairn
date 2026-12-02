@@ -32,7 +32,8 @@ module with `modules_remove: [test-graph]` in its profile.
    rest of the file as it was. It refuses an existing table, a linked
    `pyproject.toml`, or a project without a tests folder or a package folder. The
    tests folder is `tests/`, or the one top-level folder that `testpaths` names in
-   `pytest.ini` or `pyproject.toml`; two names, a nested path or a glob are refused.
+   `pytest.ini` or `pyproject.toml` (only `pytest.ini` when that file exists, as pytest does); two
+   names, a nested path, a glob or a folder with no Python test file are refused.
    A `src/` layout gets `pythonpath = ["src"]`. If no folder under `tests/` holds tests,
    it adds a `canary` folder under `tests/` with one test that imports the project; the graph
    runs the canary folder when the Python environment changes.

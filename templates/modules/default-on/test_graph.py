@@ -3400,8 +3400,8 @@ def _plain_folder(path):
 def _init_testpaths(root, parsed):
     """Return the one test folder name ``init`` uses: pytest's ``testpaths``, or ``tests`` when it is unset.
 
-    ``testpaths`` is read from ``pytest.ini`` (a ``[pytest]`` string), else from ``[tool.pytest.ini_options]`` of the
-    parsed ``pyproject.toml`` (a list, or a string). A string with two names counts as two. The setting must name
+    ``testpaths`` is read from ``pytest.ini`` (a ``[pytest]`` string) when that file exists, and only from it, as pytest
+    does; else from ``[tool.pytest.ini_options]`` of the parsed ``pyproject.toml`` (a list, or a string). A string with two names counts as two. The setting must name
     exactly one plain top-level folder of the repository holding a Python test file; anything else is a
     ``ValueError`` with fixed text.
     """
@@ -3417,7 +3417,7 @@ def _init_testpaths(root, parsed):
             raise ValueError('pytest.ini is not a plain settings file of at most 64 KiB') from None
         if parser.has_option('pytest', 'testpaths'):
             value = parser.get('pytest', 'testpaths')
-    if value is None:
+    if value is None and not pathIni.is_file():
         table = ((parsed or {}).get('tool') or {}).get('pytest')
         options = table.get('ini_options') if isinstance(table, dict) else None
         value = options.get('testpaths') if isinstance(options, dict) else None

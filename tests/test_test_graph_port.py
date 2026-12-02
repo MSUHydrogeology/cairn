@@ -214,7 +214,7 @@ def test_an_empty_board_says_why_with_fixed_text(tmp_path):
 
 
 @pytest.mark.parametrize("case, refusal", [
-    ("one-in-ini", ""), ("one-in-pyproject", ""),
+    ("one-in-ini", ""), ("one-in-pyproject", ""), ("ini-without-testpaths-wins", "tests-kept"),
     ("two-in-ini-string", "exactly one folder"), ("two-in-pyproject-list", "exactly one folder"),
     ("nested", "one plain top-level folder"), ("glob", "one plain top-level folder"),
     ("missing", "one plain top-level folder"), ("empty-folder", "no Python test file in tests/"),
@@ -228,6 +228,10 @@ def test_init_reads_the_one_testpaths_folder_and_refuses_others(tmp_path, case, 
         (root / "pytest.ini").write_text("[pytest]\ntestpaths = check\n", encoding="utf-8")
     elif case == "one-in-pyproject":
         (root / "tests").rename(root / "check")
+        pyproject.write_text(pyproject.read_text(encoding="utf-8")
+                             + '[tool.pytest.ini_options]\ntestpaths = ["check"]\n', encoding="utf-8")
+    elif case == "ini-without-testpaths-wins":  # pytest reads pytest.ini alone: pyproject's testpaths is not seen
+        (root / "pytest.ini").write_text("[pytest]\naddopts = -q\n", encoding="utf-8")
         pyproject.write_text(pyproject.read_text(encoding="utf-8")
                              + '[tool.pytest.ini_options]\ntestpaths = ["check"]\n', encoding="utf-8")
     elif case == "two-in-ini-string":
@@ -245,6 +249,10 @@ def test_init_reads_the_one_testpaths_folder_and_refuses_others(tmp_path, case, 
         (root / "tests/__pycache__").mkdir(parents=True)
         (root / "tests/__pycache__/test_cached.py").write_text("", encoding="utf-8")
     before = pyproject.read_bytes()
+    if refusal == "tests-kept":
+        assert _graph(root, "init").returncode == 0
+        assert '{path = "tests", kind = "tests"}' in pyproject.read_text(encoding="utf-8")
+        return
     if refusal:
         assert refusal in _graph(root, "init", status=2).stderr
         assert pyproject.read_bytes() == before and not (root / "tests/canary").exists()
@@ -364,18 +372,23 @@ def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
     folded, reason = fold(data, notes=notes)
     assert not reason and set(folded) == {kept} and folded[kept]["outcome"] == "pass"
     assert [path for path, _why in notes] == [crashed] and "a worker was lost" in notes[0][1]
-    assert fold(data | {"outcomes": data["outcomes"] | {nodes[1]: "failed"}})[0] == {}  # a failure is not recorded
-    for change in (
-        {"workerCollections": data["workerCollections"] | {"gw0": nodes[:2]}},  # a differing collection
-        {"workerCollections": data["workerCollections"] | {"gw3": nodes}},  # more collections than lost workers
-        {"workerPlugins": {"gw1": plugin}, "workerFiles": [None], "workerCodeFiles": [{}],
-         "workerEnvironment": [worker]},  # fewer finished workers than requested
-        {"distribution": "each"},
-        {"collectErrors": [nodes[0]], "outcomes": {}},
+    failing = []
+    folded, reason = fold(data | {"outcomes": data["outcomes"] | {nodes[1]: "failed"}}, notes=failing)
+    assert not reason and folded == {}  # a failure is not recorded, and the file is named
+    assert dict(failing)[kept] == "a worker was lost and not every test reported a pass"
+    erroring = []
+    folded, reason = fold(data | {"collectErrors": [nodes[0]]}, notes=erroring)
+    assert not reason and set(folded) == set() and dict(erroring)[kept] == "a worker was lost and it has a collect error"
+    collection = "an xdist worker did not report the complete, consistent collection and origin"
+    for change, expected in (
+        ({"workerCollections": data["workerCollections"] | {"gw0": nodes[:2]}}, collection),  # a differing collection
+        ({"workerCollections": data["workerCollections"] | {"gw3": nodes}}, collection),  # more than the lost workers
+        ({"workerPlugins": {"gw1": plugin}, "workerFiles": [None], "workerCodeFiles": [{}],
+          "workerEnvironment": [worker]}, collection),  # fewer finished workers than requested
+        ({"distribution": "each"}, "the xdist distribution mode did not match the requested load mode"),
     ):
-        folded = fold(data | change)[0]
-        assert folded is None or kept not in folded
-    assert fold(data, workers=None)[0] is None  # a lost worker with no -n is unrequested xdist work
+        assert fold(data | change) == (None, expected)
+    assert fold(data, workers=None) == (None, "pytest started unrequested xdist work")
 
 
 @pytest.mark.parametrize("mode", [("-n", "2"), ("--looponfail",)], ids=["workers", "looponfail"])
@@ -490,6 +503,34 @@ def test_a_replaced_graph_is_refused_even_when_its_sequence_has_climbed():
     assert runner._launch_generation(runner._empty_board("0" * 64)) == ""  # nothing stored: nothing to compare
     assert runner._generation_refusal("", rebuilt) == ""
     assert runner._launch_generation(first | {"format": runner._OLD_FORMAT}) == ""
+
+
+def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root):
+    from dev.tools import test_graph, test_graph_run as runner
+
+    root = graph_root
+    _graph(root, "run", "--files", CANARY, TARGET)
+    config = test_graph.load_config(root)
+    ordinary = dict(config, ordinaryNewEnvironment=False, ordinaryPlatform=runner._host_roster(root),
+                    ordinaryReleaseOnly=runner._release_only_files(root), ordinaryStrict=False)
+    options = {"retry": False, "spot": None, "seed": None, "workers": None}
+    plan, _status = runner._prepare_run(root, False, options, False, io.StringIO(), io.StringIO(), ordinary,
+                                        named=[TARGET])
+    assert plan is not None and plan.board["seq"] > 0
+    launched = runner._launch_generation(plan.board)
+    assert launched
+    store = runner.find_store(root)
+    path = store / runner._BOARD_NAME
+    rebuilt = json.loads(path.read_text(encoding="utf-8"))
+    rebuilt.update(generation="f" * 32, seq=plan.board["seq"] + 5)  # deleted and rebuilt: new token, higher sequence
+    path.write_text(json.dumps(rebuilt), encoding="utf-8")
+    before = path.read_bytes()
+    err = io.StringIO()
+    saved, _installed = runner._save_run(
+        root, plan, {TARGET: _pass_result()}, {}, None, {TARGET}, {TARGET}, io.StringIO(), err, ordinary,
+        cutoffs={TARGET: plan.board["seq"]})
+    assert not saved and "the graph was replaced after launch" in err.getvalue()
+    assert path.read_bytes() == before  # nothing was written
 
 
 def test_a_resume_recipe_without_the_token_or_with_another_is_not_used():

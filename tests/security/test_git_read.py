@@ -1517,7 +1517,7 @@ def test_native_worker_origin_config_writes_exact_buffer_then_eof(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "ordinary")
     config = b'[remote "origin"]\n url = https://example.invalid/repo.git\n'
     result = git_read.read_origin_from_config(
-        config, target=target, path_value=str(case), timeout=60)
+        config, target=target, path_value=str(case), timeout=3)
     assert result.state == "completed" and result.returncode == 0
     assert result.stdout == b"https://example.invalid/repo.git\0"
     assert (case / "config-eof.txt").read_text(encoding="ascii") == str(len(config))
@@ -1533,7 +1533,7 @@ def test_native_worker_rejects_each_output_cap_overflow(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, mode)
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=60)
+        target=target, path_value=str(case), timeout=2)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == marker
 
@@ -1544,7 +1544,7 @@ def test_native_worker_version_hang_is_not_absence_or_empty_success(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "version-hang")
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=60)
+        target=target, path_value=str(case), timeout=5)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "version"
 
@@ -1555,7 +1555,7 @@ def test_native_worker_config_hang_is_not_absence_or_empty_success(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "config-hang")
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=60)
+        target=target, path_value=str(case), timeout=5)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "config"
 
@@ -1567,7 +1567,7 @@ def test_native_worker_early_config_exit_cannot_claim_unwritten_input(
         tmp_path, native_git_exe, "early-config-exit")
     config = b"x" * git_read.ORIGIN_CONFIG_MAX_BYTES
     result = git_read.read_origin_from_config(
-        config, target=target, path_value=str(case), timeout=60)
+        config, target=target, path_value=str(case), timeout=3)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "early-config"
 
