@@ -1,7 +1,7 @@
 # Plan: Name the word that trips the promise-comment scan, and let a claim cover a folder
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-promise-comments-and-folder-claims.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/conventions.md
@@ -35,16 +35,17 @@ Interpreter: the `cairn` environment's Python 3.13. Models follow `dev/.cairn/mo
 
 **C2.** In `shared.py` add `claim_covers(entry, path)`: true when `entry == path`, or when `entry` ends in `/` and `path` starts with `entry`. It does not normalize; callers do. Then:
 
-- Writer (`record_io.py`, claim write): after `normalize_path`, if the original path names an existing directory inside the repository, store the name with a trailing `/`. Refuse, with a message, the repository root, `.`, `..`, a path outside the repository, a link, and a folder that does not exist (when the input had a trailing `/` or the name is not a file). `normalize_path` itself is unchanged.
-- Claim against claim (`conflict_check`): run the same folder test on the query before comparing; the query side carries the `/`. Compare each pair both ways with `claim_covers`, so a folder claim conflicts with a file claim under it and the reverse. Normalize only the query path side; pass stored entries as they are.
+- Writer (`record_io.py`, claim write): after `normalize_path`, if the original path names an existing directory inside the repository, store the name with a trailing `/`. Refuse, with a message, the repository root, `.`, `..`, a path outside the repository, a link, and an input ending in `/` whose folder does not exist. A name with no trailing `/` that is not an existing folder stays an exact-file claim, so a claim on a file not yet created still records. The folder test uses the repository root that `normalize_path` uses, not the working directory. `normalize_path` itself is unchanged.
+- Claim against claim (`conflict_check`): an entry already ending in `/` (the claim command passes `record.files` from the writer) is a folder; for any other entry (the `intent.py list --conflicts-with` path) run the same existing-folder test first, so both callers behave the same. Compare each pair both ways with `claim_covers`, so a folder claim conflicts with a file claim under it and the reverse. Normalize only the query path side; pass stored entries as they are.
 - Pre-commit (`conflict.py`): for each staged path, test it against each stored entry with `claim_covers`; normalize only the staged path. The rename map still tries the old name.
+- Overlap mark (`_format_conflict_warning`, `conflict.py`): mark "(overlap)" with `claim_covers` both ways, not the exact-name test.
 - Auto-release (`cli.py`): a committed file that any entry covers releases that claim (present rule, with `claim_covers` in place of set intersection). The first commit of any file under a claimed folder therefore releases it.
 
 Old log lines have no trailing `/` and behave as before. Copy all four files to their twins and `cmp`.
 
-Tests in `tests/test_intents.py`, through `intent.py claim` and the real pre-commit entry point, never a hand-built log line: pre-commit on a staged file under a claimed folder shows no overlap warning; a sibling folder whose name is the claimed one plus a suffix is still warned; claim-against-claim conflicts in both directions; the first commit under the folder releases the claim; the root and a missing folder are refused. Each fails on current code.
+Tests in `tests/test_intents.py`, through `intent.py claim` and the real pre-commit entry point, never a hand-built log line: pre-commit on a staged file under a claimed folder shows no overlap warning; a covered file is not warned and, in the same test, a sibling folder whose name is the claimed one plus a suffix still is; claim-against-claim conflicts in both directions, once through `claim` and once through `list --conflicts-with <folder>`; the overlap mark appears for a file under a claimed folder; a claim on a not-yet-existing file still records; the first commit under the folder releases the claim; the root, `.`, `..`, a symlink to a folder, an absolute path outside the repository and a missing `dir/` are refused and record nothing. Each fails on current code.
 
-**C3.** By exact insertion, no rewrap. `content-security.md` (both copies): list the fourteen scan words, add one sentence that a promise comment avoids them, and change the example "run rules" to "operating rules" if it appears. `work-intents.md` (both copies): a claim on a folder covers its files; it ends at the first commit that touches the folder, so an upgrade committed in several steps claims again; claim exact files unless the work really touches many. One CHANGELOG line for each item. Doctrine surface: none (descriptive pages, per `dev/DOCUMENTATION_PLAN.md`); no `docs/methodology/` change.
+**C3.** By exact insertion, no rewrap. `content-security.md` (both copies): list the fourteen scan words, add one sentence that a promise comment avoids them; leave the unrelated "first twelve entries" line about Greek letters alone. `work-intents.md` (both copies): a claim on a folder covers its files; it ends at the first commit that touches the folder, so an upgrade committed in several steps claims again; claim exact files unless the work really touches many. One CHANGELOG line for each item. Doctrine surface: none (descriptive pages, per `dev/DOCUMENTATION_PLAN.md`); no `docs/methodology/` change.
 
 **C4.** Code review, then the named tests by file (`tests/test_content_scan.py`, `tests/test_intents.py`), the prose gates, and `cmp` on each twin pair. No graph run, nothing over five files without the Maintainer's approval of host, list and time.
 
@@ -54,7 +55,7 @@ The accepted proposal as written, Standard tier. Scope delta, per the Maintainer
 
 ## Shown working
 
-Tests named in C1 and C2, each failing on the current code and run by file. Prose gates for C3: `python dev/tools/claim_check.py` (capture the exit code), `python tests/check_cairn.py`, `python dev/tools/link_check.py`. Byte comparison of each of the five twin pairs. Not measured: how many adopter pages trip the rule; case-insensitive filesystems; nothing was run while writing this plan. Independent scientific check: N/A.
+Tests named in C1 and C2 fail on the current code, except the refusal cases and the new-file claim, which are guards against the new rule over-reaching and are kept as such. Run by file. Before C1 the implementer confirms `content_scan.py` is not hash-pinned; after it, the scanner diffs against HEAD show changes inside `_scan_html_comments` only. Prose gates for C3: `python dev/tools/claim_check.py` (capture the exit code), `python tests/check_cairn.py`, `python dev/tools/link_check.py`. Byte comparison of each of the five twin pairs. Not measured: how many adopter pages trip the rule; case-insensitive filesystems; nothing was run while writing this plan. Independent scientific check: N/A.
 
 ## Plan review -- Claude Sonnet 5.5 (Reviewer, Internal plan review, ordinary pass) -- 2026-12-02
 
@@ -85,3 +86,13 @@ Conclusion first: C1 is sound and C3 and C4 are fine. C2 has one rule that would
 5. **Observations, no change needed.** The plan is 1,041 words against the 1,000-word target. Rules that apply lists `conventions.md` only while the proposal listed `protected-surfaces.md` too; that is right if nothing here touches a surface it names, which I did not find in a search of `protected-surfaces.md` for the scanner and `_intent`, but the implementer should confirm `content_scan.py` is not hash-pinned before committing it. C3's "run rules" edit is a no-op: neither `content-security.md` copy contains it, and the plan's "if it appears" already allows that. The line "first twelve entries" in both pages (about Greek letters) is unrelated to the scan's word list; do not touch it when adding the fourteen words.
 
 **Not checked:** case-insensitive filesystems; the 188 and 1 counts; whether the claim writer's existing-directory test behaves the same from a worktree; Windows path forms.
+
+## Response -- Claude Sonnet 5.5 (Developer) -- 2026-12-02
+
+All findings folded into the plan above; I ran no test and no graph.
+
+1. **Refusal rule refused new files: accepted.** C2 now refuses only an input ending in `/` whose folder is missing; a new file still records, with a test.
+2. **Two more comparison places: accepted.** The overlap mark is in the C2 list, and `conflict_check` treats an entry already ending in `/` as a folder and tests only other entries; `list --conflicts-with` is in the test.
+3. **Refusal tests: accepted.** Tests for `.`, `..`, a link and an outside path added; the root used is stated.
+4. **Tests that cannot fail today: accepted.** The sibling case is paired with the covered-file case, and Shown working names the guards.
+5. **Observations: noted.** The no-op "run rules" edit is dropped, with the Greek-letter line named as off limits. The hash-pin check is an implementer step. The word count is over the target by a little; I added what the findings required.
