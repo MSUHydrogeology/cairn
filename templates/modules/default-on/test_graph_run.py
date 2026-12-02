@@ -1251,7 +1251,11 @@ def board_report(board, tree, ids, *, config, cache=None):
             newest = max(goods, key=lambda item: item[0]['seq'])[0]
             differs = test_graph.key_mismatch(newest['key'], current) if current is not None else [f'test:{path}']
             own = f'test:{path}' in differs or f'guards:{path}' in differs
-            info.update(state='stale', reason='own file edited' if own else 'guarded definition changed')
+            unresolved = [name[len('guard:'):] for name in differs
+                          if name.startswith('guard:') and current is not None and current.get(name) == 'unresolved']
+            info.update(state='stale', reason='own file edited' if own else (
+                'guard names no single definition: ' + ', '.join(unresolved) + ' (see `test_graph.py lookup`)'
+                if unresolved else 'guarded definition changed'))
         else:
             record, kind = best
             moved = since(record['commit']) if _is_guarded(tree[path], config) else None
