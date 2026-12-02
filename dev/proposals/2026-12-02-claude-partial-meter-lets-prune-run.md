@@ -64,3 +64,42 @@ A handoff after a partial refresh where the prune removes stage lines that Meter
 ## Scope delta
 
 **Scope delta**: preserved (nothing dropped).
+
+## Review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02
+
+Reviewed commit: `9355f9f8`
+
+**Tier**: usual (light proposed)
+**Findings**: raised
+**Verdict**: REVISE (small, no redesign)
+**Tokens**: unknown
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The gate protects stage attribution, and a partial refresh saves it; stopping adds burden without protection. -- `dev/tools/meter.py` `_refresh_ledger`; `dev/tools/session.py` handoff.
+2. **Best alternative.** Ask the Maintainer to make `meter.py` exit 0 on partial; rejected fairly in the proposal (other callers read that code).
+3. **What would show it wrong?** The proposal's signal (stage lines missing from the ledger after a partial run, compared on a scratch copy) is the right one.
+
+**Does a partial refresh still record stage attribution? Yes, confirmed by reading.** `_capture_all_stages` and `_merge_stage_history` run before `_scan_approved_sources`, and `_atomic_replace_ledger` writes the ledger before the partial reason is picked (`dev/tools/meter.py`, `_refresh_ledger`). The reasons `catching_up`, `source_too_large` and `retained_recovery_partial` all come from the source scan or recovery. The prune drops only `stage` lines past the grace window and released claim pairs (`dev/tools/_intent/record_io.py`). Not run: no refresh or prune, per orders.
+
+**Is the receipt change heavy? No, light holds; the Maintainer should confirm.** Read literally, the rule says heavy when a high-risk surface "alters what it does or accepts", and this change widens one accepted receipt. I still judge it light, for these reasons:
+* The receipt comes from a fixed sibling helper, not from outside input.
+* `_closed_refresh_receipt` in `meter.py` already restricts partial to exactly these three reasons.
+* The shape check (five fixed keys, one line, ASCII, no duplicate keys) stays as is.
+* No new input source appears.
+This is a judgment on a literal reading; only the Maintainer lowers or confirms a tier. Say so in the Decision.
+
+**Finding 1 -- Should fix: bind the status and exit code together, both ways.** Accept ok or disabled only with exit 0, and partial only with exit 5. The current code checks `returncode != 0` in two places (`_meter_refresh_receipt` and the `proc.returncode != 0` test in `_meter_refresh_before_prune`). Relax both, or the second one still blocks. The test should include "partial receipt with exit 0" and "ok receipt with exit 5" and expect refusal.
+
+**Finding 2 -- Should fix: factual slips in the proposal.**
+* "Stage-capture failure (unreadable, linked or oversized log) raises `Unavailable`" is only partly right. A missing, linked or non-regular `dev/intents.jsonl` returns `attribution_unavailable` without raising (`_capture_project_stages`), and the refresh still reports ok. Only an unreadable or over-budget log raises. This does not make the change unsafe, because ok behaves the same today, but the sentence should say it. Also name that residual: a linked log skips capture on ok and partial alike.
+* "`:4687-4500`" is a backwards range; the HEAD named under Evidence (`d9b29d66`) is not this commit (`9355f9f8`).
+* `dev/rules/session-routines.md` does not exist. Drop it, or name the real file that states the skip rule; I found only the `--handoff` help text in `dev/tools/session.py` and its twin.
+
+**Finding 3 -- Nit: say what the result word carries.** The proposal prints `(<reason>)` but item 2 returns only "ok, partial, or none". Return the reason string for partial, or say so.
+
+**Finding 4 -- Nit: the warning's claim.** "Stage attribution was saved" is true for partial. Keep it, but also fold in "ledger and summaries were written" only if tested; otherwise leave it out.
+
+**Left for the plan or code stage:** the new test can reuse `_full_handoff_with_meter` in `tests/test_session_writes_contained.py` to show the prune runs after a partial receipt; keep the twins byte-identical (checked now: `dev/tools/session.py` and `templates/skills/_lib/session.py` are identical).
+
+**Coverage:** Read the proposal, the review rules, `dev/rules/protected-surfaces.md`, and the cited code in `dev/tools/session.py`, `dev/tools/meter.py` and `dev/tools/_intent/record_io.py`. Ran no tests, graph, refresh or prune.
