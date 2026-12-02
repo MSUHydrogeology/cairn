@@ -41,3 +41,28 @@ Added to `tests/test_meter.py`, with synthetic logs and config only:
 * the label does not appear in the summary or report output.
 
 `cmp dev/tools/meter.py templates/skills/_lib/meter.py`. For the README, `python tests/check_cairn.py` and `python dev/tools/claim_check.py` on the changed files. The implementer runs only these tests and gates; the graph and full suite wait for the Maintainer's call. No scientific result is touched, so no independent scientific check applies.
+
+## Plan review -- Claude (Sonnet 5.5), Reviewer -- 2026-12-02
+
+**Tier**: standard (ordinary pass, commit 98a2aace3)
+
+**Verdict: REVISE (small).** The plan matches the accepted proposal and the four match sites are the real ones. Two additions are needed before implementation: the lockfile step, and the run of finished code through the graph runner.
+
+I read `dev/tools/meter.py` and `dev/.cairn/cairn-lock.yml`, and compared the two meter copies with `cmp` (identical). I ran no test, no graph and no pytest, and read no log or consent config.
+
+**Match sites (checked).** All four are real: `_codex_delegation` (5473, test at 5482, call at 5927), the usage match (5996), the wait match (6194) and the spawn-proof check (6380). `_codex_context` is at 4944 and its caller at 5893; `validate_config_bytes` has the closed key set at 248 and the result dict at 289-291. One difference: site 6380 is not a search over projects. It compares a context `cwd` with the path of an already-chosen project (found by alias from the proof). The helper returns a project, so there the step must read "the helper's project is the proof's project" and not "replace the equality". Say so, or a mapped label will pass for the wrong project there.
+
+**Tests would fail on today's code.** Yes for each listed case. Today a Windows-shaped `cwd` is rejected off Windows, so the mapped-label case produces no project rows, and `validate_config_bytes` refuses the unknown `workdir_maps` key, so every config case fails before the change. Two cases would pass on today's code, and that is fine because they guard the new code: the unapproved-root case and the unmapped-label case. Name one more test the plan lacks: a mapped label under source A must not attribute a record from source B (the pair, not the label, is the key).
+
+**Findings**
+
+1. **Lockfile is missing (should fix).** `dev/.cairn/cairn-lock.yml` tracks `dev/tools/meter.py` (src `skills/_lib/meter.py`, `verbatim: true`, with `hash` and `base_hash`). A change to `meter.py` leaves the lock stale. The plan has `cmp` but no lock step. Add: after the copy, run `install/scaffold.py upgrade --finalize` scoped to `dev/tools/meter.py`, then `install/verify_integrity.py --target .`, as the archived plan 2026-11-22-antigravity-reader.md did, and read both exit codes. The lock is "tool-owned; regenerate-only", so no hand edit. Not checked by me: the lock's `meter.py` hash already differs from the file's current sha256 at this commit (I did not run `verify_integrity.py`), so the implementer should note whether the lock was already behind before the change.
+2. **Graph runner (should fix).** The standing direction is that every run of finished code goes through the graph runner, recorded; plain pytest records nothing. The plan's "Shown working" names only the new tests and says the graph waits for the Maintainer. Change to: tests are written and checked with plain pytest and deleted or kept as the plan says, then the finished code gets one `python -B dev/tools/test_graph_run.py run --files tests/test_meter.py` (one file, under the ten-file limit), recorded, on the host and at the time the Maintainer approves. Per the standing memory, no graph run starts before the Maintainer says ready to ship.
+3. **Surface label (small).** The plan says the Meter is not a listed high-risk surface. That holds for `dev/tools/meter.py`, but `templates/skills/_lib/meter.py` is a Python template, and `dev/rules/protected-surfaces.md` lists Python templates. The heavy test is not met (no new outside-input path, no wider read), so standard stands; say in one line that the template copy was weighed and why it does not raise the tier.
+4. **Test count (small).** One config refusal per rule is about nine cases. Make it one parameterized test, as `dev/agent_collaboration.md` > "Verification" asks (one parameterized check per refusal class).
+
+Not a finding, a note: the label reaches the ledger only through the existing context digest (line 6042), which the plan already allows. The plan's step 5 and its "label not in summary or report" test cover the rest.
+
+**Foundations.** The plan finishes the accepted outcome with one helper and one validation block. Nothing in the proposal is dropped (Scope delta: none). No rule weakens.
+
+**Does any rule weaken or disappear?** No.
