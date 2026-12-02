@@ -145,3 +145,5 @@ Light tier, so no plan. Commit: `45a89cc2` (code, twin, test and lock record tog
 **Residual (unchanged, as the proposal says).** A linked or missing `dev/intents.jsonl` skips stage capture on ok and partial alike; this change does not alter that.
 
 **Not done.** No changelog entry (the proposal named none). Proposal header and Decision summary left as they were.
+
+**Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
