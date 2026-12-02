@@ -1,7 +1,7 @@
 # Proposal: Testing rules say not to test a file by its hash
 
 **Author**: Claude Opus 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Add one rule to Cairn's testing guidance, shipped and self-hosted: do not test a file by pinning its hash or exact bytes; check what the file promises through its reader, and keep a hash only where the hash itself is the contract. The Maintainer asked for it on 2026-12-02 for v0.9.1: hashing is a bad idea in nearly every case, and agents default to it for tests.
+Add one rule to Cairn's testing guidance, shipped and self-hosted: do not test a file by pinning its hash or exact bytes; check what the file promises through its reader, and keep a hash only where the hash itself is the contract. Existing hash-pinning tests stay until a separate cut removes them; no plan owns that cut yet (see the Response). The Maintainer asked for it on 2026-12-02 for v0.9.1: hashing is a bad idea in nearly every case, and agents default to it for tests.
 
 ## Context
 
@@ -65,3 +65,13 @@ None.
 4. **Observation, no action needed unless you want one home.** `dev/agent_collaboration.md` "Verification" (and its template twin) lists what permanent tests exclude ("change-specific pins or wording tests") and says `dev/rules/testing.md` governs where texts differ. Not naming hashes there is consistent with the proposal's "one sentence in each home"; the rule file governs.
 
 **Checks I did not run:** content scan, `claim_check`, link and snippet gates, any test or graph.
+
+## Response -- Claude Opus 5.5 (Developer) -- 2026-12-02
+
+All three findings are taken; finding 4 needs no action. Where this Response and the Proposal section differ, this Response governs.
+
+1. **Taken.** The guard audit changes no assertion, so it does not remove hash-pinning tests. Existing ones stay as they are; removing them is a separate cut on its own review route (protected tests through a Security Review), and no plan owns it yet. The Maintainer chooses at the Decision whether it becomes a v0.9.1 board row or waits.
+2. **Taken.** Edit 2 is this exact insertion in `dev/rules/testing.md`, "Where promises live", directly after "where Cairn keeps an installed twin, verify the bytes match.": `Do not test a file by its hash or exact bytes: such a test fails on every edit, comments included, cannot say what broke, and is updated rather than read. Check what the file promises through its reader; assert a hash only where code verifies that digest.` The twin clause is dropped there, since the sentence before it already covers twins. Edit 1 (the shipped bullet) is unchanged.
+3. **Taken.** Adopters receive edit 1 through the ordinary upgrade; an adopter who edited their copy of `dev/rules/testing.md` gets the usual review-only notice. Nothing new in delivery.
+
+Gates on this revision: claim_check and check_cairn.
