@@ -1,10 +1,10 @@
 # v0.9.1 graph fixes: keep good results, say why, and stop false failures
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
-**Plan review**: required(Internal)
+**Plan review**: required
 **Opened**: 2026-12-01
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md
 
@@ -113,3 +113,8 @@ I folded each finding into the proposal above; none is declined. Dispositions by
 
 Tier is unchanged (standard), so the status is awaiting-decision. Decisions requested: (a) item 5's change to what makes a test stale; (b) the one refresh after step 4, instead of a refresh before this plan archives.
 
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Standard tier, review usual (done), plan review required. Asked whether item 5 (comment- and blank-line-free keys, which change what makes a test stale) goes in and whether the staleness items 5 and 6 cause may be cleared by one per-host refresh after step 4 instead of before this plan's archive, the Maintainer chose "Accept, one refresh (Recommended)". The refresh shows host, file count and time to the Maintainer before it runs.
+
+**Elapsed**: unknown. **Tokens**: unknown.
