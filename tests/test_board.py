@@ -260,3 +260,100 @@ def test_plain_roadmap_output_is_unchanged_without_next_links(tree):
         "ROADMAP: Current release\n"
         "- Loader | implementer: start or continue the reviewed plan | dev/plans/2026-01-05-loader.md\n"
         "- Other | artifact-gated | dev/proposals/2026-01-01-loader.md\n")
+
+
+RELEASE_SECTIONS = (
+    "# Roadmap\n\n## Current release\n\n| Step | Item | Next | Record |\n"
+    "| --- | --- | --- | --- |\n| 1 | Loader | build it | 2026-01-01-loader |\n\n"
+    "## v0.8: shipped\n\n| Step | Item | Next | Record |\n| --- | --- | --- | --- |\n"
+    f"| 1 | Old loader | [plan]({PLAN_LINK}) | - |\n\n"
+    "## Later releases\n\n- Faster parser\n")
+
+
+def test_release_selects_the_named_section_only(tree):
+    tree.add("dev/PLANNING.md", RELEASE_SECTIONS)
+    out = tree.board("--roadmap", "--release", "v0.8")
+    assert out.returncode == 0
+    assert out.stdout.startswith("ROADMAP: v0.8: shipped\n")
+    assert "Old loader" in out.stdout and "Loader | " not in out.stdout
+
+
+def test_release_bullets_give_one_item_per_top_level_bullet(tree):
+    tree.add("dev/PLANNING.md",
+             "# Roadmap\n\n## Current release\n\n| Step | Item | Next | Record |\n"
+             "| --- | --- | --- | --- |\n| 1 | Loader | build it | - |\n\n"
+             "## v0.9 notes\n\n- First item\n**Step 1. The Consumer.**\n- Second item\n"
+             "> - quoted bullet\n```\n- fenced bullet\n```\n<!-- - commented bullet -->\n"
+             "  - indented bullet\n")
+    out = tree.board("--roadmap", "--release", "v0.9")
+    items = [line for line in out.stdout.splitlines() if line.startswith("- ")]
+    assert [line.split(" | ")[0] for line in items] == ["- First item", "- Second item"]
+
+
+def test_release_reaches_a_skip_list_section(tree):
+    tree.add("dev/PLANNING.md", RELEASE_SECTIONS)
+    out = tree.board("--roadmap", "--release", "later")
+    assert out.returncode == 0 and out.stdout.startswith("ROADMAP: Later releases\n")
+    assert "- Faster parser | not-drain | " in out.stdout
+
+
+def test_release_waiting_on_you_stops_with_its_message(tree):
+    tree.add("dev/PLANNING.md", "# Roadmap\n\n## Waiting on you\n\n- Decide the name\n")
+    out = tree.board("--roadmap", "--release", "waiting on you")
+    assert out.returncode == 1
+    assert out.stdout.strip() == "ROADMAP: stop -- waiting on you is not read by --release"
+
+
+def test_release_rows_are_read_only_even_for_an_accepted_unclaimed_plan(tree):
+    tree.add("dev/PLANNING.md", RELEASE_SECTIONS)
+    out = tree.board("--roadmap", "--release", "v0.8", "--json")
+    item, = json.loads(out.stdout)["items"]
+    assert item["eligible"] is False and item["reason"] == "not-drain"
+    assert item["role"] is None and item["move"] is None
+    assert item["artifact"] == PLAN_LINK and "claim_check" not in item
+    assert tree.board("--roadmap", "--release", "v0.8").stdout.count("not-drain") == 1
+
+
+def test_release_unknown_and_ambiguous_names_stop(tree):
+    tree.add("dev/PLANNING.md", RELEASE_SECTIONS + "\n## v0.9: a\n\n- one\n\n## v0.9: b\n\n- two\n")
+    missing = tree.board("--roadmap", "--release", "v0.7")
+    assert missing.returncode == 1
+    assert missing.stdout.strip() == "ROADMAP: stop -- release section not found"
+    ambiguous = tree.board("--roadmap", "--release", "v0.9")
+    assert ambiguous.returncode == 1
+    assert ambiguous.stdout.strip() == "ROADMAP: stop -- release section ambiguous: v0.9: a; v0.9: b"
+
+
+def test_release_empty_name_is_an_argument_error(tree):
+    tree.add("dev/PLANNING.md", RELEASE_SECTIONS)
+    assert tree.board("--roadmap", "--release", "   ").returncode == 2
+
+
+def test_release_two_tables_in_the_chosen_section_is_a_source_error(tree):
+    table = ("| Step | Item | Next | Record |\n| --- | --- | --- | --- |\n| 1 | A | b | - |\n")
+    tree.add("dev/PLANNING.md", "# Roadmap\n\n## v0.8: shipped\n\n" + table + "\n" + table)
+    out = tree.board("--roadmap", "--release", "v0.8")
+    assert out.returncode == 1 and "Traceback" not in out.stderr
+    assert "duplicate current release table" in out.stderr
+
+
+def test_release_requires_roadmap(tree):
+    out = tree.board("--release", "v0.8")
+    assert out.returncode == 2 and "--release requires --roadmap" in out.stderr
+
+
+def test_release_json_keeps_the_schema_and_adds_no_top_level_key(tree):
+    tree.add("dev/PLANNING.md", RELEASE_SECTIONS)
+    data = json.loads(tree.board("--roadmap", "--release", "v0.8", "--json").stdout)
+    assert data["schema"] == "cairn-board-roadmap/1" and data["section"] == "v0.8: shipped"
+    assert set(data) == {"items", "roadmap_read", "schema", "section", "skipped_symlinks",
+                         "stop", "unmatched_waits"}
+
+
+def test_release_skips_waits_and_prints_no_notices(tree):
+    tree.add("dev/PLANNING.md",
+             f"**Waiting on Maintainer**: [plan]({PLAN_LINK}) needs a decision\n"
+             "**Waiting on Maintainer**: a wait that names nothing here\n\n" + RELEASE_SECTIONS)
+    out = tree.board("--roadmap", "--release", "v0.8")
+    assert "NOTICE" not in out.stdout
+    assert "- Old loader | not-drain | " in out.stdout

@@ -829,13 +829,76 @@ def _roadmap_cells(line: str) -> List[str]:
     return [cell.strip() for cell in re.split(r"(?<!\\)\|", line[1:-1])]
 
 
-def _roadmap_table(lines: List[str]) -> Tuple[Optional[str], List[List[str]]]:
+class _ReleaseStop(Exception):
+    """A --release request that cannot pick one section; the text is the stop message."""
+
+
+def _roadmap_tables(lines: List[str], start: int, end: int) -> List[Tuple[int, int]]:
+    """Accepted roadmap tables in a section, as (first row index, width)."""
+    tables = []
+    for i in range(start + 1, end - 1):
+        header = _roadmap_cells(lines[i])
+        if tuple(cell.casefold() for cell in header) not in _ROADMAP_HEADERS:
+            continue
+        separator = _roadmap_cells(lines[i + 1])
+        if len(separator) == len(header) and all(
+                re.fullmatch(r":?-{3,}:?", cell) for cell in separator):
+            tables.append((i + 2, len(header)))
+    return tables
+
+
+def _roadmap_table_rows(lines: List[str], first: int, width: int,
+                        end: int) -> List[List[str]]:
+    rows = []
+    for line in lines[first:end]:
+        cells = _roadmap_cells(line)
+        if not cells:
+            break
+        if len(cells) == width:
+            rows.append(cells[-3:])
+    return rows
+
+
+def _roadmap_bullets(lines: List[str], start: int, end: int) -> List[List[str]]:
+    """Top-level bullets of a section as (work, "", ""); the text is the work."""
+    return [[line[2:].strip(), "", ""] for line in lines[start + 1:end]
+            if line.startswith("- ") and line[2:].strip()]
+
+
+def _release_section(lines: List[str], headings, sections,
+                     release: str) -> Tuple[Optional[str], List[List[str]]]:
+    """The one section --release names, read with the table or bullet rules."""
+    wanted = " ".join(release.casefold().split())
+    matches = [(start, name) for start, name in headings
+               if " ".join(name.casefold().split()).startswith(wanted)]
+    if not matches:
+        raise _ReleaseStop("release section not found")
+    if len(matches) > 1:
+        raise _ReleaseStop("release section ambiguous: "
+                           + "; ".join(name for _, name in matches))
+    start, name = matches[0]
+    if " ".join(name.casefold().split()) == "waiting on you":
+        raise _ReleaseStop("waiting on you is not read by --release")
+    end = sections[sections.index((start, name)) + 1][0]
+    tables = _roadmap_tables(lines, start, end)
+    if len(tables) > 1:
+        raise _BoardSourceError("dev/PLANNING.md", "duplicate current release table")
+    if tables:
+        first, width = tables[0]
+        return name, _roadmap_table_rows(lines, first, width, end)
+    return name, _roadmap_bullets(lines, start, end)
+
+
+def _roadmap_table(lines: List[str], release: Optional[str] = None
+                   ) -> Tuple[Optional[str], List[List[str]]]:
     headings = [(i, re.sub(r"\s+#+\s*$", "", line[3:]).strip())
                 for i, line in enumerate(lines) if line.startswith("## ")]
     current = [i for i, name in headings if " ".join(name.lower().split()) == "current release"]
     if len(current) > 1:
         raise _BoardSourceError("dev/PLANNING.md", "duplicate current release heading")
     sections = headings + [(len(lines), "")]
+    if release is not None:
+        return _release_section(lines, headings, sections, release)
     for (start, name), (end, _) in zip(sections, sections[1:]):
         key = name.casefold()
         if current and start != current[0]:
@@ -844,15 +907,7 @@ def _roadmap_table(lines: List[str]) -> Tuple[Optional[str], List[List[str]]]:
                    "removal preconditions"} or key.startswith((
                        "where ", "parked", "deferred", "working rules", "archive preconditions")):
             continue
-        tables = []
-        for i in range(start + 1, end - 1):
-            header = _roadmap_cells(lines[i])
-            if tuple(cell.casefold() for cell in header) not in _ROADMAP_HEADERS:
-                continue
-            separator = _roadmap_cells(lines[i + 1])
-            if len(separator) == len(header) and all(
-                    re.fullmatch(r":?-{3,}:?", cell) for cell in separator):
-                tables.append((i + 2, len(header)))
+        tables = _roadmap_tables(lines, start, end)
         if len(tables) > 1:
             raise _BoardSourceError("dev/PLANNING.md", "duplicate current release table")
         if not tables:
@@ -860,14 +915,7 @@ def _roadmap_table(lines: List[str]) -> Tuple[Optional[str], List[List[str]]]:
                 return name, []
             continue
         first, width = tables[0]
-        rows = []
-        for line in lines[first:end]:
-            cells = _roadmap_cells(line)
-            if not cells:
-                break
-            if len(cells) == width:
-                rows.append(cells[-3:])
-        return name, rows
+        return name, _roadmap_table_rows(lines, first, width, end)
     return None, []
 
 
@@ -893,7 +941,7 @@ def _roadmap_refs(text: str, available: Dict[str, Tuple[str, Path, str]],
     return found
 
 
-def _roadmap_result(root: Path) -> Dict[str, object]:
+def _roadmap_result(root: Path, release: Optional[str] = None) -> Dict[str, object]:
     skipped: List[str] = []
     result: Dict[str, object] = {
         "schema": "cairn-board-roadmap/1", "roadmap_read": False,
@@ -909,7 +957,11 @@ def _roadmap_result(root: Path) -> Dict[str, object]:
     except (OSError, UnicodeError) as exc:
         raise _BoardSourceError("dev/PLANNING.md", "cannot read UTF-8 text") from exc
     result["roadmap_read"] = True
-    section, rows = _roadmap_table(lines)
+    try:
+        section, rows = _roadmap_table(lines, release)
+    except _ReleaseStop as exc:
+        result["stop"] = str(exc)
+        return result
     result["section"] = section
     available = {artifact.relative_to(root).as_posix(): (kind, artifact, body)
                  for kind, artifact, body in _artifacts(root, False, skipped)}
@@ -917,11 +969,13 @@ def _roadmap_result(root: Path) -> Dict[str, object]:
         result["stop"] = "roadmap or artifact path is linked"
         return result
     waits = []
-    for line in lines:
-        match = _HEADER_FIELD_RE.fullmatch(_ROW_BULLET_RE.sub("", line).strip())
-        if match and match.group("name") == _WAIT:
-            note = match.group("value")
-            waits.append((note, _roadmap_refs(note, available), set(_ROADMAP_ISSUE.findall(note))))
+    if release is None:
+        for line in lines:
+            match = _HEADER_FIELD_RE.fullmatch(_ROW_BULLET_RE.sub("", line).strip())
+            if match and match.group("name") == _WAIT:
+                note = match.group("value")
+                waits.append((note, _roadmap_refs(note, available),
+                              set(_ROADMAP_ISSUE.findall(note))))
     matched = set()
     items = []
     claims_read = False
@@ -932,6 +986,17 @@ def _roadmap_result(root: Path) -> Dict[str, object]:
         # selects an artifact. Known limit: a Next cell that names a dependency
         # with a full link ("after" plus a link to plan A) is read as the row's
         # artifact when it is the only one.
+        if release is not None:
+            # --release is read-only: the artifact comes from full links, with no
+            # wait pass, claims check or status lookup, and no row is a drain move.
+            refs = (_roadmap_refs(record, available)
+                    | _roadmap_refs(step, available, bare=False)
+                    | _roadmap_refs(work, available, bare=False))
+            items.append({"work": work, "next": step, "record": record,
+                          "artifact": next(iter(refs)) if len(refs) == 1 else None,
+                          "eligible": False, "reason": "not-drain",
+                          "role": None, "move": None})
+            continue
         refs = (_roadmap_refs(record, available)
                 | _roadmap_refs(step, available, bare=False))
         ids = set(_ROADMAP_ISSUE.findall(f"{work} {record}"))
@@ -1146,6 +1211,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--roadmap", action="store_true",
                         help="Read the local current-release roadmap. With --json, "
                              "emit cairn-board-roadmap/1. Advisory only.")
+    parser.add_argument("--release", metavar="NAME", default=None,
+                        help="With --roadmap, read the one section whose heading starts "
+                             "with NAME (case-insensitive) as a read-only list: no row is "
+                             "a drain move. Not a drain target.")
     parser.add_argument("--json", action="store_true",
                         help="Print the board as JSON data (schema "
                              "cairn-board/1): header fields, title and "
@@ -1163,10 +1232,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.error("--next cannot be combined with --maintainer")
     if args.next and args.archive:
         parser.error("--next always reads active artifacts; omit --archive")
+    if args.release is not None and not args.roadmap:
+        parser.error("--release requires --roadmap")
+    if args.release is not None and not args.release.strip():
+        parser.error("--release NAME cannot be empty")
     if args.roadmap:
         try:
             root = Path(args.root).resolve() if args.root else _repo_root()
-            result = _roadmap_result(root)
+            result = _roadmap_result(root, args.release)
         except _BoardSourceError as exc:
             print(f"board: error: cannot read {ascii(exc.rel)} ({exc.reason})",
                   file=sys.stderr)
