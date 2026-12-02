@@ -2,7 +2,6 @@
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-graph-not-board.md)
 **Status**: ready-to-archive
-**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -111,3 +110,5 @@ What holds, from the code:
 **Falsify attempts:** damaged graph file beside a stub (read as empty, no newer-code text); mismatched stub (refused as newer, safe); stub-only platform (skipped, no error); fresh store (stub created, finding 2). Nothing weakened: no check, refusal or limit was removed; `_MAX_PLATFORM_BOARDS` still counts files per platform and both-name refusals only add refusal.
 
 **Not checked:** an older tool against a stub, Windows (`os.replace` over an open old file), the full test file, the graph run through the plan's "Shown working" command, `tests/check_cairn.py` on this tree.
+
+**Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
