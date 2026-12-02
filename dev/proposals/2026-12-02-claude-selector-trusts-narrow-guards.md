@@ -62,3 +62,23 @@ A fresh failure in a skipped importer that a promise edit should have caught. Th
 ## Scope delta
 
 None.
+
+## Review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02
+
+**Verdict: ACCEPT, tier standard, with three conditions for the plan.** The route is where the proposal says and the change is small. Its planted-edit probe, as written, cannot fail, and one wording of "names nothing of the module" needs fixing. I read the proposal at `b8c056e0`, `dev/tools/test_graph.py`, the promise-graph note, the guard audit plan's Fences, and the Guards lists of the seven security-family importers. I ran `select` only, in a scratch worktree at `b8c056e0` (since removed). No test, no graph run.
+
+**The finding checks out.** Measured: editing one line of the `Promises:` block in `install/scaffold.py` selects 71 files; adding a line inside `_verify_within_root` selects 28. The 43 files only in the first list all have a `Guards:` list, and none of the 43 appears in the second. In code, the importer route is reached from `_declared_guards` only for the module-promise unit (`dev/tools/test_graph.py:1985`). A body edit goes through `_edited_owner_tests` and never calls it. The other callers (`:1869`, `:1974`, `:2413`, `:2697`) are removed-name, listed-data, unparseable-file and support-file cases, so the proposal is right to leave them alone. The cited lines and the byte-identical twin match today (`cmp` is clean).
+
+**Tier standard holds.** Test tooling is not a high-risk surface (`dev/agent_collaboration.md` > "Review rules"). The change adds no outside input and removes no refusal. It only stops re-running a test when a docstring promise is reworded. A code edit to a refusal check already skips these 43 today, so nothing a code edit could break loses coverage. Heavy would be a stretch; I would not raise it.
+
+**What a trusted narrow list could miss.**
+1. *A wrong list is no longer masked.* The proposal says this. It is the real cost, and it is acceptable only because the `select` skip line keeps it visible.
+2. *Facade promise edits reach no importer.* The facade defines almost nothing, so `_spread_guards` finds no users and the importer route was the only stand-in for note item 5 ("tests of direct callers, one level"). After the change item 5 holds for definitions but not for this facade. The note is the Maintainer's concept list, so the parenthesis the proposal adds to item 5 should be named in the Decision and not slipped in with the code.
+3. *"Names nothing of the module" needs a precise test.* A folder entry (`templates/skills/` in `test_skills_security` is one of the 43) or a dotted entry such as `install.scaffold.main` (a re-export, not a definition in the file) is a guard that the selector may not resolve. The variant should treat as "naming the module" any entry that is the file, a folder holding it, or a dotted name starting with the module's dotted name. Also, a list with unparsed lines (`guardIssues`) should keep the import route; the proposal says "parsed, non-empty" and should say "and issue-free".
+4. *Security-family tests.* I read the Guards of the five I could reach: `test_portable_security_sweeps`, `test_security_capability_install`, `test_security_stack`, `test_security_verification`, `test_default_security_stance` guard engine files (`install/_scaffold/...`), and `test_security_verification` and `test_default_security_stance` call `install.scaffold.main` or import its names. A facade promise reword leaves them unselected; a real engine edit still selects them. That is the intended trade. The proposal's step "read the seven" stays needed for the two I did not open.
+
+**The probe proves nothing about this change.** It weakens `_verify_within_root` and expects `test_scaffold_substrate`. That is a body edit, which never uses the importer route (measured above: 28 files, the same before and after). It will pass whether or not the change is right. Replace it with the two edits that do use the route: (a) remove a line of the facade promise and show `select` still picks every test that names `install/scaffold.py` whole (28) and drops only listed non-naming importers; (b) run the same on one security-family importer whose Guards you add `install/scaffold.py` to, and show it stays picked. Keep the body-edit probe only as a regression check.
+
+**Smaller points.** The 17-versus-35 projection for batch 2 is stated as expected, not measured; say so in the closeout. The new graph test should include a fixture list with an unparsed line and one with a folder guard, since those are the edges above.
+
+**Not checked.** Tests without a list across the repository (the proposal's own gap; none among the 43). Other hub modules. Any test's pass or fail.
