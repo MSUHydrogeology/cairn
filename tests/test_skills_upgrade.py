@@ -10,9 +10,11 @@ upgrade machinery exactly like a ``core/`` file --
   (``test_adopter_edit_survives_an_upstream_change``).
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_skills
+- install._scaffold.install.fan_out_skills
 - install/_scaffold/upgrade.py
-- install/_scaffold/install.py
 - install/_scaffold/skill_copy_receipts.py
 - templates/skills/_lib/skill_copy_receipts.py
 - templates/skills/_data/vendor_targets.yml
@@ -20,6 +22,16 @@ Guards:
 - templates/skills/session-end/SKILL.md
 - templates/skills/_lib/session.py
 - templates/skills/_lib/meter.py
+
+Whole-file guard reasons:
+install/_scaffold/upgrade.py — the stage and apply refusals over a linked .gitignore, the skill-copy refresh and the stale-hash heal run through this file (protected: refusal path stays whole).
+install/_scaffold/skill_copy_receipts.py — the receipt rules that decide refresh, preserve and refuse run in this whole file (protected: refusal path stays whole).
+templates/skills/_lib/skill_copy_receipts.py — the test checks the shipped receipts helper against the engine's whole copy.
+templates/skills/_data/vendor_targets.yml — the upgrade makes copies per this whole target list.
+templates/skills/session-start/SKILL.md — the upgrade merges and records this whole file and the test checks the result.
+templates/skills/session-end/SKILL.md — the upgrade merges and records this whole file and the test checks the result.
+templates/skills/_lib/session.py — the test checks the verbatim hash policy and the stale-hash heal on this whole file.
+templates/skills/_lib/meter.py — the test checks the upgrade adds and records this whole verbatim file.
 
 Checks:
 - ``upgrade --plan`` lists the skill files an upgrade will add as new files. (bootstrap/UPGRADE.md:513-530)

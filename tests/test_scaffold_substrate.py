@@ -34,6 +34,22 @@ Guards:
 - install/_scaffold/upgrade.py
 - release/security_check.py
 
+Whole-file guard reasons:
+install/scaffold.py — the test runs this launcher as a script from another folder and asserts its identity, patch-through and refusal of a hijacked or polluted engine (protected: loader refusals stay whole).
+install/_scaffold/__init__.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/_guard.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/cli.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/config.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/install.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/layout_catalog.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/layout_migration.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/lockfile.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/merge.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/security.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/slotmerge.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+install/_scaffold/upgrade.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
+release/security_check.py — the test asserts the launcher and engine files are in the release scan set this file builds.
+
 Stdlib only.
 """
 from __future__ import annotations

@@ -231,3 +231,32 @@ Conclusion first: the docstring-only claim holds and `tests/test_hardening.py` i
 - *Measured.* `select` over the same 7 of 44 items as batch 2 (current tests in scratch worktrees): these 12 files were selected 32 times before and 17 after, 15 removed against 24 expected (62%). Nothing was added. The 17 left: 10 are the hub-scaffold edit (importers of `install/scaffold.py`, the import route noted in batch 2) and 7 are `skills_fanout` and `skills_install`, whose whole guards on `install.py`, `security.py` and `skill_copy_receipts.py` stay under the Fences (their `install/scaffold.py` loader guard and `config.py` guard were cut). Pair `2285ae4a` and the 4 other pairs were not run, as in batch 2.
 - *Planted-edit probes.* Scratch worktree, edited tests committed as base: (a) the "a wrapper file is present" refusal in `upgrade._cmd_retire_wrapper` disabled: `select` picks `tests/test_retire_wrapper.py`; (b) `install._provenance_bytes_match` made to return true: `select` picks `tests/test_manifest.py`.
 - *Judgment calls.* `test_presets` keeps the `install/scaffold.py` loader whole, since one case starts it as a standalone command with no PyYAML. `test_quickstart_sequence` drops it although the quickstart text runs `scaffold.py`: the assertions are on the installed tree, and `AGENTS.md` and `PLANNING.md` guards were dropped because the test only lists them as expected paths. `test_manifest` drops `layout_catalog.py` (not used by `install_manifest`). `test_skills_onboarding` swaps `dev-tour.md` and the two `SKILL.md` for the three preset documents that supply the seeded pointer and for `_SKILLS_MAPPINGS`. The `retire_wrapper` guard on `_cmd_retire_wrapper` covers its refusals; the test has no link case, so `security._assert_safe_write` is not added.
+
+
+## Batch 4 -- Developer (Implementer) -- 2026-12-02
+
+**Scope.** 11 files (the unprotected or setup-only hub guarders left; fewer than 12 remain once the security family, the five tests the safety documents name, the two trust-file tests `verify_ref` and `engine_copy_fallback_contained`, and the file other plans hold are set aside): reference_scripts, scaffold_substrate, skills_upgrade, upgrade_documentation_plan_moved, upgrade_layout_migration, upgrade_module_additions, upgrade_removes_retired_files, upgrade_side_door_parity, verify_integrity, upgrade_edit_check_runs_no_project_programs, install_module. Batch 3's files are not touched (a reviewer is reading them). All 11 are on Step 0's protected roster. Seven of them are upgrade or loader tests whose subject is a hub file or whose refusals run through it; the Fences keep that guard whole and the batch writes its reason (`scaffold_substrate`, `install_module`, `upgrade_removes_retired_files` and `upgrade_edit_check_runs_no_project_programs` are reasons-only or loader-cut). Setup-only guards are cut: the `install/scaffold.py` loader becomes `cli.main`, and `install.py`, `config.py` and `lockfile.py` become the functions the test reads. Guards added where an assertion reached unguarded code: `security._assert_safe_write` and `_remove_unchanged_file` and `config._RETIRED_INSTALLS` for upgrade_removes_retired_files.
+
+**Expected saving, written before editing.** Same method and same 7 of 44 items as batches 2 and 3. It counts guard changes only; the import route (files importing from `install/scaffold.py` stay selected by a facade edit) and whole guards kept under the Fences will cut the measured figure.
+
+| Test file | Selected before | Expected after | Expected removed |
+| --- | --- | --- | --- |
+| `tests/test_reference_scripts.py` | 7 | 2 | 5 |
+| `tests/test_scaffold_substrate.py` | 6 | 6 | 0 |
+| `tests/test_skills_upgrade.py` | 6 | 3 | 3 |
+| `tests/test_upgrade_documentation_plan_moved.py` | 2 | 1 | 1 |
+| `tests/test_upgrade_layout_migration.py` | 2 | 1 | 1 |
+| `tests/test_upgrade_module_additions.py` | 6 | 1 | 5 |
+| `tests/test_upgrade_removes_retired_files.py` | 2 | 1 | 1 |
+| `tests/test_upgrade_side_door_parity.py` | 5 | 1 | 4 |
+| `tests/test_verify_integrity.py` | 4 | 0 | 4 |
+| `tests/test_upgrade_edit_check_runs_no_project_programs.py` | 2 | 1 | 1 |
+| `tests/test_install_module.py` | 3 | 3 | 0 |
+| **Total** | **45** | **20** | **25** |
+
+**Batch 4 result (11 test files edited; docstrings only).** An AST comparison with the docstring cut out shows no code changed, so no assertion changed. Checks: `select` only; no pytest, no graph.
+
+- *Measured.* `select` over the same 7 of 44 items: these 11 files were selected 45 times before and 30 after, 15 removed against 25 expected (60%), above the one-fifth stop line. Added: 1 (`upgrade_removes_retired_files` is now selected by the `config.py` edit, through its new `_RETIRED_INSTALLS` guard, which it reads and which was unguarded).
+- *Why under the estimate.* Hub-upgrade still selects 9 of the 11, because `upgrade.py` stays whole where the upgrade command and its refusals are the test's subject (Fences); 10 files stay selected by the hub-scaffold edit through the import route.
+- *Planted-edit probe.* Scratch worktree, edited tests as base: `return True` planted at the top of `security._remove_unchanged_file` (the removal check `tests/test_upgrade_removes_retired_files.py` asserts, newly guarded). `select` picks that test.
+- *Not narrowed, and why.* `scaffold_substrate` and `install_module` keep every guard whole: the first loads the whole engine through the launcher, the second reads `install.py`'s source. Both have reasons now. The reasons for the 36 template entries of `reference_scripts` are one line per kind (script or module document), written from the test's structure, not per script; a reviewer should spot-check them.

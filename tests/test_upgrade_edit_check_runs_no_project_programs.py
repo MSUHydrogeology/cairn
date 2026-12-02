@@ -13,9 +13,13 @@ stand-in `git` first on `PATH` logs every call, so a test can say which commands
 ran, and which did not.
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
 - install/_scaffold/upgrade.py
 - templates/skills/_lib/git_read.py
+
+Whole-file guard reasons:
+install/_scaffold/upgrade.py — the apply and finalize edit checks and the code they must never run are this file's subject (protected: refusal path stays whole).
+templates/skills/_lib/git_read.py — the edit check reads git through this whole helper and the test asserts it starts no project program.
 
 Checks:
 - Upgrade's apply and bare finalize refuse, changing nothing, when a file

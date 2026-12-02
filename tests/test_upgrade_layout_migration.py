@@ -1,12 +1,19 @@
 """External layout-upgrade promises through the scaffold command.
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
 - install/_scaffold/upgrade.py
 - install/_scaffold/layout_migration.py
 - install/_scaffold/layout_catalog.py
 - templates/skills/_lib/git_read.py
 - templates/onboarding/dev-tour.md
+
+Whole-file guard reasons:
+install/_scaffold/upgrade.py — the migration entry, its plan and apply paths and its refusals run through this file (protected: refusal path stays whole).
+install/_scaffold/layout_migration.py — the migration and its unchanged-file removal are this whole file's subject.
+install/_scaffold/layout_catalog.py — the migration reads its list of moves from this whole file.
+templates/skills/_lib/git_read.py — the upgrade reads git through this whole helper.
+templates/onboarding/dev-tour.md — the test moves the tour and checks the installed copy against this whole file.
 """
 from __future__ import annotations
 

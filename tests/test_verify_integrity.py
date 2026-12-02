@@ -7,11 +7,16 @@ missing file / absent lockfile -- detecting a post-install modification of a
 shipped file without trusting the file to vouch for itself.
 
 Guards:
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.lockfile.forked_facade_findings
+- install._scaffold.lockfile.format_forked_facade_warning
 - install/verify_integrity.py
-- install/_scaffold/lockfile.py
-- install/scaffold.py
-- install/_scaffold/install.py
-- install/_scaffold/slotmerge.py
+
+Whole-file guard reasons:
+install/verify_integrity.py — the test's subject: every check in this whole file decides the verdicts, notes and exit codes asserted.
 
 Checks:
 - Public verification fails on changed, missing or unrecorded install state.

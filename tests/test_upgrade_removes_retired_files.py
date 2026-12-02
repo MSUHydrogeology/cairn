@@ -12,8 +12,16 @@ from Cairn's own git history, by the blob ids the list carries.
 
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._classify_retired_records
+- install._scaffold.config._RETIRED_INSTALLS
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._remove_unchanged_file
 - install/_scaffold/upgrade.py
 - install/UPGRADE.md
+
+Whole-file guard reasons:
+install/_scaffold/upgrade.py — the removal of retired files, its dirty-file, link and containment refusals run through this file (protected: refusal path stays whole).
+install/UPGRADE.md — the test reads the whole guide for the retired-file guidance.
 """
 
 from __future__ import annotations

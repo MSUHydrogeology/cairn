@@ -16,12 +16,19 @@ Run from the Cairn repo root:
     python -m pytest tests/test_upgrade_documentation_plan_moved.py
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
 - install/_scaffold/upgrade.py
-- install/_scaffold/lockfile.py
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - install/verify_integrity.py
 - templates/modules/default-on/documentation_plan_template.md
 - install/UPGRADE.md
+
+Whole-file guard reasons:
+install/_scaffold/upgrade.py — the command's plan, stage, apply and its refusals run through this file (protected: refusal path stays whole).
+install/verify_integrity.py — the test asserts the integrity check's verdicts on whole trees, which every check in the file decides.
+templates/modules/default-on/documentation_plan_template.md — the test hashes the installed copy against this whole file (the move's source).
+install/UPGRADE.md — the test compares the guide's five steps with the report and refusal text across the whole guide.
 """
 from __future__ import annotations
 

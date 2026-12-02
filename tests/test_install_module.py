@@ -23,6 +23,10 @@ Guards:
 - install._scaffold.install.install_core
 - install/_scaffold/install.py
 - install/_scaffold/security.py
+
+Whole-file guard reasons:
+install/_scaffold/install.py — the test reads this whole file's source to check every write function routes its destination through a containment guard (protected: refusal path stays whole).
+install/_scaffold/security.py — the containment guard the writers must route through is this whole file (protected: refusal path stays whole).
 """
 from __future__ import annotations
 

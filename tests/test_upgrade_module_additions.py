@@ -11,11 +11,15 @@ occupied-destination collision + duplicate-destination ownership, `--to`
 registry contract, and the UTF-8-text-only constraint).
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
+- install._scaffold.config.InstallSpec
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config._CORE_MAPPINGS
 - install/_scaffold/upgrade.py
-- install/_scaffold/install.py
-- install/_scaffold/config.py
-- install/_scaffold/lockfile.py
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - templates/core/AGENTS.md
 - templates/core/CHANGELOG.md
 - templates/core/RULES.md
@@ -23,6 +27,16 @@ Guards:
 - templates/core/dev/modules/README.md
 - templates/core/dev/upstream/foldback.md
 - templates/modules/team-gated/dual-review.md
+
+Whole-file guard reasons:
+install/_scaffold/upgrade.py — the module additions, collisions and their link and directory refusals run through this file (protected: refusal path stays whole).
+templates/core/AGENTS.md — the upgrade adds slots to and merges this whole file.
+templates/core/CHANGELOG.md — the test checks collisions on this whole file are shown and never replaced.
+templates/core/RULES.md — the test checks collisions on this whole file are shown and never replaced.
+templates/core/dev/PLANNING.md — the upgrade adds module tasks and blocks to this whole file.
+templates/core/dev/modules/README.md — the upgrade reconciles the module inventory in this whole file.
+templates/core/dev/upstream/foldback.md — the upgrade adds or keeps this whole file.
+templates/modules/team-gated/dual-review.md — the upgrade adds this whole module's files.
 
 Checks:
 - Stage reports files newly shipped inside an already-adopted module, and

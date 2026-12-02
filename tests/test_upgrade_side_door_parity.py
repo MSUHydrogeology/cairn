@@ -18,12 +18,20 @@ overwrite it silently. This pins the refusals, using one tracked skills file
 * **the published manifest** refuses two rows for one destination.
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_manifest
+- install._scaffold.install.install_core
+- install._scaffold.config._SKILLS_MAPPINGS
 - install/_scaffold/upgrade.py
 - install/_scaffold/layout_migration.py
-- install/_scaffold/install.py
 - templates/skills/_lib/board.py
 - templates/skills/session-start/SKILL.md
+
+Whole-file guard reasons:
+install/_scaffold/upgrade.py — the plan and apply paths whose outcomes the test compares with a fresh install run through this file (protected: refusal path stays whole).
+install/_scaffold/layout_migration.py — the layout move decides the occupied-destination outcome for dev/tools/board.py.
+templates/skills/_lib/board.py — the test checks a changed verbatim script is kept and compares it with this whole file.
+templates/skills/session-start/SKILL.md — the test checks a customized copy of this whole file merges with the edit kept.
 
 Checks:
 - An occupied destination for a file a new release adds blocks ``--apply``, even with ``--ack-review-only`` or ``--force``, and the adopter's bytes stay untouched. (install/UPGRADE.md:237, 256)
