@@ -1,7 +1,7 @@
 # One function that knows the repository root, and two Windows frictions
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard (recommended; the Maintainer decides; reasoning in the Revision section)
 **Plan review**: required(Internal)
@@ -128,3 +128,9 @@ The Maintainer asked (chat): "Can't it just be a function that knows where it is
 **Tier.** The heavy recommendation rested on the install rows plus the marker refusal. The refusal is gone as a search. The rule (`dev/rules/protected-surfaces.md`) makes a change heavy when it "alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not." The install rows (`install/_scaffold/config.py` and `layout_catalog.py` entries, a lockfile line and a manifest line) add one more tool to a list in the same shape as the many already there. They accept no new input and change no rule about what the installer admits. My reading: the install rows alone do not call for heavy. Since the rule also says to take the lighter lane when in doubt and say why, I recommend standard with ordinary plan review; the plan's install chunk gets an exact-hash check on the new file and the scaffold's own install tests. The Maintainer decides, and if they want a Security Review on the install rows anyway, only that one chunk needs it. Part B of the symlink work stays outside this proposal unless a Security Review covers it.
 
 **Scope delta**: preserved. The marker search is replaced, not dropped, and #90's three open questions are answered: no marker; installed scripts load the helper by file path; the allowlist lives in the lock folder. **disposition**: accept.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Standard tier, review usual (done), plan review required(Internal). The Maintainer first asked "This would be at dev/tools/ right?" (answer: installed at `dev/tools/repo_root.py`; its source copy in `templates/skills/_lib/` is recognized only for Cairn's own template-tree tests), then in the question dialog chose "Accept, standard (Recommended)". Release: v0.9.1.
+
+**Elapsed**: unknown. **Tokens**: unknown.
