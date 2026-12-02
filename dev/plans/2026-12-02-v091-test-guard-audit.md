@@ -66,3 +66,37 @@ Pending: the plan-stage Security Review (heavy tier).
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
 Pending.
+
+## Security Review -- Claude Opus (`claude-opus-5-5`, Security Reviewer, plan stage) -- 2026-12-02
+
+```
+Reviewed commit: d935bd4a (plan file unchanged at 725fe015)
+```
+
+**Tier**: heavy (the one Security Review, at the plan stage)
+**Verdict**: REVISE
+
+Conclusion first: the plan is not yet safe to follow on the protected tests. A narrowed guard on an installer test can let a disabled refusal check stay green through a release, and the plan's fence against that names nothing a batch author can check. Separately, the before-and-after measure will show no change whatever a batch does, so the stop rule would end the audit after batch 1. Both have plain fixes below. I read the plan, the accepted proposal, the promise-graph note, the two rule files, `dev/rules/certifying-runs.md` and `dev/tools/test_graph.py` at d935bd4a. I ran one probe through the selector's own functions (`result_keys`, `select_tests`) on commit d935bd4a in memory (Python 3.12.9, macOS; the keys use no `ast.dump`, so the version should not matter). It wrote nothing. I ran no graph and no test.
+
+Terms. A *saved pass* is a graph result. It counts as green while its *key*, the hashes it rests on, is unchanged. `dev/rules/certifying-runs.md`: "A green graph certifies"; at a cut each host reruns only ten random green files.
+
+**Foundations**
+
+1. **What already exists?** `select`, and the selector functions the probe used. Nothing new is needed.
+2. **Is the arc complete?** No. The protected test list, the owner files under `install/` and the board-offers disposition are left to batch time, after this review (findings 1 and 4).
+3. **Is there a simpler set of changes?** Yes for protected tests: limit them to keep-whole and drop where refusals are involved (finding 1).
+
+**Findings**
+
+1. **Blocking. A narrowed guard on a protected test keeps a pass green after its refusal check is disabled.** A symbol guard keys on that function's own lines (`_owner_hash`, `test_graph.py` line 2530; the `body:` entry, line 2813); an edit in another file never reaches it (the note's item 6). Probe: in `tests/test_install_module.py` I removed the two whole-file guards (`install/_scaffold/install.py`, `install/_scaffold/security.py`) and kept its two symbol guards. I then planted `return` at the top of `_assert_safe_write` in `install/_scaffold/security.py` (line 148, "Refuse to write through a symlink or outside *target*"). With the guards as committed, the key changed (`file:install/_scaffold/security.py`) and `select` picked the test. Narrowed, the key did not change and `select` did not pick it (it picked 8 other files). That old pass would then certify the release. The proposal named "the release's full graph run on each host" as the backstop; no such run exists at d935bd4a. I did not run the test, so I do not claim it would have failed; the probe shows only that its pass stays current. How to close it:
+   - In Step 0 add: "*Protected roster.* List the tests the protected-surfaces rule fences: tests of `install/scaffold.py`, `install/_scaffold/` and the other high-risk surfaces; the 13 files in `SECURITY_FAMILY` (`tests/security_manifest.py`); and the tests `install/SAFETY.md` (2) and `install/_scaffold/SECURITY_MUTATIONS.md` (3) name."
+   - Replace the first Fences sentence with: "On a protected test, keep whole every guard on a file whose code the test's refusal, containment or integrity assertions pass through, in any file; narrow only guards on files the test reaches for setup. Drop an entry only when the test's assertions do not depend on the file's bytes, including through a copy the installer makes. Batch 1 records one planted-edit probe: in a scratch worktree, disable one refusal check that a narrowed protected test depends on and show that `select HEAD` still picks the test."
+2. **Blocking for the plan, not a security matter. The comparison cannot show a change.** `select BASE HEAD` reads both trees, test files included, from the two named commits (`test_graph.py` line 3492). The 38 commits and any hub-edit commits keep their old `Guards:` lists, so "after" equals "before" and the stop rule fires after batch 1. Step 0's which-side check would not catch it: both sides are old. How to close it: "Measure each pair on the current tests: in a scratch worktree at the measured commit, apply the pair's edits outside test files (`git diff BASE HEAD -- . ':(exclude)tests/' ':(exclude)dev/tools/test_*.py' | git apply`), run `select HEAD`, then reset. The 'before' is this at the commit before batch 1. A pair whose edits no longer apply is listed and left out. Hub edits are written as patches and measured the same way."
+3. **Owner blocks in `install/_scaffold/cli.py` change shipped output.** Its module docstring is the `scaffold.py --help` text (`description=__doc__`, line 121) and already holds a `Promises:` list (line 48); `tests/test_profile_grammar.py` reads `cli.__doc__`. Editing that block changes what adopters see, against "no shipped behavior changes". How to close it: "In a module that prints its own docstring (`install/_scaffold/cli.py`; `git grep __doc__` lists the others), put a new block in a function docstring, never the module docstring."
+4. **The plan defers protected edits to a review that will not come.** Fences says a protected owner file "waits for the Security Review", and the board-offers case is decided "before batch 1". This is the one Security Review; only the Maintainer authorizes another (`dev/agent_collaboration.md` > "Review rules"). How to close it, with this review's approval:
+   - "An owner block in a protected file is approved when the edit is docstring text only, states behavior a guarding test already asserts, changes no code, constant or printed text (finding 3), and changes any byte-identical twin in the same commit. Any other edit to a protected file stops for the Maintainer: code, `tests/conftest.py`, `tests/security_manifest.py`, `dev/tools/run_portable_security_sweeps.py` and its twin, installer structure."
+   - "`tests/test_module_board_offers.py` is removed only in a commit that asserts its outcomes through the public upgrade entry (each item written once, a missing board skipped, a non-UTF-8 board skipped, the ledger). Otherwise it stays and is listed."
+5. **Splitting a security-family file silently drops the new file from the family.** `SECURITY_FAMILY` names members by file name, and `tests/conftest.py` (`_apply_security_marker`, line 258) marks only those. A file split from `tests/test_portable_security_sweeps.py` would lose the release skip policy; the manifest calls that failure "silent". How to close it: drop that file from the split candidates and add "No split of a `SECURITY_FAMILY` file in this plan."
+6. **Non-blocking. The up-front stale count leaves out the edited tests.** Every test whose `Guards:` list changes goes stale, because its key holds a `guards:` hash (`test_graph.py` line 2744). How to close it: "The count is an upper bound: the test files the batches will edit plus the tests the owner blocks make stale, each counted once."
+
+**What remains uncertain.** I probed one test; I did not check which other protected tests rely on a refusal check in another file. I did not check the 130, 144 and 148 rosters, or whether the 38 commits' edits still apply to the current tree. Signing: none.
