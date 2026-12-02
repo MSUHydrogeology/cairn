@@ -12,7 +12,14 @@ Guards:
 - templates/skills/_lib/repo_root.py
 - templates/modules/team-gated/link_check.py
 - templates/modules/default-on/claim_check.py
-- dev/.cairn/root-count-allow.json (parent-counting check)
+- dev/.cairn/root-count-allow.json
+
+Whole-file guard reasons:
+dev/tools/repo_root.py — the tests run the helper itself from each place it knows.
+templates/skills/_lib/repo_root.py — the template copy is run from the template tree.
+templates/modules/team-gated/link_check.py — a migrated tool, run from the template tree, must find the root through the helper.
+templates/modules/default-on/claim_check.py — a second migrated tool, run the same way.
+dev/.cairn/root-count-allow.json — the parent-counting check reads the allowlist from this file.
 """
 
 from __future__ import annotations
