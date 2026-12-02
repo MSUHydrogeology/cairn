@@ -8,11 +8,17 @@ module already installs ``claim_check.py`` and the doc-drift gate composes
 with it.
 
 Guards:
+- install._scaffold.cli.main
+- install._scaffold.install.install_modules
+- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/link_check.py
 - templates/modules/team-gated/sync_doc_snippets.py
 - templates/skills/_lib/git_read.py
-- install/_scaffold/install.py
-- install/_scaffold/layout_catalog.py
+
+Whole-file guard reasons:
+templates/modules/team-gated/link_check.py — the test runs the whole script on link and anchor fixtures and checks its installed copy is verbatim.
+templates/modules/team-gated/sync_doc_snippets.py — the test runs the whole script on snippet fixtures and checks its installed copy is verbatim.
+templates/skills/_lib/git_read.py — sync_doc_snippets loads and verifies this file when it runs, so the fixtures run through all of it.
 
 Covered:
 

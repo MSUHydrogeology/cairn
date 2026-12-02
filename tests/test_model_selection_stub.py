@@ -6,11 +6,23 @@ Promises:
   hard-linked mappings remain safe.
 
 Guards:
-- install/scaffold.py
-- install/_scaffold/install.py
+- install._scaffold.cli.main
+- install._scaffold.install.capture_model_selection_mapping
+- install._scaffold.install.model_selection_notice_lines
+- install._scaffold.install.install_modules
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_adopt_module
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/check_model_selection.py
 - templates/modules/team-gated/model-selection.md
 - templates/modules/team-gated/model_selection_mapping_stub.yml
+
+Whole-file guard reasons:
+templates/modules/team-gated/check_model_selection.py — the test runs the whole checker on many mappings.
+templates/modules/team-gated/model-selection.md — the test checks the installed copy of this whole module.
+templates/modules/team-gated/model_selection_mapping_stub.yml — the test checks the installed stub against this whole file.
 
 Run from the cairn repo root::
 

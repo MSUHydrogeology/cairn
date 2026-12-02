@@ -2,11 +2,9 @@
 report + real invitation).
 
 Guards:
+- install._scaffold.cli.main
 - install._scaffold.install.fan_out_skills
-- install/_scaffold/install.py
-- install/_scaffold/cli.py
-- templates/skills/session-start/SKILL.md
-- templates/skills/session-end/SKILL.md
+- install._scaffold.install.install_skills
 
 Run from the cairn repo root:
     python -m pytest tests/test_first_session_report.py

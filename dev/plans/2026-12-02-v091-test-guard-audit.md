@@ -131,3 +131,45 @@ All six findings are folded in above, in place.
 No blocking finding is open; status set to ready-to-implement. Checks: claim_check only; no graph, no pytest.
 
 **Maintainer approval, 2026-12-02** (question dialog): "Approve, one refresh (Recommended)". Batches proceed, skipping files another plan holds a claim on; the stale results are cleared by the single per-host refresh after step 4 (step 3's Decision), shown to the Maintainer with host, count and time before it runs.
+
+
+## Batch 2 -- Developer (Implementer) -- 2026-12-02
+
+**Scope.** The reasons-only files of batch 1 (7 of 8; `tests/test_session_writes_contained.py` is skipped because another claim holds it, `dev/tools/intent.py list`) and 15 unprotected test files that guard a hub: agreement_retired, config_module, content_scan, doc_drift_tools, drift_surfacing, finalize_retired_living_state, first_session_report, fork_advisory, gitattributes_install, install_time_onboarding, lockfile_provenance, model_selection_stub, next_session_local_note, profile_grammar, python_floor. Rule applied (the coordinator's correction to batch 1): a guard names the functions or bound names the test's assertions depend on; "the test runs or imports the whole installer" is not a reason. The `install/scaffold.py` entry guards only the loader, so it is replaced by the engine functions behind `main`. A whole-file guard stays only with a written reason. No assertion changed.
+
+**Expected saving, written before editing.** Method: for each of the 44 comparison items (40 pairs plus 4 hub edits), the baseline selection is the Step 0 `sel/` result. A file counts as still selected when one of its new guards changed in that item (a path in the item's patch, or a symbol or bound name whose lines differ between the parent and the commit). Estimate only: it ignores selection reasons other than guards.
+
+| Test file | Selected before (of 44) | Expected after | Expected removed |
+| --- | --- | --- | --- |
+| `tests/test_documentation_plan_module.py` | 4 | 1 | 3 |
+| `tests/test_generated_output_scan.py` | 1 | 0 | 1 |
+| `tests/test_hardening.py` | 4 | 3 | 1 |
+| `tests/test_incident_trackers_module.py` | 3 | 2 | 1 |
+| `tests/test_practice_modules.py` | 2 | 1 | 1 |
+| `tests/test_review_sweep_ships.py` | 13 | 12 | 1 |
+| `tests/test_scope_reduction_trap.py` | 5 | 4 | 1 |
+| `tests/test_agreement_retired.py` | 8 | 2 | 6 |
+| `tests/test_config_module.py` | 2 | 2 | 0 |
+| `tests/test_content_scan.py` | 9 | 0 | 9 |
+| `tests/test_doc_drift_tools.py` | 5 | 1 | 4 |
+| `tests/test_drift_surfacing.py` | 3 | 0 | 3 |
+| `tests/test_finalize_retired_living_state.py` | 3 | 0 | 3 |
+| `tests/test_first_session_report.py` | 6 | 1 | 5 |
+| `tests/test_fork_advisory.py` | 3 | 0 | 3 |
+| `tests/test_gitattributes_install.py` | 2 | 1 | 1 |
+| `tests/test_install_time_onboarding.py` | 8 | 3 | 5 |
+| `tests/test_lockfile_provenance.py` | 4 | 2 | 2 |
+| `tests/test_model_selection_stub.py` | 6 | 2 | 4 |
+| `tests/test_next_session_local_note.py` | 6 | 5 | 1 |
+| `tests/test_profile_grammar.py` | 4 | 0 | 4 |
+| `tests/test_python_floor.py` | 7 | 7 | 0 |
+| **Total** | **108** | **49** | **59** |
+
+Judgment calls to check: (1) `tests/test_hardening.py` is a refusal test; the loader guard is dropped (the test reaches it only to import) and `security._assert_safe_write` is added, since the test asserts it directly and it was unguarded; `install.py` stays whole. (2) Where a test's assertion reads text a private function prints (`lockfile._behind_by_n`, `install._index_crlf_count`, `upgrade._classify_retired_records`), the private function is guarded because no public function holds the line. (3) Guards on files the test never reads were dropped (`templates/core/AGENTS.md`, `install/UPGRADE.md` in agreement_retired and drift_surfacing and install_time_onboarding, `tests/check_cairn.py`, `install/_scaffold/layout_catalog.py`, two `SKILL.md` in first_session_report); one was added (`templates/core/dev/agent_collaboration.md` in agreement_retired). (4) `tests/test_python_floor.py` swaps 12 whole-file entries for the folder `install/_scaffold/`, which the test scans whole; this also covers `skill_copy_receipts.py`, which no guard named.
+
+**Batch 2 result (22 test files edited; docstrings only).** Edited: the 7 batch-1 reasons-only files except `tests/test_session_writes_contained.py` (held by another claim, skipped) and the 15 files named above. An AST comparison with the docstring removed shows no code changed in any file, so no assertion changed. Checks: `select` only; no pytest, no graph.
+
+- *Measured.* `select` over 7 of the 44 comparison items (`5960cb1d`, `fc30bead`, `e76b522a` and the four hub edits), on the current tests in scratch worktrees: these 22 files were selected 57 times before and 35 times after, 22 removed against 40 expected. The 4 other pairs were not run. Pair `2285ae4a` (a lock-file edit) is left out: its Step 0 baseline (21 files) came from a different selector state, since today's selector picks 72 files for it with or without these edits, so it has no valid before.
+- *Why under the estimate.* The selector also picks a test when it imports a changed definition, whatever its guards say. The 18 of these files that import from `install/scaffold.py` are still selected by the hub-scaffold edit (20 of 22 files before, 18 after), and the `select` notes list `install/scaffold.py` loader functions as unguarded. Narrowing the guard removed the loader from each list but cannot stop that import route; only a change to the selector would. `config.py`'s edit now selects 4 files that guard `_RETIRED_INSTALLS` (agreement_retired, finalize_retired_living_state, install_time_onboarding, next_session_local_note), which the old lists missed.
+- *Planted-edit probe.* In a scratch worktree with the edited tests committed as base, `return` was planted at the top of `install/_scaffold/security.py` `_assert_safe_write` (a refusal check that `tests/test_hardening.py` and `tests/test_incident_trackers_module.py` assert). `select` picked both, plus 8 other files.
+- *Not done.* No graph run (none until ship). Whole-file reasons for `next_session_local_note`, `model_selection_stub` and `install_time_onboarding` were written from the test names and a partial read; a reviewer should check them. `tests/test_profile_grammar.py` also reads `cli.__doc__`, which a symbol guard cannot name; left unguarded.

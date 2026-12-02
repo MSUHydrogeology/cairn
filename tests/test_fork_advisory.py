@@ -13,14 +13,20 @@ pin is one sentence:
     verify it.
 
 Guards:
+- install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.lockfile.forked_facade_findings
 - install._scaffold.lockfile.format_forked_facade_warning
-- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.lockfile.UpstreamSource
+- install._scaffold.install.trusted_upstream
+- install._scaffold.install.install_manifest
+- install._scaffold.cli.main
 - install.verify_integrity.verify
-- install/_scaffold/lockfile.py
-- install/_scaffold/upgrade.py
 - install/verify_integrity.py
 - templates/modules/team-gated/intent.py
+
+Whole-file guard reasons:
+install/verify_integrity.py — the test asserts the integrity check's exit code and messages for whole trees, which every check in the file decides.
+templates/modules/team-gated/intent.py — the test installs this tool and the fork check compares the installed bytes with this file.
 
 Layout
 ------

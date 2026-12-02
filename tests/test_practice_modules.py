@@ -7,14 +7,16 @@ Tests for the practice-discipline modules.
   (an omit-`modules:` install does not pull them in).
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_modules
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/doc-drift-prevention.md
 - templates/modules/team-gated/examples-gallery.md
 
 Whole-file guard reasons:
-install/scaffold.py — the test runs whole scaffolds, including a dry run as a subprocess.
-templates/modules/team-gated/doc-drift-prevention.md — the test checks the installed copy of this whole module.
-templates/modules/team-gated/examples-gallery.md — the test checks the installed copy of this whole module.
+templates/modules/team-gated/doc-drift-prevention.md — the test checks the module installs or is omitted as a whole file and that the installed copy keeps its further-reading cross-link.
+templates/modules/team-gated/examples-gallery.md — the test checks the module installs, keeps an adopter's edit on reinstall and carries its cross-link as a whole file.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/

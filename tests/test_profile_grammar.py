@@ -6,12 +6,35 @@ skipif against every node in the file, so a node added to a marked module reads
 as ``SKIP-XFAIL-NEW`` (plan *Gate accounting* item (ii)).
 
 Guards:
-- install/_scaffold/config.py
-- install/_scaffold/upgrade.py
+- install._scaffold.cli.main
+- install._scaffold.config.load_config
+- install._scaffold.config._minimal_yaml_parse
+- install._scaffold.config.ProfileGrammarError
+- install._scaffold.config.unrecognized_profile_keys
+- install._scaffold.config.RECOGNIZED_PROFILE_KEYS
+- install._scaffold.config._STRUCTURAL_PROFILE_KEYS
+- install._scaffold.config._PROFILE_KEY_RE
+- install._scaffold.config._PROFILE_INT_RE
+- install._scaffold.config._PROFILE_INDICATORS
+- install._scaffold.config._PROFILE_RESERVED_SCALARS
+- install._scaffold.config._PROFILE_RESOLVER_TOKENS
+- install._scaffold.config._PROFILE_CONTROL_RE
+- install._scaffold.config._PROFILE_UNICODE_SPACE_RE
+- install._scaffold.config._ENGINE_PROFILE_SCHEMA
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._resolve_current_profile
+- install._scaffold.upgrade._self_heal_profile_config
+- install._scaffold.upgrade._write_init_lock_profile_template
 - install/BOOTSTRAP.md
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
+
+Whole-file guard reasons:
+install/BOOTSTRAP.md — the test reads the whole guide's profile examples between its markers and parses them.
+install/profiles/collaborative-team.yml — the test parses this whole profile and compares it with PyYAML.
+install/profiles/high-rigor-legacy.yml — the test parses this whole profile and compares it with PyYAML.
+install/profiles/solo-greenfield.yml — the test parses this whole profile and compares it with PyYAML.
 
 Four properties are under test:
 

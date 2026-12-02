@@ -6,11 +6,23 @@ to a fresh scratch install; no historical git checkout is required.
 
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._classify_retired_records
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._print_upgrade_report
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.config._RETIRED_INSTALLS
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - install.verify_integrity.verify
-- install/_scaffold/upgrade.py
 - install/verify_integrity.py
-- install/UPGRADE.md
-- templates/core/AGENTS.md
+- templates/core/dev/agent_collaboration.md
+
+Whole-file guard reasons:
+install/verify_integrity.py — the test asserts the integrity check's exit codes over whole trees, which every check in the file decides.
+templates/core/dev/agent_collaboration.md — the test edits a default roster paragraph that the installed copy of this file must still contain.
 """
 
 from __future__ import annotations

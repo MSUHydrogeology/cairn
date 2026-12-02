@@ -2,14 +2,19 @@
 (Proposal C: fold-back-incident-trackers).
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.create_dev_tree
+- install._scaffold.install.install_manifest
+- install._scaffold.install.install_modules
+- install._scaffold.security._assert_safe_write
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/incident-trackers.md
 - templates/modules/default-on/incident_log_template.md
 
 Whole-file guard reasons:
-install/scaffold.py — the test runs whole scaffolds and checks what they install.
-templates/modules/default-on/incident-trackers.md — the test checks the installed copy of this whole module.
-templates/modules/default-on/incident_log_template.md — the test checks the installed copy of this whole template.
+templates/modules/default-on/incident-trackers.md — the test reads two sentences of the installed copy and checks the module installs or is omitted as a whole file.
+templates/modules/default-on/incident_log_template.md — the test checks that the template is installed or omitted as a whole file.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_incident_trackers_module.py

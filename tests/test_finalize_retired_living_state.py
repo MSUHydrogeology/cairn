@@ -14,10 +14,17 @@ to a fresh scratch install.
 
 Guards:
 - install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.config._RETIRED_INSTALLS
+- install._scaffold.lockfile._LIVING_STATE_DSTS
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.cli.main
 - install.verify_integrity.verify
-- install/_scaffold/upgrade.py
-- install/_scaffold/lockfile.py
 - install/verify_integrity.py
+
+Whole-file guard reasons:
+install/verify_integrity.py — the test asserts the integrity check's exit code and messages for whole trees, which every check in the file decides.
 """
 
 from __future__ import annotations

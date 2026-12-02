@@ -1,18 +1,10 @@
 """Floor check: vermin-based Python minimum-version assertion.
 
 Guards:
-- install/_scaffold/__init__.py
-- install/_scaffold/_guard.py
-- install/_scaffold/cli.py
-- install/_scaffold/config.py
-- install/_scaffold/install.py
-- install/_scaffold/layout_catalog.py
-- install/_scaffold/layout_migration.py
-- install/_scaffold/lockfile.py
-- install/_scaffold/merge.py
-- install/_scaffold/security.py
-- install/_scaffold/slotmerge.py
-- install/_scaffold/upgrade.py
+- install/_scaffold/
+
+Whole-file guard reasons:
+install/_scaffold/ — vermin reads every source file in the engine folder for the newest syntax it uses.
 Source: docs/methodology/runtime-contract.md:11 (requires-python >=3.11).
 
 Verifies that the scaffold engine (``bootstrap/_scaffold/``) does not

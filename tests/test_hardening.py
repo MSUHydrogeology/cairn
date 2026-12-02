@@ -11,12 +11,11 @@ Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 
 Guards:
-- install/scaffold.py
+- install._scaffold.security._assert_safe_write
 - install/_scaffold/install.py
 
 Whole-file guard reasons:
-install/scaffold.py — the test imports the installer's entry points, so every install path is in play.
-install/_scaffold/install.py — the symlink and containment refusals run in its write functions.
+install/_scaffold/install.py — the symlink and containment refusals the test asserts run in the write functions of this file, at every call site install_core reaches (protected: refusal path stays whole).
 """
 
 from __future__ import annotations

@@ -14,10 +14,13 @@ Run from the cairn repo root:
     python -m pytest tests/
 
 Guards:
+- install._scaffold.cli.main
+- install._scaffold.install.install_modules
+- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/team-gated/content_scan.py
-- tests/check_cairn.py
-- install/_scaffold/install.py
-- templates/core/AGENTS.md
+
+Whole-file guard reasons:
+templates/modules/team-gated/content_scan.py — the test exercises every detection pattern of the scanner and reads the file for raw invisible code points.
 """
 
 from __future__ import annotations

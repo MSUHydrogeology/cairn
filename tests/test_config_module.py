@@ -20,6 +20,9 @@ Stdlib only.
 
 Guards:
 - install/_scaffold/config.py
+
+Whole-file guard reasons:
+install/_scaffold/config.py — the structural tests parse the whole file's imports and definitions (stdlib-only, write-free, every moved name present) and the behavior tests call its functions.
 """
 from __future__ import annotations
 

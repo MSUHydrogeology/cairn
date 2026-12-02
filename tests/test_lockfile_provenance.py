@@ -3,10 +3,20 @@
 (P1-P5).
 
 Guards:
-- install/_scaffold/lockfile.py
-- install/_scaffold/upgrade.py
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.lockfile._cairn_provenance
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._write_stage
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_init_lock
+- install._scaffold.upgrade._cmd_finalize_lockfile
 - templates/modules/team-gated/run_security_audit.py
+
+Whole-file guard reasons:
+templates/modules/team-gated/run_security_audit.py — the test runs this whole script's lockfile reader on a provenance-bearing lockfile.
 
 Covers:
 

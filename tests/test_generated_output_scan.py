@@ -15,12 +15,12 @@ Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
 - templates/modules/team-gated/content_scan.py
 
 Whole-file guard reasons:
-install/scaffold.py — the test scaffolds profiles through the whole installer.
-templates/modules/team-gated/content_scan.py — the test imports this scanner and runs it over the whole generated tree.
+templates/modules/team-gated/content_scan.py — the test's flags are the scanner's verdicts, which its whole pattern set decides over every generated Markdown file.
 """
 
 from __future__ import annotations

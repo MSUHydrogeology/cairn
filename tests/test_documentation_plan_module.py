@@ -2,12 +2,16 @@
 (Proposal D: fold-back-documentation-plan).
 
 Guards:
-- install/_scaffold/config.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_manifest
+- install._scaffold.install.install_modules
+- install._scaffold.config._DEFAULT_ON_MODULES
+- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/documentation-plan.md
 
 Whole-file guard reasons:
-install/_scaffold/config.py — the test reads the module registration tables and the install paths they drive.
-templates/modules/default-on/documentation-plan.md — the test reads the whole module for its content and blocks.
+templates/modules/default-on/documentation-plan.md — the test reads the installed copy for its four-layer content, worked-example paths and merge blocks, which span the whole module.
 
 Covers:
 * Registration: the module is in `_DEFAULT_ON_MODULES` and

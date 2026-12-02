@@ -1,9 +1,25 @@
 """Public install and Git behavior for the shipped root attributes file.
 
 Guards:
-- install/scaffold.py
-- install/_scaffold/upgrade.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.print_report
+- install._scaffold.install._index_crlf_count
+- install._scaffold.install.write_install_lockfile
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._write_stage
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_adopt_collisions
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install.verify_integrity.verify
+- install/verify_integrity.py
 - templates/core/gitattributes.txt
+
+Whole-file guard reasons:
+install/verify_integrity.py — the test asserts the integrity check's verdict on an edited copy, which the whole file decides.
+templates/core/gitattributes.txt — the test compares every byte of the installed copy with an expected template and with this file.
 """
 from __future__ import annotations
 

@@ -5,16 +5,29 @@ scaffold runs; three short pointers say where that list is. These tests run
 the public entry points (``scaffold.main``, ``upgrade``) on scratch installs.
 
 Guards:
+- install._scaffold.cli.main
 - install._scaffold.install.install_manifest
 - install._scaffold.install.install_modules
+- install._scaffold.install.install_onboarding
 - install._scaffold.install.install_optional
+- install._scaffold.install.print_report
+- install._scaffold.install.write_install_lockfile
 - install._scaffold.upgrade.cmd_upgrade
-- install/_scaffold/install.py
-- install/_scaffold/upgrade.py
+- install._scaffold.upgrade._compute_upgrade
+- install._scaffold.upgrade._apply_upgrade
+- install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.upgrade._classify_retired_records
+- install._scaffold.config._RETIRED_INSTALLS
 - install/BOOTSTRAP.md
-- install/UPGRADE.md
 - templates/core/dev/PLANNING.md
 - templates/skills/session-start/SKILL.md
+- install/verify_integrity.py
+
+Whole-file guard reasons:
+install/BOOTSTRAP.md — the test searches the whole guide for the install pointer sentence and counts it.
+templates/core/dev/PLANNING.md — the test counts the seeded task rows of the installed copy across the whole file.
+templates/skills/session-start/SKILL.md — the test compares the installed skill copy and its onboarding bullet with this whole file.
+install/verify_integrity.py — the test asserts the integrity check's exit code on whole trees, which every check in the file decides.
 """
 
 from __future__ import annotations

@@ -1,18 +1,18 @@
 """The review loop installs cleanly and stays upgradable.
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
 - templates/core/dev/agent_collaboration.md
 
 Whole-file guard reasons:
-install/scaffold.py — the test runs the whole installer as a subprocess for each profile.
-install/profiles/collaborative-team.yml — the test installs from this whole profile.
-install/profiles/high-rigor-legacy.yml — the test installs from this whole profile.
-install/profiles/solo-greenfield.yml — the test installs from this whole profile.
-templates/core/dev/agent_collaboration.md — the test compares the installed copy's sweep with this file.
+install/profiles/collaborative-team.yml — the test installs from this whole profile and expects exit 0.
+install/profiles/high-rigor-legacy.yml — the test installs from this whole profile and expects exit 0.
+install/profiles/solo-greenfield.yml — the test installs from this whole profile and expects exit 0.
+templates/core/dev/agent_collaboration.md — the test locates the review sweep by heading anywhere in this file and compares the installed copy's section with it.
 
 Checked on the real files and on a real install of every shipped profile.
 
