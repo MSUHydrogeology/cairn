@@ -1,7 +1,7 @@
 # Fix the 0.7 and 0.8 upgrade path found by two adopters
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Security Review, at the plan stage)
@@ -86,3 +86,9 @@ All nine findings are folded in above; nothing was run, and `claim_check` is the
 9. (a) and (b) folded into item 5 and the doctrine surface; (c) the Scope delta is marked proposed.
 
 Added at the coordinator's request: item 8, #107 section 15.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Heavy tier, review usual (done), one Security Review at the plan stage. Asked (question dialog) to decide the proposal with its two untaken parts (one-commit prep chaining proposed wontfix; a checker for citations of moved rules deferred), the Maintainer chose "Accept as proposed (Recommended)". The Scope delta dispositions stand: wontfix for prep chaining, defer for the citation checker.
+
+**Elapsed**: unknown. **Tokens**: unknown.
