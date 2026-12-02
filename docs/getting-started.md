@@ -95,7 +95,8 @@ Together, these files and the commit history show what changed and why.
 
 * **Working through chat?** See [upgrading an install](tool-usage.md#upgrading-an-existing-install)
   and [starting or ending a session](tool-usage.md#starting-and-ending-a-session).
-  Cairn upgrades directly from 0.7 or 0.8; an older project goes one release at a time.
+  Cairn upgrades directly from either of the two previous minor releases; at 0.9
+  that means 0.7 or 0.8. An older project goes one release at a time.
 
 * **Just exploring?** Read [`docs/methodology/`](methodology/) as a handbook
   and let it inform how your team already works.

@@ -1,7 +1,8 @@
 # Plan: The install report counts only slots to fill, and `upgrade` says how far back it goes
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-v091-install-report-and-upgrade-span.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
+**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md
@@ -144,3 +145,17 @@ Reviewed commits: `c09be0d1` (C2), `974674f3` (C3)
 7. **Commit claims.** The C3 commit reports `check_cairn.py` exit 1 on one issue in another session's plan file; I did not run it.
 
 **Coverage.** *Covered:* the full diffs of both commits, `_cairn_version` in `lockfile.py`, `CITATION.cff`, the 15 C2 cases at the commit, the 3 failing and 12 passing cases at the parent. *Not covered:* the rest of `tests/test_upgrade.py`, `check_cairn.py`, the graph, step 1's 0.7 test, and the C4 closing runs.
+
+## Implementation closeout -- Claude (Developer) -- 2026-12-02
+
+**Works.** C1 `e467725a` (install report counts slots to fill), C2 `c09be0d1` (release-span note), C3 `974674f3` (one-release-at-a-time sentence and changelog lines). The named tests pass: C1 and quickstart, 15 tests; C2, 15 cases. The review at `710492d85` accepted C2 and C3. This closeout folds its two notes: the C3 sentence states the general rule and names 0.7 and 0.8 only as the example at 0.9, and the `tool-usage.md` line is wrapped.
+
+**Sequencing.** C2 started after board step 1 reached ready-to-archive (`f24a8f03`, last fix `08568d1b`), not at its archive. The wait guarded conflicting edits to `install/_scaffold/upgrade.py`; that conflict was gone, so the outcome is the same. The Maintainer-facing record is the coordinator's note in the review above.
+
+**Gates.** `tests/check_cairn.py` exits 1 on one issue in another session's plan, `dev/plans/2026-12-02-selector-trusts-narrow-guards.md:85` (one cited test path does not resolve). This plan does not touch that file. A review-ID advisory sits at `CHANGELOG.md:272`, outside this plan's lines.
+
+Remaining: C4 closing runs: the named tests, the prose gates, and the graph refresh at ship. Home: `dev/PLANNING.md` rows 8 and 9, held for the Maintainer's ship order.
+
+Remaining: one scratch install each of the minimal and team profiles, read once to confirm 20 to 18 and 22 to 20; the pinned tests cover the counts, not a separate scratch run. Home: the C4 closing runs above.
+
+Remaining: a running version with a suffix such as `-dev` turns the release-span note off silently; the parse is a full-string match. Home: `dev/PLANNING.md` rows 8 and 9, to revisit when a release adds a suffix to `CITATION.cff`.
