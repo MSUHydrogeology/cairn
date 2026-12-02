@@ -665,3 +665,33 @@ Not checked: how many guarded files a typical edit touches (taken as one); per-c
 5. No owner promise blocks were written (as in earlier batches).
 
 Checks: `select` and `ast` only; no pytest, no graph run. Probes ran on this Mac with the system `python3` (3.12), not the 3.13 environment. Per-probe output is in the session scratchpad, not committed.
+
+## Code review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02: R2 (commit d6df565ac)
+
+**Verdict: ACCEPT.** No blocking finding. R2 changes docstrings only, every added guard names a path or symbol that exists, the planted edits I ran all select the right test, and the two guards R2 dropped without a replacement are now covered or were never read. Two non-blocking notes follow.
+
+**What I read.** The full diff of d6df565ac, the plan's Fences and widened rule, and commit 1cb6f444e. I read these R2 files against their assertions: `test_fork_advisory` (the `..` escape cases at lines 188, 217, 290 and 400 are the refusal the new `_lockfile_refusal`, `_contained_lockfile_path` and `_check_lockfile_paths` guards name), `test_gitattributes_install` (the `.gitattributes` write, keep and lock rows), `test_content_scan` (installed-copy byte compare, `malicious.txt` scan), `test_model_selection_stub` (lines 1081 to 1124 load `meter.py`, `meter-models.json` and the mapping and call `_resolve_model_tier`), `test_install_time_onboarding` (the three constants are defined at lines 70 to 74 and used nowhere else), `test_lockfile_provenance` (the `CITATION.cff` reads), and the guard lists of `test_drift_surfacing`, `test_first_session_report`, `test_next_session_local_note` and `test_profile_grammar`. That is 7 read through assertions, 4 by guard list and diff. I also checked by script that every added file path exists and every added `install._scaffold.<module>.<name>` symbol is defined in its module (26 symbols, 12 paths: none missing).
+
+**Dropped guards.**
+- `test_install_time_onboarding`: `install/BOOTSTRAP.md` and `templates/skills/session-start/SKILL.md`. `BOOTSTRAP`, `SKILL_TEMPLATE`, `SKILL_COPY` and `BOOTSTRAP_POINTER` are assigned and never read, so no assertion depends on those bytes. The drop is within the Fences' "do not depend on the file's bytes" test. The test is not a protected-surface refusal test on these files.
+- `test_profile_grammar`: the three `install/profiles/*.yml` guards. R2 showed the loops globbed `bootstrap/profiles/`, which holds only `scaffold.py`, so no profile was read. Commit 1cb6f444e changed both globs to `install/profiles/*.yml` (lines 918 and 968 now) and restored the three guards with reasons. I confirmed the restore with a planted line in `install/profiles/solo-greenfield.yml`: `select` picked `test_profile_grammar`. The `cli.main` symbol became whole `install/_scaffold/cli.py`, a wider guard, with a stated reason (the test reads `cli.__doc__`).
+
+**Fences and widened rule.** No guard on a protected file was narrowed in R2; every change adds guards or swaps one for a wider one. The `.py` edits are zero (R2's AST check; I saw only docstring hunks in all 11 diffs). The new whole-file guards carry reasons in the same docstring. No owner block was added.
+
+**Probes of my own (scratch worktree at HEAD 71d46cc89, a statement planted as the first line of the function, `select HEAD~1 HEAD`; 9 of 9 selected the expected test).**
+1. `upgrade._lockfile_refusal` selects `test_fork_advisory`.
+2. `lockfile._git_read_helper` selects `test_drift_surfacing`.
+3. `install._install_one` selects `test_content_scan`.
+4. `install._rendered_onboarding_overlay` selects `test_install_time_onboarding`.
+5. `install._yaml_dq` selects `test_model_selection_stub`.
+6. `install.print_report` selects `test_first_session_report`.
+7. `upgrade._write_stage` selects `test_next_session_local_note`.
+8. `config.strip_conditional_regions` selects `test_install_time_onboarding`.
+9. A line appended to `install/profiles/solo-greenfield.yml` selects `test_profile_grammar` (the post-1cb6f444e check).
+I did not run a negative probe (an unrelated edit that should not select); R1's review did, and R2 only adds guards.
+
+**Non-blocking notes.**
+1. R2's finding 3 (a test importing helpers from another test file is not selected when the helper changes) is left unguarded. It is recorded in R2's text; I did not probe it. If the selector fix does not cover it, `tests/test_upgrade.py` edits can leave `test_lockfile_provenance` stale.
+2. `.gitignore` and `CITATION.cff` guards do nothing today (the selector lists them under `notAnalyzed`), which R2 says. They document a dependency only; do not count them as protection in the closeout.
+
+**Not checked.** No pytest and no graph run. I re-ran 9 of R2's 283 probes, not the rest. The `ast` no-code-change claim I took from the commit text and the diffs, and did not repeat. Windows and Linux were not tried; probes used the system `python3` on this Mac, not the 3.13 environment.
