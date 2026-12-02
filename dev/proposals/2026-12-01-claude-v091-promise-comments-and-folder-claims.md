@@ -1,7 +1,7 @@
 # v0.9.1: say which word trips the promise-comment scan, and let a claim cover a folder
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -95,3 +95,9 @@ All six findings are folded into the header, summary and body above. I re-read n
 Not checked, as the review also lists: the 188 and 1 counts after the edit (unchanged), case-insensitive filesystems, symlinked folders beyond the refusal planned.
 
 Second pass, 2026-12-02, at the coordinator's order for a clean `python tests/check_cairn.py`. In my own text, the scan's list has fourteen entries, not twelve (I miscounted; the review's "twelve-word" and finding 4 repeat my number and are left as written), and the entry that tripped the content scan is described, not quoted; the destructive-instruction example in the alternatives is described too. In the review's text only, I split two comma line lists and replaced an example path with a description, changing no finding or meaning.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Standard tier, review usual (done), plan review required. Asked whether to accept at standard (the scanner accepts nothing new; the plan reviewer confirms the verb list and marker pattern are unchanged) or heavy (one plan-stage Security Review because the change touches the content scanner), the Maintainer chose "Accept, standard (Recommended)". The Scope delta's wontfix on a blanket `promises:` exemption stands.
+
+**Elapsed**: unknown. **Tokens**: unknown.
