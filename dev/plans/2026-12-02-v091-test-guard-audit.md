@@ -604,3 +604,33 @@ The three named tests (first, since the folder-guard selector decision waits on 
 - Consequence for the selector decision: for these three, member-by-member guards cost at most one extra run of 0.8 s, 7.7 s and 2.4 s per edit in the folder; the cost step gives no reason to choose a folder-wide selector rule on cost grounds.
 
 Not checked: how many guarded files a typical edit touches (taken as one); per-case times inside `test_reference_scripts`; whether all 69 have a record in the Windows or Linux graph (this Mac only); files whose `Guards:` list uses a different layout than the `- path` lines the count parsed.
+
+## Code review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02: R1 (commits c4cb85076 and fcb79197e)
+
+**Verdict: ACCEPT.** No blocking finding. The member guards and the retro fixes do what R1's result text says, the `test_config_module` narrowing is sound, and the Fences and the widened rule hold on every file I read. Three non-blocking notes follow.
+
+**What I read.** The diffs of both commits and the plan's Fences, Security Review conditions and widened rule. I read these R1 files through their assertions: `test_config_module` (all 10 tests), `test_hardening`, `test_scope_reduction_trap`, `test_agreement_retired` (guard list and the `s.main` calls), `test_session_binding_untracked` (assertions and the copied `git_read.py`), `test_incident_trackers_module` (guard list against test names), `test_generated_output_scan` (the Markdown list) and the header of `test_session_writes_contained`. That is 8 of 12.
+
+**`test_config_module` narrowing (checked first).** Every test imports only `strip_conditional_regions` and calls it with strings. There is no `Path` read of `config.py`, no `ast` parse and no `_MOVED` check; `ast`, `_PKG`, `_SECURITY_CHECK` and `_MOVED` are imported or defined and never used. The function body uses `_IF_RE` and builtins, and nothing else from the module. So the two guards `strip_conditional_regions` and `_IF_RE` cover everything the test reaches. No refusal, containment or integrity assertion about files is in this test (the `ValueError` cases are in the function), so the Fences do not require the whole file. The new docstring paragraph says plainly what is and is not asserted. Probes (scratch worktree at 17ef7cd84, `select HEAD~1 HEAD`): a statement inside `strip_conditional_regions` selected `test_config_module`; a statement inside `expand_preset` (unrelated) did not; a top-level statement appended to `config.py` did not. All three are the expected result.
+
+**Probes of my own, all `select` only (7 selects the test, 1 expected miss).**
+1. `install/_scaffold/slotmerge.py` statement: selects `test_python_floor`.
+2. `install/_scaffold/lockfile.py` statement: selects `test_python_floor`.
+3. `dev/tools/_intent/identity.py` statement: selects `test_intents` and `test_board`.
+4. `dev/tools/_intent/shared.py` statement: selects `test_intents` and `test_board`.
+5. `templates/skills/_lib/git_read.py` statement: selects both `test_session_binding_*` tests.
+6. A statement in `install._scaffold.install._install_one`: selects `test_scope_reduction_trap` (integrity copy, widened rule).
+7. A statement in `upgrade._write_stage`: selects `test_agreement_retired`.
+8. A statement in `security._assert_safe_write`: selects `test_hardening`.
+9. Expected miss, listed above: an unrelated `config` function and a top-level `config.py` statement do not select `test_config_module`.
+
+**Member guards (c4cb85076).** The 13 `.py` files in `install/_scaffold/` and the 7 in `dev/tools/_intent/` match `ls` exactly; the one `.md` there (`SECURITY_MUTATIONS.md`) is kept by the folder entry in `test_python_floor`. The edit is docstring text only. Each member has its own reason line.
+
+**Other checks.** All 31 `templates/core/**/*.md` files are in `test_generated_output_scan`'s guards (compared with `find`). `test_hardening`'s refusal assertion is a `ScaffoldSecurityError` from `install_core`; the class is now guarded and the `install.py` whole-file guard stays, as the Fences require. `test_session_binding_untracked` copies `git_read.py` beside the command, so the new whole-file guard and its reason are right. The 12 R1 test files changed in docstrings only (the commit says an AST check; I did not repeat it, I only saw docstring hunks in the diffs I read).
+
+**Non-blocking notes.**
+1. A new `.py` file added to `install/_scaffold/` or `dev/tools/_intent/` would not select `test_python_floor`, `test_intents` or `test_board`, because the guards now name members and the folder entry does not select on a Python edit. I did not probe adding a file. The reasons could say "a new member file needs its own guard"; or the selector fix (the pending folder-guard proposal) covers it. Advice only.
+2. `test_config_module` keeps dead code (`ast`, `_PKG`, `_SECURITY_CHECK`, `_MOVED`) from tests that were removed earlier. It is harmless, and removing it changes the test file, so I left it for the owner's call. Its other contracts (import boundary, trust anchor) are asserted by no test I looked at.
+3. R1's text says 168 probes; I re-ran 10, not the 168, and read 8 of 12 files. The four files I did not read through (`test_documentation_plan_module`, `test_practice_modules`, `test_review_sweep_ships`, `test_session_binding_gate_and_printing_hold`) rest on the implementer's probes.
+
+**Not checked.** No pytest and no graph run. I did not re-run R1's re-probes for the documentation-plan citation scan or the 36 Markdown sources one by one (only the list match above). Windows and Linux were not tried; the probes ran on this Mac with the system `python3`, not the 3.13 environment (the repo's `conda_envs/cairn` is not on this machine); the keys use no `ast.dump`, per the plan's Security Review.
