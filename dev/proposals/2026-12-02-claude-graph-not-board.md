@@ -75,3 +75,35 @@ A reader still sees "board" in a graph message; a graph run on modflow_tools for
 ## Scope delta
 
 None; nothing the Maintainer's choice named has been dropped.
+
+## Review -- Claude (Reviewer) -- 2026-12-02
+
+Reviewed commit: `d774e085`
+
+**Tier**: usual (the proposal's standard tier; test tooling is not a high-risk surface under "Review rules")
+**Findings**: raised
+**Verdict**: REVISE
+
+Conclusion first: the rename is wanted, cheap and mostly well counted, but the results-file part has two gaps in how the tools read the old and new names, and the older-tool risk it names can be closed more cheaply than "accept it". I read the tree and ran no graph and no pytest (Maintainer order). The only commands run were read-only: `git show`, `grep`, and `ast` counting.
+
+**What checks out.** The 31 quoted strings in `dev/tools/test_graph_run.py` reproduce, with 5 names (`promise-board-4`, `promise-board`, `board_accepted.txt`, `board-`, `board-*.json`) leaving 26 message strings. The 18 test lines naming `board-<platform>.json` or `board_accepted` reproduce. The old `tool.test_board` key already refuses in `dev/tools/test_graph.py` (lines 3311-3314), so the "both names present refuses" rule has a precedent.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The Maintainer chose the scope in chat; the proposal follows it.
+2. **How does it fit the project?** It reuses the store-move precedent (`promise-board-4/` to `test-graph/`, never deleted). It differs from the `tool.test_board` precedent, which refuses the old key while this reads the old file with a warning; say why (finding 4).
+3. **Best alternative.** Messages, docs and the accepted-files name now; the results-file name at the next format change (finding 1).
+4. **What would show it wrong.** A run that forgets recorded results, or a missing blob after a mixed-version run (the proposal's own signals).
+
+**Findings**
+
+1. **The older-tool pruning risk has a cheap guard (Fail-closed, Design completeness).** Today `_store_blob_references` (`dev/tools/test_graph_run.py` lines 871-900) returns None, so no pruning happens, when any other platform's file is unreadable or its `format` is outside `_READ_FORMATS`. Older code globs only `board-*.json`, so it would drop blobs that only `graph-*.json` names. Satisfier: after the new code writes `graph-<platform>.json` successfully, it rewrites that platform's old `board-<platform>.json` as a small stub whose format number is higher than any older code reads. Older code then refuses with its existing "written by newer tool code" message and declines pruning, instead of deleting blobs. Order matters: graph file first, stub second. The proposal must then state that the stub is not a deletion and that a downgrade stops with that message. If the Maintainer would rather not rewrite the old file, the satisfier is to state in the plan and the changelog entry that older worktrees must not run the graph, and to record the Maintainer's acceptance; I cannot judge that cost for them. I did not run an older tool against a stub, so the refusal behaviour is read from the code and docstring, not tested; the plan needs one test of it.
+2. **Reading both patterns must be per platform (Production path).** The proposal says scans read both patterns. Two things follow that it does not state. (a) `_MAX_PLATFORM_BOARDS = 16` (line 126) counts files; a platform with both names would count twice. (b) With finding 1's stub, the new code's own scan must not treat the stub as unreadable and decline pruning forever. Satisfier: per platform, use `graph-<platform>.json` when it is valid, else `board-<platform>.json`, and count the platform once.
+3. **"No results file" checks need both names (Production path).** Lines 1025, 2438 and 3116 of `dev/tools/test_graph_run.py` test whether `_BOARD_NAME` exists in the store to decide that the store is new and the older `promise-board/` folder should be imported. A store holding only the old name would look new and try the import. Satisfier: the proposal lists these three sites and says each tests for either name; the plan adds a test that a store with only `board-<platform>.json` does not import. The import itself keeps reading the old folder's `board-<platform>.json` (lines 1058-1077); say so, since "unchanged" in item 4 names only `promise-board`.
+4. **No removal trigger for the old-name reads (Consistency; "least continuing burden").** The proposal says "no removal date" and leaves the choice to the reviewer. Satisfier: tie removal to an event, for example "when the results-file format number next changes", and put that line in the changelog entry. Also say in one sentence why the accepted-files list warns where `tool.test_board` refuses.
+5. **New refusal (both accepted-files names present).** Per "Review rules" I checked it as a new refusal: there is no attacker; the input is two files in the repository's own tests folder, written by the team, and the harm is ambiguity about which list counts. It matches the `tool.test_board` plus `tool.test_graph` precedent. Satisfier: one sentence in the proposal saying so; the planned test already covers it.
+6. **Drift in counts (Claims).** The proposal says 151 of its lines contain "board" in `tests/test_test_graph_port.py`; I count 160 at both `d774e085` and `5f2d7b82` (`git show` piped to `grep -c -i board`). The 18 matches. The evidence is dated to HEAD `5f2d7b82`, not the reviewed commit. Satisfier: correct 151 to 160, or drop the figure, since the plan sorts the lines anyway. Other files that mention graph messages (`tests/contract/test_test_graph_roster.py`, `tests/test_broad_run_guard.py`, `tests/test_vm_tool.py`) showed no assertion on the quoted message text in my search, but I searched for a few phrases only, not every string; the plan should repeat the check for all 26.
+
+**Tier and plan.** Standard with a required internal plan review is right. No Security Review is needed: the change adds no place where outside input meets the system.
+
+**Not checked.** I did not run any test or graph, did not test an older tool against a stub, and did not search every docs and install file for old file names beyond the greps above (no hits outside the listed files).
