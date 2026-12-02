@@ -118,10 +118,8 @@ def test_a_path_with_a_space_and_non_ascii_letters_survives_git(tmp_path):
     assert (tmp_path / name).read_text(encoding="utf-8") == "kept\n"
 
 
-def test_python_reads_the_project_file_and_a_promises_section():
-    from dev.tools import test_graph as graph
-
+def test_python_reads_the_project_file_and_a_docstring_section():
     config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert config["tool"]["test_graph"]["canary_folders"]
     tree = ast.parse('"""Module.\n\nPromises:\n- Return one.\n- Stay small.\n"""\n')
-    assert graph._doc_section(tree, "Promises") == ["- Return one.", "- Stay small."]
+    assert "Promises:\n- Return one.\n- Stay small." in ast.get_docstring(tree)

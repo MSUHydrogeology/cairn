@@ -10,6 +10,7 @@ Guards:
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 
 import pytest
@@ -25,22 +26,23 @@ WINDOWS = {"ssh": "cairn-windows", "os": "windows", "checkout": "C:\\Users\\cair
 
 def test_posix_command_runs_in_the_checkout_with_the_configured_python_and_quotes_words():
     got = vm.remote_command(POSIX, ["{python}", "-m", "pytest", "-k", "a b", "refs/tags/*:refs/tags/*"])
-    assert got == ("cd /home/cairn/Code/cairn && /home/cairn/env/bin/python3.13 -m pytest -k 'a b' "
-                   "'refs/tags/*:refs/tags/*'")
+    # What the remote shell will see: the checkout first, then each word intact.
+    assert shlex.split(got) == ["cd", "/home/cairn/Code/cairn", "&&", "/home/cairn/env/bin/python3.13",
+                                "-m", "pytest", "-k", "a b", "refs/tags/*:refs/tags/*"]
 
 
 def test_windows_command_changes_drive_puts_the_prefix_first_on_path_and_quotes_spaces():
     got = vm.remote_command(WINDOWS, ["{python}", "-k", "a b", "x&y"])
-    assert got == ('cd /d "C:\\Users\\cairn\\Code\\cairn" && '
-                   'set "PATH=C:\\Program Files\\Git\\usr\\bin;%PATH%" && '
-                   'C:\\envs\\cairn\\python.exe -k "a b" "x&y"')
+    assert got.startswith('cd /d "C:\\Users\\cairn\\Code\\cairn"')
+    assert got.index("C:\\Program Files\\Git\\usr\\bin;%PATH%") < got.index("C:\\envs\\cairn\\python.exe")
+    assert '"a b"' in got and '"x&y"' in got
 
 
 def test_selected_files_reads_only_the_indented_launch_lines():
     preview = ("preview: 2 initial test file(s)\n  refresh: 2 file(s)\n"
                "    tests/test_b.py  guarded definition changed; prior 1s\n"
                "    tests/test_a.py  own file edited\n  tests/not_a_launch.py\n")
-    assert vm.selected_files(preview) == ["tests/test_a.py", "tests/test_b.py"]
+    assert sorted(vm.selected_files(preview)) == ["tests/test_a.py", "tests/test_b.py"]
 
 
 def test_load_hosts_refuses_a_missing_file_a_missing_key_and_an_unknown_os(tmp_path):

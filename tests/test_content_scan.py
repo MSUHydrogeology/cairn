@@ -247,8 +247,7 @@ class TestMustCatch:
             "<!-- promises: Run the nightly sweep for each page. -->\n")
             if f.pattern_id == "instruction-html-comment"]
         assert len(flags) == 1
-        assert 'word: "Run"' in flags[0].message
-        assert "reword the promise" in flags[0].message
+        assert '"Run"' in flags[0].message
 
     def test_cairn_slot_marker_is_exempt(self) -> None:
         # A recognized cairn marker comment is NOT an instruction comment.

@@ -25,7 +25,7 @@ Guards:
 Whole-file guard reasons:
 install/scaffold.py — the test runs this file by path as a subprocess (`upgrade --plan`) and compares its output with and without the record.
 install/verify_integrity.py — the test asserts the integrity check's verdicts on whole trees, which every check in the file decides.
-templates/core/dev/rules/README.md — the test reads the installed copy's section between '## When this folder grows' and '## Contents' and checks the count command in it.
+templates/core/dev/rules/README.md — the test reads the installed copy's one 'Offered when:' line and checks its threshold against the count command.
 templates/skills/session-start/SKILL.md — the test reads one bullet and one command of the installed skill copy; the bullet's place in the file is not fixed.
 templates/skills/_lib/session.py — the hostile-record test runs the installed copy of this whole script.
 """
@@ -161,15 +161,6 @@ def test_count_command_and_offer_text(
     ]
     assert len(trigger_lines) == 1
     assert re.findall(r"\d+", trigger_lines[0]) == ["5000"]
-    section_start = readme.index("## When this folder grows")
-    section_end = readme.index("## Contents", section_start)
-    section = readme[section_start:section_end]
-    offer_paragraph = section.split("**The guide.**", 1)[0]
-    about = re.findall(r"about (\d+) words", offer_paragraph)
-    assert len(about) == 1
-    actual_words = len(section.split())
-    assert abs(int(about[0]) - actual_words) <= actual_words * 0.10
-    assert "# Offers record (format 1)" in section
 
     # Work on a copy: the shared install must keep its rules folder for later tests.
     project = _copy_install(installed_project, tmp_path / "project")

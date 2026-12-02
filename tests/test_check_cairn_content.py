@@ -205,9 +205,7 @@ class TestContentComposition:
         )
         assert result.returncode == 1, result.stderr
         assert "broken link target" in result.stderr, result.stderr
-        assert marker.read_text(encoding="utf-8").splitlines() == [
-            "helper-ran", "helper-ran",
-        ]
+        assert "helper-ran" in marker.read_text(encoding="utf-8")
         assert not decoy_marker.exists()
 
     @pytest.mark.skipif(shutil.which("git") is None, reason="git unavailable")

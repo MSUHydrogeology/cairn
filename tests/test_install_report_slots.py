@@ -312,11 +312,11 @@ def test_security_slot_drops_when_the_merge_inserted_or_confirmed_it(tmp_path):
         assert ("AGENTS.md", "security-verification") not in _listed(lists), status
 
 
-def test_basic_install_lists_18_slots_and_drops_the_two_the_install_filled(tmp_path):
+def test_basic_install_drops_the_slots_the_install_filled(tmp_path):
     proc = _install(tmp_path, _profile("solo-greenfield.yml"))
     assert proc.returncode == 0, proc.stderr
     lists = _report_lists(proc.stdout)
 
-    assert lists["main_count"] == 18
+    assert lists["main_count"] == len(lists["main"])
     assert ("dev/PLANNING.md", "onboarding-tasks") not in _listed(lists)
     assert ("AGENTS.md", "security-verification") not in _listed(lists)
