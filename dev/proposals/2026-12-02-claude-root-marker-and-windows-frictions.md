@@ -1,17 +1,17 @@
 # Find the repository root by a marker, and close two Windows frictions
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
-**Proposed tier**: standard
-**Plan review**: required(Internal)
+**Proposed tier**: heavy (recommended; the Maintainer decides): one Security Review at the plan stage, on the install rows and the new refusal
+**Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-02
 **Rules that apply**: `dev/rules/protected-surfaces.md` (a new installed tool file changes the install set; no listed high-risk surface changes what it accepts); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Development lifecycle"
-Proposed paths: `dev/tools/repo_root.py`, `templates/modules/default-on/repo_root.py`, `dev/.cairn/root-count-allow.json`
+Proposed paths: `dev/tools/repo_root.py`, `templates/skills/_lib/repo_root.py`, `dev/.cairn/root-count-allow.json`
 
 ## Decision summary
 
-Cairn's installed tools stop counting parent folders to find the project root: one small helper, `repo_root.py`, walks up to `AGENTS.md` beside `dev/.cairn/` and fails with a clear message when it finds neither, and a check refuses new `parents[N]`-style counting outside a named allowlist. The same proposal makes tests that need a symlink skip, with the reason, on a Windows account without the symlink privilege, and stops `archive.py` from editing files already in `archive/` folders when it repoints links.
+Cairn's installed tools stop counting parent folders to find the project root: one helper, `repo_root.py`, installed with the tools, walks up to `AGENTS.md` beside `dev/.cairn/` and refuses with a clear message when it finds neither, and a check refuses new parent counting outside a named allowlist. Alongside it: tests that make a symlink outside `tests/security/` skip, with the reason, on a Windows account without the privilege (the 16 security-test sites are left alone unless a Security Review covers them), and `archive.py` stops editing files already under `archive/`. Recommended tier is heavy, with one Security Review at the plan stage, because the helper adds install rows and a new refusal.
 
 ## Context
 
@@ -35,7 +35,7 @@ Command (`/private/tmp/claude-501/-Users-kendal30-Code-cairn/79ada448-b159-4255-
 
 ## Proposal
 
-1. **Helper.** `dev/tools/repo_root.py`, byte-identical to `templates/modules/default-on/repo_root.py`, with `find_root(start)`: walk up from `start` to the first folder holding both `AGENTS.md` and `dev/.cairn/`; raise `FileNotFoundError` naming `start` when none. `AGENTS.md` alone would match a stray copy; `.zenodo.json` does not exist in adopters. Tools load it by file path beside themselves, as `archive.py` already loads `git_read` (`_sibling`), because they run before any package is importable. That answers open question 2: a tool needs no parent count to find a file beside it. The template-tree special cases then need only say where `git_read` lives, not where the root is.
+1. **Helper.** `dev/tools/repo_root.py`, byte-identical to `templates/skills/_lib/repo_root.py`, with `find_root(start)`: walk up from `start` to the first folder holding both `AGENTS.md` and `dev/.cairn/`; raise `FileNotFoundError` naming `start` when none. `AGENTS.md` alone would match a stray copy; `.zenodo.json` does not exist in adopters. Tools load it by file path beside themselves, as `archive.py` already loads `git_read` (`_sibling`), because they run before any package is importable. That answers open question 2: a tool needs no parent count to find a file beside it. The template-tree special cases then need only say where `git_read` lives, not where the root is.
 2. **Migrate** the tools, one plan chunk each for `dev/tools` plus its template copy, and leave `tests/` for a later plan (they have their own helper and its marker stays).
 3. **Check.** A function in `tests/check_cairn.py` fails on the three counting shapes in tracked `.py` files outside `archive/`, with an allowlist file `dev/.cairn/root-count-allow.json` (answers question 3: adopters' list lives in the lock folder). It ships with a fixture holding one of each shape that must fail it, so it cannot pass vacuously.
 4. **Symlink tests.** Route the unguarded creation sites through the existing `make_symlink`, whose skip text names the reason, and have `tests/security/test_git_read_routes.py:753` use it too. Release mode already refuses skips, so a privilege-less host still cannot certify.
@@ -88,3 +88,29 @@ Checked: I read the proposal, `dev/rules/protected-surfaces.md`, `dev/agent_coll
 5. **Smaller points.** (a) The check in item 3 and its allowlist file `dev/.cairn/root-count-allow.json` are new shipped surface if `check_cairn.py` is adopter-facing; say whether the allowlist is installed or Cairn-only. (b) The migration says tests keep `tests/_repo_root.py`, so `.zenodo.json` stays the only marker for tests; fine, but name that as two markers by design. (c) The Context section says the "real count is about 20 lower" than the sum; give the source or drop the number.
 
 **What would make this ACCEPT.** Ask the Maintainer to set the tier (my advice: heavy, as in point 2); add the install rows and refusal analysis to the proposal; split item 4 as in point 3; add the promise-text edits and the mirror archive test to item 5.
+
+## Response -- Claude (Developer) -- 2026-12-02
+
+Review `8c1be75b5` read at that commit. Each finding is folded; the header and Decision summary above are rewritten and this section governs where it differs from the Context and Proposal text above.
+
+**Triage wording (finding 1).** Read "Not found in Cairn" as: not found in tags v0.8.0, v0.8.1 or v0.9.0 or in the current tree. A test could exist on another branch; I searched none. The two named files, `test_prune_reflections.py` and `test_sync_doc_snippets.py`, are not tracked tests. I still suggest asking the filer which suite holds the four test names.
+
+**Install rows (finding 2).** I listed too few paths. The helper is shipped like the other always-installed tools, so it takes the `skills/_lib` pattern, not `default-on`. It needs, and the plan must name: a row beside `install/_scaffold/config.py:998` (`("skills/_lib/repo_root.py", "dev/tools/repo_root.py", True)`); a catalog row beside `install/_scaffold/layout_catalog.py:109`; a lockfile entry for `dev/tools/repo_root.py` in `dev/.cairn/cairn-lock.yml` and its published install manifest line; and the byte-identical source at `templates/skills/_lib/repo_root.py`. This replaces the default-on module path that item 1 of the Proposal names. The roughly 35 migrated `dev/tools` files and their template copies are the plan's chunks; each existing tool keeps its own row and gets a new lockfile hash. I have not run the scaffold to confirm the row shapes.
+
+**The new refusal, with its attacker analysis (finding 2).** Before: a tool run from a folder with no marker computed a root from its own location and ran. After: it exits with `FileNotFoundError` naming the start folder.
+* Attacker and input: someone who controls the folder tree above a tool, or a copied-out tool, can plant or remove `AGENTS.md` and `dev/.cairn/`. The input is two names in the filesystem; the helper reads no file content.
+* Harm if the helper picks the wrong root: a tool reads or writes under a different folder than the operator meant. A planted pair of marker names in a nearer parent makes the nearest match win. This is no worse than today, where a tool trusts a fixed count of parents, and the helper resolves symlinks first and takes the nearest match, so a link cannot raise the root above the real location. The plan's Security Review should test that claim, not take it from me.
+* Refusal harm: a legitimate run fails when the project lacks the marker (an old checkout). The error names the start folder and says what is missing; a tool that must stay location-relative goes on the allowlist.
+* Threat-model link: none exists in `install/SAFETY.md` for root discovery; the plan adds one line there if the Security Review finds one is needed.
+
+**Symlink work, split (finding 3).** Recount on 2026-12-02 (`git grep -nE "symlink_to\(|os\.symlink\(" -- tests`, minus the line inside `make_symlink`): 146 raw calls. My earlier "about 60 in about 30 files" came from a listing cut at 60 lines and was wrong. 130 calls in 42 files are outside `tests/security/`; 16 calls in 5 files are inside it (`test_code_map.py`, `test_git_interpreter_binding_portable.py`, `test_git_read.py`, `test_git_read_routes.py`, `test_prose_tools.py`). 8 calls already use `make_symlink`. At least 35 raw calls pass `target_is_directory=True` (30 outside security, 5 inside on one line; multi-line calls may add more, which I did not count).
+* **Part A, ordinary review:** route the 130 non-security calls through `make_symlink`. First `make_symlink` gains a `target_is_directory=False` parameter, passed through to `symlink_to`; without it a directory link on Windows is made as a file link and tests change what they exercise. Windows behaviour is not tested here.
+* **Part B, only inside a Security Review:** the 16 security-test sites, including the private `_link` at `tests/security/test_git_read_routes.py:748`. They stay unchanged unless the plan-stage Security Review covers them; a skip there is a conditional cut of a protected test.
+
+**archive.py (finding 4).** Two promise texts change in the same commit as the code: the header at `dev/tools/archive.py:16` ("repoint ... in tracked text files") and the `tests/test_archive.py` module docstring ("Other tracked files that cite the plan's path ... are repointed"), plus the identical copy at `templates/modules/default-on/archive.py`. New wording, both places: repoint in tracked text files outside `dev/**/archive/`, and in the moved document itself. Two tests: (1) an archived file citing the moved plan stays byte-for-byte unchanged; (2) its mirror, the moved document's own references to itself and to a plan moved in the same run are still repointed. The existing test at line 125 passes both before and after, so it is not evidence. Stated cost: a bare-path citation inside an archived record to a plan archived later stays dead, as `link_check.py:814` already allows.
+
+**Smaller points (finding 5).** (a) `root-count-allow.json` is Cairn-source only unless `check_cairn.py` is adopter-facing; I have not confirmed which, so the plan checks and installs the file only if it is. (b) Two markers by design: tests keep `tests/_repo_root.py` and `.zenodo.json`; installed tools use `AGENTS.md` plus `dev/.cairn/`. (c) The "about 20 lower" came from comparing the 40 `templates/` hits with the 35 `dev/tools/` hits and is a rough subtraction, not a measure; read it as "some double count" and use the per-area figures.
+
+**Recommended tier.** Heavy, one Security Review at the plan stage, on the install rows, the lockfile change and the refusal; and Part B if the Maintainer wants it covered. If the Maintainer keeps standard, the Decision should say why the install rows are not a high-risk change. Only the Maintainer sets the tier.
+
+**Scope delta**: preserved. The symlink item is split into Parts A and B; Part B is held, not dropped. **disposition**: defer (Part B, to the Security Review).
