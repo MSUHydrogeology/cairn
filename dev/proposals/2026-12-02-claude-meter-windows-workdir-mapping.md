@@ -1,7 +1,7 @@
 # Let the Meter map a Windows Codex workdir to a WSL project
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Let the operator name, in `~/.cairn/meter.json`, one exact Windows folder label (such as `D:\work\sample-project`) from one approved Codex source and bind it to one configured WSL project, so Codex Desktop usage on Windows is counted for that project; the label is only text for attribution and is never opened, guessed or used to read more logs.
+Let the operator name, in `~/.cairn/meter.json`, one exact Windows folder label (such as `D:\work\sample-project`) from one approved Codex source and bind it to one configured WSL project, so Codex Desktop usage on Windows is counted for that project; a Windows-shaped folder is accepted off Windows only when that exact pair is mapped, and the label is only text for attribution, never opened, guessed or used to read more logs.
 
 ## Context
 
@@ -38,11 +38,15 @@ Where a Windows path is lost or missed (file:line, `dev/tools/meter.py`):
 **Validation** (in `validate_config_bytes`, same fail-closed `ValueError` style as today):
 
 * exactly the keys `source, workdir, project`; `source` names an existing source whose tool is `codex`; `project` names an existing project alias;
-* `workdir` passes `_windows_absolute_parts` (drive letter, backslashes, no `..`, no empty part, no UNC `\\host`, no control characters) and carries no trailing backslash;
+* `workdir` passes `_windows_absolute_parts` (drive letter, backslashes, no `..`, no empty part, no UNC `\\host`, no control characters; `_windows_component`, line 1773, also refuses `:` and the other reserved characters) and does not equal any configured project `path`, so a label cannot also be a project path;
 * each `(source, workdir)` pair appears once and binds one project, so no label is ambiguous; a cap of 64 entries bounds the file;
 * the label is compared as exact text, case included. `d:\work\sample-project` is a different label and stays unattributed unless also listed.
 
-**Matching.** One helper, `_codex_project_for(cwd, source_alias, projects, workdir_maps)`, replaces the four equality tests at lines 5482, 5994-5996, 6192-6194 and 6380. It returns the project whose `path` equals `cwd`, else the one project mapped from exactly `(source_alias, cwd)`. `_codex_context` accepts a Windows-shaped `cwd` off Windows as text only when it passes `_windows_absolute_parts`; without a map entry it is kept as before and matches nothing. An unmapped, ambiguous or other-source label leaves the usage unattributed, with the existing `project_path_unapproved` reason. Only exact label equality counts, so a subfolder of a mapped label is not attributed; the operator lists each folder Codex was started in.
+**Matching.** One helper, `_codex_project_for(cwd, source_alias, projects, workdir_maps)`, replaces the four equality tests at lines 5482, 5994-5996, 6192-6194 and 6380. It returns the project whose `path` equals `cwd`, else the one project mapped from exactly `(source_alias, cwd)`. Off Windows, `_codex_context` accepts a Windows-shaped `cwd` only when its `(source, cwd)` pair is in `workdir_maps`; any other such `cwd` is rejected with `ValueError` exactly as today, so turn binding and lineage do not change for unmapped labels. An unmapped or other-source label leaves the usage unattributed. Only exact label equality counts, so a subfolder of a mapped label is not attributed; the operator lists each folder Codex was started in.
+
+**Plumbing.** The scan function that calls `_codex_context` (line 5893) already holds `config` and the approved source aliases (`aliases`, line 5596); it passes `workdir_maps` and the alias to `_codex_context` and to the helper. The helper replaces the equality tests at 5482 (`_codex_delegation`, which gains two parameters: the source alias and the maps; its call at 5927 follows), 5996, 6194 and 6380. The `_conversation_project` call at line 4185 is the Antigravity path, takes `config["projects"]` and has no Codex analogue, so it is unchanged. In `validate_config_bytes`, `workdir_maps` joins the allowed optional keys (line 248) and is copied into the result dict (lines 289-291); otherwise it is silently dropped.
+
+**Map changes.** I found no code that re-assigns events already in the ledger when config changes, so I claim none: old events keep their attribution, and the README says so. A new or edited map applies to records read after the change. `refresh --recover-recent` rechecks recent replies and waits (line 4667) and is not claimed to re-attribute under a new map.
 
 **Never.**
 
@@ -56,7 +60,7 @@ Where a Windows path is lost or missed (file:line, `dev/tools/meter.py`):
 
 **Tier.** Standard. It adds a documented config field and changes matching logic in one tool, with one plan.
 
-**Cost to keep.** One helper and one validation block; a README paragraph in `dev/measurement/README.md` (the "Opt-in Meter collection" bullet and an example) gets the new key. A map change after a ledger exists is picked up by `refresh --recover-recent`; I will say so in the README rather than add code.
+**Cost to keep.** One helper and one validation block; a README paragraph in `dev/measurement/README.md` (the "Opt-in Meter collection" bullet and an example) gets the new key. The README says old events keep their attribution after a map change.
 
 ## Rationale
 
@@ -75,11 +79,11 @@ The operator already tells the Meter which sources and projects to trust. A sing
 
 ## Evidence / verification plan
 
-Measured so far: only the code locations above, read by me; no real log or config content was read and no test was run. Plan checks, to run once at implementation: a small synthetic Codex log (made-up ids and labels) in the existing Meter test style, with a mapped label and an unrelated label sharing its last folder name, where only the mapped record appears in the project export; a config case for each validation refusal (unknown source, a `claude` source, duplicate pair, bad label, case difference); and `cmp` of the two copies. No scientific result is touched. A reversed mapping (label bound to the wrong project) is the plausible error, caught by checking the mapped project's token count against the synthetic record's own figure, which the code did not compute.
+Measured so far: only the code locations above, read by me; no real log or config content was read and no test was run. Plan checks, to run once at implementation: a small synthetic Codex log (made-up ids and labels) in the existing Meter test style, with a mapped label and an unrelated label sharing its last folder name, where only the mapped record appears in the project export; a config case for each validation refusal (unknown source, a `claude` source, duplicate pair, bad label, workdir equal to a project path, key dropped from the result); an unapproved-root record carrying a mapped label that stays unattributed; an unmapped Windows `cwd` still rejected as before; and `cmp` of the two copies. No scientific result is touched. A reversed mapping (label bound to the wrong project) is the plausible error, caught by checking the mapped project's token count against the synthetic record's own figure, which the code did not compute.
 
 ## Signals the change is wrong
 
-A mapped label's usage appears in a project export it was not mapped to; an unmapped label is counted; the label shows up in the ledger, summary or report; any file call receives the Windows label.
+A record from an unapproved source root with a mapped label is counted; a mapped label's usage appears in a project export it was not mapped to; an unmapped label is counted; the label shows up in the ledger, summary or report; any file call receives the Windows label.
 
 ## Scope delta
 
@@ -118,3 +122,14 @@ Minor: "no trailing backslash" is already enforced by `_windows_absolute_parts` 
 4. **What would show it wrong.** A mapped label's usage in an unmapped project, an unmapped label counted, or the label found in the ledger summary or a committed file; finding 1 shows a change in behaviour for unmapped labels.
 
 **Does any rule weaken or disappear?** No functional prose is edited; none.
+
+## Response -- Claude (Developer) -- 2026-12-02
+
+Folded all four findings and the minor notes into the proposal above.
+
+1. **Behaviour change.** A Windows-shaped `cwd` off Windows is now accepted only for a mapped `(source, cwd)` pair; every other one is rejected as before.
+2. **Plumbing.** Named: `_codex_context`, `_codex_delegation` (and its call), the three equality sites, and `validate_config_bytes` (allowed key and result dict). Correction to the review: the call near line 4185 is the Antigravity `_conversation_project` path and stays unchanged. Line numbers refreshed to the current file.
+3. **Collision.** Validation refuses a `workdir` equal to a project `path`.
+4. **Re-attribution.** Not claimed; old events keep their attribution, and the README will say so.
+
+Minor: the trailing-backslash clause is dropped (already refused). `_windows_component` (1773) refuses `:` and the other reserved characters, which I read. The unapproved-root test is added. Tier stays standard.
