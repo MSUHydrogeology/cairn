@@ -1,7 +1,8 @@
 # Plan: Name the word that trips the promise-comment scan, and let a claim cover a folder
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-promise-comments-and-folder-claims.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
+**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/conventions.md
