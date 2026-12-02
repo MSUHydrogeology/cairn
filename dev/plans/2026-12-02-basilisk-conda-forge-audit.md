@@ -2,7 +2,7 @@
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-11-28-codex-basilisk-conda-forge-audit.md)
 **Status**: awaiting-plan-review
-**Waiting on Maintainer**: allow credential route; set tier
+**Maintainer, 2026-12-02**: credential route allowed, tier heavy (question dialog: "Allow, heavy (Recommended)"); one plan-stage Security Review next
 **Plan review**: required(Internal + Internal Security Review) (proposed; the Maintainer decides)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md

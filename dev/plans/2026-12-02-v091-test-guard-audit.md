@@ -129,3 +129,5 @@ All six findings are folded in above, in place.
 6. The stale count is now an upper bound that includes the edited tests.
 
 No blocking finding is open; status set to ready-to-implement. Checks: claim_check only; no graph, no pytest.
+
+**Maintainer approval, 2026-12-02** (question dialog): "Approve, one refresh (Recommended)". Batches proceed, skipping files another plan holds a claim on; the stale results are cleared by the single per-host refresh after step 4 (step 3's Decision), shown to the Maintainer with host, count and time before it runs.
