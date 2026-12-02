@@ -1,7 +1,7 @@
 # Plan: The board tool reads Next-cell links and any release section
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-board-reads-release-sections.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md
@@ -34,7 +34,7 @@ Edited: `templates/skills/_lib/board.py` (the `_roadmap_result` rows and the `_r
 4. **Read-only output.** Under `--release`, each row has `eligible: false`, `reason: "not-drain"` and `role` and `move` null, and runs no claims check and no status lookup. `artifact` is still filled from the full-link read, so a reader sees which plan a row points to. The wait pass is skipped: no wait parks a row and no unmatched-wait notice prints. `_render_roadmap` reads `row["eligible"]` directly, so it is an edited site: it prints `not-drain` for these rows. The JSON keeps `cairn-board-roadmap/1`, fills the existing `section` field and adds no key to the schema's top level (the per-row state is `reason: "not-drain"`). Plain `--roadmap`, and so the drain `roadmap` target, reads only the current release, as now.
 5. **Text.** One clause in the `Promises:` block at the top of `board.py`; one sentence in each `session-start` copy saying `--release` is read-only and not a drain target (its stop rules are not edited); one line in `dev/rules/planning-board.md` naming `--roadmap --release`.
 
-Before editing, `intent.py stage --plan dev/plans/2026-12-02-board-reads-release-sections.md --step board-release` and claim the files above. After the change, run the real command once on this repository and report each row's state against each linked plan's own `Status` line. Expected change: every row whose Next cell links an active plan (rows 1, 3, 4, 5, 6; row 2 stays `parked`) stops reading `no-active-artifact` and may offer a move, so drain on this board will see up to five rows, not two. Row 3's Next text ("ready to implement after plan 2") is a live case of the dependency limit; the closeout names it, because row 3 may show a move its own prose says to hold. The Maintainer should know this before it ships.
+Before editing, `intent.py stage --plan dev/plans/archive/2026-12-02-board-reads-release-sections.md --step board-release` and claim the files above. After the change, run the real command once on this repository and report each row's state against each linked plan's own `Status` line. Expected change: every row whose Next cell links an active plan (rows 1, 3, 4, 5, 6; row 2 stays `parked`) stops reading `no-active-artifact` and may offer a move, so drain on this board will see up to five rows, not two. Row 3's Next text ("ready to implement after plan 2") is a live case of the dependency limit; the closeout names it, because row 3 may show a move its own prose says to hold. The Maintainer should know this before it ships.
 
 ## Scope check
 
@@ -154,3 +154,16 @@ No blocking finding is open.
 **Remaining**: the closing graph runs listed above, at ship. The `--release` read of the current section is read-only and offers no drain move.
 
 **Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
+
+## Plan costs
+
+Saved Meter report age 400 min. Overall coverage is unknown. Recent attribution recovery was partial. 7870 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| board-text | claude-haiku-5-5 | low | 10 | 105233.475 | none |
+| board-release | claude-haiku-5-5 | low | 8 | 104047.475 | none |
+| board-next-cell | claude-haiku-5-5 | low | 12 | 97951.39 | none |
+| plan-review | claude-sonnet-5-5 | medium | 2 | 37385.1 | none |
+
+Commits: 12 before the archive commit (changed the plan or name it).
