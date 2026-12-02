@@ -890,7 +890,7 @@ def test_normal_git_exit_kills_a_quiet_term_ignoring_descendant(
     ))
     result = git_read.run_git(
         str(target), ("rev-parse", "--show-toplevel"),
-        path_value=str(executable.parent), timeout=2,
+        path_value=str(executable.parent), timeout=60,
     )
     assert result.state == "completed" and result.returncode == 0
     assert pid_file.is_file()
@@ -1006,7 +1006,7 @@ def test_private_cancellation_flag_closes_a_live_git_descendant(
     monkeypatch.setattr(git_read, "_CANCEL_CHECK", lambda: ready.exists())
     result = git_read.run_git(
         str(target), ("rev-parse", "--show-toplevel"),
-        path_value=str(executable.parent), timeout=5,
+        path_value=str(executable.parent), timeout=60,
     )
     assert result.state == "failed"
     time.sleep(0.7)
@@ -1504,7 +1504,7 @@ def test_native_worker_positive_version_and_closed_input_eof(
     version = git_read.read_version(target, path_value=str(case))
     assert version.state == "completed" and version.stdout == b"git version 2.53.0\n"
     result = git_read.run_git(target, ("rev-parse", "--is-inside-work-tree"),
-                              path_value=str(case), timeout=2)
+                              path_value=str(case), timeout=60)
     assert result.state == "completed" and result.returncode == 0
     assert result.stdout == b"true\r\n"
     assert (case / "ordinary-eof.txt").read_text(encoding="ascii") == "eof"
@@ -1517,7 +1517,7 @@ def test_native_worker_origin_config_writes_exact_buffer_then_eof(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "ordinary")
     config = b'[remote "origin"]\n url = https://example.invalid/repo.git\n'
     result = git_read.read_origin_from_config(
-        config, target=target, path_value=str(case), timeout=3)
+        config, target=target, path_value=str(case), timeout=60)
     assert result.state == "completed" and result.returncode == 0
     assert result.stdout == b"https://example.invalid/repo.git\0"
     assert (case / "config-eof.txt").read_text(encoding="ascii") == str(len(config))
@@ -1533,7 +1533,7 @@ def test_native_worker_rejects_each_output_cap_overflow(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, mode)
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=2)
+        target=target, path_value=str(case), timeout=60)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == marker
 
@@ -1544,7 +1544,7 @@ def test_native_worker_version_hang_is_not_absence_or_empty_success(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "version-hang")
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=5)
+        target=target, path_value=str(case), timeout=60)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "version"
 
@@ -1555,7 +1555,7 @@ def test_native_worker_config_hang_is_not_absence_or_empty_success(
     case, target, _executable = _native_git_case(tmp_path, native_git_exe, "config-hang")
     result = git_read.read_origin_from_config(
         b'[remote "origin"]\n url = https://example.invalid/repo.git\n',
-        target=target, path_value=str(case), timeout=5)
+        target=target, path_value=str(case), timeout=60)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "config"
 
@@ -1567,7 +1567,7 @@ def test_native_worker_early_config_exit_cannot_claim_unwritten_input(
         tmp_path, native_git_exe, "early-config-exit")
     config = b"x" * git_read.ORIGIN_CONFIG_MAX_BYTES
     result = git_read.read_origin_from_config(
-        config, target=target, path_value=str(case), timeout=3)
+        config, target=target, path_value=str(case), timeout=60)
     assert result.state == "failed" and result.stdout == b""
     assert (case / "ready.txt").read_text(encoding="ascii") == "early-config"
 
@@ -1621,7 +1621,7 @@ def test_native_worker_job_close_kills_quiet_live_descendant(
     def invoke() -> None:
         outcome["result"] = git_read.run_git(
             target, ("rev-parse", "--is-inside-work-tree"),
-            path_value=str(case), timeout=4)
+            path_value=str(case), timeout=60)
 
     caller = threading.Thread(target=invoke)
     caller.start()

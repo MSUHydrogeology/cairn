@@ -30,8 +30,10 @@ module with `modules_remove: [test-graph]` in its profile.
 1. `python dev/tools/test_graph.py init` appends a complete `[tool.test_graph]`
    table to `pyproject.toml` (creating the file if there is none) and keeps the
    rest of the file as it was. It refuses an existing table, a linked
-   `pyproject.toml`, or a project without `tests/` or a package folder. A `src/`
-   layout gets `pythonpath = ["src"]`. If no folder under `tests/` holds tests,
+   `pyproject.toml`, or a project without a tests folder or a package folder. The
+   tests folder is `tests/`, or the one top-level folder that `testpaths` names in
+   `pytest.ini` or `pyproject.toml`; two names, a nested path or a glob are refused.
+   A `src/` layout gets `pythonpath = ["src"]`. If no folder under `tests/` holds tests,
    it adds a `canary` folder under `tests/` with one test that imports the project; the graph
    runs the canary folder when the Python environment changes.
 2. Commit the table and any new canary file.
