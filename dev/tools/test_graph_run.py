@@ -1229,14 +1229,15 @@ def _plain_platform_imports(source, assignment, modules):
 
 
 def _names_a_banned_routine(source):
-    """Return True if the module mentions a name in ``_SKIP_MARK_BANNED`` or ``sys.modules`` anywhere."""
+    """Return True if the module mentions a name in ``_SKIP_MARK_BANNED``, or any attribute named ``modules``
+    or ``__dict__``, anywhere."""
     for node in ast.walk(source):
         if isinstance(node, ast.Name) and node.id in _SKIP_MARK_BANNED:
             return True
         if isinstance(node, ast.Attribute):
-            if node.attr in _SKIP_MARK_BANNED or node.attr in ('__dict__', '__builtins__'):
+            if node.attr in _SKIP_MARK_BANNED:
                 return True
-            if node.attr == 'modules' and isinstance(node.value, ast.Name) and node.value.id == 'sys':
+            if node.attr == 'modules':  # sys.modules under any alias or base: a module table can rebind pytestmark
                 return True
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module or '']

@@ -2416,6 +2416,18 @@ _DISPUTED = {
     "a later import that rebinds the module": {"after": "import sys as os\n"},
     "a store into the module attribute": {"after": "os.name = 'posix'\n"},
     "sys.modules is touched": {"after": "import sys\nsys.modules['os'] = None\n"},
+    "sys.modules reached through an alias": {
+        "after": "import sys as s\ns.modules[__name__].pytestmark = []\n"},
+    "vars() called": {"after": "vars()\n"},
+    "delattr() called": {"after": "delattr(os, 'name')\n"},
+    "exec() called": {"after": "exec('x = 1')\n"},
+    "eval() called": {"after": "eval('1')\n"},
+    "compile() called": {"after": "compile('1', '', 'eval')\n"},
+    "__import__() called": {"after": "__import__('os')\n"},
+    "importlib imported": {"after": "import importlib\n"},
+    "builtins imported": {"after": "import builtins\n"},
+    "__builtins__ read": {"after": "_ = __builtins__\n"},
+    "__dict__ read": {"after": "_ = os.__dict__\n"},
     "globals() rewritten before the mark": {"before": "globals()['os'] = types.SimpleNamespace(name='nt')\n"},
     "pytestmark reset after the mark": {"after": "setattr(__import__(__name__), 'pytestmark', [])\n"},
 }
@@ -2520,7 +2532,10 @@ print(json.dumps({'seen': seen, 'status': status}))
 def test_a_release_required_file_the_mark_leaves_out_is_still_a_gap(graph_root, monkeypatch):
     root = graph_root
     _commit_host_skipped_file(root)
+    shutil.copyfile(ROOT / "tests/conftest.py", root / "tests/conftest.py")  # the release launch requires it
     support = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
+    # A stand-in release candidate for this fixture only: its roster is the two files named below, and it
+    # does not stand for a real release candidate. It is appended to the fixture's copy of graph_release.py.
     (root / "dev/tools/graph_release.py").write_text(support + f"""
 def open_candidate(root):
     head, tree = _identity(root)
@@ -2539,6 +2554,9 @@ def open_candidate(root):
                                  cwd=root, capture_output=True, text=True, check=False, timeout=600)
     recorded = json.loads(release.stdout.splitlines()[-1])
     assert recorded["seen"] and not any(recorded["seen"]), release.stdout + release.stderr
+    assert recorded["status"] == 0, release.stdout + release.stderr  # the release run completes, skip included
+    assert SKIPPED in release.stdout + release.stderr, release.stdout + release.stderr
     # The release run ran the skipped file as a release file, so it is not green: still a gap.
     refusal = _graph(root, "run", "--release-spot-check", "--seed", "6", status=1)
-    assert "certification gaps" in refusal.stderr and "PASS" not in refusal.stdout
+    assert f"sampled {SKIPPED}" in refusal.stdout and "PASS" not in refusal.stdout
+    assert "no sampled test call passed" in refusal.stderr
