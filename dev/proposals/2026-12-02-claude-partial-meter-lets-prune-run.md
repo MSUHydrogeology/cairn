@@ -1,7 +1,7 @@
 # A partial Meter refresh lets the guarded prune run
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: required(Internal)
@@ -123,3 +123,9 @@ Responds to the review at `38ea7e46`. All four findings are folded; the header a
 **Tier.** Light, for the reviewer's reasons: the receipt comes from a fixed sibling helper, not outside input; `_closed_refresh_receipt` in meter.py already limits partial to exactly these three reasons; the five-key, one-line, ASCII, no-duplicate-key shape check stays; no new input source. This is a judgment on a literal reading of "alters what it accepts" (protected-surfaces.md); the Maintainer may raise the tier to heavy.
 
 **Test and twin.** The new test reuses `_full_handoff_with_meter` in `tests/test_session_writes_contained.py`. The twins stay byte-identical (checked by `diff`).
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Light tier, review usual (done). Asked to accept at light (the receipt comes from Cairn's own meter, not outside input) or heavy (a protected file widens what it accepts), the Maintainer chose "Accept, light (Recommended)".
+
+**Elapsed**: unknown. **Tokens**: unknown.
