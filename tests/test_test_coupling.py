@@ -187,3 +187,24 @@ def test_reports_recursion_failures_and_tool_has_no_import_execution_mechanism(
     assert "find_spec" not in source
     assert "import_module" not in source
     assert "__import__" not in source
+
+
+def test_resolves_declared_package_roots_and_skips_dev_tools(tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    (root / "tests").mkdir(parents=True)
+    (root / "frontend" / "helper").mkdir(parents=True)
+    (root / "dev" / "tools").mkdir(parents=True)
+    (root / "pyproject.toml").write_text(
+        '[tool.test_graph]\nroots = [{path = "tests", kind = "tests"},'
+        ' {path = "frontend", kind = "package", name = "lhm_frontend"}]\n', encoding="utf-8")
+    (root / "frontend" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "frontend" / "helper" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "frontend" / "helper" / "feature.py").write_text("def _w(): pass\n", encoding="utf-8")
+    body = "feature._w()\n"
+    (root / "tests" / "test_bare.py").write_text("from helper import feature\n" + body, encoding="utf-8")
+    (root / "tests" / "test_named.py").write_text(
+        "from lhm_frontend.helper import feature\n" + body, encoding="utf-8")
+    (root / "dev" / "tools" / "test_graph_run.py").write_text(
+        "from helper import feature\n" + body, encoding="utf-8")
+    rows = {row["path"]: row["private_reach"] for row in _rows(_run(root))}
+    assert rows == {"tests/test_bare.py": 1, "tests/test_named.py": 1}

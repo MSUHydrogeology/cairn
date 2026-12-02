@@ -11,6 +11,9 @@ Only path-resolved project modules are inspected; this tool never imports code.
 Promises:
 - Report each Python test file's private reach and declaration presence.
   Count a nonempty Guards list or a legacy Promises list.
+- Resolve project imports against the test file's own folders and the package
+  and code roots that `[tool.test_graph]` declares in `pyproject.toml`.
+- Scan test files only: a `test_*.py` tool under `dev/tools/` is not a test.
 - Exclude fixture and test-helper imports from the private-reach count.
   Report read, parse and unsafe-path failures with escaped names.
 - Advisory mode reports findings and exits zero. Strict mode exits one
@@ -26,6 +29,7 @@ import ast
 import json
 import os
 import sys
+import tomllib
 from pathlib import Path
 import runpy
 _ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
@@ -65,9 +69,36 @@ def _is_test_path(path: Path, root: Path) -> bool:
     return any(part in {"tests", "test"} for part in path.relative_to(root).parts[:-1])
 
 
+def _declared_roots(root: Path, failures: list[str]) -> list[tuple[Path, str]]:
+    """Return ``(folder, import name)`` for each package or code root the project declares.
+
+    The import name is empty for a code root. A missing or linked table yields
+    no roots; an unreadable one is reported as a scan failure.
+    """
+    path = root / "pyproject.toml"
+    if not _safe_file(path, root):
+        return []
+    try:
+        table = tomllib.loads(path.read_text(encoding="utf-8"))["tool"]["test_graph"]
+    except KeyError:
+        return []
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError):
+        failures.append("config:pyproject.toml")
+        return []
+    found: list[tuple[Path, str]] = []
+    for entry in table.get("roots", []) if isinstance(table, dict) else []:
+        if not isinstance(entry, dict) or entry.get("kind") not in ("package", "code"):
+            continue
+        folder, name = entry.get("path"), entry.get("name", "")
+        if isinstance(folder, str) and folder and isinstance(name, str):
+            found.append((root.joinpath(*folder.split("/")), name))
+    return found
+
+
 def _module_file(
     name: str, root: Path, test_file: Path | None = None,
     failures: list[str] | None = None,
+    declared: list[tuple[Path, str]] | None = None,
 ) -> Path | None:
     if not name or any(not part.isidentifier() for part in name.split(".")):
         return None
@@ -80,8 +111,13 @@ def _module_file(
             if current == root:
                 break
             current = current.parent
-    for search_root in search_roots:
-        base = search_root.joinpath(*name.split("."))
+    parts = name.split(".")
+    bases = [search_root.joinpath(*parts) for search_root in search_roots]
+    for folder, package in declared or []:
+        bases.append(folder.joinpath(*parts))
+        if package and parts[0] == package:
+            bases.append(folder.joinpath(*parts[1:]))
+    for base in bases:
         for candidate in (base.with_suffix(".py"), base / "__init__.py"):
             if not _inside(candidate, root):
                 continue
@@ -111,8 +147,8 @@ def _test_files(root: Path) -> tuple[list[Path], list[str]]:
         kept = []
         for name in sorted(dirs):
             path = here / name
-            if name in skip:
-                continue
+            if name in skip or path == root / "dev" / "tools":
+                continue  # dev/tools holds tools, some named test_*.py; none is a test
             if path.is_symlink():
                 failures.append(f"link:{path.relative_to(root).as_posix()}")
                 continue
@@ -150,8 +186,10 @@ def _private(name: str) -> bool:
 
 
 class _Reach(ast.NodeVisitor):
-    def __init__(self, test_file: Path, root: Path, failures: list[str]):
+    def __init__(self, test_file: Path, root: Path, failures: list[str],
+                 declared: list[tuple[Path, str]] | None = None):
         self.test_file = test_file
+        self.declared = declared
         self.root = root
         self.failures = failures
         self.aliases: dict[str, Path] = {}
@@ -160,7 +198,7 @@ class _Reach(ast.NodeVisitor):
     def visit_Import(self, node: ast.Import) -> None:
         for item in node.names:
             module_path = _module_file(
-                item.name, self.root, self.test_file, self.failures)
+                item.name, self.root, self.test_file, self.failures, self.declared)
             if module_path is not None:
                 bound = item.asname or item.name.split(".")[0]
                 if item.asname:
@@ -168,7 +206,7 @@ class _Reach(ast.NodeVisitor):
                 else:
                     root_name = item.name.split(".")[0]
                     root_path = _module_file(
-                        root_name, self.root, self.test_file, self.failures)
+                        root_name, self.root, self.test_file, self.failures, self.declared)
                     if root_path is not None:
                         self.aliases[bound] = root_path
 
@@ -177,13 +215,13 @@ class _Reach(ast.NodeVisitor):
         if not name:
             return
         module_path = _module_file(
-            name, self.root, self.test_file, self.failures)
+            name, self.root, self.test_file, self.failures, self.declared)
         for item in node.names:
             if item.name == "*":
                 continue
             submodule = f"{name}.{item.name}"
             submodule_path = _module_file(
-                submodule, self.root, self.test_file, self.failures)
+                submodule, self.root, self.test_file, self.failures, self.declared)
             if _private(item.name) and (module_path is not None
                                          or submodule_path is not None):
                 self.count += 1
@@ -209,6 +247,7 @@ def scan(root: Path) -> tuple[list[dict[str, object]], list[str]]:
     root = root.absolute()
     rows: list[dict[str, object]] = []
     test_files, failures = _test_files(root)
+    declared = _declared_roots(root, failures)
     for path in test_files:
         relative = path.relative_to(root).as_posix()
         try:
@@ -237,7 +276,7 @@ def scan(root: Path) -> tuple[list[dict[str, object]], list[str]]:
                 (line.strip() for line in lines[guard_header + 1:] if line.strip()), "",
             )
             has_promises = has_promises or first_entry.startswith("- ")
-        reach = _Reach(path, root, failures)
+        reach = _Reach(path, root, failures, declared)
         try:
             reach.visit(tree)
         except (RecursionError, MemoryError) as exc:
