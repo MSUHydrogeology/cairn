@@ -2,7 +2,6 @@
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-board-reads-release-sections.md)
 **Status**: ready-to-archive
-**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md
@@ -153,3 +152,5 @@ No blocking finding is open.
 **Stale text, not edited here**: rows 2, 3 and 5 describe their work as done or closing, but each linked plan still reads `ready-to-implement`. Row 6's Next text reads "ready to implement" while its plan reads the same status but the row is parked by its step wording. These are for the Maintainer to reconcile.
 
 **Remaining**: the closing graph runs listed above, at ship. The `--release` read of the current section is read-only and offers no drain move.
+
+**Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
