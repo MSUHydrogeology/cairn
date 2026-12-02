@@ -73,3 +73,78 @@ A reviewer shows that another test compares a stored digest of a shipped file th
 ## Scope delta
 
 **Scope delta**: preserved. The row asked for a list and a cut; the list is complete under the stated patterns and the cut is one item.
+
+## Review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02
+
+Reviewed commit: `e060cf90` (guard text re-checked at `a01e1b79`)
+
+**Tier**: usual (light proposed)
+**Findings**: raised
+**Verdict**: REVISE (small, no redesign)
+**Tokens**: unknown
+
+The Maintainer's worry that 41 of 42 allowed is too lenient is mostly wrong: I sampled 21 allowed cases and 18 hold up. Three do not. The proposal under-counts by one test (`tests/test_gitattributes_install.py`), mis-explains one dead script, and leaves one fixture-seal pin unexamined. I would move 2 of the 41 to remove-or-replace and put 1 more on a watch list, which makes 3 of 42 non-allowed in total, counting the key-digest line.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. A read-only sweep before any cut is right, given that most hits are protected.
+2. **How does it fit the project?** It follows the new rule in `dev/rules/testing.md` > "Where promises live" and `templates/core/dev/rules/testing.md`: keep a hash only where code verifies that digest, and keep a byte check only for installed twins.
+3. **Best alternative.** None better. The cheap safeguard is the one the proposal already offers: protected files go to a Security Review before a cut.
+4. **What would show it wrong.** A stored hex literal or a stored copy of a shipped file in a test. I found one (finding 1).
+
+**How I tested the leniency**
+
+I read the flagged lines and their surrounding test, not only the grep hit, for 21 of the 41 allowed cases (both groups). For each I asked three things. Does shipped code verify this digest? Must these two files really stay identical? Would a check through the file's reader say the same? I did not run the scans, pytest or the graph. The scratch scan scripts are not committed, so I could not re-run them; I re-grepped the flagged files with my own patterns instead.
+
+Twin or fresh-install-equals-source group (11 read):
+
+| File and line | Verdict | Why |
+|---|---|---|
+| `contract/test_board_closeout_warning.py:113` | keep | `dev/tools/board.py` against its shipped `templates/skills/_lib/board.py`; the adopter runs the template. |
+| `test_session_kernel.py:115` | keep | Same; its docstring says why. |
+| `test_content_scan.py:170,184` | keep | Fresh install equals source. |
+| `test_content_scan.py:652` | keep, soften | Hashes a file before and after a scan to prove no write. Not a pin; comparing `read_bytes()` would say the same with less machinery. Optional. |
+| `test_scaffold.py:346,673,725` | keep | "Unchanged after install" checks on a project's own file. These are not shipped bytes. |
+| `contract/test_stewardship_rules_ship.py:41` | keep | Installed `AGENTS.md` equals source with the project name filled in. |
+| `integration/test_prune_tools.py:84,93,204` | keep | Twin, and no-write checks. |
+| `test_reference_scripts.py:259,398-426` | keep | Installed and cached copies equal source. |
+| `test_model_selection_stub.py:120,891` | keep | Checker twin; a filled mapping survives a second install. |
+| `test_engine_copy_fallback_contained.py:116` | keep | The copy equals the canonical file. |
+| `test_security_verification.py:989` | keep | Doctrine twin. |
+
+Digest that code verifies or records group (10 read):
+
+| File and line | Verdict | Why |
+|---|---|---|
+| `test_upgrade.py:126,273,349,529` | keep | The lockfile record equals the digest of the file on disk. The upgrade code writes it, and `verify_integrity` reads it. |
+| `test_upgrade.py:481` | keep | `classify_verbatim` takes a digest; the test makes one from its own bytes. |
+| `test_gitattributes_install.py:114` | keep | The lock row's digest of the installed file. |
+| `test_onboarding_seed_roster.py:118-124` | keep | Lock `hash` and `base_hash` against the installed and cached files. |
+| `test_skills_self_heal.py:154` and `test_skills_fanout.py:109` | keep | The receipt digest is written by the skills installer. |
+| `test_security_stack.py:372` | keep | Writes the `git_read.py.sha256` sidecar that the verifier checks. It is fixture setup, not a pin. |
+| `security/test_prose_tools.py:33` | keep | Digest of the real `git_read.py` is fed to the reader that verifies it. |
+| `security/test_git_read.py:306` | keep | `selected.digest` is the digest the helper computes and checks. |
+| `test_fork_advisory.py`, `test_verify_integrity.py`, `test_agreement_retired.py`, `test_next_session_local_note.py` | keep | `_sha` builds lock rows for the readers to verify. |
+| `tests/security_manifest.py:532` and `:563` | keep | A stored digest of the policy rows. The reader at `:563` recomputes it and refuses a mismatch. It is repasted when the roster changes, but it is code-verified, which the rule allows. |
+
+**Findings**
+
+1. **`tests/test_gitattributes_install.py` pins a shipped file's exact bytes, and the proposal missed it. Move to replace (not protected).** The test keeps the whole `.gitattributes` template as an inline literal, `EXPECTED_TEMPLATE` (line 46), and asserts `content == EXPECTED_TEMPLATE` at line 105. That is the failure the rule names: every edit to `templates/core/gitattributes.txt`, a comment included, fails it, and the fix is to paste the new bytes. Its own guard reason (committed in `839e4302`) says it "compares every byte of the installed copy with an expected template". A reader-based check for the same promise already sits in the same file: `test_no_crlf_rule_matches_an_installed_path` (line 223) runs `git check-attr eol` on installed paths. Replace by deleting line 105 and keeping the `ATTRS.read_bytes()` comparison on the next line (installed equals source, an allowed twin). `EXPECTED_TEMPLATE` is also used for the CRLF case (line 120) and the stderr lines (134); derive both from `ATTRS` instead of a second copy. The proposal's own Method pass 2 should have flagged this; line 114 on the same file is on its allowed list, so the file was seen and the pin beside it was not.
+2. **The stance replay script is dead for a different reason than stated.** The proposal says `tests/replay_default_security_stance_mutants.py` points at a fixture that "does not exist". The fixture does exist, at `tests/fixtures/default_security_stance_promise_mutants.json`; the script looks in `bootstrap/tests/fixtures/`, and no `bootstrap/tests` folder exists (`bootstrap/` holds only `scaffold.py`). The same stale path is in `tests/replay_ordinary_c2_mutants.py` (`DATA`, line 31; fixture at `tests/fixtures/ordinary_c2_promise_mutants.json`), which the proposal leaves on its protected list as live. Both scripts also carry a stored digest of their own fixture (`DATA_SHA256` line 19; `FIXTURE_SHA256` line 32, `DESCRIPTION_SHA256` line 33), and only the script itself verifies it. So the two replay scripts pin a fixture file's bytes and the pin has never run since the path went stale. I would move the stance script to remove (nothing calls it, and the pin cannot be exercised). The c2 script is protected: do not cut it here. Say so, and give it either a Security Review or a path fix as its own item. Whichever way it goes, the claim "replay_ordinary_c2 ... checked in their own code" in the Results cannot stand, since the code that checks it cannot reach its file.
+3. **Wrong cause is a count problem, not a verdict problem.** With findings 1 and 2, the proposal's headline "all but one are allowed" becomes "all but three". The Decision summary, the Proposal list and the Scope delta need that number, and the Signals-the-change-is-wrong test the proposal itself sets ("another test compares a stored digest of a shipped file that my patterns missed") has fired once already.
+4. **The key-digest cut is right.** I read `tests/test_test_graph_port.py:2404-2417`. The line just above the final assertion (`result_keys(tree, ids, config) == keys` after `ast.dump` is patched to return `""`) is the real promise and stays. `_KEY_FIXTURE_DIGEST` carries a comment saying it was repasted when the key algorithm changed, which is the rule's failure. The file is not named by `tests/security_manifest.py`. Agreed as written; the implementer must still wait for the uncommitted edit to that file the proposal names.
+5. **The "protected among the allowed" list is correct in kind but unchecked in count.** It says "counted by `grep -c`" but gives no counts. Not a blocker: none of the protected files I read pin more than a verified digest or a twin.
+
+**Evidence limits**
+
+I did not read the 20 remaining allowed cases (the rest of the twin list, `test_upgrade_*` variants, `test_portable_security_sweeps.py`, `test_skills_security.py`, the release-members contract). They are the same shape as the ones I sampled (a lock row or a receipt against the file on disk, or an installed copy against source). I did not run pytest or the graph. I did not check the Maintainer's "nearly all instances" wording against anything but this rule text.
+
+**Answer to the question asked**
+
+Leniency holds for 18 of 21 sampled cases and the twin and verified-digest groups hold on shape. Moves to remove-or-replace among the 41 allowed: **2** (`tests/test_gitattributes_install.py` line 105 and its `EXPECTED_TEMPLATE` copy, and `tests/replay_default_security_stance_mutants.py`). Watch list, not a move: `tests/replay_ordinary_c2_mutants.py` (protected; stale path plus a self-checked fixture pin). Optional softening: `tests/test_content_scan.py:652`.
+
+**Requested revisions (small)**
+
+1. Add the gitattributes pin to "Remove or replace" with the replacement above; no Security Review (not protected).
+2. Correct the stance-script side finding (path, not absence) and either list it as a removal or keep it a side finding; name the c2 script's stale path and pin as its own follow-up.
+3. Update the count in the Decision summary, Proposal and Scope delta.
