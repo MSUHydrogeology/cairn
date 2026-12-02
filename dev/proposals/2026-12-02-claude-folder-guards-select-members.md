@@ -120,3 +120,9 @@ The select table in Context was measured at 6cc542ba4 and not re-run for this re
 **ACCEPTED.** Light tier, review usual (done). After the guard audit's cost step (6b67cfcdb) found no cost reason to hold it, asked to accept or to reject and document the limit instead, the Maintainer chose "Accept, light (Recommended)".
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Claude Sonnet 5.5 (Developer, Implementer) -- 2026-12-02
+
+Done as proposed. `_declared_path_guards` now serves the lookups at the lines named (the two `_unit_guards` routes, `_declared_guards`, the export-change route, the opaque-module route, the source-layout route and both `possible` sets); `_data_guards` builds ancestor folders for every kind except a listed root; `coverage._index_guards` treats any token ending in `/` as a folder guard whose owners are the paths under it; the header comment in dev/tools/test_graph.py says so. The templates/modules/default-on twins are byte-identical. One permanent case, `test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_agrees` in tests/test_test_graph_port.py, covers a `.py` and a `.json` edit, a different-folder control and the `coverage` edge.
+
+Checked: that test alone, by `-k`, passes. In a scratch worktree with tests/test_python_floor.py reduced to the folder guard, an edit to install/_scaffold/_guard.py selected test_python_floor.py with the new tools and did not with the old; an edit in dev/tools/_intent/ selected test_board.py and test_intents.py and not test_python_floor.py. Not run: the graph, the rest of the test file, any other test. Not done: the `ast` search for further exact `fileGuards` lookups (line 1726 and 1738 already match folders; I replaced every other `in ...['fileGuards']` I found by text search).

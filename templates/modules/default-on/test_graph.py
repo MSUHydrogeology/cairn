@@ -46,6 +46,9 @@ Promises:
 - Data changes select exact file guards and explicit listed-folder guards as well
   as the existing name and import routes. Root files match complete names and are
   always data. Broad notebook selection follows declared promises and folder data.
+- A folder guard (a Guards entry ending in ``/``) selects its test for an edit to
+  any file under the folder, in code roots and data alike; ``coverage`` gives the
+  same token the same edges.
 - Edits to existing regular Markdown select only declared file or ancestor-directory
   guards. Added, deleted, unreadable and nonregular paths retain the data rules.
 - ``load_config`` returns the validated repository table, its hash and resolved
@@ -1896,15 +1899,14 @@ def _unit_guards(index, path, key, status):
         removed = index['removedImports'].get(home)
         if removed is not None and removed[0] == path and base in removed[1]:
             tests = _opaque_guards(index, path)
-            tests |= {test for test, found in index['tests'].items()
-                      if path in found['fileGuards'] or home in found['imported']}
+            tests |= _declared_path_guards(index, path)
+            tests |= {test for test, found in index['tests'].items() if home in found['imported']}
             return tests, False, []
         return _deleted_guards(index, path, base), False, []
     if key == _MODULE_PROMISE_UNIT:
         tests = _module_guards(index, path)
         if path == summary['path'] and path in index['retainedModules']:
-            tests |= {test for test, testSummary in index['tests'].items()
-                      if path in testSummary['fileGuards']}
+            tests |= _declared_path_guards(index, path)
         return tests, False, []
     tests = set()
     broad = False
@@ -1978,7 +1980,7 @@ def _data_guards(index, path, prose):
     """
     kind = _kind(path, index['config'])
     guards = {path}
-    if kind == 'declared' or path.lower().endswith('.md'):
+    if kind != 'listed' or path.lower().endswith('.md'):
         parts = path.split('/')
         guards.update('/'.join(parts[:depth]) + '/' for depth in range(1, len(parts)))
     elif kind == 'listed':
@@ -2012,7 +2014,7 @@ def _declared_guards(index, path, name, skipped=None):
     ``skipped``, a set, collects the importers a module promise leaves out
     because their Guards list does not name the module.
     """
-    tests = {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
+    tests = _declared_path_guards(index, path)
     summary = index['modules'].get(_dotted_name(path, index['config']))
     if name == _MODULE_PROMISE_UNIT:
         tests |= _opaque_guards(index, path, skipped)
@@ -2109,7 +2111,7 @@ def _export_guards(oldIndex, index, path, name, declarations):
         if caller is not None and uses_export(caller):
             callers |= _definition_guards(oldIndex, callerPath, callerName, 'changed', strict=True)[0]
     if name in lost or module == facade or direct or callers:
-        direct |= {test for test, summary in oldIndex['tests'].items() if path in summary['fileGuards']}
+        direct |= _declared_path_guards(oldIndex, path)
         return direct | callers
     return None
 
@@ -2163,7 +2165,7 @@ def _select_setup_promises(index, previous, oldTree, newTree, changes, opaque, s
         roots = previous['setupRoots'].get(path, set()) | index['setupRoots'].get(path, set())
         folders = tuple(root.rsplit('/', 1)[0] + '/' for root in roots)
         possible = {test for side, _tree in sides for test, summary in side['tests'].items()
-                    if summary['promises'] or path in summary['fileGuards']}
+                    if summary['promises'] or test in _declared_path_guards(side, path)}
         possible.update(path for side, _tree in sides for path in side['opaque'].values())
         selected |= {test for test in testPaths if not folders or test.startswith(folders) or test in possible}
         fallbacks.append((path, ''))
@@ -2448,7 +2450,7 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
         else:
             fallbacks.append((path, ''))
             affected = _opaque_guards(index, path) | _opaque_guards(previous_index(), path)
-            affected |= {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
+            affected |= _declared_path_guards(index, path)
             if not path.startswith(testsPrefix):
                 productPaths.add(path)
                 declared = _is_declared_source(path, config)
@@ -2726,7 +2728,7 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
     below = set()
     for conftest in index['setupRoots'].get(path, ()):
         below |= _tests_below(index, conftest)
-    fileGuards = {test for test, summary in index['tests'].items() if path in summary['fileGuards']}
+    fileGuards = _declared_path_guards(index, path)
     dotted = _dotted_name(path, index['config'])
     summary = index['modules'].get(dotted)
     layout = _source_layout(raw) if summary is not None and path not in opaque else None
@@ -2735,7 +2737,7 @@ def _support_entries(index, path, raw, ids, closures, edges, testPaths, opaque):
         holders = _opaque_guards(index, path) | fileGuards | from_coverage(edges, (path, ''))
         if setup:
             folders = tuple(root.rsplit('/', 1)[0] + '/' for root in index['setupRoots'].get(path, ()))
-            possible = {test for test, found in index['tests'].items() if found['promises'] or path in found['fileGuards']}
+            possible = {test for test, found in index['tests'].items() if found['promises'] or test in _declared_path_guards(index, path)}
             possible.update(opaque for opaque in index['opaque'].values())
             holders |= below | {test for test in testPaths if not folders or test.startswith(folders) or test in possible}
         yield prefix + '@rest', 'opaque:' + _blob_of(path, ids), holders

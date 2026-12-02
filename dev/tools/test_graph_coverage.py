@@ -120,7 +120,7 @@ def _index_guards(index, paths, names):
     for token, tests in tokens.items():
         if token in paths:
             owners = {(token, '')}
-        elif config['kinds'].get(token) == 'listed' or any(
+        elif token.endswith('/') or config['kinds'].get(token) == 'listed' or any(
                 kind == 'declared' and token.startswith(root) and token.endswith('/')
                 for root, kind in config['kinds'].items()):
             owners = {(path, '') for path in paths if path.startswith(token)}

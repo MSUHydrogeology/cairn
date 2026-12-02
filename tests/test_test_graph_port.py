@@ -1580,6 +1580,30 @@ def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes():
     assert graph.select_tests(edited, changed, config)["selected"] == [NEIGHBOR, TARGET]
 
 
+def test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_agrees(graph_root):
+    for folder in ("dev/pkg", "dev/other"):
+        (graph_root / folder).mkdir()
+        (graph_root / folder / "a.py").write_text("VALUE = 1\n", encoding="utf-8")
+        (graph_root / folder / "data.json").write_text("{}\n", encoding="utf-8")
+    for name, folder in (("test_pkg_folder", "dev/pkg/"), ("test_other_folder", "dev/other/")):
+        (graph_root / f"tests/{name}.py").write_text(
+            f'"""A fixture.\n\nGuards:\n- {folder}\n"""\n\ndef test_it():\n    pass\n',
+            encoding="utf-8")
+    _git(graph_root, "add", ".")
+    _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Add folder guards")
+    for member in ("a.py", "data.json"):
+        path = graph_root / "dev/pkg" / member
+        path.write_text("VALUE = 2\n" if member == "a.py" else '{"x": 1}\n', encoding="utf-8")
+        selected = set(_graph(graph_root, "select").stdout.splitlines())
+        assert "tests/test_pkg_folder.py" in selected and "tests/test_other_folder.py" not in selected
+        _git(graph_root, "checkout", "--", f"dev/pkg/{member}")
+    listing = dict(line.split("\t") for line in _graph(graph_root, "lookup", "dev/pkg/a.py")
+                   .stdout.splitlines())
+    assert "guard" in listing["tests/test_pkg_folder.py"].split(",")
+    assert "tests/test_other_folder.py" not in listing
+
+
 def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something_else():
     from dev.tools import test_graph as graph
 
