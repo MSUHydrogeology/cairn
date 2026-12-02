@@ -5628,7 +5628,24 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
     return 0
 
 
+# The target the current upgrade run resolved, for the hook advisory that the
+# wrapper prints after the command's own output and Git sequence.
+_HOOK_NOTE_TARGETS: list[Path] = []
+
+
 def cmd_upgrade(argv: list[str] | None = None) -> int:
+    """Run the upgrade command, then print the hook advisory (on every mode that
+    resolves a target): the advisory runs after the command's own Git calls, so
+    their order is unchanged."""
+    _HOOK_NOTE_TARGETS.clear()
+    rc = _cmd_upgrade(argv)
+    for target in _HOOK_NOTE_TARGETS:
+        for hook_note in _old_tool_hook_notes(target):
+            print(f"  note: {hook_note}", file=sys.stderr)
+    return rc
+
+
+def _cmd_upgrade(argv: list[str] | None = None) -> int:
     """`scaffold.py upgrade` -- the adopter upgrade path (Chunk 5/6).
 
     Promises:
@@ -5765,6 +5782,7 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
         return 2
 
     target = Path(args.target).resolve()
+    _HOOK_NOTE_TARGETS[:] = [target]
     if not target.exists():
         print(f"error: target not found: {target}", file=sys.stderr)
         return 1
@@ -5843,8 +5861,6 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     for _ff in forked_facade_findings(target, lock, upstream=_upstream):
         print(format_forked_facade_warning(_ff, at_upgrade=True),
               file=sys.stderr, end="")
-    for _hook_note in _old_tool_hook_notes(target):
-        print(f"  note: {_hook_note}", file=sys.stderr)
 
     # A dangling link or a link to a directory must be refused before the
     # ordinary directory classifier. Internal file links retain their existing
