@@ -56,3 +56,27 @@ A promise comment that was accepted before is flagged now (item 1); a claim on o
 ## Scope delta
 
 **Scope delta**: degraded (proposed, awaiting the Maintainer). #107 s4's exemption for `promises:` comments is not taken; **disposition**: wontfix, with the documented words and the named trigger as the replacement.
+
+## Review: ordinary pass (Claude Sonnet 5.5, Reviewer), 2026-12-01, at c80ba874
+
+**Verdict: REVISE.** Item 1 is sound and small. Item 2 has one design gap that would make the fix silently not work, and two smaller points. I read code and ran no test and no graph; I did not re-run the 188/1 count.
+
+**Checked and holds.** The twelve-word list and `_CAIRN_MARKER_RE` are as quoted (`content_scan.py:327-345`); `_scan_html_comments` (line 762) is the only place the message is built; the five twin pairs (`content_scan.py`, `shared.py`, `conflict.py`, `record_io.py`, `cli.py`) are byte-identical (`cmp`). The three exact-match sites are as described (`conflict.py:682-687`, `record_io.py:824-827`, `cli.py:442-455`). No test or doc keys on the message text, only on the rule id (`tests/test_content_scan.py:228,233`).
+
+**Findings**
+
+1. **Folder entries are stripped of their `/` at every read, so `claim_covers` never sees one (item 2, production path).** All three sites run `normalize_path` over the stored entries (`conflict.py:681-683`, `record_io.py:823-825`, `cli.py:451-453`), and `normalize_path` does `rstrip("/")` (`shared.py:141`). The claim write does the same (`record_io.py:277`). Storing `dev/tools/` therefore needs two things the proposal does not say: the write must keep the slash, and each site must hand the raw stored entry to `claim_covers` and normalize only the path side. Done as written ("call it instead of comparing sets"), the entry arrives as `dev/tools`, the prefix rule never fires, and the tests that stage only a folder claim would pass only if they bypass this. *Satisfier:* add one sentence to Proposal item 2: `normalize_path` is unchanged; the claim writer appends `/` after normalizing; the three sites normalize the path and pass the stored entry as is. Make the pre-commit test go through `intent.py claim` then the real pre-commit entry point, not a hand-built log line.
+
+2. **The symmetric check has no way to know a query is a folder (item 2, design completeness).** `record_io.py:815` normalizes the query, so `claim --files dev/tools/` against an existing claim on `dev/tools/x.py` arrives as `dev/tools`, with no marker. "Existing folder" at claim time is a filesystem test; the proposal says it is done at claim time but not that the conflict query is made after the same test. *Satisfier:* say that the folder test runs before the conflict query and that the query side carries the `/`; give the failure mode if the folder is absent (refused, as already proposed).
+
+3. **Auto-release weakens the stated benefit (item 2, claims).** The Decision summary says the pre-commit check "stops warning about them", but one committed file under a claimed folder releases the folder claim (`cli.py:454-455`, kept as is). In an upgrade committed in several steps, the second commit warns again on every file. That matches how multi-file claims behave today, so it is not a bug, but the Rationale oversells it. *Satisfier:* either state in Rationale that the folder claim covers the first commit only (and `work-intents.md` says so, which the proposal already plans), or release a folder claim only when no committed path under it remains staged-or-dirty; the Maintainer's call, I suggest the first as the lighter one.
+
+4. **Word list placed in the wrong page (item 1, placement/drift).** `dev/rules/testing.md` does not mention the content scan (no match for `content_scan` or the rule id). The adopter-facing description of "instruction-bearing HTML comments" is `templates/modules/team-gated/content-security.md:15,32`, which is where an adopter who hits the flag will look. *Satisfier:* put the twelve words and the promise-comment sentence in `content-security.md` (and its `dev/` twin if one exists), and drop `testing.md` from the edit list and from "Rules that apply" if nothing else needs it.
+
+5. **Tier looks high for what changes (observation, for the Maintainer's Decision).** Item 1 accepts nothing new (message text only); item 2 is work-claim bookkeeping, which `dev/rules/protected-surfaces.md` does not list and which is test/dev tooling. The `..`/root refusal is a small input check, not a place outside input meets the system. Review rules say "when in doubt, take the lighter lane". A `standard` tier (one pass per stage, no Security Review) seems enough. If the author keeps `heavy`, the proposal should name which clause of the heavy rule item 2 meets. This is not a blocker; the Maintainer sets the tier in the Decision.
+
+6. **Scope delta is fine** (the `promises:` exemption not taken, documented words instead), and it needs the Maintainer's disposition as already marked. I do not object to the choice: the exemption would be a real hole in a security scan for a one-in-188 reword.
+
+**Not checked:** the 188 and 1 counts, whether adopter pages trip the rule, case-insensitive filesystems (`Dev/tools/` would not match `dev/tools/`; this only affects a warning), symlinked folders beyond the proposal's own plan to refuse them.
+
+Satisfiers 1, 2 and 4 are in-document edits; 3 is a one-sentence scope-cut or a Maintainer choice; 5 is a Decision input.
