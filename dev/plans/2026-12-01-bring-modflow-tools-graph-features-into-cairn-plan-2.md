@@ -9,7 +9,7 @@
 
 ## Build summary
 
-The graph will leave out a test file whose own module-level skip mark skips it on this operating system, say so in `certify`, and the docs will describe the skip mark, `tests/board_accepted.txt` and what the host roster does not do.
+The graph will leave out a test file whose own module-level skip mark skips it on this operating system, say so in `certify`, and the docs will describe the skip mark, `tests/graph_accepted.txt` (named tests/board_accepted.txt until the graph-not-board plan) and what the host roster does not do.
 
 Terms. The *roster* is the table `[tool.test_graph_roster]` in `pyproject.toml` that says which host runs which test file. A *skip mark* is a module-level `pytestmark` that skips every file test. This is item 4 of the accepted proposal (choice 4(a)); plan 1 and the roster plan are archived. Board step 2.
 
@@ -42,7 +42,7 @@ Tests: `test_status_run_and_certify_leave_out_a_skipped_file` (all three; `certi
 
 **C3.** Documentation outcome of the board row, in `tests/README.md` under "Which test files run on each host", by exact insertion; no rewrap.
 1. The skip mark: when it leaves a file out, what `certify` prints, that only projects with no roster use it, and that a `conftest.py` hook, a plugin, or code the file runs or imports at load can change skipping while the recognizer reads only the file's syntax; `certify` lists every left-out path so a reader can check them, and release paths never use the key.
-2. `tests/board_accepted.txt`: its line format (`<platform> <test path> <reason>`), who reads it, and what it cannot do (the archived plan `2026-11-24-graph-release-certification.md` says it cannot clear Cairn release failures). The implementer checks both against `certify` and states only what the code does.
+2. `tests/graph_accepted.txt`: its line format (`<platform> <test path> <reason>`), who reads it, and what it cannot do (the archived plan `2026-11-24-graph-release-certification.md` says it cannot clear Cairn release failures). The implementer checks both against `certify` and states only what the code does.
 3. What the host roster does not do: it names whole files, never cases inside one; it does not read skip marks, so a roster that places a file on a host its own mark skips fails loud (every case skips, so it never passes).
 Gates: `claim_check` (capture the exit code), `link_check.py`, `sync_doc_snippets.py --check`, `content_scan.py`; no tests.
 
@@ -50,7 +50,7 @@ Gates: `claim_check` (capture the exit code), `link_check.py`, `sync_doc_snippet
 
 ## Scope check
 
-The accepted proposal's item 4 with the stricter recognizer, plus the board row's documentation outcome. Not touched: `tests/board_accepted.txt` content, `tests/security_manifest.py`, the roster table, `gate_manifest.json`. `dev/tools/test_graph_run.py` joins the step 2 signing in effect (the signing glob pins every `dev/tools/*.py`); no manifest is edited. Scope delta: preserved.
+The accepted proposal's item 4 with the stricter recognizer, plus the board row's documentation outcome. Not touched: `tests/graph_accepted.txt` content, `tests/security_manifest.py`, the roster table, `gate_manifest.json`. `dev/tools/test_graph_run.py` joins the step 2 signing in effect (the signing glob pins every `dev/tools/*.py`); no manifest is edited. Scope delta: preserved.
 
 ## Shown working
 
@@ -68,7 +68,7 @@ Reviewed commit: f22ff96f (plan file unchanged since)
 
 Conclusion first: the idea and scope match the accepted proposal's item 4, and every named function, key and file I checked exists. The plan's list of places to edit does not match how Cairn's code applies the roster today, and one instruction contradicts another. Both would send the implementer into the wrong places. I read the strategy note first and the plan against `dev/tools/test_graph_run.py` at f22ff96f. I ran no test and no graph; nothing was run beyond `grep`, `sed` and `git show`.
 
-**Checked and holding.** `_is_listed`, `_host_roster`, `_platform_files`, `_ordinary_roster`, `_roster`, `_pytest_settings`, `_setting_args`, the three config keys, `_run_release_spot_check` and `_release_verdict` all exist. `git grep -F pytestmark dev/tools` finds only `graph_release.py` line 261 (guard-marker code), as the plan says. The five reference functions are at lines 1036 to 1197 of `6cf85a5f^:tools/test_graph_run.py` in modflow_tools. `graph_root` strips the roster table (`tests/test_test_graph_port.py` line 94), so a roster-less fixture is possible. `tests/board_accepted.txt` has the stated line format. The strategy note's "Cairn's tests guard files" point does not touch this plan (it edits no guard).
+**Checked and holding.** `_is_listed`, `_host_roster`, `_platform_files`, `_ordinary_roster`, `_roster`, `_pytest_settings`, `_setting_args`, the three config keys, `_run_release_spot_check` and `_release_verdict` all exist. `git grep -F pytestmark dev/tools` finds only `graph_release.py` line 261 (guard-marker code), as the plan says. The five reference functions are at lines 1036 to 1197 of `6cf85a5f^:tools/test_graph_run.py` in modflow_tools. `graph_root` strips the roster table (`tests/test_test_graph_port.py` line 94), so a roster-less fixture is possible. `tests/graph_accepted.txt` has the stated line format. The strategy note's "Cairn's tests guard files" point does not touch this plan (it edits no guard).
 
 **Findings** (each names what closes it)
 

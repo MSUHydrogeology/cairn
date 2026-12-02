@@ -38,7 +38,7 @@ Edit the templates, then copy to `dev/tools/`. Functional prose by exact replace
 
 **C3. Accepted-files list.** `_read_accepted` reads `tests/graph_accepted.txt`; only the old name present: read it and print `rename tests/board_accepted.txt to tests/graph_accepted.txt`; both present: refuse naming both. Same checks on either name. `git mv tests/board_accepted.txt tests/graph_accepted.txt` in Cairn.
 
-**C4. Docs.** `tests/README.md` line 58 and any mention in `dev/modules/test-graph.md`; reword `CHANGELOG.md` line 46 and add one Unreleased entry: names changed, old names still read, the old results file becomes a stub so a downgrade stops with "newer tool code", old-name reads end when the results-file format number next changes, and modflow_tools renames its `tests/board_accepted.txt` on upgrade. Doctrine surface: none (`docs/methodology/` "board" lines mean `dev/PLANNING.md`); descriptive layer only.
+**C4. Docs.** `tests/README.md` line 58 and any mention in `dev/modules/test-graph.md`; reword `CHANGELOG.md` line 46 and add one Unreleased entry: names changed, old names still read, the old results file becomes a stub so a downgrade stops with "newer tool code", old-name reads end when the results-file format number next changes, and modflow_tools renames its tests/board_accepted.txt on upgrade. Doctrine surface: none (`docs/methodology/` "board" lines mean `dev/PLANNING.md`); descriptive layer only.
 
 ## Scope check
 
