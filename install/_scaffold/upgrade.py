@@ -5454,6 +5454,10 @@ def _old_plan_path_lines(target: Path, lock: dict[str, Any]) -> list[str]:
     for name in dict.fromkeys(names):
         shown = ascii(name)
         path = target / name
+        # A tracked path the move deleted is absent, not unreadable: it is not
+        # named. A path that exists but is a link, a folder or a FIFO still is.
+        if not os.path.lexists(path):
+            continue
         try:
             _assert_safe_write(path, target)
         except ScaffoldSecurityError:

@@ -4087,6 +4087,27 @@ def test_plan_lists_files_holding_the_old_plan_path(tmp_path: Path) -> None:
     assert plan_done.returncode == 0
 
 
+def test_a_deleted_tracked_path_is_absent_not_skipped(tmp_path: Path) -> None:
+    """A tracked path the move deleted from disk is absent: the scan does not
+    name it as skipped; a path that exists but is a link to outside the project is
+    still named."""
+    project = _0_8_documentation_plan_project(tmp_path)
+    old = "docs/DOCUMENTATION_PLAN.md"
+    outside = tmp_path / "outside.md"
+    outside.write_text(f"see {old}\n", encoding="utf-8")
+    (project / "gone.md").write_text(f"was here {old}\n", encoding="utf-8")
+    (project / "linked.md").write_text(f"linked {old}\n", encoding="utf-8")
+    _commit_all(tmp_path)
+    (project / "gone.md").unlink()
+    (project / "linked.md").unlink()
+    _link_or_skip(project / "linked.md", outside)
+    plan = _upgrade(project, "--plan")
+    out = plan.stdout + plan.stderr
+    assert "'gone.md'" not in out
+    assert "skipped 'linked.md'" in out
+    assert plan.returncode == 0, out
+
+
 def test_full_list_prints_every_name(tmp_path: Path) -> None:
     """Without --full-list a category shows six names and an ellipsis; with it,
     every name of the category, and no ellipsis."""
