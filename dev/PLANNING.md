@@ -6,7 +6,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Where Cairn stands
 
-- Released: [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0) on 2026-12-01, DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513), with its installable ZIP. Next is v0.10, opening with the Consumer's post-tag pass.
+- Released: [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0) on 2026-12-01, DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513), with its installable ZIP. Next is the v0.9.1 rollup, then v0.10, opening with the Consumer's post-tag pass.
 - Standing directions, in short: science projects first; ship good code, not perfect; Windows is an equal partner; run the fewest tests, once; v0.9 is a tightening release, defects first. Full text: [`rules/planning-board.md`](rules/planning-board.md) > Standing directions.
 
 ## Waiting on you
@@ -17,9 +17,26 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 v0.9.0 was tagged on `fe661f18` and published on 2026-12-01: green graphs on Mac, Linux and Windows, clean Bandit and secrets scans, and a verified ZIP (closed [#94](https://github.com/MSUHydrogeology/cairn/issues/94)). Its 68 items' records are in `plans/archive/` and the [changelog](../CHANGELOG.md).
 
-## v0.9.1: rollup
+## v0.9.1: the order of work
 
-A rollup patch release (Maintainer, 2026-12-01). Candidates: the adopter upgrade findings in [#107](https://github.com/MSUHydrogeology/cairn/issues/107), including modflow_tools' sections 7 to 14; the Maintainer decides what joins.
+A rollup patch release of the adopter upgrade findings (Maintainer, 2026-12-01). Each row needs triage: a defect repair, or a proposal. Listing an item authorizes no work.
+
+| Item | Next | Record |
+|---|---|---|
+| Stale intent hooks block the upgrade's own preparation commits | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 1 |
+| The ordinary provenance route still asks for the release commit ID | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 2 |
+| `test_graph.py init` assumes a top-level `tests/` folder | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 3 |
+| Promise comments trip the content scan | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 4 |
+| Citations of a moved rule keep resolving after the merge | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 5 |
+| `upgrade --plan` and `--stage` cut file lists short with no option for the full list | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 6 |
+| The module inventory keeps retired modules after the upgrade | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 7 |
+| Filled slots keep the old documentation-plan path | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 8 |
+| A claim on a folder does not cover the files in it | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 9 |
+| A pre-0.9 `.claude/skills` symlink has no migration path | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 10 |
+| An ambiguous `Guards:` name reads as a changed definition forever | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 11 |
+| A crashed xdist worker throws away the whole run | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 12 |
+| A board from an earlier graph reads as empty, with no reason | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 13 |
+| Document `tests/board_accepted.txt` for platform-only test files until plan 2 ships | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 14 |
 
 ## Parked: the big picture
 
