@@ -28,11 +28,17 @@ Guards:
 - install/_scaffold/cli.py
 - install._scaffold.lockfile._PROFILE_REL
 - install/scaffold.py
+- install/profiles/collaborative-team.yml
+- install/profiles/high-rigor-legacy.yml
+- install/profiles/solo-greenfield.yml
 
 Whole-file guard reasons:
 install/BOOTSTRAP.md — the test reads the whole guide's profile examples between its markers and parses them.
 install/_scaffold/cli.py — the test reads the module docstring (the --help text) and parses its profile example; a symbol guard cannot name a module docstring.
 install/scaffold.py — the test runs this loader as a command and asserts importing it never imports yaml, which every line of the loader decides.
+install/profiles/collaborative-team.yml — the parity sweep reads the whole shipped profile and parses it with both readers.
+install/profiles/high-rigor-legacy.yml — the parity sweep reads the whole shipped profile and parses it with both readers.
+install/profiles/solo-greenfield.yml — the parity sweep reads the whole shipped profile and parses it with both readers.
 
 Four properties are under test:
 
@@ -909,7 +915,7 @@ def test_shipped_documented_and_written_profiles_read_as_yaml_reads_them(
             _marked_fence(bootstrap_md, "preset-example"),
         "cli.__doc__:--help": _help_block(),
     }
-    for path in sorted(CAIRN_ROOT.glob("bootstrap/profiles/*.yml")):
+    for path in sorted(CAIRN_ROOT.glob("install/profiles/*.yml")):
         corpus[f"profiles/{path.name}"] = path.read_text(encoding="utf-8")
     corpus.update(_writer_outputs(tmp_path / "writers"))
     for index, text in enumerate(_HASH_PROFILES):
@@ -959,7 +965,7 @@ class TestParityCorpusSweep:
             _marked_fence(bootstrap_md, "preset-example"),
             _help_block(),
             *(p.read_text(encoding="utf-8")
-              for p in sorted(CAIRN_ROOT.glob("bootstrap/profiles/*.yml"))),
+              for p in sorted(CAIRN_ROOT.glob("install/profiles/*.yml"))),
             *_writer_outputs(tmp_path).values(),
         ]
         for index, text in enumerate(texts):
