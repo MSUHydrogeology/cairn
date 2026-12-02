@@ -7,6 +7,11 @@ traceback, and project-controlled text is encoded before it reaches a terminal.
 
 Guards:
 - templates/skills/_lib/session.py
+- templates/skills/_lib/git_read.py
+
+Whole-file guard reasons:
+templates/skills/_lib/session.py — the test loads the whole module and drives its interpreter-binding, refusal and terminal-encoding paths.
+templates/skills/_lib/git_read.py — the tracked-interpreter refusal reads Git's file list through this module (the checkout cases run real git), so what it returns decides whether the program is refused.
 
 Checks:
 - Session start trusts the interpreter only when Git's own record of the

@@ -8,11 +8,15 @@ Guards:
 - templates/skills/_lib/session.py
 - templates/modules/default-on/prune_reflections.py
 - install/_scaffold/install.py
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.cli.main
+- dev/tools/prune_reflections.py
 
 Whole-file guard reasons:
 templates/skills/_lib/session.py — the test loads the whole module and drives its write and refusal paths.
 templates/modules/default-on/prune_reflections.py — the test runs the installed copy of the whole tool.
 install/_scaffold/install.py — the test installs the tool through the installer and runs the installed copy, so the bytes the installer writes matter.
+dev/tools/prune_reflections.py — the test asserts this installed copy is byte for byte the template copy it loads.
 """
 from __future__ import annotations
 

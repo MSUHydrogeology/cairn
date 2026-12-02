@@ -11,12 +11,14 @@ Guards:
 - install._scaffold.upgrade._print_upgrade_report
 - install._scaffold.upgrade._apply_upgrade
 - install._scaffold.upgrade._cmd_finalize_lockfile
+- install._scaffold.upgrade._write_stage
+- install._scaffold.upgrade._commit_lock_and_caches
 - install._scaffold.config._RETIRED_INSTALLS
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
+- install._scaffold.install._install_one
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
-- install.verify_integrity.verify
 - install/verify_integrity.py
 - templates/core/dev/agent_collaboration.md
 

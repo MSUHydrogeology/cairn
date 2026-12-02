@@ -12,6 +12,11 @@ interpreter that only records that it ran.
 
 Guards:
 - templates/skills/_lib/session.py
+- templates/skills/_lib/git_read.py
+
+Whole-file guard reasons:
+templates/skills/_lib/session.py — the test copies this file to `tools/session.py`, runs it as a command and loads the whole module, so every launch, refusal and encoding path is read.
+templates/skills/_lib/git_read.py — the test copies this file beside the command and runs it; it scrubs the caller's Git environment and answers the tracked-binding question, so a change there changes which binding is trusted.
 
 Checks:
 - A legacy binding file in checkout content is ignored by session start and

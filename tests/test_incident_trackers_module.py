@@ -6,6 +6,9 @@ Guards:
 - install._scaffold.install.create_dev_tree
 - install._scaffold.install.install_manifest
 - install._scaffold.install.install_modules
+- install._scaffold.install._install_one
+- install._scaffold.upgrade.cmd_upgrade
+- install._scaffold.upgrade._cmd_adopt_module
 - install._scaffold.security._assert_safe_write
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config._MODULE_MAPPINGS
@@ -13,8 +16,8 @@ Guards:
 - templates/modules/default-on/incident_log_template.md
 
 Whole-file guard reasons:
-templates/modules/default-on/incident-trackers.md — the test reads two sentences of the installed copy and checks the module installs or is omitted as a whole file.
-templates/modules/default-on/incident_log_template.md — the test checks that the template is installed or omitted as a whole file.
+templates/modules/default-on/incident-trackers.md — the test reads two sentences ("Same-file sweeps require human confirmation", "reporting is complete") from the installed copy; it reads nothing else in the file.
+templates/modules/default-on/incident_log_template.md — the test reads eleven column names, three Impact values and three Resolved-By forms from the installed copy, which it expects anywhere in the file.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_incident_trackers_module.py

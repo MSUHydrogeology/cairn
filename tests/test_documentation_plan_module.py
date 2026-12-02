@@ -6,12 +6,25 @@ Guards:
 - install._scaffold.install.install_core
 - install._scaffold.install.install_manifest
 - install._scaffold.install.install_modules
+- install._scaffold.install._install_one
 - install._scaffold.config._DEFAULT_ON_MODULES
 - install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/documentation-plan.md
+- templates/modules/default-on/documentation_plan_template.md
+- templates/core/AGENTS.md
+- templates/core/dev/rules/README.md
+- templates/skills/_lib/session.py
+- templates/modules/default-on/verify_stems.py
 
 Whole-file guard reasons:
-templates/modules/default-on/documentation-plan.md — the test reads the installed copy for its four-layer content, worked-example paths and merge blocks, which span the whole module.
+templates/modules/default-on/documentation-plan.md — the citation scan reads every line of this file, a source in the install manifest, for `AGENTS.md > ...` references; the test checks that the file installs, nothing else of it.
+templates/modules/default-on/documentation_plan_template.md — the installed copy is scanned line by line for `cairn/`-prefixed paths.
+templates/core/AGENTS.md — the installed copy supplies the headings every citation must resolve to (`Review`, `Roles`, `Lifecycle and records`), and the file is scanned for citations itself.
+templates/core/dev/rules/README.md — a citation family: the scan requires at least one extracted citation here and that each resolves.
+templates/skills/_lib/session.py — a citation family: the scan requires at least one extracted citation here and that each resolves.
+templates/modules/default-on/verify_stems.py — a citation family: the scan requires at least one extracted citation here and that each resolves.
+
+Not guarded, unavoidably: the scan reads every other source in the install manifest too, so a bad citation added to a file not listed here would not select this test.
 
 Covers:
 * Registration: the module is in `_DEFAULT_ON_MODULES` and

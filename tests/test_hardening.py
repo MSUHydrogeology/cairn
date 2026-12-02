@@ -12,6 +12,7 @@ Run from the cairn repo root:
 
 Guards:
 - install._scaffold.security._assert_safe_write
+- install._scaffold.security.ScaffoldSecurityError
 - install/_scaffold/install.py
 
 Whole-file guard reasons:

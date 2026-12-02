@@ -18,11 +18,13 @@ Contracts:
 
 Stdlib only.
 
-Guards:
-- install/_scaffold/config.py
+What the tests below check today: only `strip_conditional_regions` (its five semantics and the three
+`ValueError` refusals). The structural, trust-anchor and import-boundary contracts above are not
+asserted here, so the guards name that function and the marker pattern it reads, not the whole file.
 
-Whole-file guard reasons:
-install/_scaffold/config.py — the structural tests parse the whole file's imports and definitions (stdlib-only, write-free, every moved name present) and the behavior tests call its functions.
+Guards:
+- install._scaffold.config.strip_conditional_regions
+- install._scaffold.config._IF_RE
 """
 from __future__ import annotations
 

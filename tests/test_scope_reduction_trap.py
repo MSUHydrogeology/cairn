@@ -4,6 +4,7 @@
 Guards:
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
+- install._scaffold.install._install_one
 - install/profiles/solo-greenfield.yml
 - install/profiles/high-rigor-legacy.yml
 - templates/core/dev/plans/_template.md
