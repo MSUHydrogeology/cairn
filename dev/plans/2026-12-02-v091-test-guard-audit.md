@@ -861,6 +861,20 @@ Run in parallel in separate worktrees; the coordinator merged each batch's commi
 **Guards.** Narrowed: `test_quality_gate_neutrality` from the whole `tests/quality_gate.py` to the neutrality path and the installer manifest functions its last case runs. Added, where an assertion reads code no guard named: the install path (`cli.main`, `install_core`, `install_modules`, `_install_one`, `config._MODULE_MAPPINGS` and peers) in `test_claim_check_module` and `test_test_coupling`; `templates/core/dev/modules/README.md` and the `templates/modules/` folder in `test_claim_check_module`; `dev/tools/session.py`, `git_read.py`, `intent.py` and the seven `_intent/*.py` modules in `test_session_failsafe` (its real-command test runs the `dev/tools` copies); `examples/scientific-minimal/test_water_budget.py` in `test_test_coupling`. Kept whole with reasons: `tests/quality_gate.py` in `test_quality_gate_cli`; `session.py` and `git_read.py` in `test_session_failsafe`; the one file `test_session_start_drain_rules` reads.
 
 **Unguarded (advice only).** `test_quality_gate_neutrality`'s last case reads manifest source sizes under `templates/`; a template emptied or filled without a manifest change is not guarded. No owner promise blocks written.
+
+## 44-item comparison, rerun -- Claude Sonnet 5.5 (Implementer, measurement) -- 2026-12-02
+
+Pinned to `fede96ad7` (HEAD; 136 commits after the first run's `7910f171c`). Counts are test files selected by `select`. The first run's per-item lists are the "7910f171c" column.
+
+- *Method.* Same as the first run: for each of the 44 items a scratch worktree at the item's parent with the `tests/` and `dev/tools/test_*.py` of `fede96ad7` overlaid and committed as the base, the item's non-test diff applied as the head, then `select BASE HEAD`. All 44 applied and ran (rc 0). `select` only: no pytest, no graph. Only the current selector was run (the old-selector column was not repeated). Run as 4 shards in parallel; the scratch worktrees are left in the session scratchpad (`c44b`).
+- *Totals (44 items).* Step 0 baseline 594 (median 7, max 73). First run at `7910f171c` 450 (median 6, max 37). Now 529 (median 8.5, max 41). Against the baseline the saving is 65 of 594 (11%), down from 144 (24%) at `7910f171c`.
+- *What moved since `7910f171c`.* 97 selections added and 18 dropped (net +79). Four test files account for 73 of the 97: `test_generated_output_scan` (29 items), `test_quickstart_sequence` (28), `test_claim_check_module` (9), `test_python_floor` (7). The 18 drops are spread over 11 files (most: `test_verify_stems` 3, `test_install_module` 3).
+- *Likely cause, not traced item by item.* The later audit rounds (R1 to R8) restored guards where a planted edit did not select its test, and `ed650a7e0` made a folder guard select on every file in the folder. `test_generated_output_scan` now guards `templates/core/`, `templates/modules/default-on/` and two skill folders, which most hub and template edits touch. The R-batch review's blocking finding on `test_intents` (a folder guard that did not select) is the case this fixes. The rise is guards that now fire where they had not, not new test files (the roster is still 130). I did not read the reasons for the 97 added selections; whether each is a needed selection is not measured.
+- *Time.* About 4.4 minutes wall (264 s) for 44 items in 4 parallel shards, plus 45 s to build the 44 scratch commits. The first run took 47 minutes.
+- *Caveat.* A count is a number of selected test files, not a measure of what is safe to skip. The baseline (`60a5134c`) and this run differ in tests and selector, so the gap mixes the guard audit with every later test and selector change.
+
+| Item | Step 0 baseline | 7910f171c | Now (fede96ad7) |
+| --- | --- | --- | --- |
 | `pair-fe661f18` | 2 | 2 | 2 |
 | `pair-b4e759f6` | 16 | 13 | 12 |
 | `pair-e864cbe6` | 4 | 4 | 7 |
