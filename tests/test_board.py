@@ -42,6 +42,7 @@ from pathlib import Path
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 ROOT = repository_root(Path(__file__))
 TOOLS = ROOT / "dev/tools"
@@ -189,7 +190,7 @@ def test_a_linked_artifact_is_named_and_never_read(tree):
     outside = tree.root.parent / "outside-note.md"
     outside.write_text("# Outside\n\n**Status**: awaiting-decision\n\n## B\n", encoding="utf-8")
     try:
-        (tree.root / "dev/proposals/2026-03-01-link.md").symlink_to(outside)
+        make_symlink(tree.root / "dev/proposals/2026-03-01-link.md", outside)
     except OSError:
         pytest.skip("links are not available here")
     out = tree.board()

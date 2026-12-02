@@ -57,6 +57,7 @@ sys.path.insert(0, str(CAIRN_ROOT / 'tests'))
 
 from install.scaffold import main as scaffold_main  # noqa: E402
 import check_cairn  # noqa: E402
+from tests._windows_programs import make_symlink
 
 pytestmark = pytest.mark.skipif(
     not MODULE_PATH.exists(), reason="link_check.py template not available"
@@ -126,7 +127,7 @@ def test_scanner_config_missing_and_unreadable_are_distinct(tmp_path):
 def test_scanner_config_dangling_link_is_invalid(tmp_path):
     path = tmp_path / 'dev' / '.cairn' / 'scanner-check-allow.json'
     path.parent.mkdir(parents=True)
-    path.symlink_to(path.parent / 'missing.json')
+    make_symlink(path, path.parent / 'missing.json')
     config = lk.load_scanner_config(tmp_path)
     assert config.present and not config.valid and config.diagnostic
     assert config.links == config.internal_refs == ()

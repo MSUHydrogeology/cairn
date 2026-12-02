@@ -86,6 +86,7 @@ from install._scaffold.config import (  # noqa: E402
 from install._scaffold.lockfile import _LOCKFILE_REL, _emit_lock_yaml  # noqa: E402
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
@@ -588,7 +589,7 @@ class TestRunnerExitContract:
         _git_repo(tmp_path); _seed_apparatus(tmp_path)
         outside = tmp_path.parent / "secret.txt"
         outside.write_text("secret\n", encoding="utf-8")
-        (tmp_path / "dev" / "evil.md").symlink_to(outside)
+        make_symlink(tmp_path / "dev" / "evil.md", outside)
         _git_commit_all(tmp_path)
         code, *_ = self._run(csr, tmp_path)
         assert code == 2
@@ -1167,7 +1168,7 @@ class TestOrchestrator:
                 outside.write_bytes(original_helper)
                 helper.unlink()
                 try:
-                    helper.symlink_to(outside)
+                    make_symlink(helper, outside)
                 except OSError as exc:
                     pytest.skip(f"symlinks unavailable for fixture: {exc}")
 

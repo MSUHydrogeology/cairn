@@ -35,6 +35,7 @@ from install.scaffold import (  # noqa: E402
 )
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
@@ -66,7 +67,7 @@ class TestGuardWiredIntoInstall:
         outside.mkdir()
         evil = outside / "AGENTS.md"
         # Plant a symlink at the first core destination (AGENTS.md).
-        (target / "AGENTS.md").symlink_to(evil)
+        make_symlink(target / "AGENTS.md", evil)
         tokens = {"project_name": "T", "test_command": "pytest"}
         with pytest.raises(ScaffoldSecurityError):
             install_core(TEMPLATES_ROOT, target, tokens, force=force)

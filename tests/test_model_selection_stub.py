@@ -66,6 +66,7 @@ from install._scaffold.install import (  # noqa: E402
     capture_model_selection_mapping,
 )
 from install._scaffold.security import ScaffoldSecurityError  # noqa: E402
+from tests._windows_programs import make_symlink
 
 pytestmark = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"
@@ -1003,7 +1004,7 @@ class TestNoticeTextIgnoresFileContent:
                 )
             elif shape == "link":
                 mapping.unlink()
-                mapping.symlink_to(tmp_path / "distinctive-target")
+                make_symlink(mapping, tmp_path / "distinctive-target")
             else:
                 mapping.unlink()
                 mapping.mkdir()
@@ -1028,7 +1029,7 @@ class TestCaptureWritesByReplacing:
         victim.write_bytes(b"outside")
         def swap(_prompt: str) -> str:
             mapping.unlink()
-            mapping.symlink_to(victim)
+            make_symlink(mapping, victim)
             return "vendor/family"
         with pytest.raises(ScaffoldSecurityError):
             capture_model_selection_mapping(tmp_path, prompt=swap)
@@ -1053,7 +1054,7 @@ class TestCaptureWritesByReplacing:
         mapping.parent.mkdir(parents=True)
         victim = tmp_path / "distinctive-outside-file"
         victim.write_bytes(_STUB_SRC.read_bytes())
-        mapping.symlink_to(victim)
+        make_symlink(mapping, victim)
         before = victim.read_bytes()
         assert scaffold_main([
             "--config", str(cfg), "--target", str(tmp_path),

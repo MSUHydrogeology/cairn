@@ -133,11 +133,11 @@ def place_program(path: Path, body: str) -> Path:
     return program
 
 
-def make_symlink(path: Path, target: Path) -> None:
+def make_symlink(path: Path, target: Path, *, target_is_directory: bool = False) -> None:
     """Make *path* a symbolic link to *target*; skip only when Windows withholds
-    the privilege to make one."""
+    the privilege to make one. Pass target_is_directory for a folder link."""
     try:
-        path.symlink_to(target)
+        path.symlink_to(target, target_is_directory=target_is_directory)
     except OSError as error:
         if os.name == "nt" and getattr(error, "winerror", None) == 1314:
             pytest.skip("this Windows account cannot create symbolic links")

@@ -454,13 +454,13 @@ def test_a_link_a_linked_folder_and_a_folder_in_place_are_kept(
     # a link at the name
     target, path = _project_file(tmp_path / "one")
     path.unlink()
-    path.symlink_to(victim)
+    make_symlink(path, victim)
     assert _removal(path, target) in ("kept", "refused")
     assert victim.read_bytes() == BODY and path.is_symlink()
     # a linked folder above the name
     target, path = _project_file(tmp_path / "two")
     shutil.rmtree(path.parent)
-    path.parent.symlink_to(outside, target_is_directory=True)
+    make_symlink(path.parent, outside, target_is_directory=True)
     assert _removal(path, target) in ("kept", "refused")
     assert victim.read_bytes() == BODY and path.parent.is_symlink()
     # a folder in place
@@ -473,7 +473,7 @@ def test_a_link_a_linked_folder_and_a_folder_in_place_are_kept(
     # a dangling link at the name
     target, path = _project_file(tmp_path / "four")
     path.unlink()
-    path.symlink_to(tmp_path / "nowhere")
+    make_symlink(path, tmp_path / "nowhere")
     assert _removal(path, target) in ("kept", "refused")
     assert path.is_symlink()
     # a name that is not inside the project
@@ -755,7 +755,7 @@ def test_a_parent_swapped_for_a_link_between_the_check_and_the_removal_leaves_th
             swapped.append(True)
             moved = path.parent.with_name("b-moved")
             os.rename(path.parent, moved)
-            path.parent.symlink_to(outside, target_is_directory=True)
+            make_symlink(path.parent, outside, target_is_directory=True)
 
     monkeypatch.setattr(SEC, "_assert_safe_write", swap_after_the_check)
     assert _removal(path, target) in ("kept", "refused")
@@ -780,7 +780,7 @@ def test_a_parent_swapped_after_the_folders_are_open_leaves_the_outside_file_and
         calls.append(True)
         grandparent = target / "a"
         os.rename(grandparent, target / "a-moved")
-        grandparent.symlink_to(outside, target_is_directory=True)
+        make_symlink(grandparent, outside, target_is_directory=True)
 
     assert _removal(path, target, _after_walk=swap_the_folder_above) == "removed"
     assert calls == [True]
@@ -824,6 +824,7 @@ import json  # noqa: E402
 from install._scaffold.config import strip_conditional_regions  # noqa: E402
 from install._scaffold.slotmerge import substitute_tokens  # noqa: E402
 from install.verify_integrity import verify  # noqa: E402
+from tests._windows_programs import make_symlink
 
 LOCK_REL = "dev/.cairn/cairn-lock.yml"
 SCRIPT = "scripts/onboarding_activate.py"
@@ -1139,7 +1140,7 @@ def test_a_dangling_link_a_folder_and_a_linked_parent_are_blocked_not_gone(
     def dangling(copy: Path) -> str:
         _add_script(copy, write=False)
         (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
-        (copy / SCRIPT).symlink_to(copy / "dev" / "nowhere")
+        make_symlink(copy / SCRIPT, copy / "dev" / "nowhere")
         return SCRIPT
 
     def folder(copy: Path) -> str:
@@ -1153,7 +1154,7 @@ def test_a_dangling_link_a_folder_and_a_linked_parent_are_blocked_not_gone(
         _add_script(copy, dst, write=False)
         (copy / "dev" / "real-folder").mkdir()
         (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
-        (copy / "scripts" / "_onboarding").symlink_to(copy / "dev" / "real-folder")
+        make_symlink(copy / "scripts" / "_onboarding", copy / "dev" / "real-folder")
         return dst
 
     blocked("dangling", dangling)
@@ -1575,7 +1576,7 @@ def test_remove_retired_refuses_a_linked_profile_and_reads_nothing(
     outside.write_text("project_name: elsewhere\n", encoding="utf-8")
     profile = project / "dev" / ".cairn" / "profile.yml"
     profile.unlink(missing_ok=True)
-    profile.symlink_to(outside)
+    make_symlink(profile, outside)
     before = _tree_state(project)
     code, out, err = _step(capsys, project)
     assert code == 2, (out, err)
@@ -1723,7 +1724,7 @@ def _swap_for_link_after_the_decision(
         swapped = True
         moved = project / (folder + "-moved")
         os.rename(project / folder, moved)
-        (project / folder).symlink_to(outside, target_is_directory=True)
+        make_symlink(project / folder, outside, target_is_directory=True)
         return decided
 
     monkeypatch.setattr(U, "_classify_retired_records", decide_then_swap)
@@ -1779,12 +1780,12 @@ def test_a_linked_base_cache_folder_removes_nothing_outside_the_project(
     base = project / "dev" / ".cairn" / "base"
     shutil.rmtree(base, ignore_errors=True)
     if base_links_to == "outside":
-        base.symlink_to(outside, target_is_directory=True)
+        make_symlink(base, outside, target_is_directory=True)
         expect_refused = True
     else:
         real = project / "dev" / "real-base"
         shutil.copytree(outside, real)
-        base.symlink_to(real, target_is_directory=True)
+        make_symlink(base, real, target_is_directory=True)
         expect_refused = False
     _git(project, "add", "-A", "-f")
     _git(project, "commit", "-q", "--allow-empty", "-m", "state")
@@ -1848,7 +1849,7 @@ def test_a_blocked_name_still_refuses_bare_finalize_with_exit_1(
     def dangling(copy: Path) -> str:
         _add_script(copy, write=False)
         (copy / "scripts").mkdir(exist_ok=True)  # an older install's folder
-        (copy / SCRIPT).symlink_to(copy / "dev" / "nowhere")
+        make_symlink(copy / SCRIPT, copy / "dev" / "nowhere")
         return SCRIPT
 
     def folder(copy: Path) -> str:
@@ -1862,7 +1863,7 @@ def test_a_blocked_name_still_refuses_bare_finalize_with_exit_1(
         _add_script(copy, dst)
         (copy / "dev" / "real-folder").mkdir()
         shutil.move(str(copy / "scripts" / "_onboarding"), str(copy / "dev" / "real-folder" / "x"))
-        (copy / "scripts" / "_onboarding").symlink_to(copy / "dev" / "real-folder" / "x")
+        make_symlink(copy / "scripts" / "_onboarding", copy / "dev" / "real-folder" / "x")
         return dst
 
     refused("dangling", dangling)
@@ -1982,7 +1983,7 @@ def _swap_inside_the_guard_after_the_decision(
         if state["armed"] and not swapped and Path(dst) == watched:
             swapped.append(True)
             os.rename(project / folder, project / (folder + "-moved"))
-            (project / folder).symlink_to(outside, target_is_directory=True)
+            make_symlink(project / folder, outside, target_is_directory=True)
 
     def decide(*args: object, **kwargs: object) -> list:
         decided = real_decide(*args, **kwargs)

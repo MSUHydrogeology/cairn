@@ -35,6 +35,7 @@ from pathlib import Path
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 
 ROOT = repository_root(Path(__file__))
@@ -171,7 +172,7 @@ def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
         (root / "real.toml").write_bytes(before)
         (root / "pyproject.toml").unlink()
         try:
-            (root / "pyproject.toml").symlink_to(root / "real.toml")
+            make_symlink(root / "pyproject.toml", root / "real.toml")
         except OSError:
             pytest.skip("this host cannot make a symbolic link")
     elif case == "no-tests":
@@ -2086,9 +2087,9 @@ def test_earlier_store_with_a_link_is_refused_and_left_in_place(graph_root, wher
     if where == "folder":
         real = graph_root / ".git/real-store"
         old.rename(real)
-        old.symlink_to(real, target_is_directory=True)
+        make_symlink(old, real, target_is_directory=True)
     else:
-        (old / "extra-link").symlink_to(outside, target_is_directory=True)
+        make_symlink(old / "extra-link", outside, target_is_directory=True)
     store = runner.find_store(graph_root, create=True)
     assert "graph store not moved: promise-board-4/ is a link" in capsys.readouterr().err
     assert store == graph_root / ".git/test-graph" and store.is_dir()

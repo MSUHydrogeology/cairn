@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests._windows_programs import make_symlink
 
 _PKG = Path(__file__).resolve().parents[1] / "install" / "_scaffold"
 _GUARD_CALLS = {
@@ -93,7 +94,7 @@ class TestReadRegularBytesRefusesAnythingElse:
         def swap_on_probe(path):
             if path == candidate:
                 candidate.unlink()
-                candidate.symlink_to(victim)
+                make_symlink(candidate, victim)
                 return False
             return real_probe(path)
 
@@ -154,7 +155,7 @@ class TestWriteByReplacing:
 
         def swap_then_chmod(fd, mode):
             staged.unlink()
-            staged.symlink_to(victim)
+            make_symlink(staged, victim)
             real_fchmod(fd, mode)
 
         monkeypatch.setattr(S.os, "fchmod", swap_then_chmod)
@@ -201,7 +202,7 @@ def test_public_seed_gitignore_refuses_outside_symlink_with_facade_exception(
     outside.write_bytes(b"outside bytes\n")
     before = outside.read_bytes()
     gitignore = target / ".gitignore"
-    gitignore.symlink_to(outside)
+    make_symlink(gitignore, outside)
 
     with pytest.raises(scaffold.ScaffoldSecurityError,
                        match="symlinked destination"):

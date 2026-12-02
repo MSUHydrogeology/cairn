@@ -49,6 +49,7 @@ _TEAM_GATED = TEMPLATES_ROOT / "modules" / "team-gated"
 
 sys.path.insert(0, str(CAIRN_ROOT))
 from install.scaffold import _MODULE_MAPPINGS, main as scaffold_main  # noqa: E402
+from tests._windows_programs import make_symlink
 
 pytestmark = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"
@@ -338,7 +339,7 @@ class TestPruneIntentsDryRun:
         outside.write_text("keep\n", encoding="utf-8")
         monkeypatch.setattr(pi.secrets, "token_hex", lambda _n: "fixed")
         hostile = log.with_name(f"{log.name}.prune-{__import__('os').getpid()}-fixed.tmp")
-        hostile.symlink_to(outside)
+        make_symlink(hostile, outside)
         before = log.read_bytes()
         result = pi.compact(log_path=log, grace_hours=0,
                             now=datetime.datetime(2026, 1, 1))
@@ -378,7 +379,7 @@ def test_prune_and_claim_cli_choose_same_log_in_real_worktree(
     if alias:
         root = tmp_path / "linked-alias"
         try:
-            root.symlink_to(linked, target_is_directory=True)
+            make_symlink(root, linked, target_is_directory=True)
         except OSError as exc:
             pytest.skip(f"symlinks unavailable: {exc}")
     logs = [main / "dev" / "intents.jsonl", linked / "dev" / "intents.jsonl"]

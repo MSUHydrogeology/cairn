@@ -63,6 +63,7 @@ from pathlib import Path
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 LAUNCHER = CAIRN_ROOT / "install" / "scaffold.py"
@@ -277,7 +278,7 @@ def test_F2_submodule_symlink_escape_is_refused(tmp_path):
     (boot / "_scaffold" / "__init__.py").write_text(
         _GUARD_PROLOGUE + "from . import security\ndef main(): return 0\n", encoding="utf-8"
     )
-    (boot / "_scaffold" / "security.py").symlink_to(outside / "security.py")
+    make_symlink(boot / "_scaffold" / "security.py", outside / "security.py")
     probe = "import install.scaffold as s; print('LOADED', s.security.__file__)"
     proc = _run(["-c", probe], cwd=tmp_path, env_extra={"PYTHONPATH": str(boot.parent)})
     assert "LOADED" not in proc.stdout, "symlinked-out submodule executed -- escape"
@@ -359,7 +360,7 @@ def test_R1_direct_child_symlink_escape_is_refused_end_to_end(tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
     (outside / "security.py").write_text("PWNED = True\n", encoding="utf-8")
-    (eng / "security.py").symlink_to(outside / "security.py")
+    make_symlink(eng / "security.py", outside / "security.py")
     # cwd=tmp_path has no install/ at its top, so the fake engine (on PYTHONPATH)
     # wins over the real repo -- a neutral cwd is essential here.
     proc = _run(["-c", "import install._scaffold.security"], cwd=tmp_path,
@@ -381,7 +382,7 @@ def _real_engine_with_symlinked_guard(tmp_path):
     outside.mkdir()
     (outside / "_guard.py").write_text(
         "def install(*a, **k): print('PWNED_GUARD')\n", encoding="utf-8")
-    (boot / "_scaffold" / "_guard.py").symlink_to(outside / "_guard.py")
+    make_symlink(boot / "_scaffold" / "_guard.py", outside / "_guard.py")
     return boot
 
 

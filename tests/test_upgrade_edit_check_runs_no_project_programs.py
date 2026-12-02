@@ -111,9 +111,9 @@ def test_a_link_in_the_path_counts_as_edited_and_a_fifo_does_not_block(
     # Every file below holds exactly the indexed bytes, so only the link or the
     # special file can make the answer "edited".
     (project / "real.py").write_bytes(BODY)
-    (project / "f.py").symlink_to(project / "real.py")
+    make_symlink(project / "f.py", project / "real.py")
     assert _differs(project, "f.py") is True, "a link at the name"
-    (project / "linked").symlink_to(outside)
+    make_symlink(project / "linked", outside)
     assert _differs(project, "linked/f.py") is True, "a linked parent folder"
     assert (project / "linked" / "f.py").read_bytes() == BODY, "the control reads through"
     os.mkfifo(project / "pipe.py")
@@ -1076,7 +1076,7 @@ def _states_repository(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     _git(repository, "add", "--", "staged_add.txt")
     states["staged_add.txt"] = "staged add"
     (repository / "typechange.txt").unlink()
-    (repository / "typechange.txt").symlink_to("clean.txt")
+    make_symlink(repository / "typechange.txt", "clean.txt")
     states["typechange.txt"] = "type change to a link"
     _write(repository / "a[b]*.txt", "pattern characters, edited\n")
     states["a[b]*.txt"] = "pattern characters"
@@ -1340,6 +1340,7 @@ def test_a_partial_clone_runs_no_upload_program_at_or_above_the_floor(
 # ---------------------------------------------------------------------------
 
 import copy  # noqa: E402
+from tests._windows_programs import make_symlink
 
 RETIRED_ROWS = {row[1]: row for row in U._RETIRED_INSTALLS}
 RETIRED_SCRIPT = "scripts/onboarding_activate.py"

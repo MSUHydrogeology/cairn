@@ -2640,7 +2640,7 @@ class TestRulesMdUpgrade:
         rules = target / "RULES.md"
         rules.unlink()
         missing_target = target / "missing-rules-target"
-        rules.symlink_to(missing_target)
+        make_symlink(rules, missing_target)
         lock_before = s.read_lockfile(target)
 
         assert s.main(["upgrade", "--target", str(target),
@@ -2790,6 +2790,7 @@ class TestLivingStatePartition:
 # advises and completes; benign untracked/gitignored dirt never trips it.
 
 import shutil  # noqa: E402
+from tests._windows_programs import make_symlink
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git not available")

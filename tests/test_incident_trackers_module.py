@@ -39,6 +39,7 @@ from install.scaffold import (  # noqa: E402
 )
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
@@ -154,7 +155,7 @@ class TestInstallPath:
         measurement.mkdir(parents=True)
         outside = tmp_path / "outside"
         outside.mkdir()
-        (measurement / "archive").symlink_to(outside, target_is_directory=True)
+        make_symlink(measurement / "archive", outside, target_is_directory=True)
 
         from install._scaffold.security import (  # noqa: PLC0415
             ScaffoldSecurityError,

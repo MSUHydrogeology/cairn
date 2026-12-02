@@ -67,6 +67,7 @@ _TEAM_GATED = TEMPLATES_ROOT / "modules" / "team-gated"
 sys.path.insert(0, str(CAIRN_ROOT))
 
 from install.scaffold import _MODULE_MAPPINGS, main  # noqa: E402
+from tests._windows_programs import make_symlink
 
 pytestmark = pytest.mark.skipif(
     not TEMPLATES_ROOT.exists(), reason="Cairn templates not available"
@@ -952,7 +953,7 @@ def test_installed_release_boundary_report(tmp_path: Path):
     assert malformed.returncode == 2 and 'malformed link' in malformed.stdout
     write('kept.md', 'safe\n')
     (root / 'kept.md').unlink()
-    (root / 'kept.md').symlink_to(tmp_path / 'outside.md')
+    make_symlink(root / 'kept.md', tmp_path / 'outside.md')
     assert run().returncode == 2
     (root / 'kept.md').unlink()
     (root / 'kept.md').write_bytes(b'\xff')
@@ -1076,7 +1077,7 @@ def test_release_boundary_resists_ancestor_replacement(tmp_path: Path):
         while not done.is_set():
             try:
                 (root / 'nested').rename(root / 'holding')
-                (root / 'nested').symlink_to(outside, target_is_directory=True)
+                make_symlink(root / 'nested', outside, target_is_directory=True)
                 (root / 'nested').unlink()
                 (root / 'holding').rename(root / 'nested')
             except OSError:

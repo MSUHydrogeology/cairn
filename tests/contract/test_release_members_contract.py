@@ -28,6 +28,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 ROOT = repository_root(Path(__file__))
 SCRIPT = ROOT / "release/check_release_test_members.py"
@@ -213,7 +214,7 @@ def test_report_refusals(evidence, fault: str, reason: str):
     elif fault == "symlink":
         target = report.with_name("target.xml")
         report.rename(target)
-        report.symlink_to(target)
+        make_symlink(report, target)
     elif fault == "oversized":
         with report.open("wb") as handle:
             handle.truncate(32 * 1024 * 1024 + 1)

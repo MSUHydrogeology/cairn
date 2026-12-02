@@ -619,6 +619,7 @@ from install.scaffold import (  # noqa: E402
 from install._scaffold.config import _DEFAULT_ON_MODULES  # noqa: E402
 from install._scaffold.install import module_merge_directives  # noqa: E402
 from install._scaffold.slotmerge import check_slot_fidelity  # noqa: E402
+from tests._windows_programs import make_symlink
 
 MODULE = "security-verification"
 PRESETS = ("solo-greenfield", "collaborative-team", "high-rigor-legacy")
@@ -1749,7 +1750,7 @@ class TestInstalledGitReadBindingThroughDispatcher:
             outside.write_bytes(original_helper)
             helper.unlink()
             try:
-                helper.symlink_to(outside)
+                make_symlink(helper, outside)
             except OSError as exc:
                 pytest.skip(f"symlinks unavailable for fixture: {exc}")
         elif mutation == "linked-parent":
@@ -1757,7 +1758,7 @@ class TestInstalledGitReadBindingThroughDispatcher:
             moved = tmp_path / f"moved-tools-{mutation}"
             tools_dir.rename(moved)
             try:
-                tools_dir.symlink_to(moved, target_is_directory=True)
+                make_symlink(tools_dir, moved, target_is_directory=True)
             except OSError as exc:
                 pytest.skip(f"directory symlinks unavailable: {exc}")
 
@@ -1997,14 +1998,14 @@ class TestHostileChildAndTamperedBindingThroughTheInstalledDispatcher:
             outside.write_bytes(path.read_bytes())
             path.unlink()
             try:
-                path.symlink_to(outside)
+                make_symlink(path, outside)
             except OSError as exc:
                 pytest.skip(f"symlinks unavailable for fixture: {exc}")
         elif mutation == "linked-parent":
             moved = tmp_path / "moved-parent"
             path.parent.rename(moved)
             try:
-                path.parent.symlink_to(moved, target_is_directory=True)
+                make_symlink(path.parent, moved, target_is_directory=True)
             except OSError as exc:
                 pytest.skip(f"directory symlinks unavailable: {exc}")
         elif mutation == "record-dropped":

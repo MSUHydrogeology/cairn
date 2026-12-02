@@ -74,6 +74,7 @@ sys.path.insert(0, str(CAIRN_ROOT))
 
 from install import scaffold as s  # noqa: E402
 from install._scaffold.config import InstallSpec, _MODULE_MAPPINGS  # noqa: E402
+from tests._windows_programs import make_symlink
 
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 
@@ -258,7 +259,7 @@ class TestLockCommitWritesThroughExclusiveTemporaries:
         ]
         for name in old_names:
             if plant == "symlink":
-                name.symlink_to(victim)
+                make_symlink(name, victim)
             else:
                 os.link(victim, name)
         assert s.main(["upgrade", "--target", str(target), "--finalize",
@@ -401,7 +402,7 @@ def test_symlinked_destination_after_stage_blocks_apply(tmp_path: Path):
     # do not satisfy exists(), so the guard checks is_symlink() too).
     link = target / _PKG_DSTS[3]
     link.parent.mkdir(parents=True, exist_ok=True)
-    link.symlink_to(target / "nonexistent-target")
+    make_symlink(link, target / "nonexistent-target")
     assert s.main(base + ["--apply"]) != 0
 
 
@@ -749,7 +750,7 @@ def test_adoption_refuses_linked_discovery_destinations(
                     else destination.read_bytes())
     victim.write_bytes(victim_bytes)
     destination.unlink()
-    destination.symlink_to(victim)
+    make_symlink(destination, victim)
     module_doc = target / "dev/modules/dual-review.md"
     assert not module_doc.exists()
     base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
@@ -768,7 +769,7 @@ def test_adoption_refuses_linked_inventory_parent_before_writes(tmp_path: Path) 
     modules = target / "dev/modules"
     moved = target / "dev/modules-real"
     modules.rename(moved)
-    modules.symlink_to(moved, target_is_directory=True)
+    make_symlink(modules, moved, target_is_directory=True)
     module_doc = moved / "dual-review.md"
     assert not module_doc.exists()
     assert s.main(["upgrade", "--target", str(target), "--cairn-root",
@@ -929,7 +930,7 @@ def test_symlinked_dev_parent_does_not_escape_at_stage(tmp_path: Path):
     # external staging dir with a sentinel that must survive.
     external_dev = tmp_path / "external_dev"
     (target / "dev").rename(external_dev)
-    (target / "dev").symlink_to(external_dev, target_is_directory=True)
+    make_symlink(target / "dev", external_dev, target_is_directory=True)
     ext_stage = external_dev / ".cairn-upgrade"
     ext_stage.mkdir(parents=True, exist_ok=True)
     sentinel = ext_stage / "sentinel.txt"
@@ -1174,7 +1175,7 @@ def test_new_core_changelog_link_collision_cannot_be_adopted(
     sentinel = None
     if kind == "link":
         victim.write_bytes(history)
-        (target / dst).symlink_to(victim)
+        make_symlink(target / dst, victim)
     else:
         collision_dir = target / dst
         collision_dir.mkdir()

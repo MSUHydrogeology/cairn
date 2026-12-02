@@ -75,6 +75,7 @@ from typing import Any, NamedTuple
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 if str(CAIRN_ROOT) not in sys.path:
@@ -174,12 +175,11 @@ def build_case(
         _write(outside / "src_canary.py", src_canary)
         link = templates_root / src_rel
         link.parent.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(outside / "src_canary.py")
+        make_symlink(link, outside / "src_canary.py")
     elif source_shape == "symlinked-parent":
         src_rel = "linked/intent.py"
         _write(outside / "stree" / "intent.py", src_canary)
-        (templates_root / "linked").symlink_to(
-            outside / "stree", target_is_directory=True)
+        make_symlink(templates_root / "linked", outside / "stree", target_is_directory=True)
     elif source_shape == "absolute":
         _write(outside / "sabs" / "intent.py", src_canary)
         src_rel = (outside / "sabs" / "intent.py").as_posix()
@@ -203,12 +203,11 @@ def build_case(
         _write(outside / "dst_canary.py", dst_canary)
         link = target / dst_rel
         link.parent.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(outside / "dst_canary.py")
+        make_symlink(link, outside / "dst_canary.py")
     elif dest_shape == "symlinked-parent":
         dst_rel = "linkdir/intent.py"
         _write(outside / "dtree" / "intent.py", dst_canary)
-        (target / "linkdir").symlink_to(
-            outside / "dtree", target_is_directory=True)
+        make_symlink(target / "linkdir", outside / "dtree", target_is_directory=True)
     elif dest_shape == "absolute":
         _write(outside / "dabs" / "intent.py", dst_canary)
         dst_rel = (outside / "dabs" / "intent.py").as_posix()

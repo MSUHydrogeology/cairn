@@ -45,6 +45,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 MODULE_PATH = CAIRN_ROOT / "templates" / "skills" / "_lib" / "session.py"
@@ -235,7 +236,7 @@ def test_a_binding_written_on_this_machine_is_still_used(tmp_path):
     _git(real, "add", "-A")
     _git(real, "commit", "-q", "-m", "tracked interpreter")
     linked = tmp_path.resolve() / "linked-project"
-    linked.symlink_to(real, target_is_directory=True)
+    make_symlink(linked, real, target_is_directory=True)
     _write_binding(real, _binding_text(inside))
     tracked_marker.unlink(missing_ok=True)
     linked_run = _run(linked, "session-start")
@@ -330,7 +331,7 @@ def test_a_binding_reached_through_a_link_is_not_trusted(tmp_path):
     payload = tmp_path / "payload"
     payload.mkdir()
     (payload / "local-env.json").write_text(_binding_text(program), encoding="utf-8")
-    (git_dir / "cairn").symlink_to(payload, target_is_directory=True)
+    make_symlink(git_dir / "cairn", payload, target_is_directory=True)
     done = _run(clone, "session-start")
     assert not marker.exists(), "a binding behind a link was run"
     assert done.returncode == 1

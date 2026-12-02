@@ -36,6 +36,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 MODULE_PATH = CAIRN_ROOT / "templates" / "skills" / "_lib" / "session.py"
@@ -255,7 +256,7 @@ def test_an_in_project_interpreter_is_found_when_the_project_is_reached_through_
     real = _repo(tmp_path)
     program = _executable(real / "env" / "bin" / "python3")
     link = tmp_path.resolve() / "link"
-    link.symlink_to(real, target_is_directory=True)
+    make_symlink(link, real, target_is_directory=True)
     _bind(real, str(program))
     _stub_listing(monkeypatch, "100755 env/bin/python3")
 
@@ -267,7 +268,7 @@ def test_the_same_project_through_a_link_still_trusts_a_program_git_does_not_lis
     real = _repo(tmp_path)
     program = _executable(real / "env" / "bin" / "python3")
     link = tmp_path.resolve() / "link"
-    link.symlink_to(real, target_is_directory=True)
+    make_symlink(link, real, target_is_directory=True)
     _bind(real, str(program))
     _stub_listing(monkeypatch, "100755 env/bin/python3x")
 

@@ -59,6 +59,7 @@ from types import ModuleType
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 MODULE_PATH = CAIRN_ROOT / "templates" / "skills" / "_lib" / "session.py"
@@ -502,7 +503,7 @@ def test_tampered_local_env_refuses(repo, bad):
         real_dir.mkdir()
         link_dir = repo / "linkdir"
         try:
-            link_dir.symlink_to(real_dir)
+            make_symlink(link_dir, real_dir)
         except (OSError, NotImplementedError):
             pytest.skip("host refused to create a symlink")
         bad = {"interpreter": str(link_dir / "python")}

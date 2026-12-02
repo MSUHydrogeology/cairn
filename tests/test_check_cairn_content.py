@@ -48,6 +48,7 @@ CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT / "tests"))
 
 import check_cairn  # noqa: E402
+from tests._windows_programs import make_symlink
 
 
 def _commit_tree(root: Path) -> None:
@@ -85,11 +86,13 @@ def _check_cairn_delivery(base: Path, *, literal_decoy: bool = False,
         "templates/modules/team-gated/link_check.py",
         "dev/tools/git_read.py",
         "templates/skills/_lib/git_read.py",
+        "templates/skills/_lib/repo_root.py",
     )
     for rel in files:
         dst = root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(CAIRN_ROOT / rel, dst)
+    (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
     helper = root / "dev/tools/git_read.py"
     if literal_wildcard:
         source = helper.read_text(encoding="utf-8")
@@ -153,7 +156,8 @@ class TestContentComposition:
         result, _marker = _run_check_cairn_cli(root, tmp_path)
         assert result.returncode == 1, result.stdout
         assert "broken.md" in result.stderr and "broken link target" in result.stderr
-        assert "across 1 file(s)" in result.stderr
+        # AGENTS.md is a second scanned Markdown file: repo_root.py needs it at the root.
+        assert "across 2 file(s)" in result.stderr
 
     @pytest.mark.skipif(
         os.name == "nt",
@@ -165,7 +169,7 @@ class TestContentComposition:
         candidate, _marker = _run_check_cairn_cli(root, tmp_path / "candidate")
         assert candidate.returncode == 1, candidate.stdout
         assert "broken.md" in candidate.stderr and "broken link target" in candidate.stderr
-        assert "across 2 file(s)" in candidate.stderr
+        assert "across 3 file(s)" in candidate.stderr
 
         mutant_root = _check_cairn_delivery(
             tmp_path / "mutant", literal_decoy=True, literal_wildcard=True,
@@ -490,7 +494,7 @@ def outside_template_link(tmp_path: Path, request):
     outside.write_text("outside templates\n")
     probe = tmp_path / "symlink-probe"
     try:
-        probe.symlink_to(outside)
+        make_symlink(probe, outside)
     except (OSError, NotImplementedError):
         pytest.skip("creating a symbolic link is unavailable on this host")
     probe.unlink()
@@ -506,6 +510,9 @@ def test_layout_command_rejects_each_broken_layout(
     """The public layout check catches bad sources, ownership and root tools."""
     shutil.copytree(CAIRN_ROOT / "templates", tmp_path / "templates",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    (tmp_path / "dev/.cairn").mkdir(parents=True)
+    shutil.copyfile(CAIRN_ROOT / "dev/.cairn/root-count-allow.json",
+                    tmp_path / "dev/.cairn/root-count-allow.json")
     _commit_tree(tmp_path)
     command = [sys.executable, str(CAIRN_ROOT / "tests/check_cairn.py"),
                "--root", str(tmp_path), "--layout-only"]
@@ -514,7 +521,7 @@ def test_layout_command_rejects_each_broken_layout(
     if mutation == "source":
         source = tmp_path / "templates/core/AGENTS.md"
         source.unlink()
-        source.symlink_to(outside_template_link)
+        make_symlink(source, outside_template_link)
     elif mutation == "tracked-link-materialized-file":
         target = subprocess.run(
             ["git", "-C", str(tmp_path), "hash-object", "-w", "--stdin"],
@@ -530,7 +537,7 @@ def test_layout_command_rejects_each_broken_layout(
         link = tmp_path / "dev/tools/stray.local-link"
         link.parent.mkdir(parents=True, exist_ok=True)
         try:
-            link.symlink_to(target)
+            make_symlink(link, target)
         except (OSError, NotImplementedError):
             pytest.skip("creating a symbolic link is unavailable on this host")
         exclude = tmp_path / ".git/info/exclude"

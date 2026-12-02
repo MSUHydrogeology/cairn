@@ -31,6 +31,7 @@ import pytest
 from install import scaffold
 from install._scaffold import layout_migration as migration
 from install._scaffold import upgrade
+from tests._windows_programs import make_symlink
 
 
 LOCK = "dev/.cairn/cairn-lock.yml"
@@ -197,7 +198,7 @@ def test_layout_migration_refuses_or_reconciles(layout, capsys, problem):
         destination.write_bytes(b"my board\n")
     elif problem == "linked":
         try:
-            destination.symlink_to(target / "tools/project.py")
+            make_symlink(destination, target / "tools/project.py")
         except OSError as exc:
             pytest.skip(f"links unavailable: {exc}")
     elif problem == "directory":
@@ -311,7 +312,7 @@ def test_a_helper_that_cannot_be_read_safely_is_not_called_line_endings(
         real = tmp_path / "real.py"
         real.write_bytes(crlf)
         try:
-            copy.symlink_to(real)
+            make_symlink(copy, real)
         except OSError:
             pytest.skip("links cannot be made on this host")
 

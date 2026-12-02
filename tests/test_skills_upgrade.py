@@ -63,6 +63,7 @@ CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT))
 
 from install import scaffold as s  # noqa: E402
+from tests._windows_programs import make_symlink
 
 TEMPLATES_ROOT = CAIRN_ROOT / "templates"
 
@@ -248,7 +249,7 @@ def _link_gitignore_outside(target: Path, outside: Path) -> None:
     outside.parent.mkdir(parents=True, exist_ok=True)
     outside.write_bytes(_OUTSIDE_BYTES)
     (target / ".gitignore").unlink()
-    (target / ".gitignore").symlink_to(outside)
+    make_symlink(target / ".gitignore", outside)
 
 
 def test_stage_over_a_linked_gitignore_refuses_before_staging_anything(

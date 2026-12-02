@@ -18,6 +18,7 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT))
 from install.scaffold import main as scaffold_main  # noqa: E402
+from tests._windows_programs import make_symlink
 
 
 TOOL = CAIRN_ROOT / "dev" / "tools" / "test_coupling.py"
@@ -140,7 +141,7 @@ def test_reports_parse_decode_and_out_of_root_link_failures_with_escaped_paths(t
     (root / "tests" / "test_bad_encoding.py").write_bytes(b"\xff")
     outside = tmp_path / "outside.py"
     outside.write_text("pass\n", encoding="utf-8")
-    (root / "tests" / "test_escape.py").symlink_to(outside)
+    make_symlink(root / "tests" / "test_escape.py", outside)
     result = _run(root)
     assert result.returncode == 0
     failures = result.stdout.split("Scan failures:\n", 1)[1]

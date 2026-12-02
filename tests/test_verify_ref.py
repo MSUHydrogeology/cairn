@@ -58,6 +58,7 @@ from pathlib import Path
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 REPO_ROOT = repository_root(Path(__file__))
 SCRIPT = REPO_ROOT / "install" / "container" / "verify-ref.sh"
@@ -532,7 +533,7 @@ def test_roster_symlinked_into_the_candidate_refused(lab: Lab, tmp_path: Path):
     inside = cand / "release-signers"
     inside.write_text(lab.good_roster.read_text())
     link = tmp_path / "outside-looking-roster"
-    link.symlink_to(inside)
+    make_symlink(link, inside)
     r = lab.verify("--signers", link, cand, "v0.3.0")
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
     assert "inside the candidate tree" in r.stderr
@@ -581,7 +582,7 @@ def test_toolchain_absence_refuses_rather_than_degrades(lab: Lab, tmp_path: Path
     # Keep bash and git reachable, drop everything else: the refusal must name
     # ssh-keygen, and must arrive before any verification is attempted.
     for tool in ("bash", "git"):
-        (stub_path / tool).symlink_to(shutil.which(tool))
+        make_symlink(stub_path / tool, shutil.which(tool))
     r = lab.verify("--signers", lab.good_roster, lab.candidate, "v0.3.0",
                    env_extra={"PATH": str(stub_path)})
     assert r.returncode == REFUSED, f"{r.stdout}{r.stderr}"
@@ -608,7 +609,7 @@ def test_missing_git_refuses_naming_git_not_the_repository(lab: Lab, tmp_path: P
     # git is the ONLY thing missing: ssh-keygen stays reachable, so a refusal
     # naming ssh-keygen would mean the node measured the wrong absence.
     for tool in ("bash", "ssh-keygen"):
-        (stub_path / tool).symlink_to(shutil.which(tool))
+        make_symlink(stub_path / tool, shutil.which(tool))
     r = lab.verify("--signers", lab.good_roster, lab.candidate, "v0.3.0",
                    env_extra={"PATH": str(stub_path)})
     assert r.returncode == REFUSED, \
@@ -1040,7 +1041,7 @@ def test_mutation_moving_the_git_check_back_misdiagnoses_a_missing_git(
     stub_path = tmp_path / "no-git-path-mutant"
     stub_path.mkdir()
     for tool in ("bash", "ssh-keygen"):
-        (stub_path / tool).symlink_to(shutil.which(tool))
+        make_symlink(stub_path / tool, shutil.which(tool))
     mutant = _mutant(tmp_path, "toolchain-git-precedence")
     r = _run_mutant(lab, mutant, "--signers", lab.good_roster, lab.candidate,
                     "v0.3.0", env_extra={"PATH": str(stub_path)})

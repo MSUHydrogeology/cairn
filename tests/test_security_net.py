@@ -56,6 +56,7 @@ from pathlib import Path
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 REPO_ROOT = repository_root(Path(__file__))
 ENGINE_SRC = REPO_ROOT / "templates" / "modules" / "team-gated" / "_security_net"
@@ -1225,7 +1226,7 @@ def test_a9_tmpdir_symlinked_into_the_checkout_refuses(
     repo = tmp_path / "checkout"
     (repo / "evidence").mkdir(parents=True)
     link = tmp_path / "looks-outside"
-    link.symlink_to(repo / "evidence", target_is_directory=True)
+    make_symlink(link, repo / "evidence", target_is_directory=True)
     hostile_tempdir(monkeypatch, link)
     with pytest.raises(report.SecurityRefusal) as excinfo:
         report.create_report_dir(repo)
@@ -1635,7 +1636,7 @@ def test_a2_a_symlinked_or_absent_policy_file_refuses(engine, tmp_path):
     real = tmp_path / "real.json"
     real.write_text("{}", encoding="utf-8")
     link = tmp_path / "link.json"
-    link.symlink_to(real)
+    make_symlink(link, real)
     with pytest.raises(report.SecurityRefusal) as excinfo:
         policy.load_policy(link, kind=policy.KIND_API)
     assert excinfo.value.reason == "policy_symlink"

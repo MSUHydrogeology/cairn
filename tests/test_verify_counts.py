@@ -53,6 +53,7 @@ from types import ModuleType
 import pytest
 
 from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
 
 CAIRN_ROOT = repository_root(Path(__file__))
 VERIFY_COUNTS_SRC = CAIRN_ROOT / "tests" / "verify_counts.py"
@@ -567,7 +568,7 @@ class TestContainment:
         outside.write_text("secret\n")
         link = root / "escape.txt"
         try:
-            link.symlink_to(outside)
+            make_symlink(link, outside)
         except (OSError, NotImplementedError):
             pytest.skip("symlinks unsupported on this platform")
         with pytest.raises(ValueError, match="escapes its root"):
@@ -583,7 +584,7 @@ class TestContainment:
         (outside / "f.txt").write_text("x\n")
         link = root / "escape"
         try:
-            link.symlink_to(outside, target_is_directory=True)
+            make_symlink(link, outside, target_is_directory=True)
         except (OSError, NotImplementedError):
             pytest.skip("symlinks unsupported on this platform")
         with pytest.raises(ValueError, match="escapes its root"):
@@ -783,7 +784,7 @@ def test_installed_measurement_commands(tmp_path: Path):
     assert run(verifier, document).returncode == 1
     outside = tmp_path / "outside.json"
     outside.write_text("{}")
-    registry.symlink_to(outside)
+    make_symlink(registry, outside)
     assert run(verifier, document).returncode == 1
     registry.unlink()
     registry.write_text("{")
@@ -837,9 +838,9 @@ def test_installed_measurement_security_and_history(tmp_path: Path):
     folder.mkdir()
     (folder / "one").write_text("x")
     assert check(invariant("count_files", "folder")).returncode == 0
-    (folder / "escape").symlink_to(tmp_path / "outside")
+    make_symlink(folder / "escape", tmp_path / "outside")
     assert check(invariant("count_files", "folder")).returncode == 1
-    (project / "outside-link").symlink_to(tmp_path / "outside")
+    make_symlink(project / "outside-link", tmp_path / "outside")
     assert check(invariant("count_lines", "outside-link")).returncode == 1
     assert check(invariant("count_lines", "x", root="../absent")).returncode == 1
     assert check(invariant("git_commits_in_range", "HEAD~1..HEAD")).returncode == 0

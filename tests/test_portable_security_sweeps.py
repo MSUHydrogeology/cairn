@@ -952,7 +952,7 @@ def test_reduced_mode_child_path_is_an_empty_off_tree_directory(
         # goes on the path where a POSIX host links the program in.
         path_env = os.pathsep.join([path_env, os.path.dirname(REAL_GIT)])
     else:
-        (bindir / "git").symlink_to(os.path.realpath(REAL_GIT))
+        make_symlink(bindir / "git", os.path.realpath(REAL_GIT))
     runner = runner_copy(tmp_path)
     rc, summary, out = run_runner(runner, sweep_target, path_env=path_env)
     assert summary["mode"] == "reduced", out
@@ -987,7 +987,7 @@ def test_full_mode_child_path_contains_only_the_verified_git_directory(
         gitdir = Path(os.path.dirname(REAL_GIT))
         git_repo(sweep_target)  # only the history scan reaches Git there
     else:
-        (gitdir / "git").symlink_to(os.path.realpath(REAL_GIT))
+        make_symlink(gitdir / "git", os.path.realpath(REAL_GIT))
     digest = hashlib.sha256(adapter.read_bytes()).hexdigest()
     runner = runner_copy(tmp_path, {
         platform_triple("8.30.1"): (digest, "GL-8.30.1-test"),
