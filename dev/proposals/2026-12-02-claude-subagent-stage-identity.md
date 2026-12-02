@@ -1,18 +1,18 @@
 # A subagent's step declaration names the right run
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
-**Plan review**: required(Internal)
+**Plan review**: none (light has no plan)
 **Opened**: 2026-12-02
 **Rules that apply**: `dev/rules/protected-surfaces.md` (template Python is a high-risk surface; this change adds no accepted input, so not heavy); `dev/agent_collaboration.md` > "Development lifecycle", "Working tree and commits"
 
 ## Decision summary
 
-Inside a Claude Code subagent, `intent.py stage` records the parent's session, so the Meter charges the parent and never ties the subagent's replies to the plan step (issue #107, section 17). Do two things: document that the parent stages each subagent right after starting it, with the `--run-kind agent` form and the ID the Agent tool returns; and make `stage` say which kind of run it recorded, so a subagent that staged itself sees the mistake. Do not change `meter.py`: its delegation link already works, but only when the parent staged before it launched the subagent (file and line below).
+Inside a Claude Code subagent, `intent.py stage` records the parent's session, so the Meter charges the parent and leaves the subagent's replies untied (issue #107 section 17). Do two things. First, document the rule the Meter already supports: the parent stages its own step before launching a subagent and keeps that step until the subagent returns; for a background subagent running a different plan, the parent also stages it with `--run-kind agent`, using the `agentId` the launch returns. Second, make `stage` print the run kind it recorded, with a warning worded for the real rule. `meter.py` does not change: its delegation link ties replies only when the parent had a step at launch (`dev/tools/meter.py:1993-1996`, `:2006-2029`). The rule leaves two cases weak, which the Response states: several concurrent plans, and replies before a per-subagent stage.
 
-Protected files touched: `dev/tools/_intent/cli.py` and `dev/tools/_intent/identity.py`, with their byte-identical twins under `templates/modules/team-gated/_intent/` (template Python, high-risk). Not protected: the prose in `dev/agent_collaboration.md`, `dev/measurement/README.md` and their `templates/core/dev/` versions; `dev/tools/meter.py` is unchanged.
+Protected files touched: `dev/tools/_intent/cli.py` and `identity.py` with their byte-identical twins under `templates/modules/team-gated/_intent/` (template Python). Not protected: the prose in `dev/agent_collaboration.md`, `dev/measurement/README.md` and their `templates/core/dev/` versions; `meter.py` is unchanged. Tier: light, no plan.
 
 ## Context
 
@@ -109,3 +109,31 @@ The proposal wants a subagent's replies to land on the plan step instead of on t
 **Does any rule weaken or disappear?** No. Line 308 is extended, not relaxed.
 
 **Not run**: no tests, no graph, no meter refresh, no real transcript; the synthetic `_tie_record` cases were not repeated.
+
+## Response -- Claude (Developer) -- 2026-12-02
+
+Responding to the review at `adfc7701` (REVISE, small). The Proposal section above is superseded where this section says so; the header and Decision summary are current.
+
+**Finding 1 (stage after start).** Accepted, and I checked what Claude Code returns. In the local transcripts under `~/.claude/projects/-Users-kendal30-Code-cairn`, 891 Agent results with an `agentId` carry `status: async_launched` (a background call returns its ID at launch, with an `outputFile`), and 24 carry `status: completed` (a foreground call returns the ID only when the subagent ends). This is the local logs of one machine, not Claude Code's documentation; I did not find a documentation page for it. So item 1 of the Proposal is replaced by: the parent stages its own step before launching, and does not change it until the subagent returns (the Meter's link, `meter.py:2019-2023`). The per-subagent `--run-kind agent --run <agentId> --parent-session <parent>` form stays for background subagents only, because only they have an ID in time.
+
+**Finding 2.** Accepted. The doc says: a parent that moves to another step while a subagent runs leaves its later replies untied; the Meter refuses (`:2021-2023`) rather than guess.
+
+**Finding 3.** Accepted. The warning reads: "a delegated agent cannot supply its own ID; its parent must have declared a step before launching it." The `kind=` print stays.
+
+**Finding 4.** Accepted: `Plan review` is now none.
+
+**Finding 5.** Accepted. The implementer's list gains one case on `meter._tie_record` with a hand-built stage index: parent step before launch, reply after, tied; the same with a parent step change between, untied. I ran both on 3.13 with no real data: tied to (`planA`, `s1`); untied.
+
+**New limit: several subagents on different plans at once.** The parent holds one stage at a time. With the pre-launch rule, the link gives every subagent the parent's step at launch. I did not run a full ledger; the cases below call `_tie_record` on a hand-built stage index.
+
+* Subagents of the parent's own plan and step: tied correctly.
+* Subagents of another plan: with no per-subagent stage, their replies are tied to the parent's plan, which is wrong, not merely untied; if the parent changes step first, they are untied.
+* A per-subagent stage covers the rest from the stage onward: its replies tie to the plan the parent named (parent on `planA`, child staged `planB`/`t1` at 10:01, reply 10:05: tied to `planB`/`t1`; still `planB`/`t1` after the parent moves to `planA`/`s2` at 10:03). It does not cover replies between launch and that stage: the child's own timeline is empty there, so the link applies and the reply is tied to the parent's `planA`/`s1` (reply at 10:00:30: tied to `planA`/`s1`). That leaves a short stretch of wrong attribution for cross-plan subagents, which I cannot close without a Meter change.
+* Foreground subagents have no ID until they end, so a parent running several foreground subagents for different plans cannot cover them; they run one at a time, so the parent stages that plan before each launch.
+
+The doc says to start a cross-plan subagent as a background call and stage it at once, and states that the first replies may carry the parent's step. A Meter change (let a delegated reply before any child stage stay untied when the parent's step is a different plan from a later child stage) is a design choice for the Maintainer and not part of this light proposal; I did not test it.
+
+**Scope delta**: preserved. The per-subagent form is narrowed to background subagents, not dropped.
+
+**Not run**: tests, graph, any real refresh or transcript read beyond counting result statuses.
+
