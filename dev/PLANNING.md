@@ -6,23 +6,16 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Where Cairn stands
 
-- Released: [0.8.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.8.1) on 2026-11-23, DOI [10.5281/zenodo.24481014](https://doi.org/10.5281/zenodo.24481014). Work continues on `0.9-dev`.
+- Released: [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0) on 2026-12-01, DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513), with its installable ZIP. Next is v0.10, opening with the Consumer's post-tag pass.
 - Standing directions, in short: science projects first; ship good code, not perfect; Windows is an equal partner; run the fewest tests, once; v0.9 is a tightening release, defects first. Full text: [`rules/planning-board.md`](rules/planning-board.md) > Standing directions.
 
 ## Waiting on you
 
-- **Waiting on Maintainer**: say when v0.9 is ready to ship; the closing graph runs start then, each host's file count and time shown first.
+- Nothing waiting.
 
-## v0.9: the order of work
+## v0.9: shipped
 
-A tightening release: defects first, then the cost of testing, the rules and the security tooling, with the release signing at the end (the signed test gate was retired on 2026-12-01). Listing an item authorizes no work.
-
-Finished rows are removed: step 1: 13, step 2: 20, step 3: 18, step 4: 1, step 5: 4, step 6: 10 (66 items). Their records are in `plans/archive/` and the changelog.
-
-| Step | Item | Next | Record |
-|---|---|---|---|
-| 6 | Closing graph runs on Mac, Linux and Windows for today's plans; the first run on each host asks for `--new-environment` and a canary (settings fingerprint changed); plus one fresh-install check (install, `init`, `select`, run) | only when the Maintainer says we are ready to ship | archived [gate](plans/archive/2026-12-01-retire-the-signed-test-gate.md), [helper-pin](plans/archive/2026-12-01-remove-helper-pins.md), [partial-results](plans/archive/2026-12-01-graph-partial-results-and-run-size.md) and [ship](plans/archive/2026-12-01-ship-graph-meter-intents.md) plans |
-| 6 | Verify Cairn’s first installable release ZIP | close #94 once the published asset is verified | [#94](https://github.com/MSUHydrogeology/cairn/issues/94), [ZIP plan](plans/archive/2026-11-26-release-zip.md) |
+v0.9.0 was tagged on `fe661f18` and published on 2026-12-01: green graphs on Mac, Linux and Windows, clean Bandit and secrets scans, and a verified ZIP (closed [#94](https://github.com/MSUHydrogeology/cairn/issues/94)). Its 68 items' records are in `plans/archive/` and the [changelog](../CHANGELOG.md).
 
 ## Parked: the big picture
 
