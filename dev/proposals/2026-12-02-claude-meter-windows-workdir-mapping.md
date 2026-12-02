@@ -84,3 +84,37 @@ A mapped label's usage appears in a project export it was not mapped to; an unma
 ## Scope delta
 
 None; nothing opened is removed.
+
+## Review -- Claude (Sonnet 5.5), Reviewer -- 2026-12-02
+
+**Tier**: usual (ordinary pass, commit 00691bd2f)
+
+**Verdict: REVISE (small).** The idea is sound and standard tier stands. Four points need a line in the proposal or plan before implementation; none changes the design.
+
+The proposal lets the operator bind one exact Windows folder label from one Codex source to one WSL project, as text only. I read `dev/tools/meter.py` (identical to `templates/skills/_lib/meter.py`, checked with `cmp`) and did no run, no test and no graph. I read no log or consent-config contents.
+
+**Citations.** All checked and real: `validate_config_bytes` 239-303, `_windows_absolute_parts` 1791, `_codex_context` 4944-4962, `_project_for_folder` 4966-5003, `_codex_delegation` 5473 (equality test 5482), `verify_project` 5534-5536, the `creation_remote` checks 5885-5890, usage match 5995-5997, wait match 6193-6195, spawn proof 6379-6381, digest 6042. The last four are off by one to two lines; not a defect.
+
+**Tier question (trust surface?).** Keep standard. The map is written by the operator in the same consent file as `sources` and `projects`, so no new place where outside input meets the system. Log text is only compared to it and never joins a path. It is not on the high-risk list in `dev/rules/protected-surfaces.md`, and the heavy test (alters what a high-risk surface accepts, or adds an outside-input place) is not met. The real harm is wrong attribution, which review and the planned test cover, not a security boundary. No Security Review needed.
+
+**Reads cannot widen.** Confirmed in code: `source_root_approved` (5554, 5594) is set from source roots, not from `cwd`, and gates the attribution blocks at 5993 and 6191. The map only changes which project a record gets. Add one test: a record from an unapproved root with a mapped label stays unattributed.
+
+**Findings**
+
+1. **Behaviour change is larger than stated (should fix).** The proposal says an unmapped Windows `cwd` is "kept as before and matches nothing". Before, off Windows, `_codex_context` raised `ValueError` for it (lines 4956-4958), so the turn record was rejected. Keeping it changes what the scanner accepts for every Windows-shaped `cwd`, mapped or not, and could alter turn binding and lineage. Safer: accept a Windows-shaped `cwd` off Windows only when `(source, cwd)` is in `workdir_maps`; otherwise reject as today. That needs the map passed into `_codex_context` (it has no source or config now).
+2. **Plumbing is missing from the plan (should fix).** The helper needs the source alias and `workdir_maps`. `_codex_delegation` (5473) gets neither, and the call at 4185 passes only `config["projects"]`. The plan should name the signature changes, or a mapped label will work in one site and miss another. Also, `validate_config_bytes` builds a fresh result dict (289-291) and its key check (248) is closed, so the new key must be added in both places or it is silently dropped.
+3. **Collision with a project path (small).** The helper checks path equality first, then the map. Validation should refuse a `workdir` that equals a configured project `path`, so a label cannot mean two things.
+4. **Re-attribution claim unverified (small).** "`refresh --recover-recent` picks up a map change" was not checked by anyone. Events already in the ledger carry their project. Either confirm with the synthetic test or have the README say old events keep their old attribution.
+
+Minor: "no trailing backslash" is already enforced by `_windows_absolute_parts` (an empty last part is refused, 1800), so that clause is redundant. Please confirm `_windows_component` refuses `:` inside a component (stream names), which I did not read.
+
+**Label never reaches a committed file.** In code the label is only used for comparison and for `context_key` (6042, a digest stored in the ledger, field list at 2068). The project export and summary carry the alias. This is unchanged for Windows-native `cwd` today. Not checked: whether the ledger path is ever inside a committed tree; the proposal says the operator's private home, which I took as stated. The unsalted digest of a short path is guessable but is not committed.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes; an explicit binding is the smallest fact that fixes #109 without guessing.
+2. **How does it fit the project?** It extends the existing consent file and exact-text matching; touches one tool and its byte-identical copy.
+3. **Best alternative.** A `windows_path` field per project is simpler but loses the source; the proposal's reasoning holds.
+4. **What would show it wrong.** A mapped label's usage in an unmapped project, an unmapped label counted, or the label found in the ledger summary or a committed file; finding 1 shows a change in behaviour for unmapped labels.
+
+**Does any rule weaken or disappear?** No functional prose is edited; none.
