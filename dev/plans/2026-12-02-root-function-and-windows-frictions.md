@@ -1,7 +1,7 @@
 # Plan: One root function, Windows symlink skips, archive.py leaves archives
 
 **Source proposal**: dev/proposals/archive/2026-12-02-claude-root-marker-and-windows-frictions.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: `dev/rules/protected-surfaces.md` (install rows are added; nothing a listed surface accepts changes); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Development lifecycle"
