@@ -496,7 +496,7 @@
     {
       "base_hash": "sha256:903b7d0c82515042b1f736cc94bdcfdbaf0970e4c3f8bd33448d492cbc6a9ae0",
       "dst": "dev/tools/session.py",
-      "hash": "sha256:f7dda6aeccc80e940dc9b3a59f3b6698cdc3ec98f98fbcbec6b15a82c49af369",
+      "hash": "sha256:d3e39876037ebded593794562c2629d53803a6284bfcac7670be0ba950f86da6",
       "src": "skills/_lib/session.py",
       "verbatim": true
     },

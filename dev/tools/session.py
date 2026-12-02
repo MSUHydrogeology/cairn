@@ -1870,15 +1870,23 @@ def _stop_meter_child(proc: subprocess.Popen) -> bool:
         return proc.poll() is not None
 
 
-def _meter_refresh_receipt(stdout: bytes, returncode: int) -> bool:
-    """Validate the closed Meter receipt without relaying child output."""
+_METER_PARTIAL_REASONS = frozenset({"catching_up", "source_too_large",
+                                        "retained_recovery_partial"})
+
+
+def _meter_refresh_receipt(stdout: bytes, returncode: int) -> str | None:
+    """Validate the closed Meter receipt without relaying child output.
+
+    Returns "ok" for ok or disabled, the partial reason for an accepted partial
+    receipt, or None. Status and exit code are bound both ways.
+    """
     if isinstance(stdout, bytes) and stdout.endswith(b"\r\n"):
         # Windows print() output uses CR-LF; fold that one terminator only.
         stdout = stdout[:-2] + b"\n"
-    if (returncode != 0 or not isinstance(stdout, bytes)
+    if (returncode not in (0, 5) or not isinstance(stdout, bytes)
             or not stdout.endswith(b"\n") or b"\r" in stdout
             or stdout.count(b"\n") != 1):
-        return False
+        return None
 
     def unique_pairs(pairs):
         value = {}
@@ -1895,27 +1903,37 @@ def _meter_refresh_receipt(stdout: bytes, returncode: int) -> bool:
         value = json.loads(stdout[:-1].decode("ascii"), object_pairs_hook=unique_pairs,
                            parse_constant=reject_constant)
     except (UnicodeError, ValueError, TypeError):
-        return False
+        return None
     if not isinstance(value, dict) or set(value) != {"schema", "status", "reason", "coverage"}:
-        return False
+        return None
     if value["schema"] != "cairn-meter-refresh/1" or value["coverage"] != "unknown":
-        return False
-    return ((value["status"] == "ok" and value["reason"] == "none")
-            or (value["status"] == "disabled"
-                and value["reason"] in {"disabled", "config_missing"}))
+        return None
+    # Bound both ways: ok and disabled need exit 0; partial needs exit 5.
+    if (value["status"] == "ok" and value["reason"] == "none" and returncode == 0):
+        return "ok"
+    if (value["status"] == "disabled" and returncode == 0
+            and value["reason"] in {"disabled", "config_missing"}):
+        return "ok"
+    if (value["status"] == "partial" and returncode == 5
+            and value["reason"] in _METER_PARTIAL_REASONS):
+        return value["reason"]
+    return None
 
 
-def _meter_refresh_before_prune(root: Path, interpreter: str) -> bool:
-    """Run the fixed sibling Meter helper and require its exact closed receipt."""
+def _meter_refresh_before_prune(root: Path, interpreter: str) -> str | None:
+    """Run the fixed sibling Meter helper and require its exact closed receipt.
+
+    Returns "ok", the partial reason, or None for any failure.
+    """
     tool_dir = Path(__file__).resolve().parent
     tool_rel = "dev/tools" if tool_dir.name == "tools" and tool_dir.parent.name == "dev" else "tools"
     meter_tool = root / tool_rel / "meter.py"
     try:
         if (_path_has_link_or_reparse(meter_tool)
                 or not stat.S_ISREG(os.lstat(meter_tool).st_mode)):
-            return False
+            return None
     except (OSError, LifecycleError):
-        return False
+        return None
     argv = [interpreter, str(meter_tool), "refresh", "--json"]
     options = {
         "cwd": str(root), "stdin": subprocess.DEVNULL,
@@ -1929,7 +1947,7 @@ def _meter_refresh_before_prune(root: Path, interpreter: str) -> bool:
     try:
         proc = subprocess.Popen(argv, **options)
     except (OSError, ValueError, TypeError):
-        return False
+        return None
 
     captured = {}
     failures = []
@@ -1964,7 +1982,7 @@ def _meter_refresh_before_prune(root: Path, interpreter: str) -> bool:
         except subprocess.TimeoutExpired:
             timed_out = True
             if not _stop_meter_child(proc):
-                return False
+                return None
         for reader in readers:
             reader.join(timeout=1.0)
         if any(reader.is_alive() for reader in readers):
@@ -1976,18 +1994,18 @@ def _meter_refresh_before_prune(root: Path, interpreter: str) -> bool:
                 for reader in readers:
                     reader.join(timeout=1.0)
             if any(reader.is_alive() for reader in readers):
-                return False
-        if timed_out or failures or proc.returncode != 0:
-            return False
+                return None
+        if timed_out or failures or proc.returncode not in (0, 5):
+            return None
         stdout = captured.get("stdout", b"")
         stderr = captured.get("stderr", b"")
         if (len(stdout) > _METER_REFRESH_STDOUT_LIMIT
                 or len(stderr) > _METER_REFRESH_STDERR_LIMIT):
-            return False
+            return None
         return _meter_refresh_receipt(stdout, proc.returncode)
     except (OSError, ValueError, TypeError, RuntimeError):
         _stop_meter_child(proc)
-        return False
+        return None
     finally:
         for stream in (proc.stdout, proc.stderr):
             if stream is not None:
@@ -2323,9 +2341,13 @@ def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
         lock.heartbeat()
 
         _emit_section("refreshing Meter before pruning")
-        if not _meter_refresh_before_prune(root, interpreter):
-            _warn("Meter refresh was unavailable; both prune steps were skipped.")
+        refresh = _meter_refresh_before_prune(root, interpreter)
+        if refresh is None:
+            _warn("Meter refresh failed or was not recognised; both prune steps were skipped.")
             return 5
+        if refresh != "ok":
+            _warn(f"Meter refresh was partial ({refresh}): stage attribution was saved, "
+                  "usage coverage is incomplete; continuing the prune.")
         lock.heartbeat()
 
         _emit_section("pruning reflections")
@@ -2422,7 +2444,8 @@ def build_parser() -> argparse.ArgumentParser:
              "finishes judgment steps: emits a mutation manifest, then -- "
              "with the designation marker and concurrent-handoff lock -- "
              "refreshes Meter before pruning eligible records. Missing or "
-             "unavailable Meter skips both prune steps. Refuses non-interactively "
+             "unavailable Meter skips both prune steps; a partial refresh "
+             "continues with a warning. Refuses non-interactively "
              "without the marker.",
     )
     p_end.add_argument(

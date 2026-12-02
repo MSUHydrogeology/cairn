@@ -420,7 +420,24 @@ def test_a_linked_folder_the_operator_names_outside_the_project_is_not_second_gu
 def test_meter_refresh_timeout_fails_closed_and_reaps_child(tmp_path, monkeypatch):
     _meter_stub(tmp_path, "import time; time.sleep(10)\n")
     monkeypatch.setattr(lifecycle, "_METER_REFRESH_TIMEOUT_SECONDS", 0.05)
-    assert not lifecycle._meter_refresh_before_prune(tmp_path, sys.executable)
+    assert lifecycle._meter_refresh_before_prune(tmp_path, sys.executable) is None
+
+
+def _receipt_stub(status, reason, exit_code):
+    """A stub Meter that prints one closed receipt and exits with exit_code."""
+    receipt = ('{"schema":"cairn-meter-refresh/1","status":"%s","reason":"%s",'
+               '"coverage":"unknown"}' % (status, reason))
+    return "import sys\nprint(%r)\nsys.exit(%d)\n" % (receipt, exit_code)
+
+
+def test_a_partial_meter_receipt_with_exit_five_returns_its_reason(tmp_path):
+    _meter_stub(tmp_path, _receipt_stub("partial", "catching_up", 5))
+    assert lifecycle._meter_refresh_before_prune(tmp_path, sys.executable) == "catching_up"
+
+
+def test_an_ok_meter_receipt_returns_ok(tmp_path):
+    _meter_stub(tmp_path, _receipt_stub("ok", "none", 0))
+    assert lifecycle._meter_refresh_before_prune(tmp_path, sys.executable) == "ok"
 
 
 def _full_handoff_with_meter(tmp_path, monkeypatch, capsys, receipt_body):
@@ -499,6 +516,18 @@ def test_real_handoff_refreshes_after_intent_surface_and_before_both_pruners(
     assert intents.read_bytes() == b"synthetic intent bytes\n"
 
 
+def test_handoff_continues_the_prunes_after_a_partial_meter_refresh(
+        tmp_path, monkeypatch, capsys):
+    root, trace, reflection, intents, prunes, result, output = _full_handoff_with_meter(
+        tmp_path, monkeypatch, capsys, _receipt_stub("partial", "catching_up", 5))
+    assert result == 0, output.err
+    assert trace.read_text(encoding="utf-8").splitlines() == [
+        "intents", "meter", "reflections", "claims"]
+    assert prunes == [True]
+    assert "Meter refresh was partial (catching_up)" in output.err
+    assert "unavailable" not in output.err
+
+
 _RECEIPT_OK = ('{"schema":"cairn-meter-refresh/1","status":"ok",'
                '"reason":"none","coverage":"unknown"}')
 
@@ -523,6 +552,11 @@ _BAD_METER_RECEIPTS = {
     "oversized-stderr": (
         f"import sys\nprint('{_RECEIPT_OK}')\n"
         "sys.stderr.write('SECRET-ERROR' + 'x' * 100000)\n"),
+    # Partial must exit 5, ok must exit 0, the reason must be a known partial one.
+    "partial-with-exit-zero": _receipt_stub("partial", "catching_up", 0),
+    "ok-with-exit-five": _receipt_stub("ok", "none", 5),
+    "partial-unknown-reason": _receipt_stub("partial", "source_changed", 5),
+    "partial-exit-seven": _receipt_stub("partial", "catching_up", 7),
 }
 
 
