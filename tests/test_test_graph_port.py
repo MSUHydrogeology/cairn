@@ -191,7 +191,7 @@ def test_an_empty_board_says_why_with_fixed_text(tmp_path):
     from dev.tools import test_graph, test_graph_run
 
     config = test_graph.load_config(ROOT / "dev/tools")
-    name = test_graph_run._BOARD_NAME
+    name = test_graph_run._GRAPH_NAME
     empty = test_graph_run._empty_board("0" * 64)
     secret = "SECRET-NAME"
     cases = {
@@ -424,7 +424,7 @@ def _format_9_board(root, tests, config):
     board.update(format=9, seq=1, snapshots={snapshot: {"used": 1, "paths": ids}},
                  files={path: {"pass": [{"snapshot": snapshot, "seq": 1, "skipped": 0,
                                          "seconds": 0.1, "worktree": "earlier"}]} for path in tests})
-    (store / test_graph_run._BOARD_NAME).write_text(json.dumps(board), encoding="utf-8")
+    (store / test_graph_run._GRAPH_NAME).write_text(json.dumps(board), encoding="utf-8")
     return store, pytest_hash
 
 
@@ -435,13 +435,13 @@ def test_a_format_9_board_reads_as_format_11_with_its_greens_kept_or_stale(graph
     root = graph_root
     config = test_graph.load_config(root)
     store, pytest_hash = _format_9_board(root, (TARGET, NEIGHBOR), config)
-    before = (store / test_graph_run._BOARD_NAME).read_bytes()
+    before = (store / test_graph_run._GRAPH_NAME).read_bytes()
     board = test_graph_run.read_board(store, pytest_hash, config=config)
     assert board["format"] == 11 and "snapshots" not in board
     record = board["files"][TARGET]["pass"][0]
     assert set(record) == {"key", "commit", "seq", "skipped", "seconds", "worktree"}
     assert record["commit"] == "" and record["key"]["test:" + TARGET]
-    assert (store / test_graph_run._BOARD_NAME).read_bytes() == before  # a read changes nothing on disk
+    assert (store / test_graph_run._GRAPH_NAME).read_bytes() == before  # a read changes nothing on disk
 
     def states():
         tree, ids = test_graph.read_worktree(root, config)
@@ -474,7 +474,7 @@ def test_a_format_10_board_keeps_its_records_and_gains_one_token(graph_root):
     store, pytest_hash = _format_9_board(root, (TARGET, NEIGHBOR), config)
     board = test_graph_run.read_board(store, pytest_hash, config=config)
     assert board["generation"] and set(board) >= test_graph_run._BOARD_KEYS
-    tenPath = store / test_graph_run._BOARD_NAME
+    tenPath = store / test_graph_run._GRAPH_NAME
     ten = {key: value for key, value in board.items() if key != "generation"} | {"format": 10}
     tenPath.write_text(json.dumps(ten), encoding="utf-8")
     converted = test_graph_run.read_board(store, pytest_hash, config=config)
@@ -520,7 +520,7 @@ def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root
     launched = runner._launch_generation(plan.board)
     assert launched
     store = runner.find_store(root)
-    path = store / runner._BOARD_NAME
+    path = store / runner._GRAPH_NAME
     rebuilt = json.loads(path.read_text(encoding="utf-8"))
     rebuilt.update(generation="f" * 32, seq=plan.board["seq"] + 5)  # deleted and rebuilt: new token, higher sequence
     path.write_text(json.dumps(rebuilt), encoding="utf-8")
@@ -679,7 +679,7 @@ def open_candidate(root):
     assert "3 retained" in outcome and FAILURE in outcome and TARGET not in outcome
     assert native_reason in outcome and "fixture platform" not in outcome
 
-    store = next((root / '.git').glob('test-graph/board*.json'))
+    store = next((root / '.git').glob('test-graph/graph-*.json'))
     original = store.read_text(encoding="utf-8")
     board = json.loads(original)
     receipt = board['certification'][TARGET]
@@ -907,7 +907,7 @@ def open_candidate(root):
     with monkeypatch.context() as initial:
         initial.setenv("CAIRN_FULL_SUITE", "1")
         _graph(root, "run", "--certification", "--full")
-    store = next((root / ".git").glob("test-graph/board*.json"))
+    store = next((root / ".git").glob("test-graph/graph-*.json"))
     before = store.read_bytes()
     order_log.write_text("", encoding="utf-8")
 
@@ -1268,7 +1268,7 @@ def _live_body(wait_for=(), end="pass", pause=0):
         'def test_live():\n'
         '    if Path("graph-live").exists():\n'
         f'        time.sleep({pause})\n'
-        '        board = Path(".git/test-graph") / f"board-{sys.platform}.json"\n'
+        '        board = Path(".git/test-graph") / f"graph-{sys.platform}.json"\n'
         '        deadline = time.monotonic() + 30\n'
         f'        while not all("pass" in (json.loads(board.read_text()) if board.is_file() else {{}})'
         f'.get("files", {{}}).get(path, {{}}) for path in {list(wait_for)!r}):\n'
@@ -1286,7 +1286,7 @@ def test_a_crashed_run_keeps_the_files_that_finished_green(graph_root):
     _git(root, "add", LIVE)
     # Not yet admitted: the canary batch and the batch after it save nothing as they go.
     _graph(root, "run", "--files", CANARY, TARGET, LIVE, status=4)
-    assert (root / "canary-ran").is_file() and not (root / ".git/test-graph" / f"board-{sys.platform}.json").exists()
+    assert (root / "canary-ran").is_file() and not (root / ".git/test-graph" / f"graph-{sys.platform}.json").exists()
     _graph(root, "run", "--files", CANARY)
 
     # A file that finishes after the tree changed is not saved.
@@ -1479,7 +1479,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     assert recipe.is_file()
     _graph(graph_root, "run", "--resume", "--files", *names, status=4)
     replace = os.replace
-    board_path = store / runner._BOARD_NAME
+    board_path = store / runner._GRAPH_NAME
 
     def check_publication(source, destination):
         if Path(destination) == board_path:
@@ -1672,7 +1672,7 @@ def test_a_failed_write_records_nothing_and_deletes_no_blob(graph_root, monkeypa
             replace = os.replace
 
             def refuse(source, target):
-                if Path(target).name == runner._BOARD_NAME:
+                if Path(target).name == runner._GRAPH_NAME:
                     raise OSError("simulated replace refusal")
                 replace(source, target)
 
@@ -1689,7 +1689,7 @@ def test_a_failed_write_records_nothing_and_deletes_no_blob(graph_root, monkeypa
                 call()
         else:
             assert call() is False and "nothing recorded" in err.getvalue()
-    assert not (store / runner._BOARD_NAME).exists()
+    assert not (store / runner._GRAPH_NAME).exists()
     assert [path.name for path in blobs.iterdir()] == [_blob_of(kept)]
 
 
@@ -1721,7 +1721,7 @@ def test_a_leftover_writer_lock_does_not_block_a_write_and_stays(graph_root, hel
     lock = store / "writer.lock"
     lock.write_bytes(held)
     assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
-    assert (store / runner._BOARD_NAME).is_file()
+    assert (store / runner._GRAPH_NAME).is_file()
     assert lock.read_bytes() == held
     assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
     assert lock.read_bytes() == held
@@ -1747,7 +1747,7 @@ def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypat
     finally:
         os.close(holder)
     assert "nothing recorded" in err.getvalue()
-    assert not (store / runner._BOARD_NAME).exists()
+    assert not (store / runner._GRAPH_NAME).exists()
     assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
     assert lock.read_bytes() == b"held"
     assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
@@ -1821,7 +1821,7 @@ def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph
             except OSError:
                 pass
     assert "nothing recorded" in err.getvalue()
-    assert not (store / runner._BOARD_NAME).exists()
+    assert not (store / runner._GRAPH_NAME).exists()
     assert list((store / "blobs").iterdir()) == []
     assert outside.read_bytes() == b"outside"
     assert not (graph_root / "never-made.txt").exists()
@@ -1860,8 +1860,8 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
     blobs = store / "blobs"
     initial = "tests/unit/test_initial.py"
     previous, second = "tests/unit/test_previous.py", "tests/unit/test_second.py"
-    first_board = runner._BOARD_NAME
-    other_board = "board-other_platform.json" if scenario != "same-board" else first_board
+    first_board = runner._GRAPH_NAME
+    other_board = "graph-other_platform.json" if scenario != "same-board" else first_board
     first_inside, second_started, second_inside, release_first = (threading.Event() for _ in range(4))
 
     def write(path, raw, entered=None, started=None):
@@ -1902,7 +1902,8 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         one = pool.submit(write, previous, first, first_inside)
         assert first_inside.wait(5)
-        monkeypatch.setattr(runner, "_BOARD_NAME", other_board)
+        monkeypatch.setattr(runner, "_GRAPH_NAME", other_board)
+        monkeypatch.setattr(runner, "_BOARD_NAME", other_board.replace("graph-", "board-", 1))
         other = pool.submit(write, second, last, second_inside, second_started)
         try:
             assert second_started.wait(5) and not second_inside.wait(0.05)
@@ -2002,7 +2003,7 @@ def _old_store_after_a_run(root):
     _graph(root, "run", "--files", CANARY, TARGET)
     old = root / ".git/promise-board-4"
     (root / ".git/test-graph").rename(old)
-    return old, (old / f"board-{sys.platform}.json").read_bytes()
+    return old, (old / f"graph-{sys.platform}.json").read_bytes()
 
 
 def test_earlier_store_is_moved_once_and_its_records_stay_usable(graph_root):
@@ -2012,7 +2013,7 @@ def test_earlier_store_is_moved_once_and_its_records_stay_usable(graph_root):
     assert "moved the graph store promise-board-4/ to test-graph/" in again.stderr
     assert not os.path.lexists(old)
     assert "ran 0 test file(s)" in again.stdout and not (graph_root / "target-ran").exists()
-    assert (graph_root / ".git/test-graph" / f"board-{sys.platform}.json").is_file()
+    assert (graph_root / ".git/test-graph" / f"graph-{sys.platform}.json").is_file()
     assert (graph_root / ".git/test-graph/blobs").is_dir()
     assert before
 
@@ -2024,8 +2025,8 @@ def test_both_stores_use_the_new_one_and_leave_the_old_one_alone(graph_root):
     again = _graph(graph_root, "run", "--files", CANARY, TARGET)
     assert "moved the graph store" not in again.stderr
     assert (graph_root / "target-ran").is_file()  # the empty new store has no record, so the file ran
-    assert (graph_root / ".git/test-graph" / f"board-{sys.platform}.json").is_file()
-    assert (old / f"board-{sys.platform}.json").read_bytes() == before
+    assert (graph_root / ".git/test-graph" / f"graph-{sys.platform}.json").is_file()
+    assert (old / f"graph-{sys.platform}.json").read_bytes() == before
     assert sorted(path.name for path in old.iterdir()) == names
 
 
@@ -2048,7 +2049,7 @@ def test_earlier_store_with_a_link_is_refused_and_left_in_place(graph_root, wher
     assert store == graph_root / ".git/test-graph" and store.is_dir()
     assert [path.name for path in store.iterdir()] == ["blobs"]  # a new, empty store; nothing came across
     assert os.path.lexists(old)
-    assert (old / f"board-{sys.platform}.json").read_bytes() == before
+    assert (old / f"graph-{sys.platform}.json").read_bytes() == before
     assert (old / "extra-link").is_symlink() == (where == "inside")
     assert (outside / "marker").read_text(encoding="utf-8") == "outside"
 
@@ -2833,3 +2834,71 @@ def open_candidate(root):
     refusal = _graph(root, "run", "--release-spot-check", "--seed", "6", status=1)
     assert f"sampled {SKIPPED}" in refusal.stdout and "PASS" not in refusal.stdout
     assert "no sampled test call passed" in refusal.stderr
+
+
+def _stub_bytes(runner):
+    return json.dumps({"format": 99, "movedTo": runner._GRAPH_NAME}).encode()
+
+
+def test_a_bad_graph_file_beside_a_stub_reads_as_an_empty_graph(graph_root):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    (store / runner._BOARD_NAME).write_bytes(_stub_bytes(runner))
+    for bad in (b"{not json", json.dumps({"format": 11}).encode()):
+        (store / runner._GRAPH_NAME).write_bytes(bad)
+        board = runner.read_board(store, pytest_hash, config=config, refuse_newer=True)
+        assert board["seq"] == 0
+        assert "newer tool code" not in runner._board_file_reason(store, config=config)
+
+
+def test_status_text_on_old_name_only_graph_plus_stub_and_bad_graph_plus_stub_stores(graph_root):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    good = json.dumps(runner._empty_board(pytest_hash) | {"seq": 1}).encode()
+    assert "no graph file" in runner._board_file_reason(store, config=config)
+    (store / runner._BOARD_NAME).write_bytes(good)
+    assert runner._board_file_reason(store, config=config) == ""  # the old name is read when it is all there is
+    (store / runner._GRAPH_NAME).write_bytes(good)
+    (store / runner._BOARD_NAME).write_bytes(_stub_bytes(runner))
+    assert runner._board_file_reason(store, config=config) == ""
+    (store / runner._GRAPH_NAME).write_bytes(b"{not json")
+    assert "cannot be read" in runner._board_file_reason(store, config=config)
+    (store / runner._GRAPH_NAME).unlink()
+    assert "no graph file" in runner._board_file_reason(store, config=config)  # a stub alone is not a graph
+    (store / runner._BOARD_NAME).write_bytes(json.dumps({"format": 1000}).encode())
+    assert "newer tool code (format 1000)" in runner._board_file_reason(store, config=config)
+
+
+def test_a_write_on_an_old_name_only_store_keeps_the_token_and_leaves_a_stub(graph_root):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    old = runner._empty_board(pytest_hash) | {"seq": 1}
+    (store / runner._BOARD_NAME).write_text(json.dumps(old), encoding="utf-8")
+    assert runner._results_exist(store)  # either name counts as a store with a graph
+    launched = runner._launch_generation(runner.read_board(store, pytest_hash, config=config))
+    assert launched == old["generation"]
+
+    def change(board):
+        assert runner._generation_refusal(launched, board) == ""  # not "replaced after launch"
+        board["seq"] += 1
+
+    assert runner.write_board(store, pytest_hash, change, io.StringIO(), config=config)
+    written = json.loads((store / runner._GRAPH_NAME).read_text(encoding="utf-8"))
+    assert written["generation"] == launched and written["seq"] == 2
+    stub = json.loads((store / runner._BOARD_NAME).read_text(encoding="utf-8"))
+    assert stub == {"format": 99, "movedTo": runner._GRAPH_NAME}
+    assert stub["format"] > max(runner._READ_FORMATS) and stub["format"] > runner.FORMAT
+    assert runner.read_board(store, pytest_hash, config=config, refuse_newer=True)["seq"] == 2
+    assert runner.write_board(store, pytest_hash, lambda board: board.update(seq=3), io.StringIO(), config=config)
+    assert (store / runner._BOARD_NAME).read_bytes() == _stub_bytes(runner)  # a later write keeps the stub
+
+
+def test_a_platform_with_both_names_counts_once_against_the_file_limit(graph_root):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    empty = json.dumps(_legacy_board(pytest_hash)).encode()
+    own = runner._empty_board(pytest_hash)
+    (store / runner._GRAPH_NAME).write_bytes(json.dumps(own).encode())
+    for index in range(runner._MAX_PLATFORM_BOARDS - 1):
+        (store / f"graph-p{index:02d}.json").write_bytes(empty)
+        (store / f"board-p{index:02d}.json").write_bytes(
+            json.dumps({"format": 99, "movedTo": f"graph-p{index:02d}.json"}).encode())
+    assert runner._store_blob_references(store, store / runner._GRAPH_NAME, own) == set()
+    (store / "board-extra.json").write_bytes(empty)  # one more platform, old name only: 17 in all
+    assert runner._store_blob_references(store, store / runner._GRAPH_NAME, own) is None

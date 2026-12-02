@@ -4,7 +4,8 @@
 
 The store is ``test-graph/`` in the git common directory, so every worktree
 of a repository shares it. A store left in ``promise-board-4/`` (its earlier name) is moved
-to ``test-graph/`` once, by ``find_store``, and never deleted. It holds ``board-<platform>.json`` and
+to ``test-graph/`` once, by ``find_store``, and never deleted. It holds ``graph-<platform>.json`` (an earlier
+``board-<platform>.json`` is still read, and is rewritten as a stub when the graph file is written) and
 ``blobs/<40-hex>``, copies of source inputs named by Git blob ID. Everything
 read from it is data: it is size-capped, parsed as plain JSON, validated in
 full, and a blob is used only after its hash matches its name. A store that
@@ -115,10 +116,13 @@ _STORE_NAME = 'test-graph'
 _MOVED_STORE_NAME = 'promise-board-4'  # the store's earlier name: moved to _STORE_NAME once, never deleted
 _OLD_STORE_NAME = 'promise-board'
 _OLD_FORMAT = 3
+_GRAPH_NAME = f'graph-{sys.platform}.json'  # the results file; ``_BOARD_NAME`` is its earlier name
 _BOARD_NAME = f'board-{sys.platform}.json'
+_STUB_FORMAT = 99  # the format number of an earlier-name file rewritten as a stub: above any older tool code reads, and far above ``FORMAT``
 _WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
 _LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it records nothing
 _BOARD_LIMIT = 16 * 1024 * 1024
+_STUB_LIMIT = 4096
 _BLOB_LIMIT = 2 * 1024 * 1024
 _MAX_SNAPSHOTS = 8  # the most snapshots a graph of formats 4 to 9 holds; read only, to convert it
 _MAX_PATHS = 20000
@@ -577,6 +581,65 @@ def _reject_newer_board(board):
         raise _NewerBoardError(f'the graph was written by newer tool code (format {version}); use that code')
 
 
+def _results_names(platform=None):
+    """Return ``(graph file name, earlier file name)`` for ``platform`` (default: this host)."""
+    if platform is None:
+        return _GRAPH_NAME, _BOARD_NAME
+    return f'graph-{platform}.json', f'board-{platform}.json'
+
+
+def _is_stub(pathOld, nameGraph):
+    """Return True if ``pathOld`` holds exactly the stub that points at ``nameGraph``.
+
+    The stub is ``{"format": 99, "movedTo": nameGraph}``: older tool code stops at its ``format`` check
+    with "newer tool code". A real graph file never holds ``movedTo``.
+    """
+    body = _read_json(pathOld, _STUB_LIMIT)
+    return (isinstance(body, dict) and set(body) == {'format', 'movedTo'} and body['movedTo'] == nameGraph
+            and type(body['format']) is int and body['format'] == _STUB_FORMAT)
+
+
+def _results_path(pathStore, platform=None, names=None):
+    """Return the results file to read for ``platform``: the graph file if present, else the earlier file.
+
+    An earlier file that is a stub is never returned: a damaged graph file then reads as an empty graph
+    (as it always did) and never as "newer tool code". When neither is usable the graph file's path comes back.
+    ``names`` is a ``_results_names`` pair a long operation fixed at its start.
+    """
+    nameGraph, nameOld = names or _results_names(platform)
+    pathGraph = Path(pathStore) / nameGraph
+    pathOld = Path(pathStore) / nameOld
+    if os.path.lexists(pathGraph) or not os.path.lexists(pathOld) or _is_stub(pathOld, nameGraph):
+        return pathGraph
+    return pathOld
+
+
+def _results_exist(pathStore):
+    """Return True if this host's store holds a results file under either name."""
+    return any(os.path.lexists(Path(pathStore) / name) for name in _results_names())
+
+
+def _write_stub(pathStore):
+    """Rewrite this host's earlier-name file as the stub; leave it alone on any failure (it stays valid).
+
+    Called only after the graph file was replaced. Nothing is deleted.
+    """
+    pathOld = Path(pathStore) / _BOARD_NAME
+    try:
+        if os.path.isdir(pathOld) or _is_stub(pathOld, _GRAPH_NAME) or not _store_is_plain(pathStore):
+            return
+        handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
+        pathTemp = Path(nameTemp)
+        try:
+            with os.fdopen(handleId, 'wb') as handle:
+                handle.write(json.dumps({'format': _STUB_FORMAT, 'movedTo': _GRAPH_NAME}, sort_keys=True).encode('utf-8'))
+            os.replace(pathTemp, pathOld)
+        finally:
+            pathTemp.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def _tokenless_generation(board):
     """Return the token of a graph that has none: a hash of its stored text, so every read of it agrees until it is written."""
     text = json.dumps(board, sort_keys=True, allow_nan=False)
@@ -627,7 +690,7 @@ def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
         The graph; an empty one has no records. A graph of formats 4 to 10 comes back converted to format 11
         (``convert_board``; format 10 only gains its token); the file is replaced by the next write.
     """
-    board = _read_json(Path(pathStore) / _BOARD_NAME, _BOARD_LIMIT)
+    board = _read_json(_results_path(pathStore), _BOARD_LIMIT)
     if refuse_newer:
         _reject_newer_board(board)
     try:
@@ -874,7 +937,7 @@ def _store_blob_references(pathStore, pathBoard, board):
 
     Promises:
     - Called under the writer lock. ``board`` (this platform's, just written) counts first; then every
-      other ``board-*.json`` in the store is read by ``_read_json`` and every id in its snapshots counts
+      other platform's results file in the store (``graph-*.json``, or ``board-*.json`` where it has no graph file; a stub is skipped) is read by ``_read_json`` and every id in its snapshots counts
       (a format 10 graph has none, so a store whose graphs are all format 10 keeps no blob).
     - ``md-file:`` and ``md-other:`` are stripped: the hex of both counts, though the second names no blob.
     - Other graphs are not passed to ``_valid_board`` (it would drop paths outside this configuration's
@@ -888,11 +951,17 @@ def _store_blob_references(pathStore, pathBoard, board):
 
     named = {raw_id(blobId) for snapshot in board.get('snapshots', {}).values()
              for blobId in snapshot['paths'].values()}
-    for index, pathOther in enumerate(pathStore.glob('board-*.json')):
+    platforms = sorted({found.name.partition('-')[2][:-len('.json')]
+                        for pattern in ('graph-*.json', 'board-*.json') for found in pathStore.glob(pattern)})
+    for index, platform in enumerate(platforms):
         if index >= _MAX_PLATFORM_BOARDS:
             return None
-        if pathOther == pathBoard:
+        nameGraph = _results_names(platform)[0]
+        if nameGraph == pathBoard.name:
             continue
+        pathOther = _results_path(pathStore, platform)
+        if pathOther.name == nameGraph and not os.path.lexists(pathOther):
+            continue  # only a stub is left for this platform: it names no blob
         other = _read_json(pathOther, _BOARD_LIMIT)
         if not (isinstance(other, dict) and type(other.get('format')) is int and other['format'] in _READ_FORMATS
                 and isinstance(other.get('snapshots', {}), dict) and len(other.get('snapshots', {})) <= _MAX_SNAPSHOTS):
@@ -947,7 +1016,8 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     """
     err = sys.stderr if err is None else err
     pathStore = Path(pathStore)
-    pathBoard = pathStore / _BOARD_NAME
+    names = _results_names()
+    pathBoard = pathStore / names[0]
     pathTemp = None
     if not _store_is_plain(pathStore):
         print('nothing recorded: the store folder is not plain any more', file=err)
@@ -973,11 +1043,11 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                 if os.path.isdir(pathBoard):
                     print(f'nothing recorded: a folder is at the graph file name {test_graph._safe(str(pathBoard))}', file=err)
                     return False
-                _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
+                _reject_newer_board(_read_json(_results_path(pathStore, names=names), _BOARD_LIMIT))
                 if prepare is not None:
                     prepare()
                 for attempt in range(_REPLACE_RETRIES + 1):
-                    _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
+                    _reject_newer_board(_read_json(_results_path(pathStore, names=names), _BOARD_LIMIT))
                     try:
                         os.replace(pathTemp, pathBoard)
                         break
@@ -986,6 +1056,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                             print('nothing recorded: the graph file is in use', file=err)
                             return False
                         time.sleep(_REPLACE_PAUSE)
+                _write_stub(pathStore)
                 if published is not None:
                     published()
                 if _store_is_plain(pathStore):
@@ -1033,7 +1104,7 @@ def _board_file_reason(pathStore, *, config):
     The file is read again: it is missing, unreadable, written by newer tool code, or fails a shape rule
     (``_board_refusal``). The text never holds any of the file's content.
     """
-    pathBoard = Path(pathStore) / _BOARD_NAME
+    pathBoard = _results_path(pathStore)
     if not os.path.lexists(pathBoard):
         return 'no graph file is stored for this host'
     board = _read_json(pathBoard, _BOARD_LIMIT)
@@ -2435,7 +2506,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                                   or (not initial and len(chosenFiles) > candidate.batch_limit)):
         print('nothing recorded: choose a bounded batch of required certification files', file=err)
         return 4
-    if not os.path.lexists(pathStore / _BOARD_NAME):  # a new store: the old graph is imported once
+    if not _results_exist(pathStore):  # a new store: the old graph is imported once
         board = _import_old_board(root, pathStore, pytestHash, out, err, config=config) or board
     status = environment_gate(board, full, err, explicit=named is not None)
     if status is not None:
@@ -3113,7 +3184,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
     except _NewerBoardError as error:
         print(f'nothing recorded: {error}', file=err)
         return None, 4
-    if not os.path.lexists(pathStore / _BOARD_NAME) and config['packagePrefix']:
+    if not _results_exist(pathStore) and config['packagePrefix']:
         old = _read_old_board(pathStore, err, config=config)
         if old is not None:
             board = old
