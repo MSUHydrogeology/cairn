@@ -52,3 +52,16 @@ Agents stop checking byte-identical twins or verified digests because they read 
 ## Scope delta
 
 None.
+
+## Review -- Claude (Reviewer, ordinary pass, light tier) -- 2026-12-02
+
+**Verdict**: REVISE (small). The rule is right and cheap, and the two homes are right. Two statements in the proposal need fixing before it is accepted. I read the proposal at `58e22dea` and the two rule files; I ran no test, no graph, no scan. Not checked: the content scan and the link, claim and neutrality gates.
+
+**Findings** (evidence, then fix)
+
+1. **The proposal says the guard audit will remove existing hash-pinning tests; the audit plan says it will not.** Context and Proposal point to "the v0.9.1 guard audit (step 4)" to remove them "as they are found". `dev/plans/2026-12-02-v091-test-guard-audit.md` line 13 says "No assertion in any test changes", and its work narrows guards only. Board step 4 (`dev/PLANNING.md`) is also a guard audit, not a test-content cut. Fix: reword to "existing hash-pinning tests are left as they are; the audit narrows guards and does not cut assertions; a later cut removes them, on its own review route" and say plainly that no plan owns the cut yet. Otherwise the deferral points at work that is not scheduled, which the project rule calls an obligation not erased.
+2. **"The same sentence" in edit 2 is ambiguous.** The bullet in edit 1 is four sentences. Edit 2 inserts it into a paragraph in `dev/rules/testing.md` ("Where promises live") that already says "where Cairn keeps an installed twin, verify the bytes match". Fix: say edit 2 inserts the bullet's text as a run of sentences, without the leading dash, directly after that twin sentence, and drop the last clause's repeat of "two files that must stay byte-identical" if it reads as a duplicate of the twin sentence. The exact text goes in the proposal so the edit is an exact replacement.
+3. **Delivery to adopters is not stated.** Edit 1 changes a shipped template, so adopters get it through upgrade, and an adopter who edited their copy of the file gets a review-only notice. One line saying this (and that it is the ordinary route, not a new one) closes it.
+4. **Observation, no action needed unless you want one home.** `dev/agent_collaboration.md` "Verification" (and its template twin) lists what permanent tests exclude ("change-specific pins or wording tests") and says `dev/rules/testing.md` governs where texts differ. Not naming hashes there is consistent with the proposal's "one sentence in each home"; the rule file governs.
+
+**Checks I did not run:** content scan, `claim_check`, link and snippet gates, any test or graph.
