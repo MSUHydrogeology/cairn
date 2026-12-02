@@ -21,81 +21,17 @@ Guards:
 - install._scaffold.install._install_one
 - install._scaffold.slotmerge.substitute_tokens
 - templates/modules/team-gated/content_scan.py
-- templates/core/AGENTS.md
-- templates/core/CHANGELOG.md
-- templates/core/NOTICE.md
-- templates/core/OPERATOR.md
-- templates/core/RULES.md
-- templates/core/VENDOR.md
-- templates/core/dev/.cairn/README.md
-- templates/core/dev/PLANNING.md
-- templates/core/dev/README.md
-- templates/core/dev/agent_collaboration.md
-- templates/core/dev/measurement/README.md
-- templates/core/dev/method-background.md
-- templates/core/dev/modules/README.md
-- templates/core/dev/modules/onboarding/README.md
-- templates/core/dev/plans/README.md
-- templates/core/dev/plans/_template.md
-- templates/core/dev/plans/archive/README.md
-- templates/core/dev/proposals/README.md
-- templates/core/dev/proposals/_template.md
-- templates/core/dev/proposals/archive/README.md
-- templates/core/dev/rules/README.md
-- templates/core/dev/rules/testing.md
-- templates/core/dev/scratch/README.md
-- templates/core/dev/strategy/README.md
-- templates/core/dev/strategy/_template.md
-- templates/core/dev/strategy/archive/README.md
-- templates/core/dev/tools/README.md
-- templates/core/dev/upstream/README.md
-- templates/core/dev/upstream/_template.md
-- templates/core/dev/upstream/archive/README.md
-- templates/core/dev/upstream/foldback.md
-- templates/modules/default-on/claim-check.md
-- templates/modules/default-on/reflections-README.md
-- templates/modules/default-on/reflections.md
-- templates/skills/session-end/SKILL.md
-- templates/skills/session-start/SKILL.md
+- templates/core/
+- templates/modules/default-on/
+- templates/skills/session-end/
+- templates/skills/session-start/
 
 Whole-file guard reasons:
 templates/modules/team-gated/content_scan.py — the test's flags are the scanner's verdicts, which its whole pattern set decides over every generated Markdown file.
-templates/core/AGENTS.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/CHANGELOG.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/NOTICE.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/OPERATOR.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/RULES.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/VENDOR.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/.cairn/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/PLANNING.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/agent_collaboration.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/measurement/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/method-background.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/modules/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/modules/onboarding/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/plans/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/plans/_template.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/plans/archive/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/proposals/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/proposals/_template.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/proposals/archive/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/rules/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/rules/testing.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/scratch/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/strategy/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/strategy/_template.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/strategy/archive/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/tools/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/upstream/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/upstream/_template.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/upstream/archive/README.md — the scan reads every line of the Markdown file installed from this source.
-templates/core/dev/upstream/foldback.md — the scan reads every line of the Markdown file installed from this source.
-templates/modules/default-on/claim-check.md — the scan reads every line of the Markdown file installed from this source.
-templates/modules/default-on/reflections-README.md — the scan reads every line of the Markdown file installed from this source.
-templates/modules/default-on/reflections.md — the scan reads every line of the Markdown file installed from this source.
-templates/skills/session-end/SKILL.md — the scan reads every line of the Markdown file installed from this source.
-templates/skills/session-start/SKILL.md — the scan reads every line of the Markdown file installed from this source.
+templates/core/ — the scan reads every line of each Markdown file installed from this tree.
+templates/modules/default-on/ — the scan reads every line of the claim-check, reflections and reflections-README documents installed from here (a folder, since a module document has no promise block).
+templates/skills/session-end/ — the scan reads every line of the installed `SKILL.md` from here.
+templates/skills/session-start/ — the scan reads every line of the installed `SKILL.md` from here.
 """
 
 from __future__ import annotations
