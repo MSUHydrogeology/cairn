@@ -34,6 +34,7 @@ A rollup patch release: every problem the three adopter projects meet while upgr
 | 9 | Upgrades go directly from either of the two previous minor releases (0.9.x from 0.7 or 0.8); an older project upgrades one release at a time. Write the rule where adopters read it, and have `upgrade` say so to an older project (Maintainer, 2026-12-02) | triage: a short proposal, or ride step 1's plan | Maintainer, 2026-12-02 |
 | 10 | Say "graph", never "board", for the test graph: its printed messages, docs and file names (graph-<platform>.json and tests/graph_accepted.txt, old names still read); internal names stay (Maintainer, 2026-12-02) | [plan](plans/2026-12-02-graph-not-board.md) in plan review ([proposal](proposals/archive/2026-12-02-claude-graph-not-board.md) accepted, standard, with the stub) | Maintainer, 2026-12-02 |
 | 11 | A partial meter refresh at session end skips both prune steps and says the meter was unavailable; a partial refresh still saves what the prune would delete (Maintainer's handoff note, 2026-12-02) | [proposal](proposals/2026-12-02-claude-partial-meter-lets-prune-run.md) in review (light) | Maintainer, 2026-12-02 |
+| 12 | Inside a Claude Code subagent, `intent.py stage` records the parent session (the subagent's shell has no agent id), so the meter charges a subagent's work to its parent and leaves the subagent's replies untied (LHM, 2026-12-02) | write proposal | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 17 |
 
 ## v0.10
 
