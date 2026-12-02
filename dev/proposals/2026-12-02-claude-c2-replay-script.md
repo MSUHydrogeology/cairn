@@ -69,3 +69,28 @@ After the cut, the implementer: loads tests/security_manifest.py through its rea
 ## Scope delta
 
 **Scope delta**: preserved. The sweep proposal named this as "fix or retire"; this proposal picks retire and drops nothing else.
+
+## Review (ordinary pass, heavy tier) -- 2026-12-02, Claude Sonnet 5.5 (Reviewer), at bdd4dd63
+
+**Verdict: ACCEPT with two small wording fixes.** Retiring is right, and I confirmed the facts it rests on. The cut itself needs the Security Review (below); I also found that no plan is needed.
+
+**What I checked, and the result**
+
+1. **History: it did run before the move.** The archived plan `dev/plans/archive/2026-11-08-promise-unit-testing.md` (lines 1769-1777) records `scripts/replay_ordinary_c2_mutants.py` run on two clean checkouts, with `results.json` and logs. The script's last edit, 36466fcd, is dated 2026-11-08; the move c139612b is dated 2026-11-17 and shows the three files as pure renames (0 changed lines), so the old paths were never edited. The board row's "never ran" is wrong and the proposal corrects it properly.
+2. **Fixture bytes.** `git show c139612b^:bootstrap/tests/fixtures/ordinary_c2_promise_mutants.json` and the working file both hash to `d69e0361b2b83ec3...4dac2`. Same claim holds.
+3. **Nothing else names it.** A search of every tracked file for the script and fixture names finds only: the three files themselves, `pyproject.toml`, `tests/security_manifest.py`, `dev/PLANNING.md`, the hash-sweep proposal, archived plans and proposals, and four certification per-file CSVs. No `install/`, `dev/rules/`, `dev/release` prose or `docs/methodology` hit. I tested the search against a known positive (the tracked test file turned up). The proposal's list of places is complete.
+4. **Manifest edit.** I loaded `tests/security_manifest.py` read-only and removed the three `replay_ordinary_c2` rows: 342 rows become 339, posix 313 becomes 310, nt stays 29. I recomputed the digest the reader uses (rows joined as `host<TAB>nodeid<NEWLINE>`, SHA-256). The first check was that the current rows reproduce the stored `NATIVE_ONLY_POLICY_ID` exactly (they do). The new value is **`sha256:8fa5551c1be7c915217c20ab4e5f7dee99b38f36249c0ec4e116435b90b8c5dc`**. The implementer should get the same value; if not, stop. Two places change: line 532 (the digest) and line 565 (`313` to `310`). The proposal names the count but not that line, and says "re-paste" without the value; both are small, and the value above gives the Security Review something to compare.
+5. **`pyproject.toml`.** The roster entry is line 111, as stated. Removing it leaves no other consumer broken: the roster names test files, and the file is deleted in the same commit.
+6. **Recoverability.** Commit 4a1ae87a exists and still holds the script. Fine.
+7. **Retire versus fix.** The reasoning holds: the three safety tests only guard the tool's own disk handling, and nothing runs the tool. No shipped code or released guard loses protection. This is the removal of protected tests, which `dev/rules/protected-surfaces.md` allows only through a Security Review, so heavy tier stands (Security Review is mandatory, not a judgment call).
+
+**Findings, each with what closes it**
+
+1. **The header contradicts the plan decision.** It says `Plan review: required(Internal + Internal Security Review)` while this is a one-commit deletion. Closes it: after the Decision, rewrite that header to `none (Security Review on the proposal)`.
+2. **No plan is needed; recommend the Security Review go on the proposal.** `agent_collaboration.md` "Review rules" puts a heavy proposal's Security Review on the proposal "when no plan follows". One commit deletes three files, edits two lines in the manifest and one in `pyproject.toml`, and every step is already written with a number to check. A plan would repeat this text. Only the Maintainer decides whether a plan follows; I recommend none. Closes it: the Maintainer's Decision.
+3. **Add the digest value and line numbers to step 3** (`security_manifest.py:532` and `:565`) using the figures in check 4, so the Security Review compares rather than recomputes from scratch.
+4. **Sibling observation, not a finding on this proposal.** `tests/replay_upgrade_promise_mutants.py` has the same stale `bootstrap/tests/...` and `scripts/` paths (lines 5, 16, 67, 75), is not in the manifest or roster, and has no caller. It is outside this scope and its removal needs no Security Review; Maintainer's call whether to add it to the sweep.
+
+**Scope delta check.** "Fix or retire" is resolved to retire, and no outcome of the sweep proposal's follow-up is dropped. No scope reduction.
+
+**Not done.** I ran no test, no graph and no replay; I did not check the proposal's "four passed" or its "16 old strings present once" claims, and neither affects the verdict. I did not review the Security Review matters (whether the three tests protect something I have not seen); that is the next pass.
