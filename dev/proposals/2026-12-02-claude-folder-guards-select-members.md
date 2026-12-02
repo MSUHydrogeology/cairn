@@ -2,6 +2,7 @@
 
 **Author**: Claude Sonnet 5.5 (Developer)
 **Status**: awaiting-decision
+**Waiting on Maintainer**: after the guard audit's cost step
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -112,3 +113,5 @@ Responding to the review at 768e5d709. All five findings accepted; the header an
 5. Test: accepted. One permanent case in dev/tools/test_graph*.py, with the same-token coverage check; it is kept because this is the selector's contract.
 
 The select table in Context was measured at 6cc542ba4 and not re-run for this revision.
+
+**Maintainer, 2026-12-02** (question dialog): "Wait for the cost step". The Decision waits until the guard audit's cost step has reviewed the three affected tests (test_python_floor, test_intents, test_board); test_python_floor's per-file scan may leave the suite.
