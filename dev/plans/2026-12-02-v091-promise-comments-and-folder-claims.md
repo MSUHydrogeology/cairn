@@ -2,7 +2,6 @@
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-01-claude-v091-promise-comments-and-folder-claims.md)
 **Status**: ready-to-archive
-**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/conventions.md
@@ -132,3 +131,5 @@ Conclusion first: the code does what the plan says and the tests pass, but C3 le
 
 - Line 72 (the plan review's Decision-condition paragraph) was edited in commit `03605027` (C3): only the quoted fourteenth phrase changed, from its literal form to `"do not" followed by "tell"`, so the scanner does not flag the plan. The reviewer did not write that edit and did not approve it; the reviewer's text is otherwise unchanged.
 - Review findings at `c382c3cd` are folded in the commit that adds this line: the lock line for `dev/modules/content-security.md`, the `..` refusal in `claim_entry`, and the folder wording in both work-intents copies.
+
+**Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
