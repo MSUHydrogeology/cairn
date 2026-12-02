@@ -2,7 +2,6 @@
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-selector-trusts-narrow-guards.md)
 **Status**: ready-to-archive
-**Waiting on Maintainer**: graph closing runs at ship; 44-item comparison
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md (the guard audit's fence on protected tests), dev/rules/conventions.md
@@ -107,3 +106,5 @@ Approved by the Maintainer on 2026-12-02 ("go ahead with the 44-item comparison"
 - *Where the selector saving is.* All 59 are one item: the `install/scaffold.py` hub edit, 69 to 10. The other 43 items are identical under both selectors. The guard audit's 85 is spread: largest drops `5960cb1d` 36 to 19, `fc30bead` 37 to 22, `52033b5d` 14 to 6, `7b6205e4` 41 to 34, `hub-install` 36 to 19, `hub-upgrade` 28 to 22, `4be80c08` 7 to 2, `hub-config` 16 to 13.
 - *Caveats.* 14 items select one file more than the Step 0 baseline (for example `e76b522a` 36 to 37, `2285ae4a` 20 to 21, and a run of five-file pairs that went to six): the same one test appears in each. This is consistent with batch 4's recorded addition (`upgrade_removes_retired_files` selected through its new `config._RETIRED_INSTALLS` guard); I did not trace the 14 individually. The baseline was taken at `60a5134c` and the tests have changed since, so the guard-audit share also includes other test or tool changes between `60a5134c` and `7910f171c`; the old-selector column isolates the selector only. Pair `2285ae4a` has the Step 0 caveat (its baseline came from a different selector state). A count is a number of selected test files, not a measure of what is safe to skip.
 - *Time.* About 47 minutes wall (2,836 s) for 44 items by two selectors run in parallel, with other sessions' `select` runs sharing the machine; roughly 1 minute per item per selector. Build of the 44 scratch commits about 5 minutes.
+
+**Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
