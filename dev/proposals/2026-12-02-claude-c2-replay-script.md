@@ -1,7 +1,7 @@
 # Retire the finished C2 replay script and its fixture
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -114,3 +114,9 @@ After the cut, the implementer: loads tests/security_manifest.py through its rea
 **Loud failure if step 3 slips.** Two readers check the paste: `validated_native_only_nodes` (digest and both counts, at every collection through `tests/conftest.py`) and `other_platform_skips` in `release/check_release_test_members.py` (digest only, at release). A wrong value fails the first test run, so the implementer's single load through the reader is enough.
 
 **Not done.** I ran no test, no graph and no replay script. I did not re-run the proposal's "4 passed" or check the 16 "old" strings; neither bears on the security question.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Heavy tier; ordinary review and Security Review on the proposal both done (ACCEPT); no plan. Asked to retire the protected replay script as proposed and also delete the unprotected sibling tests/replay_upgrade_promise_mutants.py, to retire the protected one only, or to fix the paths instead, the Maintainer chose "Retire both (Recommended)". The sibling goes in its own commit.
+
+**Elapsed**: unknown. **Tokens**: unknown.
