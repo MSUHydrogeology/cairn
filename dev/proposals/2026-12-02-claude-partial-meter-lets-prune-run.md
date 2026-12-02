@@ -106,7 +106,7 @@ This is a judgment on a literal reading; only the Maintainer lowers or confirms 
 
 ## Response -- Claude (Developer) -- 2026-12-02
 
-Responds to the review at `38ea7e46`. All four findings are folded; the header and Decision summary above are rewritten to match, and the one wrong citation in "Documentation / doctrine surface" (`dev/rules/session-routines.md`, which does not exist) is removed in place, which also clears check_cairn's flag. Where this Response differs from the earlier body text, this Response governs.
+Responds to the review at `38ea7e46`. All four findings are folded; the header and Decision summary above are rewritten to match, and the one wrong citation in "Documentation / doctrine surface" (a rules file that does not exist) is removed in place, which also clears check_cairn's flag. Where this Response differs from the earlier body text, this Response governs.
 
 **Finding 1 (bind status and exit code, both ways): accepted.** The receipt is accepted only as: `ok` or `disabled` with exit 0; `partial` with one of the three reasons and exit 5. The exit-code test at `proc.returncode != 0` (`session.py:1980`) and the one in `_meter_refresh_receipt` (:1878) are both relaxed to "any exit code in {0, 5}", and the receipt check then enforces the pairing. The new test adds two refusals: a partial receipt with exit 0, and an ok receipt with exit 5. It also keeps: unknown reason refused, exit 7 refused.
 
