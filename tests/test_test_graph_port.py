@@ -2433,3 +2433,63 @@ def test_skipping_disabled_by_addopts_leaves_no_companion_check(tmp_path):
         '[tool.pytest.ini_options]\naddopts = "-p no:skipping"\n', encoding="utf-8")
     config = {"skip_plugin": "", "root": tmp_path, "pytest_config": "pyproject.toml", "programs": []}
     assert test_graph_run._platform_companions(config) is None
+
+
+SKIPPED = "tests/test_skipped.py"
+
+
+def _commit_host_skipped_file(graph_root):
+    (graph_root / SKIPPED).write_text(
+        '"""Skipped on this host."""\nimport os\nimport pytest\n'
+        f'pytestmark = pytest.mark.skipif(os.name == {_HOST!r}, reason="this host")\n'
+        'def test_never():\n    assert False\n', encoding="utf-8")
+    _git(graph_root, "add", SKIPPED)
+    _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Add host-skipped file")
+
+
+def test_status_run_and_certify_leave_out_a_skipped_file(graph_root):
+    _commit_host_skipped_file(graph_root)
+    _graph(graph_root, "run", "--files", CANARY)  # the canary admits this environment
+    _graph(graph_root, "run", "--files", TARGET)
+    assert "1 test file(s) left out by this platform's skip mark" in _graph(graph_root, "status").stdout
+    certify = _graph(graph_root, "certify", status=1)
+    assert f"left out by this platform's skip mark: {SKIPPED}" in certify.stdout
+    assert certify.stdout.splitlines()[-1].endswith("1 test file(s) left out by this platform's skip mark")
+
+
+def test_a_named_left_out_file_is_deselected_not_refused(graph_root):
+    _commit_host_skipped_file(graph_root)
+    _graph(graph_root, "run", "--files", CANARY)  # the canary admits this environment
+    named = _graph(graph_root, "run", "--files", SKIPPED, TARGET)
+    assert "1 test file(s) deselected by this platform's skip mark" in named.stdout
+    assert "ran 1 test file(s)" in named.stdout
+    assert (graph_root / "target-ran").exists()
+
+
+def test_a_canary_part_with_every_file_left_out_falls_back(graph_root):
+    from dev.tools import test_graph, test_graph_run
+    config = test_graph.load_config(graph_root / "dev/tools")
+    mark = test_graph_run._mark_expr(config)
+    applicable = {TARGET, NEIGHBOR}
+    bare = test_graph_run._canary_batch("general canary", mark, {SKIPPED}, applicable, set(), None, config)
+    assert bare.paths == []
+    left = dict(config, ordinaryLeftOut=frozenset({SKIPPED}))
+    fallback = test_graph_run._canary_batch("general canary", mark, {SKIPPED}, applicable, set(), None, left)
+    assert fallback.paths == [NEIGHBOR]
+
+
+def test_the_roster_decides_under_cross_platform(graph_root):
+    _commit_host_skipped_file(graph_root)
+    pyproject = graph_root / "pyproject.toml"
+    pyproject.write_text(pyproject.read_text(encoding="utf-8") + "\n[tool.test_graph_roster]\n", encoding="utf-8")
+    (graph_root / "dev/tools/test_graph_roster.py").write_text(
+        "def files_for_host(root, host):\n"
+        f"    return {{{SKIPPED!r}, {TARGET!r}, {CANARY!r}}}\n"
+        "def release_only_paths(root):\n"
+        "    return set()\n", encoding="utf-8")
+    _graph(graph_root, "run", "--cross-platform", "--files", CANARY)  # the canary admits this environment
+    result = subprocess.run([sys.executable, "dev/tools/test_graph_run.py", "run", "--cross-platform",
+                             "--files", SKIPPED], cwd=graph_root, capture_output=True, text=True, check=False)
+    assert "deselected" not in result.stdout
+    assert "ran 1 test file(s)" in result.stdout

@@ -1327,6 +1327,19 @@ def _applicable_paths(tree, *, config):
             if _is_listed(path, config=config) and (companions is None or not _excluded_on_platform(raw, companions))}
 
 
+def _with_skip_mark_leftout(tree, config):
+    """Return ``config`` with ``ordinaryLeftOut``: the listed test files this host's skip marks leave out.
+
+    Set only when no roster decides (``ordinaryPlatform`` is None); a roster run returns ``config`` unchanged.
+    Computed from the ``tree`` bytes the caller has just read. Release paths never call it.
+    """
+    if config.get('ordinaryPlatform') is not None:
+        return config
+    applicable = _applicable_paths(tree, config=config)
+    leftOut = frozenset(path for path in tree if _is_listed(path, config=config) and path not in applicable)
+    return dict(config, ordinaryLeftOut=leftOut)
+
+
 def _is_listed(path, *, config):
     """Return True for a path of the worktree listing that a board command may name.
 
@@ -2257,11 +2270,14 @@ def _host_roster(root):
 
 
 def _on_host(report, config):
-    """Drop the files the host roster does not flag for this host from a board report (no roster: unchanged)."""
+    """Drop the files the host roster does not flag for this host, and any file its skip mark leaves out, from a
+    board report (no roster and no left-out file: unchanged)."""
     hostFiles = config.get('ordinaryPlatform')
-    if hostFiles is None:
+    leftOut = config.get('ordinaryLeftOut', frozenset())
+    if hostFiles is None and not leftOut:
         return report
-    return dict(report, files={path: info for path, info in report['files'].items() if path in hostFiles})
+    return dict(report, files={path: info for path, info in report['files'].items()
+                               if (hostFiles is None or path in hostFiles) and path not in leftOut})
 
 
 def _release_only_files(root):
@@ -2726,7 +2742,7 @@ def _ordinary_roster(tree, config, named):
     if platform is not None:
         roster = roster & platform
     allowed = set() if config.get('ordinaryStrict') else set(named or ())
-    return roster - (release_only - allowed)
+    return roster - (release_only - allowed) - config.get('ordinaryLeftOut', frozenset())
 
 
 def _ordinary_paths(root, tree, config, named):
@@ -2947,6 +2963,7 @@ class RunPreparation:
     named: tuple | None = None
     saved: dict | None = None
     selections: dict = dataclasses.field(default_factory=dict)  # board_report's selector answers for this tree
+    config: dict = dataclasses.field(default_factory=dict)  # with ordinaryLeftOut; every later call uses it
 
 
 def _refresh_selection(files, options, spotPaths=None):
@@ -2994,7 +3011,8 @@ def _selection_batch(wanted, whole, applicable, general, label='refresh'):
 
 def _canary_batch(label, mark, paths, applicable, roster, named, config):
     paths = paths & roster
-    if not paths and mark == _mark_expr(config) and config.get('ordinaryPlatform') is not None:
+    if not paths and mark == _mark_expr(config) and (
+            config.get('ordinaryPlatform') is not None or config.get('ordinaryLeftOut')):
         scoped = applicable if named is None else applicable.intersection(named)
         if scoped:
             paths = {min(scoped)}
@@ -3061,6 +3079,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         print(_environment_change_notice(board, fingerprint), file=err)
         return None, 3
     tree, ids = test_graph.read_worktree(root, config, err)
+    config = _with_skip_mark_leftout(tree, config)
     eligible = _ordinary_paths(root, tree, config, named)
     applicable = eligible
     selections = {}
@@ -3075,8 +3094,11 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
             return None, 4
         applicable = applicable.intersection(named)
         deselected = set(named) - applicable
-        if deselected:
-            print(f'{len(deselected)} test file(s) deselected by the host roster', file=out)
+        masked = deselected & config.get('ordinaryLeftOut', frozenset())
+        if deselected - masked:
+            print(f'{len(deselected - masked)} test file(s) deselected by the host roster', file=out)
+        if masked:
+            print(f"{len(masked)} test file(s) deselected by this platform's skip mark", file=out)
     saved = _read_recipe(pathStore, board, config)
     pending = saved if resume else None
     if resume:
@@ -3127,7 +3149,7 @@ def _prepare_run(root, full, options, resume, out, err, config, *, named=None):
         initial = [*canaries, _selection_batch(wanted, whole, applicable, general)]
     return RunPreparation(pathStore, board, tree, ids, measured, fingerprint, report, eligible,
                           admitted, options, spotPaths, wanted, canaries, initial, pending, named, saved,
-                          selections), 0
+                          selections, config), 0
 
 
 def _prior_launches(plan):
@@ -3206,9 +3228,9 @@ def _print_preview(plan, approved, out, config, limit):
         print('conditional: general canary fallback after verified empty marked collection; '
               'standing skips may join the refresh after admission', file=out)
         if plan.named is not None and not any(batch.mark == _mark_expr(config) for batch in plan.canaries):
-            fallback = _canary_batch('conditional general canary', _mark_expr(config),
-                                     _general_files(plan.tree, config=config), plan.applicable,
-                                     _ordinary_roster(plan.tree, config, plan.named), plan.named, config)
+            fallback = _canary_batch('conditional general canary', _mark_expr(plan.config),
+                                     _general_files(plan.tree, config=plan.config), plan.applicable,
+                                     _ordinary_roster(plan.tree, plan.config, plan.named), plan.named, plan.config)
             _print_missing_canary(fallback, out)
     if not (plan.initial[0].label == 'full' or plan.pending and plan.pending['phase'] == 'spread'):
         detail = ' within the named list; other direct users are suggestions' if plan.named is not None else ''
@@ -3740,7 +3762,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
                 label = 'general canary fallback'
                 paths = _general_files(plan.tree, config=config)
                 batch = _canary_batch(label, general, paths, plan.applicable,
-                                      _ordinary_roster(plan.tree, config, plan.named), plan.named, config)
+                                      _ordinary_roster(plan.tree, plan.config, plan.named), plan.named, plan.config)
                 if set(batch.paths) != batch.wanted.keys():
                     _print_missing_canary(batch, err)
                     print('environment not accepted: fallback exceeds the safe named scope', file=err)
@@ -3879,6 +3901,8 @@ def certify_command(root, board, pathStore, out, err, *, config):
               file=err)
         return 3
     tree, ids = test_graph.read_worktree(root, config)
+    config = _with_skip_mark_leftout(tree, config)
+    markOut = sorted(config.get('ordinaryLeftOut', frozenset()))
     files = _on_host(board_report(board, tree, ids, config=config), config)['files']
     try:
         environment = _is_admitted(board, _ordinary_fingerprint(root, config=config))
@@ -3910,6 +3934,8 @@ def certify_command(root, board, pathStore, out, err, *, config):
           f"{left} left out by skip_folder; {len(_general_files(tree, config=config))} canary files", file=out)
     print('environment: ' + ('accepted by the board' if environment else
                              'NOT accepted by the board (run `run` to accept it before certifying)'), file=out)
+    for path in markOut:
+        print(f"left out by this platform's skip mark: {test_graph._safe(path)}", file=out)
     if rows:
         print('not green:', file=out)
         print('\n'.join(rows), file=out)
@@ -3918,14 +3944,17 @@ def certify_command(root, board, pathStore, out, err, *, config):
         if leftOut is not None and path in tree and path not in leftOut:
             continue
         if path not in files or files[path]['state'] == 'green':
-            print(f'warning: stale acceptance: {test_graph._safe(path)} '
-                  f'({"not in the tree" if path not in files else "it is green"})', file=out)
+            reason = ('not in the tree or left out by its platform skip mark' if path not in files
+                      else 'it is green')
+            print(f'warning: stale acceptance: {test_graph._safe(path)} ({reason})', file=out)
     blocking = len(projection['gaps'])
     problems = blocking + (not environment)
     verdict = 'releasable: every test file is green or accepted for this platform'
     if problems:
         verdict = f'not releasable: {blocking} file(s) not green or accepted' + (
             '' if environment else ', environment not accepted')
+    if markOut:
+        verdict += f"; {len(markOut)} test file(s) left out by this platform's skip mark"
     print(verdict, file=out)
     return 1 if problems else 0
 
@@ -4237,8 +4266,11 @@ def main(argv=None, out=None, err=None, start=None):
                   f'{_older_board_note(pathStore, config)}', file=out)
             return 0
         tree, ids = test_graph.read_worktree(root, config)
+        config = _with_skip_mark_leftout(tree, config)
         render_board(_on_host(board_report(board, tree, ids, config=config), config), out,
                      codeLabel='package' if config['packagePrefix'] else 'code-root')
+        if config.get('ordinaryLeftOut'):
+            print(f"{len(config['ordinaryLeftOut'])} test file(s) left out by this platform's skip mark", file=out)
         misses = board.get(_MISS_KEY, [])
         if misses:
             print(f'misses: {len(misses)} stored, newest first (files that were green and failed):', file=out)
