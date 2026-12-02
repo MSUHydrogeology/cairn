@@ -107,6 +107,7 @@ LAYOUT_INSTALLS = (
     ('module:architecture-review', 'templates/modules/team-gated/code_map.py', 'tools/code_map.py', True, 'templates/modules/team-gated/code_map.py', 'dev/tools/code_map.py'),
     ('module:incident-trackers', 'templates/modules/default-on/evolution_infer.py', 'tools/evolution_infer.py', True, 'templates/modules/default-on/evolution_infer.py', 'dev/tools/evolution_infer.py'),
     ('skills', 'templates/skills/_lib/git_read.py', 'tools/git_read.py', True, 'templates/skills/_lib/git_read.py', 'dev/tools/git_read.py'),
+    ('skills', 'templates/skills/_lib/repo_root.py', 'tools/repo_root.py', True, 'templates/skills/_lib/repo_root.py', 'dev/tools/repo_root.py'),
     ('module:work-intents', 'templates/modules/team-gated/intent.py', 'tools/intent.py', True, 'templates/modules/team-gated/intent.py', 'dev/tools/intent.py'),
     ('skills', 'templates/skills/_lib/meter.py', 'tools/meter.py', True, 'templates/skills/_lib/meter.py', 'dev/tools/meter.py'),
     ('module:work-intents', 'templates/modules/team-gated/prune_intents.py', 'tools/prune_intents.py', True, 'templates/modules/team-gated/prune_intents.py', 'dev/tools/prune_intents.py'),

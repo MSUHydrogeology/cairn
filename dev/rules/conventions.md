@@ -24,6 +24,7 @@ discrepancy. No style preference permits a security, dependency or license
 exception.
 
 - Use the existing canonical home and nearby public interface; keep tests, scripts and assets there.
+- A Cairn tool gets the project root from `dev/tools/repo_root.py`; do not count parent folders.
 - Follow the surrounding file's style; check the dependency budget before adding an import.
 - Preserve input data and make units and assumptions explicit when relevant.
 - Record public behavior in its owner's `Promises:` list and update it when behavior changes. Follow [Testing promises](testing.md) for exact test guards.

@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Anthony Kendall and the Cairn contributors
+"""What a Cairn tool relies on from its project-root helper.
+
+A tool loads ``repo_root.py`` by file path from a known place and asks it for
+the root. These tests copy the helper into throwaway trees and check the root
+it returns, the error it raises for a wrong layout, and a symlinked tool
+folder. They also check the real checkout and both shipped copies.
+
+Guards:
+- dev/tools/repo_root.py
+- templates/skills/_lib/repo_root.py
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import shutil
+from pathlib import Path
+
+import pytest
+
+from tests._repo_root import repository_root
+from tests._windows_programs import make_symlink
+
+REPO = repository_root(Path(__file__))
+SOURCE = REPO / "dev" / "tools" / "repo_root.py"
+TEMPLATE = REPO / "templates" / "skills" / "_lib" / "repo_root.py"
+
+
+def _load(path: Path):
+    spec = importlib.util.spec_from_file_location(
+        f"repo_root_{abs(hash(str(path)))}", path
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _tree(root: Path, folder: tuple[str, ...], *, agents: bool = True) -> Path:
+    """Return a tree with the helper copied into *folder*; AGENTS.md at root."""
+    root.mkdir(parents=True, exist_ok=True)
+    if agents:
+        (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
+    place = root.joinpath(*folder)
+    place.mkdir(parents=True)
+    shutil.copy(SOURCE, place / "repo_root.py")
+    return place / "repo_root.py"
+
+
+def test_checkout_copies_are_byte_identical() -> None:
+    assert SOURCE.read_bytes() == TEMPLATE.read_bytes()
+
+
+def test_dev_tools_place_returns_its_root(tmp_path: Path) -> None:
+    helper = _tree(tmp_path, ("dev", "tools"))
+    assert _load(helper).repo_root() == tmp_path.resolve()
+
+
+def test_template_place_returns_its_root(tmp_path: Path) -> None:
+    helper = _tree(tmp_path, ("templates", "skills", "_lib"))
+    assert _load(helper).repo_root() == tmp_path.resolve()
+
+
+def test_real_checkout_returns_repository_root() -> None:
+    assert _load(SOURCE).repo_root() == REPO
+
+
+def test_wrong_layout_names_computed_root_and_file(tmp_path: Path) -> None:
+    helper = _tree(tmp_path, ("dev", "tools"), agents=False)
+    with pytest.raises(FileNotFoundError) as caught:
+        _load(helper).repo_root()
+    message = str(caught.value)
+    assert str(tmp_path.resolve()) in message
+    assert str(helper.resolve()) in message
+
+
+def test_unknown_folder_raises_and_names_the_file(tmp_path: Path) -> None:
+    helper = tmp_path / "scripts" / "repo_root.py"
+    helper.parent.mkdir(parents=True)
+    (tmp_path / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
+    shutil.copy(SOURCE, helper)
+    with pytest.raises(FileNotFoundError) as caught:
+        _load(helper).repo_root()
+    assert str(helper.resolve()) in str(caught.value)
+
+
+def test_symlinked_tool_folder_resolves_to_real_place(tmp_path: Path) -> None:
+    real = tmp_path / "real"
+    helper = _tree(real, ("dev", "tools"))
+    link = tmp_path / "linked"
+    make_symlink(link, helper.parent)
+    assert _load(link / "repo_root.py").repo_root() == real.resolve()

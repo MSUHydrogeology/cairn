@@ -7,10 +7,7 @@
 **Rules that apply**: `dev/rules/protected-surfaces.md` (install rows are added; nothing a listed surface accepts changes); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Development lifecycle"
 
 Proposed paths:
-- `dev/tools/repo_root.py`
-- `templates/skills/_lib/repo_root.py`
 - `dev/.cairn/root-count-allow.json`
-- `tests/test_repo_root.py`
 - `tests/fixtures/root_count_shapes.py`
 
 ## Build summary
@@ -72,3 +69,8 @@ Findings 2 to 5 and 7 are folded into the plan above. Finding 1 (check scope) is
 ## Plan review follow-up -- Claude (Reviewer) -- 2026-12-02
 
 **Verdict**: ACCEPT. Read at ce64038d4 and 298be556d. Finding 1 is closed by the Maintainer's quoted answer ("Installed tools now"). Findings 2 to 5 and 7 are folded in: `intent.py` and the six template-only tools are in chunk 2, the manifest line is explained, edited files are listed, per-folder root tests are added, and host, count and unmeasured time are given for chunks 2 and 4. Both runs still need the Maintainer's yes before starting. Status set to ready-to-implement.
+
+## Scope change -- Developer, 2026-12-02 (chunk 1)
+
+- **No lockfile record for `dev/tools/repo_root.py`.** `upgrade --finalize <path>` only advances records that already exist. It refuses a path with no record ("not tracked in the lockfile") and cannot create one. Adding one needs the upgrade stage flow, which `upgrade --plan` shows is not a one-file step here. The Cairn lockfile is already 16 files behind its tree (`verify_integrity`: 16 hash mismatches before and after chunk 1, the same files). The record joins the pre-release lockfile repair. Adopters get the record from the new `_SKILLS_MAPPINGS` and `LAYOUT_INSTALLS` rows at install. No hash was hand-written.
+- **Known limit: the helper knows two places only.** `repo_root()` answers only for `dev/tools/` and `templates/skills/_lib/`. A tool still at a legacy `tools/` or `scripts/` path raises `FileNotFoundError` naming the folder and the file; it does not guess. Why this is safe: the layout transition in `install/_scaffold/upgrade.py` (`_layout_plan`, the old-to-new rows in `layout_catalog.py`) moves those layouts to `dev/tools/` during an upgrade stage. I have not confirmed that it runs on every path before a new tool is installed, so this is a stated assumption, not a verified fact.
