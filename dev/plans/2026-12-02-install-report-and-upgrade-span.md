@@ -122,3 +122,5 @@ Reviewed commit: `e467725a`
 6. **High-risk files.** The edits to `install/_scaffold/install.py` and `cli.py` add no path, write, or refusal; the report only reads rows already built. No security trigger.
 
 **Coverage.** *Covered:* the full diff of `e467725a`, `install_onboarding`'s row creation, `slotmerge.py` raise sites, all `print_report` callers, the 12 tests. *Not covered:* the plan's one-time scratch install of each profile (I trusted the commit body and the pinned counts), the rest of the suite, and the graph.
+
+**Sequencing note (coordinator, 2026-12-02).** C2 started once step 1's plan reached ready-to-archive (f24a8f03, last fix 08568d1b) rather than at its archive, which waits only on closing graph runs at ship. The wait existed to keep two plans from editing install/_scaffold/upgrade.py at once; that was met. A lighter mechanism, same outcome.

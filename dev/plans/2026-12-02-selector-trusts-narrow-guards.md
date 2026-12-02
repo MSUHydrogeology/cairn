@@ -82,7 +82,7 @@ All three findings are folded in above. (1) Item 1 now starts with the explicit 
 **Findings**
 
 1. **Closeout owes the measured results.** Satisfier: append the closeout with probe (a) (12 picked, 58 skipped, the 12 named), probe (b) (0 without the entry, 1 with it), the body-edit count, and the comparison run only if the Maintainer approves it. The commit message names none of them. Doc.
-2. **`--long` output is untested.** The new test reads `verdict["trusted"]` but never calls `_print_selection`. A wrong path list on the long form would pass. Satisfier: one assertion in the same test that `_print_selection(verdict, out, err, config, long=True)` writes `  tests/test_other.py` to `err`, or a note in the closeout that this was waived. Guard.
+2. **`--long` output is untested.** The new test reads `verdict["trusted"]` but never calls `_print_selection`. A wrong path list on the long form would pass. Satisfier: one assertion in the same test that `_print_selection(verdict, out, err, config, long=True)` writes an indented line naming the fixture tests/test_other.py to `err`, or a note in the closeout that this was waived. Guard.
 
 **Not checked:** other hub modules; the `docs/methodology/` surface (the plan says none changes); the 44-item comparison (needs Maintainer approval); the other 43 selector tests; any graph run.
 
