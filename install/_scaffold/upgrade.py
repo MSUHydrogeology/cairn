@@ -76,7 +76,7 @@ from .security import (
     _write_by_replacing,
     ScaffoldSecurityError,
 )
-from .merge import SlotError, merge_file
+from .merge import SlotError, merge_file, parse_slots
 from .slotmerge import substitute_tokens
 from .layout_migration import (
     JOURNAL as _LAYOUT_JOURNAL,
@@ -1484,6 +1484,7 @@ def _hook_calls_old_tool(raw: bytes, old_words: set[str]) -> bool:
 def _print_upgrade_report(
     plans: list[FilePlan], structural: dict[str, Any],
     citation: bool | None, *, mode: str, drift: str | None = None,
+    full_list: bool = False,
 ) -> None:
     import collections
     by_kind: dict[str, list[str]] = collections.defaultdict(list)
@@ -1506,9 +1507,10 @@ def _print_upgrade_report(
     for kind in order + [k for k in by_kind if k not in order]:
         if kind in by_kind:
             label = _KIND_DISPLAY_LABEL.get(kind, kind)
+            shown_names = by_kind[kind] if full_list else by_kind[kind][:6]
             print(f"  {label:{label_width}s} {len(by_kind[kind])}: "
-                  f"{', '.join(_display_name(name) for name in by_kind[kind][:6])}"
-                  f"{'...' if len(by_kind[kind]) > 6 else ''}")
+                  f"{', '.join(_display_name(name) for name in shown_names)}"
+                  f"{'...' if not full_list and len(by_kind[kind]) > 6 else ''}")
     if structural["new_modules"]:
         print(f"\n  new modules available (opt-in): "
               f"{', '.join(_display_name(n) for n in structural['new_modules'])}")
@@ -5318,6 +5320,71 @@ def _cmd_documentation_plan_moved(target: Path, templates_root: Path,
     return 0
 
 
+_OLD_PLAN_SCAN_LIMIT = 256 * 1024
+
+
+def _old_plan_path_lines(target: Path, lock: dict[str, Any]) -> list[str]:
+    """Files that still name docs/DOCUMENTATION_PLAN.md. Read-only; text only,
+    under a size cap; names escaped. A file that is a link out of the project, a
+    folder that is one, a FIFO or an oversize file is named as skipped, never read."""
+    helper = _git_read_helper()
+    names: list[str] = []
+    for git_args, tracked in ((("ls-files", "-s", "-z"), True),
+                              (("ls-files", "-o", "--exclude-standard", "-z"), False)):
+        result = helper.run_git(str(target), git_args, timeout=60,
+                                output_limit=32 * 1024 * 1024)
+        if result.state != "completed" or result.returncode != 0:
+            return ["  could not list; search by hand (step 2)"]
+        for entry in result.stdout.split(b"\0"):
+            if not entry:
+                continue
+            if tracked:
+                head, _, path = entry.partition(b"\t")
+                if head.split(b" ", 1)[0] == b"160000":
+                    continue  # a gitlink names another repository, not this file
+            else:
+                path = entry
+            names.append(path.decode("utf-8", errors="surrogateescape"))
+    recorded = {rec.get("dst") for rec in lock.get("files", [])
+                if isinstance(rec, dict)}
+    out: list[str] = []
+    for name in dict.fromkeys(names):
+        shown = ascii(name)
+        path = target / name
+        try:
+            _assert_safe_write(path, target)
+        except ScaffoldSecurityError:
+            out.append(f"  skipped {shown}: a link or a folder that leads out of the project")
+            continue
+        try:
+            raw = _read_regular_bytes(path, limit=_OLD_PLAN_SCAN_LIMIT)
+        except ScaffoldSecurityError:
+            raw = None
+        if raw is None:
+            out.append(f"  skipped {shown}: not a readable regular file under the size cap")
+            continue
+        if b"\0" in raw:
+            continue  # binary
+        text = raw.decode("utf-8", errors="replace")
+        if _DOCPLAN_OLD not in text:
+            continue
+        hits = [i for i, line in enumerate(text.splitlines()) if _DOCPLAN_OLD in line]
+        try:
+            slots = parse_slots(text)
+        except SlotError:
+            slots = []
+        if any(slot.open_line < i < slot.close_line for i in hits for slot in slots):
+            label = "slot text: yours to edit"
+        elif name in recorded:
+            label = "the ordinary upgrade fixes these"
+        else:
+            label = "yours to edit"
+        out.append(f"  {shown}: {label}")
+    if out:
+        out.insert(0, f"  files that still name {_DOCPLAN_OLD} (read-only; names escaped):")
+    return out
+
+
 def _documentation_plan_move_lines(target: Path) -> list[str]:
     """The move steps for the report (after `--plan` and a successful `--apply`).
     Reads the lockfile only; never raises, whatever the lockfile holds."""
@@ -5332,7 +5399,8 @@ def _documentation_plan_move_lines(target: Path) -> list[str]:
     if len(recs) != 1 or recs[0].get("dst") != _DOCPLAN_OLD:
         return []
     return ["The documentation plan moves to dev/ in 0.8.1. To move it, run these steps "
-            "in order:", *_DOCPLAN_STEPS, _DOCPLAN_NOTE]
+            "in order:", *_DOCPLAN_STEPS, _DOCPLAN_NOTE,
+            *_old_plan_path_lines(target, lock)]
 
 
 def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
@@ -5453,6 +5521,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
                         "(e.g. after a single-file pull-down).")
     p.add_argument("--plan", action="store_true",
                    help="Read-only: classify drift, write nothing (default).")
+    p.add_argument("--full-list", action="store_true",
+                   help="With --plan or --stage: print every file name, not six.")
     p.add_argument("--stage", action="store_true",
                    help="Write the staged review surface (no swap).")
     p.add_argument("--apply", action="store_true",
@@ -5508,6 +5578,11 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
                         "digests, never the mutable stage metadata.")
     args = p.parse_args(argv)
 
+    if args.full_list and any((args.apply, args.init_lock, args.finalize,
+                               args.adopt_collisions, args.adopt_module,
+                               args.remove_retired, args.heal_layout,
+                               args.retire_wrapper, args.documentation_plan_moved)):
+        p.error("--full-list is accepted by --plan and --stage only")
     if (args.reconcile_layout is not None and (not args.stage or args.to is not None)
             or args.migration_receipt is not None and not args.apply):
         p.error("--reconcile-layout requires --stage without --to; "
@@ -5851,7 +5926,7 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
         _print_upgrade_report(plans, structural, citation, mode="stage",
-                              drift=drift)
+                              drift=drift, full_list=args.full_list)
         _print_adopt_command(adopt_hints)
         # --stage writes only the gitignored review surface, so it
         # *completes* even on a dirty tree -- but advise when the write-set
@@ -5885,7 +5960,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
 
     # Default: --plan (strictly read-only).
     _print_upgrade_report(plans, structural, citation,
-                          mode="plan (read-only)", drift=drift)
+                          mode="plan (read-only)", drift=drift,
+                          full_list=args.full_list)
     if any(fp.kind in ("retired-untouched", "retired-gone") for fp in plans):
         print("\n  To remove the untouched copies above and clear the records of "
               "the ones already deleted, run:\n"

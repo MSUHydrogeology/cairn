@@ -304,7 +304,7 @@ The legacy `dev/.cairn/local-env.json` ignore rule is retained, but that file is
 never read or migrated. Native Windows junction/reparse handling remains an
 acceptance check and is not claimed by this document until measured there.
 
-Upgrade's `--plan` reads the adopter's installed Git hooks, which the lock does not record and whose folder `core.hooksPath` may place outside the project; it prints each hook's name and never its text, and it names a hook it cannot read as unchecked.
+Upgrade's `--plan` reads the adopter's installed Git hooks, which the lock does not record and whose folder `core.hooksPath` may place outside the project; it prints each hook's name and never its text, and it names a hook it cannot read as unchecked; the same `--plan` also reads text files that Git lists, under a size cap and without following links, to name the files that still hold the old documentation-plan path, and prints each name escaped.
 
 ### The default-on security-verification dispatcher — a shipped file that runs a child
 

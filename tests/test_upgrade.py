@@ -3899,3 +3899,94 @@ def test_an_uncommitted_inventory_edit_after_stage_stops_apply(tmp_path: Path) -
     applied = _upgrade(project, "--apply")
     assert applied.returncode != 0
     assert inv.read_bytes() == edited
+
+
+def _link_or_skip(link: Path, target: Path, *, directory: bool = False) -> None:
+    try:
+        os.symlink(target, link, target_is_directory=directory)
+    except (OSError, NotImplementedError):
+        pytest.skip("symbolic links are unavailable on this host")
+
+
+def _0_8_documentation_plan_project(tmp_path: Path) -> Path:
+    """An installed project in the 0.8 layout: the documentation plan is at
+    docs/, its record names docs/, and its saved ancestor sits beside it there."""
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    _install(tmp_path)
+    doc_src = "modules/default-on/documentation_plan_template.md"
+    lock = _lock_payload(tmp_path)
+    (rec,) = [row for row in lock["files"] if row["src"] == doc_src]
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    os.replace(tmp_path / "dev/DOCUMENTATION_PLAN.md", tmp_path / "docs/DOCUMENTATION_PLAN.md")
+    old_base = "dev/.cairn/base/docs/DOCUMENTATION_PLAN.md"
+    (tmp_path / old_base).parent.mkdir(parents=True, exist_ok=True)
+    os.replace(tmp_path / rec["base_cache"], tmp_path / old_base)
+    rec["dst"], rec["base_cache"] = "docs/DOCUMENTATION_PLAN.md", old_base
+    (tmp_path / "dev/.cairn/cairn-lock.yml").write_bytes(
+        s._emit_lock_yaml(lock).encode("utf-8"))
+    return tmp_path
+
+
+def test_plan_lists_files_holding_the_old_plan_path(tmp_path: Path) -> None:
+    """--plan lists the files that still name docs/DOCUMENTATION_PLAN.md, with
+    each kind of file handled as the plan says: a link or a folder that leads out
+    of the project, a FIFO and an oversize file are named as skipped, a binary
+    file is not reported, and a name with an escape byte is printed escaped."""
+    project = _0_8_documentation_plan_project(tmp_path)
+    old = "docs/DOCUMENTATION_PLAN.md"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "far.md").write_text(f"see {old}\n", encoding="utf-8")
+    slot = ("<!-- cairn:slot notes -->\n"
+            f"ours: {old}\n"
+            "<!-- cairn:end notes -->\n")
+    (project / "slotted.md").write_text(slot, encoding="utf-8")
+    (project / "tracked.md").write_text(f"tracked {old}\n", encoding="utf-8")
+    (project / "binary.bin").write_bytes(b"\0" + old.encode("utf-8"))
+    (project / "big.md").write_text(old + "\n" + "x" * (300 * 1024), encoding="utf-8")
+    (project / "untracked.md").write_text(f"untracked {old}\n", encoding="utf-8")
+    odd = project / "odd\x1bname.md"
+    odd.write_text(f"odd {old}\n", encoding="utf-8")
+    _link_or_skip(project / "linked.md", outside / "far.md")
+    _link_or_skip(project / "linkdir", outside, directory=True)
+    if hasattr(os, "mkfifo"):
+        os.mkfifo(project / "pipe.md")
+    _commit_all(tmp_path)
+    (project / "untracked.md").write_text(f"untracked {old}\n", encoding="utf-8")
+    plan = _upgrade(project, "--plan")
+    plan_done = plan
+    out = plan.stdout + plan.stderr
+    assert f"files that still name {old}" in out
+    assert "'tracked.md': yours to edit" in out
+    assert "'untracked.md': yours to edit" in out
+    assert "'slotted.md': slot text: yours to edit" in out
+    assert "skipped 'linked.md'" in out
+    assert "skipped 'linkdir'" in out
+    assert "skipped 'big.md'" in out
+    assert "binary.bin" not in out
+    assert "\x1b" not in out
+    assert "odd\\x1bname.md" in out
+    # Git does not list a FIFO, so the scan never reads it and the plan finishes.
+    assert "pipe.md" not in out
+    assert plan_done.returncode == 0
+
+
+def test_full_list_prints_every_name(tmp_path: Path) -> None:
+    """Without --full-list a category shows six names and an ellipsis; with it,
+    every name of the category, and no ellipsis."""
+    project = _0_8_documentation_plan_project(tmp_path)
+    default = _upgrade(project, "--plan").stdout
+    full = _upgrade(project, "--plan", "--full-list").stdout
+    default_line = next(line for line in default.splitlines() if line.startswith("  clean (untouched)"))
+    full_line = next(line for line in full.splitlines() if line.startswith("  clean (untouched)"))
+    assert default_line.endswith("...")
+    assert not full_line.endswith("...")
+    assert full_line.count(",") > default_line.count(",")
+
+
+def test_full_list_is_refused_with_apply(tmp_path: Path) -> None:
+    """--full-list is accepted by --plan and --stage only."""
+    project = _0_8_documentation_plan_project(tmp_path)
+    applied = _upgrade(project, "--apply", "--full-list")
+    assert applied.returncode == 2
+    assert "--full-list is accepted by --plan and --stage only" in applied.stdout + applied.stderr
