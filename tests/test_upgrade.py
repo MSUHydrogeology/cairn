@@ -3817,3 +3817,85 @@ def test_a_hook_calling_the_new_path_is_not_reported(tmp_path: Path) -> None:
         b"#!/bin/sh\npython3 dev/tools/intent.py _precommit_check\n")
     plan = _upgrade(project, "--plan")
     assert "calls a tool path that 0.9.1 moved" not in plan.stdout + plan.stderr
+
+
+_INV_START = "<!-- cairn:generated-modules:start -->"
+_INV_END = "<!-- cairn:generated-modules:end -->"
+
+
+def _retired_inventory_project(tmp_path: Path, *, edited: bool = False) -> Path:
+    """An installed project whose module inventory and roster still name the
+    retired lifecycle-metrics module. When edited, only the inventory has the
+    entry; the saved ancestor does not, so the entry is an adopter edit."""
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    _install(tmp_path)
+    inv = tmp_path / "dev" / "modules" / "README.md"
+    base = tmp_path / "dev" / ".cairn" / "base" / "dev" / "modules" / "README.md"
+    entry = ("<!-- cairn:module id=lifecycle-metrics -->\n"
+             "- **lifecycle-metrics** -- a retired entry.\n"
+             "<!-- cairn:module-end id=lifecycle-metrics -->\n")
+    text = inv.read_text(encoding="utf-8")
+    inv.write_text(text.replace(_INV_START, _INV_START + "\n" + entry, 1), encoding="utf-8",
+                   newline="\n")
+    if not edited:
+        ancestor = base.read_text(encoding="utf-8")
+        base.write_text(ancestor.replace(_INV_START, _INV_START + "\n" + entry, 1),
+                        encoding="utf-8", newline="\n")
+    lock_path = tmp_path / "dev" / ".cairn" / "cairn-lock.yml"
+    lock = _lock_payload(tmp_path)
+    lock["modules"] = list(lock["modules"]) + ["lifecycle-metrics"]
+    (rec,) = [r for r in lock["files"] if r["dst"] == "dev/modules/README.md"]
+    rec["hash"] = "sha256:" + hashlib.sha256(inv.read_bytes()).hexdigest()
+    rec["base_hash"] = "sha256:" + hashlib.sha256(base.read_bytes()).hexdigest()
+    lock_path.write_bytes(s._emit_lock_yaml(lock).encode("utf-8"))
+    _commit_all(tmp_path)
+    return tmp_path
+
+
+def test_a_retired_module_leaves_the_inventory_block(tmp_path: Path) -> None:
+    """--stage and --apply re-render the generated block from the new roster: the
+    retired entry leaves it, and text outside the markers stays byte-identical."""
+    project = _retired_inventory_project(tmp_path)
+    inv = project / "dev" / "modules" / "README.md"
+    before = inv.read_text(encoding="utf-8")
+    prefix, suffix = before.split(_INV_START, 1)[0], before.split(_INV_END, 1)[1]
+    assert "id=lifecycle-metrics" in before
+    stage = _upgrade(project, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    applied = _upgrade(project, "--apply")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    after = inv.read_text(encoding="utf-8")
+    assert "id=lifecycle-metrics" not in after
+    assert after.startswith(prefix)
+    assert after.endswith(suffix)
+
+
+def test_an_edited_retired_entry_stops_stage_with_no_file_changed(tmp_path: Path) -> None:
+    """An adopter-edited retired entry stops --stage, and the inventory and the
+    lockfile stay as they were."""
+    project = _retired_inventory_project(tmp_path, edited=True)
+    inv = project / "dev" / "modules" / "README.md"
+    lock_before = (project / "dev" / ".cairn" / "cairn-lock.yml").read_bytes()
+    inv_before = inv.read_bytes()
+    stage = _upgrade(project, "--stage")
+    assert stage.returncode != 0
+    assert "the retired inventory entry lifecycle-metrics" in stage.stdout + stage.stderr
+    assert "was edited" in stage.stdout + stage.stderr
+    assert inv.read_bytes() == inv_before
+    assert (project / "dev" / ".cairn" / "cairn-lock.yml").read_bytes() == lock_before
+    assert not (project / "dev" / ".cairn-upgrade" / "files" / "dev" / "modules").exists()
+
+
+def test_an_uncommitted_inventory_edit_after_stage_stops_apply(tmp_path: Path) -> None:
+    """An edit to the module inventory made after --stage stops --apply, and the
+    edit stays as the adopter left it."""
+    project = _retired_inventory_project(tmp_path)
+    stage = _upgrade(project, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    inv = project / "dev" / "modules" / "README.md"
+    inv.write_text(inv.read_text(encoding="utf-8") + "\nAn adopter note.\n", encoding="utf-8",
+                   newline="\n")
+    edited = inv.read_bytes()
+    applied = _upgrade(project, "--apply")
+    assert applied.returncode != 0
+    assert inv.read_bytes() == edited
