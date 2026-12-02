@@ -1,7 +1,6 @@
 # Measuring what agentic work costs
 
 <!-- promises: Explains why to measure agentic work, what Cairn's usage meter records for each plan, how to read a plan's cost table, and what the meter reads and keeps private. -->
-<!-- claim-check-allow: dev/measurement/meter.json -->
 
 Agentic coding has a running cost: the AI usage of every reply, and the time
 spent waiting on tests. That cost is easy to spend and hard to see, and what

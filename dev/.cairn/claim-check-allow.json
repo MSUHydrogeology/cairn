@@ -455,6 +455,23 @@
       "paths": [
         "tests/gauge.py"
       ]
+    },
+    "dev/measurement/README.md": {
+      "paths": [
+        "dev/measurement/archive/"
+      ]
+    },
+    "docs/measuring-costs.md": {
+      "paths": [
+        "dev/measurement/meter.json"
+      ]
+    },
+    "dev/strategy/2026-12-02-claude-operator-role.md": {
+      "paths": [
+        "dev/rules/run_rules.md",
+        "dev/rules/model_runs_for_plans.md",
+        "dev/rules/code_and_design.md"
+      ]
     }
   }
 }

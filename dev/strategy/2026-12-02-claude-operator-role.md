@@ -1,4 +1,3 @@
-<!-- claim-check-allow: dev/rules/run_rules.md, dev/rules/model_runs_for_plans.md, dev/rules/code_and_design.md -->
 <!-- Those three paths are in LHM's tree, not Cairn's. -->
 # A stronger Operator: running and validating scientific software
 

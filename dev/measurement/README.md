@@ -238,4 +238,3 @@ The tracked `dev/measurement/archive/` home is delivered when the
 an adopter's tree; adopters place only their own closed evidence there. If the
 module is unselected, the folder marker is not installed.
 
-<!-- claim-check-allow: dev/measurement/archive/ -->
