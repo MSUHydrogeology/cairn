@@ -12,10 +12,14 @@ state and must NOT be flagged as ambiguous.  Only >1 proposal OR >1 plan is
 a genuine ambiguity.
 
 Guards:
-- dev.tools.verify_stems.main
+- install._scaffold.cli.main
+- install._scaffold.install.install_modules
+- install._scaffold.install._install_one
+- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/verify_stems.py
-- install/_scaffold/install.py
-- dev/tools/verify_stems.py
+
+Whole-file guard reasons:
+templates/modules/default-on/verify_stems.py — the test loads this whole script, runs its stem checks and exit codes, and compares its installed copy byte for byte.
 
 Also covers:
 

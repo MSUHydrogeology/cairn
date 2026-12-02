@@ -2,8 +2,9 @@
 
 Guards:
 - tests/quality_gate.py
-- tests/conftest.py
-- dev/tools/test_graph_run.py
+
+Whole-file guard reasons:
+tests/quality_gate.py — the test runs this whole script per seed and asserts its report, its exit code and that a failing seed is named.
 
 Pins (per plan-review finding #2):
 

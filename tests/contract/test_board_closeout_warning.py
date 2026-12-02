@@ -2,10 +2,14 @@
 """Public board behavior for implementation closeout warnings and appendices.
 
 Guards:
-- dev.tools.board.main
 - dev/tools/board.py
 - templates/core/dev/plans/_template.md
 - templates/skills/_lib/board.py
+
+Whole-file guard reasons:
+dev/tools/board.py — the test runs this whole tool for its closeout warnings, appendix skips, advisory read failures and non-file refusal.
+templates/core/dev/plans/_template.md — the test reads the closeout heading line from this template.
+templates/skills/_lib/board.py — the test compares this copy byte for byte with dev/tools/board.py.
 """
 from __future__ import annotations
 

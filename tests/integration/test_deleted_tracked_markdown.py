@@ -1,12 +1,18 @@
 """The default whole-tree Markdown scans survive tracked files that are not on disk.
 
 Guards:
-- dev.tools.link_check.main
-- dev.tools.sync_doc_snippets.main
-- tests.check_cairn.main
 - dev/tools/link_check.py
 - dev/tools/sync_doc_snippets.py
 - tests/check_cairn.py
+- templates/modules/team-gated/link_check.py
+- dev/tools/git_read.py
+
+Whole-file guard reasons:
+dev/tools/link_check.py — the test runs this whole script on repositories with deleted, dangling, non-ASCII and directory paths and asserts what it skips, counts and reports.
+dev/tools/sync_doc_snippets.py — the test runs this whole script on the same repositories.
+tests/check_cairn.py — the test runs this whole script on the same repositories.
+templates/modules/team-gated/link_check.py — check_cairn loads this loader and the test asserts the link findings it reports.
+dev/tools/git_read.py — the scripts list tracked files through this helper.
 
 ``git ls-files '*.md'`` keeps listing a file whose deletion is not yet
 committed, and a tracked symlink whose target is gone.  A scan that reads every

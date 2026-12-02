@@ -2,12 +2,14 @@
 the numeric-claim Arm-3 fold-up).
 
 Guards:
-- tests.check_cairn.check_tree
-- tests.verify_counts.verify_text
-- tests.measurements.measure
 - tests/check_cairn.py
 - tests/verify_counts.py
 - tests/measurements.py
+
+Whole-file guard reasons:
+tests/check_cairn.py — the count lens, its flag kinds and its refusal of an unregistered key run in helpers of this whole script.
+tests/verify_counts.py — the annotation parser and verifier behind the count flags are this whole file.
+tests/measurements.py — the test reads the registry and measures the seed key from this whole file.
 
 Pins the wiring: a doc annotated ``<count> <!-- verify: <key> -->`` is
 re-measured on every Cairn self-check -- a drifted number or an

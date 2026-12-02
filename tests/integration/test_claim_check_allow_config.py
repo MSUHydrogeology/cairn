@@ -15,6 +15,10 @@ document has quietly grown its own directive again.
 Guards:
 - dev/tools/claim_check.py
 - dev/.cairn/claim-check-allow.json
+
+Whole-file guard reasons:
+dev/tools/claim_check.py — the test loads and runs this whole checker, with and without the config.
+dev/.cairn/claim-check-allow.json — the test moves this real config away and back and reads which documents it covers.
 """
 from __future__ import annotations
 

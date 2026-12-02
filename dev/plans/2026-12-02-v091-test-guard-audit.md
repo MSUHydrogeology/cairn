@@ -455,3 +455,21 @@ Probes (scratch worktree, edited tests as base, `select BASE HEAD`); all 17 sele
 **Rule widened (coordinator, 2026-12-02).** Integrity includes every copy the installer makes: for each copy a test compares with its source, plant one edit in the writer (`_install_one` or the code that writes that copy) and record that `select` picks the test.
 
 **Maintainer direction, 2026-12-02, quoted exactly:** "I would like the same process applied to all test files." It is carried out in batches of about 12, each stopped and reported for a spot-check: (1) a retro pass over every file batches 1 to 4 touched, plus `tests/test_session_writes_contained.py` (skipped in batch 2); (2) the remaining files, including `tests/security/`, `test_verify_ref`, `test_upgrade.py`, `test_environment_canary` and the rest of the security family, keeping guards whole wherever the Fences require and narrowing only what a test reaches for setup; (3) every file gets a full read of its assertions and a planted edit per refusal, containment or integrity assertion (copies included).
+
+**Batch 6 result (12 test files edited; docstrings only).** An AST comparison with the docstring cut out shows no code changed, so no assertion changed. Checks: `select` only; no pytest, no graph. Each test was read through its assertions.
+
+- *Measured.* Same 7 of 44 items: these 12 files were selected 7 times before and 2 after, 5 removed against 5 expected. Nothing was added.
+- *Assertions and planted edits.* 44 edits, one per refusal, containment, integrity or behavior assertion, each in the code that decides it; all 44 select their test, plus the 6 installed-copy edits recorded in the fold above.
+  - `environment_canary`: `git_read.run_git`, `test_graph.select_tests` and `_doc_section`, `verify_integrity.verify`, `scaffold._load_engine`, a key added to `pyproject.toml`.
+  - `intents` (claims refuse the root, a link, an outside path and a missing folder; a folder claim covers its files only; stage without a run identity is refused; agent log read only with meter consent; the commit hook warns and never blocks; the run key equals the meter's): `_intent/shared.claim_entry` and `claim_covers`, `_intent/identity.stage_identity` and `_meter_enabled`, `_intent/hooks._resolve_hook_interpreter`, `meter._scoped_run_key`, `git_read.run_git`.
+  - `verify_stems`: `check_stems` and `main` of the template, `cli.main`, `install_modules`.
+  - `deleted_tracked_markdown` (deleted tracked files skipped and counted, an explicitly named missing file still fails): `link_check.tracked_markdown`, `sync_doc_snippets.tracked_markdown`, `check_cairn.main`, the template `link_check.main`, `git_read.run_git`.
+  - `board_closeout_warning` (not a regular file refused, advisory read failures, untrusted name escaped): `board._closeout_warnings`, `_check_source`, the template twin, the plan template.
+  - `check_cairn_counts` (unregistered key refused): `check_cairn._check_counts`, `verify_counts.verify_text`, `measurements.measure`.
+  - `quality_gate_order_independence` (a failing seed is named): `_run_order_independence`, `_resolve_seeds`.
+  - `stewardship_rules_ship`: `install_core`, `install_modules`, `slotmerge.substitute_tokens`, `config.strip_conditional_regions`, `AGENTS.md`.
+  - `loop_fidelity_gate` (fails closed on a dangling reference or an invalid config): `check_cairn._check_dangling_internal_refs`.
+  - `claim_check_allow_config` (an unreadable config grants nothing): `claim_check.load_allow_config` and `check_file`, the real config file.
+  - `merge_module` (slot parser fails closed): `merge.parse_slots`, `merge_file`, `slotmerge.substitute_tokens`.
+  - `skill_contract`: a `SKILL.md` edited.
+- *Unguarded, recorded (advice only).* `claim_check_allow_config` lists every tracked Markdown file outside `templates/` and `dev/` archives for an inline directive, and relies on the documents the config covers; a new directive in an unlisted document would not select it. `skill_contract` globs `templates/skills/*/SKILL.md`; a third skill would not select it. Neither can be named by a path guard.

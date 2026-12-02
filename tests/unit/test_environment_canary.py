@@ -13,6 +13,13 @@ Guards:
 - install/verify_integrity.py
 - pyproject.toml
 
+Whole-file guard reasons:
+templates/skills/_lib/git_read.py — the canary loads this helper and reads, lists and shows through it on this machine's Git.
+dev/tools/test_graph.py — the canary runs the selector on a small repository and reads a Promises section with it, as a smoke check of this whole tool.
+install/scaffold.py — the canary runs a whole fresh install through the launcher, as a smoke check of the environment; the engine's own behavior is guarded by the install tests.
+install/verify_integrity.py — the canary runs this whole check on a fresh install.
+pyproject.toml — the canary reads the canary_folders key of the real project file.
+
 Stdlib only, plus Git on the path.
 """
 from __future__ import annotations

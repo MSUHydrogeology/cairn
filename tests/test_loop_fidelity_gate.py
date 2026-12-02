@@ -9,7 +9,9 @@ citation.
 
 Guards:
 - tests/check_cairn.py
-- dev/.cairn/scanner-check-allow.json
+
+Whole-file guard reasons:
+tests/check_cairn.py — the loop-fidelity gate, the marker and config rules and the fail-closed exit code run in this whole script.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/

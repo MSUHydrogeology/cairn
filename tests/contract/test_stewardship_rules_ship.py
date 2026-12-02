@@ -2,9 +2,20 @@
 """Keep the small-fix rule and its capture pointer on the real install path.
 
 Guards:
-- install/scaffold.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
+- install._scaffold.install._install_one
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.strip_conditional_regions
+- install._scaffold.slotmerge.substitute_tokens
 - templates/core/AGENTS.md
 - templates/modules/team-gated/issue-capture.md
+
+Whole-file guard reasons:
+templates/core/AGENTS.md — the test compares the installed copy with this whole file, with only the project name filled in.
+templates/modules/team-gated/issue-capture.md — the test compares the installed copy byte for byte with this whole file.
 """
 from pathlib import Path
 import subprocess

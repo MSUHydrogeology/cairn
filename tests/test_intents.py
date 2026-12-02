@@ -8,12 +8,13 @@ blocks the commit.
 
 Guards:
 - dev/tools/intent.py
-- dev/tools/_intent/identity.py
 - dev/tools/_intent/
 - dev/tools/git_read.py
 - dev/tools/meter.py
 
 Whole-file guard reasons:
+dev/tools/intent.py — the test copies this whole tool into a throwaway repository and runs it.
+dev/tools/git_read.py — the test copies this helper beside the tool, which loads it.
 dev/tools/_intent/ — the test copies the whole engine into a throwaway repository and runs it.
 dev/tools/meter.py — the stage test compares the recorded run key with the meter's own key.
 """
