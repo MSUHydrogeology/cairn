@@ -33,8 +33,11 @@ import argparse
 import os
 import re
 import secrets
+import shlex
 import stat
+import subprocess
 import sys
+import tempfile
 import unicodedata
 from pathlib import Path
 from collections.abc import Iterable
@@ -1395,6 +1398,87 @@ def _citation_ok(target: Path, lock: dict[str, Any]) -> bool | None:
     commit = str(lock.get("cairn_commit", ""))
     version = str(lock.get("cairn_version", ""))
     return (commit and commit in text) or (version and version in text)
+
+
+_HOOK_NAMES = ("pre-commit", "post-commit")
+_HOOK_READ_LIMIT = 256 * 1024
+
+
+def _old_tool_hook_notes(target: Path) -> list[str]:
+    """Advisory lines for an installed Git hook that calls a tool path the 0.9.1
+    move retired (``tools/intent.py``).
+
+    The hook files are adopter files the lock does not record, and the hooks
+    folder may lie outside the project through ``core.hooksPath``. The reader
+    never follows a link, refuses a linked or oversize hook, prints only a hook's
+    name, and changes no exit code: a hook it cannot read is named as unchecked.
+    The Git it runs is the one the verified reader selects, with a minimal
+    environment, a neutral folder, a timeout and no input.
+    """
+    unchecked = "could not check {}; check it by hand"
+    try:
+        snapshot = _git_read_helper().select_git(str(target))
+    except (RuntimeError, OSError, ValueError):
+        snapshot = None
+    if snapshot is None:
+        return [unchecked.format("the git hooks (no usable Git found)")]
+    env = {key: os.environ[key] for key in ("HOME", "XDG_CONFIG_HOME") if key in os.environ}
+    try:
+        result = subprocess.run(
+            [snapshot.resolved, "-C", str(target), "rev-parse", "--git-path", "hooks"],
+            cwd=tempfile.gettempdir(), env=env, capture_output=True, text=True,
+            timeout=10, check=False, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return [unchecked.format("the git hooks folder")]
+    if result.returncode != 0 or not result.stdout.strip():
+        return [unchecked.format("the git hooks folder")]
+    hooks_dir = Path(result.stdout.strip())
+    if not hooks_dir.is_absolute():
+        hooks_dir = target / hooks_dir
+    if hooks_dir.is_symlink():
+        return [unchecked.format("the git hooks folder (a link)")]
+    olds = {row[2] for row in _LAYOUT_MOVES}
+    old_words = olds | {f"{target}/{old}" for old in olds}
+    notes: list[str] = []
+    for name in _HOOK_NAMES:
+        path = hooks_dir / name
+        try:
+            info = os.lstat(path)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            notes.append(unchecked.format(name))
+            continue
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > _HOOK_READ_LIMIT:
+            notes.append(unchecked.format(name))
+            continue
+        raw = _read_regular_bytes(path, single_link=True, limit=_HOOK_READ_LIMIT)
+        if raw is None:
+            notes.append(unchecked.format(name))
+            continue
+        if _hook_calls_old_tool(raw, old_words):
+            notes.append(
+                f"{name} calls a tool path that 0.9.1 moved (the old path, not the "
+                "hook text). Before the move, uninstall the hook with the old tool. "
+                "After the move, run `python dev/tools/intent.py install-hook --refresh` "
+                "and `install-precommit --refresh`.")
+    return notes
+
+
+def _hook_calls_old_tool(raw: bytes, old_words: set[str]) -> bool:
+    """Whole shell words only: an old path, its absolute form, or ``-m tools.intent``."""
+    text = raw.decode("utf-8", errors="replace")
+    for line in text.splitlines():
+        try:
+            words = shlex.split(line, posix=True)
+        except ValueError:
+            continue
+        for index, word in enumerate(words):
+            if word in old_words:
+                return True
+            if word == "tools.intent" and index and words[index - 1] == "-m":
+                return True
+    return False
 
 
 def _print_upgrade_report(
@@ -5457,6 +5541,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     for _ff in forked_facade_findings(target, lock, upstream=_upstream):
         print(format_forked_facade_warning(_ff, at_upgrade=True),
               file=sys.stderr, end="")
+    for _hook_note in _old_tool_hook_notes(target):
+        print(f"  note: {_hook_note}", file=sys.stderr)
 
     # A dangling link or a link to a directory must be refused before the
     # ordinary directory classifier. Internal file links retain their existing

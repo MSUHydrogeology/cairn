@@ -3748,3 +3748,72 @@ def test_moving_the_checkout_after_stage_names_the_cause(tmp_path: Path) -> None
     assert "the Cairn checkout moved since --stage" in combined
     assert "re-run --stage" in combined
     assert "no longer matches the verified plan" not in combined
+
+
+def _hook_project(tmp_path: Path, hook: str, content: bytes | None,
+                  *, link_to: Path | None = None) -> Path:
+    """An installed project whose git hooks folder is custom (core.hooksPath),
+    with one pre-commit hook written as given, or linked."""
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "core.hooksPath",
+                    "custom-hooks"], check=True)
+    _install(tmp_path)
+    hooks = tmp_path / "custom-hooks"
+    hooks.mkdir(exist_ok=True)
+    path = hooks / hook
+    if link_to is not None:
+        os.symlink(link_to, path)
+    else:
+        path.write_bytes(content or b"")
+    return tmp_path
+
+
+def test_plan_names_a_hook_calling_an_old_tool_path(tmp_path: Path) -> None:
+    """--plan names a hook that calls the old tool path, under a custom
+    core.hooksPath, names the hook and never its text, and keeps the exit code."""
+    project = _hook_project(tmp_path, "pre-commit", None)
+    baseline = _upgrade(project, "--plan")
+    (project / "custom-hooks" / "pre-commit").write_bytes(
+        b"#!/bin/sh\npython3 tools/intent.py _precommit_check\n")
+    plan = _upgrade(project, "--plan")
+    combined = plan.stdout + plan.stderr
+    assert "pre-commit calls a tool path that 0.9.1 moved" in combined
+    assert "--refresh" in combined
+    assert "_precommit_check" not in combined
+    assert plan.returncode == baseline.returncode
+
+
+def test_a_linked_hook_is_named_as_unchecked(tmp_path: Path) -> None:
+    """A hook that is a link is not followed: the plan says it could not be
+    checked, and the exit code does not change."""
+    elsewhere = tmp_path / "elsewhere.sh"
+    elsewhere.write_bytes(b"python3 tools/intent.py _precommit_check\n")
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    project = _hook_project(proj, "pre-commit", None, link_to=elsewhere)
+    plan = _upgrade(project, "--plan")
+    combined = plan.stdout + plan.stderr
+    assert "could not check pre-commit; check it by hand" in combined
+    assert "calls a tool path that 0.9.1 moved" not in combined
+
+
+def test_a_hook_with_escape_bytes_prints_no_text(tmp_path: Path) -> None:
+    """A hook with control bytes still gets its name reported, and none of its
+    text, escape sequences included, reaches the output."""
+    project = _hook_project(
+        tmp_path, "pre-commit",
+        b"\x1b[31mpython3 tools/intent.py \xff _precommit_check\n")
+    plan = _upgrade(project, "--plan")
+    combined = plan.stdout + plan.stderr
+    assert "pre-commit calls a tool path that 0.9.1 moved" in combined
+    assert "\x1b" not in combined
+    assert "_precommit_check" not in combined
+
+
+def test_a_hook_calling_the_new_path_is_not_reported(tmp_path: Path) -> None:
+    """A hook that calls dev/tools/intent.py is not an old-path hook."""
+    project = _hook_project(
+        tmp_path, "pre-commit",
+        b"#!/bin/sh\npython3 dev/tools/intent.py _precommit_check\n")
+    plan = _upgrade(project, "--plan")
+    assert "calls a tool path that 0.9.1 moved" not in plan.stdout + plan.stderr
