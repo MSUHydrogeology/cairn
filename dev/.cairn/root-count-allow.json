@@ -39,6 +39,18 @@
     {
       "path": "templates/modules/team-gated/run_portable_security_sweeps.py",
       "reason": "high-risk surface; changing it needs a Security Review, not warranted for this"
+    },
+    {
+      "path": "dev/tools/content_scan_runner.py",
+      "reason": "security tool; its own layout refusals stay as they are"
+    },
+    {
+      "path": "templates/modules/team-gated/content_scan_runner.py",
+      "reason": "security tool; its own layout refusals stay as they are"
+    },
+    {
+      "path": "templates/modules/default-on/run_security_verification.py",
+      "reason": "security tool; its own layout refusals stay as they are"
     }
   ]
 }
