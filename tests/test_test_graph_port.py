@@ -2382,3 +2382,54 @@ def test_whole_file_guard_without_a_promise_block_keys_on_the_file(graph_root):
     assert graph.key_mismatch(saved, key()) == ["guard:notes/missing.md"]
     (graph_root / "notes/plan.md").write_text("two\n", encoding="utf-8")
     assert "guard:notes/plan.md" in graph.key_mismatch(saved, key())
+
+
+_HOST = os.name
+
+
+def _skip_module(*, before="", mark=f'pytest.mark.skipif(os.name == {_HOST!r}, reason="this host")', after=""):
+    return ('"""Skip-mark fixture."""\nimport os\nimport pytest\n' + before + f"pytestmark = {mark}\n" + after
+            + "def test_it():\n    assert True\n").encode()
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_a_whole_module_os_skip_leaves_the_file_out(newline):
+    from dev.tools import test_graph_run
+    raw = _skip_module().replace(b"\n", newline.encode())
+    assert test_graph_run._excluded_on_platform(raw, frozenset())
+    other = "posix" if _HOST == "nt" else "nt"
+    off_host = _skip_module(mark=f'pytest.mark.skipif(os.name == {other!r}, reason="other host")')
+    assert not test_graph_run._excluded_on_platform(off_host, frozenset())
+    companion = _skip_module(mark=f'[pytest.mark.skipif(os.name == {_HOST!r}, reason="host"), pytest.mark.slow]')
+    assert test_graph_run._excluded_on_platform(companion, frozenset({"slow"}))
+    assert not test_graph_run._excluded_on_platform(companion, frozenset())
+
+
+_DISPUTED = {
+    "a tuple mark": {"mark": f"(pytest.mark.skipif(os.name == {_HOST!r}, reason='host'),)"},
+    "a mark with no reason": {"mark": f"pytest.mark.skipif(os.name == {_HOST!r})"},
+    "a companion mark outside the registered set": {
+        "mark": f"[pytest.mark.skipif(os.name == {_HOST!r}, reason='host'), pytest.mark.slow]"},
+    "a name rebound after the mark": {"after": "os = None\n"},
+    "a statement other than an import before the mark": {"before": "HOST = 1\n"},
+    "a from-import before the mark": {"before": "from os import name\n"},
+    "a later import that rebinds the module": {"after": "import sys as os\n"},
+    "a store into the module attribute": {"after": "os.name = 'posix'\n"},
+    "sys.modules is touched": {"after": "import sys\nsys.modules['os'] = None\n"},
+    "globals() rewritten before the mark": {"before": "globals()['os'] = types.SimpleNamespace(name='nt')\n"},
+    "pytestmark reset after the mark": {"after": "setattr(__import__(__name__), 'pytestmark', [])\n"},
+}
+
+
+@pytest.mark.parametrize("case", list(_DISPUTED), ids=list(_DISPUTED))
+def test_a_disputed_skip_declaration_stays_listed(case):
+    from dev.tools import test_graph_run
+    assert not test_graph_run._excluded_on_platform(_skip_module(**_DISPUTED[case]), frozenset())
+
+
+def test_skipping_disabled_by_addopts_leaves_no_companion_check(tmp_path):
+    from dev.tools import test_graph_run
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.pytest.ini_options]\naddopts = "-p no:skipping"\n', encoding="utf-8")
+    config = {"skip_plugin": "", "root": tmp_path, "pytest_config": "pyproject.toml", "programs": []}
+    assert test_graph_run._platform_companions(config) is None

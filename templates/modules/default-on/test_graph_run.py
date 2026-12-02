@@ -1160,6 +1160,173 @@ def _is_guarded(raw, config):
     )
 
 
+# Names no skip-mark file may mention anywhere: each can rebind a name the recognizer reads, or change how
+# pytest decides skipping. A list cannot close every route (a string patch target, a plugin, a conftest hook);
+# the recognizer reads only the file's syntax, and ``certify`` lists every path it leaves out.
+_SKIP_MARK_BANNED = frozenset({'globals', 'vars', 'setattr', 'delattr', 'exec', 'eval', 'compile', '__import__',
+                               'importlib', '__dict__', '__builtins__', 'builtins'})
+
+
+def _platform_comparison(condition):
+    """Return (module, skip decision) for one literal ``os.name`` or ``sys.platform`` comparison, or None."""
+    if not isinstance(condition, ast.Compare) or len(condition.ops) != 1:
+        return None
+    field, value, op = condition.left, condition.comparators[0], condition.ops[0]
+    if (not isinstance(field, ast.Attribute) or not isinstance(field.value, ast.Name)
+            or not isinstance(value, ast.Constant) or not isinstance(op, (ast.Eq, ast.NotEq))):
+        return None
+    module = field.value.id
+    if (module, field.attr) == ('os', 'name') and value.value in ('nt', 'posix'):
+        same = os.name == value.value
+    elif (module, field.attr) == ('sys', 'platform') and value.value in ('win32', 'linux', 'darwin'):
+        same = sys.platform == value.value
+    else:
+        return None
+    return module, same == isinstance(op, ast.Eq)
+
+
+def _plain_platform_imports(source, assignment, modules):
+    """Return True when the statements before the mark are a docstring, ``__future__`` and plain imports only,
+    each module the comparisons read is imported plainly before the mark, and nothing rebinds those names
+    or ``pytestmark``."""
+    before = source.body[:source.body.index(assignment)]
+    for position, node in enumerate(before):
+        if isinstance(node, ast.Import) or (isinstance(node, ast.ImportFrom) and node.module == '__future__'):
+            continue
+        if position == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) \
+                and isinstance(node.value.value, str):
+            continue
+        return False
+    plain = {id(node) for node in before if isinstance(node, ast.Import)}
+    reserved = modules | {'pytestmark'}
+    imported = set()
+    for node in ast.walk(source):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                binding = alias.asname or alias.name.split('.')[0]
+                if binding == '*':
+                    return False
+                if binding not in reserved:
+                    continue
+                if id(node) not in plain or alias.asname is not None or alias.name != binding:
+                    return False
+                imported.add(binding)
+        elif isinstance(node, ast.Name) and node is not assignment.targets[0]:
+            if node.id in reserved and not isinstance(node.ctx, ast.Load):
+                return False
+        elif isinstance(node, (ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
+            base = node.value
+            while isinstance(base, (ast.Attribute, ast.Subscript)):
+                base = base.value
+            if isinstance(base, ast.Name) and base.id in reserved:
+                return False
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
+                               ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name in reserved:
+            return False
+        elif isinstance(node, ast.MatchMapping) and node.rest in reserved:
+            return False
+    return imported == modules
+
+
+def _names_a_banned_routine(source):
+    """Return True if the module mentions a name in ``_SKIP_MARK_BANNED`` or ``sys.modules`` anywhere."""
+    for node in ast.walk(source):
+        if isinstance(node, ast.Name) and node.id in _SKIP_MARK_BANNED:
+            return True
+        if isinstance(node, ast.Attribute):
+            if node.attr in _SKIP_MARK_BANNED or node.attr in ('__dict__', '__builtins__'):
+                return True
+            if node.attr == 'modules' and isinstance(node.value, ast.Name) and node.value.id == 'sys':
+                return True
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module or '']
+            if any(part in _SKIP_MARK_BANNED for name in names for part in name.split('.')):
+                return True
+    return False
+
+
+def _excluded_on_platform(raw, companions):
+    """Return True only for a whole-module pytest skip that this host's platform decides.
+
+    Promises: bytes whose one module-level ``pytestmark`` is a ``pytest.mark.skipif`` on a literal ``os.name``
+    or ``sys.platform`` comparison that is true here, optionally with bare marks in ``companions``, and nothing
+    else before it but a docstring, ``__future__`` and plain imports; any other shape, or a name in
+    ``_SKIP_MARK_BANNED``, returns False (the file stays listed). Non-bytes input returns False.
+    """
+    if not isinstance(raw, bytes) or len(raw) > test_graph._SIZE_LIMIT_BYTES \
+            or b'pytestmark' not in raw or b'skipif' not in raw:
+        return False
+    try:
+        source = ast.parse(test_graph._normalize_newlines(raw))
+    except test_graph._OPAQUE_ERRORS:
+        return False
+    assignments = [node for node in source.body if isinstance(node, ast.Assign)
+                   and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                   and node.targets[0].id == 'pytestmark']
+    if len(assignments) != 1 or _names_a_banned_routine(source):
+        return False
+    assignment = assignments[0]
+    value = assignment.value
+    marks = value.elts if isinstance(value, ast.List) else [value]
+    modules = {'pytest'}
+    excluded = False
+    for mark in marks:
+        attr = mark.func if isinstance(mark, ast.Call) else mark
+        if (not isinstance(attr, ast.Attribute) or not isinstance(attr.value, ast.Attribute)
+                or attr.value.attr != 'mark' or not isinstance(attr.value.value, ast.Name)
+                or attr.value.value.id != 'pytest'):
+            return False
+        if attr.attr != 'skipif':
+            if isinstance(mark, ast.Call) or attr.attr not in companions:
+                return False
+            continue
+        if (not isinstance(mark, ast.Call) or len(mark.args) != 1 or len(mark.keywords) != 1
+                or mark.keywords[0].arg != 'reason' or not isinstance(mark.keywords[0].value, ast.Constant)
+                or not isinstance(mark.keywords[0].value.value, str)):
+            return False
+        check = _platform_comparison(mark.args[0])
+        if check is None:
+            return False
+        module, skip = check
+        modules.add(module)
+        excluded |= skip
+    return excluded and _plain_platform_imports(source, assignment, modules)
+
+
+def _platform_companions(config):
+    """Return verified bare executable marks, or None if the pytest settings leave skipping uncertain."""
+    if config['skip_plugin'] in ('skipping', 'pytest_skipping'):
+        return None
+    if config['root'] is None:  # a source-only caller has no registered companion marks
+        return frozenset()
+    try:
+        settings = _pytest_settings(Path(config['root']) / config['pytest_config'])
+        args = _setting_args(settings, 'addopts')
+        if any('no:skipping' in arg or 'no:pytest_skipping' in arg
+               or arg.startswith(('-o', '--override-ini')) for arg in args):
+            return None
+        markers = settings.get('markers', '')
+        lines = markers.splitlines() if isinstance(markers, str) else markers
+        if not isinstance(lines, list) or any(not isinstance(line, str) for line in lines):
+            return None
+    except (AttributeError, TypeError, ValueError, RecursionError, MemoryError):
+        return None
+    registered = {line.split(':', 1)[0].split('(', 1)[0].strip() for line in lines}
+    builtins = {'parametrize', 'usefixtures', 'filterwarnings', 'skip', 'skipif', 'xfail', 'tryfirst', 'trylast'}
+    return {mark for program in config['programs'] if (mark := program.get('marker', '')) in registered
+            and mark not in builtins and not mark.startswith('_')}
+
+
+def _applicable_paths(tree, *, config):
+    """Return the listed test paths this host's skip marks do not leave out, from the tree's bytes only.
+
+    ``tree`` is ``{path: bytes}``. When skipping cannot be verified (None companions), nothing is left out.
+    """
+    companions = _platform_companions(config)
+    return {path for path, raw in tree.items()
+            if _is_listed(path, config=config) and (companions is None or not _excluded_on_platform(raw, companions))}
+
+
 def _is_listed(path, *, config):
     """Return True for a path of the worktree listing that a board command may name.
 
