@@ -107,3 +107,31 @@ Answer to the plan review at 18f23bb2. All seven findings are folded in above; n
 7. C1 names the applicability field; C4 and a test refuse a match without it.
 
 Also trimmed the non-reuse bullet and wrote `tests/check_cairn.py`.
+
+## Response -- Claude (Implementer) -- C1 -- 2026-12-02
+
+**Role**: Implementation, chunk C1 only. **Model**: Haiku 5.5 (low). **Network**: documentation page read once via WebFetch; no call to the service.
+
+**Decision: the stop rule fires. C2 to C6 do not start. No fixtures were written.**
+
+Documentation read: `https://prefix-dev.github.io/basilisk/docs/api/` (public page, read only). What it says:
+
+1. **Endpoint**: `POST https://api.basilisk.prefix.dev/v1/audit`. Request is "the same package query as `/v1/query`", example `{"package": {"purl": "pkg:conda/conda-forge/pillow@10.2.0?platform=linux-aarch64"}}`. Platform and build are PURL qualifiers (`platform`, `build`), not body fields. No formal request schema, no maximum request size.
+2. **Applicability field**: `advisories[].qualification.verdict`, values `globally_affected`, `platform_dependent`, `affected`, `unaffected_on_selected_platform`, `indeterminate`. The plan's "applicability field" is this one. The plan's rule "a match with no applicability field is not checked" needs a mapping for `platform_dependent` and `indeterminate`, which the plan does not yet state.
+3. **Coverage field**: top-level `complete`. The page says an empty list with `complete: false` "does not establish a negative result". Truncation is `advisories_truncated` and `advisory_total`, plus "explicit truncation flags" under `sources` with no names given.
+4. **Artifact identification**: the page names no field that says "this artifact was identified". `resolution` is the closest, with no subfields given. The plan's "which fields prove this artifact, complete, untruncated" cannot be answered from the page.
+5. **Errors and unrecognised artifacts**: not specified for the audit endpoint. Only `/v1/resolve` (`status: "unknown"`) and `/v1/query` (HTTP 400 for bad input) are described.
+6. **Limits**: no request size, no result count, no artifacts-per-request cap, no rate limit, no timeout for the audit. Pagination applies only to activity and change feeds.
+7. **Authentication (conflicts with the plan)**: the page says to send `Authorization: Bearer <TOKEN>`. Accepted tokens are a prefix.dev resource token with the Basilisk audience, a `bsk_` user token, or a `bsks_` service token. Missing or invalid credentials return 401. The plan says "no authentication header" and "no credential variable read". Either the plan changes (a credential path with its own consent and storage rules) or the service is unusable for this design.
+8. **Beta**: the page calls the service beta and states no API version or stability guarantee for the audit endpoint.
+
+**Stop-rule check** (plan, C1 "Stop rule"): (a) the beta response cannot yet be shown to establish the requested artifact and complete coverage: fires, because there is no identification field and no documented truncation field names; (b) the time budget is not set: the page gives no timing, so the Maintainer's call cannot yet be made. The bearer-token requirement is a third gap, outside the stop rule's two named tests, but it blocks C3 as written.
+
+**Not done, by design**: no fixtures (the page gives no response example, and fixtures would be invented shapes); no timed sample (needs the Maintainer's go). Not run: any graph, any pytest, any service call.
+
+**Timed sample, prepared only (do not send until the Maintainer approves)**:
+- Host: `api.basilisk.prefix.dev`, `POST /v1/audit`.
+- Artifact list: `pkg:conda/conda-forge/pillow@10.2.0?platform=linux-aarch64` (the page's own example). One artifact only.
+- Expected time: not documented. Unknown until one sample is made. The sample would return 401 without a token, so it would show the auth gap and nothing else.
+
+**Maintainer disposition needed**: (1) keep the no-credential rule and drop Basilisk, or (2) approve a credential path (its source, storage and consent) and re-plan, (3) approve or refuse the one timed sample, after which the stop rule can be re-checked. The plan goes back to the Maintainer; C2 does not start.
