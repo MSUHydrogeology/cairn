@@ -463,3 +463,55 @@ def test_a_bad_workdir_map_makes_the_whole_config_invalid(maps):
     namespace = runpy.run_path(str(METER), run_name="meter_cfg_test")
     with pytest.raises(Exception):
         namespace["validate_config_bytes"](_base_config(workdir_maps=maps))
+
+
+CHILD_THREAD = "019a0000-0000-7000-8000-000000000002"
+
+
+def _site_records(cwd):
+    """A parent turn at `cwd` that spawns a child and then waits on a test command."""
+    row = lambda kind, payload: {"type": kind, "timestamp": WHEN, "payload": payload}
+    return lines(
+        row("session_meta", {"id": CODEX_THREAD, "session_id": CODEX_THREAD, "source": "cli",
+                             "thread_source": "user", "history_mode": "legacy"}),
+        row("turn_context", {"turn_id": "turn-a", "cwd": cwd}),
+        row("event_msg", {"type": "collab_agent_spawn_end", "sender_thread_id": CODEX_THREAD,
+                          "new_agent_thread_id": CHILD_THREAD, "turn_id": "turn-a"}),
+        row("event_msg", {"type": "item_completed", "thread_id": CODEX_THREAD,
+                          "turn_id": "turn-a", "started_at_ms": 1_000, "completed_at_ms": 2_000,
+                          "item": {"type": "CommandExecution", "id": "item-a",
+                                   "command": "python -m pytest tests/test_x.py"}}))
+
+
+def _two_project_batch(tmp_path, cwd, mapped_to):
+    namespace = runpy.run_path(str(METER), run_name="meter_site_test")
+    root = tmp_path / "approved-logs"
+    config = {"version": 1, "enabled": True,
+              "sources": [{"alias": "codex-source", "tool": "codex", "root": str(root)}],
+              "projects": [{"alias": "project-a", "path": str(tmp_path / "a"), "remote": REMOTE},
+                           {"alias": "project-b", "path": str(tmp_path / "b"), "remote": REMOTE}],
+              "workdir_maps": [{"source": "codex-source", "workdir": LABEL,
+                                "project": mapped_to}]}
+    return namespace["read_records"](
+        "codex", io.BytesIO(_site_records(cwd)).readlines(), config=config,
+        source_aliases=["codex-source"], source_root=str(root))
+
+
+@pytest.mark.parametrize("mapped_to, other", [("project-b", "project-a"), ("project-a", "project-b")])
+def test_a_mapped_label_confirms_a_spawn_proof_only_for_its_own_project(
+        tmp_path, mapped_to, other):
+    batch = _two_project_batch(tmp_path, LABEL, mapped_to)
+    assert {proof[2] for proof in batch["native_spawns"]} == {mapped_to}
+    assert other not in {proof[2] for proof in batch["native_spawns"]}
+
+
+def test_an_unmapped_label_confirms_no_spawn_proof(tmp_path):
+    batch = _two_project_batch(tmp_path, "D:\\Other\\Work\\sample", "project-b")
+    assert not batch["native_spawns"]
+
+
+def test_a_mapped_label_ties_a_wait_to_the_mapped_project_only(tmp_path):
+    waits = _two_project_batch(tmp_path, LABEL, "project-b")["wait_candidates"]
+    assert [wait["project_alias"] for wait in waits] == ["project-b"]
+    other = _two_project_batch(tmp_path, "D:\\Other\\Work\\sample", "project-b")["wait_candidates"]
+    assert [wait["project_alias"] for wait in other] == [None]
