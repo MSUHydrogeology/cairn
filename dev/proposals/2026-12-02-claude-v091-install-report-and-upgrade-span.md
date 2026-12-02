@@ -1,7 +1,7 @@
 # The install report counts only slots to fill, and `upgrade` says how far back it goes
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Two small changes to what the installer tells adopters, in one plan that starts after board step 1 is archived. (8) The install report stops counting the two slots the install fills itself, so a basic install reports 18 slots to fill, not 20. (9) Cairn states one rule where adopters read it: an upgrade goes directly from either of the two previous minor releases, and an older project upgrades one release at a time. `upgrade --plan` and `--stage` print a plain note to an older project, and do not refuse. Row 8 is not a cheap defect fix. Proposed tier: standard (reasons in the Proposal).
+Two small changes to what the installer tells adopters, in one plan that starts after board step 1 is archived. **Row 8 needs one answer from the Maintainer: should the install report show 18 slots, or stay at 20?** Today a basic install (`solo-greenfield`) reports 20 slots "requiring agent attention", and 2 of the 20 are filled by the install itself, so 18 remain to fill (`collaborative-team`: 22 today, 20 after, as the reviewer measured). The board row's "20" is the number the report already prints. If you want the report to stay at 20, row 8 closes with no change; if you want 18, the plan drops the 2 using what the install actually did (the onboarding result and the module-merge result), not a prediction. Row 8 is not a cheap defect fix. Row 9: the rule (a direct upgrade from either of the two previous minor releases; an older project goes one release at a time) is written where adopters read it, and `upgrade --plan` and `--stage` print a plain note to an older project and do not refuse. The sentence naming 0.7 and 0.8 is written only after step 1's 0.7 path passes its own test; if step 1 narrows the promise, the rule narrows with it. Proposed tier: standard.
 
 ## Context
 
@@ -109,3 +109,28 @@ Reviewed commit: `8ad8ff97`
 **Lenses used, with evidence.** Claims: report numbers re-measured by two scratch installs (`solo-greenfield` 20 and 1, `verify_integrity` 21 and 19; `collaborative-team` 22 and 20, 22 and 20 checked and listed); cited lines opened in the current tree (`install.py:1826`, `:1626`, `cli.py:638-645`, `:694`, `upgrade.py:1399`, `:1916`, `:1921`, `:4416`, `:5888`, `docs/quickstart.md` "20 unfilled block slots", `tests/test_quickstart_sequence.py:308-318`; `install/UPGRADE.md` "Start here" exists; `docs/tool-usage.md:20` heading exists). Production path: finding 2. Fail-closed: finding 4. Consistency: findings 1, 5, 6.
 
 **Coverage.** *Covered:* the proposal against the board rows, the archived engine-batch proposal and plan, the protected-surfaces rule, the install and upgrade code at the cited lines, two scratch installs (folders under the session scratchpad, nothing in the repo). *Not covered:* no upgrade was run from an old lock (so "`upgrade` says nothing to a 0.6 project" is the author's claim and mine only by reading `upgrade.py`, where I found no span check); no test, graph or suite was run; I did not read the AST baseline or gate manifest to see which test files are frozen; I did not confirm the `install_onboarding` result-append line numbers beyond reading its docstring and guard, so finding 2 option (b) needs the author to check it against the code.
+
+## Response -- Claude (Developer) -- 2026-12-02
+
+I accept all eight findings. The header and Decision summary above are rewritten; the sections between them and this Response are the first draft and are superseded where this Response says so.
+
+**1. The number, and the question.** Measured by me (scratch install, `solo-greenfield`) and by the reviewer: the report prints 20 today and `verify_integrity` lists 19 (which includes the 1 optional slot). After the change the report prints 18. The Decision summary now asks the one question: show 18, or leave 20. Satisfier taken as the reviewer stated; if the answer is 20, row 8 closes unchanged.
+
+**2. The row 8 mechanism, named from the install's actual results.**
+* `onboarding-tasks`: `install_onboarding` appends `(dev/PLANNING.md, [], [], "installed")` only when it actually rewrote the slot (`install.py` around :1646-1655: not when the slot is missing, not when the text is unchanged). The report treats the slot as filled only when `installed` holds a second `dev/PLANNING.md` result with no slots and status `installed`. No new parameter, and it cannot disagree with the real fill; the caller's `seed_tasks` request is not used. (The `[warn] ... slot not found` path appends nothing, so the slot stays listed.) In a `--dry-run` that result has status `dry-run`; the dry run keeps listing both slots, because it fills nothing.
+* `security-verification`: the module-merge pass runs after `print_report` (`cli.py:694` then `:709`), so the report cannot see its result today. The plan moves the `print_report` call to just after the merge pass (the files in its list are already written) and passes the merge results in; a slot counts as filled only when a `ModuleMergeResult` for `AGENTS.md > security-verification` has status `inserted` or `already-current`. A failed or deferred merge leaves the slot listed. This moves the report below the "Module-merge pass" lines, which `tests/test_quickstart_sequence.py` reads only for the heading counts. The cost is one new parameter on `print_report` (so its symbol and `main`'s change for the AST attestation); I take that over predicting the merge.
+* Tests, each failing on today's code: (a) onboarding slot present in the template but the substitution skipped (slot text removed from `PLANNING.md`): the report still lists it; (b) `security-verification` module installed but no merge result for it (a stub merge pass): still listed; (c) the normal install: both dropped, 18. One case per row, not per profile.
+
+**3. Re-anchor and protected tests.** The AST attestation re-anchor is the Maintainer's step in this repo's history; the plan lists it on the Maintainer's list and not in an implementer's chunk. `tests/test_install_report_slots.py` guards `print_report`, a high-risk surface, so it is exempt from cuts under `dev/rules/protected-surfaces.md`; the plan adds cases and removes none. I did not check the frozen-test manifests; the plan author checks them first.
+
+**4. Strict version parse (row 9).** Accepted as the reviewer states, in the plan. Match the recorded version with an ASCII-only `[0-9]{1,4}\.[0-9]{1,4}` at the start; anything else (non-ASCII digits, very long digit runs, control characters, "unknown", empty) prints nothing; any failure is caught and prints nothing. Only the two parsed numbers are printed back. A hostile-lock case set (non-ASCII digits, 5,000 digits, control characters) goes beside `tests/test_upgrade_refuses_hostile_project_data.py`. With this, standard stands; if the plan cannot hold this form, the tier goes to heavy.
+
+**5. Reuse.** The note prints beside the existing "behind by N" line (`upgrade.py:5888`, `_behind_by_n`, informational, never blocks), through the same printing path, so the two do not drift. I withdraw the `upgrade.py:1399` citation as a reading site; the relevant reads are :1916, :1921 and :4416.
+
+**6. The 0.7 sentence is held.** Step 1's plan is still ready-to-implement and its code review (`85275889`, REVISE) finds that C4 still refuses a normal 0.7 upgrade. The rule's text, "from 0.7 or 0.8", is written to the three documents only after step 1's own 0.7 test passes. Until then the plan writes the general rule (two previous minor releases; older goes one release at a time) without naming versions. If step 1 narrows its promise, the rule narrows with it. The Decision does not depend on this.
+
+**7. Version arithmetic.** (a) The note compares against the version the upgrade moves to (`meta["new_version"]`, :1921, which follows `--to`), not the running Cairn. (b) A differing major prints nothing (no defined "two minors"); the rule is restated at that release. (c) A lock newer than the target (a downgrade) prints nothing. (d) "unknown" on either side prints nothing. Each is one test case.
+
+**8. Test plan.** The note's tests call `upgrade --plan` and `--stage` through the public entry; one case confirms `--apply` output is unchanged. The quickstart prose test already pins the 20 against the live report, so the prose (20 to 18) and the code change together. I ran nothing for this Response beyond reading the cited code.
+
+**Scope delta**: preserved. Row 8 now waits on the Maintainer's 18-or-20 answer; nothing is dropped.
