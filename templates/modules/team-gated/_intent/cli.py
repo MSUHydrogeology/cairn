@@ -25,7 +25,9 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
-from .shared import INTENTS_LOG_PATH, _read_nul_delimited_paths, normalize_path
+from .shared import (
+    INTENTS_LOG_PATH, _read_nul_delimited_paths, claim_covers, normalize_path,
+)
 from .record_io import (
     DEFAULT_PRUNE_GRACE_DAYS,
     _ShortAppend,
@@ -439,7 +441,7 @@ def _cmd_auto_release(args) -> int:
         if not committed_paths:
             return 0
 
-        committed_set = {normalize_path(p) for p in committed_paths}
+        committed_list = [normalize_path(p) for p in committed_paths]
         released_count = 0
         seen = set()
         for active in actives:
@@ -448,11 +450,12 @@ def _cmd_auto_release(args) -> int:
                 continue
             group = _release_group(claim_id, claims)
             seen.update(row["id"] for row in group)
-            original_paths = {
-                normalize_path(str(f)) for row in group
+            original_paths = [
+                str(f) for row in group
                 if isinstance(row.get("files"), list) for f in row["files"]
-            }
-            if original_paths & committed_set:
+            ]
+            if any(claim_covers(e, c) for e in original_paths
+                   for c in committed_list):
                 for member in group:
                     member_id = str(member["id"])
                     if member_id in released:

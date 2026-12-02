@@ -150,6 +150,56 @@ def normalize_path(path: str, *, repo_root: Optional[Path] = None) -> str:
     return PurePosixPath(cleaned).as_posix()
 
 
+def claim_covers(entry: str, path: str) -> bool:
+    """True when a stored claim entry covers ``path``: the same name, or a
+    folder entry (one ending in ``/``) that ``path`` sits under.  Does not
+    normalize; callers normalize the query side only."""
+    if entry == path:
+        return True
+    return entry.endswith("/") and path.startswith(entry)
+
+
+def _names_folder(name: str, root: Path) -> bool:
+    full = root / name
+    return not full.is_symlink() and full.is_dir()
+
+
+def claim_name(path: str, *, repo_root: Optional[Path] = None) -> str:
+    """The name a query compares with stored claim entries.  An existing
+    folder in the repository (not a link), or any input written with a
+    trailing ``/``, keeps that ``/``.  ``normalize_path`` is unchanged."""
+    name = normalize_path(path, repo_root=repo_root)
+    if not name or name in (".", "..") or name.startswith("../"):
+        return name
+    if PurePosixPath(name).is_absolute():
+        return name
+    root = repo_root if repo_root is not None else _REPO_ROOT
+    raw = path.replace("\\", "/").strip()
+    if raw.endswith("/") or _names_folder(name, Path(root)):
+        return name + "/"
+    return name
+
+
+def claim_entry(path: str, *, repo_root: Optional[Path] = None) -> str:
+    """The entry a claim stores for ``path``.  Refuses the repository root,
+    a folder above it, a path outside it, a link, and an input ending in
+    ``/`` whose folder does not exist.  A name that is not yet a file
+    stays an exact-file entry."""
+    name = normalize_path(path, repo_root=repo_root)
+    root = Path(repo_root if repo_root is not None else _REPO_ROOT)
+    if (not name or name in (".", "..") or name.startswith("../")
+            or PurePosixPath(name).is_absolute()):
+        raise ValueError(
+            f"refusing claim on {path!r}: it names the repository root, a "
+            f"folder above it, or a path outside the repository")
+    if (root / name).is_symlink():
+        raise ValueError(f"refusing claim on {path!r}: it is a link")
+    raw = path.replace("\\", "/").strip()
+    if raw.endswith("/") and not _names_folder(name, root):
+        raise ValueError(f"refusing claim on {path!r}: no such folder")
+    return claim_name(path, repo_root=repo_root)
+
+
 def _read_nul_delimited_paths(path: str) -> List[str]:
     """Read a NUL-delimited path file (``git diff-tree ... -z`` output)."""
     p = Path(path)

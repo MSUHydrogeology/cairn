@@ -34,6 +34,7 @@ from .shared import (
     INTENTS_LOG_PATH,
     _REPO_ROOT,
     _read_nul_delimited_paths,
+    claim_covers,
     normalize_path,
 )
 from .record_io import ClaimRecord, active_intents
@@ -132,15 +133,16 @@ def _format_conflict_warning(
         f"intent: claim recorded (id: {just_claimed.id}).",
         header,
     ]
-    just_claimed_set = set(just_claimed.files)
     for active in overlap:
         active_files = active.get("files") or []
         if not isinstance(active_files, list):
             active_files = []
-        overlapping = [f for f in active_files if f in just_claimed_set]
-        non_overlapping = [
-            f for f in active_files if f not in just_claimed_set
+        overlapping = [
+            f for f in active_files
+            if any(claim_covers(str(f), j) or claim_covers(j, str(f))
+                   for j in just_claimed.files)
         ]
+        non_overlapping = [f for f in active_files if f not in overlapping]
         files_summary_parts: List[str] = []
         for f in overlapping:
             files_summary_parts.append(f"{f} (overlap)")
@@ -678,12 +680,11 @@ def _compute_overlaps(
         claim_files = claim.get("files") or []
         if not isinstance(claim_files, list):
             continue
-        claim_set = {
-            normalize_path(str(f), repo_root=repo_root) for f in claim_files
-        }
+        stored = [str(f) for f in claim_files]
         for path in staged_set:
             source = renames.get(path)
-            if path in claim_set or (source is not None and source in claim_set):
+            names = [path] if source is None else [path, source]
+            if any(claim_covers(e, n) for e in stored for n in names):
                 overlaps.setdefault(path, []).append(claim)
     return overlaps
 

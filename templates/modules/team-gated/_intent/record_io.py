@@ -58,7 +58,7 @@ from typing import Dict, Iterator, List, Optional, Sequence
 
 from .shared import (
     INTENTS_LOG_PATH, _SHARED_INTENTS_LOG_PATH, _has_link_or_reparse,
-    normalize_path,
+    claim_covers, claim_entry, claim_name,
 )
 
 
@@ -274,7 +274,7 @@ def write_claim(
     """Append a claim record; return the :class:`ClaimRecord`."""
     if ts is None:
         ts = datetime.datetime.now().astimezone()
-    normalized_files = [normalize_path(p, repo_root=repo_root) for p in files]
+    normalized_files = [claim_entry(p, repo_root=repo_root) for p in files]
     claim_id = generate_id(agent, ts)
     record = ClaimRecord(
         id=claim_id,
@@ -812,7 +812,8 @@ def conflict_check(
     repo_root: Optional[Path] = None,
 ) -> List[Dict[str, object]]:
     """Return active intents whose file set intersects ``files``."""
-    query = {normalize_path(p, repo_root=repo_root) for p in files}
+    query = {claim_name(p, repo_root=repo_root) for p in files}
+    query.discard("")
     if not query:
         return []
     hits: List[Dict[str, object]] = []
@@ -820,10 +821,9 @@ def conflict_check(
         claim_files = claim.get("files") or []
         if not isinstance(claim_files, list):
             continue
-        claim_set = {
-            normalize_path(str(f), repo_root=repo_root) for f in claim_files
-        }
-        if claim_set & query:
+        stored = [str(f) for f in claim_files]
+        if any(claim_covers(e, q) or claim_covers(q, e)
+               for e in stored for q in query):
             hits.append(claim)
     return hits
 

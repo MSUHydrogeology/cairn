@@ -72,6 +72,7 @@ class Repo:
                               cwd=self.root, env={**self.env, **env}, capture_output=True, text=True)
 
     def write(self, name, text="x\n"):
+        (self.root / name).parent.mkdir(parents=True, exist_ok=True)
         (self.root / name).write_text(text, encoding="utf-8")
         self.git("add", name)
 
@@ -177,3 +178,60 @@ def test_the_commit_hook_stays_quiet_when_the_session_holds_the_claim(repo):
     repo.intent("claim", "--files", "dev/a.md", "--action", "edit a")
     commit = repo.git("commit", "-m", "claimed work", check=False)
     assert commit.returncode == 0 and "no active claim" not in commit.stderr
+
+
+def test_a_folder_claim_covers_its_files_and_not_a_sibling_with_a_longer_name(repo):
+    assert repo.intent("install-precommit").returncode == 0
+    repo.env = {**repo.env, "CLAUDE_CODE_SESSION_ID": "sess-own"}
+    repo.write("dev/folder/a.md")
+    repo.write("dev/folder-extra/b.md")
+    claim = repo.intent("claim", "--files", "dev/folder", "--action", "edit folder")
+    assert claim.returncode == 0 and "no active overlaps" in claim.stderr
+    assert repo.records()[0]["files"] == ["dev/folder/"]
+    commit = repo.git("commit", "-m", "mixed work", check=False)
+    assert commit.returncode == 0, commit.stderr
+    assert "dev/folder-extra/b.md" in commit.stderr
+    assert "dev/folder/a.md" not in commit.stderr
+
+
+def test_folder_and_file_claims_conflict_in_both_directions(repo):
+    repo.write("dev/folder/a.md")
+    repo.write("dev/other/k.md")
+    assert repo.intent("claim", "--files", "dev/folder/", "--action", "folder",
+                       "--agent", "alice").returncode == 0
+    into_folder = repo.intent("claim", "--files", "dev/folder/a.md", "--action", "file",
+                              "--agent", "bob")
+    assert into_folder.returncode == 0
+    assert "alice" in into_folder.stderr and "dev/folder/ (overlap)" in into_folder.stderr
+    assert repo.intent("claim", "--files", "dev/other/k.md", "--action", "file",
+                       "--agent", "dave").returncode == 0
+    over_file = repo.intent("claim", "--files", "dev/other", "--action", "folder",
+                            "--agent", "erin")
+    assert over_file.returncode == 0
+    assert "dev/other/k.md (overlap)" in over_file.stderr
+    assert repo.intent("list", "--conflicts-with", "dev/folder").stdout.count("id=") == 2
+    assert repo.intent("list", "--conflicts-with", "dev/folder/a.md").stdout.count("id=") == 2
+    assert repo.intent("list", "--conflicts-with", "dev/folder-extra").stdout.count("id=") == 0
+
+
+def test_a_claim_on_a_file_not_yet_created_still_records(repo):
+    claim = repo.intent("claim", "--files", "dev/new-plan.md", "--action", "draft")
+    assert claim.returncode == 0
+    assert repo.records()[0]["files"] == ["dev/new-plan.md"]
+
+
+def test_claims_refuse_the_root_a_link_an_outside_path_and_a_missing_folder(repo):
+    repo.write("dev/folder/a.md")
+    os.symlink(repo.root / "dev/folder", repo.root / "linked")
+    for target in (".", "..", str(repo.root), "/etc", "linked", "dev/nope/"):
+        refused = repo.intent("claim", "--files", target, "--action", "bad")
+        assert refused.returncode != 0, target
+    assert not repo.log.exists()
+
+
+def test_the_first_commit_under_a_claimed_folder_releases_the_claim(repo):
+    assert repo.intent("install-hook").returncode == 0
+    repo.write("dev/folder/a.md")
+    assert repo.intent("claim", "--files", "dev/folder", "--action", "edit folder").returncode == 0
+    repo.git("commit", "-q", "-m", "work")
+    assert "no active intents" in repo.intent("list").stdout
