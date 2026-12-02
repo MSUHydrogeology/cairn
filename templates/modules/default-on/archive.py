@@ -16,6 +16,8 @@ Promises:
 - Move each file with ``git mv`` into its folder's ``archive/`` and repoint
   the old repository path, and relative Markdown links to it, in tracked text
   files (including allowlist keys such as ``dev/.cairn/claim-check-allow.json``).
+  Tracked files already under a ``dev/`` archive folder stay byte-for-byte, except
+  the documents this run moved, whose own references are still repointed.
 """
 from __future__ import annotations
 
@@ -312,9 +314,18 @@ def _repoint_text(text, name, moved):
     return text
 
 
+def _frozen(name, moved_now):
+    """An archived file under dev/ keeps its bytes unless this run moved it."""
+    parts = PurePosixPath(name).parts
+    return parts[:1] == ("dev",) and "archive" in parts[1:] and name not in moved_now
+
+
 def _repoint(root, moved):
     changed = []
+    moved_now = {new for _old, new in moved}
     for name in sorted(_tracked(root)):
+        if _frozen(name, moved_now):
+            continue
         path = root / name
         try:
             if path.is_symlink() or not path.is_file() or path.stat().st_size > FILE_LIMIT:

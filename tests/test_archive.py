@@ -3,7 +3,8 @@
 
 A plan that is not ready is refused and nothing moves. A ready plan is moved with
 `git mv`, marked archived, and gets a cost table from the saved meter report. Other
-tracked files that cite the plan's path, or link to it, are repointed.
+tracked files that cite the plan's path, or link to it, are repointed, except
+files already in an archive folder, which keep their bytes.
 
 Guards:
 - dev/tools/archive.py
@@ -156,3 +157,12 @@ def test_a_failed_git_mv_reports_its_message_with_control_bytes_escaped(repo, mo
     message = str(caught.value)
     assert "\x1b" not in message and "\x07" not in message
     assert "\\x1b[31mbad\\x07 path" in message
+
+
+def test_an_archived_file_citing_the_moved_plan_stays_byte_for_byte(repo, monkeypatch):
+    frozen = "dev/plans/archive/2025-06-01-earlier.md"
+    body = "Cites %s and [it](../../plans/2026-01-01-sample.md).\n" % PLAN
+    commit_plan(repo, "ready-to-archive", {frozen: body})
+    _moved, changed = run_archive(repo, monkeypatch)
+    assert frozen not in changed
+    assert (repo / frozen).read_bytes() == body.encode("utf-8")
