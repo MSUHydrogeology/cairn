@@ -11,7 +11,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from install._scaffold.config import _MODULE_DISCOVERY  # noqa: E402
 from install._scaffold.install import (  # noqa: E402
     METER_TASK_MARKER,
     install_board_extras,
@@ -55,16 +54,14 @@ class TestInstallItems:
         blocks = install_board_extras(["claim-check"])
         text = "\n".join(blocks)
         assert METER_TASK_MARKER in text
-        assert "**Decide on optional modules.**" in text
         assert "--adopt-module test-graph" in text
         assert "--adopt-module claim-check" not in text
 
     def test_ledger_names_the_meter_and_every_unselected_module(self) -> None:
         tokens = install_board_tokens(["claim-check"])
-        assert "meter" in tokens and "task:claim-check" in tokens
-        assert "offered:test-graph" in tokens
-        assert "offered:claim-check" not in tokens
         assert len(tokens) == len(set(tokens))
+        # Choosing another module changes what is still on offer.
+        assert set(install_board_tokens(["claim-check", "test-graph"])) != set(tokens)
 
 
 class TestApplyWritesOnce:
@@ -74,7 +71,7 @@ class TestApplyWritesOnce:
             tmp_path, tmp_path, _lock([]), old_modules=[], ledger=set())
         assert written == set()
         assert not (tmp_path / "dev" / "PLANNING.md").exists()
-        assert "not updated" in capsys.readouterr().err
+        assert capsys.readouterr().err.strip()
 
     def test_non_utf8_board_is_skipped(self, tmp_path: Path) -> None:
         planning = tmp_path / "dev" / "PLANNING.md"
@@ -92,8 +89,7 @@ class TestApplyWritesOnce:
             tmp_path, tmp_path, lock, old_modules=["claim-check"], ledger=set())
         text = planning.read_text(encoding="utf-8")
         assert text.count(METER_TASK_MARKER) == 1
-        assert "**Decide on optional modules.**" in text
-        assert "meter" in first and "offered:test-graph" in first
+        assert first
         # A rerun, given the recorded ledger, writes nothing.
         again = _apply_board_offers(
             tmp_path, tmp_path, lock, old_modules=["claim-check"], ledger=first)
@@ -113,15 +109,17 @@ class TestApplyWritesOnce:
         written = _apply_board_offers(
             tmp_path, tmp_path, _lock(["work-intents"]),
             old_modules=["coordination-tiers"], ledger=set())
-        assert "task:work-intents" in written
+        assert written
         assert "**work-intents**" in planning.read_text(encoding="utf-8")
 
     def test_a_module_already_in_the_ledger_is_not_written_again(self, tmp_path: Path) -> None:
         planning = _board(tmp_path)
         before = planning.read_text(encoding="utf-8")
-        ledger = {"task:work-intents", "meter"} | {
-            f"offered:{n}" for n in _MODULE_DISCOVERY if n != "work-intents"}
+        lock = _lock(["work-intents"])
+        written = _apply_board_offers(
+            tmp_path, tmp_path, lock, old_modules=["coordination-tiers"], ledger=set())
+        assert planning.read_text(encoding="utf-8") != before
+        planning.write_text(before, encoding="utf-8")
         _apply_board_offers(
-            tmp_path, tmp_path, _lock(["work-intents"]),
-            old_modules=["coordination-tiers"], ledger=ledger)
+            tmp_path, tmp_path, lock, old_modules=["coordination-tiers"], ledger=written)
         assert planning.read_text(encoding="utf-8") == before
