@@ -1562,6 +1562,17 @@ def test_a_guard_edit_selects_only_the_test_and_respects_other_input_changes():
     assert graph.select_tests(edited, changed, config)["selected"] == [NEIGHBOR, TARGET]
 
 
+def test_a_body_edit_of_an_unguarded_promised_owner_is_named_unguarded():
+    from dev.tools import test_graph as graph
+
+    config = graph.load_config(ROOT / "dev/tools")
+    product = "dev/component.py"
+    source = b'def result():\n    """Promises:\n    - Return one.\n    """\n    return 1\n'
+    before = {product: source}
+    verdict = graph.select_tests(before, {product: source.replace(b"return 1", b"return 2")}, config)
+    assert verdict["selected"] == [] and verdict["unguarded"] == [(product, "result")]
+
+
 def test_a_folder_guard_selects_for_any_file_in_a_code_root_folder_and_coverage_agrees(graph_root):
     for folder in ("dev/pkg", "dev/other"):
         (graph_root / folder).mkdir()

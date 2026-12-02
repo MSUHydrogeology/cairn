@@ -2334,7 +2334,19 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     }
     unknownPython = {path for path in changedPaths if path.endswith('.py') and _is_declared_source(path, config)
                      and (_refused_source(oldTree.get(path)) or _refused_source(newTree.get(path)))}
-    needsIndex = bool(dataChanged or declaredChanges or unknownDocuments or unknownPython
+    # An owner whose body changed but whose Promises did not selects nothing (saved passes stay current),
+    # yet one with a Promises block and no guard must still be named unguarded.
+    bodyOwners = []
+    promisedNames = {}
+    for path, qualName, status in definitions:
+        if (path.startswith(testsPrefix) or status == 'deleted' or qualName.startswith('@')
+                or _is_promise_unit(qualName) or path not in newCode):
+            continue
+        if path not in promisedNames:
+            promisedNames[path] = _module_definitions(newCode[path], promises=True)[1]
+        if qualName + _PROMISE_SUFFIX in promisedNames[path]:
+            bodyOwners.append((path, qualName))
+    needsIndex = bool(bodyOwners or dataChanged or declaredChanges or unknownDocuments or unknownPython
                       or edited or report['opaque'] or changedBindings) or any(
         path.startswith(testsPrefix) or _is_promise_unit(name) for path, name, _status in definitions
     )
@@ -2386,6 +2398,10 @@ def select_tests(oldTree, newTree, config, worktreeLimited=False):
     if index is not None and (registrationChanged or lostHelper):
         setupPaths.update(previous_index()['setupRoots'])
     setupPromises, setupReview = set(), set()
+    if index is not None:
+        for path, qualName in bodyOwners:
+            if not _declared_guards(index, path, qualName + _PROMISE_SUFFIX)[0]:
+                unguarded.append((path, qualName))
     for path, qualName, status in definitions:
         if not path.startswith(testsPrefix):
             if not _is_promise_unit(qualName):
