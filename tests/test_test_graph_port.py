@@ -2141,6 +2141,7 @@ _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/tools/test_graph_coverage.py",
     "dev/tools/test_graph_environment.py",
     "templates/core/CHANGELOG.md",
+    "templates/core/dev/README.md",
     "templates/core/dev/upstream/foldback.md",
     "templates/modules/default-on/documentation_plan_template.md",
     "templates/modules/team-gated/dual-review.md",
