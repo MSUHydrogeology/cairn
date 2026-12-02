@@ -3861,9 +3861,10 @@ def test_a_retired_module_leaves_the_inventory_block(tmp_path: Path) -> None:
     assert after.endswith(suffix)
 
 
-def test_an_edited_retired_entry_stops_stage_with_no_file_changed(tmp_path: Path) -> None:
-    """A committed edit to a retired entry stops --stage; the inventory and the
-    lockfile stay as they were."""
+def test_an_edited_retired_entry_is_kept_with_a_note(tmp_path: Path) -> None:
+    """A committed edit to a retired entry matches no Cairn release's rendering,
+    so the entry stays, a note says so, and --stage and --apply still complete;
+    the adopter's edit is kept."""
     project = _install_07_from_tag(tmp_path)
     pinned = _pinned_checkout(tmp_path)
     _layout_07_applied(project, pinned)
@@ -3874,15 +3875,15 @@ def test_an_edited_retired_entry_stops_stage_with_no_file_changed(tmp_path: Path
     inv.write_text(text.replace(span, span.replace("Result: ", "Result: edited by the adopter ", 1), 1),
                    encoding="utf-8", newline="\n")
     _commit_all(project)
-    inv_before = inv.read_bytes()
-    lock_before = (project / "dev" / ".cairn" / "cairn-lock.yml").read_bytes()
     stage = _upgrade(project, "--stage", root=pinned)
     combined = stage.stdout + stage.stderr
-    assert stage.returncode != 0
-    assert "was edited" in combined
-    assert inv.read_bytes() == inv_before
-    assert (project / "dev" / ".cairn" / "cairn-lock.yml").read_bytes() == lock_before
-    assert not (project / "dev" / ".cairn-upgrade" / "files" / "dev" / "modules").exists()
+    assert stage.returncode == 0, combined
+    assert "the retired inventory entry coordination-tiers is kept" in combined
+    applied = _upgrade(project, "--apply", root=pinned)
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    after = inv.read_text(encoding="utf-8")
+    assert "Result: edited by the adopter" in after
+    assert "id=testing-discipline" not in after
 
 
 def test_an_uncommitted_inventory_edit_after_stage_stops_apply(tmp_path: Path) -> None:
