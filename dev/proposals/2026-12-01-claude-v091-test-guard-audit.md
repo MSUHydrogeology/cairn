@@ -1,9 +1,9 @@
 # v0.9.1 test guard audit: narrow each test's guards to the promises it checks
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
-**Proposed tier**: heavy (recommended; the Maintainer chooses, see Question for the Maintainer)
+**Proposed tier**: heavy (Maintainer, 2026-12-02: choice (a))
 **Plan review**: required
 **Opened**: 2026-12-01
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/rules/conventions.md
@@ -105,3 +105,9 @@ All six findings accepted and folded in above.
 6. **Header.** `Plan review: required`.
 
 Observation taken: the Decision summary now says the gain may come from dropping path-text guards and writing reasons rather than narrowing.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Asked the Question for the Maintainer, the Maintainer chose "(a) Heavy, one Security Review (Recommended)": heavy tier, review usual (done), one Security Review at the plan stage covering narrowed guards on protected installer tests and owner promise blocks added under `install/`.
+
+**Elapsed**: unknown. **Tokens**: unknown.
