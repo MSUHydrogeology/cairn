@@ -1459,11 +1459,14 @@ def _old_tool_hook_notes(target: Path) -> list[str]:
             notes.append(unchecked.format(name))
             continue
         if _hook_calls_old_tool(raw, old_words):
+            refresh = ("install-hook --refresh" if name == "post-commit"
+                       else "install-precommit --refresh")
             notes.append(
                 f"{name} calls a tool path that 0.9.1 moved (the old path, not the "
-                "hook text). Before the move, uninstall the hook with the old tool. "
-                "After the move, run `python dev/tools/intent.py install-hook --refresh` "
-                "and `install-precommit --refresh`.")
+                "hook text). If the move is not applied yet, uninstall this hook with "
+                "the old tool first. After the ordinary upgrade, run "
+                f"`python dev/tools/intent.py {refresh}`, as the hooks check in "
+                "install/UPGRADE.md says.")
     return notes
 
 
