@@ -89,7 +89,7 @@ After the cut, the implementer: loads tests/security_manifest.py through its rea
 1. **The header contradicts the plan decision.** It says `Plan review: required(Internal + Internal Security Review)` while this is a one-commit deletion. Closes it: after the Decision, rewrite that header to `none (Security Review on the proposal)`.
 2. **No plan is needed; recommend the Security Review go on the proposal.** `agent_collaboration.md` "Review rules" puts a heavy proposal's Security Review on the proposal "when no plan follows". One commit deletes three files, edits two lines in the manifest and one in `pyproject.toml`, and every step is already written with a number to check. A plan would repeat this text. Only the Maintainer decides whether a plan follows; I recommend none. Closes it: the Maintainer's Decision.
 3. **Add the digest value and line numbers to step 3** (`security_manifest.py:532` and `:565`) using the figures in check 4, so the Security Review compares rather than recomputes from scratch.
-4. **Sibling observation, not a finding on this proposal.** `tests/replay_upgrade_promise_mutants.py` has the same stale bootstrap/tests/... and `scripts/` paths (lines 5, 16, 67, 75), is not in the manifest or roster, and has no caller. It is outside this scope and its removal needs no Security Review; Maintainer's call whether to add it to the sweep.
+4. **Sibling observation, not a finding on this proposal.** `replay_upgrade_promise_mutants.py` has the same stale bootstrap/tests/... and `scripts/` paths (lines 5, 16, 67, 75), is not in the manifest or roster, and has no caller. It is outside this scope and its removal needs no Security Review; Maintainer's call whether to add it to the sweep.
 
 **Scope delta check.** "Fix or retire" is resolved to retire, and no outcome of the sweep proposal's follow-up is dropped. No scope reduction.
 
@@ -117,6 +117,24 @@ After the cut, the implementer: loads tests/security_manifest.py through its rea
 
 ## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
 
-**ACCEPTED.** Heavy tier; ordinary review and Security Review on the proposal both done (ACCEPT); no plan. Asked to retire the protected replay script as proposed and also delete the unprotected sibling tests/replay_upgrade_promise_mutants.py, to retire the protected one only, or to fix the paths instead, the Maintainer chose "Retire both (Recommended)". The sibling goes in its own commit.
+**ACCEPTED.** Heavy tier; ordinary review and Security Review on the proposal both done (ACCEPT); no plan. Asked to retire the protected replay script as proposed and also delete the unprotected sibling replay_upgrade_promise_mutants.py, to retire the protected one only, or to fix the paths instead, the Maintainer chose "Retire both (Recommended)". The sibling goes in its own commit.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Closeout -- 2026-12-02, Claude Haiku 5.5 (Implementer)
+
+**Outcome: done.** The replay script, its test, its fixture, the three native-only rows and the security-tier roster line are retired. The unprotected sibling replay is retired too.
+
+**Commits**
+- 3ee408ea: retire the C2 replay script, its test, fixture and manifest rows (v0.9.1). Five files: three deletions, the manifest (three rows removed in place, not sorted; policy comment line added; NATIVE_ONLY_POLICY_ID set to sha256:8fa5551c1be7c915217c20ab4e5f7dee99b38f36249c0ec4e116435b90b8c5dc; posix count 313 to 310), and the roster line.
+- 82602265: retire the unprotected sibling replay (no caller, not in the manifest or roster).
+- Closeout commit (this record): replaces stale full repo paths with bare file names in the hash-sweep proposal and in this proposal's line 92, and appends this closeout. Committed only after check_cairn reported no issues.
+
+**What I ran**
+- Collection through conftest: 39 tests collected from the security code-map file, so the native-only reader accepted the new digest and the counts 29 NT and 310 POSIX. Import-only check of the manifest: 29 NT, 310 POSIX, zero replay rows left.
+- Roster check: python -B dev/tools/test_graph_roster.py check, ok, 129 test files, each in one of 5 tiers.
+- check_cairn: first run flagged only the hash-sweep proposal (replay path citations); after the path edits it flagged one more (line 92 here); after the edit it reports no path issues.
+
+**What I did not run:** the graph (no graph runs on any host), the retired replay script, and the full test suite. Nothing else was run.
+
+**Deviations:** the proposal's step 5 (repo-wide search for other mentions) found dev/PLANNING.md (row 13) and archived plans still naming the files. I left them alone: PLANNING.md is the coordinator's to update, archives keep their history, and check_cairn did not flag either.
