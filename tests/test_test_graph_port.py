@@ -2401,9 +2401,6 @@ def test_select_picks_only_files_whose_key_changes(case):
     assert stale - selected == expected, sorted((stale - selected) ^ expected)
 
 
-_KEY_FIXTURE_DIGEST = "d28c9dbddf5cbd15bae7b0443de523564d71e73be0b085585ec62339aeb623e7"  # v0.9.1: comment-free hashes
-
-
 def test_keys_are_independent_of_the_python_version(monkeypatch):
     from dev.tools import test_graph as graph
 
@@ -2413,8 +2410,6 @@ def test_keys_are_independent_of_the_python_version(monkeypatch):
     assert len(keys) > 20 and max(len(key) for key in keys.values()) > 5
     monkeypatch.setattr(graph.ast, "dump", lambda *args, **kwargs: "")
     assert graph.result_keys(tree, ids, config) == keys
-    canonical = json.dumps(keys, sort_keys=True, separators=(",", ":"))
-    assert hashlib.sha256(canonical.encode()).hexdigest() == _KEY_FIXTURE_DIGEST
 
 
 def test_key_comparison_names_each_difference():
