@@ -116,7 +116,7 @@ this one run:
 $env:CAIRN_HANDOFF_OWNER = '1'; python dev/tools/session.py session-end --handoff; Remove-Item Env:CAIRN_HANDOFF_OWNER
 ```
 
-The command may repeat the reflection preview. Under the existing
+The command writes no reflection scaffold and prints no thread survey. Under the existing
 designation-marker and fail-closed lock guards, it prunes eligible reflections,
 surfaces active intents, and attempts to prune eligible released intent pairs.
 The marker is an anti-accidental-run gate, not an authorization control. The

@@ -265,6 +265,22 @@ def test_session_end_handoff_refuses_without_marker(repo, monkeypatch, capsys):
     assert "no maintainer-designation marker" in capsys.readouterr().err
 
 
+def test_session_end_handoff_writes_no_reflection_scaffold(
+    repo, monkeypatch, capsys,
+):
+    monkeypatch.setenv("CAIRN_HANDOFF_OWNER", "1")
+    monkeypatch.setenv("CAIRN_AGENT", "tester")
+    monkeypatch.setenv("CAIRN_SESSION", "sessH")
+    monkeypatch.chdir(repo)
+
+    lifecycle.main(["session-end", "--handoff"])
+
+    out = capsys.readouterr().out
+    assert "reflection scaffold" not in out
+    assert "open threads" not in out
+    assert not list((repo / "dev" / "reflections").glob("*tester*.md"))
+
+
 # --- loud failure ------------------------------------------------------------
 
 

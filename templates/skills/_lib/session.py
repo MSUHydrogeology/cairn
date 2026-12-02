@@ -2272,29 +2272,32 @@ def cmd_session_end(args: argparse.Namespace) -> int:
 
     Promises:
     - Defaults to reflection and thread survey; handoff preparation does not
-      prune.
+      prune; ``--handoff`` writes no reflection scaffold.
     - Runs destructive handoff work only after explicit ``--handoff``, owner
       designation, mutation manifest and lock checks; ``--dry-run`` writes
       nothing.
     """
     root = _repo_root()
 
-    # Reflection-only work runs in BOTH modes -- every agent reflects.
+    # The guarded full handoff goes straight to the mutation manifest: the
+    # owner fills in their reflection from the no-argument or --prepare-handoff
+    # run, so --handoff writes no scaffold and prints no thread survey.
+    if args.handoff and not args.prepare_handoff:
+        return _do_full_handoff(root, args)
+
+    # Reflection work runs in the no-argument and --prepare-handoff modes.
     _do_reflection(root, args.dry_run)
     _do_thread_survey(root)
 
     if args.prepare_handoff:
         return _do_handoff_preparation(root, args)
 
-    if not args.handoff:
-        _emit(
-            "reflection-only goodnight complete. The designated owner can use "
-            "--prepare-handoff to gather full-handoff evidence and prompts; "
-            "only the guarded --handoff path prunes."
-        )
-        return 0
-
-    return _do_full_handoff(root, args)
+    _emit(
+        "reflection-only goodnight complete. The designated owner can use "
+        "--prepare-handoff to gather full-handoff evidence and prompts; "
+        "only the guarded --handoff path prunes."
+    )
+    return 0
 
 
 def _do_full_handoff(root: Path, args: argparse.Namespace) -> int:
