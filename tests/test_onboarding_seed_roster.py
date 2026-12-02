@@ -15,6 +15,9 @@
   stripped install and the fail-closed divergence guard refuses to write).
 
 Guards:
+- install._scaffold.install._substitute_slot
+- install._scaffold.install._render_module_task_overlay
+- install._scaffold.config.strip_conditional_regions
 - install._scaffold.cli.main
 - install._scaffold.install.install_onboarding
 - install._scaffold.install._render_module_inventory

@@ -7,6 +7,9 @@ Decision 7: the scaffolder reports the installed skill count, and a single
 row.
 
 Guards:
+- install._scaffold.install._substitute_slot
+- install._scaffold.install._render_onboarding_slot
+- install._scaffold.install._extract_seed_tasks
 - install._scaffold.cli.main
 - install._scaffold.install.install_skills
 - install._scaffold.install.install_onboarding

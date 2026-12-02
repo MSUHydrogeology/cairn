@@ -8,6 +8,8 @@ whether a record is a retired wrapper (`_wrapper_retired` in
 `install/_scaffold/upgrade.py`, repeated inline in `install/verify_integrity.py`).
 
 Guards:
+- install._scaffold.config._KNOWN_VENDOR_WRAPPERS
+- install._scaffold.upgrade._cmd_finalize_lockfile
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.upgrade.cmd_upgrade

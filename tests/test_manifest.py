@@ -10,6 +10,7 @@ Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 
 Guards:
+- install._scaffold.lockfile._git_read_helper
 - install._scaffold.install.install_manifest
 - install._scaffold.install.format_manifest
 - install._scaffold.install.git_provenance_warning
@@ -21,6 +22,10 @@ Guards:
 - install._scaffold.config._SKILLS_MAPPINGS
 - install._scaffold.config._MODULE_MAPPINGS
 - install._scaffold.config.duplicate_destinations
+- templates/skills/_lib/git_read.py
+
+Whole-file guard reasons:
+templates/skills/_lib/git_read.py — the provenance cases patch and call this helper's checked-bytes read, so its whole behavior decides them.
 """
 
 from __future__ import annotations

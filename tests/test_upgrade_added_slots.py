@@ -33,6 +33,7 @@ cannot reach the code that way and call it directly: the merge function's own
 result, and the review-only line, whose text is fixed in a real run.
 
 Guards:
+- install._scaffold.merge._capped_names
 - install._scaffold.upgrade.cmd_upgrade
 - install._scaffold.upgrade._compute_upgrade
 - install._scaffold.upgrade._print_upgrade_report

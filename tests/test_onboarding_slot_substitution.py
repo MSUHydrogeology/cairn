@@ -12,6 +12,8 @@ Covers:
   writing.
 
 Guards:
+- install._scaffold.install._rendered_onboarding_overlay
+- install._scaffold.config.strip_conditional_regions
 - install._scaffold.cli.main
 - install._scaffold.install.install_onboarding
 - install._scaffold.install._render_onboarding_slot

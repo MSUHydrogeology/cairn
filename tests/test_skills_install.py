@@ -16,6 +16,7 @@ A real scaffold of a scratch adopter repo must:
 * leave an installed, runnable CLI: ``session-start`` runs read-only.
 
 Guards:
+- install._scaffold.lockfile.read_lockfile
 - install._scaffold.cli.main
 - install/_scaffold/install.py
 - templates/skills/_data/vendor_targets.yml
@@ -24,6 +25,8 @@ Guards:
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
 - templates/skills/_lib/meter.py
+- install/_scaffold/skill_copy_receipts.py
+- install/_scaffold/security.py
 
 Whole-file guard reasons:
 install/_scaffold/install.py — the binding writer and the link and denied-access refusals the test asserts run in this file (protected: refusal path stays whole).
@@ -33,6 +36,8 @@ templates/skills/session-end/SKILL.md — the test compares the installed copy a
 templates/skills/_lib/session.py — the test checks the installed copy is verbatim and runs it read-only.
 templates/skills/_lib/git_read.py — the test checks the installed copy is verbatim.
 templates/skills/_lib/meter.py — the test checks the install writes no consent or ledger for this tool and its copy is verbatim.
+install/_scaffold/skill_copy_receipts.py — the test's refusal of a skill-copy receipt that is a link is raised in this whole file (protected: refusal path stays whole).
+install/_scaffold/security.py — the receipt and write reads behind that refusal run through this whole file (protected: refusal path stays whole).
 
 Checks:
 - A fresh install with no modules installs both lifecycle skills and the

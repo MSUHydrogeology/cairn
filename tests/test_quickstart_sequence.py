@@ -33,6 +33,8 @@ finding):
   only evidence the prompt-mediated path works for an adopter.
 
 Guards:
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config.format_profile_summary
 - install._scaffold.cli.main
 - install._scaffold.install.install_core
 - install._scaffold.install.install_modules
