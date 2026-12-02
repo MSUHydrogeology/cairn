@@ -94,11 +94,7 @@ def _build_hook_block(python_exe: str, intent_path: Path) -> str:
     """
     py_q = shlex.quote(python_exe)
     path_q = shlex.quote(str(intent_path))
-    board_q = shlex.quote(str(intent_path.parent / "board.py"))
-    body = (
-        f'{py_q} {path_q} _auto_release || true\n'
-        f'{py_q} {board_q} --next || true'
-    )
+    body = f'{py_q} {path_q} _auto_release || true'
     return f"{SENTINEL_BEGIN}\n{body}\n{SENTINEL_END}"
 
 

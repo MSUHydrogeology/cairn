@@ -41,6 +41,8 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 - **Changed: Tools find the project root from one helper.** `dev/tools/repo_root.py` returns the project root for a Cairn tool in `dev/tools/` or `templates/skills/_lib/`. It checks for `AGENTS.md` and stops with a named error instead of guessing. ([plan](dev/plans/2026-12-02-root-function-and-windows-frictions.md))
 
+- **Removed** — The post-commit hook no longer prints a suggested next move after each commit; run `python dev/tools/board.py --next` when you want one. An installed hook updates with `python dev/tools/intent.py install-hook --refresh`.
+
 - **Fixed: A folder guard in a test selects that test for any file in the folder.** An edit to a Python or data file under a code-root folder named in `Guards:` (for example `install/_scaffold/`) now selects the test, as an edit to a Markdown file or a file under `templates/` already did, and `coverage` reports the same edges. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/2026-12-02-claude-folder-guards-select-members.md))
 
 - **Changed: The install report counts only slots you must fill.** A basic install shows 18 unfilled block slots, not 20: the `onboarding-tasks` and `security-verification` slots are left out when the install has already filled them. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/2026-12-02-install-report-and-upgrade-span.md))
