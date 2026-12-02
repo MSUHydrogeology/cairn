@@ -68,7 +68,7 @@ Focus: code architecture and scientist use, not testing; testing work goes to v0
 - Offers when something passes its budget. Session start already offers the rules module once `dev/rules/` passes a word count. Add the same offer for three more budgets a tool can read from the project: the test run's time, the rule text one kind of task reads, and the review commits on one plan. Add one at a time and record whether each offer was taken. The test graph's trigger comes first. [Source](strategy/archive/2026-11-19-claude-v08-strategic-review.md#4-controls-that-report).
 - A release module for adopters that ship software, offered by trigger: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses v0.9 step 6's keep list.
 
-**Step 5. Scientific-software dimensions and governance:** [#19](https://github.com/MSUHydrogeology/cairn/issues/19); more work to come (Maintainer, 2026-12-02).
+**Step 5. Scientific-software dimensions and governance:** [#19](https://github.com/MSUHydrogeology/cairn/issues/19); more work to come (Maintainer, 2026-12-02). A stronger Operator, with the CLI and validation commands: [strategy note](strategy/2026-12-02-claude-operator-role.md).
 
 **Step 6. The Cairn Dashboard**, the local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
 
