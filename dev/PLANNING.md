@@ -84,10 +84,5 @@ Moved from v0.10 by the Maintainer, 2026-12-02.
 
 Not scheduled; each returns when its trigger fires. Detail and records: long board, "Deferred follow-ups".
 
-- Review-load check: measure on 2026-11-30.
-- Watch the new review header, and proposals written at medium tier: keep watching.
-- Decision rights after the collaboration agreement's removal: when a real conflict reaches a decision.
-- Naming sections and proving all were handled: when a second rule needs it.
 - Evaluate Cairn Plain Language: late January 2027.
-- A quickstart that adapts to the project; more adopter-facing count checks: when adopters ask.
 - Remove `upgrade --documentation-plan-moved`: in v0.11, which under the two-release upgrade rule (v0.9.1 step 10) no longer upgrades from 0.8.
