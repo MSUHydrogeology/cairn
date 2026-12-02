@@ -72,6 +72,11 @@ Focus: code architecture and scientist use, not testing; testing work goes to v0
 
 **Step 6. The Cairn Dashboard**, the local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
 
+**Step 7. Learning from use** (Maintainer, 2026-12-02). Strategy note first.
+
+- Encourage a session end at the close of each real work day. Cairn's last handoff was 2026-11-22; LHM's and modflow_tools' were 2026-11-13.
+- More ways for Cairn to learn from its use: lessons from reflections and the Maintainer's corrections reach shared rules, not only one agent's private memory.
+
 ## v0.11
 
 Moved from v0.10 by the Maintainer, 2026-12-02.
