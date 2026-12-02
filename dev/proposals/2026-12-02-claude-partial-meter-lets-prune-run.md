@@ -129,3 +129,19 @@ Responds to the review at `38ea7e46`. All four findings are folded; the header a
 **ACCEPTED.** Light tier, review usual (done). Asked to accept at light (the receipt comes from Cairn's own meter, not outside input) or heavy (a protected file widens what it accepts), the Maintainer chose "Accept, light (Recommended)".
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Claude (Implementation, Haiku 5.5) -- 2026-12-02
+
+Light tier, so no plan. Commit: `45a89cc2` (code, twin, test and lock record together, explicit paths).
+
+**What changed.** `_meter_refresh_receipt` returns `ok`, the partial reason, or `None`; ok and disabled need exit 0, partial needs exit 5 and one of the three reasons. `_meter_refresh_before_prune` returns the same word or `None`. The handoff runs both prunes after a partial refresh and prints `Meter refresh was partial (<reason>): stage attribution was saved, usage coverage is incomplete; continuing the prune.` A real failure still skips both and prints `Meter refresh failed or was not recognised; both prune steps were skipped.` The `--handoff` help text says so. `meter.py` is unchanged.
+
+**What I ran.** `conda_envs/cairn/bin/python -m pytest tests/test_session_writes_contained.py`: 35 passed. Six of them are new or extended: partial with exit 5 returns its reason; ok returns ok; the handoff continues the prunes after partial; and four refusals (partial with exit 0, partial with an unknown reason, partial with exit 7, ok with exit 5). The two copies of `session.py` are byte-identical (`cmp`).
+
+**Lock.** `dev/.cairn/cairn-lock.yml` got a scoped finalize for `dev/tools/session.py` (one hash). `verify_integrity` before the edit reported 19 mismatches, `session.py` among them; after the finalize it reports 18, none of them `session.py`. The 18 are pre-existing (for example `dev/tools/meter.py`, `dev/README.md`, `dev/.cairn/scanner-check-allow.json`), and I did not touch them. So the tree still does not pass `verify_integrity`; the Maintainer should decide on those.
+
+**Not run.** No real `meter.py refresh`, no prune on real data, no graph, no full suite. Every handoff run used stub Meter scripts in a temporary folder.
+
+**Residual (unchanged, as the proposal says).** A linked or missing `dev/intents.jsonl` skips stage capture on ok and partial alike; this change does not alter that.
+
+**Not done.** No changelog entry (the proposal named none). Proposal header and Decision summary left as they were.
