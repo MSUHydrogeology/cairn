@@ -1,6 +1,6 @@
 # UPGRADE.md — folding new Cairn doctrine into a customized tree
 
-<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. Explains how to check and refresh existing opt-in intent hooks after the layout move. -->
+<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. Explains how to check and refresh existing opt-in intent hooks after the layout move. It also names the order of the hooks check, the full file list, the old skills link and the moved rules table. -->
 
 Cairn keeps evolving. An adopting team that bootstrapped months ago is
 frozen at the version they installed — unless they can pull new doctrine
@@ -83,28 +83,41 @@ If the move says `unproved ancestry; the Cairn checkout is shallow, so the relea
    that digest, adding `--to <id>` if the line shows it. It ends with
    `Layout migration complete.`
 5. Now follow [The workflow](#the-workflow).
-6. If `--plan` prints `Run python install/scaffold.py upgrade --target <repo> --heal-layout to remove lock keys the security verification refuses.`, run `upgrade --target <repo> --heal-layout`, then commit `dev/.cairn/cairn-lock.yml`. The same command also fixes a setting that still names a pre-0.8 path. Its `Nothing to heal.` line means there is nothing to do.
+6. After the ordinary upgrade, if you use Cairn's intent hooks, run
+   `python dev/tools/intent.py hooks-status` from your project. Refresh only
+   the hooks Cairn reports as `stale`:
+
+   - For post-commit, run `python dev/tools/intent.py install-hook --refresh`.
+   - For pre-commit, run `python dev/tools/intent.py install-precommit --refresh`.
+
+   Rerun `hooks-status` to confirm the refreshed hooks report `installed`.
+   If it prints `manual-review`, inspect the existing hook. For a custom or
+   framework-managed hook that still calls the old tool, update that call to
+   `python dev/tools/intent.py` with the same arguments, through the framework
+   configuration if applicable. Keep the project's interpreter and other hook
+   steps. If you have no Cairn hooks, you can skip this check.
+7. If `--plan` prints `Run python install/scaffold.py upgrade --target <repo> --heal-layout to remove lock keys the security verification refuses.`, run `upgrade --target <repo> --heal-layout`, then commit `dev/.cairn/cairn-lock.yml`. The same command also fixes a setting that still names a pre-0.8 path. Its `Nothing to heal.` line means there is nothing to do.
 
 If a run stops partway, the next `upgrade` command says where the unfinished
 move is; resume it with `--apply --migration-receipt <digest>`.
 
-After the ordinary upgrade, if you use Cairn's intent hooks, run
-`python dev/tools/intent.py hooks-status` from your project. Refresh only
-the hooks Cairn reports as `stale`:
-
-- For post-commit, run `python dev/tools/intent.py install-hook --refresh`.
-- For pre-commit, run `python dev/tools/intent.py install-precommit --refresh`.
-
-Rerun `hooks-status` to confirm the refreshed hooks report `installed`.
-If it prints `manual-review`, inspect the existing hook. For a custom or
-framework-managed hook that still calls the old tool, update that call to
-`python dev/tools/intent.py` with the same arguments, through the framework
-configuration if applicable. Keep the project's interpreter and other hook
-steps. If you have no Cairn hooks, you can skip this check.
+**A `.claude/skills` link from 0.7 or 0.8.** If `.claude/skills` is a link, check that it points at `.agents/skills`, remove the link, then run `python dev/tools/session.py session-start`. A `.claude/skills` that is a folder is yours: leave it.
 
 **Known limit.** `--plan` lists only the moves that can be made now. A second
 move can show up only after the first is applied, so the first `--plan` may
 not list every move. Run `--plan` again after each apply.
+
+### Rules that moved out of AGENTS.md in 0.9.0
+
+Each section below kept its heading in `AGENTS.md`; its rules now live in the home named here, which `AGENTS.md` points to. Sections not listed did not move.
+
+| Old `AGENTS.md` section (0.8) | Home in 0.9.0 |
+| --- | --- |
+| Lifecycle and records | `dev/agent_collaboration.md` > "Development lifecycle" |
+| Review | `dev/agent_collaboration.md` > "Review rules" and "The review loop" |
+| Roles | `OPERATOR.md` for operators; `dev/agent_collaboration.md` > "Developer entry" for developers |
+| Working tree and commits | `dev/agent_collaboration.md` > "Working tree and commits" and "Ordered remote actions" |
+| Verification | `dev/agent_collaboration.md` > "Verification" |
 
 ## Moving the documentation plan into dev/
 
@@ -122,9 +135,11 @@ From 0.8.1 the documentation plan file is `dev/DOCUMENTATION_PLAN.md`; a project
   5. git add the files you changed and dev/.cairn/cairn-lock.yml, then git commit
 ```
 
-4. If a check in the fourth step of that list names a file Cairn installed, do not edit it: the ordinary upgrade (`--plan`, then `--stage` and `--apply`) corrects it, and an edit to it makes `verify_integrity` fail until you run `--finalize` on it. Text you pasted into the `documentation-discipline` or `documentation-tier-home` slots is yours and is not rewritten: search it for `docs/DOCUMENTATION_PLAN.md` too.
+4. If a check in the fourth step of that list names a file Cairn installed, do not edit it: the ordinary upgrade (`--plan`, then `--stage` and `--apply`) corrects it, and an edit to it makes `verify_integrity` fail until you run `--finalize` on it. Text you pasted into the `documentation-discipline` or `documentation-tier-home` slots is yours and is not rewritten. `upgrade --plan` lists the files that still name `docs/DOCUMENTATION_PLAN.md`, this text included when it sits in a slot (`slot text: yours to edit`); `--full-list` prints every name.
 
 The command checks that the file is at the new place and not the old, then changes one field of one lockfile record and nothing else. If it refuses, its message says what to do. Run it again after you fix the cause: a second run prints `Nothing to record` and changes nothing. The ordinary `--stage` and `--apply` merge template changes into the file at whichever place the lockfile names, so you may run them before or after these steps.
+
+If you applied Cairn 0.9.0 before you moved the file, your next `--stage` and `--apply` merge the template change once against the 0.8 base. That apply then keys the saved base on `dev/DOCUMENTATION_PLAN.md`, and later upgrades read it there.
 
 **A project upgraded with `--init-lock`** (it had no lockfile before) keeps its old file at `docs/DOCUMENTATION_PLAN.md` and gets the new template written beside it at `dev/DOCUMENTATION_PLAN.md`: two files. Keep one: compare them, delete the one you do not want, and make sure the one you keep is at `dev/DOCUMENTATION_PLAN.md`. Then do the steps above, leaving out step 1 if the file is already at the new place.
 
