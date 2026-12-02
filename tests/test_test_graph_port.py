@@ -187,6 +187,74 @@ def test_init_and_the_table_refuse_unsafe_or_incomplete_setups(tmp_path, case):
     assert (root / "pyproject.toml").read_bytes() == before
 
 
+def test_an_empty_board_says_why_with_fixed_text(tmp_path):
+    from dev.tools import test_graph, test_graph_run
+
+    config = test_graph.load_config(ROOT / "dev/tools")
+    name = test_graph_run._BOARD_NAME
+    empty = test_graph_run._empty_board("0" * 64)
+    secret = "SECRET-NAME"
+    cases = {
+        "no graph file is stored for this host": None,
+        "cannot be read": "{not json",
+        "newer tool code (format 99)": json.dumps(empty | {"format": 99}),
+        "fails a shape rule: the top-level keys": json.dumps(empty | {secret: 1}),
+        "fails a shape rule: the format number": json.dumps(empty | {"format": 4}),
+        "": json.dumps(empty),
+    }
+    for expected, text in cases.items():
+        (tmp_path / name).unlink(missing_ok=True)
+        if text is not None:
+            (tmp_path / name).write_text(text, encoding="utf-8")
+        reason = test_graph_run._board_file_reason(tmp_path, config=config)
+        assert (expected in reason) if expected else reason == ""
+        assert secret not in reason
+    assert test_graph_run._board_refusal(empty, config=config) == ""
+    assert test_graph_run._valid_board(empty, config=config)
+
+
+@pytest.mark.parametrize("case, refusal", [
+    ("one-in-ini", ""), ("one-in-pyproject", ""),
+    ("two-in-ini-string", "exactly one folder"), ("two-in-pyproject-list", "exactly one folder"),
+    ("nested", "one plain top-level folder"), ("glob", "one plain top-level folder"),
+    ("missing", "one plain top-level folder"), ("empty-folder", "no Python test file in tests/"),
+])
+def test_init_reads_the_one_testpaths_folder_and_refuses_others(tmp_path, case, refusal):
+    root = tmp_path
+    _src_project(root)
+    pyproject = (root / "pyproject.toml")
+    if case == "one-in-ini":
+        (root / "tests").rename(root / "check")
+        (root / "pytest.ini").write_text("[pytest]\ntestpaths = check\n", encoding="utf-8")
+    elif case == "one-in-pyproject":
+        (root / "tests").rename(root / "check")
+        pyproject.write_text(pyproject.read_text(encoding="utf-8")
+                             + '[tool.pytest.ini_options]\ntestpaths = ["check"]\n', encoding="utf-8")
+    elif case == "two-in-ini-string":
+        (root / "pytest.ini").write_text("[pytest]\ntestpaths = tests other\n", encoding="utf-8")
+    elif case == "two-in-pyproject-list":
+        pyproject.write_text(pyproject.read_text(encoding="utf-8")
+                             + '[tool.pytest.ini_options]\ntestpaths = ["tests", "other"]\n', encoding="utf-8")
+    elif case in ("nested", "glob", "missing"):
+        (root / "tests/inner").mkdir()
+        (root / "tests/inner/test_x.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
+        entry = {"nested": "tests/inner", "glob": "te*", "missing": "absent"}[case]
+        (root / "pytest.ini").write_text(f"[pytest]\ntestpaths = {entry}\n", encoding="utf-8")
+    else:
+        shutil.rmtree(root / "tests")
+        (root / "tests/__pycache__").mkdir(parents=True)
+        (root / "tests/__pycache__/test_cached.py").write_text("", encoding="utf-8")
+    before = pyproject.read_bytes()
+    if refusal:
+        assert refusal in _graph(root, "init", status=2).stderr
+        assert pyproject.read_bytes() == before and not (root / "tests/canary").exists()
+        return
+    assert _graph(root, "init").returncode == 0
+    table = pyproject.read_text(encoding="utf-8")
+    assert '{path = "check", kind = "tests"}' in table and '{path = "tests"' not in table
+    assert (root / "check/canary/test_canary.py").is_file() and not (root / "tests").exists()
+
+
 def test_two_worker_run_requires_complete_worker_collections_and_records_outcomes(graph_root, monkeypatch):
     pytest.importorskip("xdist")
     root = graph_root

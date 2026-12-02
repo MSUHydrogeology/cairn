@@ -65,6 +65,7 @@ Promises:
 
 import argparse
 import ast
+import configparser
 import copy
 import hashlib
 import json
@@ -3271,7 +3272,7 @@ def load_config(start):
     return config
 
 
-_INIT_SKIP = {'tests', 'dev', 'docs', 'build', 'dist', 'node_modules'}
+_INIT_SKIP = {'dev', 'docs', 'build', 'dist', 'node_modules'}  # and the tests folder, added by ``init_table``
 
 
 def _plain_folder(path):
@@ -3281,6 +3282,57 @@ def _plain_folder(path):
         return False
     return stat.S_ISDIR(info.st_mode) and not getattr(info, 'st_file_attributes', 0) & getattr(
         stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0)
+
+
+def _init_testpaths(root, parsed):
+    """Return the one test folder name ``init`` uses: pytest's ``testpaths``, or ``tests`` when it is unset.
+
+    ``testpaths`` is read from ``pytest.ini`` (a ``[pytest]`` string), else from ``[tool.pytest.ini_options]`` of the
+    parsed ``pyproject.toml`` (a list, or a string). A string with two names counts as two. The setting must name
+    exactly one plain top-level folder of the repository holding a Python test file; anything else is a
+    ``ValueError`` with fixed text.
+    """
+    value = None
+    pathIni = root / 'pytest.ini'
+    if pathIni.is_file():
+        parser = configparser.ConfigParser(interpolation=None, strict=True)
+        try:
+            if os.lstat(pathIni).st_size > _CONFIG_LIMIT:
+                raise ValueError
+            parser.read_string(pathIni.read_text(encoding='utf-8'))
+        except (OSError, ValueError, configparser.Error):
+            raise ValueError('pytest.ini is not a plain settings file of at most 64 KiB') from None
+        if parser.has_option('pytest', 'testpaths'):
+            value = parser.get('pytest', 'testpaths')
+    if value is None:
+        table = ((parsed or {}).get('tool') or {}).get('pytest')
+        options = table.get('ini_options') if isinstance(table, dict) else None
+        value = options.get('testpaths') if isinstance(options, dict) else None
+    if value is None:
+        names = ['tests']
+    elif isinstance(value, str):
+        names = value.split()
+    elif isinstance(value, list) and all(isinstance(item, str) for item in value):
+        names = [part for item in value for part in item.split()]
+    else:
+        raise ValueError('testpaths is not a string or a list of strings')
+    if len(names) != 1:
+        raise ValueError('testpaths must name exactly one folder: init supports one top-level tests folder')
+    name = names[0].rstrip('/')
+    if not (re.fullmatch(_FOLDER_PART, name) and name not in ('.', '..')) or not _plain_folder(root / name):
+        if value is None:
+            raise ValueError('no tests/ folder: put the Python tests in tests/ and run init again')
+        raise ValueError('testpaths must name one plain top-level folder of the repository '
+                         '(not a nested path, a glob, a file or a folder outside it)')
+    if name in _INIT_SKIP:
+        raise ValueError('testpaths names a folder init never uses as the tests folder')
+    found = False
+    for _folder, folders, entries in os.walk(root / name):
+        folders[:] = [folder for folder in folders if folder != '__pycache__']
+        found = found or any(entry.startswith('test') and entry.endswith('.py') for entry in entries)
+    if not found:
+        raise ValueError(f'no Python test file in {name}/: add a test there and run init again')
+    return name
 
 
 def init_table(start):
@@ -3303,15 +3355,15 @@ def init_table(start):
     if parsed is not None:
         with open(target, 'rb') as handle:
             raw = handle.read(_CONFIG_LIMIT + 1)
-    if not _plain_folder(root / 'tests'):
-        raise ValueError('no tests/ folder: put the Python tests in tests/ and run init again')
-    roots = [('tests', 'tests')]
+    folderTests = _init_testpaths(root, parsed)
+    skip = _INIT_SKIP | {folderTests}
+    roots = [(folderTests, 'tests')]
     pythonpath = []
     source = root / 'src'
 
     def packages(folder):
         return sorted(name for name in os.listdir(folder)
-                      if name not in _INIT_SKIP and re.fullmatch(_NAME, name) and name not in _OPERATORS
+                      if name not in skip and re.fullmatch(_NAME, name) and name not in _OPERATORS
                       and _plain_folder(folder / name) and (folder / name / '__init__.py').is_file())
     if _plain_folder(source) and packages(source):
         roots.append(('src', 'code'))
@@ -3324,17 +3376,17 @@ def init_table(start):
         raise ValueError('no Python package folder (src/<name>/__init__.py or <name>/__init__.py)')
     # The canary runs when the environment changes, so it must hold tests: the first test
     # subfolder that has some, else a new one with a test that imports the project.
-    canaries = sorted(name for name in os.listdir(root / 'tests')
+    canaries = sorted(name for name in os.listdir(root / folderTests)
                       if re.fullmatch(_FOLDER_PART, name) and name != '__pycache__'
-                      and _plain_folder(root / 'tests' / name)
+                      and _plain_folder(root / folderTests / name)
                       and any(entry.startswith('test') and entry.endswith('.py')
-                              for entry in os.listdir(root / 'tests' / name)))
+                              for entry in os.listdir(root / folderTests / name)))
     created = None
     if not canaries:
-        created = root / 'tests' / 'canary'
+        created = root / folderTests / 'canary'
         canaries = ['canary']
         if os.path.lexists(created):
-            raise ValueError('tests/canary exists but holds no tests: add a quick test there and run init again')
+            raise ValueError(f'{folderTests}/canary exists but holds no tests: add a quick test there and run init again')
     pytestConfig = 'pytest.ini' if (root / 'pytest.ini').is_file() else 'pyproject.toml'
     quoted = lambda items: '[' + ', '.join(json.dumps(item) for item in items) + ']'
     lines = ['[tool.test_graph]',
@@ -3441,7 +3493,7 @@ def main(argv=None, out=None, err=None, start=None):
             return 2
         print(f"wrote [tool.test_graph] to {root / 'pyproject.toml'}: roots {', '.join(roots)}"
               + (f"; pythonpath {', '.join(pythonpath)}" if pythonpath else '')
-              + f'; canary folder tests/{canary}' + (' (created with one import test; commit it)' if created else ''),
+              + f'; canary folder {roots[0]}/{canary}' + (' (created with one import test; commit it)' if created else ''),
               file=out)
         return 0
     try:

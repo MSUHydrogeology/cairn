@@ -337,7 +337,14 @@ def _valid_key(key):
 
 
 def _valid_board(board, oldFormat=False, *, config):
-    """Return True only if the whole shape of a parsed board is valid.
+    """Return True only if the whole shape of a parsed board is valid (see ``_board_refusal``)."""
+    return not _board_refusal(board, oldFormat, config=config)
+
+
+def _board_refusal(board, oldFormat=False, *, config):
+    """Return '' if the whole shape of a parsed board is valid, else fixed text naming the first rule it fails.
+
+    The text never holds any of the board's content.
 
     With ``oldFormat`` the rules are those of format 3: ``format`` is 3 and a snapshot path starts
     with the table's package or tests root (the two roots a format 3 board knew). The import of the old board uses that, and nothing else does.
@@ -364,7 +371,7 @@ def _valid_board(board, oldFormat=False, *, config):
     record: each record carries its test file's result key and the commit it ran at.
     """
     if oldFormat and not config['packagePrefix']:
-        return False
+        return 'the old-format board needs a package folder'
     stack = [board]
     while stack:
         item = stack.pop()
@@ -372,37 +379,37 @@ def _valid_board(board, oldFormat=False, *, config):
             try:
                 item.encode('utf-8')
             except UnicodeError:
-                return False
+                return 'a stored text is not valid UTF-8'
             if not item.isprintable():
-                return False
+                return 'a stored text holds a character that does not print'
         elif isinstance(item, dict):
             stack.extend(item.keys())
             stack.extend(item.values())
         elif isinstance(item, list):
             stack.extend(item)
         elif not (item is None or isinstance(item, (bool, int, float))):
-            return False
+            return 'a stored value has a type a board never holds'
     legacy = isinstance(board, dict) and 'snapshots' in board  # formats 4 to 9 (3 with ``oldFormat``)
     allowed = _BOARD_KEYS | {_MISS_KEY, _CERTIFICATION_KEY} | ({'snapshots', _CERTIFICATION_BASE_KEY} if legacy else set())
     if not (isinstance(board, dict) and _BOARD_KEYS <= set(board) <= allowed
             and (legacy or _BOARD_KEYS <= set(board))):
-        return False
+        return 'the top-level keys are not the keys of a board'
     if legacy and not _BOARD_KEYS | {'snapshots'} <= set(board):
-        return False
+        return 'the snapshots key is missing from an older board'
     if oldFormat and not legacy:
-        return False
+        return 'an old-format board holds no snapshots'
     if isinstance(board['format'], bool) or board['format'] not in (
             (_OLD_FORMAT,) if oldFormat else _READ_FORMATS[:-1] if legacy else (FORMAT,)):
-        return False
+        return 'the format number is not one this tool reads'
     if not (isinstance(board['pytestIni'], str) and _SNAPSHOT_NAME.fullmatch(board['pytestIni'])
             and _is_count(board['seq'])):
-        return False
+        return 'the pytest settings hash or the sequence number is malformed'
     if _CERTIFICATION_KEY in board:
         receipts = board[_CERTIFICATION_KEY]
         if (board['format'] < 7 or not isinstance(receipts, dict) or len(receipts) > _MAX_PATHS
                 or not all(_valid_path(path, config=config) and isinstance(record, dict)
                            for path, record in receipts.items())):
-            return False
+            return 'the certification receipts are malformed'
     if _CERTIFICATION_BASE_KEY in board:
         base = board[_CERTIFICATION_BASE_KEY]
         if (board['format'] < 9 or not isinstance(base, dict) or set(base) != _CERTIFICATION_BASE_KEYS
@@ -414,10 +421,10 @@ def _valid_board(board, oldFormat=False, *, config):
                 or not isinstance(base.get('environment'), str) or not _SNAPSHOT_NAME.fullmatch(base['environment'])
                 or not isinstance(base.get('snapshot'), str) or base['snapshot'] not in board['snapshots']
                 or type(base.get('seq')) is not int or not 0 < base['seq'] <= board['seq']):
-            return False
+            return 'the release input record is malformed'
     snapshots = board['snapshots'] if legacy else {}
     if not isinstance(snapshots, dict) or len(snapshots) > _MAX_SNAPSHOTS:
-        return False
+        return 'the snapshots are malformed or too many'
     certified_snapshots = {receipt['snapshot'] for receipt in board.get(_CERTIFICATION_KEY, {}).values()
                            if isinstance(receipt.get('snapshot'), str)}
     if _CERTIFICATION_BASE_KEY in board:
@@ -425,10 +432,10 @@ def _valid_board(board, oldFormat=False, *, config):
     for name, snapshot in snapshots.items():
         if not (_SNAPSHOT_NAME.fullmatch(name) and isinstance(snapshot, dict)
                 and set(snapshot) == {'used', 'paths'} and _is_count(snapshot['used'])):
-            return False
+            return 'a snapshot is malformed'
         paths = snapshot['paths']
         if not isinstance(paths, dict) or len(paths) > _MAX_PATHS:
-            return False
+            return 'a snapshot has malformed or too many paths'
         retired = set()
         if not oldFormat:
             outside = {path for path in paths if _under_no_root(path, config)
@@ -443,10 +450,10 @@ def _valid_board(board, oldFormat=False, *, config):
                        _BLOB_ID.fullmatch(blobId) or board['format'] >= 8 and path.lower().endswith('.md')
                        and (path in retired or test_graph._is_data(path, config)) and _MARKDOWN_ID.fullmatch(blobId))
                    for path, blobId in paths.items()):
-            return False
+            return 'a snapshot path or blob id is malformed'
     fingerprints = board['fingerprints']
     if not isinstance(fingerprints, list) or len(fingerprints) > _MAX_FINGERPRINTS:
-        return False
+        return 'the environment records are malformed or too many'
     for fingerprint in fingerprints:
         if not (isinstance(fingerprint, dict)
                 and set(fingerprint) in ({*_OLD_ENVIRONMENT_KEYS, 'seq'}, {*_PYTEST_ENVIRONMENT_KEYS, 'seq'},
@@ -456,10 +463,10 @@ def _valid_board(board, oldFormat=False, *, config):
                         for key in _OLD_ENVIRONMENT_KEYS)
                 and all(isinstance(fingerprint[key], str) and _SNAPSHOT_NAME.fullmatch(fingerprint[key])
                         for key in ('pytestIni', 'config') if key in fingerprint)):
-            return False
+            return 'an environment record is malformed'
     files = board['files']
     if not isinstance(files, dict) or len(files) > _MAX_PATHS:
-        return False
+        return 'the file records are malformed or too many'
     if not oldFormat:  # a record of a path that is no test file of this table is another worktree's: left out, so it never reads green here
         for path in [path for path in files if _valid_path(path, ('',), config=config)
                      and not test_graph._is_test_file(path, config)]:
@@ -467,11 +474,11 @@ def _valid_board(board, oldFormat=False, *, config):
     for path, entry in files.items():
         if not (_valid_path(path, config=config) and test_graph._is_test_file(path, config)
                 and isinstance(entry, dict) and set(entry) <= set(_OUTCOMES)):
-            return False
+            return 'a file record has a bad path or outcome'
         for records in entry.values():
             if not (isinstance(records, list) and 1 <= len(records) <= (_MAX_SNAPSHOTS if legacy else _MAX_RECORDS)
                     and all(isinstance(record, dict) for record in records)):
-                return False
+                return "a file's result records are malformed"
             for record in records:
                 if not (set(record) == (_LEGACY_RECORD_KEYS if legacy else _RECORD_KEYS)
                         and (isinstance(record['snapshot'], str) and record['snapshot'] in snapshots if legacy
@@ -482,12 +489,12 @@ def _valid_board(board, oldFormat=False, *, config):
                         and not isinstance(record['seconds'], bool)
                         and math.isfinite(record['seconds']) and record['seconds'] >= 0
                         and isinstance(record['worktree'], str) and len(record['worktree']) <= 200):
-                    return False
+                    return 'a result record is malformed'
             if legacy and len({record['snapshot'] for record in records}) != len(records):
-                return False
+                return 'a file holds two records for one snapshot'
     misses = board.get(_MISS_KEY, [])
     if not (isinstance(misses, list) and len(misses) <= _MAX_MISSES):
-        return False
+        return 'the miss log is malformed or too long'
     if not oldFormat:  # a log line about a path that is no test file of this table: only log history is lost
         misses[:] = [miss for miss in misses
                      if not (isinstance(miss, dict) and isinstance(miss.get('path'), str) and _valid_path(miss['path'], ('',), config=config)
@@ -504,8 +511,8 @@ def _valid_board(board, oldFormat=False, *, config):
                         and isinstance(item[0], str) and len(item[0]) <= 400
                         and isinstance(item[1], str) and len(item[1]) <= 200
                         and isinstance(item[2], bool) for item in miss['changed'])):
-            return False
-    return True
+            return 'a miss entry is malformed'
+    return ''
 
 
 def _refuse_duplicates(pairs):
@@ -981,6 +988,28 @@ def _older_board_note(pathStore, config):
     if config['packagePrefix'] and os.path.lexists(Path(pathStore).parent / _OLD_STORE_NAME / _BOARD_NAME):
         return f' (an older board is in {_OLD_STORE_NAME}/: the next `run` tries to import it)'
     return ''
+
+
+def _board_file_reason(pathStore, *, config):
+    """Return fixed text saying why the stored graph file reads as an empty board, or '' if the file is a valid board.
+
+    The file is read again: it is missing, unreadable, written by newer tool code, or fails a shape rule
+    (``_board_refusal``). The text never holds any of the file's content.
+    """
+    pathBoard = Path(pathStore) / _BOARD_NAME
+    if not os.path.lexists(pathBoard):
+        return 'no graph file is stored for this host'
+    board = _read_json(pathBoard, _BOARD_LIMIT)
+    if board is None:
+        return 'the graph file cannot be read (a link, too large, not strict UTF-8 JSON, or a repeated key)'
+    version = board.get('format') if isinstance(board, dict) else None
+    if type(version) is int and version > FORMAT:
+        return f'the graph file was written by newer tool code (format {version}); use that code'
+    try:
+        reason = _board_refusal(board, config=config)
+    except (TypeError, ValueError, RecursionError, MemoryError, OSError):
+        return 'the graph file could not be checked'
+    return f'the graph file fails a shape rule: {reason}' if reason else ''
 
 
 def _read_old_board(pathStore, err, *, config):
@@ -4205,8 +4234,10 @@ def main(argv=None, out=None, err=None, start=None):
                 return _release_verdict(candidate, board, pathStore, out, err, config)
             return certify_command(root, board, pathStore, out, err, config=config)
         if not board['seq']:
+            reason = _board_file_reason(pathStore, config=config)
+            reason = f'; {reason}' if reason else ''
             print('the board is empty: nothing has been recorded for this repository and its pytest settings'
-                  f'{_older_board_note(pathStore, config)}', file=out)
+                  f'{_older_board_note(pathStore, config)}{reason}', file=out)
             return 0
         tree, ids = test_graph.read_worktree(root, config)
         config = _with_skip_mark_leftout(tree, config)
