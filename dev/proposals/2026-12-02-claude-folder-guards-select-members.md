@@ -71,3 +71,32 @@ A folder-guarded test that selected before no longer selects; the selected count
 ## Scope delta
 
 **Scope delta**: preserved
+
+## Review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02
+
+Reviewed commit: `ba1f65986`
+
+**Tier**: usual (light proposed)
+**Findings**: raised
+**Verdict**: REVISE (small, no redesign)
+**Tokens**: unknown
+
+The diagnosis is right and the fix is small. As written, the fix leaves `coverage` still disagreeing with `select`, and one lookup the proposal relies on is not in its list. Light tier fits.
+
+**Claims checked**
+
+* The six exact lookups exist at the cited lines: `test_graph.py:1900, 1907, 2015, 2112, 2451, 2729`, plus `2166`, `2738` (the `possible` sets) and `2790`. I read each. `2790` reuses the `fileGuards` set built at `2729`, so it needs no edit of its own. `1726` (`_names_module`) already matches folders; `1738` does not look up a path.
+* `_data_guards` (`1965-1992`) adds ancestor folders only for `declared` or `.md` paths, so a `.py` file in `dev/` or `install/` reaches only the exact routes. Matches the proposal.
+* The select table in Context I did not re-run (no scratch run, by my orders).
+
+**Findings**
+
+1. **`coverage` matches nothing for a code-root folder guard, so "apply the same match if it also matches exactly" is the wrong premise.** `coverage._index_guards` (`test_graph_coverage.py:109-141`) gives a token owners only if it is a file path, a `listed` root, or a `declared` root prefix ending in `/`. A token such as `install/_scaffold/` under a `code` root (`pyproject.toml`: `dev`, `install` are `code`) hits `'/' in token`, gets empty owners and is recorded as `unresolved-guard` (`:133-137`). So it has no edges at all, and `select` (after the fix) and `coverage` would disagree on exactly the three tests. `select` consumes the same edges at `test_graph.py:2151` and `2940`, and `result_keys` already uses the `unresolved-guard` path to hash folder contents (`:2953-2954`). Satisfier: in `_index_guards`, treat any token ending in `/` that is not a listed or declared root as a folder guard whose owners are the paths starting with it (the same branch the `listed`/`declared` case uses), and add the coverage side to the verification plan below. Without it the "Signals" line, "`select` and `coverage` disagree", fires on delivery.
+2. **The data-file route is missing.** The Effect section promises selection "on any Python or data edit inside the folder". For a non-Markdown data file in a `code` root, `_data_guards` sets `guards = {path}` only (`:1979`), and the lookup at `1987` is not among the six. A JSON or text file inside `dev/tools/_intent/` would still miss. Satisfier: add `1987` to the list (or build `guards` from ancestor folders when the kind is `code`), or narrow the claim to Python files.
+3. **Reuse the existing helper.** `_declared_path_guards(index, path)` (`2172-2176`) already returns tests whose `fileGuards` hold the path or an ancestor folder. The proposal adds "one small helper beside it" doing the same. Satisfier: call `_declared_path_guards` at each site (rename it if "declared" now misleads); no second helper.
+4. **The rule text is a shade stronger in the proposal than on the page.** `dev/rules/testing.md` says each guard "reruns the test whenever that path changes" and a folder is for a test that "checks every file in it"; it never says a member edit selects the folder's test. I read it as implying that, and the staleness keys do hash members, so the proposal's direction is sound; but "the way the rule already says" should read "the way the rule implies". No rule edit needed unless the Maintainer wants the sentence made explicit; the header comment edit (`test_graph.py` near 46-50) is the right home.
+5. **Verification plan.** A temporary test deleted before close proves the change once and leaves nothing to catch a regression. This is the selector's contract, so keep one permanent case in the runner's own tests: a code-root folder guard, a `.py` edit inside, a different-folder control, and a `coverage` edge for the same token. Satisfier: name that test in the plan of work, or say why it is not kept.
+
+**Tier.** Light fits: test tooling is not a high-risk surface (`dev/agent_collaboration.md`, "Review rules"), the change adds selection and never removes it, and no outside input is accepted. A folder guard now selects more, which costs test time only; a missed selection cannot arise from it.
+
+**Does any rule weaken or disappear?** No. Existing exact guards still select; the change is purely additive.
