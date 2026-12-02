@@ -2015,6 +2015,7 @@ def _declared_guards(index, path, name, skipped=None):
     because their Guards list does not name the module.
     """
     tests = _declared_path_guards(index, path)
+    wholeFile = bool(tests)  # a test that guards the file or its folder whole leaves no owner in it unguarded
     summary = index['modules'].get(_dotted_name(path, index['config']))
     if name == _MODULE_PROMISE_UNIT:
         tests |= _opaque_guards(index, path, skipped)
@@ -2025,13 +2026,13 @@ def _declared_guards(index, path, name, skipped=None):
                 tests |= callers
                 fallback |= broad
                 unguarded.extend(silent)
-        return tests, fallback, unguarded
+        return tests, fallback, [] if wholeFile else unguarded
     name = name.removesuffix(_PROMISE_SUFFIX)
     if summary is None or name not in summary['kinds']:
         return tests, False, []
     guards, fallback = _definition_guards(index, path, name, 'changed')
     callers, broad, silent = _spread_guards(index, path, name.split('.')[0])
-    return tests | guards | callers, fallback or broad, silent
+    return tests | guards | callers, fallback or broad, [] if wholeFile else silent
 
 
 def _is_promise_unit(name):
