@@ -45,6 +45,8 @@ Promises:
   summary uses the explicit legacy header or the first line of the relevant
   summary section. Only declared markers and headers determine waits and
   status. Advisory views do not alter the schema or grant authority.
+- `--roadmap --release NAME` reads one section as a read-only list with no
+  drain move; a roadmap row's Next cell contributes its full links only.
 - Parsers and renderers support the read-only views; main owns selection,
   output, and command status.
 """

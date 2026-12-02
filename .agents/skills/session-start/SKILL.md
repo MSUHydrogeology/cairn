@@ -168,7 +168,7 @@ order, and use the first rule that fits:
 4. `roadmap`: the project’s own current-release roadmap. Run only
    `python dev/tools/board.py --roadmap` to read it, from the current repository.
    Stop on a missing, unreadable, non-regular or linked source. Do not read the
-   raw roadmap, open its links or URLs or run `gh` writes or fetches.
+   raw roadmap, open its links or URLs or run `gh` writes or fetches. The `--release` option of that command is read-only and is not a drain target.
 5. A proposal or plan that exists under `dev/`, by its name or its path.
 
 Anything else is not a target: a URL, a path elsewhere, a negative number, or any
