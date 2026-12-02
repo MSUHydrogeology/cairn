@@ -170,3 +170,25 @@ The Tier stays light: all three cuts are test-only and none is protected.
 **ACCEPTED.** Light tier, review usual (done). The three cuts proceed; the protected replay script tests/replay_ordinary_c2_mutants.py becomes its own v0.9.1 row with a Security Review. Asked in the question dialog, the Maintainer chose "Accept; c2 script in v0.9.1 (Recommended)".
 
 **Elapsed**: unknown. **Tokens**: unknown.
+
+## Implementation closeout -- Claude Haiku 5.5 (Implementer) -- 2026-12-02
+
+Role: Implementer, under the parent's temporary orders (no `intent.py stage`; claims taken on exact files).
+
+**Outcome.** All three cuts landed, each in its own commit. Nothing else changed. `tests/replay_ordinary_c2_mutants.py` (protected) is untouched.
+
+**Commits (branch 0.9.1-dev)**
+
+1. `efa22bc1`: removes `_KEY_FIXTURE_DIGEST` and its final `sha256` assertion from `test_keys_are_independent_of_the_python_version` in `tests/test_test_graph_port.py`. The `ast.dump` independence check stays. 5 deletions.
+2. `09964c5c`: removes the inline `EXPECTED_TEMPLATE` literal from `tests/test_gitattributes_install.py`. The `content == EXPECTED_TEMPLATE` assertion goes; the installed-equals-source check stays; the CRLF case and the stderr lines now read `templates/core/gitattributes.txt`. The lock-row digest check stays (code verifies it). 2 insertions, 34 deletions.
+3. `04126f4d`: deletes `tests/replay_default_security_stance_mutants.py` (dead: stale bootstrap path, no caller, no test collects it). 175 deletions.
+
+**What I ran (conda_envs/cairn/bin/python, pytest):**
+- `tests/test_gitattributes_install.py` (whole file) and `tests/test_test_graph_port.py::test_keys_are_independent_of_the_python_version`: 11 passed, 30.36 s, run after commit 1 and 2 edits and before commit 3.
+- Grep of the repo for the stance script's name: only the archived plan and this proposal mention it.
+
+**What I did not run.** No graph run. No other test file in `tests/test_test_graph_port.py` (the file has many tests; only the touched one ran). No lint beyond the test run. No Security Review, which the protected c2 script still needs.
+
+**Process note.** The first commit auto-released my claim on all three files (intent.py said so). Commits 2 and 3 went through with a "staged path(s) with no active claim" warning. Their content is limited to the named files, so no harm to the repo, but the claim discipline slipped; I re-claimed the proposal file for this closeout.
+
+**Follow-up still open (not done here).** `tests/replay_ordinary_c2_mutants.py` and `tests/test_replay_ordinary_c2_mutants.py` (protected): stale fixture path and self-checked digests. Needs its own Security Review as the Response says.
