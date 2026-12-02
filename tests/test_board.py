@@ -10,14 +10,26 @@ Guards:
 - dev/tools/session.py
 - dev/tools/git_read.py
 - dev/tools/intent.py
-- dev/tools/_intent/
+- dev/tools/_intent/__init__.py
+- dev/tools/_intent/cli.py
+- dev/tools/_intent/conflict.py
+- dev/tools/_intent/hooks.py
+- dev/tools/_intent/identity.py
+- dev/tools/_intent/record_io.py
+- dev/tools/_intent/shared.py
 
 Whole-file guard reasons:
 dev/tools/board.py — the test runs this whole tool and asserts its roadmap, drain and never-read-a-link behavior (protected: containment path stays whole).
 dev/tools/session.py — the test runs the board through this whole script's reader.
 dev/tools/git_read.py — the board reads git through this whole helper.
 dev/tools/intent.py — the board reads claims through this whole tool.
-dev/tools/_intent/ — `--next` reads the claims ledger through the intent engine, which the test copies beside the board.
+dev/tools/_intent/__init__.py — `--next` reads the claims ledger through the intent engine, which the test copies beside the board; this file is part of it.
+dev/tools/_intent/cli.py — `--next` reads the claims ledger through the intent engine, which the test copies beside the board; this file is part of it.
+dev/tools/_intent/conflict.py — `--next` reads the claims ledger through the intent engine, which the test copies beside the board; this file is part of it.
+dev/tools/_intent/hooks.py — `--next` reads the claims ledger through the intent engine, which the test copies beside the board; this file is part of it.
+dev/tools/_intent/identity.py — `--next` reads the claims ledger through the intent engine, which the test copies beside the board; this file is part of it.
+dev/tools/_intent/record_io.py — `--next` reads the claims ledger through the intent engine, which the test copies beside the board; this file is part of it.
+dev/tools/_intent/shared.py — `--next` reads the claims ledger through the intent engine, which the test copies beside the board; this file is part of it.
 """
 
 import json

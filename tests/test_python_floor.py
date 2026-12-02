@@ -2,9 +2,35 @@
 
 Guards:
 - install/_scaffold/
+- install/_scaffold/__init__.py
+- install/_scaffold/_guard.py
+- install/_scaffold/cli.py
+- install/_scaffold/config.py
+- install/_scaffold/install.py
+- install/_scaffold/layout_catalog.py
+- install/_scaffold/layout_migration.py
+- install/_scaffold/lockfile.py
+- install/_scaffold/merge.py
+- install/_scaffold/security.py
+- install/_scaffold/skill_copy_receipts.py
+- install/_scaffold/slotmerge.py
+- install/_scaffold/upgrade.py
 
 Whole-file guard reasons:
-install/_scaffold/ — vermin reads every source file in the engine folder for the newest syntax it uses.
+install/_scaffold/ — the folder entry stays for its one Markdown file; the test scans the folder's Python files, each guarded below because a folder entry does not select on a Python edit.
+install/_scaffold/__init__.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/_guard.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/cli.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/config.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/install.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/layout_catalog.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/layout_migration.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/lockfile.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/merge.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/security.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/skill_copy_receipts.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/slotmerge.py — vermin reads this source file for the newest syntax it uses.
+install/_scaffold/upgrade.py — vermin reads this source file for the newest syntax it uses.
 Source: docs/methodology/runtime-contract.md:11 (requires-python >=3.11).
 
 Verifies that the scaffold engine (``bootstrap/_scaffold/``) does not
