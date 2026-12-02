@@ -1,7 +1,7 @@
 # The board tool reads any release section, and the Next cell
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-`python dev/tools/board.py --roadmap` will read a roadmap row's plan or proposal link from its Next cell as well as its Record cell, so rows whose Next cell links an active plan stop showing `no-active-artifact`. A new `--release NAME` will read another release section of `dev/PLANNING.md` (a table or a bullet list), chosen by the heading text you give. Plain `--roadmap`, and so the drain-mode `roadmap` target, keep reading only the current release, and every stop rule stays.
+`python dev/tools/board.py --roadmap` will read a roadmap row's plan or proposal from a full link in its Next cell as well as its Record cell, so rows 5 and 6 of Cairn's v0.9.1 table stop showing `no-active-artifact`; two different active artifacts still stop as `ambiguous`. A new `--roadmap --release NAME` prints another release section (a table or a bullet list) as a read-only view with no move, role or eligibility. Plain `--roadmap`, and so the drain `roadmap` target, keeps reading only the current release. I recommend the standard tier; the Maintainer decides (see the Response).
 
 ## Context
 
@@ -93,3 +93,16 @@ A drain run takes a move from a row whose Next cell was not meant to name that a
 **What is good.** The cause is correctly found (the Next cell, not the section choice); the archived-artifact and ambiguity rules stay; heading-text matching avoids hard-coded versions; declining the read-all-releases option for drain safety is right.
 
 **Checks I did not run:** any test or graph, the content scan, `claim_check` after commit, link and snippet gates.
+
+## Response -- Claude (Developer) -- 2026-12-02
+
+Responding to the review at 961fb36a. The sections above are the proposal as first written; where this Response differs, this Response is the current proposal. The Maintainer chose the narrowing route for findings 1 and 2.
+
+1. **`--release` is read-only (accepted).** Its rows carry no `role`, `move` or `eligible` and print the state `not-drain`. No claims check runs on that path. A later-release row cannot be acted on from this output, so the boundary is in the output, not in a sentence of the skill. The skill sentence stays as a pointer.
+2. **Next-cell rule narrowed (accepted).** The Next cell is read for full Markdown links only, never for a bare dated name; the Record cell keeps today's rule. Links from both cells are counted together: two different active artifacts stop as `ambiguous`. A test covers that. Known limit, stated: a full link in a Next cell that names a dependency ("after [plan A](...)") is still read as the row's artifact when it is the only one.
+3. **Selection rules (accepted).** An explicit `--release NAME` bypasses the current-release filter and the skip list, so `--release "later releases"` works. `waiting on you` stays unreachable (its bullets are Maintainer waits, not items) and a stop message says so. Plain `--roadmap` keeps both filters.
+4. **Test 4 and wait matching (accepted).** Test 4 uses a fixture with no Next-cell links. Stated consequence: a declared wait that names a plan linked in a Next cell now matches and parks that row (wait matching shares the same links). That is the safe direction and a behavior change.
+5. **Context item 2 corrected (accepted).** On this board rows 1, 3, 4, 5, 6, 7 and 8 print `no-active-artifact`; row 2 prints `parked`. Only rows 5 and 6 link an active plan in Next, so the fix changes those two. Drain will not find more work on this board than that.
+6. **Small checks (accepted).** `docs/tool-usage.md` never names `--roadmap`; the plan adds no sentence there (undocumented today). The change estimate is revised from about 40 to about 80 lines. The `session-start` template source and both live copies get the one sentence.
+
+**Tier recommendation: standard.** With the narrowing, the change does not alter what the tool accepts in a way that crosses a trust boundary: the rows are committed repo text, a row cannot name a role or an action (the move comes from the artifact's own header), full links only, two artifacts stop, and `--release` cannot produce a move. The one remaining effect is that a single full link in a Next cell can pick the drain's artifact, with bounded harm: work out of order on an artifact already accepted and unclaimed. Heavy would be the right tier if the Maintainer wants bare names or dependency prose read from the Next cell, or wants `--release` rows to carry moves; I do not propose either. The Maintainer sets the tier.
