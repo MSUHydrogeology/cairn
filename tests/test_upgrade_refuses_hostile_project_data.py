@@ -1021,3 +1021,26 @@ def test_a_contained_alias_into_git_data_is_refused_without_changing_it(world):
         assert_refused(upgrade(world.project, *action), world, "dst")
         assert description.read_bytes() == before
     assert not (world.project / STAGE_REL).exists()
+
+
+# --- the release-span note reads a lockfile version it must not echo -------------
+
+
+@pytest.mark.parametrize("value", [
+    "０.６.０",          # fullwidth ASCII-lookalike digits
+    "0." + "6" * 5000,                # a 5,000-digit run
+    "0.6\x1b[31m",                    # an escape sequence after the numbers
+    "0.6\n\x07",                      # a newline and a bell after the numbers
+    "unknown",
+    "",
+])
+def test_span_note_prints_nothing_for_a_hostile_lock_version(world, value):
+    lock = read_lock(world.project)
+    lock["cairn_version"] = value
+    write_lock(world.project, lock)
+    for flags in (("--plan",), ("--stage",)):
+        proc = upgrade(world.project, *flags)
+        said = proc.stdout + proc.stderr
+        assert "Traceback" not in said, said[-400:]
+        assert "beyond the direct span" not in said, flags
+        assert "\x1b" not in said and "０" not in said, flags

@@ -4127,3 +4127,57 @@ def test_full_list_is_refused_with_apply(tmp_path: Path) -> None:
     applied = _upgrade(project, "--apply", "--full-list")
     assert applied.returncode == 2
     assert "--full-list is accepted by --plan and --stage only" in applied.stdout + applied.stderr
+
+
+def _set_lock_version(project: Path, version: str) -> None:
+    import json
+    path = project / "dev" / ".cairn" / "cairn-lock.yml"
+    header = [ln for ln in path.read_text(encoding="utf-8").splitlines()
+              if ln.lstrip().startswith("#")]
+    lock = _lock_payload(project)
+    lock["cairn_version"] = version
+    path.write_text("\n".join(header) + "\n"
+                    + json.dumps(lock, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8")
+
+
+@pytest.mark.parametrize(("saved", "noted"), [
+    ("0.6.0", True), ("0.6", True),
+    ("0.7.0", False), ("0.8.0", False), ("0.9.0", False),
+    ("0.10.0", False), ("1.6.0", False),
+])
+def test_span_note_follows_the_two_minor_band_on_plan_and_stage(tmp_path, saved, noted):
+    project = tmp_path / "p"
+    project.mkdir()
+    assert _install(project) == 0
+    _set_lock_version(project, saved)
+    for flags in (["--plan"], ["--stage"]):
+        proc = _upgrade(project, *flags)
+        said = proc.stdout + proc.stderr
+        assert "Traceback" not in said, said[-400:]
+        assert ("beyond the direct span" in said) is noted, (flags, saved, said[-400:])
+        if noted:
+            assert "this Cairn is 0.9" in said
+
+
+def test_span_note_compares_with_the_running_cairn_under_to(tmp_path):
+    """Under --to the note still names the running Cairn, not the ref."""
+    project = tmp_path / "p"
+    project.mkdir()
+    assert _install(project) == 0
+    _set_lock_version(project, "0.6.0")
+    proc = _upgrade(project, "--plan", "--to", "HEAD")
+    said = proc.stdout + proc.stderr
+    assert "Traceback" not in said, said[-400:]
+    assert "this Cairn is 0.9" in said and "beyond the direct span" in said
+
+
+def test_apply_output_has_no_span_note(tmp_path):
+    project = tmp_path / "p"
+    project.mkdir()
+    assert _install(project) == 0
+    _set_lock_version(project, "0.6.0")
+    proc = _upgrade(project, "--apply")
+    said = proc.stdout + proc.stderr
+    assert "Traceback" not in said, said[-400:]
+    assert "beyond the direct span" not in said

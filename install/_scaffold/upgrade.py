@@ -1486,10 +1486,41 @@ def _hook_calls_old_tool(raw: bytes, old_words: set[str]) -> bool:
     return False
 
 
+#: A plain ``major.minor`` or ``major.minor.patch`` version, ASCII digits only,
+#: at most four digits a part.  Anything else is not read as a version.
+_SPAN_VERSION = re.compile(r"([0-9]{1,4})\.([0-9]{1,4})(?:\.[0-9]{1,4})?")
+
+
+def _release_span_note(lock_version: object, running_version: str) -> str | None:
+    """One line when the project is more than two minor releases behind.
+
+    Printed only for the same major version, when the saved minor is at least
+    three below the running one.  Returns ``None`` for a newer or differing
+    major, a gap of two or fewer, or any value that is not a plain version
+    (``unknown``, non-ASCII digits, long runs, control characters).  Prints only
+    the two parsed numbers.  Informational: it never stops the upgrade.
+    """
+    if not isinstance(lock_version, str):
+        return None
+    saved = _SPAN_VERSION.fullmatch(lock_version)
+    running = _SPAN_VERSION.fullmatch(running_version)
+    if saved is None or running is None:
+        return None
+    s_major, s_minor = int(saved.group(1)), int(saved.group(2))
+    r_major, r_minor = int(running.group(1)), int(running.group(2))
+    if s_major != r_major or s_minor > r_minor or r_minor - s_minor <= 2:
+        return None
+    return (
+        f"This project's lockfile says {s_major}.{s_minor}; this Cairn is "
+        f"{r_major}.{r_minor}. That is beyond the direct span: upgrade one "
+        "release at a time. See install/UPGRADE.md, Start here."
+    )
+
+
 def _print_upgrade_report(
     plans: list[FilePlan], structural: dict[str, Any],
     citation: bool | None, *, mode: str, drift: str | None = None,
-    full_list: bool = False,
+    span: str | None = None, full_list: bool = False,
 ) -> None:
     import collections
     by_kind: dict[str, list[str]] = collections.defaultdict(list)
@@ -1498,6 +1529,8 @@ def _print_upgrade_report(
     print(f"\nCairn upgrade -- {mode}\n" + "=" * 40)
     if drift:
         print(f"  {drift}")
+    if span:
+        print(f"  {span}")
     order = ["clean", "clean-locally-modified", "directory-blocked", "new-core",
              "new-core-blocked", "new-core-lockconflict",
              "new-module", "new-module-blocked", "new-module-lockconflict",
@@ -5995,6 +6028,8 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
     drift = _behind_by_n(
         cairn_root, lock.get("cairn_commit"),
         args.to or _cairn_commit(cairn_root))
+    # Under --to the note still compares with the running Cairn, not the ref.
+    span = _release_span_note(lock.get("cairn_version"), _cairn_version(cairn_root))
 
     if args.stage:
         wrapper_rec = next((rec for rec in lock.get("files", [])
@@ -6033,7 +6068,7 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
         _print_upgrade_report(plans, structural, citation, mode="stage",
-                              drift=drift, full_list=args.full_list)
+                              drift=drift, span=span, full_list=args.full_list)
         _print_adopt_command(adopt_hints)
         # --stage writes only the gitignored review surface, so it
         # *completes* even on a dirty tree -- but advise when the write-set
@@ -6067,7 +6102,7 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
 
     # Default: --plan (strictly read-only).
     _print_upgrade_report(plans, structural, citation,
-                          mode="plan (read-only)", drift=drift,
+                          mode="plan (read-only)", drift=drift, span=span,
                           full_list=args.full_list)
     if any(fp.kind in ("retired-untouched", "retired-gone") for fp in plans):
         print("\n  To remove the untouched copies above and clear the records of "
