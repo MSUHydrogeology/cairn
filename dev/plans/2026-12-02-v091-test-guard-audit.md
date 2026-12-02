@@ -861,3 +861,48 @@ Run in parallel in separate worktrees; the coordinator merged each batch's commi
 **Guards.** Narrowed: `test_quality_gate_neutrality` from the whole `tests/quality_gate.py` to the neutrality path and the installer manifest functions its last case runs. Added, where an assertion reads code no guard named: the install path (`cli.main`, `install_core`, `install_modules`, `_install_one`, `config._MODULE_MAPPINGS` and peers) in `test_claim_check_module` and `test_test_coupling`; `templates/core/dev/modules/README.md` and the `templates/modules/` folder in `test_claim_check_module`; `dev/tools/session.py`, `git_read.py`, `intent.py` and the seven `_intent/*.py` modules in `test_session_failsafe` (its real-command test runs the `dev/tools` copies); `examples/scientific-minimal/test_water_budget.py` in `test_test_coupling`. Kept whole with reasons: `tests/quality_gate.py` in `test_quality_gate_cli`; `session.py` and `git_read.py` in `test_session_failsafe`; the one file `test_session_start_drain_rules` reads.
 
 **Unguarded (advice only).** `test_quality_gate_neutrality`'s last case reads manifest source sizes under `templates/`; a template emptied or filled without a manifest change is not guarded. No owner promise blocks written.
+| `pair-fe661f18` | 2 | 2 | 2 |
+| `pair-b4e759f6` | 16 | 13 | 12 |
+| `pair-e864cbe6` | 4 | 4 | 7 |
+| `pair-00c4ec4e` | 4 | 4 | 5 |
+| `pair-ededa761` | 5 | 6 | 8 |
+| `pair-a19ef6cf` | 7 | 7 | 13 |
+| `pair-5f24071f` | 15 | 16 | 17 |
+| `pair-bbf4b414` | 3 | 3 | 6 |
+| `pair-2a700695` | 3 | 3 | 6 |
+| `pair-889dd88d` | 2 | 2 | 2 |
+| `pair-5960cb1d` | 36 | 19 | 18 |
+| `pair-3ac175ce` | 16 | 14 | 17 |
+| `pair-10df36f2` | 5 | 6 | 8 |
+| `pair-8a976163` | 5 | 6 | 8 |
+| `pair-a09c0d6d` | 13 | 10 | 13 |
+| `pair-a29e988c` | 13 | 10 | 13 |
+| `pair-59551a15` | 8 | 9 | 11 |
+| `pair-4be80c08` | 7 | 2 | 2 |
+| `pair-b6891e1d` | 32 | 27 | 28 |
+| `pair-dbdcb4a2` | 5 | 6 | 8 |
+| `pair-4dd6ffc5` | 1 | 1 | 1 |
+| `pair-52033b5d` | 14 | 6 | 10 |
+| `pair-01fdfecb` | 11 | 11 | 20 |
+| `pair-90905fb8` | 5 | 6 | 8 |
+| `pair-6e115d28` | 5 | 6 | 8 |
+| `pair-e15aa52e` | 11 | 12 | 15 |
+| `pair-afc275fb` | 5 | 6 | 8 |
+| `pair-70395633` | 7 | 7 | 9 |
+| `pair-3cc800be` | 4 | 4 | 6 |
+| `pair-2cc4164a` | 5 | 6 | 8 |
+| `pair-3fad3b54` | 4 | 4 | 6 |
+| `pair-7031f5ec` | 4 | 4 | 6 |
+| `pair-e76b522a` | 36 | 37 | 41 |
+| `pair-7b6205e4` | 41 | 34 | 36 |
+| `pair-8e5a49fe` | 20 | 19 | 19 |
+| `pair-ad38cb06` | 5 | 6 | 8 |
+| `pair-df05cf63` | 1 | 1 | 1 |
+| `pair-fc30bead` | 37 | 22 | 21 |
+| `pair-57db1075` | 4 | 4 | 6 |
+| `pair-2285ae4a` | 20 | 21 | 21 |
+| `hub-scaffold` | 73 | 10 | 14 |
+| `hub-install` | 36 | 19 | 18 |
+| `hub-upgrade` | 28 | 22 | 23 |
+| `hub-config` | 16 | 13 | 12 |
+| **Total (44)** | **594** | **450** | **529** |
