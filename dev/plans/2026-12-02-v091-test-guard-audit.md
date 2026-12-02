@@ -345,3 +345,46 @@ Docstrings only (AST check). Closed: (1) `test_upgrade_module_additions` guards 
 Probes rerun (scratch worktree, edited tests as base, `select BASE HEAD`); each selects its test: `rec["hash"] = new_hash` replaced by `pass` in `_cmd_finalize_lockfile` selects `test_verify_integrity`; the install-time lockfile write made an in-place `write_bytes` selects `test_upgrade_module_additions`; `_assert_safe_write(gitignore, target)` removed from `seed_gitignore` selects `test_skills_upgrade`; `security._assert_safe_write` made a no-op selects `test_skills_upgrade`.
 
 **Rule from here (coordinator, 2026-12-02).** Every batch has dropped a refusal guard, so before a batch is committed: list each refusal, containment or integrity assertion of every edited test, plant one edit per refusal in the code that raises it, and record that `select` picks the test. Batch 5 follows it.
+
+
+## Batch 5 -- Developer (Implementer) -- 2026-12-02
+
+**Scope.** The next 12 test files with no hub in their `Guards:` list (or one reached for setup only), taken by number of whole-file guards with no reason: review_stance_in_shipped_files, check_cairn_content, contract/writing_rules_ship, status_vocabulary_advisory, replacement_tools, issue_capture_bootstrap, skills_self_heal, core_dev_folders, board, integration/prune_tools, contract/test_graph_roster, contract/scientific_check_guidance_ships. Set aside: `tests/security/` files, `verify_ref`, `test_upgrade.py` (held elsewhere), `environment_canary`. Most of these guard scripts the tests run whole, so the batch mostly writes reasons, drops guards the test never reads (`portable_security_policy.json`, `test_graph_run.py`, `quality_gate.py`, `issue-capture.md`, the `install/scaffold.py` and `merge.py` guards of the scientific-check test, which reads `parse_slots` only), folds redundant entries into a folder guard (`templates/core/`), and adds guards where an assertion reached unguarded code (`dev/tools/git_read.py` for the legacy-route refusals, `dev/tools/graph_release.py`, `tests/security_manifest.py` and `pyproject.toml` for the roster test). `install.py` in `prune_tools` becomes `cli.main`, `install_modules` and `_MODULE_MAPPINGS` (setup).
+
+**New rule applied (coordinator, 2026-12-02).** Before committing, list every refusal, containment or integrity assertion of each edited test, plant one edit per refusal in the code that raises it, and record that `select` picks the test. The list and the probe result follow in the result section.
+
+**Expected saving, written before editing.** Same method and 7 items as batches 2 to 4. These tests rarely depend on the four hubs, so little is expected.
+
+| Test file | Selected before | Expected after | Expected removed |
+| --- | --- | --- | --- |
+| `review_stance_in_shipped_files` | 0 | 0 | 0 |
+| `check_cairn_content` | 0 | 0 | 0 |
+| `writing_rules_ship` | 1 | 0 | 1 |
+| `status_vocabulary_advisory` | 1 | 1 | 0 |
+| `replacement_tools` | 1 | 1 | 0 |
+| `issue_capture_bootstrap` | 1 | 0 | 1 |
+| `skills_self_heal` | 1 | 1 | 0 |
+| `core_dev_folders` | 1 | 0 | 1 |
+| `board` | 1 | 1 | 0 |
+| `prune_tools` | 4 | 0 | 4 |
+| `test_graph_roster` | 0 | 0 | 0 |
+| `scientific_check_guidance_ships` | 1 | 0 | 1 |
+| **Total** | **12** | **4** | **8** |
+
+**Batch 5 result (12 test files edited; docstrings only).** An AST comparison with the docstring cut out shows no code changed, so no assertion changed. Checks: `select` only; no pytest, no graph.
+
+- *Measured.* Same 7 of 44 items: these 12 files were selected 12 times before and 4 after, 8 removed against 8 expected. Nothing was added. The 4 left are in pair `e76b522a`, which edits files they guard whole.
+- *Refusal, containment and integrity assertions, and the planted edit for each.* Each edit was made in the code that raises or decides it, in a scratch worktree with the edited tests as base; each `select BASE HEAD` picks the test named.
+  - `test_review_stance_in_shipped_files` (byte-identical twins, every file under `templates/core/`): a statement added to `dev/modules/model-selection.md`, and to `templates/core/AGENTS.md`.
+  - `test_check_cairn_content` (link-loader delegation, scanner strictness class): `link_check.main` and `content_scan.scan_text` touched.
+  - `test_writing_rules_ship`, `test_status_vocabulary_advisory`: no refusal; a line added to `docs/plain-language.md` and to `docs/methodology/plans.md`.
+  - `test_replacement_tools` (legacy `ls-tree` and `show` refuse a target-local git route; ambiguous parent links; a missing helper is refused): `dev/tools/git_read.py` `run_git`, `tests/gen_legacy_code_review_passes.py` `_git`, `tests/audit_report.py` `_sidefile_parent`, `dev/tools/board.py` `_render`.
+  - `test_issue_capture_bootstrap`: no refusal; a statement added to `dev/tools/bootstrap_github_labels.py` (a comment-only first try changed no key, as the testing rule says, and is not counted).
+  - `test_skills_self_heal` (legacy link preserved, redirected receipt refused before updates, never written through a link at a receipted copy): `session._assert_not_linked`, `session._write_replacing`, `skill_copy_receipts._load_receipt`, `reconcile_skill_copies`.
+  - `test_core_dev_folders` (which edits integrity tolerates and which it fails): `install/verify_integrity.py` `verify`.
+  - `test_board` (a linked artifact is named and never read): `board._check_source` and `_render`.
+  - `integration/test_prune_tools` (live claim refuses, changed size refuses, hostile temp link not followed, linked reflections folder refused): `prune_intents.compact`, `prune_intents._atomic_rewrite`, `prune_reflections._refuse_linked_directory`.
+  - `contract/test_test_graph_roster` (duplicate tier, tier without patterns, malformed release-only group, missing roster table, foreign `test_graph` origin): `test_graph_roster.load_tiers`, `load_release_only`, `graph_release._module_at`.
+  - `contract/test_scientific_check_guidance_ships`: no refusal; `merge.parse_slots` and the plan template touched.
+- *Guards added where an assertion reached unguarded code:* `dev/tools/git_read.py` (replacement_tools), `dev/tools/graph_release.py`, `tests/security_manifest.py` and `pyproject.toml` (roster test). *Dropped as never read:* `portable_security_policy.json`, `test_graph_run.py`, `quality_gate.py`, `issue-capture.md`; `install/scaffold.py` and `merge.py` whole in the scientific-check test (now `merge.parse_slots`); the `install.py` whole guard of `prune_tools` (now `cli.main`, `install_modules`, `_MODULE_MAPPINGS`); the 8 redundant `templates/core/*` entries of `review_stance` (the folder guard covers them).
+- *Not read in full:* `writing_rules_ship`, `status_vocabulary_advisory` and `issue_capture_bootstrap` reasons come from their imports, fixtures and test names; `test_check_cairn_content` and `test_replacement_tools` were read at the refusal sites only. A reviewer should spot-check them.

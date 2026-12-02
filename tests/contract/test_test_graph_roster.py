@@ -13,8 +13,16 @@ placed exactly once.
 Guards:
 - dev/tools/test_graph_roster.py
 - dev/tools/test_graph.py
-- dev/tools/test_graph_run.py
-- tests/quality_gate.py
+- dev/tools/graph_release.py
+- tests/security_manifest.py
+- pyproject.toml
+
+Whole-file guard reasons:
+dev/tools/test_graph_roster.py — the test's subject: every roster rule and refusal in this whole file.
+dev/tools/test_graph.py — the test checks the roster tool and the release reader refuse a foreign test_graph.
+dev/tools/graph_release.py — the foreign-origin refusal the test asserts is raised in this whole file.
+tests/security_manifest.py — the test reads RELEASE_EXCLUDED_TESTS from it and checks every excluded file is placed.
+pyproject.toml — the test reads the real roster table and checks every test file is placed.
 """
 from __future__ import annotations
 

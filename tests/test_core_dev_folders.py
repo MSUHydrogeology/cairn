@@ -14,6 +14,12 @@ Guards:
 - templates/core/dev/rules/README.md
 - templates/core/dev/strategy/README.md
 
+Whole-file guard reasons:
+install/verify_integrity.py — the test asserts which edits the integrity check tolerates and which it fails, which every check in the file decides (protected: integrity path stays whole).
+templates/core/dev/upstream/README.md — the test compares the installed copy with this whole file and edits it to probe integrity.
+templates/core/dev/rules/README.md — the test compares the installed copy with this whole file and edits it to probe integrity.
+templates/core/dev/strategy/README.md — the test compares the installed copy with this whole file and edits it to probe integrity.
+
 Run from the Cairn repo root:
     python -m pytest bootstrap/tests/test_core_dev_folders.py
 """

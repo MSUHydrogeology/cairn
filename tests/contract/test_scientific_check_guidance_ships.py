@@ -2,10 +2,13 @@
 """Keep the acceptance-template machine slot available to the installer.
 
 Guards:
+- install._scaffold.merge.parse_slots
 - dev/plans/_template.md
-- install/scaffold.py
-- install/_scaffold/merge.py
 - templates/core/dev/plans/_template.md
+
+Whole-file guard reasons:
+dev/plans/_template.md — the test compares this copy of the template with the shipped one.
+templates/core/dev/plans/_template.md — the test parses this whole template's slots and checks its guidance block.
 """
 from pathlib import Path
 

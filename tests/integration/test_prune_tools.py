@@ -4,10 +4,17 @@ These two goodnight compaction tools are shipped with the ``reflections``
 and ``work-intents`` modules respectively.
 
 Guards:
+- install._scaffold.cli.main
+- install._scaffold.install.install_modules
+- install._scaffold.config._MODULE_MAPPINGS
 - templates/modules/default-on/prune_reflections.py
 - templates/modules/team-gated/prune_intents.py
 - dev/tools/intent.py
-- install/_scaffold/install.py
+
+Whole-file guard reasons:
+templates/modules/default-on/prune_reflections.py — the test runs the installed copy of this whole tool and its refusal of linked folders (protected: refusal path stays whole).
+templates/modules/team-gated/prune_intents.py — the test runs the installed copy of this whole tool and asserts its live-claim, changed-size and hostile-temp-link refusals (protected: refusal path stays whole).
+dev/tools/intent.py — the prune tool loads this whole tool's log reader.
 
 This module covers:
 

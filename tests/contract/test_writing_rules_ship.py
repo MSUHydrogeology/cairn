@@ -2,13 +2,22 @@
 """Keep the published writing standard aligned and verify shipped behavior.
 
 Guards:
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
 - dev/agent_collaboration.md
 - docs/plain-language.md
-- install/scaffold.py
 - templates/core/dev/agent_collaboration.md
 - templates/core/dev/plans/_template.md
 - templates/core/dev/proposals/_template.md
 - templates/core/dev/strategy/_template.md
+
+Whole-file guard reasons:
+dev/agent_collaboration.md — the test reads the Cairn Plain Language section of this copy and compares it with the shipped one.
+docs/plain-language.md — the test reads the copyable standard fenced in this page and compares it with the loop's section.
+templates/core/dev/agent_collaboration.md — the test reads the Cairn Plain Language section of this file and of its installed copy.
+templates/core/dev/plans/_template.md — the test reads this shipped template and its installed copy for the writing rules.
+templates/core/dev/proposals/_template.md — the test reads this shipped template and its installed copy for the writing rules.
+templates/core/dev/strategy/_template.md — the test reads this shipped template and its installed copy for the writing rules.
 """
 from pathlib import Path
 import re

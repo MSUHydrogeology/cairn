@@ -7,12 +7,8 @@ structure and geometry.
 
 Guards:
 - templates/core/
-- templates/core/AGENTS.md
-- templates/core/dev/agent_collaboration.md
 - dev/agent_collaboration.md
-- templates/core/dev/proposals/_template.md
 - dev/proposals/_template.md
-- templates/core/dev/plans/_template.md
 - dev/plans/_template.md
 - templates/modules/team-gated/model-selection.md
 - dev/modules/model-selection.md
@@ -22,6 +18,20 @@ Guards:
 - docs/assets/dual-review-independence.svg
 - templates/onboarding/agent-team-onboarding.md
 - templates/onboarding/dev-tour.md
+
+Whole-file guard reasons:
+templates/core/ — the placeholder check reads every file under it, and the shipped loop, agent file and templates are read by name.
+dev/agent_collaboration.md — the test compares this copy of the loop with the shipped one (roster and structure).
+dev/proposals/_template.md — the test compares this copy of the template with the shipped one.
+dev/plans/_template.md — the test compares this copy of the template with the shipped one.
+templates/modules/team-gated/model-selection.md — the test compares this file byte for byte with its twin.
+dev/modules/model-selection.md — the test compares this file byte for byte with its twin.
+templates/skills/session-start/SKILL.md — the test compares this file byte for byte with its twin.
+.agents/skills/session-start/SKILL.md — the test compares this file byte for byte with its twin.
+install/fidelity-check.md — the test compares its sample roster with the loop document.
+docs/assets/dual-review-independence.svg — the test parses the whole figure for its accessible conclusion and embed geometry.
+templates/onboarding/agent-team-onboarding.md — the test compares an installed onboarding copy with this page.
+templates/onboarding/dev-tour.md — the test compares an installed onboarding copy with this page.
 """
 from __future__ import annotations
 

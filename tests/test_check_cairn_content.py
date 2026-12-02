@@ -14,10 +14,17 @@ Guards:
 - tests/check_cairn.py
 - templates/modules/team-gated/content_scan.py
 - templates/modules/team-gated/link_check.py
-- templates/modules/team-gated/portable_security_policy.json
 - templates/skills/_lib/git_read.py
 - templates/modules/default-on/claim_check.py
 - tests/measurements.py
+
+Whole-file guard reasons:
+tests/check_cairn.py — the test runs this whole script and asserts its file-class routing, flags and switches.
+templates/modules/team-gated/content_scan.py — check_cairn composes this scanner and the test asserts the strictness class it applies.
+templates/modules/team-gated/link_check.py — the test edits a copy of this loader and asserts the real self-check delegates to it.
+templates/skills/_lib/git_read.py — the test's reader checks run through this helper.
+templates/modules/default-on/claim_check.py — check_cairn composes this checker.
+tests/measurements.py — check_cairn loads this registry.
 """
 
 from __future__ import annotations

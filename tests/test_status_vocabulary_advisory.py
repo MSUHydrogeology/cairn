@@ -14,6 +14,13 @@ Guards:
 - docs/methodology/lifecycle.md
 - docs/methodology/plans.md
 
+Whole-file guard reasons:
+templates/skills/_lib/board.py — the test runs this whole script and asserts its status-vocabulary advisory.
+templates/skills/_lib/session.py — the test runs this whole script and asserts the advisory it prints.
+templates/core/AGENTS.md — the test checks the status words this whole file names.
+docs/methodology/lifecycle.md — the test checks the status words this whole page names.
+docs/methodology/plans.md — the test checks the status words this whole page names.
+
 Checks:
 - `board` and `session-start` name each status outside the vocabulary in one advisory line, marked unknown or retired.
 - Neither tool drops an artifact or changes its exit code because its status is unknown.

@@ -13,6 +13,10 @@ Guards:
 - dev/tools/_intent/
 
 Whole-file guard reasons:
+dev/tools/board.py — the test runs this whole tool and asserts its roadmap, drain and never-read-a-link behavior (protected: containment path stays whole).
+dev/tools/session.py — the test runs the board through this whole script's reader.
+dev/tools/git_read.py — the board reads git through this whole helper.
+dev/tools/intent.py — the board reads claims through this whole tool.
 dev/tools/_intent/ — `--next` reads the claims ledger through the intent engine, which the test copies beside the board.
 """
 
