@@ -2125,6 +2125,9 @@ def test_fresh_repository_creates_only_the_new_store(graph_root):
 _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/modules/model-selection.md",
     "examples/scientific-minimal/test_water_budget.py",
+    "templates/modules/default-on/measurements.py",
+    "templates/modules/default-on/token_budget.py",
+    "templates/modules/default-on/verify_counts.py",
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
     "dev/release/gitleaks-version-support.md",
