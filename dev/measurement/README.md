@@ -84,6 +84,15 @@ them.
   }
   ```
 
+  Windows Codex Desktop logs name the Windows folder, which no WSL project path
+  equals. To count that usage for a project, add an optional `workdir_maps`
+  list (up to 64 entries). Each entry names a `codex` source alias, one exact
+  Windows folder label and a project alias, for example
+  `{"source": "codex-main", "workdir": "C:\\Users\\someone\\Work\\sample", "project": "cairn"}`.
+  The label is compared as text for that source only: it is never opened, joined
+  to a path or written to the ledger, summary or report, and it must not equal a
+  project path. A map change does not re-attribute events already in the ledger.
+
   The bare `python tools/meter.py --json` command checks only whether
   configuration is disabled or unavailable; it does not collect.
   `python tools/meter.py refresh --json` reads only configured source roots

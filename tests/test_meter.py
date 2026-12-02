@@ -337,3 +337,129 @@ def test_a_parent_step_change_during_the_subagent_leaves_its_reply_untied():
         (datetime(2026, 12, 2, 10, 0, 10, tzinfo=timezone.utc), "planA", "s2")]}
     reply = datetime(2026, 12, 2, 10, 0, 30, tzinfo=timezone.utc)
     assert tie("proj", _delegated_record("2026-12-02T10:00:00+00:00"), reply, stages)[0] == "untied"
+
+
+# A Windows Codex folder label bound to a configured project (issue #109). Every label is made up.
+LABEL = "C:\\Users\\someone\\Work\\sample"
+
+
+def _config_with_maps(setup, maps, extra_sources=()):
+    path = setup.home / ".cairn/meter.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    config["sources"].extend(extra_sources)
+    config["workdir_maps"] = maps
+    setup.write_private(path, json.dumps(config).encode())
+
+
+def _codex_record_set(setup, root, cwd):
+    (root / "session.jsonl").write_bytes(codex_log(cwd))
+
+
+MAP = {"source": "codex-source", "workdir": LABEL, "project": "sample"}
+
+
+@pytest.mark.parametrize("cwd, events", [
+    pytest.param(LABEL, 1, id="mapped-label"),
+    pytest.param("D:\\Other\\Work\\sample", 0, id="other-label-with-the-same-last-folder"),
+    pytest.param("c:\\users\\someone\\work\\sample", 0, id="label-is-compared-as-exact-text"),
+])
+def test_a_mapped_windows_label_attributes_only_that_exact_label(
+        tmp_path, monkeypatch, capsys, cwd, events):
+    setup = Setup(tmp_path)
+    _config_with_maps(setup, [MAP])
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    _codex_record_set(setup, setup.roots["codex"], cwd)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    assert sum(row["events"] for row in export["by_plan_step"]) == events
+    text = setup.export().read_text(encoding="utf-8") + out
+    assert "Users" not in text and "someone" not in text and "Other" not in text
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
+    assert "someone" not in out and "Work" not in out
+
+
+def test_without_a_map_a_windows_label_is_still_rejected_off_windows(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    _codex_record_set(setup, setup.roots["codex"], LABEL)
+    run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    assert export["by_plan_step"] == []
+
+
+@pytest.mark.parametrize("log_in, events", [
+    pytest.param("codex", 1, id="the-source-the-label-is-mapped-under"),
+    pytest.param("second", 0, id="another-source-with-the-same-label"),
+])
+def test_a_label_mapped_under_one_source_does_not_attribute_another_sources_record(
+        tmp_path, monkeypatch, capsys, log_in, events):
+    setup = Setup(tmp_path)
+    second = tmp_path / "second-codex-logs"
+    second.mkdir()
+    _config_with_maps(setup, [MAP], extra_sources=[
+        {"alias": "second-source", "tool": "codex", "root": str(second)}])
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    _codex_record_set(setup, {"codex": setup.roots["codex"], "second": second}[log_in], LABEL)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    assert sum(row["events"] for row in export["by_plan_step"]) == events
+
+
+def test_a_mapped_label_in_a_record_from_an_unapproved_root_stays_unattributed(tmp_path):
+    namespace = runpy.run_path(str(METER), run_name="meter_map_test")
+    root = tmp_path / "approved-logs"
+    config = {"version": 1, "enabled": True,
+              "sources": [{"alias": "codex-source", "tool": "codex", "root": str(root)}],
+              "projects": [{"alias": "sample", "path": str(tmp_path / "p"), "remote": REMOTE}],
+              "workdir_maps": [MAP]}
+    log = codex_log(LABEL)
+
+    def attributed(source_root):
+        batch = namespace["read_records"]("codex", io.BytesIO(log).readlines(), config=config,
+                                          source_aliases=["codex-source"],
+                                          source_root=str(source_root))
+        return [event for event in batch["events"] if event.get("project_alias")]
+
+    assert len(attributed(root)) == 1                           # known positive
+    assert attributed(tmp_path / "unapproved-logs") == []
+
+
+def _base_config(**extra):
+    config = {"version": 1, "enabled": True,
+              "sources": [{"alias": "codex-source", "tool": "codex", "root": "/logs/codex"},
+                          {"alias": "claude-source", "tool": "claude", "root": "/logs/claude"}],
+              "projects": [{"alias": "sample", "path": "/work/sample", "remote": REMOTE}]}
+    config.update(extra)
+    return json.dumps(config).encode()
+
+
+def test_a_valid_workdir_map_survives_into_the_checked_config():
+    validate = runpy.run_path(str(METER), run_name="meter_cfg_test")["validate_config_bytes"]
+    assert validate(_base_config(workdir_maps=[MAP]))["workdir_maps"] == [MAP]
+    assert "workdir_maps" not in validate(_base_config())
+
+
+@pytest.mark.parametrize("maps", [
+    pytest.param("text", id="not-a-list"),
+    pytest.param([{**MAP, "extra": 1}], id="extra-key"),
+    pytest.param([{"source": "codex-source", "workdir": LABEL}], id="missing-key"),
+    pytest.param([{**MAP, "source": "nobody"}], id="unknown-source"),
+    pytest.param([{**MAP, "source": "claude-source"}], id="source-is-not-codex"),
+    pytest.param([{**MAP, "project": "nobody"}], id="unknown-project"),
+    pytest.param([{**MAP, "workdir": "/work/other"}], id="not-a-windows-path"),
+    pytest.param([{**MAP, "workdir": "C:\\Work\\..\\x"}], id="dotdot-component"),
+    pytest.param([{**MAP, "workdir": "/work/sample"}], id="equals-a-project-path"),
+    pytest.param([MAP, dict(MAP)], id="repeated-pair"),
+    pytest.param([{**MAP, "workdir": "C:\\Work\\n%d" % number} for number in range(65)],
+                 id="more-than-64"),
+])
+def test_a_bad_workdir_map_makes_the_whole_config_invalid(maps):
+    namespace = runpy.run_path(str(METER), run_name="meter_cfg_test")
+    with pytest.raises(Exception):
+        namespace["validate_config_bytes"](_base_config(workdir_maps=maps))

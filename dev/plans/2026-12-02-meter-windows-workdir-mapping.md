@@ -1,7 +1,7 @@
 # Plan: Meter maps a Windows Codex workdir to a WSL project
 
 **Source proposal**: dev/proposals/archive/2026-12-02-claude-meter-windows-workdir-mapping.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: `dev/rules/protected-surfaces.md` (`dev/tools/meter.py` is not listed; the template copy is, see "The work"); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Development lifecycle"

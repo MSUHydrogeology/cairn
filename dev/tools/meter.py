@@ -236,6 +236,36 @@ def _is_real_path_within(path_text, root_text):
             or _is_path_within(real_parent, real_root))
 
 
+MAX_WORKDIR_MAPS = 64
+
+
+def _validate_workdir_maps(value, sources, project_aliases, project_paths):
+    """Check the closed list that binds a Windows Codex folder label to a project.
+
+    A label is compared as text and is never opened or joined to a path.
+    """
+    if not isinstance(value, list) or len(value) > MAX_WORKDIR_MAPS:
+        raise ValueError
+    tool_by_alias = {source["alias"]: source["tool"] for source in sources}
+    seen, maps = set(), []
+    for entry in value:
+        if not isinstance(entry, dict) or set(entry) != {"source", "workdir", "project"}:
+            raise ValueError
+        source, project = _safe_alias(entry["source"]), _safe_alias(entry["project"])
+        workdir = entry["workdir"]
+        if tool_by_alias.get(source) != "codex" or project not in project_aliases:
+            raise ValueError
+        try:
+            _windows_absolute_parts(workdir)
+        except Unavailable:
+            raise ValueError from None
+        if workdir in project_paths or (source, workdir) in seen:
+            raise ValueError
+        seen.add((source, workdir))
+        maps.append({"source": source, "workdir": workdir, "project": project})
+    return maps
+
+
 def validate_config_bytes(raw):
     """Validate only the closed local opt-in schema; never imply collection."""
     try:
@@ -245,7 +275,7 @@ def validate_config_bytes(raw):
                            parse_constant=_reject_constant)
         required = {"version", "enabled", "sources", "projects"}
         if (not isinstance(value, dict) or not required <= set(value)
-                or set(value) - required - {"requested_accounts", "models_config"}):
+                or set(value) - required - {"requested_accounts", "models_config", "workdir_maps"}):
             raise ValueError
         if type(value["version"]) is not int or value["version"] != CONFIG_VERSION:
             raise ValueError
@@ -289,6 +319,9 @@ def validate_config_bytes(raw):
         result = {"version": CONFIG_VERSION, "enabled": value["enabled"],
                   "sources": sources, "projects": projects,
                   "requested_accounts": accounts}
+        if "workdir_maps" in value:
+            result["workdir_maps"] = _validate_workdir_maps(
+                value["workdir_maps"], sources, project_aliases, project_paths)
         if "models_config" in value:
             try:
                 models_config = _safe_config_path(value["models_config"])
@@ -4941,7 +4974,22 @@ def _codex_header_key(owner, payload):
                    payload.get("parent_thread_id"))
 
 
-def _codex_context(payload, owner):  # vendor-ok: validate the supported input protocol
+def _codex_project_for(cwd, source_alias, projects, workdir_maps):
+    """Return the project whose path is `cwd`, else the one mapped from `(source_alias, cwd)`.
+
+    The label is compared as text only; the pair, not the label, is the key.
+    """
+    if cwd is None:
+        return None
+    matches = [item for item in projects if item.get("path") == cwd]
+    if not matches and source_alias is not None:
+        names = {entry["project"] for entry in workdir_maps
+                 if entry["source"] == source_alias and entry["workdir"] == cwd}
+        matches = [item for item in projects if item.get("alias") in names]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _codex_context(payload, owner, source_alias=None, workdir_maps=()):  # vendor-ok: validate the supported input protocol
     turn = _text(payload["turn_id"])
     root_value = payload.get("root_turn_id")
     root = turn if root_value is None else _text(root_value)
@@ -4955,7 +5003,10 @@ def _codex_context(payload, owner):  # vendor-ok: validate the supported input p
                 raise ValueError from None
         elif (not cwd.startswith("/")
               or any(part in {".", ".."} for part in cwd.split("/"))):
-            raise ValueError
+            mapped = any(entry["source"] == source_alias and entry["workdir"] == cwd
+                         for entry in workdir_maps)
+            if not mapped:
+                raise ValueError
     model = payload.get("model")
     if model is not None:
         model = _safe_alias(model)
@@ -5470,7 +5521,8 @@ def _claude_delegation(record, projects, launch_requests, results):
                     results.setdefault(request, set()).add((child, parent, source_id, alias, started))
 
 
-def _codex_delegation(record, owner, contexts, projects, creation_remote):
+def _codex_delegation(record, owner, contexts, projects, creation_remote,
+                      source_alias=None, workdir_maps=()):
     """Accept a provider spawn only in its own parent thread and turn context."""
     payload = record["payload"]
     parent = _codex_uuid(payload["sender_thread_id"])
@@ -5479,11 +5531,11 @@ def _codex_delegation(record, owner, contexts, projects, creation_remote):
     entry = contexts.get((owner, turn))
     if child == parent or owner != (parent, parent) or not entry or entry[1]["root"] != turn:
         return None
-    matches = [item for item in projects if item["path"] == entry[1].get("cwd")]
-    if len(matches) == 1 and (creation_remote is None or creation_remote == matches[0]["remote"]):
+    match = _codex_project_for(entry[1].get("cwd"), source_alias, projects, workdir_maps)
+    if match is not None and (creation_remote is None or creation_remote == match["remote"]):
         proof = (_scoped_run_key("codex", "thread", child),
                  _scoped_run_key("codex", "thread", parent),
-                 matches[0]["alias"], _utc_stamp(record["timestamp"]))
+                 match["alias"], _utc_stamp(record["timestamp"]))
         return proof, (owner, turn)
     return None
 
@@ -5553,6 +5605,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     account_filter_requested = False
     source_root_approved = False
     projects = []
+    source_alias = None
+    workdir_maps = ()
     verified_projects = {}
     excluded_roots = []
     requested_accounts = {}
@@ -5596,6 +5650,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                          else root_aliases)
         projects = [project for project in config.get("projects", [])
                     if isinstance(project, dict)]
+        source_alias = aliases[0] if len(aliases) == 1 else None
+        workdir_maps = config.get("workdir_maps", ())
         excluded_roots = [source.get("root") for source in config.get("sources", [])
                           if isinstance(source, dict)]
         excluded_roots.extend(project.get("path") for project in projects)
@@ -5890,7 +5946,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                         creation_remote_conflict = True
                         issues.add("project_remote_mismatch")
             elif kind == "turn_context":
-                context = _codex_context(payload, active_owner if header_eligible else None)
+                context = _codex_context(payload, active_owner if header_eligible else None,
+                                        source_alias, workdir_maps)
                 turn = context["turn"]
                 normalized = (context["root"], context["cwd"], context["model"], context["owner"])
                 context_key = (context["owner"], turn)
@@ -5924,7 +5981,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             elif (kind == "event_msg" and isinstance(payload, dict)
                   and payload.get("type") == "collab_agent_spawn_end"
                   and source_root_approved and not account_filter_requested):
-                link = _codex_delegation(record, owner, contexts, projects, creation_remote)
+                link = _codex_delegation(record, owner, contexts, projects, creation_remote,
+                                         source_alias, workdir_maps)
                 if link is not None:
                     codex_spawns.add(link)
             elif kind == "token_usage_record":
@@ -5992,11 +6050,9 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 model = context.get("model") if context is not None else None
                 if (binding_proven and source_root_approved
                         and context.get("cwd") is not None):
-                    matches = [project for project in projects
-                               if project.get("path") == context["cwd"]]
-                    if len(matches) == 1:
-                        project = matches[0]
-                    else:
+                    project = _codex_project_for(context["cwd"], source_alias,
+                                                 projects, workdir_maps)
+                    if project is None:
                         reasons.add("project_path_unapproved")
                 else:
                     reasons.add("project_path_unapproved")
@@ -6190,10 +6246,10 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 wait["run_kind"] = "unknown"
                 reasons.add("conflicting_binding")  # scanner clears only after verified lineage
             if source_root_approved and context.get("cwd") is not None:
-                matching = [project for project in projects
-                            if project.get("path") == context["cwd"]]
-                if len(matching) == 1 and not account_filter_requested:
-                    project = matching[0]
+                mapped_project = _codex_project_for(context["cwd"], source_alias,
+                                                    projects, workdir_maps)
+                if mapped_project is not None and not account_filter_requested:
+                    project = mapped_project
                     cache_key = (project.get("alias"), project.get("path"))
                     if cache_key not in verified_projects:
                         verified_projects[cache_key] = verify_project(project, excluded_roots)
@@ -6377,7 +6433,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 project = next((item for item in projects if item["alias"] == proof[2]), None)
                 if (context is not None and project is not None
                         and (creation_remote is None or creation_remote == project["remote"])
-                        and context[1].get("cwd") == project["path"]):
+                        and _codex_project_for(context[1].get("cwd"), source_alias,
+                                               projects, workdir_maps) is project):
                     native_spawns.add(proof)
         if native_parent is not None and owner is not None and header_eligible and not owner_conflict:
             native_parents[_scoped_run_key("codex", "thread", owner[0])] = _scoped_run_key(
