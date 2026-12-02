@@ -66,13 +66,18 @@ import fnmatch
 import json
 import sys
 from pathlib import Path
+import runpy
+_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 if __package__:
     from . import test_graph
 else:
     import test_graph
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+ROOT = _REPO_ROOT
 
 CONFIG = ROOT / "pyproject.toml"
 TEST_DIR = ROOT / "tests"

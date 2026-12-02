@@ -86,18 +86,20 @@ from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 from urllib.parse import urljoin, urlsplit
 from typing import Any
+import runpy
+_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 
 _HERE = Path(__file__).resolve().parent
 if (_HERE.name == "team-gated" and _HERE.parent.name == "modules"
-        and _HERE.parent.parent.name == "templates"):
-    _REPO_ROOT = _HERE.parents[2]
+        and "templates" in _HERE.parts):
     _GIT_READ_REL = ("templates", "skills", "_lib", "git_read.py")
 elif _HERE.name == "tools" and _HERE.parent.name == "dev":
-    _REPO_ROOT = _HERE.parent.parent
     _GIT_READ_REL = ("dev", "tools", "git_read.py")
 else:
-    _REPO_ROOT = _HERE.parent
     _GIT_READ_REL = ("tools", "git_read.py")
 
 

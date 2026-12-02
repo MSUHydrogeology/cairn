@@ -162,6 +162,12 @@ def _bound_cli_tree(base: Path, rel: str, helper_bytes: bytes, *,
     if literal_wildcard:
         helper_bytes = _literal_wildcard_helper(helper_bytes)
     helper.write_bytes(helper_bytes)
+    (delivery / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
+    shared = delivery / "templates" / "skills" / "_lib"
+    shared.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(CAIRN_ROOT / "templates" / "skills" / "_lib" / "repo_root.py", shared / "repo_root.py")
+    if rel.startswith("dev/tools/"):
+        shutil.copyfile(CAIRN_ROOT / "dev" / "tools" / "repo_root.py", caller.parent / "repo_root.py")
     if literal_wildcard:
         _mutate_markdown_discovery(caller)
     return caller, helper

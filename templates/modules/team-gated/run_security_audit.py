@@ -88,9 +88,13 @@ import tempfile
 import time
 from pathlib import Path
 from typing import NamedTuple
+import runpy
+_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 _HERE = Path(__file__).resolve().parent
-_REPO_ROOT = _HERE.parent.parent if _HERE.name == "tools" and _HERE.parent.name == "dev" else _HERE.parent
 _LOCKFILE = _REPO_ROOT / "dev" / ".cairn" / "cairn-lock.yml"
 _RUNNER = _HERE / "content_scan_runner.py"
 _TOOL_PREFIX = "scripts/" if _HERE.name == "scripts" else "dev/tools/"

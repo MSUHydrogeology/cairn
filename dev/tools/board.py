@@ -62,6 +62,11 @@ import stat
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+import runpy
+_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 #: Header fields worth a column in the terminal table, in print order. Anything
 #: else an author writes in the header block is still theirs to write -- it
@@ -567,8 +572,7 @@ class _BoardSourceError(Exception):
 
 
 def _repo_root() -> Path:
-    tool_dir = Path(__file__).resolve().parent
-    return tool_dir.parent.parent if tool_dir.name == "tools" and tool_dir.parent.name == "dev" else tool_dir.parent
+    return _REPO_ROOT
 
 
 def _session_kernel():

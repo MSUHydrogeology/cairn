@@ -69,9 +69,10 @@ class Tree:
 
     def __init__(self, root):
         self.root = root
+        (root / "AGENTS.md").write_text("# agents\n", encoding="utf-8")
         tools = root / "dev/tools"
         tools.mkdir(parents=True)
-        for name in ("board.py", "session.py", "git_read.py", "intent.py"):
+        for name in ("board.py", "session.py", "git_read.py", "intent.py", "repo_root.py"):
             shutil.copy2(TOOLS / name, tools / name)
         shutil.copytree(TOOLS / "_intent", tools / "_intent",
                         ignore=shutil.ignore_patterns("__pycache__"))

@@ -13,9 +13,14 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+import runpy
+_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 #: The Cairn repo root (this file lives in ``<cairn>/dev/tools/``).
-_CAIRN_ROOT = Path(__file__).resolve().parents[2]
+_CAIRN_ROOT = _REPO_ROOT
 _REPO_ROOT = _CAIRN_ROOT
 
 

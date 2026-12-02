@@ -63,6 +63,11 @@ import os
 import re
 import sys
 from pathlib import Path
+import runpy
+_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 # A backticked date-prefixed stem: `YYYY-MM-DD-<author>-<slug>`.  The
 # closing backtick must follow the stem directly, so a backticked
@@ -198,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     tool_dir = Path(__file__).resolve().parent
-    repo_root = Path(args.root) if args.root else (tool_dir.parent.parent if tool_dir.name == "tools" and tool_dir.parent.name == "dev" else tool_dir.parent)
+    repo_root = Path(args.root) if args.root else _REPO_ROOT
 
     skipped: list[Path] = []
     if args.scan:

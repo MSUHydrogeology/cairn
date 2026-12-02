@@ -85,20 +85,22 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
+import runpy
+_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 _HERE = Path(__file__).resolve().parent
 if (_HERE.name == "team-gated" and _HERE.parent.name == "modules"
-        and _HERE.parent.parent.name == "templates"):
+        and "templates" in _HERE.parts):
     # A source-tree run from the module template uses the repository root;
     # the installed dev/tools/ copy has its own branch below; a copy
     # installed before 0.8 uses its own parent.
-    _REPO_ROOT = _HERE.parents[2]
     _GIT_READ_REL = ("templates", "skills", "_lib", "git_read.py")
 elif _HERE.name == "tools" and _HERE.parent.name == "dev":
-    _REPO_ROOT = _HERE.parent.parent
     _GIT_READ_REL = ("dev", "tools", "git_read.py")
 else:
-    _REPO_ROOT = _HERE.parent
     _GIT_READ_REL = ("tools", "git_read.py")
 _CONTENT_SCAN = _HERE / "content_scan.py"
 _ROOTS_MANIFEST = _HERE / "content_scan_roots.txt"

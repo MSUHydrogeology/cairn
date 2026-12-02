@@ -50,6 +50,11 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+import runpy
+_ROOT_HELPER = Path(__file__).resolve().parent / "repo_root.py"
+if not _ROOT_HELPER.is_file():  # a template copy: the shared helper in templates/skills/_lib
+    _ROOT_HELPER = next(p for p in Path(__file__).resolve().parents if p.name == "templates").parent / "templates" / "skills" / "_lib" / "repo_root.py"
+_REPO_ROOT = Path(runpy.run_path(str(_ROOT_HELPER))["repo_root"]())
 
 SSH_OPTIONS = ("-o", "ConnectTimeout=30", "-o", "ServerAliveInterval=60")
 KEYS = ("ssh", "os", "checkout", "transfer", "python")
@@ -111,7 +116,7 @@ def _scp_target(host: dict, name: str) -> str:
 
 
 def sync(host: dict, branch: str) -> int:
-    root = Path(__file__).resolve().parents[2]
+    root = _REPO_ROOT
     short = subprocess.run(["git", "-C", str(root), "rev-parse", "--short=8", branch],
                            capture_output=True, text=True, check=True).stdout.strip()
     name = f"cairn-{short}.bundle"
