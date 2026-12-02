@@ -43,6 +43,17 @@ The same as the proposal, accepted at standard (Maintainer, 2026-12-02: "Accept,
 - Not covered: other hub modules, and tests without a list across the repository (none among the 43).
 - Prose gate for the rule and note edits: `python tests/check_cairn.py`.
 
-## Plan review -- <reviewer> -- <YYYY-MM-DD>
+## Plan review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02
 
-Pending.
+**Verdict: REVISE.** Two gaps and one wrong probe; each is a short edit. I read the plan at `49a87582`, the accepted proposal and its four conditions, and `dev/tools/test_graph.py`. No test, no graph, no worktree edit.
+
+1. **`guardIssues` is not recorded for the tests this change reads.** `_summarize` sets `issues = set() if declarations else None` (`dev/tools/test_graph.py:1414`) and stores `guardIssues` only `if declarations` (`:1416`). `declarations` is true only for the `coverage` and `lookup` verbs (`:3623`), so under `select` it is false. With `issues` None, `_test_guards` (`:1205-1235`) drops unparsed lines without a trace, and a missing list and a list of only bad lines both come back as two empty sets. So "no unparsed line" cannot be tested as the plan writes it. The plan says the work "finds out" and "widens it if not"; I found out: it does not cover `select`. Make the widening an explicit step in item 1: record `guardIssues` for every test in `_summarize` (or a separate flag read only by the new variant), in both twins, and say whether the index cache or any summary comparison is touched by the new key. The graph test's unparsed-line case then fails if this is missed, which is good; name it as the case that proves the widening.
+
+2. **Probe (b) cannot fail as written.** Adding `install/scaffold.py` to a test's Guards edits that test file, and the selector picks an edited test by its own key change (the guard-edit test at `tests/test_test_graph_port.py:1555` says as much). With the Guards edit and the promise edit both in the worktree, the test is picked whether or not the new rule works; it is also picked by the import route today. Fix: commit the Guards edit in the scratch base, then make only the promise edit on top, and run (b) as a pair: without the entry the test is skipped, with the entry (committed) it stays picked.
+
+3. **Probe (a) states no expected count.** "Only importers that do not name it drop" passes at 71 selections (nothing dropped) only if read loosely, and the 28 naming tests arrive by `fileGuards` regardless of the new flag, so that half of the probe cannot fail. State the expectation that can fail: 71 falls to 28 plus the importers that keep the route (unparsed line, folder or dotted entry naming the module), and list those by name in the closeout; if the result is 71 or lower than 28, the probe fails.
+
+Smaller: the plan is 703 words, under the 1,000 target, and cites only existing paths. The 17-versus-35 figure is labelled expected; keep it so. The security-family reading step is right and should finish before the probes, since a found loader assertion changes the 28 and 43 counts.
+
+**Not checked:** other hub modules; tests without a list across the repository; any pass or fail.
+
