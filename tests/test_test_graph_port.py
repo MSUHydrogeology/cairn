@@ -2902,3 +2902,26 @@ def test_a_platform_with_both_names_counts_once_against_the_file_limit(graph_roo
     assert runner._store_blob_references(store, store / runner._GRAPH_NAME, own) == set()
     (store / "board-extra.json").write_bytes(empty)  # one more platform, old name only: 17 in all
     assert runner._store_blob_references(store, store / runner._GRAPH_NAME, own) is None
+
+
+def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):
+    from dev.tools import test_graph, test_graph_run as runner
+
+    config = test_graph.load_config(graph_root)
+    line = f"* {TARGET} left out on purpose\n"
+    new, old = graph_root / "tests/graph_accepted.txt", graph_root / "tests/board_accepted.txt"
+    err = io.StringIO()
+    assert runner._read_accepted(graph_root, config=config, err=err) == {} and err.getvalue() == ""
+    old.write_text(line, encoding="utf-8")
+    assert runner._read_accepted(graph_root, config=config, err=err) == {TARGET: "left out on purpose"}
+    assert "rename tests/board_accepted.txt to tests/graph_accepted.txt" in err.getvalue()
+    new.write_text(line, encoding="utf-8")
+    with pytest.raises(ValueError, match="both tests/board_accepted.txt and tests/graph_accepted.txt"):
+        runner._read_accepted(graph_root, config=config, err=io.StringIO())
+    old.unlink()
+    quiet = io.StringIO()
+    assert runner._read_accepted(graph_root, config=config, err=quiet) == {TARGET: "left out on purpose"}
+    assert quiet.getvalue() == ""
+    new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):  # the same checks on the new name
+        runner._read_accepted(graph_root, config=config, err=io.StringIO())

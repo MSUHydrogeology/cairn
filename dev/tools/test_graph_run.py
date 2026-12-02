@@ -184,7 +184,8 @@ _ENVIRONMENT_KEYS = (*_PYTEST_ENVIRONMENT_KEYS, 'config')
 _MAX_SPOT = 50
 _MAX_SEED = 2 ** 32
 # certify: the one fixed, tracked file (in the tests root) that names the skipped or failed files a release accepts.
-_ACCEPTED_NAME = 'board_accepted.txt'
+_ACCEPTED_NAME = 'graph_accepted.txt'
+_OLD_ACCEPTED_NAME = 'board_accepted.txt'  # its earlier name: still read, with a note to rename it
 _ACCEPTED_LIMIT = 64 * 1024
 _ACCEPTED_PLATFORM = re.compile(r'\*|[a-z][a-z0-9_]*')
 _ACCEPTED_REASON = 400
@@ -3964,10 +3965,11 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     return _print_run_results(plan, results, bool(plan.canaries) or full and bool(results), out, groups)
 
 
-def _read_accepted(root, *, config):
-    """Return ``{test path: reason}`` for this platform from ``board_accepted.txt`` in the tests root.
+def _read_accepted(root, *, config, err=None):
+    """Return ``{test path: reason}`` for this platform from ``graph_accepted.txt`` in the tests root.
 
-    The one fixed file; a missing file is no entries. It must be a plain regular file of at most 64 KiB
+    The one fixed file; a missing file is no entries. A file under the earlier name ``board_accepted.txt`` is read
+    the same way, with a line on ``err`` saying to rename it; both names present is refused. It must be a plain regular file of at most 64 KiB
     and strict UTF-8, parsed by hand. A line is blank, a ``#`` comment, or ``<platform> <test path>
     <reason>`` with the platform ``sys.platform``'s kind of name (lowercase letters, digits, ``_``) or
     ``*``, a path that is a test file of the listing under the tests root with no empty, ``.`` or
@@ -3976,8 +3978,15 @@ def _read_accepted(root, *, config):
     argument or a command. A malformed file raises ``ValueError`` naming the line (no file content).
     """
     shown = config['testsPrefix'] + _ACCEPTED_NAME
+    shownOld = config['testsPrefix'] + _OLD_ACCEPTED_NAME
     pathFile = Path(root).joinpath(*shown.split('/'))
+    pathOld = Path(root).joinpath(*shownOld.split('/'))
     kind = _stat_regular(pathFile)
+    if _stat_regular(pathOld) != 'absent':
+        if kind != 'absent':
+            raise ValueError(f'both {shownOld} and {shown} exist; keep only {shown}')
+        print(f'rename {shownOld} to {shown}', file=sys.stderr if err is None else err)
+        shown, pathFile, kind = shownOld, pathOld, _stat_regular(pathOld)
     if kind == 'absent':
         return {}
     if kind != 'regular' or not _is_plain(pathFile, pathFile.parent):
@@ -4015,7 +4024,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
 
     Prints the counts of green, skipped, failed, stale and no-record files, the environment line, then
     every file that is not green with its state and, if accepted, the reason. Status 0 only if every listed
-    test file is green, or skipped or failed and named for this platform in ``board_accepted.txt``, and
+    test file is green, or skipped or failed and named for this platform in ``graph_accepted.txt``, and
     this environment is one the graph accepted. Status 1: any stale or no-record file, any skipped or
     failed file not accepted, or an unaccepted environment. Status 2: a malformed accepted file. Status 3:
     an empty graph. An accepted entry for a file that is green or not in the tree is a warning only. The
@@ -4023,7 +4032,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
     tree or the accepted file is printed through ``_safe``.
     """
     try:
-        accepted = _read_accepted(root, config=config)
+        accepted = _read_accepted(root, config=config, err=err)
     except ValueError as error:
         print(f'certify: {test_graph._safe(str(error))}', file=err)
         return 2
