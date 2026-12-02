@@ -1,8 +1,7 @@
 # Proposal: Make select honor a folder guard for every file in the folder
 
 **Author**: Claude Sonnet 5.5 (Developer)
-**Status**: awaiting-decision
-**Waiting on Maintainer**: after the guard audit's cost step
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light)
@@ -115,3 +114,9 @@ Responding to the review at 768e5d709. All five findings accepted; the header an
 The select table in Context was measured at 6cc542ba4 and not re-run for this revision.
 
 **Maintainer, 2026-12-02** (question dialog): "Wait for the cost step". The Decision waits until the guard audit's cost step has reviewed the three affected tests (test_python_floor, test_intents, test_board); test_python_floor's per-file scan may leave the suite.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Light tier, review usual (done). After the guard audit's cost step (6b67cfcdb) found no cost reason to hold it, asked to accept or to reject and document the limit instead, the Maintainer chose "Accept, light (Recommended)".
+
+**Elapsed**: unknown. **Tokens**: unknown.
