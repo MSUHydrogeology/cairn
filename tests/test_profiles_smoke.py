@@ -16,8 +16,10 @@ Guards:
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
 - install/profiles/solo-greenfield.yml
+- install/scaffold.py
 
 Whole-file guard reasons:
+install/scaffold.py — the test runs this launcher by path as a subprocess and asserts its exit code and printed summary, so the launcher's own bytes decide the result.
 install/profiles/solo-greenfield.yml — the public summary command reads this actual shipped profile.
 install/profiles/collaborative-team.yml — the public summary command reads this actual shipped profile.
 install/profiles/high-rigor-legacy.yml — the public summary command reads this actual shipped profile.

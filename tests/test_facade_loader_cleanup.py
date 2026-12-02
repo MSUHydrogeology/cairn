@@ -14,6 +14,11 @@ Guards:
 - templates/modules/team-gated/intent.py
 - templates/modules/team-gated/_intent/__init__.py
 - templates/modules/team-gated/_intent/cli.py
+
+Whole-file guard reasons:
+templates/modules/team-gated/intent.py — the facade's `_load_engine` is the loader the test breaks and restores.
+templates/modules/team-gated/_intent/__init__.py — the package whose load the test cleans up and whose `__cairn_loaded__` flag it asserts.
+templates/modules/team-gated/_intent/cli.py — the last module `__init__` imports, so the final load that sets `__cairn_loaded__` needs it to import. The other engine modules (`shared`, `record_io`, `identity`, `conflict`, `hooks`) load the same way and are left unguarded: no assertion reads them.
 """
 from __future__ import annotations
 

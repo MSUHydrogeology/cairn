@@ -5,7 +5,15 @@ checked required phrases in AGENTS.md, the plan and proposal templates and the
 doctrine files were retired on 2026-11-10 (Maintainer direction).
 
 Guards:
-- tests/quality_gate.py
+- tests.quality_gate.run_gates
+- tests.quality_gate.main
+- tests.quality_gate._SUB_GATES
+- tests.quality_gate._build_arg_parser
+- tests.quality_gate._resolve_seeds
+
+The test loads the script and calls `run_gates` and `main` with the three
+sub-gates replaced; it asserts which legs run and the default leg list, so the
+sub-gate bodies are not read.
 """
 from __future__ import annotations
 

@@ -2,6 +2,14 @@
 
 Guards:
 - dev/tools/consumer.py
+- dev/tools/git_read.py
+- dev.tools.link_check.file_anchors
+- dev.tools.link_check._LINK_RE
+- dev.tools.link_check._REFDEF_RE
+
+Whole-file guard reasons:
+dev/tools/consumer.py — the test copies this script into a throwaway repository and runs its `check` command, so every line decides the result.
+dev/tools/git_read.py — the script reads every Git fact through this helper (`import git_read` from the real `dev/tools/` beside the script the test runs).
 """
 
 from __future__ import annotations

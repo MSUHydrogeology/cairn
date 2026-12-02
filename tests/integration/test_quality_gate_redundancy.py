@@ -2,6 +2,11 @@
 
 Guards:
 - tests/quality_gate.py
+- tests/quality_gate_unused_def_whitelist.py
+
+Whole-file guard reasons:
+tests/quality_gate.py — the test runs this script as a subprocess with `--sub redundancy --report` and asserts the rows it prints, so the whole script decides the result.
+tests/quality_gate_unused_def_whitelist.py — `quality_gate.py` runs it at import; the test asserts the whitelist suppresses the argparse callback finding.
 
 Pins:
 

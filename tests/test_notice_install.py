@@ -12,10 +12,21 @@ Guards:
 - install._scaffold.install.install_manifest
 - install._scaffold.install.write_install_lockfile
 - install._scaffold.install.install_core
+- install._scaffold.install._install_one
+- install._scaffold.install._lock_file_list
+- install._scaffold.cli.main
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - templates/core/NOTICE.md
 
 Whole-file guard reasons:
 templates/core/NOTICE.md — the test verifies the licensing notice as an installed artifact.
+
+Not guarded, by design: the SPDX-header and twin-parity tests read every
+`templates/**/*.py` manifest source and every `dev/tools/` twin. A folder entry
+does not select on a Python edit and listing each file would only mirror the
+manifest, so an edit to one of those files does not rerun this test.
 
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_notice_install.py
