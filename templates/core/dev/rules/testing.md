@@ -53,6 +53,10 @@ file also carries its own promise block saying what the guarding tests check.
   read. Check what the file promises through its reader instead. Assert a hash
   only where the hash is itself the contract: a digest that code verifies, or
   two files that must stay byte-identical.
+- Assert what a caller relies on, so a correct rewrite still passes. Never pin
+  a past bug's path, a private function's output, wording beyond the key fact,
+  or a count or order nothing promises. A fixed bug usually exposes a missing
+  promise: state it and test that.
 - A guard is proven by bad input that it refuses loudly, not only by the happy path.
 - A test written while debugging is scratch work; delete it before the plan archives.
 - Never weaken an assertion, tolerance, input or mock just to make a check pass.
