@@ -1,7 +1,8 @@
 # Plan: The board tool reads Next-cell links and any release section
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-board-reads-release-sections.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
+**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md
