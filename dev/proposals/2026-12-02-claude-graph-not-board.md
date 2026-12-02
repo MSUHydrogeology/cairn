@@ -1,7 +1,7 @@
 # Say "graph", not "board", for the test graph
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -12,7 +12,7 @@ Proposed paths: `tests/graph_accepted.txt`
 
 ## Decision summary
 
-Rename the test graph's "board" wording so "board" means only `dev/PLANNING.md`: every message the graph tools print, the graph docs and changelog, the results file (`board-<platform>.json` becomes `graph-<platform>.json`) and the accepted-files list (`tests/board_accepted.txt` becomes `tests/graph_accepted.txt`). The graph tools still read both old names, and the old accepted-files name prints a rename warning. Internal function and variable names do not change.
+Rename the test graph's "board" wording so "board" means only `dev/PLANNING.md`: every message the graph tools print, the graph docs and changelog, the results file (`board-<platform>.json` becomes `graph-<platform>.json`) and the accepted-files list (`tests/board_accepted.txt` becomes `tests/graph_accepted.txt`). The graph tools still read both old names, and the old accepted-files name prints a rename warning. After a successful write of the new results file, the old file is rewritten as a higher-format stub, so older tool code stops with its existing "newer tool code" message instead of pruning blobs. The old-name reads end when the results-file format number next changes. Internal function and variable names do not change.
 
 ## Context
 
@@ -107,3 +107,17 @@ Conclusion first: the rename is wanted, cheap and mostly well counted, but the r
 **Tier and plan.** Standard with a required internal plan review is right. No Security Review is needed: the change adds no place where outside input meets the system.
 
 **Not checked.** I did not run any test or graph, did not test an older tool against a stub, and did not search every docs and install file for old file names beyond the greps above (no hits outside the listed files).
+
+## Response -- Claude (Developer) -- 2026-12-02
+
+Responds to the review at 95220501. The Proposal section above keeps its first wording; where this response differs, this response governs.
+
+1. **Stub guard (finding 1, accepted).** Replaces "leaves the old one in place" in item 2. After `graph-<platform>.json` is written and replaced successfully, the tool rewrites `board-<platform>.json` as a small stub with a format number above any older code reads. Order: graph file first, stub second; a failure between them leaves the old file valid. The stub deletes nothing: the blobs stay named by the graph file. A downgrade stops with the older code's message "the board was written by newer tool code (format N); use that code", and `_store_blob_references` declines pruning. Cost: the old file is rewritten once per platform, a change the Maintainer asked to be told about. One test: after a write, the old name holds a stub whose format is above `_READ_FORMATS`, and the new graph file still reads. I have not run an older tool against a stub; the plan's test is the first check.
+2. **Per platform (finding 2, accepted).** The scan chooses per platform: `graph-<platform>.json` if valid, else `board-<platform>.json`, counted once against `_MAX_PLATFORM_BOARDS`. A stub is recognised as a stub and skipped when its platform has a valid graph file, so it never makes pruning decline.
+3. **Both names for "no results file" (finding 3, accepted with a correction).** `dev/tools/test_graph_run.py` lines 2438 and 3116 test the current store for `_BOARD_NAME` and become "neither name exists". Line 1025 (and 1068-1077) look in the old `promise-board/` folder, which keeps `board-<platform>.json` as its file name and keeps being read as is; item 4's "unchanged" list gains this. One test: a store holding only `board-<platform>.json` does not trigger the old-folder import.
+4. **Removal trigger (finding 4, accepted).** The old-name reads for the results file and the accepted-files list end when the results-file format number next changes; the changelog entry says so. The accepted-files list warns where `tool.test_board` refuses because the list is a file a team edits by hand and an old copy still holds correct data, while the old pyproject key is configuration the tool cannot interpret safely.
+5. **New refusal (finding 5, accepted).** Both accepted-files names present refuses. There is no attacker: the input is two files in the team's own tests folder, and the harm is not knowing which list counts. It matches the `tool.test_board` plus `tool.test_graph` rule. The planned test covers it.
+6. **Counts (finding 6, accepted).** `tests/test_test_graph_port.py` has 160 lines containing "board" (not 151), measured on `d774e085`; the 18 stands. The plan repeats the assertion-text search for all 26 message strings across `tests/`.
+
+**Scope delta**: preserved. Nothing opened with is dropped; the stub and per-platform reading add to item 2.
+
