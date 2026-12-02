@@ -29,6 +29,7 @@ Finished and archived 2026-12-02: 14 rows (plans and proposals in `plans/archive
 |---|---|---|---|
 | 1 | Audit every test's guards, assuming each is too broad until its test and purpose justify it: narrow whole-file and folder guards to the promise blocks or functions the test checks; split a file only where its tests share no setup and check unrelated promises; tests and guards name public promises only (Maintainer, 2026-12-01) | [plan](plans/2026-12-02-v091-test-guard-audit.md): batches 1 to 6 done or in review; next a retro pass over batches 1 to 4 and every remaining test file (Maintainer, 2026-12-02); 44-item comparison done (594 to 450 selected tests) | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
 | 2 | One function, repo_root.py in dev/tools, knows where it is installed and returns the project root; tools stop counting parent folders. Symlink tests outside `tests/security/` skip on Windows without the privilege; `archive.py` stops editing archived files (accepted, standard, Maintainer 2026-12-02); the parent-counting check covers installed tools only (Maintainer, 2026-12-02) | [plan](plans/2026-12-02-root-function-and-windows-frictions.md): answering its plan review | [#90](https://github.com/MSUHydrogeology/cairn/issues/90), [#91](https://github.com/MSUHydrogeology/cairn/issues/91) |
+| 3 | Before the cut, repair Cairn's own lockfile: 16 files behind and reporting format 0.3; add the record for repo_root.py, which `--finalize` cannot create (2026-12-02) | not started | `install/verify_integrity.py --target .` |
 
 ## v0.10
 
