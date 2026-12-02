@@ -71,3 +71,41 @@ An adopter still has untied subagent replies after staging from the parent as do
 ## Scope delta
 
 **Scope delta**: preserved (nothing dropped).
+
+## Review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02
+
+Reviewed commit: `ee05cd29`
+
+**Tier**: usual (light proposed)
+**Findings**: raised
+**Verdict**: REVISE (small, no redesign)
+**Tokens**: unknown
+
+The proposal wants a subagent's replies to land on the plan step instead of on the parent's model. Its account of the meter is right. The fix it picks, the parent staging each subagent, probably does less than it claims, and a cheaper rule does the work.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes for the message in `stage` and the doc fix. The rule "parent stages each subagent" needs rework (finding 1).
+2. **How does it fit the project?** It builds on the existing delegation link and `--run-kind agent` path; `meter.py` stays unchanged, which is right.
+3. **Best alternative.** Document that the parent stages its own step before it launches a subagent, and keeps that step until the subagent returns. The existing link then ties every reply, with no per-subagent command.
+4. **What would show it wrong.** A real foreground Agent call whose `agentId` reaches the parent before the subagent finishes; then "stage right after starting" is possible (finding 1).
+
+**Claims checked**
+
+* The account of the link is correct. `_claude_delegation` keys the child as `_scoped_run_key("claude","agent",agentId,session)` (`dev/tools/meter.py:5468`); subagent rows carry the same key as `run_scope` (`:5750`); `_attach_delegations` joins them (`:5491-5506`). `_tie_record` (`:2006-2023`) asks `_tie_instant(..., scoped=True)` for the parent's step at launch time, and `_tie_instant` returns untied before the first stage when scoped (`:1993-1996`). The "any change between launch and reply refuses" condition is at `:2021-2023`. I read this; I did not run the synthetic cases, so the three cases are the author's.
+* Cited lines in `identity.py`, `cli.py` (`:165-168`) and the doc lines hold. The proposal says it read HEAD `4c398b00`; the tree is now `ee05cd29`. Harmless, but re-cite.
+* "In v0.9.0 and the adopter's `CLAUDE_CODE_CHILD_SESSION`" is correctly marked unknown.
+
+**Findings**
+
+1. **The parent cannot stage "right after starting" for a foreground subagent, and replies before the stage stay untied.** The proposal's rule needs the `agentId` "from the Agent result". The meter itself pairs that ID with the tool *result* (`meter.py:5455-5470`), which for a foreground call arrives when the subagent ends. I did not check Claude Code's behaviour; the author should (a launch that returns the ID early would be a background one). Even when the ID is known early, the child's scope is scoped, so every subagent reply before the parent's stage is untied directly (`:1993-1996`) and falls back to the link, which needs a parent declaration from before launch. So rule 1 only helps once the parent has staged before launching, and then it adds little. Satisfier: replace item 1 of the Proposal with "the parent stages its own step before launching a subagent and does not change it until the subagent returns", in `dev/measurement/README.md` beside the `--parent-session` sentence and at `dev/agent_collaboration.md:308`, and in the two `templates/core/dev/` twins. Keep the per-subagent `--run-kind agent --run` command as the form for a background subagent only if the author confirms it can be run in time; otherwise drop it.
+2. **The rule "parent keeps its step during the subagent" is a new constraint and should be stated as one.** `:2021-2023` refuses if the parent's stage changes between launch and a reply. Say in the doc that a parent moving to another step while a subagent runs leaves later replies untied, and that this is the Meter refusing to guess. Satisfier: one sentence in the same prose edit.
+3. **The stage message is worth keeping, with a correction.** Printing `kind=` and the one-line warning (`cli.py:165-168`, `identity.py:288-311`) adds no accepted input, so light is right for the code (protected-surfaces: touching a surface is not heavy). But the warning "your parent must stage you with --run-kind agent" would send a subagent to a rule that finding 1 shows can fail. Satisfier: reword to "a delegated agent cannot supply its own ID; its parent must have declared a step before launching it."
+4. **Header inconsistency.** `Proposed tier: light` with `Plan review: required(Internal)` contradicts "a light proposal gets none" (`dev/agent_collaboration.md`, Plans). Satisfier: set `Plan review` to none, or say why.
+5. **Test plan.** The two named cases test the message only. Add one case showing the doc'd route ties: a parent stage before launch, a subagent reply after it, tied; the same with a parent stage change in between, untied. `meter._tie_record` already supports this with a hand-built stage index; no real data and no graph needed. Satisfier: that test in the implementer's list.
+
+**Alternatives.** The proposal's rejection of "tie by first later parent stage" is right (it guesses). "Detect the subagent inside `stage`" stays rejected; I agree.
+
+**Does any rule weaken or disappear?** No. Line 308 is extended, not relaxed.
+
+**Not run**: no tests, no graph, no meter refresh, no real transcript; the synthetic `_tie_record` cases were not repeated.
