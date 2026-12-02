@@ -5,6 +5,10 @@ Guards:
 - install/_scaffold/config.py
 - templates/modules/default-on/documentation-plan.md
 
+Whole-file guard reasons:
+install/_scaffold/config.py — the test reads the module registration tables and the install paths they drive.
+templates/modules/default-on/documentation-plan.md — the test reads the whole module for its content and blocks.
+
 Covers:
 * Registration: the module is in `_DEFAULT_ON_MODULES` and
   carries an `_MODULE_MAPPINGS` entry.

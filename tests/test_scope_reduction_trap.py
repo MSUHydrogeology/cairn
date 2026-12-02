@@ -6,6 +6,12 @@ Guards:
 - install/profiles/solo-greenfield.yml
 - install/profiles/high-rigor-legacy.yml
 - templates/core/dev/plans/_template.md
+
+Whole-file guard reasons:
+install/scaffold.py — the test runs the whole installer as a subprocess.
+install/profiles/solo-greenfield.yml — the test installs from this whole profile.
+install/profiles/high-rigor-legacy.yml — the test installs from this whole profile.
+templates/core/dev/plans/_template.md — the test compares every byte of the installed copy with this file.
 """
 import subprocess
 import sys

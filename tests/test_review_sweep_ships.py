@@ -7,6 +7,13 @@ Guards:
 - install/profiles/solo-greenfield.yml
 - templates/core/dev/agent_collaboration.md
 
+Whole-file guard reasons:
+install/scaffold.py — the test runs the whole installer as a subprocess for each profile.
+install/profiles/collaborative-team.yml — the test installs from this whole profile.
+install/profiles/high-rigor-legacy.yml — the test installs from this whole profile.
+install/profiles/solo-greenfield.yml — the test installs from this whole profile.
+templates/core/dev/agent_collaboration.md — the test compares the installed copy's sweep with this file.
+
 Checked on the real files and on a real install of every shipped profile.
 
 What this file no longer does, since 2026-11-10: it does not pin the wording

@@ -13,6 +13,10 @@ Run from the cairn repo root:
 Guards:
 - install/scaffold.py
 - install/_scaffold/install.py
+
+Whole-file guard reasons:
+install/scaffold.py — the test imports the installer's entry points, so every install path is in play.
+install/_scaffold/install.py — the symlink and containment refusals run in its write functions.
 """
 
 from __future__ import annotations

@@ -12,7 +12,6 @@ interpreter that only records that it ran.
 
 Guards:
 - templates/skills/_lib/session.py
-- install/_scaffold/install.py
 
 Checks:
 - A legacy binding file in checkout content is ignored by session start and

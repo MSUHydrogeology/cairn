@@ -7,7 +7,6 @@ traceback, and project-controlled text is encoded before it reaches a terminal.
 
 Guards:
 - templates/skills/_lib/session.py
-- install/_scaffold/install.py
 
 Checks:
 - Session start trusts the interpreter only when Git's own record of the

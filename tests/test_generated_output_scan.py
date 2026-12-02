@@ -17,6 +17,10 @@ Run from the cairn repo root:
 Guards:
 - install/scaffold.py
 - templates/modules/team-gated/content_scan.py
+
+Whole-file guard reasons:
+install/scaffold.py — the test scaffolds profiles through the whole installer.
+templates/modules/team-gated/content_scan.py — the test imports this scanner and runs it over the whole generated tree.
 """
 
 from __future__ import annotations

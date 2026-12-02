@@ -6,6 +6,11 @@ Guards:
 - templates/modules/default-on/incident-trackers.md
 - templates/modules/default-on/incident_log_template.md
 
+Whole-file guard reasons:
+install/scaffold.py — the test runs whole scaffolds and checks what they install.
+templates/modules/default-on/incident-trackers.md — the test checks the installed copy of this whole module.
+templates/modules/default-on/incident_log_template.md — the test checks the installed copy of this whole template.
+
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/test_incident_trackers_module.py
 """

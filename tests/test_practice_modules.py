@@ -11,6 +11,11 @@ Guards:
 - templates/modules/team-gated/doc-drift-prevention.md
 - templates/modules/team-gated/examples-gallery.md
 
+Whole-file guard reasons:
+install/scaffold.py — the test runs whole scaffolds, including a dry run as a subprocess.
+templates/modules/team-gated/doc-drift-prevention.md — the test checks the installed copy of this whole module.
+templates/modules/team-gated/examples-gallery.md — the test checks the installed copy of this whole module.
+
 Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 """
