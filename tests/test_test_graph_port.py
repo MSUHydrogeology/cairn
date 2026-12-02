@@ -329,6 +329,55 @@ def test_parallel_graph_refuses_incomplete_or_foreign_worker_evidence():
     assert fold_observed(observed | {"workerEnvironment": [worker, worker | {"environment": {}}]})[0] is None
 
 
+def test_a_replaced_xdist_worker_keeps_the_files_that_fully_passed():
+    """Stub that follows the plugin's own fields: gw0 crashed after collecting (a collection, no plugin output,
+    ``workersMissing`` 1) and gw2 replaced it. Before the fix ``fold_results`` refused the whole run (so every
+    result not already saved by ``live_saver`` was lost), through ``_admit_evidence`` with Cairn's config (no
+    package root) and ``measured`` set. What real xdist reports for a crashed worker is not known."""
+    from dev.tools import test_graph, test_graph_run
+
+    config = test_graph.load_config(ROOT / "dev/tools")
+    kept, crashed = "tests/test_kept.py", "tests/test_crashed.py"
+    nodes = [kept + "::test_a", kept + "::test_b", crashed + "::test_c", crashed + "::test_d"]
+    plugin = str(ROOT / "dev/tools/test_graph_plugin.py")
+    env = test_graph_run.test_graph_environment
+    observation = env.observe(config["watched_distributions"])
+    measured = observation["measurement"]
+    worker = {"plugin": plugin, "environment": observation}
+    data = {
+        "plugin": plugin, "packageFile": None, "distribution": "load",
+        "workerFiles": [None, None], "workersMissing": 1,
+        "workerCollections": {"gw0": nodes, "gw1": nodes, "gw2": nodes},
+        "workerPlugins": {"gw1": plugin, "gw2": plugin},
+        "codeFiles": {}, "workerCodeFiles": [{}, {}],
+        "environment": observation, "workerEnvironment": [worker, worker],
+        "options": dict.fromkeys(test_graph_run._RESULT_OPTIONS) | {"markexpr": ""},
+        "collected": nodes, "collectErrors": [], "collectSkips": [],
+        "outcomes": {nodes[0]: "passed", nodes[1]: "passed", nodes[2]: "passed"}, "seconds": {},
+    }
+
+    def fold(results, workers=2, notes=None):
+        return test_graph_run.fold_results(ROOT, [kept, crashed], 1, results, workers, "", config=config,
+                                           measured=measured, unrecorded=notes)
+
+    notes = []
+    folded, reason = fold(data, notes=notes)
+    assert not reason and set(folded) == {kept} and folded[kept]["outcome"] == "pass"
+    assert [path for path, _why in notes] == [crashed] and "a worker was lost" in notes[0][1]
+    assert fold(data | {"outcomes": data["outcomes"] | {nodes[1]: "failed"}})[0] == {}  # a failure is not recorded
+    for change in (
+        {"workerCollections": data["workerCollections"] | {"gw0": nodes[:2]}},  # a differing collection
+        {"workerCollections": data["workerCollections"] | {"gw3": nodes}},  # more collections than lost workers
+        {"workerPlugins": {"gw1": plugin}, "workerFiles": [None], "workerCodeFiles": [{}],
+         "workerEnvironment": [worker]},  # fewer finished workers than requested
+        {"distribution": "each"},
+        {"collectErrors": [nodes[0]], "outcomes": {}},
+    ):
+        folded = fold(data | change)[0]
+        assert folded is None or kept not in folded
+    assert fold(data, workers=None)[0] is None  # a lost worker with no -n is unrequested xdist work
+
+
 @pytest.mark.parametrize("mode", [("-n", "2"), ("--looponfail",)], ids=["workers", "looponfail"])
 def test_strict_release_refuses_parallel_start_before_collection(mode):
     pytest.importorskip("xdist")

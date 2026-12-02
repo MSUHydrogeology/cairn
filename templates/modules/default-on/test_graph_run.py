@@ -2019,6 +2019,22 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         shutil.rmtree(pathTemp, ignore_errors=True)
 
 
+def _finished_workers(results):
+    """Return how many workers finished with plugin output; a lost (crashed or replaced) one is not among them.
+
+    The count is made here once. Every refusal site that compared a count with ``workers`` or refused on
+    ``workersMissing`` (``_admit_evidence``, its package branch, ``_check_code_reports`` and
+    ``_check_environment_reports``) uses it: a lost worker is allowed only under ``-n``, with exactly ``workers``
+    others finished (``_lost_workers_allowed``).
+    """
+    return len(results['workerPlugins'])
+
+
+def _lost_workers_allowed(results, workers):
+    """Return True when ``workersMissing`` is no reason to refuse: with ``-n`` and exactly ``workers`` finished."""
+    return not results['workersMissing'] or (workers is not None and _finished_workers(results) == workers)
+
+
 def _check_code_reports(root, results, workers, config):
     """Return a refusal reason for missing evidence or a module loaded outside its own folder."""
     workerReports = results.get('workerCodeFiles')
@@ -2027,7 +2043,7 @@ def _check_code_reports(root, results, workers, config):
         return 'the plugin did not report code-root origins for the controller and each worker'
     if results['packageFile'] is not None or any(origin is not None for origin in results['workerFiles']):
         return 'the plugin reported a package origin without a configured package root'
-    if results['workersMissing'] or (workers is not None and len(workerReports) != workers):
+    if not _lost_workers_allowed(results, workers) or (workers is not None and len(workerReports) != workers):
         return 'an xdist worker did not report code-root origins'
 
     root = root.resolve()
@@ -2051,7 +2067,7 @@ def _check_code_reports(root, results, workers, config):
     return ''
 
 
-def fold_results(root, paths, status, results, workers=None, markExpr=None, *, config, measured=None):
+def fold_results(root, paths, status, results, workers=None, markExpr=None, *, config, measured=None, unrecorded=None):
     """Return ``({path: {'outcome', 'skipped', 'seconds'}}, '')``, or ``(None, why)`` to record nothing.
 
     Nothing is recorded unless the exit status is 0 or 1; the results file exists; the plugin
@@ -2074,6 +2090,12 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
     skipped itself at import, found in ``collectSkips``, is ``skip`` instead, and status 5 is allowed
     only when every asked file did), and a part run with a program
     marker (``markExpr`` not the general text) leaves such a file out.
+
+    When ``-n`` lost a worker (``workersMissing``; the run still has exactly ``workers`` finished workers and
+    every collection equals the expected set), a file is recorded only if every test has a reported pass and no
+    collect error. Any other file is left out, not recorded as a failure, and a ``(path, reason)`` pair is added to
+    the ``unrecorded`` list when one is given. The status checks against the results are not made then: the crash
+    is itself the failure that pytest reports.
     """
     root = Path(root)
     markExpr = _mark_expr(config) if markExpr is None else markExpr
@@ -2089,11 +2111,23 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
     if why:
         return None, why
     folded, anyFailed = {}, False
+    lost = bool(workers is not None and results['workersMissing'])
     for path in paths:
         collected = [i for i in results['collected'] if i.split('::', 1)[0] == path]
         outcomes = {i: o for i, o in results['outcomes'].items() if i.split('::', 1)[0] == path}
         errored = any(i.split('::', 1)[0] == path for i in results['collectErrors'])
         result = classify_file(collected, outcomes)
+        if lost:
+            reason = ('it has a collect error' if errored else 'a test has no reported result' if set(outcomes) != set(collected)
+                      else 'it has no collected test' if not collected
+                      else 'not every test reported a pass' if any(outcomes[i] != 'passed' for i in collected) else '')
+            if reason:
+                if unrecorded is not None:
+                    unrecorded.append((path, f'a worker was lost and {reason}'))
+                continue
+            result['seconds'] = float(sum(results['seconds'].get(i, 0.0) for i in collected))
+            folded[path] = result
+            continue
         if errored or set(outcomes) != set(collected):
             result['outcome'] = 'fail'
         elif not (collected or outcomes) and path in results['collectSkips']:
@@ -2105,6 +2139,8 @@ def fold_results(root, paths, status, results, workers=None, markExpr=None, *, c
             anyFailed = anyFailed or result['outcome'] == 'fail'
         result['seconds'] = float(sum(results['seconds'].get(i, 0.0) for i in collected))
         folded[path] = result
+    if lost:
+        return folded, ''
     if status == 1 and not anyFailed:
         return None, 'pytest reported a failure that no file in the results shows'
     if status == 0 and anyFailed:
@@ -2129,8 +2165,10 @@ def _admit_evidence(root, results, workers, markExpr, *, config, measured):
         expected = set(results['collected'])
         if distribution != 'load':
             return 'the xdist distribution mode did not match the requested load mode'
-        if (results['workersMissing'] or len(workerCollections) != workers
-                or set(workerCollections) != set(workerPlugins)
+        # Under load distribution a crashed worker is replaced: its collection may stay, up to ``workersMissing``
+        # of them, and exactly ``workers`` others finish with plugin output.
+        if (_finished_workers(results) != workers or not set(workerPlugins) <= set(workerCollections)
+                or len(workerCollections) - workers > results['workersMissing']
                 or any(len(items) != len(set(items)) or set(items) != expected
                        for items in workerCollections.values())):
             return 'an xdist worker did not report the complete, consistent collection and origin'
@@ -2155,7 +2193,8 @@ def _admit_evidence(root, results, workers, markExpr, *, config, measured):
             for origin in results['workerFiles']:
                 if origin is not None and not (origin and Path(origin).resolve().is_relative_to(pathPackage)):
                     return f'{name} was imported from outside this root in a worker'
-            if workers is not None and (results['workersMissing'] or len(results['workerFiles']) != workers):
+            if workers is not None and (not _lost_workers_allowed(results, workers)
+                                        or len(results['workerFiles']) != workers):
                 return f'an xdist worker did not report where {name} came from'
         else:
             why = _check_code_reports(root, results, workers, config)
@@ -2891,7 +2930,7 @@ def _startup_refusal(root, config):
 def _check_environment_reports(results, workers, pathPlugin, measured):
     reports = results.get('workerEnvironment')
     if (not isinstance(reports, list) or len(reports) != len(results['workerFiles'])
-            or results['workersMissing'] or workers is not None and len(reports) < workers):
+            or not _lost_workers_allowed(results, workers) or workers is not None and len(reports) < workers):
         return 'an xdist worker did not report its plugin and environment'
     reason = test_graph_environment.check_observation(results.get('environment'), measured)
     if reason:
@@ -3665,8 +3704,11 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         code, found = start_pytest(root, batch.paths, workers, batch.mark, config=config,
                                    approved_scope=len(batch.paths) > limit,
                                    progress=live_saver(batch) if live else None)
+        notRecorded = []
         folded, why = fold_results(root, batch.paths, code, found, workers, batch.mark,
-                                   config=config, measured=plan.measured)
+                                   config=config, measured=plan.measured, unrecorded=notRecorded)
+        for path, reason in notRecorded:
+            print(f'not recorded: {test_graph._safe(path)}: {reason}', file=err)
         if folded is not None:
             why = _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
                                        named=plan.named, launched=batch.paths)
