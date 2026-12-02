@@ -19,6 +19,11 @@ Guards:
 - install._scaffold.install.install_core
 - install._scaffold.install.install_skills
 - install._scaffold.install.fan_out_skills
+- install._scaffold.install._assert_ordinary_skill_path
+- install._scaffold.install.load_vendor_targets
+- install._scaffold.lockfile.classify_verbatim
+- install._scaffold.security._write_by_replacing
+- install._scaffold.merge.merge_file
 - install/_scaffold/upgrade.py
 - install/_scaffold/skill_copy_receipts.py
 - templates/skills/_lib/skill_copy_receipts.py

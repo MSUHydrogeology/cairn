@@ -14,6 +14,9 @@ ran, and which did not.
 
 Guards:
 - install._scaffold.cli.main
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.security._write_by_replacing
 - install/_scaffold/upgrade.py
 - templates/skills/_lib/git_read.py
 

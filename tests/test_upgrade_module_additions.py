@@ -22,6 +22,17 @@ Guards:
 - install/_scaffold/upgrade.py
 - install._scaffold.lockfile.read_lockfile
 - install._scaffold.lockfile._emit_lock_yaml
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._stage_exclusive
+- install._scaffold.lockfile.classify_verbatim
+- install._scaffold.merge.merge_file
+- install._scaffold.merge.parse_slots
+- install._scaffold.slotmerge.substitute_tokens
+- install._scaffold.install._substitute_module_inventory
+- install._scaffold.install._module_task_blocks
+- install._scaffold.install._reconcile_generated_blocks
+- install.verify_integrity.verify
+- install.verify_integrity.main
 - templates/core/AGENTS.md
 - templates/core/CHANGELOG.md
 - templates/core/RULES.md

@@ -2,6 +2,11 @@
 
 Guards:
 - install._scaffold.cli.main
+- install._scaffold.security._assert_safe_write
+- install._scaffold.security._remove_unchanged_file
+- install._scaffold.security._write_by_replacing
+- install._scaffold.lockfile.read_lockfile
+- install._scaffold.lockfile._emit_lock_yaml
 - install/_scaffold/upgrade.py
 - install/_scaffold/layout_migration.py
 - install/_scaffold/layout_catalog.py
