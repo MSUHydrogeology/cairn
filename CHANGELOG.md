@@ -39,11 +39,12 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed: The test graph says "graph", not "board".** Every message, help line and doc now says "graph". The results file is now `graph-<platform>.json` and the accepted-files list is `tests/graph_accepted.txt`. Both old names are still read: an old `board_accepted.txt` works and prints a line telling you to rename it, and having both is refused. The first write after you upgrade turns the old `board-<platform>.json` into a short stub, so older tool code stops with "written by newer tool code" instead of reading a stale graph. Reading the old results-file name ends when the results-file format number next changes. A project that still has an old-name accepted-files list (for example `modflow_tools`) renames it on upgrade.
 - **Fixed: A lost test worker no longer discards the run.** If one of the parallel workers (xdist) crashes, the files whose tests all passed are still recorded, and the others are named. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/2026-12-02-v091-graph-fixes.md))
 
 - **Changed: Comment edits rerun nothing.** The test graph ignores comments and blank lines when it fingerprints a Python file, so editing only those no longer reruns tests; every saved result is rerun once. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/2026-12-02-v091-graph-fixes.md))
 
-- **Changed: The graph says why it refuses a board, and `init` reads `testpaths`.** `status` names the reason a stored graph file reads as empty, and `init` accepts one tests folder named by `testpaths`. A restart token now stops a rebuilt graph from taking a stale run's results (the graph file is format 11, so older tool code stops with a message). ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/2026-12-02-v091-graph-fixes.md))
+- **Changed: The graph says why it refuses a graph file, and `init` reads `testpaths`.** `status` names the reason a stored graph file reads as empty, and `init` accepts one tests folder named by `testpaths`. A restart token now stops a rebuilt graph from taking a stale run's results (the graph file is format 11, so older tool code stops with a message). ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/2026-12-02-v091-graph-fixes.md))
 
 - **Changed: Promise comments name the word.** When a promise comment trips the content scan, the flag names the word it found and says to reword the promise.
 
