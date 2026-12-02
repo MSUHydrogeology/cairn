@@ -37,6 +37,7 @@ A rollup patch release: every problem the three adopter projects meet while upgr
 | 12 | Inside a Claude Code subagent, `intent.py stage` records the parent session (the subagent's shell has no agent id), so the meter charges a subagent's work to its parent and leaves the subagent's replies untied (LHM, 2026-12-02) | [proposal](proposals/2026-12-02-claude-subagent-stage-identity.md) implemented (315dd792); closing runs at ship | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 17 |
 | 13 | The protected replay script tests/replay_ordinary_c2_mutants.py looks for its fixture in a folder that does not exist, so its digest check has never run: fix or retire it (Maintainer, 2026-12-02) | retired (3ee408ea, 82602265); closing runs at ship | [sweep proposal](proposals/2026-12-02-claude-hash-test-sweep.md) |
 | 14 | The graph's selector reruns every importer of a module whose promise text changed, even when a test's guards name what it checks (Maintainer, 2026-12-02) | [plan](plans/2026-12-02-selector-trusts-narrow-guards.md) ready-to-archive (810e0a04); closing runs at ship | guard audit batch 2 |
+| 15 | A folder guard reruns its test only for Markdown and templates/ files, not for a Python file edited under dev/ or install/, though the graph's staleness check does count every member; make select agree (Maintainer, 2026-12-02) | proposal being written; three affected tests get per-file guards meanwhile | guard audit batch 6 review |
 
 ## v0.10
 
