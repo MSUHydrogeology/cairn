@@ -2925,3 +2925,15 @@ def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):
     new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 1"):  # the same checks on the new name
         runner._read_accepted(graph_root, config=config, err=io.StringIO())
+
+
+def test_a_stub_alone_is_skipped_by_pruning_and_is_not_a_store_and_a_fresh_store_gets_none(graph_root):
+    runner, config, store, pytest_hash = _lock_fixture(graph_root)
+    own = runner._empty_board(pytest_hash)
+    (store / "board-gone.json").write_bytes(json.dumps({"format": 99, "movedTo": "graph-gone.json"}).encode())
+    assert runner._store_blob_references(store, store / runner._GRAPH_NAME, own) == set()  # not None: no pruning refusal
+    (store / runner._BOARD_NAME).write_bytes(_stub_bytes(runner))
+    assert not runner._results_exist(store)  # a leftover stub lets the old-folder import run
+    (store / runner._BOARD_NAME).unlink()
+    assert runner.write_board(store, pytest_hash, lambda board: board.update(seq=1), io.StringIO(), config=config)
+    assert not (store / runner._BOARD_NAME).exists()  # a fresh store gets no stub

@@ -616,18 +616,22 @@ def _results_path(pathStore, platform=None, names=None):
 
 
 def _results_exist(pathStore):
-    """Return True if this host's store holds a results file under either name."""
-    return any(os.path.lexists(Path(pathStore) / name) for name in _results_names())
+    """Return True if this host's store holds a results file under either name; a stub alone is not one."""
+    nameGraph, nameOld = _results_names()
+    return (os.path.lexists(Path(pathStore) / nameGraph)
+            or os.path.lexists(Path(pathStore) / nameOld) and not _is_stub(Path(pathStore) / nameOld, nameGraph))
 
 
 def _write_stub(pathStore):
     """Rewrite this host's earlier-name file as the stub; leave it alone on any failure (it stays valid).
 
-    Called only after the graph file was replaced. Nothing is deleted.
+    Called only after the graph file was replaced, and only where an earlier-name file exists (a fresh store gets
+    none). Nothing is deleted.
     """
     pathOld = Path(pathStore) / _BOARD_NAME
     try:
-        if os.path.isdir(pathOld) or _is_stub(pathOld, _GRAPH_NAME) or not _store_is_plain(pathStore):
+        if (not os.path.lexists(pathOld) or os.path.isdir(pathOld) or _is_stub(pathOld, _GRAPH_NAME)
+                or not _store_is_plain(pathStore)):
             return
         handleId, nameTemp = tempfile.mkstemp(dir=pathStore, suffix='.tmp')
         pathTemp = Path(nameTemp)

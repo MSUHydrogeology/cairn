@@ -1,7 +1,8 @@
 # Plan: Say "graph", not "board", for the test graph
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-graph-not-board.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
+**Waiting on Maintainer**: graph closing runs at ship
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/conventions.md, dev/rules/planning-board.md
@@ -28,7 +29,7 @@ Terms are the proposal's; where its Response differs from its first text, the Re
 
 Edit the templates, then copy to `dev/tools/`. Functional prose by exact replacement. Internal names stay.
 
-**C1. Messages and prose.** Reword the 26 message strings, 4 help strings, and the docstrings and comments in the five graph files (37 + 12 in `test_graph_run.py`; 3, 1, 1, 1 elsewhere) from "board" to "graph". Backticked identifiers keep their names. Kept strings, a closed list: in `test_graph_run.py` 5 (`promise-board-4`, `promise-board`, `board-`, `board-*.json`, `board_accepted.txt`) and the 26 messages are reworded; in `test_graph_plugin.py` the 11 `board…` result keys stay and 4 help strings are reworded; in `test_graph.py` the 4 `test_board` strings stay. The step 3 skip-mark texts ("left out by this platform's skip mark") hold no "board" and need no edit; its refusal texts already say "graph file". Then update the test lines that assert reworded text (search all `tests/` for each of the 26 strings, not a few phrases).
+**C1. Messages and prose.** Reword the 26 message strings, 4 help strings, and the docstrings and comments in the five graph files (37 + 12 in `test_graph_run.py`; 3, 1, 1, 1 elsewhere) from "board" to "graph". Backticked identifiers keep their names. Kept strings, a closed list: in `test_graph_run.py` 6 (`promise-board-4`, `promise-board`, `board-` twice, `board-*.json`, `board_accepted.txt`) and the 26 messages are reworded; in `test_graph_plugin.py` the 11 `board…` result keys stay and 4 help strings are reworded; in `test_graph.py` the 4 `test_board` strings stay. The step 3 skip-mark texts ("left out by this platform's skip mark") hold no "board" and need no edit; its refusal texts already say "graph file". Then update the test lines that assert reworded text (search all `tests/` for each of the 26 strings, not a few phrases).
 
 **C2. Results file with the stub.** New `graph-<platform>.json` name. One helper returns, per platform, the file to read: the graph file if present, else the old file, and **never an old file it recognises as a stub**, so a bad graph file reads as an empty graph, as today, and never as "newer tool code". It serves `read_board`, `write_board`, `_board_file_reason` (all three texts), the new-store checks ("neither name exists") and `_store_blob_references` (once per platform against `_MAX_PLATFORM_BOARDS`; a recognised stub is skipped when its platform has a graph file). The old-folder import and `_older_board_note` keep the old name.
 
