@@ -4,6 +4,10 @@ Guards:
 - release/check_release_test_members.py
 - tests/security_manifest.py
 
+Whole-file guard reasons:
+release/check_release_test_members.py -- every test copies and runs this checker, or loads it by path, and asserts its verdicts.
+tests/security_manifest.py -- copied into each scratch project as the policy the checker reads; the expected family, required files and the count of 14 come from it.
+
 
 Small isolated release-shaped fixtures do not run Cairn's certifying suite.
 The independent manifest bytes and expected names come from the real tree.

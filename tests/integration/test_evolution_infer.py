@@ -3,7 +3,14 @@ decision-support tool (self-evolution-loop Part B).
 
 Guards:
 - templates/modules/default-on/evolution_infer.py
-- install/_scaffold/config.py
+- install._scaffold.config.load_config
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.install.install_modules
+- install._scaffold.install._install_one
+- install._scaffold.cli.main
+
+Whole-file guard reasons:
+templates/modules/default-on/evolution_infer.py -- the tests load it by path, run its functions and run its installed copy, which must equal this source byte for byte.
 
 Covers:
 
