@@ -21,6 +21,8 @@ sections before it are migration notes and background: moving to one review
 stage, the 0.8 layout move, files Cairn stopped shipping, and the two on-disk
 artifacts. Read them when the workflow sends you there.
 
+Cairn upgrades directly from 0.7 or 0.8, the two previous minor releases before 0.9. A project older than that goes one release at a time.
+
 ## Moving to one review at every stage
 
 Cairn now ships one review stance and its nine-question evidence sweep in

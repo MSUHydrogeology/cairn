@@ -39,6 +39,10 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
+- **Changed: The install report counts only slots you must fill.** A basic install shows 18 unfilled block slots, not 20: the `onboarding-tasks` and `security-verification` slots are left out when the install has already filled them. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/2026-12-02-install-report-and-upgrade-span.md))
+
+- **Changed: `upgrade` says when a project is too far behind.** `--plan` and `--stage` print one line when a project is more than two minor releases behind (for example 0.6 against 0.9) and say to upgrade one release at a time. It warns only and never refuses. Cairn upgrades directly from 0.7 or 0.8. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/2026-12-02-install-report-and-upgrade-span.md))
+
 - **Changed: `intent.py stage` says which run kind it recorded.** It prints `kind=` and, when a Claude Code session stage cannot name a delegated agent, a one-line warning that the parent must declare its step before launching the subagent. The stored run fingerprint is unchanged, and the Meter notes now say how a parent stages a subagent's replies. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/2026-12-02-claude-subagent-stage-identity.md))
 
 - **Fixed: A partial meter refresh no longer skips the session-end prune.** The handoff prune continues with a warning when the meter refresh covered usage only partly, since the step records the prune removes are saved first; a failed refresh still skips it, and now says so plainly.

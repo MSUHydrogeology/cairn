@@ -38,7 +38,7 @@ leave incompatible rules. Decide how to resolve conflicts or policy differences
 and give any required approval before applying. After an authorized apply, ask
 for the integrity and applicable check results and the tracked change. A push
 requires separate authorization. The [upgrade reference](../install/UPGRADE.md)
-contains the complete operational procedure and safeguards.
+contains the complete operational procedure and safeguards. Cairn upgrades directly from 0.7 or 0.8, the two previous minor releases before 0.9; an older project goes one release at a time.
 
 ## Starting and ending a session
 
