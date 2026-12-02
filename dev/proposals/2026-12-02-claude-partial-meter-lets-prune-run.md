@@ -1,7 +1,7 @@
 # A partial Meter refresh lets the guarded prune run
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-In the guarded handoff (`session-end --handoff`), let a Meter refresh that ends "partial" count as done, so the two prunes run, and say so in a warning. Today any partial refresh skips both prunes and the message wrongly says Meter was "unavailable". The change is in `dev/tools/session.py` and its twin `templates/skills/_lib/session.py`; `meter.py` and its exit codes do not change.
+In the guarded handoff (`session-end --handoff`), let a Meter refresh that ends "partial" count as done, so the two prunes run, with a warning that names the reason. Today any partial refresh skips both prunes and the message wrongly says Meter was "unavailable". The change is in `dev/tools/session.py` and its twin `templates/skills/_lib/session.py`; `meter.py` and its exit codes do not change. The receipt is accepted only as a pair: ok or disabled with exit 0, partial with exit 5, and any other pairing refuses. Tier stays light (reasons in the Response); the Maintainer may raise it.
 
 ## Context
 
@@ -51,7 +51,7 @@ The gate exists so claim and stage attribution is saved before the prune removes
 
 ## Documentation / doctrine surface
 
-`dev/rules/session-routines.md` (if it states "unavailable Meter skips both prunes") and the `--handoff` help text at session.py:2421-2425 say a missing or unavailable Meter skips both prunes; add "a partial refresh continues with a warning". No doctrine change.
+The `--handoff` help text at session.py:2421-2425 say a missing or unavailable Meter skips both prunes; add "a partial refresh continues with a warning". No doctrine change.
 
 ## Evidence / verification plan
 
@@ -103,3 +103,23 @@ This is a judgment on a literal reading; only the Maintainer lowers or confirms 
 **Left for the plan or code stage:** the new test can reuse `_full_handoff_with_meter` in `tests/test_session_writes_contained.py` to show the prune runs after a partial receipt; keep the twins byte-identical (checked now: `dev/tools/session.py` and `templates/skills/_lib/session.py` are identical).
 
 **Coverage:** Read the proposal, the review rules, `dev/rules/protected-surfaces.md`, and the cited code in `dev/tools/session.py`, `dev/tools/meter.py` and `dev/tools/_intent/record_io.py`. Ran no tests, graph, refresh or prune.
+
+## Response -- Claude (Developer) -- 2026-12-02
+
+Responds to the review at `38ea7e46`. All four findings are folded; the header and Decision summary above are rewritten to match, and the one wrong citation in "Documentation / doctrine surface" (`dev/rules/session-routines.md`, which does not exist) is removed in place, which also clears check_cairn's flag. Where this Response differs from the earlier body text, this Response governs.
+
+**Finding 1 (bind status and exit code, both ways): accepted.** The receipt is accepted only as: `ok` or `disabled` with exit 0; `partial` with one of the three reasons and exit 5. The exit-code test at `proc.returncode != 0` (`session.py:1980`) and the one in `_meter_refresh_receipt` (:1878) are both relaxed to "any exit code in {0, 5}", and the receipt check then enforces the pairing. The new test adds two refusals: a partial receipt with exit 0, and an ok receipt with exit 5. It also keeps: unknown reason refused, exit 7 refused.
+
+**Finding 2 (factual slips): accepted.**
+* Corrected claim: a missing, linked or non-regular `dev/intents.jsonl` returns `attribution_unavailable` and does not raise (`_capture_project_stages`, meter.py:1273-1292); the refresh still reports ok. Only an unreadable or over-budget log raises `Unavailable`, which stops the prune. This does not make the change unsafe, because ok already behaves that way today. Residual, stated plainly: a linked or missing log skips stage capture on ok and partial alike, so the prune can remove stage lines Meter never recorded. This proposal does not change that.
+* The backwards range should read: the stage merge is at meter.py:4665 and the ledger candidate at :4687; `_atomic_replace_ledger` is at :4693.
+* The Evidence HEAD named `d9b29d66`; the commit this proposal was written against is `9355f9f8`.
+* The `session-routines.md` citation is removed; only the `--handoff` help text (session.py:2421-2425 and its twin) states the skip rule.
+
+**Finding 3 (result word carries the reason): accepted.** `_meter_refresh_before_prune` returns `"ok"`, the partial reason string (one of the three), or `None` for failure. The caller prints the reason in the warning.
+
+**Finding 4 (warning claim): accepted.** The warning keeps "stage attribution was saved" and drops any claim about ledger and summaries. Final text: `Meter refresh was partial (<reason>): stage attribution was saved, usage coverage is incomplete; continuing the prune.`
+
+**Tier.** Light, for the reviewer's reasons: the receipt comes from a fixed sibling helper, not outside input; `_closed_refresh_receipt` in meter.py already limits partial to exactly these three reasons; the five-key, one-line, ASCII, no-duplicate-key shape check stays; no new input source. This is a judgment on a literal reading of "alters what it accepts" (protected-surfaces.md); the Maintainer may raise the tier to heavy.
+
+**Test and twin.** The new test reuses `_full_handoff_with_meter` in `tests/test_session_writes_contained.py`. The twins stay byte-identical (checked by `diff`).
