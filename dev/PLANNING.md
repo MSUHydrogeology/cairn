@@ -19,29 +19,15 @@ v0.9.0 was tagged on `fe661f18` and published on 2026-12-01: green graphs on Mac
 
 ## v0.9.1: the order of work
 
-A rollup patch release: every problem the three adopter projects meet while upgrading to 0.9.0 goes in (Maintainer, 2026-12-01). Two projects have reported, in #107; the third has not yet. Each row needs triage: a defect repair, or a proposal.
+A rollup patch release: every problem the three adopter projects meet while upgrading to 0.9.0 goes in (Maintainer, 2026-12-01). Reports so far: [#107](https://github.com/MSUHydrogeology/cairn/issues/107) (two projects) and [#108](https://github.com/MSUHydrogeology/cairn/issues/108). Work happens on `0.9.1-dev`. Triaged 2026-12-01: cheap defect fixes go straight in; everything else rides one of the proposals below, in this order.
 
-| Item | Next | Record |
-|---|---|---|
-| Stale intent hooks block the upgrade's own preparation commits | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 1 |
-| The ordinary provenance route still asks for the release commit ID | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 2 |
-| `test_graph.py init` assumes a top-level `tests/` folder | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 3 |
-| Promise comments trip the content scan | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 4 |
-| Citations of a moved rule keep resolving after the merge | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 5 |
-| `upgrade --plan` and `--stage` cut file lists short with no option for the full list | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 6 |
-| The module inventory keeps retired modules after the upgrade | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 7 |
-| Filled slots keep the old documentation-plan path | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 8 |
-| A claim on a folder does not cover the files in it | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 9 |
-| A pre-0.9 `.claude/skills` symlink has no migration path | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 10 |
-| An ambiguous `Guards:` name reads as a changed definition forever | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 11 |
-| A crashed xdist worker throws away the whole run | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 12 |
-| A board from an earlier graph reads as empty, with no reason | triage | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 13 |
-| The graph works with platform-specific tests (Maintainer, 2026-12-01): leave out a file whose module-level skip mark skips it here, and list left-out paths in `certify`; then document the skip mark, `tests/board_accepted.txt` and what the host roster does not do | open plan 2 (accepted as 4(a), heavy, with the Security Review's stricter recognizer) | [proposal item 4](proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md), [plan 1's pointer](plans/archive/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md#plan-2-item-4-pointer-not-a-chunk), [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 14 |
-| A restarted graph whose sequence has passed a run's launch value can still take that run's late pass; a generation token catches every restart | triage | [#106](https://github.com/MSUHydrogeology/cairn/issues/106) |
-| Delete the dead graph functions `guard_history_may_overlap` and `write_blob` (and the tests that call `write_blob`), then drop them from `tests/quality_gate_unused_def_whitelist.py` (v0.9.0 waiver) | triage | e7a0b0e9 |
-| Audit every test's guards, assuming each is too broad until its test and purpose justify it: narrow whole-file and folder guards to the promise blocks or functions the test checks, since broad guards make graph selection broad. Split a test file only where its tests share no setup and check unrelated promises, so no setup or helper is duplicated. Private functions carry no promises: tests and their guards name public promises (Maintainer, 2026-12-01) | triage | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
-| Hash Python files for graph keys with comments and blank lines removed, so a comment-only edit reruns nothing (Maintainer, 2026-12-01) | triage | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
-| Give tests generous time limits, so a busy machine cannot fail them (Maintainer, 2026-12-01). With three hosts sharing the Mac's 14 cores, two Windows files failed on time and passed alone: `tests/security/test_git_read.py` passes `timeout=3` to a check that is not about timing, and `tests/test_upgrade.py` runs v0.7 code that gives `git --version` 10 seconds. Where a test does not check a time limit, set a generous one; where old code fixes it, rerun rather than fail the host | triage | seen in the v0.9.0 cut's spot check and certify runs |
+| Step | Item | Next | Record |
+|---|---|---|---|
+| 1 | Upgrade path: a v0.7 layout blocks the direct upgrade after the module renames (#108); stale intent hooks block the upgrade's own commits (s1); retired modules stay in the inventory (s7); filled slots keep the old documentation-plan path (s8); file lists cut short (s6); the old `.claude/skills` link has no migration (s10); a list of rules that changed home (s5) | write proposal (scaffold engine: heavy) | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) sections 1, 5 to 8, 10; [#108](https://github.com/MSUHydrogeology/cairn/issues/108) |
+| 2 | The graph works with platform-specific tests: leave out a file whose module-level skip mark skips it here, list left-out paths in `certify`, then document the skip mark, `tests/board_accepted.txt` and what the host roster does not do | write plan 2 (accepted as 4(a), heavy, with the Security Review's stricter recognizer) | [proposal item 4](proposals/archive/2026-11-30-claude-bring-modflow-tools-graph-features-into-cairn.md), [plan 1's pointer](plans/archive/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md#plan-2-item-4-pointer-not-a-chunk), [#107](https://github.com/MSUHydrogeology/cairn/issues/107) section 14 |
+| 3 | Graph fixes: keep results from surviving xdist workers (s12); say why a stored board was refused (s13); `init` with tests outside `tests/` (s3); a generation token for restarted graphs (#106); hash keys without comments and blank lines; remove the dead blob-writing code (`write_blob`, `guard_history_may_overlap`, the v0.9.0 waiver); generous test time limits | write proposal | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) sections 3, 12, 13; [#106](https://github.com/MSUHydrogeology/cairn/issues/106) |
+| 4 | Audit every test's guards, assuming each is too broad until its test and purpose justify it: narrow whole-file and folder guards to the promise blocks or functions the test checks; split a file only where its tests share no setup and check unrelated promises; tests and guards name public promises only (Maintainer, 2026-12-01) | write proposal | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
+| 5 | Promise comments trip the content scan (s4); a claim on a folder does not cover its files (s9) | write proposal | [#107](https://github.com/MSUHydrogeology/cairn/issues/107) sections 4, 9 |
 
 ## Parked: the big picture
 
