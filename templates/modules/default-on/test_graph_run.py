@@ -8,7 +8,7 @@ to ``test-graph/`` once, by ``find_store``, and never deleted. It holds ``board-
 ``blobs/<40-hex>``, copies of source inputs named by Git blob ID. Everything
 read from it is data: it is size-capped, parsed as plain JSON, validated in
 full, and a blob is used only after its hash matches its name. A store that
-fails any check reads as an empty board. Nothing read from the store is run,
+fails any check reads as an empty graph. Nothing read from the store is run,
 imported or used as a path.
 
 This part holds the store (find it, read it, write it with a merge, keep each result's
@@ -26,17 +26,17 @@ Promises:
 - ``find_store`` uses the repository's verified common Git directory. The store
   is shared by worktrees, and a lookup without creation leaves no directory.
 - ``read_board`` validates bounded JSON and uses only blobs matching their ids.
-  An unusable board reads empty. Bad source blobs are treated as opaque.
+  An unusable graph reads empty. Bad source blobs are treated as opaque.
 - ``write_board`` merges concurrent writes. Each record holds the test file's result
-  key and the commit it ran at; nothing is evicted. A board of formats 4 to 10
+  key and the commit it ran at; nothing is evicted. A graph of formats 4 to 10
   is converted when it is read, in memory: a record whose snapshot is still
   stored gets the key computed from that snapshot's files, and any other record
-  is dropped. The first write saves the converted board (format 11) and removes
-  blobs no other platform's board names. A failed replacement retains the old
+  is dropped. The first write saves the converted graph (format 11) and removes
+  blobs no other platform's graph names. A failed replacement retains the old
   file. Newer formats are left untouched.
 - A stored root file is matched exactly. A test record or miss must name a test
   under the configured tests folder. Another worktree's unknown roots do not
-  invalidate the rest of the board. Format 3 imports are package-mode only.
+  invalidate the rest of the graph. Format 3 imports are package-mode only.
 - ``status`` and ``certify`` are read-only. Green means a passing record whose key
   equals the key of today's tree and no later failure at that key. The report shows
   skipped, failed, unguarded and stale results and the active table summary.
@@ -107,8 +107,8 @@ else:  # run as a script: the tool's own folder is the first sys.path entry
     import test_graph_environment
 
 # Bump only when a change alters what a recorded pass means, or when code of the current format would misread
-# a board this code writes. Formats 4 through 11 share ``test-graph/`` (a ``promise-board-4/`` store is moved there once). Each runner refuses to replace
-# a board above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
+# a graph this code writes. Formats 4 through 11 share ``test-graph/`` (a ``promise-board-4/`` store is moved there once). Each runner refuses to replace
+# a graph above its own format. Format 3 lives in its own folder and can be imported by a package-root project.
 FORMAT = 11
 _READ_FORMATS = (4, 5, 6, 7, 8, 9, 10, 11)
 _STORE_NAME = 'test-graph'
@@ -120,10 +120,10 @@ _WRITER_LOCK = 'writer.lock'  # shared by graph versions that write this store
 _LOCK_TIMEOUT = 10.0  # seconds a writer waits for the store lock before it records nothing
 _BOARD_LIMIT = 16 * 1024 * 1024
 _BLOB_LIMIT = 2 * 1024 * 1024
-_MAX_SNAPSHOTS = 8  # the most snapshots a board of formats 4 to 9 holds; read only, to convert it
+_MAX_SNAPSHOTS = 8  # the most snapshots a graph of formats 4 to 9 holds; read only, to convert it
 _MAX_PATHS = 20000
 _MAX_FINGERPRINTS = 4
-_MAX_PLATFORM_BOARDS = 16  # board files one store may hold before pruning is declined
+_MAX_PLATFORM_BOARDS = 16  # graph files one store may hold before pruning is declined
 _REPLACE_RETRIES = 5
 _REPLACE_PAUSE = 0.2
 _BLOB_ID = re.compile(r'[0-9a-f]{40}')
@@ -156,11 +156,11 @@ _OUTCOMES = ('pass', 'fail', 'skip')
 _LEGACY_RECORD_KEYS = {'snapshot', 'seq', 'skipped', 'seconds', 'worktree'}  # formats 4 to 9
 _RECORD_KEYS = {'key', 'commit', 'seq', 'skipped', 'seconds', 'worktree'}
 _OLD_BOARD_KEYS = {'format', 'pytestIni', 'seq', 'fingerprints', 'files'}  # formats 4 to 10: no generation token
-_BOARD_KEYS = _OLD_BOARD_KEYS | {'generation'}  # format 11: a random token made when the board is created
-_CERTIFICATION_BASE_KEY = 'certification_base'  # formats 9 only; dropped when a board is converted
+_BOARD_KEYS = _OLD_BOARD_KEYS | {'generation'}  # format 11: a random token made when the graph is created
+_CERTIFICATION_BASE_KEY = 'certification_base'  # formats 9 only; dropped when a graph is converted
 _CERTIFICATION_BASE_KEYS = {'version', 'head', 'tree', 'host', 'python', 'environment', 'snapshot', 'seq'}
 _KEY_ENTRY_LIMIT = 500
-# The miss log: an optional top-level key (a board without it is valid); display data only, never a path or argument.
+# The miss log: an optional top-level key (a graph without it is valid); display data only, never a path or argument.
 _MISS_KEY = 'misses'
 _LEGACY_MISS_KEYS = {'path', 'seq', 'snapshot', 'worktree', 'changed', 'more'}
 _MISS_KEYS = {'path', 'seq', 'commit', 'worktree', 'changed', 'more'}
@@ -314,7 +314,7 @@ def _under_no_root(path, config):
     """Return True for a well-formed path that is under no root of this table (another worktree's root).
 
     Every shape rule of ``_valid_path`` holds, only the root prefix does not. Such an entry is left out of a
-    board on read (see ``_valid_board``); a malformed path is not "under no root", it refuses the board.
+    graph on read (see ``_valid_board``); a malformed path is not "under no root", it refuses the graph.
     """
     return _valid_path(path, ('',), config=config) and not _valid_path(path, config=config)
 
@@ -340,22 +340,22 @@ def _valid_key(key):
 
 
 def _valid_board(board, oldFormat=False, *, config):
-    """Return True only if the whole shape of a parsed board is valid (see ``_board_refusal``)."""
+    """Return True only if the whole shape of a parsed graph is valid (see ``_board_refusal``)."""
     return not _board_refusal(board, oldFormat, config=config)
 
 
 def _board_refusal(board, oldFormat=False, *, config):
-    """Return '' if the whole shape of a parsed board is valid, else fixed text naming the first rule it fails.
+    """Return '' if the whole shape of a parsed graph is valid, else fixed text naming the first rule it fails.
 
-    The text never holds any of the board's content.
+    The text never holds any of the graph's content.
 
     With ``oldFormat`` the rules are those of format 3: ``format`` is 3 and a snapshot path starts
-    with the table's package or tests root (the two roots a format 3 board knew). The import of the old board uses that, and nothing else does.
+    with the table's package or tests root (the two roots a format 3 graph knew). The import of the old graph uses that, and nothing else does.
 
-    A root that is added, dropped or renamed never invalidates the rest of the board: the store is shared by
+    A root that is added, dropped or renamed never invalidates the rest of the graph: the store is shared by
     worktrees whose tables may name different roots. A snapshot path that passes every shape rule of ``_valid_path``
     but is under no root of this table, and a ``files`` key or a ``misses`` path that passes them but is no test file
-    of this table, is deleted, in place, and does not invalidate the board. Certification snapshots retain
+    of this table, is deleted, in place, and does not invalidate the graph. Certification snapshots retain
     well-formed retired root-level data so the release verifier can prove their original input digest.
     A dropped path is never opened, names no blob and reaches no pytest
     argument; a test file's dropped record reads as no record (never green); a dropped miss loses only log
@@ -363,19 +363,19 @@ def _board_refusal(board, oldFormat=False, *, config):
 
     Every string must encode to UTF-8 and be printable, ids must match their
     expressions in full, counts and times must be finite and non-negative, and
-    the limits on snapshots, paths and fingerprints must hold. ``format`` is 11, or 10 for a board without the
-    ``generation`` token, or 4 to 9 for a board that still holds snapshots (3 with ``oldFormat``). The top-level ``pytestIni`` is
-    kept for boards already written: it must be 64 lowercase hex characters and is not compared
+    the limits on snapshots, paths and fingerprints must hold. ``format`` is 11, or 10 for a graph without the
+    ``generation`` token, or 4 to 9 for a graph that still holds snapshots (3 with ``oldFormat``). The top-level ``pytestIni`` is
+    kept for graphs already written: it must be 64 lowercase hex characters and is not compared
     with anything (the hash of the pytest settings file is part of the environment fingerprint now). A
     fingerprint has one of three shapes: the three old keys, plus ``pytestIni``, plus ``config``
     (format 5); each hash must be 64 lowercase hex characters. Format 7 can hold independently
     validated certification receipts. Format 8 records Markdown file type.
     Format 9 can retain one current release input record. Format 10 holds no snapshots and no release input
     record: each record carries its test file's result key and the commit it ran at. Format 11 adds ``generation``,
-    32 lowercase hex characters made once when the board is created (``_empty_board``).
+    32 lowercase hex characters made once when the graph is created (``_empty_board``).
     """
     if oldFormat and not config['packagePrefix']:
-        return 'the old-format board needs a package folder'
+        return 'the old-format graph needs a package folder'
     stack = [board]
     while stack:
         item = stack.pop()
@@ -392,17 +392,17 @@ def _board_refusal(board, oldFormat=False, *, config):
         elif isinstance(item, list):
             stack.extend(item)
         elif not (item is None or isinstance(item, (bool, int, float))):
-            return 'a stored value has a type a board never holds'
+            return 'a stored value has a type a graph never holds'
     legacy = isinstance(board, dict) and 'snapshots' in board  # formats 4 to 9 (3 with ``oldFormat``)
     tokenless = legacy or isinstance(board, dict) and board.get('format') == 10  # no generation token yet
     required = _OLD_BOARD_KEYS if tokenless else _BOARD_KEYS
     allowed = required | {_MISS_KEY, _CERTIFICATION_KEY} | ({'snapshots', _CERTIFICATION_BASE_KEY} if legacy else set())
     if not (isinstance(board, dict) and required <= set(board) <= allowed):
-        return 'the top-level keys are not the keys of a board'
+        return 'the top-level keys are not the keys of a graph'
     if legacy and not required | {'snapshots'} <= set(board):
-        return 'the snapshots key is missing from an older board'
+        return 'the snapshots key is missing from an older graph'
     if oldFormat and not legacy:
-        return 'an old-format board holds no snapshots'
+        return 'an old-format graph holds no snapshots'
     if isinstance(board['format'], bool) or board['format'] not in (
             (_OLD_FORMAT,) if oldFormat else _READ_FORMATS[:-2] if legacy else _READ_FORMATS[-2:]):
         return 'the format number is not one this tool reads'
@@ -537,7 +537,7 @@ def _refuse_constant(name):
 
 
 def _empty_board(pytestHash):
-    """Return a board with no records."""
+    """Return a graph with no records."""
     return {
         'format': FORMAT, 'pytestIni': pytestHash, 'seq': 0,
         'fingerprints': [], 'files': {}, 'generation': os.urandom(16).hex(),
@@ -574,11 +574,11 @@ def _reject_newer_board(board):
     """Refuse an explicitly newer format before a run or store write."""
     version = board.get('format') if isinstance(board, dict) else None
     if type(version) is int and version > FORMAT:
-        raise _NewerBoardError(f'the board was written by newer tool code (format {version}); use that code')
+        raise _NewerBoardError(f'the graph was written by newer tool code (format {version}); use that code')
 
 
 def _tokenless_generation(board):
-    """Return the token of a board that has none: a hash of its stored text, so every read of it agrees until it is written."""
+    """Return the token of a graph that has none: a hash of its stored text, so every read of it agrees until it is written."""
     text = json.dumps(board, sort_keys=True, allow_nan=False)
     return hashlib.sha256(text.encode('utf-8')).hexdigest()[:32]
 
@@ -586,8 +586,8 @@ def _tokenless_generation(board):
 def _launch_generation(board):
     """Return the generation token a run launched on ``board`` keeps, or '' when there was no stored graph to replace.
 
-    An empty board, and an older board still to be imported (format 3), have none: the token a read of an
-    empty board makes is not stored, so another read would not match it.
+    An empty graph, and an older graph still to be imported (format 3), have none: the token a read of an
+    empty graph makes is not stored, so another read would not match it.
     """
     return board['generation'] if board['seq'] and board['format'] != _OLD_FORMAT else ''
 
@@ -605,12 +605,12 @@ def _generation_refusal(launched, board):
 
 
 def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
-    """Return the stored board, or an empty one when anything about it is wrong.
+    """Return the stored graph, or an empty one when anything about it is wrong.
 
     The file is read by ``_read_json`` (checked, sized, read from one handle of at most 16 MiB
     plus one byte, strict UTF-8, repeated keys, ``NaN`` and ``Infinity`` refused). Any exception,
     a wrong ``format`` or any failed shape rule (a value of the wrong type included) gives an empty
-    board with no part of the stored one kept. A different settings file does not: it is part of the
+    graph with no part of the stored one kept. A different settings file does not: it is part of the
     environment fingerprint, so it runs the canary. Callers about to run pytest
     or write the store can opt into explicit refusal of a newer format.
 
@@ -619,12 +619,12 @@ def read_board(pathStore, pytestHash, *, config, refuse_newer=False):
     pathStore : pathlib.Path
         The store folder from ``find_store``.
     pytestHash : str
-        SHA-256 of the pytest settings file as 64 lowercase hex characters; only an empty board holds it.
+        SHA-256 of the pytest settings file as 64 lowercase hex characters; only an empty graph holds it.
 
     Returns
     -------
     dict
-        The board; an empty one has no records. A board of formats 4 to 10 comes back converted to format 11
+        The graph; an empty one has no records. A graph of formats 4 to 10 comes back converted to format 11
         (``convert_board``; format 10 only gains its token); the file is replaced by the next write.
     """
     board = _read_json(Path(pathStore) / _BOARD_NAME, _BOARD_LIMIT)
@@ -720,13 +720,13 @@ def _snapshot_keys(pathBlobs, name, paths, *, config):
 
 
 def convert_board(board, pathBlobs, *, config):
-    """Return a format 11 board made from a valid board of formats 3 to 9, which holds snapshots.
+    """Return a format 11 graph made from a valid graph of formats 3 to 9, which holds snapshots.
 
     Each record of a test file whose snapshot is still stored gets the key of that file computed from the
     snapshot's files, and no commit (''); a record whose snapshot or source blobs are gone is dropped, so the
     file reads as no record there. A file keeps at most the newest records of an outcome the format allows. The
     certification receipts keep their fields, gain the same key, and lose their snapshot name; the release input
-    record is dropped. A miss keeps its text and loses its snapshot name. The result is a new board; the
+    record is dropped. A miss keeps its text and loses its snapshot name. The result is a new graph; the
     argument is not changed.
     """
     converted = {key: copy.deepcopy(value) for key, value in board.items()
@@ -769,7 +769,7 @@ def merge_run(board, keys, commit, results, worktreeName, misses=()):
     Parameters
     ----------
     board : dict
-        A board from ``read_board``.
+        A graph from ``read_board``.
     keys : dict
         ``{test file: result key}`` computed from the tree as read before the run
         (``test_graph.result_keys``). Each result is stored with its file's key.
@@ -870,18 +870,18 @@ def _writer_lock(pathStore):
 
 
 def _store_blob_references(pathStore, pathBoard, board):
-    """Return the blob ids that this board or any other platform's board names, or None to decline pruning.
+    """Return the blob ids that this graph or any other platform's graph names, or None to decline pruning.
 
     Promises:
     - Called under the writer lock. ``board`` (this platform's, just written) counts first; then every
       other ``board-*.json`` in the store is read by ``_read_json`` and every id in its snapshots counts
-      (a format 10 board has none, so a store whose boards are all format 10 keeps no blob).
+      (a format 10 graph has none, so a store whose graphs are all format 10 keeps no blob).
     - ``md-file:`` and ``md-other:`` are stripped: the hex of both counts, though the second names no blob.
-    - Other boards are not passed to ``_valid_board`` (it would drop paths outside this configuration's
+    - Other graphs are not passed to ``_valid_board`` (it would drop paths outside this configuration's
       roots, and so ids another platform still needs).
-    - None (no pruning) when any other board is unreadable (``_read_json`` gives None, ``format`` outside
+    - None (no pruning) when any other graph is unreadable (``_read_json`` gives None, ``format`` outside
       ``_READ_FORMATS``, over ``_MAX_SNAPSHOTS`` snapshots or ``_MAX_PATHS`` paths, or not a link-free
-      file), when there are more than ``_MAX_PLATFORM_BOARDS`` board files, or when an id is not 40-hex.
+      file), when there are more than ``_MAX_PLATFORM_BOARDS`` graph files, or when an id is not 40-hex.
     """
     def raw_id(blobId):
         return blobId.partition(':')[2] if blobId.startswith(('md-file:', 'md-other:')) else blobId
@@ -909,22 +909,22 @@ def _store_blob_references(pathStore, pathBoard, board):
 
 
 def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None, published=None):
-    """Re-read the board, apply ``change`` to what was read, and replace the file.
+    """Re-read the graph, apply ``change`` to what was read, and replace the file.
 
-    A store-wide lock (``_writer_lock``) serializes the fresh board read, blob writes, board
+    A store-wide lock (``_writer_lock``) serializes the fresh graph read, blob writes, graph
     replacement and deletion of old blobs with cooperating graph writers. A busy writer waits up
     to ``_LOCK_TIMEOUT`` seconds, then records nothing and prints why. The lock file is never
-    written or deleted. If the board is not replaced (a refusal, or any exception, ``ValueError`` from
+    written or deleted. If the graph is not replaced (a refusal, or any exception, ``ValueError`` from
     ``change`` or ``prepare`` included, which reaches the caller after the cleanup) no blob is deleted.
     The new text goes to a temporary file and is
     checked again at replacement. On ``PermissionError`` the replace is retried 5 times,
     0.2 s apart; then the temporary file is deleted and nothing is recorded.
     The result must pass the same shape rules as a read, or it is not written, and it is written as
-    ``FORMAT`` (a format-4 or format-5 board is upgraded, its records kept). A board file whose
+    ``FORMAT`` (a format-4 or format-5 graph is upgraded, its records kept). A graph file whose
     ``format`` is an integer above ``FORMAT`` is never replaced (it was written by newer tool code).
-    After the replace, blobs that no snapshot of this board or of any other platform's board names are
+    After the replace, blobs that no snapshot of this graph or of any other platform's graph names are
     deleted (``_store_blob_references``; only names that match ``[0-9a-f]{40}``, regular files, not
-    links). If another board cannot be read in full, nothing is deleted and one line says so on ``err``. The store folder and
+    links). If another graph cannot be read in full, nothing is deleted and one line says so on ``err``. The store folder and
     ``blobs/`` are checked again (``_store_is_plain``) before the temporary file is made,
     before the replace and before the deletion; a failed check means nothing is
     written (or, after the replace, nothing is deleted).
@@ -936,14 +936,14 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
     pytestHash : str
         SHA-256 of the pytest settings file; stored at the top level as information only.
     change : callable
-        Takes the board and changes it in place, for example through ``merge_run``.
+        Takes the graph and changes it in place, for example through ``merge_run``.
     err : file object, optional
         Receives the message when nothing was recorded; default ``sys.stderr``.
 
     Returns
     -------
     bool
-        True if the board file was replaced.
+        True if the graph file was replaced.
     """
     err = sys.stderr if err is None else err
     pathStore = Path(pathStore)
@@ -964,14 +964,14 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                     board['format'] = FORMAT
                     board['pytestIni'] = pytestHash  # display only: the last settings-file hash a write saw; never compared
                     if not _valid_board(board, config=config):
-                        print('nothing recorded: the new board did not pass its own checks', file=err)
+                        print('nothing recorded: the new graph did not pass its own checks', file=err)
                         return False
                     handle.write(json.dumps(board, sort_keys=True, allow_nan=False).encode('utf-8'))
                 if not _store_is_plain(pathStore):
                     print('nothing recorded: the store folder is not plain any more', file=err)
                     return False
                 if os.path.isdir(pathBoard):
-                    print(f'nothing recorded: a folder is at the board file name {test_graph._safe(str(pathBoard))}', file=err)
+                    print(f'nothing recorded: a folder is at the graph file name {test_graph._safe(str(pathBoard))}', file=err)
                     return False
                 _reject_newer_board(_read_json(pathBoard, _BOARD_LIMIT))
                 if prepare is not None:
@@ -983,7 +983,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                         break
                     except PermissionError:
                         if attempt == _REPLACE_RETRIES:
-                            print('nothing recorded: the board file is in use', file=err)
+                            print('nothing recorded: the graph file is in use', file=err)
                             return False
                         time.sleep(_REPLACE_PAUSE)
                 if published is not None:
@@ -992,7 +992,7 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
                     try:
                         named = _store_blob_references(pathStore, pathBoard, board)
                         if named is None:
-                            print('test graph blobs not pruned: another platform board could not be read in full',
+                            print('test graph blobs not pruned: another platform graph could not be read in full',
                                   file=err)
                         else:
                             for pathBlob in (pathStore / 'blobs').iterdir():
@@ -1021,14 +1021,14 @@ def write_board(pathStore, pytestHash, change, err=None, *, config, prepare=None
 
 
 def _older_board_note(pathStore, config):
-    """Return a hint for an empty board when the old store folder holds a board file, else ''. Reads nothing."""
+    """Return a hint for an empty graph when the old store folder holds a graph file, else ''. Reads nothing."""
     if config['packagePrefix'] and os.path.lexists(Path(pathStore).parent / _OLD_STORE_NAME / _BOARD_NAME):
-        return f' (an older board is in {_OLD_STORE_NAME}/: the next `run` tries to import it)'
+        return f' (an older graph is in {_OLD_STORE_NAME}/: the next `run` tries to import it)'
     return ''
 
 
 def _board_file_reason(pathStore, *, config):
-    """Return fixed text saying why the stored graph file reads as an empty board, or '' if the file is a valid board.
+    """Return fixed text saying why the stored graph file reads as an empty graph, or '' if the file is a valid graph.
 
     The file is read again: it is missing, unreadable, written by newer tool code, or fails a shape rule
     (``_board_refusal``). The text never holds any of the file's content.
@@ -1050,27 +1050,27 @@ def _board_file_reason(pathStore, *, config):
 
 
 def _read_old_board(pathStore, err, *, config):
-    """Validate an older package-mode board without creating a store.
+    """Validate an older package-mode graph without creating a store.
 
-    Called only by ``run`` when the new store holds no board file. The old folder
+    Called only by ``run`` when the new store holds no graph file. The old folder
     (``promise-board/``, beside this one in the git common directory) is only read, never
     written to, deleted from or replaced: the folder and its ``blobs/`` must be plain (no link, inside
     the common directory); ``board-<platform>.json`` is read by ``_read_json`` and must pass
     ``_valid_board`` with the format 3 rules; each blob a snapshot names for a code path is read by
     ``read_blob`` (name check, 2 MiB cap, the hash of the bytes read). Any failure, a single bad or missing blob included, imports nothing, says so
-    on ``err`` and leaves the new store without a board. The records, fingerprints and misses carry
-    over unchanged (every old path is also valid under format 4); the new board is written by
-    ``write_board``, and only if it is still empty when written. The board is converted to records that carry
+    on ``err`` and leaves the new store without a graph. The records, fingerprints and misses carry
+    over unchanged (every old path is also valid under format 4); the new graph is written by
+    ``write_board``, and only if it is still empty when written. The graph is converted to records that carry
     their own keys (``convert_board``), with the old folder's blobs, so nothing is copied into the new store.
     """
     pathOld = Path(pathStore).parent / _OLD_STORE_NAME
     if not config['packagePrefix']:
         if os.path.lexists(pathOld / _BOARD_NAME):
-            print('old board not imported: format 3 requires a package root', file=err)
+            print('old graph not imported: format 3 requires a package root', file=err)
         return None
     pathCommon = Path(pathStore).parent
     if not (_is_plain(pathOld, pathCommon) and _is_plain(pathOld / 'blobs', pathCommon)):
-        print('old board not imported: the old store folder is not plain', file=err)
+        print('old graph not imported: the old store folder is not plain', file=err)
         return None
     if not os.path.lexists(pathOld / _BOARD_NAME):
         return None
@@ -1080,37 +1080,37 @@ def _read_old_board(pathStore, err, *, config):
     except (TypeError, ValueError, RecursionError, MemoryError):
         valid = False
     if not valid:
-        print('old board not imported: it did not pass the format 3 checks', file=err)
+        print('old graph not imported: it did not pass the format 3 checks', file=err)
         return None
     if any(read_blob(pathOld / 'blobs', blobId).startswith(b'\0missing ')
            for snapshot in old['snapshots'].values() for path, blobId in snapshot['paths'].items()
            if test_graph._is_code_path(path, config)):
-        print('old board not imported: a blob is missing or does not match its name', file=err)
+        print('old graph not imported: a blob is missing or does not match its name', file=err)
         return None
     converted = convert_board(old, pathOld / 'blobs', config=config)
-    converted['format'] = _OLD_FORMAT  # marks the board as imported; ``write_board`` writes it as ``FORMAT``
+    converted['format'] = _OLD_FORMAT  # marks the graph as imported; ``write_board`` writes it as ``FORMAT``
     return converted
 
 
 def _import_old_board(root, pathStore, pytestHash, out, err, *, config):
-    """Import a validated format-3 board under the shared writer lock."""
+    """Import a validated format-3 graph under the shared writer lock."""
     old = _read_old_board(pathStore, err, config=config)
     if old is None:
         return None
     pathMade = find_store(root, create=True)
     if pathMade is None:
-        print('old board not imported: no usable store for this repository', file=err)
+        print('old graph not imported: no usable store for this repository', file=err)
         return None
     applied = []
 
     def change(board):
-        if not board['seq']:  # another run may have written a board meanwhile: never replace it
+        if not board['seq']:  # another run may have written a graph meanwhile: never replace it
             board.update(old, format=FORMAT)
             applied.append(True)
     if not write_board(pathMade, pytestHash, change, err, config=config):
         return None
     if applied:
-        print(f"imported the format {_OLD_FORMAT} board of {_OLD_STORE_NAME}/: "
+        print(f"imported the format {_OLD_FORMAT} graph of {_OLD_STORE_NAME}/: "
               f"{len(old['files'])} test file(s); that folder was not changed", file=out)
     return read_board(pathMade, pytestHash, config=config)
 
@@ -1350,10 +1350,10 @@ def _with_skip_mark_leftout(tree, config):
 
 
 def _is_listed(path, *, config):
-    """Return True for a path of the worktree listing that a board command may name.
+    """Return True for a path of the worktree listing that a graph command may name.
 
     A test file, printable, with no ``::`` and not under the table's skip folder (those tests are
-    outside the board: never listed, run or shown). The one predicate for ``status``, the canary parts and the paths handed to pytest.
+    outside the graph: never listed, run or shown). The one predicate for ``status``, the canary parts and the paths handed to pytest.
     """
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
     return (test_graph._is_test_file(path, config) and '::' not in path and path.isprintable()
@@ -1386,7 +1386,7 @@ def board_report(board, tree, ids, *, config, cache=None):
     Parameters
     ----------
     board : dict
-        A board from ``read_board``.
+        A graph from ``read_board``.
     tree, ids : dict
         From ``test_graph.read_worktree``.
 
@@ -1474,7 +1474,7 @@ def find_misses(report, tree, ids, results, worktreeName, *, config):
     """Return a record for each file that ``report`` showed green and ``results`` now shows failed.
 
     ``report`` is the ``board_report`` made before the run started anything, so the files are the ones
-    the board really called green. For each, ``select_tests(the commit its live pass ran at, tree)`` gives
+    the graph really called green. For each, ``select_tests(the commit its live pass ran at, tree)`` gives
     the changed definitions since that pass (the file was not selected, so one of them is the missing
     link); a definition no test guards is flagged. A pass whose commit is unknown or unreadable lists none.
     Every string is made printable and capped here, so the record passes ``_valid_board``; a list over 50
@@ -1693,7 +1693,7 @@ def environment_fingerprint(root, *, config):
     test's result runs the canary; the clerical keys (what the selector reads, which files a canary runs) do not.
     ``pytestIni`` is the hash of the table's ``pytest_config`` file (``pytest_hash``: the hash of nothing when it is
     absent or unreadable): an edit to it changes the fingerprint and so runs the canary, instead of
-    emptying the board. Nothing is executed, asked for a version or cached.
+    emptying the graph. Nothing is executed, asked for a version or cached.
     """
     pathext = os.environ.get('PATHEXT', '') if os.name == 'nt' else ''
     extensions = [''] + [ext for ext in pathext.split(';') if ext]
@@ -1722,7 +1722,7 @@ def environment_fingerprint(root, *, config):
 
 
 def _mark_expr(config, marker=None):
-    """Return the ``-m`` text of a board start: the general one, or the one for a program ``marker``.
+    """Return the ``-m`` text of a graph start: the general one, or the one for a program ``marker``.
 
     The general text is ``not <skip_marker>``, or ``''`` when the skip marker is off; a program part is
     ``<marker> and not <skip_marker>``, or ``<marker>`` when it is off. Built only from the validated table.
@@ -1778,7 +1778,7 @@ def _general_files(tree, *, config):
 def _canary_plan(board, fingerprint, tree, *, config):
     """Return the canary parts a plain run passes before its normal selection.
 
-    With no accepted environment on the board, the plan is part G (a changed dependency entry).
+    With no accepted environment on the graph, the plan is part G (a changed dependency entry).
     Otherwise it is ``canary_parts`` against the newest accepted environment (highest stamp).
     """
     if not board['fingerprints']:
@@ -1788,7 +1788,7 @@ def _canary_plan(board, fingerprint, tree, *, config):
 
 
 def _stamp_environment(board, fingerprint):
-    """Accept this environment, or refresh its stamp, at the board's current ``seq``.
+    """Accept this environment, or refresh its stamp, at the graph's current ``seq``.
 
     An accepted environment that is matched again keeps its place and takes the new stamp. Past
     ``_MAX_FINGERPRINTS`` the entry with the lowest stamp (the least recently used) is evicted.
@@ -1806,14 +1806,14 @@ def _stamp_environment(board, fingerprint):
 
 
 def environment_gate(board, full, err, *, explicit=False):
-    """Return 3 for a plain run on an empty board (refused, nothing started), else None.
+    """Return 3 for a plain run on an empty graph (refused, nothing started), else None.
 
-    ``--full`` and an explicit file selection can start an empty board. The environment itself is
+    ``--full`` and an explicit file selection can start an empty graph. The environment itself is
     handled in ``run_command``: an unaccepted environment gets its canary before a plain run, and
     ``--full`` accepts it when its results are recorded.
     """
     if not (full or explicit or board['seq']):
-        print('refused: the board is empty; start it with `run --files PATH ...`', file=err)
+        print('refused: the graph is empty; start it with `run --files PATH ...`', file=err)
         return 3
     return None
 
@@ -2270,7 +2270,7 @@ def _certify_core():
 
 
 def _release_gap(release, candidate, path, receipt, report, verified_tests):
-    """Apply release admission to one receipt, by the file's status in the board report."""
+    """Apply release admission to one receipt, by the file's status in the graph report."""
     return release.gap_reason(
         candidate, path, receipt, report['files'].get(path), report['keys'].get(path),
         verified_tests=verified_tests)
@@ -2319,7 +2319,7 @@ def _host_roster(root):
 
 def _on_host(report, config):
     """Drop the files the host roster does not flag for this host, and any file its skip mark leaves out, from a
-    board report (no roster and no left-out file: unchanged)."""
+    graph report (no roster and no left-out file: unchanged)."""
     hostFiles = config.get('ordinaryPlatform')
     leftOut = config.get('ordinaryLeftOut', frozenset())
     if hostFiles is None and not leftOut:
@@ -2356,8 +2356,8 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
 
     The worktree is read once before pytest starts, every root in one call; that reading is the
     tree recorded, and a read after each start must give the same ids or nothing is recorded (the
-    message names up to five paths that changed). A project with a package root and no new board file
-    can import the format 3 board of ``promise-board/`` first (``_import_old_board``).
+    message names up to five paths that changed). A project with a package root and no new graph file
+    can import the format 3 graph of ``promise-board/`` first (``_import_old_board``).
     ``--full`` runs every file in scope, uses no pass record to skip one, never runs a canary, and
     accepts the current environment when its results are recorded, failures included. A plain run
     in an accepted environment starts the files that are stale (a ``skipped`` file is not
@@ -2378,12 +2378,12 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
     The store folder is made only when a run is about to record.
 
     ``spot`` (a spot check, with ``full`` off) adds that many files chosen at random from the files the
-    board report calls green for this tree, all of them if fewer are green, by ``random.Random(seed)``
+    graph report calls green for this tree, all of them if fewer are green, by ``random.Random(seed)``
     (a seed made here when none is given; it is printed so the choice can be repeated). The files come
     from the report over the worktree listing and go through the same path filter as every list; each
     is run whole and recorded as usual, so a failure of one is a miss, spreads once and gives exit 1.
 
-    ``named`` bounds selection to unique tracked live tests, even on an empty board. Any required
+    ``named`` bounds selection to unique tracked live tests, even on an empty graph. Any required
     canary must also be tracked and live. Failures never start neighboring files in this mode.
     ``platform_files`` optionally filters named checks and canaries to the current host's roster.
     ``release_only`` leaves those files out of ordinary selection, canaries and failure spread.
@@ -2435,7 +2435,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
                                   or (not initial and len(chosenFiles) > candidate.batch_limit)):
         print('nothing recorded: choose a bounded batch of required certification files', file=err)
         return 4
-    if not os.path.lexists(pathStore / _BOARD_NAME):  # a new store: the old board is imported once
+    if not os.path.lexists(pathStore / _BOARD_NAME):  # a new store: the old graph is imported once
         board = _import_old_board(root, pathStore, pytestHash, out, err, config=config) or board
     status = environment_gate(board, full, err, explicit=named is not None)
     if status is not None:
@@ -2591,7 +2591,7 @@ def run_command(root, full, workers, out, err, retry=False, spot=None, seed=None
         return _test_paths(root, tree, wanted_spread, config=config)
 
     def record(stamp):
-        """Write the code blobs, then the board with this run's results; True if the board was written."""
+        """Write the code blobs, then the graph with this run's results; True if the graph was written."""
         if candidate is not None:
             candidate.verify()
             if candidate.origin(environment_fingerprint(root, config=config)) != origin:
@@ -2779,7 +2779,7 @@ def _binding(value):
 
 
 def _ordinary_fingerprint(root, *, config, measured=None):
-    """Add installed-package evidence without changing the board's digest fields."""
+    """Add installed-package evidence without changing the graph's digest fields."""
     fingerprint = environment_fingerprint(root, config=config)
     if config.get('watched_distributions'):
         measured = _measure_environment(config) if measured is None else measured
@@ -2859,7 +2859,7 @@ def _valid_pending(pending, seq, *, config, generation, namedAllowed=True):
 
 
 def _read_recipe(store, board, config):
-    """Admit a compatible recipe as data, tied to a validated board sequence."""
+    """Admit a compatible recipe as data, tied to a validated graph sequence."""
     recipe = _read_json(store / _PENDING_NAME, _BOARD_LIMIT) if _store_is_plain(store) else None
     try:
         if _valid_pending(recipe, board['seq'], config=config, generation=board['generation']):
@@ -2870,7 +2870,7 @@ def _read_recipe(store, board, config):
 
 
 def _write_recipe(store, recipe):
-    """Replace a recipe while the board writer lock is held."""
+    """Replace a recipe while the graph writer lock is held."""
     target = store / _PENDING_NAME
     if not _store_is_plain(store) or not _is_plain(target, store):
         raise OSError('the resume recipe path is not plain')
@@ -3256,7 +3256,7 @@ def _print_preview(plan, approved, out, config, limit):
     counted = initial | _prior_launches(plan)
     print(f'preview: {len(initial)} initial test file(s) of {len(plan.applicable)} applicable', file=out)
     if plan.board['format'] == _OLD_FORMAT:
-        print(f'older board: validated receipts in {_OLD_STORE_NAME}/ will carry forward after admission', file=out)
+        print(f'older graph: validated receipts in {_OLD_STORE_NAME}/ will carry forward after admission', file=out)
     if plan.pending:
         print(f"resume: {plan.pending['phase']}; {len(counted)} file(s) including earlier launches", file=out)
     if _needs_approval(plan, counted, limit):
@@ -3354,11 +3354,11 @@ def _verdict_identity(info):
 def _positive_block_reason(info, cutoff, seq):
     """Reject a late pass or skip when newer failure evidence applies.
 
-    ``seq`` is the sequence of the board being published to. A launch cutoff above it means the
-    board started over after launch, so its failures carry smaller numbers than the cutoff.
+    ``seq`` is the sequence of the graph being published to. A launch cutoff above it means the
+    graph started over after launch, so its failures carry smaller numbers than the cutoff.
     """
     if cutoff > seq:
-        return 'nothing recorded: the board sequence went back after launch'
+        return 'nothing recorded: the graph sequence went back after launch'
     failure = info['record']['seq'] if info['state'] == 'failed' else 0
     if failure > cutoff:
         return 'kept newer applicable failure'
@@ -3467,7 +3467,7 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
 
     def prepare():
         if update_recipe:
-            # Interruption after the board write must not leave the old recipe usable.
+            # Interruption after the graph write must not leave the old recipe usable.
             _write_recipe(store, None)
 
     def published():
@@ -3931,7 +3931,7 @@ def _read_accepted(root, *, config):
         if not _ACCEPTED_PLATFORM.fullmatch(platform):
             raise ValueError(f'line {number}: the platform must be a name such as win32 or linux, or *')
         if not (_valid_path(path, config=config) and _is_listed(path, config=config)):
-            raise ValueError(f'line {number}: the path is not a test file the board lists under the tests root')
+            raise ValueError(f'line {number}: the path is not a test file the graph lists under the tests root')
         if len(reason) > _ACCEPTED_REASON:
             raise ValueError(f'line {number}: the reason is over {_ACCEPTED_REASON} characters')
         if platform in ('*', sys.platform):
@@ -3945,9 +3945,9 @@ def certify_command(root, board, pathStore, out, err, *, config):
     Prints the counts of green, skipped, failed, stale and no-record files, the environment line, then
     every file that is not green with its state and, if accepted, the reason. Status 0 only if every listed
     test file is green, or skipped or failed and named for this platform in ``board_accepted.txt``, and
-    this environment is one the board accepted. Status 1: any stale or no-record file, any skipped or
+    this environment is one the graph accepted. Status 1: any stale or no-record file, any skipped or
     failed file not accepted, or an unaccepted environment. Status 2: a malformed accepted file. Status 3:
-    an empty board. An accepted entry for a file that is green or not in the tree is a warning only. The
+    an empty graph. An accepted entry for a file that is green or not in the tree is a warning only. The
     accepted file never makes a file green, and ``run`` and ``status`` never read it. Every string from the
     tree or the accepted file is printed through ``_safe``.
     """
@@ -3957,7 +3957,7 @@ def certify_command(root, board, pathStore, out, err, *, config):
         print(f'certify: {test_graph._safe(str(error))}', file=err)
         return 2
     if not board['seq']:
-        print(f'the board is empty: nothing has been recorded for this repository{_older_board_note(pathStore, config)}',
+        print(f'the graph is empty: nothing has been recorded for this repository{_older_board_note(pathStore, config)}',
               file=err)
         return 3
     tree, ids = test_graph.read_worktree(root, config)
@@ -3990,10 +3990,10 @@ def certify_command(root, board, pathStore, out, err, *, config):
     skipped = config['skip_folder'] and config['testsPrefix'] + config['skip_folder'] + '/'
     listed = sum(_is_listed(path, config=config) for path in tree)
     left = sum(bool(skipped) and test_graph._is_test_file(path, config) and path.startswith(skipped) for path in tree)
-    print(f"board table {config['hash'][:12]}: {len(config['roots'])} roots; {listed} test files listed; "
+    print(f"graph table {config['hash'][:12]}: {len(config['roots'])} roots; {listed} test files listed; "
           f"{left} left out by skip_folder; {len(_general_files(tree, config=config))} canary files", file=out)
-    print('environment: ' + ('accepted by the board' if environment else
-                             'NOT accepted by the board (run `run` to accept it before certifying)'), file=out)
+    print('environment: ' + ('accepted by the graph' if environment else
+                             'NOT accepted by the graph (run `run` to accept it before certifying)'), file=out)
     for path in markOut:
         print(f"left out by this platform's skip mark: {test_graph._safe(path)}", file=out)
     if rows:
@@ -4161,7 +4161,7 @@ def main(argv=None, out=None, err=None, start=None):
     default this file's folder); a missing or bad table is status 2, before the store is looked at.
 
     ``status`` prints each test file's state and writes nothing, not even the
-    store folder. Status 0: printed (an empty board says so); 2: usage or an
+    store folder. Status 0: printed (an empty graph says so); 2: usage or an
     unexpected failure; 3: the store was refused (not a repository, not its top folder, a link).
 
     ``roster ...`` passes its arguments to the test roster module (``check``, ``list``, ``cert-files``,
@@ -4173,7 +4173,7 @@ def main(argv=None, out=None, err=None, start=None):
     Status 0: every
     file this command started passed or skipped, or it started none; 1: a file it started failed; 2: usage or an unexpected failure; 4: nothing was
     recorded (store refused, write failed, the run was discarded, an environment not accepted).
-    Status 3: a plain run on an empty board, refused (the store folder is not made for it).
+    Status 3: a plain run on an empty graph, refused (the store folder is not made for it).
     """
     out = sys.stdout if out is None else out
     err = sys.stderr if err is None else err
@@ -4324,7 +4324,7 @@ def main(argv=None, out=None, err=None, start=None):
         if not board['seq']:
             reason = _board_file_reason(pathStore, config=config)
             reason = f'; {reason}' if reason else ''
-            print('the board is empty: nothing has been recorded for this repository and its pytest settings'
+            print('the graph is empty: nothing has been recorded for this repository and its pytest settings'
                   f'{_older_board_note(pathStore, config)}{reason}', file=out)
             return 0
         tree, ids = test_graph.read_worktree(root, config)

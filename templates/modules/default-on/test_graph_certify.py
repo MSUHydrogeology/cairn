@@ -5,7 +5,7 @@
 The project adapters own candidate verification, selection, and release
 admission. This module owns the read-only projection, the records a run
 writes and the replacement of the current certification rows. Call ``merge`` only
-inside the board's existing writer lock, after the adapter has admitted the
+inside the graph's existing writer lock, after the adapter has admitted the
 candidate and rechecked its identity.
 """
 
@@ -82,7 +82,7 @@ def merge_outcomes(board: dict, keys: dict, commit: str, seq: int, results: dict
 
 
 def merge(board: dict, *, carried: dict, new: dict, required) -> None:
-    """Replace the current release receipts in one board mutation.
+    """Replace the current release receipts in one graph mutation.
 
     The caller runs this within the existing writer lock. ``carried`` contains
     only rows returned by an admitted ``project``; ``new`` contains freshly

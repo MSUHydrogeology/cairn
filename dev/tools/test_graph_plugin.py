@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""Pytest hooks for the promise board: write what happened to a results file.
+"""Pytest hooks for the promise graph: write what happened to a results file.
 
 ``test_graph_run.py`` starts pytest with ``-p <this module> --graph-results <file>``
 and either ``--graph-package <name>`` or one ``--graph-code-root <name>`` per top-level code root.
@@ -63,13 +63,13 @@ def pytest_addoption(parser):
     """Add the option that names the results file."""
     parser.getgroup('graph').addoption(
         '--graph-results', action='store', default=None, dest='graph_results',
-        help='file the promise board plugin writes its results to')
+        help='file the promise graph plugin writes its results to')
     parser.getgroup('graph').addoption(
         '--graph-package', action='store', default=None, dest='graph_package',
-        help='import name of the package whose origin the promise board plugin reports')
+        help='import name of the package whose origin the promise graph plugin reports')
     parser.getgroup('graph').addoption(
         '--graph-code-root', action='append', default=[], dest='graph_code_roots',
-        help='top-level import name of a code root whose loaded modules the promise board plugin reports')
+        help='top-level import name of a code root whose loaded modules the promise graph plugin reports')
     parser.getgroup('graph').addoption(
         '--graph-certification', action='store_true', default=False,
         dest='graph_certification',
@@ -82,7 +82,7 @@ def pytest_addoption(parser):
         help='installed distribution whose identity the graph reports')
     parser.getgroup('graph').addoption(
         '--graph-progress', action='store', default=None, dest='graph_progress',
-        help='folder the promise board plugin writes per-file progress to while pytest runs')
+        help='folder the promise graph plugin writes per-file progress to while pytest runs')
 
 
 def _check_launch_targets(args, options):

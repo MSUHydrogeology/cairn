@@ -1586,7 +1586,7 @@ def test_a_late_positive_is_refused_after_a_board_restart_or_a_newer_failure():
     stale = {"state": "stale"}
     failed = {"state": "failed", "record": {"seq": 3}}
     assert runner._positive_block_reason(stale, 500, 1) == (
-        "nothing recorded: the board sequence went back after launch")
+        "nothing recorded: the graph sequence went back after launch")
     assert runner._positive_block_reason(failed, 2, 12) == "kept newer applicable failure"
     assert runner._positive_block_reason({"state": "green"}, 5, 12) == ""
     assert runner._positive_block_reason(stale, 5, 5) == ""

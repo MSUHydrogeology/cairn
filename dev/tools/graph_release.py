@@ -556,7 +556,7 @@ def gap_reason(candidate: Candidate, path: str, record: object, state: object, k
                verified_tests=None) -> str:
     """Explain why a certification receipt needs work, or return an empty string if it still applies.
 
-    ``state`` is the file's entry in the board report (the status the green rule gives it on this tree)
+    ``state`` is the file's entry in the graph report (the status the green rule gives it on this tree)
     and ``key`` its result key for this tree. The receipt applies only while the file is green, or
     skipped with every case skipped by an accepted policy, and the receipt's own key equals ``key``.
     """
