@@ -328,7 +328,7 @@
     {
       "base_hash": "sha256:05195db4bf26aafd6f17267c59c24ee51acf73390d51f8128fde3d34efa76102",
       "dst": "dev/tools/board.py",
-      "hash": "sha256:91d9b888652b3d92e68b95b50415514b218fd557955f2b8869c1ddd38412c060",
+      "hash": "sha256:62aafa9c35af9d4f99249f2b72507b47d1f01f3ef873a4150d5eb592faab8b3b",
       "src": "skills/_lib/board.py",
       "verbatim": true
     },
