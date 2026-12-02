@@ -473,3 +473,62 @@ Probes (scratch worktree, edited tests as base, `select BASE HEAD`); all 17 sele
   - `merge_module` (slot parser fails closed): `merge.parse_slots`, `merge_file`, `slotmerge.substitute_tokens`.
   - `skill_contract`: a `SKILL.md` edited.
 - *Unguarded, recorded (advice only).* `claim_check_allow_config` lists every tracked Markdown file outside `templates/` and `dev/` archives for an inline directive, and relies on the documents the config covers; a new directive in an unlisted document would not select it. `skill_contract` globs `templates/skills/*/SKILL.md`; a third skill would not select it. Neither can be named by a path guard.
+
+
+## 44-item comparison -- Claude Sonnet 5.5 (Implementer, measurement) -- 2026-12-02
+
+Approved by the Maintainer on 2026-12-02 ("go ahead with the 44-item comparison"). Pinned to `7910f171c`. Counts are test files selected by `select`.
+
+- *Method.* Step 0's recorded set (40 pairs plus 4 hub edits) and overlay method, pinned to `7910f171c`: for each item a scratch worktree at the item's parent (`c^`) with the `tests/` and `dev/tools/test_*.py` of `7910f171c` overlaid and committed as the base, the item's non-test diff applied and committed as the head, then `select BASE HEAD`. All 44 applied and ran (rc 0). `select` only: no pytest, no graph. Run twice on the same base and head commits: once with the selector at `7910f171c`, once with `dev/tools/test_graph.py` taken from `07cb9127^` (the selector before the narrow-guard change). Worktrees removed afterwards; per-item output stays in the session scratchpad. The baseline column is Step 0's (taken at `60a5134c`, same method).
+- *Totals (test files selected, 44 items).* Step 0 baseline 594 (median 7, max 73). Old selector on current tests 509 (median 6, max 69). Now 450 (median 6, max 37). Saving 144 of 594 (24%): 85 from the guard audit (baseline to old selector) and 59 from the selector change (old selector to now).
+- *Where the selector saving is.* All 59 are one item: the `install/scaffold.py` hub edit, 69 to 10. The other 43 items are identical under both selectors. The guard audit's 85 is spread: largest drops `5960cb1d` 36 to 19, `fc30bead` 37 to 22, `52033b5d` 14 to 6, `7b6205e4` 41 to 34, `hub-install` 36 to 19, `hub-upgrade` 28 to 22, `4be80c08` 7 to 2, `hub-config` 16 to 13.
+- *Caveats.* 14 items select one file more than the Step 0 baseline (for example `e76b522a` 36 to 37, `2285ae4a` 20 to 21, and a run of five-file pairs that went to six): the same one test appears in each. This is consistent with batch 4's recorded addition (`upgrade_removes_retired_files` selected through its new `config._RETIRED_INSTALLS` guard); I did not trace the 14 individually. The baseline was taken at `60a5134c` and the tests have changed since, so the guard-audit share also includes other test or tool changes between `60a5134c` and `7910f171c`; the old-selector column isolates the selector only. Pair `2285ae4a` has the Step 0 caveat (its baseline came from a different selector state). A count is a number of selected test files, not a measure of what is safe to skip.
+- *Time.* About 47 minutes wall (2,836 s) for 44 items by two selectors run in parallel, with other sessions' `select` runs sharing the machine; roughly 1 minute per item per selector. Build of the 44 scratch commits about 5 minutes.
+
+| Item | Step 0 baseline | Selector before 07cb9127, current tests | Now (7910f171c) |
+| --- | --- | --- | --- |
+| `pair-fe661f18` | 2 | 2 | 2 |
+| `pair-b4e759f6` | 16 | 13 | 13 |
+| `pair-e864cbe6` | 4 | 4 | 4 |
+| `pair-00c4ec4e` | 4 | 4 | 4 |
+| `pair-ededa761` | 5 | 6 | 6 |
+| `pair-a19ef6cf` | 7 | 7 | 7 |
+| `pair-5f24071f` | 15 | 16 | 16 |
+| `pair-bbf4b414` | 3 | 3 | 3 |
+| `pair-2a700695` | 3 | 3 | 3 |
+| `pair-889dd88d` | 2 | 2 | 2 |
+| `pair-5960cb1d` | 36 | 19 | 19 |
+| `pair-3ac175ce` | 16 | 14 | 14 |
+| `pair-10df36f2` | 5 | 6 | 6 |
+| `pair-8a976163` | 5 | 6 | 6 |
+| `pair-a09c0d6d` | 13 | 10 | 10 |
+| `pair-a29e988c` | 13 | 10 | 10 |
+| `pair-59551a15` | 8 | 9 | 9 |
+| `pair-4be80c08` | 7 | 2 | 2 |
+| `pair-b6891e1d` | 32 | 27 | 27 |
+| `pair-dbdcb4a2` | 5 | 6 | 6 |
+| `pair-4dd6ffc5` | 1 | 1 | 1 |
+| `pair-52033b5d` | 14 | 6 | 6 |
+| `pair-01fdfecb` | 11 | 11 | 11 |
+| `pair-90905fb8` | 5 | 6 | 6 |
+| `pair-6e115d28` | 5 | 6 | 6 |
+| `pair-e15aa52e` | 11 | 12 | 12 |
+| `pair-afc275fb` | 5 | 6 | 6 |
+| `pair-70395633` | 7 | 7 | 7 |
+| `pair-3cc800be` | 4 | 4 | 4 |
+| `pair-2cc4164a` | 5 | 6 | 6 |
+| `pair-3fad3b54` | 4 | 4 | 4 |
+| `pair-7031f5ec` | 4 | 4 | 4 |
+| `pair-e76b522a` | 36 | 37 | 37 |
+| `pair-7b6205e4` | 41 | 34 | 34 |
+| `pair-8e5a49fe` | 20 | 19 | 19 |
+| `pair-ad38cb06` | 5 | 6 | 6 |
+| `pair-df05cf63` | 1 | 1 | 1 |
+| `pair-fc30bead` | 37 | 22 | 22 |
+| `pair-57db1075` | 4 | 4 | 4 |
+| `pair-2285ae4a` | 20 | 21 | 21 |
+| `hub-scaffold` | 73 | 69 | 10 |
+| `hub-install` | 36 | 19 | 19 |
+| `hub-upgrade` | 28 | 22 | 22 |
+| `hub-config` | 16 | 13 | 13 |
+| **Total (44)** | **594** | **509** | **450** |
