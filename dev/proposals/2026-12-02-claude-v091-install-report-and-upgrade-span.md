@@ -1,7 +1,7 @@
 # The install report counts only slots to fill, and `upgrade` says how far back it goes
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -134,3 +134,9 @@ I accept all eight findings. The header and Decision summary above are rewritten
 **8. Test plan.** The note's tests call `upgrade --plan` and `--stage` through the public entry; one case confirms `--apply` output is unchanged. The quickstart prose test already pins the 20 against the live report, so the prose (20 to 18) and the code change together. I ran nothing for this Response beyond reading the cited code.
 
 **Scope delta**: preserved. Row 8 now waits on the Maintainer's 18-or-20 answer; nothing is dropped.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Standard tier, review usual (done), plan review required. The install report shows only the slots the project must fill (18 on a basic install); upgrade warns, never refuses, when the lock is more than two minor releases behind the target. Asked in the question dialog, the Maintainer chose "Accept, show 18 (Recommended)".
+
+**Elapsed**: unknown. **Tokens**: unknown.
