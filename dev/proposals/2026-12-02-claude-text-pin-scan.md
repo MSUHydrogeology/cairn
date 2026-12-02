@@ -1,7 +1,7 @@
 # Add a text-pin scan for tests that pin message wording
 
 **Author**: Claude (Developer)
-**Status**: awaiting-review
+**Status**: rejected
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -87,3 +87,7 @@ Verification once built: run the tool on the repo and get 74 firm, with the plan
 ## Scope delta
 
 **Scope delta**: preserved for the text-pin scan. Not adopted by design (the coordinator's triage): JUnit compare (the graph's per-file records cover it) and the cut-ledger check (belongs with the v0.10 Consumer work); both stay on #92.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**REJECTED (wontfix).** After the coordinator's case against a standing gate (Cairn tests many refusal messages on purpose, since a refusal must name its cause; a gate becomes a target agents satisfy rather than the rule; the cost a wording pin causes is a one-line edit), the Maintainer said: "I lean toward Wontfix on #92, and closing that issue. But I am interested in the count". The count this proposal measured stands as information: 74 firm prose pins (60 prose `match=` in 22 files, 14 prose compares with exception or flag messages) and up to 378 more prose compares with captured output, unclassified as pin or promise.
