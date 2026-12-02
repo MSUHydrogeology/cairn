@@ -1828,12 +1828,21 @@ def print_report(
     dirs_created: list[Path],
     installed: list[InstallResult],
     modules: list[str] | None = None,
+    *,
+    merge_results: list[ModuleMergeResult] | None = None,
 ) -> None:
     """Print a human-readable post-scaffold report to stdout.
 
     *modules* is the installed module list.  A slot that only modules fill,
     none of which is installed, is listed apart from the live slots.  When
     *modules* is ``None`` every slot stays in the main list.
+
+    *merge_results* is the module-merge pass's rows.  Two block slots the
+    install has already filled are left out of the report, and only on
+    evidence: ``onboarding-tasks`` when a second ``dev/PLANNING.md`` row with
+    no slots and status ``installed`` shows the seed was written, and
+    ``security-verification`` when the merge pass inserted or confirmed it.
+    Any other merge status, or ``None``, leaves the slot listed.
     """
     print()
     print("=" * 68)
@@ -1911,11 +1920,27 @@ def print_report(
     elif accounted:
         print("\n[OK] All inline tokens substituted.")
 
-    # Block slots needing agent attention (only for written/dry files)
+    # Block slots needing agent attention (only for written/dry files).
+    # A slot the install filled itself is not work for the agent; see
+    # print_report's docstring for the evidence each one needs.
+    planning_rows = [r for r in installed if r[0] == target / "dev" / "PLANNING.md"]
+    filled_by_install: set[tuple[Path, str]] = set()
+    if len(planning_rows) >= 2 and any(
+        not r[2] and r[3] == "installed" for r in planning_rows
+    ):
+        filled_by_install.add((Path("dev/PLANNING.md"), "onboarding-tasks"))
+    if any(
+        Path(m.target_path) == Path("AGENTS.md")
+        and m.slot_name == "security-verification"
+        and m.status in ("inserted", "already-current")
+        for m in merge_results or []
+    ):
+        filled_by_install.add((Path("AGENTS.md"), "security-verification"))
     all_slots = [
         (dst.relative_to(target), slot)
         for dst, _u, slots, _st in accounted
         for slot in slots
+        if (dst.relative_to(target), slot) not in filled_by_install
     ]
     # Slot -> the modules whose content fills it.  Module names printed in
     # the report come only from this table, never from the profile's list,

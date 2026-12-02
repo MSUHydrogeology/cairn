@@ -691,11 +691,9 @@ def main(argv: list[str] | None = None) -> int:
             templates_root, target, tokens, optional, force=args.force
         )
 
-    print_report(
-        target, dirs_created,
+    install_results = (
         core_results + skills_results + onboarding_results + module_results
-        + reference_results + optional_results,
-        modules=modules,
+        + reference_results + optional_results
     )
 
     # Module-merge pass (Proposal B / audit gap #3).  Each installed
@@ -713,6 +711,7 @@ def main(argv: list[str] | None = None) -> int:
             non_interactive=non_interactive,
         )
     except DuplicateSlotError as exc:
+        print_report(target, dirs_created, install_results, modules=modules)
         print(f"error: module-merge parse phase: {exc}", file=sys.stderr)
         return 2
     if merge_results or fidelity_warnings:
@@ -728,6 +727,11 @@ def main(argv: list[str] | None = None) -> int:
                 f"  [slot-content-{reason}] {target_rel} > {_display_name(slot_name)} "
                 f"(fidelity check)"
             )
+
+    print_report(
+        target, dirs_created, install_results,
+        modules=modules, merge_results=merge_results,
+    )
 
     # model-selection interactive capture (foldback #2): when the module is
     # selected and the install is interactive, capture the adopter's

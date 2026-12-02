@@ -5,8 +5,9 @@ A slot that a module fills (for example ``role-roster-additions``, filled
 by ``domain-agents`` and others) is work for the adopter only when that module is
 installed.  When the profile left the module out, the slot moves from the
 main list to a second list that says which module would have filled it and
-how to mark it ``N/A``.  Nothing is dropped: both lists together hold every
-slot the install wrote.
+how to mark it ``N/A``.  A slot the install has already filled itself is
+dropped from both lists, and only on evidence of that fill (see
+``print_report``).
 
 The report is stdout only.  These tests run the real ``scaffold.py`` for the
 behaviour a profile produces, and call ``print_report`` directly only where
@@ -36,6 +37,7 @@ CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT))
 
 from install._scaffold.install import print_report  # noqa: E402
+from install._scaffold.slotmerge import ModuleMergeResult  # noqa: E402
 
 SCAFFOLD = CAIRN_ROOT / "install" / "scaffold.py"
 PROFILES = CAIRN_ROOT / "install" / "profiles"
@@ -140,11 +142,11 @@ def test_minimal_profile_lists_absent_module_slots_separately(tmp_path):
     assert proc.returncode == 0, proc.stderr
     lists = _report_lists(proc.stdout)
 
-    assert lists["main_count"] == 20
+    assert lists["main_count"] == 18
     assert lists["main_count"] == len(lists["main"])
     assert lists["second_count"] == 1
     assert lists["second_count"] == len(lists["second"])
-    assert lists["main_count"] + lists["second_count"] == 21
+    assert lists["main_count"] + lists["second_count"] == 19
 
     assert {s for _p, s, _r in lists["second"]} == {"role-roster-additions"}
     assert "role-roster-additions" not in {s for _p, s, _r in lists["main"]}
@@ -162,7 +164,7 @@ def test_team_profile_keeps_live_module_slots_in_main_list(tmp_path):
     assert proc.returncode == 0, proc.stderr
     lists = _report_lists(proc.stdout)
 
-    assert lists["main_count"] == 22
+    assert lists["main_count"] == 20
     assert lists["main_count"] == len(lists["main"])
     assert lists["second_count"] is None
     assert "did not install" not in proc.stdout
@@ -205,7 +207,8 @@ def test_removing_a_module_moves_every_slot_it_fills(tmp_path):
         ("dev/plans/_template.md", "documentation-tier-home"),
     }
     assert second.isdisjoint({(p, s) for p, s, _r in lists["main"]})
-    assert lists["main_count"] + lists["second_count"] == 21
+    # 21 before the install-filled slots were dropped; onboarding-tasks is one of them.
+    assert lists["main_count"] + lists["second_count"] == 20
 
 
 def test_a_slot_with_any_installed_supplier_stays_in_main_list(tmp_path):
@@ -259,3 +262,61 @@ def test_next_steps_name_verify_integrity_before_the_slot_step(tmp_path):
     assert "verify_integrity.py" in steps[:slot_step], (
         "the next-steps list must name verify_integrity.py before the slot step"
     )
+
+
+def _planning(target: Path, slots, status: str = "installed"):
+    return (target / "dev" / "PLANNING.md", [], list(slots), status)
+
+
+def _listed(lists: dict) -> set[tuple[str, str]]:
+    return {(p, s) for p, s, _r in lists["main"] + lists["second"]}
+
+
+def test_onboarding_slot_stays_listed_without_a_second_planning_result(tmp_path):
+    """No seed row means the install did not fill the slot; it stays listed."""
+    results = [_planning(tmp_path, ["onboarding-tasks"])]
+    lists = _report_lists(_print_report_output(tmp_path, results))
+
+    assert ("dev/PLANNING.md", "onboarding-tasks") in _listed(lists)
+
+
+def test_onboarding_slot_drops_when_the_install_wrote_the_seed(tmp_path):
+    """A second PLANNING.md row with no slots and status installed is the evidence."""
+    results = [_planning(tmp_path, ["onboarding-tasks"]), _planning(tmp_path, [])]
+    lists = _report_lists(_print_report_output(tmp_path, results))
+
+    assert ("dev/PLANNING.md", "onboarding-tasks") not in _listed(lists)
+
+
+def test_security_slot_stays_listed_without_an_inserted_or_confirmed_merge(tmp_path):
+    """Any merge status other than inserted or already-current, or no result, keeps it."""
+    results = [(tmp_path / "AGENTS.md", [], ["security-verification"], "installed")]
+    for status in ("customized", "conflict-deferred", "missing-slot", "missing-target"):
+        merges = [ModuleMergeResult("AGENTS.md", "security-verification", status)]
+        lists = _report_lists(
+            _print_report_output(tmp_path, results, merge_results=merges)
+        )
+        assert ("AGENTS.md", "security-verification") in _listed(lists), status
+
+    lists = _report_lists(_print_report_output(tmp_path, results, merge_results=None))
+    assert ("AGENTS.md", "security-verification") in _listed(lists)
+
+
+def test_security_slot_drops_when_the_merge_inserted_or_confirmed_it(tmp_path):
+    results = [(tmp_path / "AGENTS.md", [], ["security-verification"], "installed")]
+    for status in ("inserted", "already-current"):
+        merges = [ModuleMergeResult("AGENTS.md", "security-verification", status)]
+        lists = _report_lists(
+            _print_report_output(tmp_path, results, merge_results=merges)
+        )
+        assert ("AGENTS.md", "security-verification") not in _listed(lists), status
+
+
+def test_basic_install_lists_18_slots_and_drops_the_two_the_install_filled(tmp_path):
+    proc = _install(tmp_path, _profile("solo-greenfield.yml"))
+    assert proc.returncode == 0, proc.stderr
+    lists = _report_lists(proc.stdout)
+
+    assert lists["main_count"] == 18
+    assert ("dev/PLANNING.md", "onboarding-tasks") not in _listed(lists)
+    assert ("AGENTS.md", "security-verification") not in _listed(lists)

@@ -321,7 +321,7 @@ For this recipe you only need two things:
 [session journey](tool-usage.md#starting-and-ending-a-session) and the
 [upgrade journey](tool-usage.md#upgrading-an-existing-install).
 
-The report also lists **20 unfilled block slots** -- placeholders
+The report also lists **18 unfilled block slots** -- placeholders
 your agent fills in a real adoption (see
 [`install/BOOTSTRAP.md`](../install/BOOTSTRAP.md) Act II-4) -- and
 lists separately the 1 slot that belongs to modules this profile did
