@@ -1,7 +1,7 @@
 # The board tool reads any release section, and the Next cell
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -106,3 +106,9 @@ Responding to the review at 961fb36a. The sections above are the proposal as fir
 6. **Small checks (accepted).** `docs/tool-usage.md` never names `--roadmap`; the plan adds no sentence there (undocumented today). The change estimate is revised from about 40 to about 80 lines. The `session-start` template source and both live copies get the one sentence.
 
 **Tier recommendation: standard.** With the narrowing, the change does not alter what the tool accepts in a way that crosses a trust boundary: the rows are committed repo text, a row cannot name a role or an action (the move comes from the artifact's own header), full links only, two artifacts stop, and `--release` cannot produce a move. The one remaining effect is that a single full link in a Next cell can pick the drain's artifact, with bounded harm: work out of order on an artifact already accepted and unclaimed. Heavy would be the right tier if the Maintainer wants bare names or dependency prose read from the Next cell, or wants `--release` rows to carry moves; I do not propose either. The Maintainer sets the tier.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-02
+
+**ACCEPTED.** Standard tier, review usual (done), plan review required. Asked to accept both parts (a read-only `--roadmap --release NAME`, and full-link reading of the Next cell for plain `--roadmap`, with the dependency-link limit stated) at standard or heavy, or part 1 only, the Maintainer chose "Accept, standard (Recommended)".
+
+**Elapsed**: unknown. **Tokens**: unknown.
