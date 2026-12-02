@@ -9,8 +9,11 @@ The rules for using them are in `dev/rules/testing.md`.
 
 The test graph runs only the Python tests a change can affect, and keeps each
 result until a test's declared inputs change. A test names what it guards in a
-`Guards:` list in its module docstring; a changed file reruns the tests that
-guard it or import it.
+`Guards:` list in its module docstring. A code edit reruns the tests that
+guard the changed definition, its file or a folder holding it; a test that only
+imports the file is not rerun. A change to a module's promise block also reruns
+the tests that import that module, unless their `Guards:` list names other
+things and not that module.
 
 ## What it needs
 
