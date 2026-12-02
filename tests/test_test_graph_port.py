@@ -2113,6 +2113,7 @@ def test_fresh_repository_creates_only_the_new_store(graph_root):
 # whole guard, and deletes this constant when it is empty.
 _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/modules/model-selection.md",
+    "examples/scientific-minimal/test_water_budget.py",
     "dev/plans/_template.md",
     "dev/proposals/_template.md",
     "dev/release/gitleaks-version-support.md",
