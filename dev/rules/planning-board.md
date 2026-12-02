@@ -28,6 +28,7 @@
 - Ship good scientific code, not perfect; simplify any procedure that gets in the way.
 - A release of defects alone takes a point number; v0.9 is a tightening release, defects first.
 - Run the fewest tests that show a change is right, once; the whole suite only at certification.
+- Every run of finished code goes through the graph runner, so its results are recorded; plain pytest is for checks during an edit (Maintainer, 2026-12-02). A run over ten files still shows host, file count and time first.
 - Cairn becomes part of the project it is installed in; an upgrade carries any change of place.
 - A meter that does not work as designed is a defect in the release being cut.
 - Linux is first-class for working with Cairn; its release procedure need not be.
