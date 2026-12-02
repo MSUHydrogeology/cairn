@@ -28,6 +28,21 @@ Covers the load-bearing safety properties:
 Guards:
 - templates/skills/_lib/session.py
 - templates/skills/_lib/git_read.py
+- dev/tools/session.py
+- dev/tools/git_read.py
+- dev/tools/intent.py
+- dev/tools/_intent/__init__.py
+- dev/tools/_intent/cli.py
+- dev/tools/_intent/conflict.py
+- dev/tools/_intent/hooks.py
+- dev/tools/_intent/identity.py
+- dev/tools/_intent/record_io.py
+- dev/tools/_intent/shared.py
+
+Whole-file guard reasons:
+templates/skills/_lib/session.py -- the tests load the module and drive `main` through session end, the handoff lock, interpreter resolution and the stale-binding path, which spans the file.
+templates/skills/_lib/git_read.py -- `session.py` reads Git state through it for the binding and interpreter checks.
+dev/tools/session.py, dev/tools/git_read.py, dev/tools/intent.py and the seven `dev/tools/_intent/` modules -- the real-command test copies them into a scratch repository and runs `session-end` and the intent `claim` and `release` commands as subprocesses; the package is imported as one unit.
 
 Checks:
 - Session end is reflection-only by default, and a handoff without its

@@ -1,7 +1,32 @@
 """Neutrality sub-gate -- abuse-test coverage.
 
 Guards:
-- tests/quality_gate.py
+- tests.quality_gate.main
+- tests.quality_gate.run_gates
+- tests.quality_gate._build_arg_parser
+- tests.quality_gate._resolve_seeds
+- tests.quality_gate._print_report
+- tests.quality_gate._run_neutrality
+- tests.quality_gate._walk_neutrality_files
+- tests.quality_gate._scan_neutrality_file
+- tests.quality_gate._is_directive_only_line
+- tests.quality_gate._NEUTRALITY_FILE_SUFFIXES
+- tests.quality_gate._VENDOR_DENYLIST
+- tests.quality_gate._PROJECT_DENYLIST
+- tests.quality_gate._ALL_NEUTRALITY_TOKENS
+- tests.quality_gate._VENDOR_OK_BEGIN_RE
+- tests.quality_gate._VENDOR_OK_END_RE
+- tests.quality_gate._VENDOR_OK_LINE_RE
+- tests.quality_gate._CASE_STUDY_RE
+- tests.quality_gate._ANY_DIRECTIVE_RE
+- tests.quality_gate.Finding
+- tests.quality_gate.GateReport
+- install._scaffold.cli.main
+- install._scaffold.install.format_manifest
+- install._scaffold.install.install_manifest
+- install._scaffold.config._CORE_MAPPINGS
+- install._scaffold.config._SKILLS_MAPPINGS
+- install._scaffold.config._MODULE_MAPPINGS
 
 Pins the seven recovery signals from plan-review finding #3:
 
@@ -14,6 +39,10 @@ Pins the seven recovery signals from plan-review finding #3:
   FAILS when placed elsewhere.
 * ANY exemption directive inside ``templates/`` fails (templates ship
   to adopters; a leak there would propagate).
+
+Not guarded: the order-independence and redundancy sub-gates (the test runs
+only `--sub neutrality`), and the template files whose suffixes the last case
+reads (a new file type enters through the mappings in the guard list).
 """
 from __future__ import annotations
 

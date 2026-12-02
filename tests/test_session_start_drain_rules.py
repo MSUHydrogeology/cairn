@@ -11,6 +11,9 @@ review of the skill text protects them, not this test.
 Guards:
 - templates/skills/session-start/SKILL.md
 
+Whole-file guard reasons:
+templates/skills/session-start/SKILL.md -- the test reads one string, `$ARGUMENTS`, anywhere in the file.
+
 Checks:
 - The session-start skill receives the arguments a user passes, so a --drain
   flag is never silently dropped.

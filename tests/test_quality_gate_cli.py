@@ -2,6 +2,9 @@
 
 Guards:
 - tests/quality_gate.py
+
+Whole-file guard reasons:
+tests/quality_gate.py -- the tests drive `main` through the neutrality, order-independence and redundancy sub-gates and the report printer, so most of the file runs.
 """
 from __future__ import annotations
 

@@ -3,6 +3,18 @@
 Guards:
 - dev/tools/test_coupling.py
 - templates/modules/team-gated/test_coupling.py
+- examples/scientific-minimal/test_water_budget.py
+- install._scaffold.cli.main
+- install._scaffold.install.install_core
+- install._scaffold.install.install_modules
+- install._scaffold.install._install_one
+- install._scaffold.config._MODULE_MAPPINGS
+- install._scaffold.config.load_config
+
+Whole-file guard reasons:
+dev/tools/test_coupling.py -- every case but one runs this file as a subprocess, and the last reads its source for forbidden import mechanisms.
+templates/modules/team-gated/test_coupling.py -- the installed copy that the first case runs is this file.
+examples/scientific-minimal/test_water_budget.py -- the installed tool scans it and the test expects zero private reach and no missing promises.
 """
 from __future__ import annotations
 
