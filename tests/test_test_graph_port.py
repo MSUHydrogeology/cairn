@@ -2493,3 +2493,52 @@ def test_the_roster_decides_under_cross_platform(graph_root):
                              "--files", SKIPPED], cwd=graph_root, capture_output=True, text=True, check=False)
     assert "deselected" not in result.stdout
     assert "ran 1 test file(s)" in result.stdout
+
+
+_RECORD_RELEASE_CONFIG = """
+import json, sys
+sys.path.insert(0, 'dev/tools')
+import test_graph_run as graph
+seen = []
+
+
+def recorder(real):
+    def wrapped(*args, **kwargs):
+        config = kwargs['config'] if 'config' in kwargs else args[-1]
+        seen.append('ordinaryLeftOut' in config)
+        return real(*args, **kwargs)
+    return wrapped
+
+
+for name in ('run_command', '_release_verdict', '_run_release_spot_check'):
+    setattr(graph, name, recorder(getattr(graph, name)))
+status = graph.main(sys.argv[1:])
+print(json.dumps({'seen': seen, 'status': status}))
+"""
+
+
+def test_a_release_required_file_the_mark_leaves_out_is_still_a_gap(graph_root, monkeypatch):
+    root = graph_root
+    _commit_host_skipped_file(root)
+    support = (ROOT / "dev/tools/graph_release.py").read_text(encoding="utf-8")
+    (root / "dev/tools/graph_release.py").write_text(support + f"""
+def open_candidate(root):
+    head, tree = _identity(root)
+    host = dict(darwin='mac', linux='linux', win32='windows')[sys.platform]
+    return Candidate(root, head, tree, host, platform.python_version(), frozenset({{{SKIPPED!r}, {TARGET!r}}}),
+                     frozenset(), frozenset(), frozenset(), frozenset(), 40, lambda root, head: None)
+""", encoding="utf-8")
+    _git(root, "add", "dev", "tests")
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Set up a release roster with a skipped file")
+    monkeypatch.setenv("PYTHONPATH", str(ROOT))
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
+    with monkeypatch.context() as initial:
+        initial.setenv("CAIRN_FULL_SUITE", "1")
+        release = subprocess.run([sys.executable, "-c", _RECORD_RELEASE_CONFIG, "run", "--certification", "--full"],
+                                 cwd=root, capture_output=True, text=True, check=False, timeout=600)
+    recorded = json.loads(release.stdout.splitlines()[-1])
+    assert recorded["seen"] and not any(recorded["seen"]), release.stdout + release.stderr
+    # The release run ran the skipped file as a release file, so it is not green: still a gap.
+    refusal = _graph(root, "run", "--release-spot-check", "--seed", "6", status=1)
+    assert "certification gaps" in refusal.stderr and "PASS" not in refusal.stdout
