@@ -28,7 +28,8 @@ Finished and archived 2026-12-02: 13 rows (plans and proposals in `plans/archive
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | Audit every test's guards, assuming each is too broad until its test and purpose justify it: narrow whole-file and folder guards to the promise blocks or functions the test checks; split a file only where its tests share no setup and check unrelated promises; tests and guards name public promises only (Maintainer, 2026-12-01) | [plan](plans/2026-12-02-v091-test-guard-audit.md): batches 1 to 6 done or in review; next a retro pass over batches 1 to 4 and every remaining test file (Maintainer, 2026-12-02); 44-item comparison running | [design note](strategy/2026-11-30-claude-the-promise-graph.md) |
-| 2 | The meter cannot attribute Codex usage when Codex runs on Windows and the project lives in WSL: let the operator bind an exact Windows workdir label to one configured WSL project (Assai, Maintainer 2026-12-02) | proposal being written | [#109](https://github.com/MSUHydrogeology/cairn/issues/109) |
+| 2 | The meter cannot attribute Codex usage when Codex runs on Windows and the project lives in WSL: let the operator bind an exact Windows workdir label to one configured WSL project (Assai, Maintainer 2026-12-02) | [plan](plans/2026-12-02-meter-windows-workdir-mapping.md): built; answering the code review (one missing test) | [#109](https://github.com/MSUHydrogeology/cairn/issues/109) |
+| 3 | One function, repo_root.py in dev/tools, knows where it is installed and returns the project root; tools stop counting parent folders. Symlink tests outside `tests/security/` skip on Windows without the privilege; `archive.py` stops editing archived files (accepted, standard, Maintainer 2026-12-02) | plan being written | [#90](https://github.com/MSUHydrogeology/cairn/issues/90), [#91](https://github.com/MSUHydrogeology/cairn/issues/91) |
 
 ## v0.10
 
@@ -41,9 +42,8 @@ Focus: code architecture and scientist use, not testing; testing work goes to v0
 
 **Step 2. Foundations: anything that moves files waits on these.**
 
-- Find the repository root by a marker ([#90](https://github.com/MSUHydrogeology/cairn/issues/90)) and repoint live links when archiving ([#91](https://github.com/MSUHydrogeology/cairn/issues/91), part 3: `archive.py` shipped in v0.9 does this, but also edits archived files, which the issue asked it not to). [Release decision](proposals/archive/2026-11-20-claude-v09-defect-arc.md).
 - Remove lifecycle citations from shipped files, code and tests (about 60 shipped and 45 test files: dated proposal or plan names, and labels such as "Chunk F" or "Stage N"), per `dev/rules/conventions.md` (Maintainer, 2026-12-01).
-- Move `release/` (the release procedure and its scripts) into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together (Maintainer, 2026-12-01). After #90 and #91.
+- Move `release/` (the release procedure and its scripts) into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together (Maintainer, 2026-12-01). After #90 and #91 (v0.9.1 step 3).
 
 **Step 3. Code architecture.**
 
