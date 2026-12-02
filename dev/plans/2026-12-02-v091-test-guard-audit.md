@@ -532,3 +532,28 @@ Approved by the Maintainer on 2026-12-02 ("go ahead with the 44-item comparison"
 | `hub-upgrade` | 28 | 22 | 22 |
 | `hub-config` | 16 | 13 | 13 |
 | **Total (44)** | **594** | **509** | **450** |
+
+## Code review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02: batch 5 fold and batch 6
+
+```
+Reviewed commits: cf4ddaa97 (batch 5 fold), ff56a2c42 (batch 6, 12 test files)
+```
+
+**Verdict**: REVISE (one blocking, two non-blocking)
+
+Conclusion first: both commits change docstrings only, and the fold looks right. Batch 6 drops the explicit `dev/tools/_intent/identity.py` guard from `tests/test_intents.py`, and the folder guard that was meant to cover it does not select on an edit inside the folder. An edit to that file was selected before the batch and is not selected now. I ran `select` only, in a scratch worktree (removed afterwards); no test, no graph. "Not selected" means the saved pass would stay current, not that the test would fail.
+
+**What checks out**
+- A read-only `ast` script over the 20 test files the two commits touch: every symbol guard resolves to a top-level name in an existing file, every path guard exists, every whole-file guard has a reason line.
+- Batch 5 fold: the `_install_one`, `_MODULE_MAPPINGS`/`_CORE_MAPPINGS`, `_SLOT_RE`, `KNOWN_TOKENS`, `find_unfilled_tokens`, `git_read.py` and `verify_counts.py` guards named in the Response are present in the files they name; the two spurious `dev/tools/` label-script guards are gone.
+- Batch 6 files whose assertions I read through: `test_stewardship_rules_ship` (installs for real; compares two copies with their sources; guards the writer, the mapping and the token step), `test_verify_stems` (loads the template, compares the installed copy; the dropped `dev/tools/verify_stems.py` twin is only the install destination, so dropping it is right), `test_quality_gate_order_independence` (a fixture suite under `tmp_path`; the dropped `tests/conftest.py` and `test_graph_run.py` are never read), `test_loop_fidelity_gate` (builds its own `scanner-check-allow.json` under `tmp_path`; the dropped real config is never read), `test_board_closeout_warning`, `test_check_cairn_counts`, `test_deleted_tracked_markdown`, `test_claim_check_allow_config`, `test_merge_module`, `test_skill_contract`. The reasons match what those tests do.
+
+**Findings**
+
+1. **Blocking. `tests/test_intents.py` lost its selection on `dev/tools/_intent/identity.py`.** The batch removed the `dev/tools/_intent/identity.py` entry as redundant with the `dev/tools/_intent/` folder entry. Probe: append a function to `identity.py`. At cf4ddaa97 `select` picks `tests/test_intents.py`; at ff56a2c42 it picks nothing. Second probe: add a statement inside `claim_entry` in `dev/tools/_intent/shared.py`, a refusal the test asserts (root, link, outside path, missing folder). It selects nothing at either commit, so the folder entry does not select on an edit to a file inside it; it covers nothing the explicit entry did not. The batch's "all 44 select their test" is not true for this test, whatever its probes did. The same may hold for any other folder guard whose members were dropped as "covered"; I did not check them. Fix: list the engine files the test copies and runs as whole-file guards (`dev/tools/_intent/identity.py`, `shared.py`, `hooks.py` and the rest the test reaches) with the reason "the test copies the whole engine into a throwaway repository and runs it", then re-probe `claim_entry` and `stage_identity`. If the selector is meant to select on folder members, that is a selector bug for the Maintainer; say so in the closeout.
+2. **Non-blocking, unguarded and not a regression.** `tests/quality_gate.py` runs `tests/quality_gate_unused_def_whitelist.py` at import (line 79 on). A statement added to the whitelist file selected no test (`unguarded:` line). The order-independence test runs `quality_gate.py` per seed, so a break there fails it. It was unguarded before as well. Add the path with a reason.
+3. **Non-blocking, unguarded and not a regression.** `tests/check_cairn.py` loads `claim_check`, `content_scan`, `link_check`, `measurements` and `verify_counts` at import (lines 140 to 152). `test_loop_fidelity_gate`, `test_check_cairn_counts` and `test_deleted_tracked_markdown` therefore fail when any of them fails to load. An edit to `dev/tools/claim_check.py` selects only `test_claim_check_allow_config` among the batch's files. Their reasons say "this whole script", which reads as complete. Either add the loaded files or state in each reason that the loaded modules are guarded by their own tests.
+
+**Probes of my own** (each a scratch commit on ff56a2c42, `select BASE HEAD`, Python 3.13 env): `identity.py` appended function (not selected; selected at cf4ddaa97); `shared.claim_entry` statement (not selected at either commit); `quality_gate_unused_def_whitelist.py` appended (unguarded); `dev/tools/claim_check.py` appended (selects `test_claim_check_allow_config` only); `security._write_by_replacing` corrupts the data (selects 11 security and installer tests, none of this batch; `_install_one` writes the copy another way, so not an integrity path for these tests; not a finding).
+
+**Not checked.** I did not read `test_environment_canary` or `test_intents` past its fixture and guard list, nor re-run the 44 implementer probes. The batch 5 fold's 17 probes were not repeated. The plan file's batch 6 lines were committed inside cf4ddaa97 by the fold, so that commit's plan hunk holds batch 6's scope text.
