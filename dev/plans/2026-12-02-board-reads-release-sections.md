@@ -107,9 +107,26 @@ Responding to the review at a76593ed. Each finding is folded into the plan above
 
 No blocking finding is open.
 
-## Code review -- <reviewer> -- <YYYY-MM-DD>
+## Code review -- Claude (Reviewer, ordinary pass) -- 2026-12-02
 
-Awaiting code.
+**Verdict**: ACCEPT. No blocking finding. I read `c78ec67e`, `ebaea7a0`, `8ac7f767` and `5c3736ae` in a scratch worktree at `5c3736ae`. Tier: standard, one pass.
+
+**Measured**
+- `tests/test_board.py` in that worktree, cairn environment Python 3.13: 30 passed. No other test and no graph were run.
+- `python dev/tools/board.py --roadmap --release v0.10`: every row prints `not-drain`; `--json` shows `eligible` false, `role` and `move` null on every row, and the top-level keys are the same as before (`items`, `roadmap_read`, `schema`, `section`, `skipped_symlinks`, `stop`, `unmatched_waits`).
+- `--release v0.9` stops as ambiguous and lists both matching headings. Plain `--roadmap` runs and reads the current section.
+- sha256 agrees across `templates/skills/_lib/board.py` and `dev/tools/board.py` (`91d9b888...`), and across `templates/skills/session-start/SKILL.md`, `.agents/skills/session-start/SKILL.md` and the ignored `.claude/skills/session-start/SKILL.md` (`ae46edef...`). Both lockfile entries in `dev/.cairn/cairn-lock.yml` carry those two hashes.
+
+**Why a `--release` row can never yield a drain move**: in `_roadmap_result`, the `release is not None` branch appends the row and `continue`s before the status lookup, the claims check and the code that sets `role` and `move`. Those two fields are the literal `None` and `eligible` the literal `False`. The wait pass is skipped (`waits` stays empty), so nothing parks and no unmatched notice prints. The renderer needed no edit because it prints `reason` for any row that is not eligible. The `session-start` drain target still says "Run only" the plain command, and the added sentence is a pointer, not another allowed form.
+
+**Against the plan**: items 1 to 5 are all met. Next-cell links are read by full link only (`bare=False`), unioned with the Record cell, and feed wait matching. `--release` needs `--roadmap`, rejects an empty name, bypasses the skip list, stops on `waiting on you`, and keeps the two-table source error. Bullets come from the same visible-line filter as tables. Tests 1 to 13 each have a matching test.
+
+**Non-blocking notes**
+1. In `--release` mode the Record cell is still read with bare dated names (`_roadmap_refs(record, available)`), while the plan says the artifact comes from "the full-link read". The only effect is the `artifact` column of a read-only row, so it can show a plan the row names only by bare name. Harmless; I left it. If the Maintainer wants it exact, change that one call to `bare=False`.
+2. The code-block comment about the known limit sits above the `release` branch, so it reads as if it covered both branches. Accurate for the plain branch; no change needed.
+3. The plan asks the closeout to run the real command and report each row against its plan's `Status` line, and to name row 3's dependency text for the Maintainer. That belongs to the closeout, which is still empty. I did not tabulate row states against plan statuses.
+
+**Not run**: the content scan, `python tests/check_cairn.py` on this review, `claim_check`, any test outside `tests/test_board.py`, any graph. A scoped finalize of the lockfile was done by the implementer; I did not re-run `verify_integrity` (the commit message reports 19 older violations, out of scope here).
 
 ## Implementation closeout -- <agent> -- <YYYY-MM-DD>
 
