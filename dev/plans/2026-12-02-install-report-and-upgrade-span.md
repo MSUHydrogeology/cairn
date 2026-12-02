@@ -103,3 +103,22 @@ Findings 1 to 7 accepted and folded in place above; none is open, so the status 
 5. Tests (a) and (b) call `print_report` directly; (c) runs the real install.
 6. The `SECURITY_MUTATIONS.md` row and the hostile cases are in C2's files and tests.
 7. C3 is unchanged and still waits on step 1's own 0.7 test. The plan is under the word target.
+
+## Code review of C1 -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02
+
+Reviewed commit: `e467725a`
+
+**Verdict**: ACCEPT (one non-blocking note)
+
+**Conclusion first.** A slot is dropped only on evidence the install produced, the moved report call changes only where the report prints, and the three pins moved to the numbers the plan names. `tests/test_install_report_slots.py` passes (12) in a scratch worktree at the commit, with the cairn env Python. No graph or other test was run.
+
+**Findings**
+
+1. **Drops need real evidence (ok).** `onboarding-tasks` drops only when `installed` holds two or more `dev/PLANNING.md` rows and one has no slots and status `installed`. `install_onboarding` appends exactly that row only after it wrote changed text to the slot (dry-run rows say `dry-run`; an unchanged or unseeded board adds none). `security-verification` drops only for a merge row on `AGENTS.md` with that slot and status `inserted` or `already-current`; `customized`, `conflict-deferred`, `missing-slot`, `missing-target` and `None` keep it listed. The new tests cover each of those, for both slots.
+2. **Moved call changes no other output or exit path (ok, one edge).** Between the old and new spot there is only the merge pass, so the only visible change is order: the "Module-merge pass" lines now print before the report. The `DuplicateSlotError` branch prints the report (no merge results) before the error and `return 2`, as before. The three other callers of `print_report` (the tests) still work, since the parameter is keyword-only with a default.
+3. **Non-blocking edge.** `slotmerge.py` :144 raises the parent `ModuleMergeError` (unclosed `cairn:merge-content` block), which `cli.py` does not catch. Before the move the report had printed before that traceback; now it does not. That is a template-authoring fault an adopter cannot reach, so I leave it; no change asked.
+4. **Evidence for the onboarding drop is positional-free (note).** It does not tie the second row to `install_onboarding`'s result list; today no other writer adds a slot-less `PLANNING.md` row, so the rule holds. No change asked.
+5. **Pins (ok).** solo-greenfield 20 to 18; its total 21 to 20 in the module-removal case (one of the two dropped slots is `onboarding-tasks`; the removed-module slot count is unchanged); collaborative-team 22 to 20. No case removed; `docs/quickstart.md` reads 18.
+6. **High-risk files.** The edits to `install/_scaffold/install.py` and `cli.py` add no path, write, or refusal; the report only reads rows already built. No security trigger.
+
+**Coverage.** *Covered:* the full diff of `e467725a`, `install_onboarding`'s row creation, `slotmerge.py` raise sites, all `print_report` callers, the 12 tests. *Not covered:* the plan's one-time scratch install of each profile (I trusted the commit body and the pinned counts), the rest of the suite, and the graph.
