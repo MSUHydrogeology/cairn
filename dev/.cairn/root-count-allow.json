@@ -1,0 +1,44 @@
+{
+  "allow": [
+    {
+      "path": "dev/tools/_intent/hooks.py",
+      "reason": "loads a pinned helper; root lookup stays beside the trust check"
+    },
+    {
+      "path": "dev/tools/_intent/shared.py",
+      "reason": "loads a pinned helper; root lookup stays beside the trust check"
+    },
+    {
+      "path": "dev/tools/exact_replace.py",
+      "reason": "loads a pinned helper; root lookup stays beside the trust check"
+    },
+    {
+      "path": "dev/tools/prose_diff.py",
+      "reason": "loads a pinned helper; root lookup stays beside the trust check"
+    },
+    {
+      "path": "dev/tools/run_portable_security_sweeps.py",
+      "reason": "high-risk surface; changing it needs a Security Review, not warranted for this"
+    },
+    {
+      "path": "templates/modules/team-gated/_intent/hooks.py",
+      "reason": "loads a pinned helper; root lookup stays beside the trust check"
+    },
+    {
+      "path": "templates/modules/team-gated/_intent/shared.py",
+      "reason": "loads a pinned helper; root lookup stays beside the trust check"
+    },
+    {
+      "path": "templates/modules/team-gated/exact_replace.py",
+      "reason": "loads a pinned helper; root lookup stays beside the trust check"
+    },
+    {
+      "path": "templates/modules/team-gated/prose_diff.py",
+      "reason": "loads a pinned helper; root lookup stays beside the trust check"
+    },
+    {
+      "path": "templates/modules/team-gated/run_portable_security_sweeps.py",
+      "reason": "high-risk surface; changing it needs a Security Review, not warranted for this"
+    }
+  ]
+}

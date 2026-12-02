@@ -71,6 +71,7 @@ onto the packaged generic checker, so the two cannot drift.
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib.util
 import os
 import re
@@ -843,6 +844,73 @@ def _tracked_link_errors(root: Path) -> list[str]:
             for mode, stage in stages if mode == b"120000"]
 
 
+# Parent-counting shapes in installed tools and their template copies. Only the
+# allowlist in dev/.cairn/root-count-allow.json may keep one.
+ROOT_COUNT_ALLOW = Path("dev/.cairn/root-count-allow.json")
+ROOT_COUNT_SCOPE = ("dev/tools", "templates/modules", "templates/skills/_lib")
+
+
+def _callee(call: ast.Call) -> str:
+    func = call.func
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return ""
+
+
+def root_count_shapes(source: str) -> list[tuple[int, str]]:
+    """Return (line, shape) for each parent-counting shape in *source*, by AST.
+
+    Promises:
+    - Count ``x.parents[N]`` with a literal index, ``x.parent.parent``, and a
+      nested ``dirname(dirname(...))`` call.
+    - Ignore a single ``.parent`` and an iteration over ``.parents``.
+    """
+    hits: list[tuple[int, str]] = []
+    for node in ast.walk(ast.parse(source)):
+        if (isinstance(node, ast.Subscript) and isinstance(node.value, ast.Attribute)
+                and node.value.attr == "parents" and isinstance(node.slice, ast.Constant)
+                and isinstance(node.slice.value, int)):
+            hits.append((node.lineno, "parents[N]"))
+        elif (isinstance(node, ast.Attribute) and node.attr == "parent"
+                and isinstance(node.value, ast.Attribute) and node.value.attr == "parent"):
+            hits.append((node.lineno, ".parent.parent"))
+        elif (isinstance(node, ast.Call) and _callee(node) == "dirname" and node.args
+                and isinstance(node.args[0], ast.Call) and _callee(node.args[0]) == "dirname"):
+            hits.append((node.lineno, "dirname(dirname("))
+    return hits
+
+
+def _root_count_allow(root: Path) -> set[str]:
+    import json
+    path = root / ROOT_COUNT_ALLOW
+    if not path.is_file():
+        return set()
+    entries = json.loads(path.read_text(encoding="utf-8")).get("allow", [])
+    return {entry["path"] for entry in entries if entry.get("reason")}
+
+
+def root_count_errors(root: Path) -> list[str]:
+    """Name each installed tool or template copy that counts parents outside the allowlist."""
+    allowed = _root_count_allow(root)
+    errors: list[str] = []
+    for scope in ROOT_COUNT_SCOPE:
+        base = root / scope
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.py")):
+            if "__pycache__" in path.parts:
+                continue
+            rel = path.relative_to(root).as_posix()
+            if rel in allowed:
+                continue
+            for line, shape in root_count_shapes(path.read_text(encoding="utf-8")):
+                errors.append(f"parent counting at {rel}:{line} ({shape}); "
+                              "ask dev/tools/repo_root.py for the root")
+    return errors
+
+
 def check_layout(root: Path) -> list[str]:
     """Check the installed-source and tracked self-hosted layout."""
     # Inspect root Git metadata and local entries before any Git index read or
@@ -851,6 +919,9 @@ def check_layout(root: Path) -> list[str]:
     if errors:
         return errors
     errors = _tracked_link_errors(root)
+    if errors:
+        return errors
+    errors = root_count_errors(root)
     if errors:
         return errors
     import importlib.util

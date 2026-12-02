@@ -10,11 +10,15 @@ folder. They also check the real checkout and both shipped copies.
 Guards:
 - dev/tools/repo_root.py
 - templates/skills/_lib/repo_root.py
+- templates/modules/team-gated/link_check.py
+- templates/modules/default-on/claim_check.py
+- dev/.cairn/root-count-allow.json (parent-counting check)
 """
 
 from __future__ import annotations
 
 import importlib.util
+import runpy
 import shutil
 from pathlib import Path
 
@@ -91,3 +95,32 @@ def test_symlinked_tool_folder_resolves_to_real_place(tmp_path: Path) -> None:
     link = tmp_path / "linked"
     make_symlink(link, helper.parent)
     assert _load(link / "repo_root.py").repo_root() == real.resolve()
+
+
+@pytest.mark.parametrize(
+    "copy",
+    [
+        "templates/modules/team-gated/link_check.py",
+        "templates/modules/default-on/claim_check.py",
+    ],
+)
+def test_template_folder_copy_finds_the_checkout_root(copy: str) -> None:
+    namespace = runpy.run_path(str(REPO / copy), run_name="template_copy_check")
+    assert namespace["_REPO_ROOT"] == REPO
+
+
+def test_known_positive_shows_all_three_parent_counting_shapes(tmp_path: Path) -> None:
+    import sys
+
+    sys.path.insert(0, str(REPO / "tests"))
+    try:
+        import check_cairn
+    finally:
+        sys.path.pop(0)
+    fixture = REPO / "tests" / "fixtures" / "root_count_shapes.py"
+    shapes = {shape for _line, shape in check_cairn.root_count_shapes(fixture.read_text(encoding="utf-8"))}
+    assert shapes == {"parents[N]", ".parent.parent", "dirname(dirname("}
+    tool = tmp_path / "dev" / "tools" / "counted.py"
+    tool.parent.mkdir(parents=True)
+    shutil.copy(fixture, tool)
+    assert len(check_cairn.root_count_errors(tmp_path)) == 3

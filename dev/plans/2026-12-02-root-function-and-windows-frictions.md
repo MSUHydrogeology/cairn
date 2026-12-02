@@ -7,8 +7,6 @@
 **Rules that apply**: `dev/rules/protected-surfaces.md` (install rows are added; nothing a listed surface accepts changes); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Development lifecycle"
 
 Proposed paths:
-- `dev/.cairn/root-count-allow.json`
-- `tests/fixtures/root_count_shapes.py`
 
 ## Build summary
 
