@@ -3581,3 +3581,87 @@ def test_worked_example_preserves_managed_slot_through_upgrade(tmp_path: Path) -
     assert customization in staged.read_text()
     run(*command, "--apply")
     assert customization in agents.read_text()
+
+
+def _commit_all(project: Path) -> None:
+    subprocess.run(["git", "-C", str(project), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(project), "-c", "user.email=t@example.invalid",
+         "-c", "user.name=t", "commit", "-q", "-m", "fixture"], check=True)
+
+
+def _install_07_from_tag(tmp_path: Path) -> Path:
+    """A project installed by the 0.7 installer from the v0.7.0 tag.
+
+    The clone keeps Git history so the lock records a real ``cairn_commit``;
+    the layout proof needs that revision.
+    """
+    clone = tmp_path / "cairn07"
+    subprocess.run(["git", "clone", "-q", str(CAIRN_ROOT), str(clone)], check=True)
+    subprocess.run(["git", "-C", str(clone), "checkout", "-q", "v0.7.0^{commit}"],
+                   check=True, capture_output=True)
+    project = tmp_path / "proj07"
+    project.mkdir()
+    subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
+    cfg = project / "profile.yml"
+    cfg.write_text("project_name: Demo\ntest_command: pytest\n"
+                   "preset: collaborative-team\n", encoding="utf-8")
+    subprocess.run([sys.executable, str(clone / "bootstrap" / "scaffold.py"),
+                    "--config", str(cfg), "--target", str(project),
+                    "--cairn-root", str(clone), "--allow-dev"],
+                   check=True, capture_output=True)
+    _commit_all(project)
+    return project
+
+
+def _lock_payload(project: Path) -> dict:
+    import json
+    text = (project / "dev" / ".cairn" / "cairn-lock.yml").read_text(encoding="utf-8")
+    return json.loads("\n".join(
+        line for line in text.splitlines() if not line.lstrip().startswith("#")))
+
+
+def _upgrade(project: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(CAIRN_ROOT / "install" / "scaffold.py"),
+         "upgrade", "--target", str(project), *args],
+        capture_output=True, text=True)
+
+
+def test_a_07_lock_with_old_module_names_upgrades(tmp_path: Path) -> None:
+    """A 0.7 lock (roster "coordination-tiers", "testing-discipline") upgrades
+    with its layout moves proved against the v0.7.0 revision."""
+    project = _install_07_from_tag(tmp_path)
+    plan = _upgrade(project, "--stage")
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    assert "unproved ancestry" not in plan.stdout + plan.stderr
+    receipt = re.search(r"--migration-receipt ([0-9a-f]{64})", plan.stdout)
+    assert receipt is not None, plan.stdout
+    done = _upgrade(project, "--apply", "--migration-receipt", receipt.group(1))
+    assert done.returncode == 0, done.stdout + done.stderr
+    ordinary = _upgrade(project, "--stage")
+    assert ordinary.returncode == 0, ordinary.stdout + ordinary.stderr
+    applied = _upgrade(project, "--apply")
+    assert applied.returncode == 0, applied.stdout + applied.stderr
+    lock = _lock_payload(project)
+    assert "coordination-tiers" not in lock["modules"]
+    assert "testing-discipline" not in lock["modules"]
+    assert {"work-intents", "test-graph"} <= set(lock["modules"])
+
+
+def test_a_retired_owner_with_a_changed_src_is_still_unproved(tmp_path: Path) -> None:
+    """The mapping does not relax the source check: a moved record whose
+    recorded ``src`` no longer matches the installer row is refused."""
+    import json
+    project = _install_07_from_tag(tmp_path)
+    lock_path = project / "dev" / ".cairn" / "cairn-lock.yml"
+    lock = _lock_payload(project)
+    records = [r for r in lock["files"] if r["dst"] == "tools/intent.py"]
+    assert records, "the 0.7 fixture should record tools/intent.py"
+    records[0]["src"] = "modules/default-on/not_the_intent_tool.py"
+    lock_path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+    _commit_all(project)
+    plan = _upgrade(project, "--stage")
+    combined = plan.stdout + plan.stderr
+    assert plan.returncode != 0
+    assert "lockfile does not match the selected installer owner" in combined

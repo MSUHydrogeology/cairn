@@ -49,6 +49,7 @@ from .config import (
     _KNOWN_VENDOR_WRAPPERS,
     _MODULE_MAPPINGS,
     _MODULE_DISCOVERY,
+    _MODULE_SUCCESSORS,
     _MODULE_REQUIRED_TOKENS,
     _RETIRED_INSTALLS,
     _SKILLS_GITIGNORE,
@@ -4559,9 +4560,19 @@ def _layout_blob(source: SourceRevision | None, row: tuple, *, new: bool = False
     owner, src, dst, verbatim, new_src, new_dst = row
     if new:
         src, dst = new_src, new_dst
-    if source is None or (owner, src, dst, verbatim) not in source.rows:
+    if source is None:
         return None
-    return source.blob(src)
+    if (owner, src, dst, verbatim) in source.rows:
+        return source.blob(src)
+    # Historical and comparison revisions name a module by the retired name it
+    # had then (v0.7 "coordination-tiers" for "work-intents"). The mapping is
+    # the installer's own constant; src, dst and verbatim must still match.
+    if not new:
+        for retired, successor in _MODULE_SUCCESSORS.items():
+            if owner == f"module:{successor}" and (
+                    f"module:{retired}", src, dst, verbatim) in source.rows:
+                return source.blob(src)
+    return None
 
 
 def _layout_digest(raw: bytes) -> str:
@@ -4659,7 +4670,8 @@ def _layout_plan(target: Path, source: SourceRevision,
     if len(files) != len(lock["files"]):
         raise ScaffoldSecurityError("the lockfile records a destination more than once")
     profile = tx.read(_PROFILE_REL)
-    modules = list(lock.get("modules") or ())
+    # The roster is read once here; a retired name reads as its successor.
+    modules = succeed_retired_modules(list(lock.get("modules") or ()))
     history: dict = {}
     blocks: list[str] = []
     restore: list[str] = []
