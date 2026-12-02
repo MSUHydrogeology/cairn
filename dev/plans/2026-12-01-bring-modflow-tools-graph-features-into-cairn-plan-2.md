@@ -104,3 +104,30 @@ All seven findings are fixed in place; none rejected or deferred. Operative text
 **Disposition**: the Internal review is answered. Status stays `awaiting-plan-review` for the Internal Security Review, which has not run; the plan moves to `ready-to-implement` after that review and its response.
 
 **Not checked.** I ran nothing; `claim_check` and `link_check.py` only.
+
+## Security Review -- Claude Opus (`claude-opus-5-5`, Reviewer, Internal Security Review, plan stage) -- 2026-12-01
+
+```
+Reviewed commit: 27af2c58 (plan file unchanged since)
+```
+
+**Tier**: heavy (the one Security Review, at the plan stage)
+**Findings**: raised
+**Verdict**: REVISE
+
+Conclusion first: the release paths stay clear of the skip mark, and the plan keeps the exclusion visible. One security claim is wrong: the "strict" recognizer still leaves out a file that pytest runs, and no list of banned names can fix that. The plan and the docs must state the real limit. I read the plan, the accepted proposal and `dev/tools/test_graph_run.py` at 27af2c58. I ran two one-file pytest probes in a scratch folder (pytest 9.0.3, Python 3.13.13, macOS). I also ran modflow_tools' `_excluded_on_platform`, plus a model of the plan's extra rule, on the two probe files. I ran no graph and no Cairn test.
+
+**Foundations**
+
+1. **What already exists?** modflow_tools' five functions. Cairn's `_pytest_settings` and `_setting_args`. `start_pytest` already drops `PYTEST_ADDOPTS` and `PYTEST_PLUGINS` (line 152), so those environment variables cannot turn skipping off behind the recognizer's back.
+2. **Is the arc complete?** Yes for release isolation. The CLI sets `ordinaryPlatform` only when `candidate is None` (line 4058). `_release_verdict` and `_run_release_spot_check` get the plain `config`, and `certify_command` is reached only off the release path. Findings 2 and 3 are gaps in the wiring.
+3. **Is there a simpler set of changes?** No.
+
+**Findings**
+
+1. **Blocking. The recognizer is not strict against code in the file.** Probe file: `import sys`, `import pytest`, then `pytestmark = pytest.mark.skipif(sys.platform == "darwin", reason=...)`. After the mark it has `import _pytest.skipping` and `_pytest.skipping.evaluate_skip_marks = lambda item: None`. pytest ran the test, and it failed. With those two lines removed, pytest skipped it. The reference recognizer left the file out. Only imports come before the mark, and none of the plan's banned names appear. A second file did the same with `from unittest import mock` and `mock.patch("_pytest.skipping.evaluate_skip_marks", ...).start()`. That patch target is a string, so a list of names cannot catch it. Code that the file imports, `-p` plugins in `addopts`, and installed plugins can also change skipping: ordinary runs do not pass `--disable-plugin-autoload`. These cases belong to the same class as the `conftest.py` residual that S3 already accepted. The text, though, says less than the code does. How to close it: do not grow the banned list. Replace "The recognizer is strict" with a description of what it guarantees: the list catches only a file that rebuilds its own marks by the named routes. Widen C3 item 1 to "a `conftest.py` hook, a plugin, or code the file runs or imports at load can change skipping; the recognizer reads only the file's syntax". Name the containment: `certify` lists every left-out path, and release ignores the key. Keep the two planted files from the earlier review.
+2. **Non-blocking. Drop `run_command` from "Applied in".** Its only CLI caller (line 4033) passes a release `candidate` and never passes `platform_files`. It is the release path, where the plan says the key is never set. Wiring the key there would be dead code that invites a later leak. The deselect message changes only in `_run_ordinary`'s preparation (lines 2896 to 2912). The release test should check that `ordinaryLeftOut` is absent from the config that `run_command` receives.
+3. **Non-blocking. Carry the new key on the run plan.** The plain run reads its tree inside its preparation (line 2896). The fallback canaries later call `_ordinary_roster(plan.tree, config, ...)` with the outer `config` (lines 3042 to 3044 and 3575 to 3576). If the key lives only in a local copy, those calls bring left-out files back. That fails closed: the file is skipped in full, so the canary does not pass. It is still wrong. How to close it: say that the config with the key rides on `RunPreparation` and is used for every later call.
+4. **Non-blocking. An emptied canary part fails closed.** `_canary_batch` falls back to another file only when `ordinaryPlatform` is set (line 2830). With no roster, a canary part whose files are all left out gives an empty batch. The run prints "no eligible file", and that host's environment is never accepted. The plan should say whether this outcome is intended.
+
+**What remains uncertain.** I did not run anything on Windows or Linux. I did not check `pending-*.json`. I modelled the banned-name check myself: it matches names, attribute names and imported module names. Signing: nothing beyond the step 2 signing already due.
