@@ -2104,21 +2104,6 @@ def _guard_declaration(raw, config):
     return promises, paths, issues
 
 
-def guard_history_may_overlap(before, after, config):
-    """Whether another checkout may apply the older guard history to a failure."""
-    if before is None or after is None:
-        return True
-    if before == after:
-        return False
-    beforeGuards = _guard_declaration(before, config)
-    afterGuards = _guard_declaration(after, config)
-    if beforeGuards is None or afterGuards is None:
-        return True
-    beforeOpaque, beforeCode = _module_definitions(before, promises=False)
-    afterOpaque, afterCode = _module_definitions(after, promises=False)
-    return beforeOpaque or afterOpaque or (beforeGuards != afterGuards and beforeCode == afterCode)
-
-
 def _select_guard_edits(oldCode, newCode, edited, selected, dataChanged, config):
     """Select edited test declarations, reporting those independent of changed data."""
     changedInputs = set(dataChanged)

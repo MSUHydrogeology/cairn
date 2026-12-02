@@ -286,7 +286,8 @@ def _format_9_board(root, tests, config):
     for path, identity in ids.items():
         blob = test_graph._source_blob_id(path, identity, config)
         if blob is not None:
-            assert test_graph_run.write_blob(store / "blobs", blob, tree[path])
+            assert _blob_of(tree[path]) == blob
+            (store / "blobs" / blob).write_bytes(tree[path])
     snapshot = hashlib.sha256(json.dumps(sorted(ids.items())).encode()).hexdigest()
     board = test_graph_run._empty_board(pytest_hash)
     board.update(format=9, seq=1, snapshots={snapshot: {"used": 1, "paths": ids}},
@@ -1419,9 +1420,16 @@ def _blob_of(raw):
     return digest.hexdigest()
 
 
+def _put_blob(blobs, raw):
+    """Store ``raw`` as its blob file, the way a graph run leaves it; return the id."""
+    blobId = _blob_of(raw)
+    (blobs / blobId).write_bytes(raw)
+    return blobId
+
+
 @pytest.mark.parametrize(
     "case", ["replace-refused", "change-raises-valueerror", "prepare-raises", "release-record"])
-def test_a_failed_write_removes_the_blobs_it_made(graph_root, monkeypatch, case):
+def test_a_failed_write_records_nothing_and_deletes_no_blob(graph_root, monkeypatch, case):
     from dev.tools import test_graph, test_graph_run as runner
 
     config = test_graph.load_config(graph_root / "dev/tools")
@@ -1430,7 +1438,6 @@ def test_a_failed_write_removes_the_blobs_it_made(graph_root, monkeypatch, case)
     pytest_hash = runner.pytest_hash(graph_root, config=config)
     kept = b"kept = 1\n"
     (blobs / _blob_of(kept)).write_bytes(kept)  # present before the write: never ours to delete
-    made = b"made = 1\n"
 
     if case == "release-record":
         calls = []
@@ -1445,17 +1452,11 @@ def test_a_failed_write_removes_the_blobs_it_made(graph_root, monkeypatch, case)
                                config=config, named=[CANARY, TARGET])
         assert calls
     else:
-        def write_both():
-            assert runner.write_blob(blobs, _blob_of(kept), kept)
-            assert runner.write_blob(blobs, _blob_of(made), made)
-
         def change(board):
-            write_both()
             if case == "change-raises-valueerror":
                 raise ValueError("simulated change failure")
 
         def prepare():
-            write_both()
             raise RuntimeError("simulated prepare failure")
 
         if case == "replace-refused":
@@ -1481,7 +1482,6 @@ def test_a_failed_write_removes_the_blobs_it_made(graph_root, monkeypatch, case)
             assert call() is False and "nothing recorded" in err.getvalue()
     assert not (store / runner._BOARD_NAME).exists()
     assert [path.name for path in blobs.iterdir()] == [_blob_of(kept)]
-    assert runner._BLOBS_MADE is None
 
 
 def _lock_fixture(graph_root):
@@ -1527,7 +1527,7 @@ def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypat
     new = b"new = 1\n"
 
     def prepare():
-        assert runner.write_blob(blobs, _blob_of(new), new)
+        _put_blob(blobs, new)
 
     monkeypatch.setattr(runner, "_LOCK_TIMEOUT", 0.3)
     holder = _hold_lock(lock)
@@ -1541,7 +1541,6 @@ def test_a_writer_that_cannot_lock_in_time_records_nothing(graph_root, monkeypat
     assert not (store / runner._BOARD_NAME).exists()
     assert [blob.name for blob in blobs.iterdir()] == ["1" * 40]
     assert lock.read_bytes() == b"held"
-    assert runner._BLOBS_MADE is None
     assert runner.write_board(store, pytest_hash, lambda board: None, io.StringIO(), config=config)
 
 
@@ -1555,7 +1554,7 @@ def test_a_lock_path_that_is_not_a_plain_file_is_refused_and_never_written(graph
     new = b"new = 2\n"
 
     def prepare():
-        assert runner.write_blob(blobs, _blob_of(new), new)
+        _put_blob(blobs, new)
 
     def link(target):
         try:
@@ -1657,7 +1656,6 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
     first_inside, second_started, second_inside, release_first = (threading.Event() for _ in range(4))
 
     def write(path, raw, entered=None, started=None):
-        blob_id = _blob_of(raw)
         if started is not None:
             started.set()
 
@@ -1666,12 +1664,10 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
                 entered.set()
             if entered is first_inside:
                 assert release_first.wait(5)
-            elif entered is second_inside and scenario == "rollback":
-                assert not (blobs / blob_id).exists()
             runner.merge_run(board, _fixture_key(path), "", {path: _pass_result()}, "wt")
 
         def prepare():
-            assert runner.write_blob(blobs, blob_id, raw)
+            _put_blob(blobs, raw)
 
         return runner.write_board(store, pytest_hash, change, io.StringIO(), config=config, prepare=prepare)
 
@@ -1730,7 +1726,7 @@ def test_pruning_is_declined_with_one_stderr_line(graph_root, monkeypatch, case)
                              {"tests/unit/test_one.py": _pass_result()}, "wt")
 
         def prepare():
-            assert runner.write_blob(blobs, _blob_of(raw), raw)
+            _put_blob(blobs, raw)
 
         err = io.StringIO()
         assert runner.write_board(store, pytest_hash, change, err, config=config, prepare=prepare)
@@ -1788,7 +1784,7 @@ def test_pruning_never_follows_a_link_in_the_blob_folder(graph_root):
                          {"tests/unit/test_one.py": _pass_result()}, "wt")
 
     assert runner.write_board(store, pytest_hash, change, io.StringIO(), config=config,
-                              prepare=lambda: runner.write_blob(blobs, _blob_of(own), own))
+                              prepare=lambda: _put_blob(blobs, own))
     assert stray.is_symlink() and target.read_bytes() == b"target"
 
 

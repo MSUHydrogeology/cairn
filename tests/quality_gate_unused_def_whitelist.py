@@ -74,10 +74,6 @@ WHITELIST: frozenset[str] = frozenset({
     # and tests/test_security_marker.py calls release_excluded_files.
     "validated_native_only_nodes",
     "release_excluded_files",
-    # Unused since the graph's store format 10 (ca53f79a). Kept for v0.9.0 only, because
-    # deleting them reruns most of the graph; the v0.10 guard audit removes them.
-    "guard_history_may_overlap",
-    "write_blob",
     # Public-API exports in shipped modules.  Adopter code calls
     # these by name; static analysis from inside Cairn's own tree
     # sees no reference because the call site is in the adopter
