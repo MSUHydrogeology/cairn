@@ -3,7 +3,7 @@
 **Author**: Claude Fable 5.2 (Strategy)
 **Model**: Claude Fable 5.2 (`claude-fable-5-2`)
 **Date**: 2026-11-16
-**Status**: draft
+**Status**: promoted (→ folded into `dev/strategy/2026-12-02-claude-adoption-levels.md`, 2026-12-02)
 **Type**: product-strategy
 **Surfaces this would feed**: v0.8 rows in [`dev/PLANNING.md`](../PLANNING.md) ("Guidance for projects that have grown", "Better treatment of rules", "Trim bulk", "Offer new and unselected modules at upgrade"); the v0.9 release-module and test-records rows
 
