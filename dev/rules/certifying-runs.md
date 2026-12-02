@@ -14,4 +14,4 @@ Maintainer asks.
 
 The graph's writer lock waits up to 10 seconds, then records nothing. Two operating systems sharing one `.git` folder cannot see each other's lock, so give each host its own clean checkout.
 
-The signed prior-anchor verifier and the independent security and release checks keep their own triggers. The graph does not replace them.
+The independent security and release checks keep their own triggers. The graph does not replace them.
