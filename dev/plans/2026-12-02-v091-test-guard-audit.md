@@ -770,3 +770,33 @@ Skipped for later: `tests/test_archive.py` (another plan is editing it) and `tes
 **Result of the graph run (2026-12-02, this Mac, Python 3.13, `-n 4`).** `python dev/tools/test_graph_run.py run --files <the 10> -n 4`: 271 tests, 10 files, 10 passed, 0 failed; 1 skipped (the Windows-only interpreter-line test in `test_session_first_session`), 102.2 s of pytest. 10 stale files, all green; 112 stale files outside the run are left to the release certification.
 
 Checks: `select` (259 probes), `ast`, the graph run above, `claim_check`. No pytest outside the graph run.
+
+## Code review -- Claude Sonnet 5.5 (Reviewer, ordinary pass) -- 2026-12-02: R3 (c16d2c379), pin cleanup (bbff37fa3 to c4d178c1f) and R4 (451302637)
+
+**Verdict: ACCEPT.** No blocking finding. R3 and R4 change docstrings only, every guard they add names something that exists, and the planted edits I re-ran select the tests the text says they select. The pin cleanup changes assertions, which the plan's summary still says nothing will do; that is a stale sentence, not a defect in the work (note 1).
+
+**What I read.** The full diffs of R3 and R4, and the diffs of the four pin cleanup commits for `test_upgrade`, `test_session_writes_contained`, `test_content_scan` and `test_rules_folder_offer`. Against assertions I read: `test_install_module` (whole file), and the guard lists and reasons of `test_session_first_session` and `test_session_routines`. The other 18 R3 and R4 files I checked by diff and guard list only.
+
+**Checks I ran.**
+- No code changed: an `ast` comparison with docstrings cut out, `c16d2c379~1` against `c16d2c379` (10 files) and `451302637~1` against `451302637` (10 files): all 20 identical.
+- Guards exist: I parsed the `Guards:` list of all 20 files (361 entries). Each path exists; each dotted symbol's first name is defined in its module. 0 missing.
+- Planted edits (a statement as the first line of the function, scratch worktree at 28bf8d984, `select HEAD~1 HEAD`, Python 3.13 env). All 6 below selected the named tests:
+  1. `upgrade._commit_lock_and_caches` selects `test_reference_scripts`, `test_retire_wrapper`, `test_upgrade_side_door_parity` and `test_upgrade_documentation_plan_moved`.
+  2. `install._rendered_onboarding_overlay` selects `test_skills_onboarding`, `test_onboarding_seed_roster` and `test_onboarding_slot_substitution`.
+  3. `merge._three_way_merge` selects `test_upgrade_added_slots`, `test_upgrade_documentation_plan_moved` and `test_upgrade_side_door_parity`.
+  4. `security._assert_safe_write` selects `test_install_module`, `test_reference_scripts`, `test_retire_wrapper`, `test_skills_onboarding`, `test_verify_integrity` and others.
+  5. `session._status_advisory` selects `test_session_first_session`, `test_session_kernel` and `test_session_routines`.
+  6. A plant in `install._DEV_DIRS` selected 80 files. I take that as a wrong plant (the constant may span several lines, so the plant broke the file and the selector fell back), not as evidence about `test_install_module`; I did not redo it.
+
+**The two narrowings on installer-adjacent tests.**
+- `test_install_module` lost whole `install.py` and `security.py` guards. The file holds one test, a `create_dev_tree` smoke check, which reads neither file's source. The docstring and reasons that said otherwise were left from tests removed earlier (before this plan). The file is not on the protected roster (not named in `install/SAFETY.md`, `SECURITY_MUTATIONS.md` or `SECURITY_FAMILY`). The drop meets the Fences' "do not depend on the file's bytes" test. Consequence to know: nothing in this file checks that install writers route through the containment guard any more; that was already so before R4.
+- `test_session_first_session` went from whole `session.py` to 15 symbols and says in the docstring what it leaves out. `test_session_routines` and `test_session_kernel` still hold whole `session.py`, so a handoff-only edit still selects them. That is where R4's negative result belongs.
+
+**Non-blocking notes.**
+1. The plan's Build summary says "No assertion in any test changes". The pin cleanup (Maintainer order, recorded in this plan) changed assertions in 17 files and deleted 4 tests. Edit that sentence at closeout so the record is true. None of the 17 files is in `SECURITY_FAMILY`. `test_upgrade` is on the protected roster (`SECURITY_MUTATIONS.md` names it), but the three edits I read there loosen message wording, plan-line matching and a hardcoded `0.9`; none touches a refusal assertion.
+2. The pin cleanup also dropped two negative assertions: `no longer matches the verified plan` must not appear (`test_moving_the_checkout_after_stage_names_the_cause`), and the `# Offers record (format 1)` check in `test_rules_folder_offer`. Both fit the rule's "wording beyond the key fact", so I accept them. Say so in the closeout.
+3. The pin cleanup commit text says `test_check_cairn_content` and three pruner tests fail in the working tree from other plans' uncommitted edits. I did not run them. They must be green before this plan archives; the working tree still shows 30 modified test files and I cannot tell from here which are this plan's.
+4. R4's finding that short symbol guards (`session.main`) never fire is a real hazard. R4 checked that no other test in `tests/` carries one. I did not repeat that check; it belongs in the closeout's list of rules the audit leaves behind, if the Maintainer wants a lint.
+5. R3 and R4 recorded no negative probe in the review-visible text beyond "every negative did not select". I ran none either (my planned `_do_full_handoff` probe stalled and I stopped it), so over-selection by the new whole-file guards on `session.py` is unchecked.
+
+**Not checked.** No pytest and no graph run; I took both graph results (193 and 271 tests, all green) from the plan text. I re-ran 6 of R3's 369 and R4's 259 probes. Windows and Linux not tried. I did not read the other 18 files' assertions.
