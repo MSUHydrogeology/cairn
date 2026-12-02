@@ -1609,6 +1609,9 @@ def test_a_module_promise_edit_skips_importers_whose_guards_list_names_something
     verdict = graph.select_tests(before, promised, config)
     assert sorted(verdict["selected"]) == sorted(set(tests) - {"tests/test_other.py"})
     assert verdict["trusted"] == {module: ["tests/test_other.py"]}
+    out, err = io.StringIO(), io.StringIO()
+    graph._print_selection(verdict, out, err, config, long=True)
+    assert "trusted-list: dev/hubmod.py skipped 1 importers\n  tests/test_other.py\n" in err.getvalue()
 
     # test_unparsed is picked only because its bad line is recorded under select.
 

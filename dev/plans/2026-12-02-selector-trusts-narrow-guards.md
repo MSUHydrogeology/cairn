@@ -1,7 +1,8 @@
 # Plan: The selector trusts a test's Guards list over its imports
 
 **Source proposal**: [accepted proposal](../proposals/archive/2026-12-02-claude-selector-trusts-narrow-guards.md)
-**Status**: ready-to-implement
+**Status**: ready-to-archive
+**Waiting on Maintainer**: graph closing runs at ship; 44-item comparison
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md (the guard audit's fence on protected tests), dev/rules/conventions.md
@@ -84,3 +85,14 @@ All three findings are folded in above. (1) Item 1 now starts with the explicit 
 2. **`--long` output is untested.** The new test reads `verdict["trusted"]` but never calls `_print_selection`. A wrong path list on the long form would pass. Satisfier: one assertion in the same test that `_print_selection(verdict, out, err, config, long=True)` writes `  tests/test_other.py` to `err`, or a note in the closeout that this was waived. Guard.
 
 **Not checked:** other hub modules; the `docs/methodology/` surface (the plan says none changes); the 44-item comparison (needs Maintainer approval); the other 43 selector tests; any graph run.
+
+
+## Closeout -- Claude Sonnet 5.5 (Implementer) -- 2026-12-02
+
+Implemented in `07cb9127`; code review ACCEPT at `9d2e7608`. Security-family read: none of the seven importers of `install/scaffold.py` asserts loader behavior, so no Guards edit. Measured, in scratch worktrees, `select` only, no graph:
+
+- **Probe (a)**: with the "authorized checkout path" bullet removed, the old selector picked 70 and the new one 12, with `trusted-list: install/scaffold.py skipped 58 importers` (12 + 58 = 70). The 12 are the tests naming the file whole: `tests/contract/test_scientific_check_guidance_ships.py`, `tests/contract/test_stewardship_rules_ship.py`, `tests/contract/test_writing_rules_ship.py`, `tests/security/test_git_read_routes.py`, `tests/test_engine_copy_fallback_contained.py`, `tests/test_presets.py`, `tests/test_scaffold_substrate.py`, `tests/test_upgrade.py`, `tests/test_upgrade_lockfile_path_containment.py`, `tests/test_upgrade_refuses_hostile_project_data.py`, `tests/test_verify_ref.py`, `tests/unit/test_environment_canary.py`. No importer kept the route through an unparsed line, folder or dotted entry. The plan's 28 was the count after guard audit batch 2; the reviewer's counts of tests naming the file whole were 37 before batch 2, then 28, 20 and 12 after batches 2, 3 and 4, so the right check is picked = tests naming the file whole, and picked + skipped = importers, which holds.
+- **Probe (b)**, pair on `tests/test_security_leaf.py`: not selected without the entry (0); selected with the entry committed in the base and only the promise edit on top (13 picked, 57 skipped).
+- **Body edit** of `_verify_within_root`: 12 files, the same list as the selector before the change.
+- Tests by -k: the new graph test passes (it now also checks the `select --long` output); 45 passed across the select, guard, template and new-test selection of `tests/test_test_graph_port.py`; `python tests/check_cairn.py` OK. Twins byte-identical.
+- Not run: the 44-item comparison and any graph run (Maintainer approval at ship).
