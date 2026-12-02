@@ -63,9 +63,19 @@ Signals the audit is wrong: a narrowed test that later fails when an edit outsid
 
 Pending: the plan-stage Security Review (heavy tier).
 
-## Implementation closeout -- <agent> -- <YYYY-MM-DD>
+## Implementation closeout -- claude-e4f56026 (Step 0, Developer) -- 2026-12-02
 
-Pending.
+**Step 0 status: stopped before batch 1; the comparison set is not fixed.**
+
+- *Roster.* `python -B dev/tools/test_graph_roster.py check` reports 130 test files in five tiers, all placed. `git ls-files` finds 148 `test_*.py` files: 130 under `tests/`, 8 under `dev/tools/` (graph-run tests), 2 under `examples/`, 8 under `templates/`. The design note's 144 is not reproduced by any recorded command; 130 plus the 8 `dev/tools/` graph-run tests is 138, so the other six are unexplained. Roster used: the graph's 130 (`tests/`), per the roster tool.
+- *Protected roster.* Read-only `ast` parse of each `Guards:` list (scratch script, not committed): 130 test files, 129 with a `Guards:` list (`tests/test_module_board_offers.py` has none). 74 name `install/scaffold.py` or a file under `install/_scaffold/`. Not yet enumerated: the 13 `SECURITY_FAMILY` members and the tests named by `install/SAFETY.md` (2) and `install/_scaffold/SECURITY_MUTATIONS.md` (3). The 74 include the security-family files named in those lists; the full set is not reconciled yet.
+- *Comparison set.* Not fixed. The design note (`dev/strategy/2026-11-30-claude-the-promise-graph.md`) says it measured 38 commits on 2026-11-30 but records no hashes, and the repo holds no list of them. Without the list, the baseline and before/after measurement cannot run. The Maintainer must name the 38 commits (or approve a substitute set) before this step can finish.
+- *Baseline and stale count.* Not run. Both depend on the set above. No `select` run was made, no test ran, and no graph ran.
+- *Side check.* Not run; it is a batch-time check per the plan.
+
+Working tree: `install/_scaffold/upgrade.py` and `dev/strategy/2026-12-02-claude-adoption-levels.md` show modifications this step did not make. `upgrade.py` is claimed by another session (`claude-e4f56026-20261202T064835`, "v0.9.1 C1 layout"). Neither file is committed here.
+
+Checks: roster `check` (read-only), read-only parse, `intent.py` stage and claim. No pytest, no graph run, no `select` run.
 
 ## Security Review -- Claude Opus (`claude-opus-5-5`, Security Reviewer, plan stage) -- 2026-12-02
 
