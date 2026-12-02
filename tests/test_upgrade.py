@@ -39,8 +39,10 @@ Run from the cairn repo root:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import io
+import os
 import re
 import shutil
 import stat
@@ -3665,3 +3667,54 @@ def test_a_retired_owner_with_a_changed_src_is_still_unproved(tmp_path: Path) ->
     combined = plan.stdout + plan.stderr
     assert plan.returncode != 0
     assert "lockfile does not match the selected installer owner" in combined
+
+
+def test_the_moved_documentation_plan_keeps_its_new_merge_base(tmp_path: Path) -> None:
+    """After --documentation-plan-moved and an apply, the documentation-plan
+    record's merge base is keyed on its new destination and --plan sees no
+    conflict for the file."""
+    doc_src = "modules/default-on/documentation_plan_template.md"
+    doc_old, doc_new = "docs/DOCUMENTATION_PLAN.md", "dev/DOCUMENTATION_PLAN.md"
+    old_base = "dev/.cairn/base/docs/DOCUMENTATION_PLAN.md"
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    cfg = tmp_path / "profile.yml"
+    cfg.write_text("project_name: Moved\ntest_command: pytest\n", encoding="utf-8")
+    assert s.main(["--config", str(cfg), "--target", str(tmp_path),
+                   "--cairn-root", str(CAIRN_ROOT), "--non-interactive"]) == 0
+    lock = _lock_payload(tmp_path)
+    (rec,) = [row for row in lock["files"] if row["src"] == doc_src]
+    # The adopter has not edited the file, which matches the saved ancestor;
+    # upstream has since added its last line. This stage then stages the file
+    # and advances its new-base (a merge that equals the file on disk is a no-op).
+    template = (tmp_path / doc_new).read_bytes()
+    lines = template.splitlines(keepends=True)
+    ancestor = b"".join(lines[:-1])
+    ours = ancestor
+    base_path = tmp_path / rec["base_cache"]
+    base_path.write_bytes(ancestor)
+    rec["base_hash"] = "sha256:" + hashlib.sha256(ancestor).hexdigest()
+    (tmp_path / doc_new).write_bytes(ours)
+    rec["hash"] = "sha256:" + hashlib.sha256(ours).hexdigest()
+    # The 0.8 shape: the file and its saved ancestor sit under docs/, the record names docs/.
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    os.replace(tmp_path / doc_new, tmp_path / doc_old)
+    (tmp_path / old_base).parent.mkdir(parents=True, exist_ok=True)
+    os.replace(base_path, tmp_path / old_base)
+    rec["dst"], rec["base_cache"] = doc_old, old_base
+    (tmp_path / "dev/.cairn/cairn-lock.yml").write_bytes(
+        s._emit_lock_yaml(lock).encode("utf-8"))
+    os.replace(tmp_path / doc_old, tmp_path / doc_new)  # the owner's git mv
+    _commit_all(tmp_path)
+    moved = _upgrade(tmp_path, "--documentation-plan-moved")
+    assert moved.returncode == 0, moved.stdout + moved.stderr
+    stage = _upgrade(tmp_path, "--stage")
+    assert stage.returncode == 0, stage.stdout + stage.stderr
+    apply = _upgrade(tmp_path, "--apply")
+    assert apply.returncode == 0, apply.stdout + apply.stderr
+    (after,) = [row for row in _lock_payload(tmp_path)["files"] if row["src"] == doc_src]
+    assert after["dst"] == doc_new
+    assert after["base_cache"] == f"dev/.cairn/base/{doc_new}"
+    assert (tmp_path / after["base_cache"]).is_file()
+    plan = _upgrade(tmp_path, "--plan")
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    assert "conflict" not in plan.stdout.lower()

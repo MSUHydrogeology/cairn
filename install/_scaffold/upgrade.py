@@ -4189,10 +4189,12 @@ def _apply_upgrade(
     # Advance the base cache to the new upstream raw templates (the next
     # upgrade's ancestor).
     new_base = stage / "new-base"
+    copied_bases: set[str] = set()
     if new_base.exists():
         for nb in new_base.rglob("*"):
             if not nb.is_file():
                 continue
+            copied_bases.add(nb.relative_to(new_base).as_posix())
             cache_abs = target / _BASE_CACHE_REL / nb.relative_to(new_base)
             _assert_safe_write(cache_abs, target)
             cache_abs.parent.mkdir(parents=True, exist_ok=True)
@@ -4291,11 +4293,22 @@ def _apply_upgrade(
         if rec["dst"] in staged_set:
             new_h = "sha256:" + _sha256_hex((target / rec["dst"]).read_bytes())
             rec["hash"] = new_h
+            # A record this apply moved (the documentation plan after
+            # --documentation-plan-moved) takes the merge base keyed on its new
+            # destination, when this apply copied that base. A recovered record
+            # and the renamed vendor wrapper keep the base they have.
+            if (rec.get("base_cache") and recovery_item is None
+                    and rec.get("src") != "core/VENDOR.md"
+                    and rec["dst"] in copied_bases):
+                moved_cache = f"{_BASE_CACHE_REL}/{rec['dst']}"
+                if _read_regular_bytes(_contained_lockfile_path(
+                        target, moved_cache, "base_cache", "the project")) is not None:
+                    rec["base_cache"] = moved_cache
             if rec.get("base_cache"):
-                cache_abs = target / rec["base_cache"]
-                if cache_abs.exists():
-                    rec["base_hash"] = \
-                        "sha256:" + _sha256_hex(cache_abs.read_bytes())
+                cache_raw = _read_regular_bytes(_contained_lockfile_path(
+                    target, rec["base_cache"], "base_cache", "the project"))
+                if cache_raw is not None:
+                    rec["base_hash"] = "sha256:" + _sha256_hex(cache_raw)
             elif rec.get("verbatim"):
                 # A verbatim record has NO base_cache -- there is no merge, so
                 # the file IS the template and the bytes just applied ARE the
