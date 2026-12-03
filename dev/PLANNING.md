@@ -6,8 +6,10 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Where Cairn stands
 
-- Released: [0.9.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.1) on 2026-12-03, with its installable ZIP (version DOI to record); before it [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0), DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513). Next is v0.10, opening with step 0 and the Consumer's post-tag pass.
+- Released: [0.9.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.1) on 2026-12-03, DOI [10.5281/zenodo.24783828](https://doi.org/10.5281/zenodo.24783828), with its installable ZIP; before it [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0), DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513). Next is v0.10, opening with step 0 and the Consumer's post-tag pass.
 - Standing directions, in short: science projects first; ship good code, not perfect; Windows is an equal partner; run the fewest tests, once; v0.9 is a tightening release, defects first. Full text: [`rules/planning-board.md`](rules/planning-board.md) > Standing directions.
+
+**Push order (Maintainer, 2026-12-03, chat: "Go ahead and push the branches").** Actor: the coordinating Claude session. Source: the commit that records this order, on `0.10-dev`, and `0.9.1-dev` at `6c3c3c9d`. Remote: origin (github.com/MSUHydrogeology/cairn). Destinations: `refs/heads/0.10-dev` (new) and `refs/heads/0.9.1-dev` (fast-forward). Limits: no force, no tag, no other ref.
 
 ## Waiting on you
 
