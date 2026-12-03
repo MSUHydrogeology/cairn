@@ -43,3 +43,23 @@ An old plan is still needed to follow a shipped instruction, or a replacement lo
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra -- 2026-12-03
+
+**Tier**: usual
+
+**ACCEPT.** Replacing expired development references with current rules makes
+shipped guidance usable without Cairn's development records. I read the
+proposal and `dev/rules/conventions.md` at `55cec6b22`; I found no material
+objection to the proposed inventory and exceptions. I did not inventory every
+file or run the proposed searches or checks.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, with exact patches and preservation of active provenance and machine-read contracts.
+2. **How does it fit the project?** The conventions already say shipped files and tests must not cite plans, proposals or strategies.
+3. **Best alternative.** Keep references that still serve a documented purpose and otherwise leave existing text alone.
+4. **What would show it wrong.** Losing a rule, condition, check or meaningful provenance in the replacement.
+
+No rule text is proposed for deletion. The actual replacements need their
+normal review; their effect on instructions cannot be judged before they exist.
