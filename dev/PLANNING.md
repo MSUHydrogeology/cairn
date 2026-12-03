@@ -80,5 +80,6 @@ Not scheduled; each returns when its trigger fires. Detail and records: long boa
 
 - Look up known vulnerabilities in conda-forge packages (Basilisk): parked 2026-12-02 until Basilisk matures; returns when it offers a batch request, smaller responses, or a complete result for a named artifact in one request (one sample took 12.9 s and 2 MB and came back incomplete). [Plan](plans/2026-12-02-basilisk-conda-forge-audit.md).
 - Evaluate Cairn Plain Language: late January 2027.
+- Remove two dead functions found by the v0.9.1 redundancy sweep: `_apply_module_discovery` in `install/_scaffold/upgrade.py` and `_checked_file` in `dev/tools/prose_diff.py` (and its template copy). The first is an installer engine change, which needs a proposal and a Security Review; returns with the next change to either file.
 - A check for citations of a rule that moved home (#107 section 5): deferred by the Maintainer's Decision on the [upgrade-path plan](plans/archive/2026-12-02-v091-upgrade-path-fixes.md), 2026-12-02; returns when an adopter again finds a citation that still resolves by section name after its rule moved.
 - Remove `upgrade --documentation-plan-moved`: in v0.11, which under the two-release upgrade rule (v0.9.1 step 10) no longer upgrades from 0.8.
