@@ -22,7 +22,7 @@ Usage::
     python dev/tools/vm.py graph linux --maintainer-approved N  # run the N files the preview selected
 
 Promises:
-- ``sync`` bundles the branch with its tags, copies it to the host's transfer
+- ``sync`` bundles the branch (default: the checkout's current one) with its tags, copies it to the host's transfer
   folder, refuses when the SHA-256 differs on the two ends or the VM checkout has
   changes, fast-forwards the checkout, keeps only that newest Cairn bundle in the
   transfer folder (other projects' files stay), and binds the checkout to the
@@ -115,6 +115,15 @@ def _scp_target(host: dict, name: str) -> str:
     return f"{host['ssh']}:{_remote_path(host, name).replace(chr(92), '/')}"
 
 
+def current_branch() -> str:
+    """The branch this checkout is on; refuses a detached HEAD."""
+    name = subprocess.run(["git", "-C", str(_REPO_ROOT), "branch", "--show-current"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+    if not name:
+        raise SystemExit("vm: the checkout is on a detached HEAD; pass --branch")
+    return name
+
+
 def sync(host: dict, branch: str) -> int:
     root = _REPO_ROOT
     short = subprocess.run(["git", "-C", str(root), "rev-parse", "--short=8", branch],
@@ -154,10 +163,16 @@ def sync(host: dict, branch: str) -> int:
     return _ssh(host, remote_command(host, ["{python}", "-c", binding])).returncode
 
 
-# Git marks object files read-only, and Windows will not delete a read-only file.
+# Git marks object files read-only, and Windows will not delete a read-only file; a
+# failed delete on Linux can also leave a folder unreadable. Before deleting, give the
+# owner read, write and search on folders and write on files, never following a link.
 _CLEAN = ("import getpass, os, shutil, stat, tempfile; from pathlib import Path; "
           "p = Path(tempfile.gettempdir()) / ('pytest-of-' + getpass.getuser()); "
-          "retry = lambda f, q, e: (os.chmod(q, stat.S_IWRITE), f(q)); "
+          "fix = lambda q: None if os.path.islink(q) or not os.path.lexists(q) else "
+          "os.chmod(q, stat.S_IRWXU if os.path.isdir(q) else os.lstat(q).st_mode | stat.S_IWRITE); "
+          "retry = lambda f, q, e: (fix(q), None if Path(q) == p else fix(Path(q).parent), "
+          "None if f is os.open else f(q)); "
+          "p.exists() and (fix(p), [[fix(os.path.join(r, n)) for n in ds + fs] for r, ds, fs in os.walk(p)]); "
           "shutil.rmtree(p, onexc=retry) if p.exists() else None; "
           "print('removed' if not p.exists() else 'left', p)")
 
@@ -207,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("host")
         if name == "sync":
-            p.add_argument("--branch", default="0.9-dev")
+            p.add_argument("--branch", default=None, help="default: the checkout's current branch")
         if name == "run":
             p.add_argument("words", nargs=argparse.REMAINDER, help="-- then the command")
         if name == "graph":
@@ -225,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     host = hosts[args.host]
     if args.command == "sync":
-        return sync(host, args.branch)
+        return sync(host, args.branch or current_branch())
     if args.command == "graph":
         return graph(host, args.maintainer_approved, args.retry)
     if args.command == "clean":

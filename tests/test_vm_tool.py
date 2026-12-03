@@ -10,8 +10,10 @@ Guards:
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
+import sys
 
 import pytest
 
@@ -71,3 +73,32 @@ def test_graph_runs_only_the_approved_count_and_passes_it_on(monkeypatch):
     assert vm.graph(POSIX, 3, False) == 2 and len(sent) == 1
     assert vm.graph(POSIX, 2, False) == 0
     assert "--maintainer-approved 2 -n 2 --files tests/test_a.py tests/test_b.py" in sent[2]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX modes")
+def test_clean_removes_unreadable_folders_and_leaves_link_targets_alone(tmp_path):
+    import getpass
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    tree = tmp_path / "tmp" / ("pytest-of-" + getpass.getuser())
+    (tree / "a" / "b").mkdir(parents=True)
+    (tree / "c").mkdir()
+    (tree / "a" / "ro").write_text("x")
+    (tree / "link").symlink_to(outside)
+    (tree / "a" / "ro").chmod(0o444)
+    (tree / "a" / "b").chmod(0)
+    (tree / "c").chmod(0o200)
+    (tree / "a").chmod(0o555)
+    done = subprocess.run([sys.executable, "-c", vm._CLEAN], capture_output=True, text=True,
+                          env={**os.environ, "TMPDIR": str(tmp_path / "tmp")})
+    assert done.stdout.startswith("removed"), done
+    assert not tree.exists() and outside.exists()
+
+
+def test_sync_defaults_to_the_current_branch(monkeypatch):
+    seen = []
+    monkeypatch.setattr(vm, "load_hosts", lambda: {"linux": POSIX})
+    monkeypatch.setattr(vm, "sync", lambda host, branch: seen.append(branch) or 0)
+    monkeypatch.setattr(vm, "current_branch", lambda: "feature-x")
+    assert vm.main(["sync", "linux"]) == 0 and seen == ["feature-x"]
+    assert vm.main(["sync", "linux", "--branch", "x"]) == 0 and seen[-1] == "x"
