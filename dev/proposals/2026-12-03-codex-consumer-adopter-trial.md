@@ -1,7 +1,7 @@
 # Test the Consumer before deciding whether to ship it
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -68,3 +68,13 @@ I read the proposal, v0.10 board, Consumer procedure, prototype decision and pil
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. Test consolidation exercises one real public promise with clean and known-wrong behavior. For the rule trial, use a fresh pair per model tier with the same commit, task, settings and output criteria. One session receives the candidate rule and one does not. Verify the rule actually reaches one session only, and predeclare the observable action, retained outcomes and effort measures. Record acknowledgment separately from action. If the pair is incomplete, conflicting or cannot show a material difference, report it as inconclusive and keep the rule. Use disposable copies and the existing four checks; no adopter-private data is needed to reach a conclusion from the fixture.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** Maintainer, in chat responding to the Step 1 and Step 2 decision batch:
+
+> Each of those proposals seems in order. I accept each of them according to your recommendations.
+
+Scribed by Codex.

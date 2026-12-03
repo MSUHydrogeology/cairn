@@ -1,7 +1,7 @@
 # Run Cairn’s post-tag Consumer pass for v0.9.1
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: N/A (light)
@@ -68,3 +68,13 @@ I read the proposal, the v0.10 board, the Consumer procedure and record at `55ce
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. The archive command that lists current files is a name search, not sufficient authority to remove a file. Establish the removal set from units present both in the verified local v0.9.1 tag and in the current committed tree, with no live references. Keep a unit if its current contents cannot be recovered from the tag, including archive additions or edits made after it. Before considering deletion, show a known unreferenced post-tag archive and a live referenced archive both stay, and an unreferenced equivalent tagged unit is eligible. Do this as a read-only preflight using the module’s written unit rule, without editing the safeguards or the Consumer procedure in the pass. If the eligible set cannot be proved, leave the archive alone and record the stop.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: light
+
+**ACCEPTED.** Maintainer, in chat responding to the Step 1 and Step 2 decision batch:
+
+> Each of those proposals seems in order. I accept each of them according to your recommendations.
+
+Scribed by Codex.

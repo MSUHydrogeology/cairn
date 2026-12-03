@@ -1,7 +1,7 @@
 # Extend the project-root check beyond installed tools
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -79,3 +79,13 @@ unverified by this review.
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. The checker only recognizes the existing three documented static forms: a literal `parents[N]`, a chained `.parent.parent` and nested `dirname` calls. Extend those checks and audit the current callers. Do not report that the tool detects every way to guess a root. For a deliberate protected lookup, keep its existing behavior and narrowly document the specific exception. Test one known instance of each existing form and a supported command using the established root. A new detector is unnecessary unless the inventory identifies a material case the existing check misses.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** Maintainer, in chat responding to the Step 1 and Step 2 decision batch:
+
+> Each of those proposals seems in order. I accept each of them according to your recommendations.
+
+Scribed by Codex.

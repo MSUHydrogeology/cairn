@@ -1,7 +1,7 @@
 # Put Cairn’s release procedure and records under dev/release
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -64,3 +64,13 @@ The proposal aims to put release work and its records in one place without chang
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. For a given tag, the relocated builder reads the keep list from that tag’s verified tree at one of two fixed, supported paths. A pre-move tag uses `release/keep.json`; a post-move tag uses the new path under `dev/release/`. Check the selected tree for exactly one of these entries before reading it. Missing, ambiguous, linked, oversized or otherwise ineligible lists still refuse through existing checks. No fallback to working-tree files or caller-supplied source. Verify the public build route with one pre-move and one post-move tagged fixture and keep the existing package membership and provenance checks.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the Step 1 and Step 2 decision batch:
+
+> Each of those proposals seems in order. I accept each of them according to your recommendations.
+
+Scribed by Codex.
