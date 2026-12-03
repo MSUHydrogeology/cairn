@@ -45,3 +45,35 @@ The page gets the next decision wrong, quietly presents missing usage as zero, o
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra -- 2026-12-03
+
+**Tier**: usual
+
+**REVISE.** A small offline first view can help a Maintainer find the next
+decision without adding a server. I read the proposal, both linked design
+notes, the C3 postponement in
+`dev/plans/archive/2026-11-05-architecture-and-reuse.md:609`, and the board
+and code-map tool descriptions at `55cec6b22`. I did not generate or use a
+page or run tests.
+
+**Finding:** The proposed first view does not account for the accepted C3
+pilot that the Maintainer moved to the combined dashboard item. That record
+retains four views, manual and CodeCharta comparators, a fresh reviewer's
+baseline, measured costs and accuracy, and a reject-if-no-benefit rule. One
+reader locating a decision and a single table or chart do not establish those
+outcomes. The proposal marks its scope preserved but does not name the
+outstanding accepted pilot or its home. Carry those outcomes and their
+criteria into this work, or record the scope delta and seek the Maintainer's
+explicit allowance for a different sequence or reduction.
+
+**Foundations**:
+
+1. **Should this happen as framed?** A small first slice is useful if it has an explicit relationship to the accepted pilot.
+2. **How does it fit the project?** It reuses the board and code-map tools and follows the local offline dashboard design.
+3. **Best alternative.** Use the current board and manual review until the comparative pilot can be performed.
+4. **What would show it wrong.** The view misstates the next decision, hides missing data or exposes private data, or the pilot shows no gain in understanding or decisions.
+
+No rule text is proposed for removal. I did not establish the current
+code-map output's fitness for historical changes or verify Windows and offline
+rendering.
