@@ -92,4 +92,3 @@ Folded in the four conditions of the review at `0f0b50ab`, in the header, summar
 **ACCEPTED.** Standard tier, review usual (done), plan review required. Asked to accept at standard (the plan's probes show the 28 tests naming the file still rerun and a security test naming the file stays picked), at heavy, or to keep today's importer rule, the Maintainer chose "Accept, standard (Recommended)". The parenthesis this adds to item 5 of the promise-graph note is accepted with it.
 
 **Elapsed**: unknown. **Tokens**: unknown.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-02-v091-test-guard-audit.md`.

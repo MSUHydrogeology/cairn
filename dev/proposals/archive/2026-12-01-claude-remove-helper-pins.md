@@ -116,4 +116,3 @@ All five findings are right; the design changes for the first and third.
 The tidier version: `git_read.py` reads its own source for the Windows worker instead of having each caller bind it, so the loaders keep only their path tables and a load by file path.
 
 Scribed by Claude (Developer), 2026-12-01.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-01-freeze-only-installer-templates-security.md`.

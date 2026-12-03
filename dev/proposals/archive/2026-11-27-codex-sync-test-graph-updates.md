@@ -231,4 +231,3 @@ None.
 > Please accept both proposals. Do the test graph first. Then the meter
 
 Implement first.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-24-port-test-graph.md`.

@@ -128,4 +128,3 @@ The Maintainer (chat, 2026-12-01): "Go ahead and pre-populate that store from th
 - **Shipped docs.** `dev/modules/test-graph.md` has no "snapshot" mention (grep). I did not find a stale mention outside finding 1, so the Implementer's "not reread" gap looks empty.
 
 **Not run.** No graph run on any host. No mutation or planted-fault run of the new green rule. No test of the conversion against a real format 9 store.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-30-results-store-promise-block-hashes.md`.

@@ -142,4 +142,3 @@ So at the cut an agent reads the filtered list and reports anything unusual to t
 The option read: accept as revised, including the Consumer Safeguard 2 change; heavy tier, a plan with one plan review and no second Security Review; it lands before the helper-pin work.
 
 Scribed by Claude (Developer), 2026-12-01.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-01-freeze-only-installer-templates-security.md`.

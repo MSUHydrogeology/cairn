@@ -197,4 +197,3 @@ owner guard was reconciled with the accepted C2 promise at `2cec8bbc`.
 No unused-code, human-usability or release-readiness claim follows from this
 assessment. Elapsed: command 24.418 seconds; analysis time unknown. Tokens: unknown.
 Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-12-python312-support.md`.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-26-share-network-security-helpers.md`.

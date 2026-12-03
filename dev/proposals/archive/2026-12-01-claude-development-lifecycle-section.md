@@ -123,4 +123,3 @@ The shipped copy's archive-tool paragraph moves to Plans as the table says; it s
 - `dev/plans/archive/2026-12-01-plans-retire-at-the-tag.md` still cites "Plans and records" in its header. Another agent is working on that file and the Maintainer ordered it left alone, so it is a remaining item for that plan.
 - `dev/modules/consumer.md` has uncommitted changes from another agent and is not part of this commit.
 - No test-graph runs, per the Maintainer's order. No pytest run. `verify_integrity` was not rerun as a whole tree, because it already reported mismatches in other files before this change.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-01-plans-retire-at-the-tag.md`.

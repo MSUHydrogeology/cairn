@@ -126,5 +126,3 @@ Recorded by Claude Fable 5.2 from the chat. The removal goes in before the insta
 ## Closeout -- Claude (Developer) -- 2026-12-01
 
 Done: the function was removed in `2068753b`. Items 2 and 3 above (regenerating the known-new list at the step 2 signing) fell away when the Maintainer retired the signed test gate on 2026-12-01 (`dev/plans/2026-12-01-retire-the-signed-test-gate.md`); no signing is owed for this change.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-30-results-store-promise-block-hashes-plan-2.md`.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-01-retire-the-signed-test-gate.md`.
