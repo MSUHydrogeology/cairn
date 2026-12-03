@@ -1,7 +1,7 @@
 # Plan: Give each VM test run a private temporary folder
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-private-vm-test-temporaries.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/development-environment.md, dev/rules/testing.md
@@ -17,8 +17,8 @@ The VM helper currently cleans account-wide pytest temp folders. The native grap
 ## The work
 
 - After the graph result-retention work settles the runner path, change `dev/tools/vm.py` to allocate a private regular invocation root outside the checkout. Give generic commands an invocation-local process temp directory through the platform temp environment. Tell callers this covers default scratch only and direct them to the managed entry points for guaranteed pytest isolation.
-- For a graph launch or the configured interpreter directly running `-m pytest`, use a child of the invocation root as the explicit pytest base. For the graph route, carry the base through `dev/tools/test_graph_run.py` into the existing `start_pytest` launch and use the pre-collection check in `dev/tools/test_graph_plugin.py`. Update their matching `templates/modules/default-on/` copies together. Refuse a conflicting direct argument, inherited option or pytest config, or a bound value that cannot be verified before collection. Apply the same check to each managed pytest launch. Keep the runner's ordinary routes and evidence behavior.
-- Remove account-wide cleanup from every command, including `clean`. Clean only the exact freshly allocated directory whose ownership and containment can still be verified. Leave and report an ambiguous or redirected directory. Use the platform filesystem handling already in the helper where it can meet these conditions.
+- For a graph launch or the configured interpreter directly running `-m pytest`, use a child of the invocation root as the explicit pytest base. For the graph route, carry the base through `dev/tools/test_graph_run.py` into the existing `start_pytest` launch and use the pre-collection check in `dev/tools/test_graph_plugin.py`. Update their matching `templates/modules/default-on/` copies together. Reject conflicting command-line, inherited and config options before stripping or overriding them. Require the pre-collection check to verify the effective base in every managed launch. Refuse the launch if that check cannot run. Keep the runner's ordinary routes and evidence behavior.
+- Remove account-wide cleanup from every command, including `clean`. Bind cleanup to the directory identity captured at allocation for the duration of deletion. Do not follow redirected roots, ancestors or descendants, including during permission recovery. Treat Windows junctions as redirects. Leave and report the directory when safe cleanup cannot be established.
 - Add the Maintainer-requested read-only `vm.py check`. Print the VM checkout commit, a brief summary of its test processes, and the latest existing graph-run summary if available. Use counts or states and selected result fields. Report unavailable fields explicitly. Do not print raw process arguments, clean or start tests.
 - Update the local development-environment rule and relevant tool promises. The VM command remains local. The shipped graph copies receive only the shared launch support. No installer changes.
 
@@ -28,7 +28,7 @@ Preserves the accepted proposal. Includes the separately requested read-only VM 
 
 ## Shown working
 
-On each VM use the direct, graph, conflicting-option and indirect routes beside an unrelated sentinel. Use the existing VM command-construction tests for argument, inherited and config conflicts. Check distinct concurrent temp paths, refusal before collection, cleanup after success and failure, and preservation of a neighbor and a redirected path. Check read-only reporting during an active test and with missing run data. Verify runner and plug-in parity and check that normal graph launch saves its scoped result.
+On each VM use the direct, graph, conflicting-option and indirect routes beside an unrelated sentinel. Use the existing VM command-construction tests for argument, inherited and config conflicts, including a conflict that an override normally hides. A collection marker must show that setup did not run. Check distinct concurrent temp paths and cleanup after success and failure. Replace the run root and separately test a descendant symlink on Linux or junction on Windows. Confirm the sentinel's contents and permissions remain unchanged in each case. Check read-only reporting during an active test and with missing run data. Verify runner and plug-in parity and check that normal graph launch saves its scoped result.
 
 ### Windows diagnosis
 
