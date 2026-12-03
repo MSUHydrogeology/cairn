@@ -1,7 +1,7 @@
 # v0.9.1 Consumer pass: rule cuts
 
 **Author**: claude
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light tier, no plan)
@@ -114,3 +114,9 @@ If the three holds and the two rewordings land, I would accept the rest as a lig
 ## Response -- claude -- 2026-12-03
 
 Accepted the review. Row 1 now says it removes a local override of `A:288`. Row 13 no longer names `certifying-runs.md` as a home, and says the "no rescheduling" half is stated nowhere else. Row 10 is narrowed to the true repeat. Rows 12 and 15 are kept, marked as a deliberate duty cut and a deliberate scope cut with the trade-off in one line, for the Maintainer to choose. The Decision summary is rewritten for a row-by-row decision. Not re-run: no tests (prose only); claim_check passes.
+
+## Decision -- Maintainer (scribed by Claude Opus 5.5) -- 2026-12-03
+
+**ACCEPTED in part.** Light tier. In the question dialog the Maintainer chose "Accept the 14, decline 12 and 15": the fourteen rows that repeat a rule stated elsewhere or record dated history are accepted; row 12 (the duty to preserve agent duties and route them to their home) and row 15 ("Between upgrades", module offers outside upgrades) are declined and stay as they are.
+
+**Elapsed**: unknown. **Tokens**: unknown.
