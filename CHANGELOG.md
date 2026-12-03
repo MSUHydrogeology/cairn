@@ -8,38 +8,35 @@
 Notable changes to Cairn, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-**Adding an entry.** Each change adds one entry under `## Unreleased`, in the
-same commit or the next.
+**Adding an entry.** Each change adds one entry under `## Unreleased
 
-- **Group it.** Put it under **Major changes** if it adds a feature, fixes a
-  major problem, or improves an existing feature in a major way. A security
-  change is major only if it fixes a problem people actually had; that a
-  vulnerability existed says nothing about its size. A change only to how
-  agents coordinate among themselves, such as claim checks, is minor.
-  Everything else goes under **Minor changes**,
-  including changes to Cairn's own release and ceremony tools, which adopters
-  do not run.
-- **Type it first.** Start with one of **Added**, **Changed**,
-  **Deprecated**, **Removed**, **Fixed** or **Security**. Keep each group in
-  that order, as Keep a Changelog does.
-- **Title major changes.** A major entry adds a short title after its type,
-  in one bold run: `**Added: Changelog template.**`, then the sentence. Use two
-  to five plain words, in sentence case. A minor entry has no title: its type,
-  then ` — `.
-- **Write it plainly.** Use one or two short sentences, one idea each, saying
-  what changed for the reader, and define any Cairn term they may not know.
-  The 17 rules are in `dev/agent_collaboration.md`.
-- **Link the record.** End with a link to the plan or proposal. Review,
-  certification and ceremony status stay there.
-
-At a release, rename `Unreleased` to the version and date, and open a new empty
-`Unreleased` above it.
-
-## Unreleased
+## 0.9.1 — 2026-12-02
 
 ### Minor changes
 
-- **Changed: Tools find the project root from one helper.** `dev/tools/repo_root.py` returns the project root for a Cairn tool in `dev/tools/` or `templates/skills/_lib/`. It checks for `AGENTS.md` and stops with a named error instead of guessing. ([plan](dev/plans/archive/2026-12-02-root-function-and-windows-frictions.md))
+- **Added: No hash tests.** The testing rules now say not to test a file by its hash or exact bytes: check what the file promises through its reader, and keep a hash only where code verifies it or two files must stay byte-identical.
+
+- **Changed: Tools find the project root from one helper.** `dev/tools/repo_root.py` returns the project root for a Cairn tool in `dev/tools/` or `templates/skills/_lib/`. It checks for `AGENTS.md` and stops with a named error instead of guessing. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-root-function-and-windows-frictions.md))
+
+- **Changed** — `archive.py` no longer edits files already under `archive/`; it still repoints live documents and the moved document's own links ([#91](https://github.com/MSUHydrogeology/cairn/issues/91)).
+
+- **Changed: The install report counts only slots you must fill.** A basic install shows 18 unfilled block slots, not 20: the `onboarding-tasks` and `security-verification` slots are left out when the install has already filled them. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
+
+- **Changed: `upgrade` says when a project is too far behind.** `--plan` and `--stage` print one line when a project is more than two minor releases behind (for example 0.6 against 0.9) and say to upgrade one release at a time. It warns only and never refuses. Cairn upgrades directly from 0.7 or 0.8. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
+
+- **Changed: `intent.py stage` says which run kind it recorded.** It prints `kind=` and, when a Claude Code session stage cannot name a delegated agent, a one-line warning that the parent must declare its step before launching the subagent. The stored run fingerprint is unchanged, and the Meter notes now say how a parent stages a subagent's replies. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-02-claude-subagent-stage-identity.md))
+
+- **Changed: The test graph says "graph", not "board".** Every message, help line and doc now says "graph". The results file is now `graph-<platform>.json` and the accepted-files list is `tests/graph_accepted.txt`. Both old names are still read: an old `board_accepted.txt` works and prints a line telling you to rename it, and having both is refused. The first write after you upgrade turns the old `board-<platform>.json` into a short stub, so older tool code stops with "written by newer tool code" instead of reading a stale graph. Reading the old results-file name ends when the results-file format number next changes. A project that still has an old-name accepted-files list (for example `modflow_tools`) renames it on upgrade.
+
+- **Changed: Comment edits rerun nothing.** The test graph ignores comments and blank lines when it fingerprints a Python file, so editing only those no longer reruns tests; every saved result is rerun once. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
+
+- **Changed: The graph says why it refuses a graph file, and `init` reads `testpaths`.** `status` names the reason a stored graph file reads as empty, and `init` accepts one tests folder named by `testpaths`. A restart token now stops a rebuilt graph from taking a stale run's results (the graph file is format 11, so older tool code stops with a message). ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
+
+- **Changed: Promise comments name the word.** When a promise comment trips the content scan, the flag names the word it found and says to reword the promise.
+
+- **Changed: Claims on folders.** A claim on a folder covers the files under it, until the first commit that touches one of them.
+
+- **Removed** — The post-commit hook no longer prints a suggested next move after each commit; run `python dev/tools/board.py --next` when you want one. An installed hook updates with `python dev/tools/intent.py install-hook --refresh`.
 
 - **Fixed** — `session-end --handoff`, the Maintainer's guarded prune, no longer writes an empty reflection file or prints the open-threads list; it goes straight to the prune. Reported by modflow_tools.
 
@@ -51,32 +48,11 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 - **Fixed** — `intent.py install-hook --refresh` updates a post-commit hook installed by v0.9.0, instead of asking for a manual inspection.
 
-- **Changed** — `archive.py` no longer edits files already under `archive/`; it still repoints live documents and the moved document's own links ([#91](https://github.com/MSUHydrogeology/cairn/issues/91)).
-
-- **Removed** — The post-commit hook no longer prints a suggested next move after each commit; run `python dev/tools/board.py --next` when you want one. An installed hook updates with `python dev/tools/intent.py install-hook --refresh`.
-
 - **Fixed: A folder guard in a test selects that test for any file in the folder.** An edit to a Python or data file under a code-root folder named in `Guards:` (for example `install/_scaffold/`) now selects the test, as an edit to a Markdown file or a file under `templates/` already did, and `coverage` reports the same edges. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-02-claude-folder-guards-select-members.md))
-
-- **Changed: The install report counts only slots you must fill.** A basic install shows 18 unfilled block slots, not 20: the `onboarding-tasks` and `security-verification` slots are left out when the install has already filled them. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
-
-- **Changed: `upgrade` says when a project is too far behind.** `--plan` and `--stage` print one line when a project is more than two minor releases behind (for example 0.6 against 0.9) and say to upgrade one release at a time. It warns only and never refuses. Cairn upgrades directly from 0.7 or 0.8. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
-
-- **Changed: `intent.py stage` says which run kind it recorded.** It prints `kind=` and, when a Claude Code session stage cannot name a delegated agent, a one-line warning that the parent must declare its step before launching the subagent. The stored run fingerprint is unchanged, and the Meter notes now say how a parent stages a subagent's replies. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-02-claude-subagent-stage-identity.md))
 
 - **Fixed: A partial meter refresh no longer skips the session-end prune.** The handoff prune continues with a warning when the meter refresh covered usage only partly, since the step records the prune removes are saved first; a failed refresh still skips it, and now says so plainly.
 
-- **Changed: The test graph says "graph", not "board".** Every message, help line and doc now says "graph". The results file is now `graph-<platform>.json` and the accepted-files list is `tests/graph_accepted.txt`. Both old names are still read: an old `board_accepted.txt` works and prints a line telling you to rename it, and having both is refused. The first write after you upgrade turns the old `board-<platform>.json` into a short stub, so older tool code stops with "written by newer tool code" instead of reading a stale graph. Reading the old results-file name ends when the results-file format number next changes. A project that still has an old-name accepted-files list (for example `modflow_tools`) renames it on upgrade.
 - **Fixed: A lost test worker no longer discards the run.** If one of the parallel workers (xdist) crashes, the files whose tests all passed are still recorded, and the others are named. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
-
-- **Changed: Comment edits rerun nothing.** The test graph ignores comments and blank lines when it fingerprints a Python file, so editing only those no longer reruns tests; every saved result is rerun once. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
-
-- **Changed: The graph says why it refuses a graph file, and `init` reads `testpaths`.** `status` names the reason a stored graph file reads as empty, and `init` accepts one tests folder named by `testpaths`. A restart token now stops a rebuilt graph from taking a stale run's results (the graph file is format 11, so older tool code stops with a message). ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
-
-- **Changed: Promise comments name the word.** When a promise comment trips the content scan, the flag names the word it found and says to reword the promise.
-
-- **Changed: Claims on folders.** A claim on a folder covers the files under it, until the first commit that touches one of them.
-
-- **Added: No hash tests.** The testing rules now say not to test a file by its hash or exact bytes: check what the file promises through its reader, and keep a hash only where code verifies it or two files must stay byte-identical.
 
 ## 0.9.0 — 2026-12-01
 
