@@ -1,5 +1,5 @@
 # `dev/rules/` — project-owned agent-discipline detail
-Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
+Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 <!-- promises: States one 5,000-word size at which the rules guide is offered. Keeps its stated size for the offer within ten percent of the section's actual length. Is recorded in the install lock as an ordinary hash-tracked file. Holds no one-word placeholder that the installer cannot fill. -->
 

@@ -1,5 +1,5 @@
 # Architecture Review Frame — {{project_name}}
-Written in Cairn Plain Language 1.0
+Written in Cairn Plain Language 1.1
 
 <!-- promises: Installs unchanged as the project's architecture rubric. Keeps an adopter's edits when the module is installed again. -->
 

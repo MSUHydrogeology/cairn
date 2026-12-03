@@ -4,7 +4,7 @@
 # Proposal template
 
 <!-- promises: Gives authors one Decision summary and the fields needed to record the proposed change, choices and material costs. -->
-Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
+Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 Someone, an agent or a scientist, proposes something. The author considers its
 feasibility and implementation from several angles; a reviewer gives feedback

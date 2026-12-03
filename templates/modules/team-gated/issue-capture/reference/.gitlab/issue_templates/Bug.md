@@ -1,5 +1,5 @@
 # Bug report
-<!-- Written in Cairn Plain Language 1.0 -->
+<!-- Written in Cairn Plain Language 1.1 -->
 <!-- Apply labels: bug, needs-triage -->
 
 ### What happened

@@ -1,5 +1,5 @@
 # `dev/strategy/` — the Stage-0 "explore before you commit" space
-Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
+Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 <!-- promises: Carries no unfilled placeholder after install. Is recorded in the install lock as an ordinary hash-tracked file. -->
 

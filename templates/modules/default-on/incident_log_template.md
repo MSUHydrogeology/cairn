@@ -1,6 +1,6 @@
 <!-- claim-check-allow: docs/methodology/rationale.md -->
 # <tracker_name> -- incident log
-Written in Cairn Plain Language 1.0
+Written in Cairn Plain Language 1.1
 
 <!-- promises: Installs with the incident-trackers module, and stays out when that module is left out. -->
 

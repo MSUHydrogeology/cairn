@@ -6,7 +6,7 @@
      budget and copy rules change. -->
 
 # Strategy-note template
-Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
+Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 <!-- promises: Installs byte for byte as shipped. Holds no one-word placeholder that the installer cannot fill. -->
 

@@ -5,7 +5,7 @@ labels: ["enhancement", "enhancement::wish", "needs-triage"]
 ---
 
 # Wish
-<!-- Written in Cairn Plain Language 1.0 -->
+<!-- Written in Cairn Plain Language 1.1 -->
 
 ### What I'd like
 

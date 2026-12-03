@@ -6,7 +6,7 @@ External-repo paths: `docs/methodology/plans.md`, `docs/methodology/lifecycle.md
 # Plan template
 
 <!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, issue closeout, and plan costs from Meter. -->
-Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
+Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 A plan is a working document: revise it in place as the work goes. It is
 finished when the release happens and is not read again after archiving;

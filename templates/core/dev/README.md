@@ -1,6 +1,6 @@
 External-repo paths: `docs/methodology/doc-governance.md`
 # dev/ — the development coordination space
-Written in [Cairn Plain Language 1.0](agent_collaboration.md).
+Written in [Cairn Plain Language 1.1](agent_collaboration.md).
 
 [Cairn method background](method-background.md)
 

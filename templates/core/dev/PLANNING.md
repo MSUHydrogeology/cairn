@@ -1,6 +1,6 @@
 External-repo paths: `docs/methodology/coordination.md`, `docs/methodology/lifecycle.md`, `docs/methodology/session-routines.md`
 # {{project_name}} — development roadmap
-Written in Cairn Plain Language 1.0
+Written in Cairn Plain Language 1.1
 
 <!-- promises: Holds the onboarding-tasks slot that an install fills with plain day-one checkbox tasks. Lists one task for each selected module in that slot. Keeps text a project has added to that slot when the install is repeated with new module choices. Holds no one-word placeholder that the installer cannot fill. -->
 

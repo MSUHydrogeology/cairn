@@ -4,7 +4,7 @@
      never resolve in Cairn's own tree; this keeps `check_cairn` clean). -->
 
 # Documentation Plan
-Written in Cairn Plain Language 1.0
+Written in Cairn Plain Language 1.1
 
 **Status**: living document.
 

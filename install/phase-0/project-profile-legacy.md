@@ -1,7 +1,7 @@
 # Project Profile — legacy code-state assessment
 
 <!-- promises: Prompts a legacy-project owner to record existing assets, constraints and risks. -->
-Written in Cairn Plain Language 1.0
+Written in Cairn Plain Language 1.1
 
 > Fill this for a **legacy** codebase — one that predates the
 > methodology. A bootstrapping agent completes it by inspecting

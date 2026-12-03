@@ -1,7 +1,7 @@
 # Project Profile — greenfield design checklist
 
 <!-- promises: Prompts the owner of a new project to record the choices that drive its install. -->
-Written in Cairn Plain Language 1.0
+Written in Cairn Plain Language 1.1
 
 > Fill this for a **greenfield** codebase — one built with the
 > methodology from the start. This is the *light* v1 checklist;

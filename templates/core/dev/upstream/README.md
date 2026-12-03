@@ -1,5 +1,5 @@
 # `dev/upstream/` — things that flow out of this repo
-Written in [Cairn Plain Language 1.0](../agent_collaboration.md).
+Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 <!-- promises: Installs with the project name filled in and no unfilled placeholder left. Is kept as the adopter's own version when an upgrade finds it customized. Is recorded in the install lock as an ordinary hash-tracked file. -->
 

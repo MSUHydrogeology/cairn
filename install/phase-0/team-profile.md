@@ -1,7 +1,7 @@
 # Team Profile
 
 <!-- promises: Records the team characteristics needed to choose a setup. -->
-Written in Cairn Plain Language 1.0
+Written in Cairn Plain Language 1.1
 
 > Fill this for **every** adoption — greenfield or legacy. It
 > positions the team on the team axes and records the

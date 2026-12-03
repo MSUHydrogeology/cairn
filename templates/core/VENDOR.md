@@ -1,5 +1,5 @@
 # Vendor wrapper — {{project_name}}
-Written in [Cairn Plain Language 1.0](dev/agent_collaboration.md).
+Written in [Cairn Plain Language 1.1](dev/agent_collaboration.md).
 
 <!-- promises: Installs by default. Can be retired by the adopter, after which upgrade and the integrity check accept its absence. Counts toward the 1,500-word limit shared with the other two entry documents. Holds no one-word placeholder that the installer cannot fill. -->
 
