@@ -14,7 +14,7 @@ Run finished-code checks from a stable checkout so the graph can keep passing re
 
 ## Context
 
-The v0.10 board records three all-or-nothing losses during the v0.9.1 cut. `dev/tools/test_graph_run.py` can already save partial work, but its run binding can refuse publication after any watched input changes. [v0.10 roadmap](../PLANNING.md#v010)
+The v0.10 board records three all-or-nothing losses during the v0.9.1 cut. `dev/tools/test_graph_run.py` can already save partial work, but its run binding can refuse publication after any watched input changes. [v0.10 roadmap](../../PLANNING.md#v010)
 
 ## Proposal
 

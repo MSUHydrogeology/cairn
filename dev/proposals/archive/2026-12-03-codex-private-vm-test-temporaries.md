@@ -14,7 +14,7 @@ Give VM graph runs and direct pytest launches private temporary folders, and end
 
 ## Context
 
-`dev/tools/vm.py` cleans the pytest folder for the shared VM account after runs and through its `clean` command. Cairn and other projects can test on the same Linux and Windows accounts at the same time. [v0.10 roadmap](../PLANNING.md#v010)
+`dev/tools/vm.py` cleans the pytest folder for the shared VM account after runs and through its `clean` command. Cairn and other projects can test on the same Linux and Windows accounts at the same time. [v0.10 roadmap](../../PLANNING.md#v010)
 
 ## Proposal
 

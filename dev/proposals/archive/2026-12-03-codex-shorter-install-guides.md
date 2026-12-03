@@ -14,7 +14,7 @@ Rewrite the install and upgrade guides around the current routes, and review eve
 
 ## Context
 
-`install/UPGRADE.md` is 10,378 words in this checkout. It still carries the 0.7-to-0.8 migration alongside the active workflow. `install/BOOTSTRAP.md` mixes commands, profile choices, safety rules and terminology drawn from earlier development. [v0.10 roadmap](../PLANNING.md#v010)
+`install/UPGRADE.md` is 10,378 words in this checkout. It still carries the 0.7-to-0.8 migration alongside the active workflow. `install/BOOTSTRAP.md` mixes commands, profile choices, safety rules and terminology drawn from earlier development. [v0.10 roadmap](../../PLANNING.md#v010)
 
 ## Proposal
 
