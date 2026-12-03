@@ -240,7 +240,7 @@ MAX_WORKDIR_MAPS = 64
 
 
 def _validate_workdir_maps(value, sources, project_aliases, project_paths):
-    """Check the closed list that binds a Windows Codex folder label to a project.
+    """Check the closed list that binds a Windows folder label to a project.
 
     A label is compared as text and is never opened or joined to a path.
     """

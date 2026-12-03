@@ -305,7 +305,7 @@ A proposal's header and Decision summary are rewritten to stay current and every
 
 A non-trivial accepted standard or heavy proposal gets a plan. A light proposal gets none, however wide the work. Split a large proposal into several plans, each one change a reviewer can hold in one read, such as shipping a tool apart from retiring a module. A plan is revised in place.
 
-Each agent working on a plan step declares it first, so its cost lands in the plan's cost table: `python dev/tools/intent.py stage --plan <plan> --step <step>` (see the [Meter instructions](measurement/README.md) if the runtime does not supply its ID). A Claude Code subagent cannot supply its own ID, so its parent declares its step before launching it and keeps that step until the subagent returns.
+Each agent working on a plan step declares it first, so its cost lands in the plan's cost table: `python dev/tools/intent.py stage --plan <plan> --step <step>` (see the [Meter instructions](measurement/README.md) if the runtime does not supply its ID). Where a runtime's subagent cannot supply its own ID, its parent declares its step before launching it and keeps that step until the subagent returns.
 
 Approved scientific observation remains implementation across days; missing evidence stays unverified.
 
