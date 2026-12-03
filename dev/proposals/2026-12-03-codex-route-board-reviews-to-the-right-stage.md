@@ -1,7 +1,7 @@
 # Route board review advice to the right stage
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Have the board hand a heavy proposal to plan writing after acceptance and ask for Security Review at the plan stage.
+Have the board send accepted heavy work to plan writing when a plan is required, and ask for Security Review at the stage the written rule specifies.
 
 ## Context
 
@@ -62,3 +62,7 @@ The proposal would make the advisory follow the existing review rule and keep it
 4. **What would show it wrong.** A public route that recommends implementation without the required Security Review, or asks for a second Security Review contrary to the recorded obligations, would show it wrong.
 
 The heading repair preserves the review text; I found no proposed rule removal or weakening. The result depends on the plan and implementation resolving the finding and checking the public routes; I have not inspected those future changes.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted the finding. Only an accepted heavy proposal with a declared plan Security Review takes the new plan-writing route. Heavy work without a plan still requires Security Review on the proposal under the written rule. This change leaves that case stopped and gives the reason. It adds no advisory route from heavy no-plan work to implementation. Check through the public advisory that no-plan work without proposal Security Review still stops, and that a missing or conflicting plan obligation stops too.

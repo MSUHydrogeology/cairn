@@ -1,7 +1,7 @@
 # Match a subagent's claim to its later commit
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Let a delegated agent commit the files it claimed in an earlier shell call, with the same protection against overlapping work.
+Let a delegated agent commit and release its own claims across shell calls, with the same protection against overlapping work.
 
 ## Context
 
@@ -78,3 +78,9 @@ guidance. I did not reproduce the reported harness behavior or run tests.
 2. **How does it fit the project?** It builds on the existing claim log, opt-in hooks and stage identity work; the latter is a separate consumer.
 3. **Best alternative.** Keep the current resolver and document a distinct child-scoped override, accepting the manual step and its configuration risk.
 4. **What would show it wrong.** A supported harness cannot provide a uniquely corroborated child identity across calls, or a sibling can be treated as the claimant.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted both findings. The transcript fallback serves Meter stage attribution. It does not run on the claim path. The cause of the adopter's mismatch remains open. Start by tracing the actual claim identity, pre-commit identity and session token, and post-commit release identity through separate shell calls in the reported harness. The three operations must agree on the same verified child. Confirm the existing opt-in and data boundaries. Leave stage attribution alone.
+
+Use the public claim and Git commit routes to show that the child can commit and releases only its own claim. Verify that a sibling's claim remains held and that unresolved or ambiguous identity cannot claim that exception or release another writer's claim. If a supported harness supplies no way to establish a unique identity, keep present overlap behavior and report the unmet case instead of treating the parent or a display name as the child. Keep Security Review at the plan stage.

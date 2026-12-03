@@ -13,7 +13,10 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- Nothing waiting.
+- **Waiting on Maintainer**: [subagent claim ownership](proposals/2026-12-03-codex-resolve-subagent-claim-identity.md).
+- **Waiting on Maintainer**: [reviewer test ownership](proposals/2026-12-03-codex-keep-test-runs-with-implementers.md).
+- **Waiting on Maintainer**: [board review routing](proposals/2026-12-03-codex-route-board-reviews-to-the-right-stage.md).
+- **Waiting on Maintainer**: [Consumer retirement eligibility](proposals/2026-12-03-codex-protect-consumer-retirement-candidates.md).
 
 ## v0.9: shipped
 
@@ -35,12 +38,12 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | ready after graph runner work | [plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
 | 0 | A `vm.py check` subcommand that only reports a VM's checkout commit, running test processes and last run summary, and never cleans; using `run` to look triggered shared-temp cleanup during the v0.9.1 cut | in VM plan | Maintainer, 2026-12-03 · [VM plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) |
 | 0 | A promise check over the code roots: every functional file and every public functional symbol declares a promise, no private symbol (leading underscore) carries one, and every declared promise has a guarding test (`test_graph.py coverage --current` lists 93 unguarded today); advisory first, then decide which parts gate | not started | Maintainer, 2026-12-03: "not just functional files, but functional symbols (not private ones). Also, check that private functions don't have promises"; rough count 2026-12-03: 8 of 114 code-root Python files and 56 of 159 shipped and rule Markdown pages declare none |
-| 0 | Match a subagent's claim to its later commit | proposal review | [proposal](proposals/2026-12-03-codex-resolve-subagent-claim-identity.md) · [#110](https://github.com/MSUHydrogeology/cairn/issues/110) |
-| 0 | Keep existing test runs with the implementer | proposal review | [proposal](proposals/2026-12-03-codex-keep-test-runs-with-implementers.md) · [#111](https://github.com/MSUHydrogeology/cairn/issues/111) |
+| 0 | Match a subagent's claim to its later commit | Maintainer decision | [proposal](proposals/2026-12-03-codex-resolve-subagent-claim-identity.md) · [#110](https://github.com/MSUHydrogeology/cairn/issues/110) |
+| 0 | Keep existing test runs with the implementer | Maintainer decision | [proposal](proposals/2026-12-03-codex-keep-test-runs-with-implementers.md) · [#111](https://github.com/MSUHydrogeology/cairn/issues/111) |
 | 0 | Diagnose the intermittent Windows failure in the retired-module upgrade test | focused check passed. Capture the historical Git command outcome if it recurs | [VM plan](plans/2026-12-03-codex-private-vm-test-temporaries.md#windows-diagnosis) |
-| 0 | Route board review advice to the right stage and fix the architecture move's legacy review heading | proposal review | [proposal](proposals/2026-12-03-codex-route-board-reviews-to-the-right-stage.md) |
+| 0 | Route board review advice to the right stage and fix the architecture move's legacy review heading | Maintainer decision | [proposal](proposals/2026-12-03-codex-route-board-reviews-to-the-right-stage.md) |
 | 1 | The Consumer's post-tag pass, which now also removes archived plans no live document names | accepted; post-tag preflight | [proposal](proposals/2026-12-03-codex-consumer-post-tag-091.md) · [module](modules/consumer.md) |
-| 1 | Check all live references before retiring archived plans and protect features, tests and rules added in the last two minor release lines | proposal review | [proposal](proposals/2026-12-03-codex-protect-consumer-retirement-candidates.md) · [v0.9.1 pass](release/consumer.md) |
+| 1 | Check all live references before retiring archived plans and protect features, tests and rules added in the last two minor release lines | Maintainer decision | [proposal](proposals/2026-12-03-codex-protect-consumer-retirement-candidates.md) · [v0.9.1 pass](release/consumer.md) |
 | 1 | `dev/tools/consumer.py check` treats a removed one-word rule line (the v0.9.1 pass removed a line that was only `binary`) as a name to search for, and matched an unrelated code comment; match whole rule lines or phrases instead | not started | v0.9.1 Consumer rule cuts, 2026-12-03 |
 | 1 | Test the Consumer end to end on rule and test removals across current models (adherence, retained promises, outcome quality, effort), then decide whether to ship it as an optional adopter module | accepted; after post-tag pass | [proposal](proposals/2026-12-03-codex-consumer-adopter-trial.md) |
 | 1 | Decide whether a stock install should report `AGENTS.md` as locally modified on its first upgrade (the module-merge pass rewrites it after install; the Consumer cut the test that recorded this) | not started | [Consumer record](release/consumer.md) |

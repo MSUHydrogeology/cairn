@@ -1,7 +1,7 @@
 # Check live references and protect recent work in Consumer passes
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -64,3 +64,9 @@ The proposal protects live references and gives recent work time in use before a
 4. **What would show it wrong.** A live reference breaks, a recent feature, test or rule is cut, or age alone keeps a plan.
 
 **Does any rule weaken or disappear?** No weakening is proposed. The final procedure must retain the existing tag eligibility, pointer treatment, safeguards and closeout checks; I have not checked implementation text.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted the finding. The starting-commit search makes the candidate list. Repeat the live-reference search on the committed tree after the pointer edits and immediately before deletion. Use that tree as the parent of the deletion commit. If the parent changes, refresh the search before proceeding. Keep a unit if the later tree names it in a live reference. Independently check the final candidate before closeout and restore a unit if a live reference survived or appeared during the pass. Use a disposable read-only comparison in which a live reference is added after the starting commit to show that the final search keeps the unit.
+
+Keep the age check and all existing authorities. The checker’s unrelated false match on a removed one-word rule is separate work.

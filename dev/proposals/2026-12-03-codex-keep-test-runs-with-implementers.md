@@ -1,7 +1,7 @@
 # Keep existing test runs with the implementer
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -62,3 +62,7 @@ The proposal keeps an independent judgment of evidence while assigning existing 
 4. **What would show it wrong.** An independent check loses its trigger or reviewers cannot investigate a distinct concern without repeating an existing run.
 
 **Does any rule weaken or disappear?** The proposed division restricts ordinary reviewers' use of existing tests; it explicitly retains independent security checks and allows distinct probes. The final wording remains to be checked after implementation.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted the finding. The proposal review checked the division of work in principle. After the edit, the implementer walks the three cases through both the Cairn and installed guides, checks that each assigns the right owner, and verifies that the existing independent security exceptions still apply. Use the prose checks and keep the light tier. This clarifies the existing test-once rule. If implementation would add a doctrine obligation beyond that clarification, bring it back under the existing evidence gate.
