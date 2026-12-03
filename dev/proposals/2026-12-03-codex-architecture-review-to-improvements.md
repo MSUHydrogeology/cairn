@@ -49,3 +49,22 @@ The process produces more reports but no better decision, or it sends a small pr
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal would compare the four views and test whether a short decision record helps a scientist preserve behavior while improving a design. I recommend revision before a decision.
+
+**Finding.** The proposal requires four views of the same Cairn revision but identifies the layout page as a concept without saying what Cairn page will be compared or how it will be produced. The separate `dev/plans/2026-11-20-layout-page-trial.md` uses a draft for another project, and `dev/PLANNING.md` says that trial is parked and its draft is unavailable on the Mac. Specify the bounded Cairn source or preparation for the fourth view, label any newly prepared page as a trial artifact, and report a missing view as a gap rather than a completed comparison. Preserve the separate trial's data boundary.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, once all four comparison inputs are obtainable and their limits are clear.
+2. **How does it fit the project?** It addresses the v0.10 architecture comparison and improvement items and leaves the relocation and layout trial in their separate records.
+3. **Best alternative.** Compare the three available forms and defer the layout view; that produces earlier partial evidence but cannot answer the four-view question.
+4. **What would show it wrong?** A comparison based on unavailable or incomparable material, or action cards that do not improve a decision, would undermine the result.
+
+**Does any rule weaken or disappear?** None is proposed. Any subsequent module change needs its own applicable checks; its actual text is not yet available to assess.
+
+I read the proposal, v0.10 board, source strategy, record-move proposal and layout trial description at `55cec6b22`. I did not produce the views, run the trial or inspect the trial's private materials.
