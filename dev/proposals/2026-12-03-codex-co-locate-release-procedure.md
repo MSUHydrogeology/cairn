@@ -45,3 +45,18 @@ The move changes the security decision, omits a required file from an archive, p
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal aims to put release work and its records in one place without changing the release boundary. I read the proposal at `55cec6b22`, the proposal template, the applicable conventions and protected-surface rules, the release guide, the evidence index, the ZIP builder and its keep list, and live path references. I ran no tests and did not exercise a release. The plan must verify the relocated security boundary.
+
+**Finding:** Preserve the ZIP builder's ability to read the keep list belonging to the selected tag. `release/build_release_zip.py:31` and `:82-105` read `release/keep.json` from the named commit, and `:268-280` accepts a tag and its independently supplied commit. Changing the constant to the new location alone makes the relocated builder refuse an older tag whose list exists only at the old path. Specify how the builder selects the correct tagged list without weakening its checks, and verify both a pre-move and a post-move tagged fixture through the public entry. If old tags are intentionally out of scope, the Maintainer must explicitly decide that loss of existing behavior.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, provided the move preserves the tagged-input and release checks.
+2. **How does it fit the project?** `dev/release/README.md` indexes active records and policy as well as evidence; the move map must distinguish them. `dev/tools/graph_release.py` also proves exact release-tool paths.
+3. **Best alternative.** Keep the two locations and cross-link them; this avoids changing path-dependent release checks but retains split ownership.
+4. **What would show it wrong.** A changed security decision, a missing archive member, published development evidence, or a valid tagged release becoming unbuildable would defeat the proposal's preservation claim.
