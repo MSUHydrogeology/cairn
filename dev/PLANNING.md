@@ -30,45 +30,30 @@ Finished and archived 2026-12-02: 18 rows, with Cairn's own lockfile repaired (`
 
 ## v0.10
 
-Focus: code architecture and scientist use, not testing; testing work goes to v0.9.1 (Maintainer, 2026-12-01). Steps in order (Maintainer, 2026-12-02).
+Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01). Steps in order (Maintainer, 2026-12-02); step 0 comes right after 0.9.1 (Maintainer, 2026-12-03).
 
-**Step 0. Upgrade and install guides** (Maintainer, 2026-12-03: right after 0.9.1). Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, and point older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate"). Then a thorough assessment of the whole `install/` folder and `templates/onboarding/`: every page and script current, well structured, and needed (Maintainer, 2026-12-03).
-
-- The graph runner records every file that passed, even when tracked files change during the run; it drops only results whose own guarded inputs changed, instead of discarding the whole run (Maintainer, 2026-12-03: "Runs should always record greens"). Seen three times in the v0.9.1 cut.
-- Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account (modflow_tools, 2026-12-03).
-
-**Step 1. The Consumer.**
-
-- The post-tag pass, which now also removes archived plans no live document names ([module](modules/consumer.md)).
-- Test the Consumer end to end on rules and test removals across current models, checking adherence, retained promises, outcome quality, and effort. Then decide whether to ship it as an optional adopter module. [Prototype decision](proposals/archive/2026-11-27-codex-consumer-prototype.md), [pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
-
-**Step 2. Foundations: anything that moves files waits on these.**
-
-- Remove lifecycle citations from shipped files, code and tests (about 60 shipped and 45 test files: dated proposal or plan names, and labels such as "Chunk F" or "Stage N"), per `dev/rules/conventions.md` (Maintainer, 2026-12-01).
-- Move `release/` (the release procedure and its scripts) into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together (Maintainer, 2026-12-01). After #90 and #91 (v0.9.1 step 2).
-- Extend the no-parent-counting check from installed tools to `tests/` (44 files; they have their own root helper), `install/` and `release/` (8 files), moving each onto a root helper (Maintainer, 2026-12-02: "Installed tools now").
-
-**Step 3. Code architecture.**
-
-- One strategy note first: what the `architecture-review` module, the code-evolution map, the layout page and promise blocks are each for, and what a trial on a real project should show. The four-view comparison on Cairn's code map feeds it (long board, v0.10 table). Then move the architecture review into `dev/measurement/`: [proposal](proposals/2026-12-01-claude-move-architecture-review-to-measurement.md), revising after its review.
-- A layout page for each project's code, built after the trial: [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md). The [trial](plans/2026-11-20-layout-page-trial.md) is parked here (2026-12-01): its draft, tasks and key are not on the Mac, so it needs a new draft, and the Maintainer's correction check moves with it. The trial also tests whether the layout page is the cheap form of architecture review for smaller code.
-- Turn architecture findings into verified improvements. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#architecture-improvement).
-
-**Step 4. Adoption levels**, in the [note's](strategy/2026-12-02-claude-adoption-levels.md) order: the page, a real level 1, presets become levels, then triggers.
-
-- Clarify what Cairn adds, what it installs, and how to try it, including one page on what a project needs at each size. [Evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#adopter-documentation); levels and order of work: [adoption levels](strategy/2026-12-02-claude-adoption-levels.md).
-- Offers when something passes its budget. Session start already offers the rules module once `dev/rules/` passes a word count. Add the same offer for three more budgets a tool can read from the project: the test run's time, the rule text one kind of task reads, and the review commits on one plan. Add one at a time and record whether each offer was taken. The test graph's trigger comes first. [Source](strategy/archive/2026-11-19-claude-v08-strategic-review.md#4-controls-that-report).
-- A release module for adopters that ship software, offered by trigger: [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83); it reuses v0.9 step 6's keep list.
-
-**Step 5. Scientific-software dimensions and governance:** [#19](https://github.com/MSUHydrogeology/cairn/issues/19); more work to come (Maintainer, 2026-12-02). A stronger Operator, with the CLI and validation commands: [strategy note](strategy/2026-12-02-claude-operator-role.md).
-
-**Step 6. The Cairn Dashboard**, the local oversight website: [strategy note](strategy/2026-11-10-claude-local-oversight-website.md) and its [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
-
-**Step 7. Learning from use** (Maintainer, 2026-12-02): [strategy note](strategy/2026-12-02-claude-learning-from-use.md).
-
-- Encourage a session end at the close of each real work day. Cairn's last handoff was 2026-11-22; LHM's and modflow_tools' were 2026-11-13.
-- Five problems seen once each in August 2026, to count if they recur: feature lists on entry pages go stale; withdrawal records lose their reasoning; pre-reviewing a revision cut accepted scope; revisions silently drop sections; review dispositions go stale between commits (moved from the deferred list, 2026-12-02; detail: long board, "Deferred follow-ups").
-- More ways for Cairn to learn from its use: lessons from reflections and the Maintainer's corrections reach shared rules, not only one agent's private memory.
+| Step | Item | Next | Record |
+|---|---|---|---|
+| 0 | Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, pointing older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate") | not started | Maintainer, 2026-12-03 |
+| 0 | Assess all of `install/` and `templates/onboarding/`: every page and script current, well structured and needed | not started | Maintainer, 2026-12-03 |
+| 0 | The graph runner keeps every green when tracked files change during a run, dropping only results whose own guarded inputs changed | not started | Maintainer, 2026-12-03: "Runs should always record greens"; seen three times in the v0.9.1 cut |
+| 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | not started | modflow_tools, 2026-12-03 |
+| 1 | The Consumer's post-tag pass, which now also removes archived plans no live document names | after the 0.9.1 tag | [module](modules/consumer.md) |
+| 1 | Test the Consumer end to end on rule and test removals across current models (adherence, retained promises, outcome quality, effort), then decide whether to ship it as an optional adopter module | after the post-tag pass | [prototype decision](proposals/archive/2026-11-27-codex-consumer-prototype.md), [pilot](plans/archive/2026-11-25-consumer-rule-trial-pilot.md) |
+| 2 | Remove lifecycle citations (dated proposal or plan names, labels such as "Chunk F" or "Stage N") from about 60 shipped files and 45 test files, per `dev/rules/conventions.md`; anything that moves files waits on step 2 | not started | Maintainer, 2026-12-01 |
+| 2 | Move `release/` into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together | not started (#90 and #91, its prerequisites, shipped in 0.9.1) | Maintainer, 2026-12-01 |
+| 2 | Extend the no-parent-counting check from installed tools to `tests/` (44 files, which have their own root helper), `install/` and `release/` (8 files) | not started | Maintainer, 2026-12-02: "Installed tools now"; [plan](plans/archive/2026-12-02-root-function-and-windows-frictions.md) |
+| 3 | One strategy note on what the `architecture-review` module, the code-evolution map, the layout page and promise blocks are each for, and what a trial on a real project should show (the four-view comparison on Cairn's code map feeds it); then move the architecture review into `dev/measurement/` | proposal revising after its review | [proposal](proposals/2026-12-01-claude-move-architecture-review-to-measurement.md); long board, v0.10 table |
+| 3 | A layout page for each project's code, built after its trial, which also tests whether it is the cheap form of architecture review for smaller code | trial parked 2026-12-01; needs a new draft (the old draft, tasks and key are not on the Mac) | [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md), [trial](plans/2026-11-20-layout-page-trial.md) |
+| 3 | Turn architecture findings into verified improvements | after the strategy note | [evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#architecture-improvement) |
+| 4 | Adoption levels, in the note's order: the page, a real level 1, presets become levels, then triggers; one page on what Cairn adds, what it installs, how to try it, and what a project needs at each size | not started | [adoption levels](strategy/2026-12-02-claude-adoption-levels.md), [evidence](strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#adopter-documentation) |
+| 4 | Offers when something passes its budget, like the rules-folder offer: the test run's time first, then the rule text one kind of task reads, then the review commits on one plan; one at a time, recording whether each offer was taken | not started | [source](strategy/archive/2026-11-19-claude-v08-strategic-review.md#4-controls-that-report) |
+| 4 | A release module for adopters that ship software, offered by trigger; it reuses v0.9 step 6's keep list | not started | [#82](https://github.com/MSUHydrogeology/cairn/issues/82), [#83](https://github.com/MSUHydrogeology/cairn/issues/83) |
+| 5 | Scientific-software dimensions and governance; a stronger Operator, with the CLI and validation commands | more to come | Maintainer, 2026-12-02; [#19](https://github.com/MSUHydrogeology/cairn/issues/19), [operator note](strategy/2026-12-02-claude-operator-role.md) |
+| 6 | The Cairn Dashboard, the local oversight website | not started | [strategy note](strategy/2026-11-10-claude-local-oversight-website.md), [tabs](strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md) |
+| 7 | Encourage a session end at the close of each real work day (Cairn's last handoff was 2026-11-22; LHM's and modflow_tools' 2026-11-13) | not started | Maintainer, 2026-12-02; [strategy note](strategy/2026-12-02-claude-learning-from-use.md) |
+| 7 | Count five problems seen once each in August 2026 if they recur: stale feature lists on entry pages, withdrawal records losing their reasoning, pre-reviewing a revision cutting accepted scope, revisions silently dropping sections, review dispositions going stale between commits | watch | long board, "Deferred follow-ups" |
+| 7 | Lessons from reflections and the Maintainer's corrections reach shared rules, not only one agent's private memory | not started | [strategy note](strategy/2026-12-02-claude-learning-from-use.md) |
 
 ## v0.11
 
