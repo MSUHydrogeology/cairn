@@ -1,7 +1,7 @@
 # Plan: One root function, Windows symlink skips, archive.py leaves archives
 
 **Source proposal**: dev/proposals/archive/2026-12-02-claude-root-marker-and-windows-frictions.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-02
 **Rules that apply**: `dev/rules/protected-surfaces.md` (install rows are added; nothing a listed surface accepts changes); `dev/rules/testing.md`; `dev/agent_collaboration.md` > "Development lifecycle"
@@ -90,3 +90,15 @@ Findings 2 to 5 and 7 are folded into the plan above. Finding 1 (check scope) is
 - **Allowance.** Maintainer, 2026-12-02, answering the question dialog: "Accept the cut (Recommended)". The coordinator relayed this; the order is not yet in the repo.
 
 Remaining: a template copy whose helper is absent, with no `templates` folder above it, raises `StopIteration`, not the named `FileNotFoundError` (review finding 4). Not changed here.
+
+## Plan costs
+
+Saved Meter report age 199 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| 2 migrate tools | claude-haiku-5-5 | low | 220 | 3681448 | none |
+| 5 archive | claude-haiku-5-5 | low | 10 | 133213.6 | none |
+| 1 repo_root helper | claude-haiku-5-5 | low | 37 | 260336.98 | none |
+
+Commits: 16 before the archive commit (changed the plan or name it).

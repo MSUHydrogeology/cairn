@@ -39,7 +39,7 @@ At a release, rename `Unreleased` to the version and date, and open a new empty
 
 ### Minor changes
 
-- **Changed: Tools find the project root from one helper.** `dev/tools/repo_root.py` returns the project root for a Cairn tool in `dev/tools/` or `templates/skills/_lib/`. It checks for `AGENTS.md` and stops with a named error instead of guessing. ([plan](dev/plans/2026-12-02-root-function-and-windows-frictions.md))
+- **Changed: Tools find the project root from one helper.** `dev/tools/repo_root.py` returns the project root for a Cairn tool in `dev/tools/` or `templates/skills/_lib/`. It checks for `AGENTS.md` and stops with a named error instead of guessing. ([plan](dev/plans/archive/2026-12-02-root-function-and-windows-frictions.md))
 
 - **Fixed** — `session-end --handoff`, the Maintainer's guarded prune, no longer writes an empty reflection file or prints the open-threads list; it goes straight to the prune. Reported by modflow_tools.
 
