@@ -47,3 +47,20 @@ A live reference breaks, a recent feature, test or rule becomes eligible for a c
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Codex (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal protects live references and gives recent work time in use before a Consumer cut. I read the committed proposal, the Consumer module and record, the applicable rules and the board direction. I did not run tests or exercise a retirement.
+
+**Finding:** The search is fixed at the starting commit, but the pass makes later commits (`dev/modules/consumer.md`, “Retire archived plans”). A later live reference to a candidate would not appear in that search, so the candidate could still be deleted. Require a final search of the candidate tree before deletion or closeout, retaining or restoring any newly referenced unit. Add a verification case that introduces a live reference after the starting commit.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes. The v0.9.1 record identifies plans kept because references lay outside the old search, and the age rule records the Maintainer's direction.
+2. **How does it fit the project?** It extends the existing Consumer procedure and keeps its safeguards and closeout checks. `dev/rules/conventions.md` still prohibits shipped files, code and tests from citing plans; searching them also catches existing exceptions.
+3. **Best alternative.** Keep the current procedure and inspect additional locations manually. It avoids a procedure change but depends on remembering every location.
+4. **What would show it wrong.** A live reference breaks, a recent feature, test or rule is cut, or age alone keeps a plan.
+
+**Does any rule weaken or disappear?** No weakening is proposed. The final procedure must retain the existing tag eligibility, pointer treatment, safeguards and closeout checks; I have not checked implementation text.
