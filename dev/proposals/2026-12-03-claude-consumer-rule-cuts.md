@@ -78,3 +78,27 @@ The "Restore if" column. Add: any restore in the next window for items 2, 3, 5 o
 ## Scope delta
 
 **Scope delta**: degraded. The candidate list had 17 items; I dropped one (`claim_check`, wrong evidence) and kept part of two (`csc.exe`, Boundary), each **disposition**: guard.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-03
+
+Reviewed commit: `36e56425a`
+
+**Tier**: light
+**Verdict**: REVISE (accept 12 of 16 rows; hold 10, 12 and 15; reword 1)
+
+I read each source line and each named home in the tree at `36e56425a`, and the template mirror lines for rows 2, 8, 9, 10, 12, 13 and 15. I ran no tests or tools (prose only).
+
+Rows 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14 and 16 check out: the removed text repeats a rule that stays, or is dated history. The home lines say what the table says they say, and the mirror line numbers match.
+
+**1. Rows 10, 12 and 15 remove a duty, not a repeat.** The proposal's own test is "repeats a rule that stays". These three fail it.
+* Row 10: the home `A:364` says only that the `dev/` tree is the coordination space. It does not say state must never live in a harness's memory, which is the sentence being cut. `dev/rules/README.md:13-14` says Maintainer direction must not live only in memory, which is narrower than "durable state". Satisfier: drop row 10, or keep the first sentence and cut only "Anything that must survive a handoff goes in the committed `dev/` tree." (the true repeat of `A:364`).
+* Row 12: `A:322` says a removed or changed rule makes an edit non-trivial. It does not tell an author to preserve agent duties and route them to their installed home. The proposal calls the paragraph actorless; it is the only text stating that duty for doc edits. Satisfier: drop row 12, or say plainly in the proposal that this is a duty removal the Maintainer must choose, with the "Restore if" owner named.
+* Row 15: `A:208-217` covers offers made at an upgrade. The "Between upgrades" paragraph covers a different trigger (a task reveals a need mid-project) and a different method (check the Cairn source for unselected modules). Removing it ends offers outside upgrades. Satisfier: drop row 15, or reword it as a scope cut and let the Maintainer decide.
+
+**2. Row 1 misdescribes its line.** `conventions.md:17` is not a restatement; it says the local budget "overrides immediate escalation for ordinary execution". `A:288` says to escalate at once when the task exceeds the tier, so the two can read as in conflict. Cutting the line is likely right (the shipped rule governs), but say that, not "it states no budget". Satisfier: reword the row to "removes a local override of `A:288`; `A:288` governs after the cut".
+
+**3. Row 13 home is overstated.** `dev/rules/certifying-runs.md` says nothing about slow or scientific runs or rescheduling (I read it and searched it). The surviving sentence before the cut ("stays required at certification, including slow or scientific runs") carries the duty; "authorize no rescheduling" is not stated elsewhere. The cut is fine, but drop `certifying-runs.md` as a named home.
+
+**Not checked:** row 16's hashes and dates against any VM record, `claim_check.py` on the proposal, and `link_check.py`. The Cost line (about 40 and 30 lines) is an author estimate I did not count.
+
+If the three holds and the two rewordings land, I would accept the rest as a light-tier cut. The Maintainer decides whether rows 10, 12 and 15 are wanted as deliberate cuts.
