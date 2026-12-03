@@ -45,3 +45,22 @@ A model removes a safeguard, drops a public promise, or needs more review effort
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The trial would test whether the Consumer's protections and savings carry to current models before an adopter offering is considered. I recommend revision before a decision.
+
+**Finding.** The proposal compares two model tiers on one candidate rule removal, but does not specify the matched rule-present and rule-absent sessions required by the existing optional rule trial in `dev/modules/consumer.md`. A model comparison alone cannot show whether the rule affects the outcome; the earlier pilot (`dev/plans/archive/2026-11-25-consumer-rule-trial-pilot.md`, closeout) found an instruction acknowledged but not performed, leaving its effect unknown. For each tier used to evaluate the rule, retain the matched pair, establish the effective instruction difference and observable step, predeclare scoring, and report missing or conflicting evidence as inconclusive with the rule retained. Keep authority, safety, privacy and required review fixed.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, if the model comparison also carries the existing controlled rule-trial method and its limits.
+2. **How does it fit the project?** It follows the post-tag pass on the v0.10 board and builds on the prototype and pilot; shipping remains a separate Maintainer Decision.
+3. **Best alternative.** Keep the prototype local and gather evidence during ordinary use; this costs less now but gives less comparable evidence.
+4. **What would show it wrong?** A lost safeguard, undetected wrong result, or missing instruction difference treated as a successful comparison would undermine the result.
+
+**Does any rule weaken or disappear?** None is proposed; an actual rule removal still requires a Maintainer Decision. The trial method needs the clarification above to preserve the existing procedure.
+
+I read the proposal, v0.10 board, Consumer procedure, prototype decision and pilot closeout at `55cec6b22`. I did not run a trial, compare models or inspect a prospective adopter's materials.
