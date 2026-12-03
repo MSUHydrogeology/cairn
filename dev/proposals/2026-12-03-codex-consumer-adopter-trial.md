@@ -1,0 +1,47 @@
+# Test the Consumer before deciding whether to ship it
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: standard
+**Plan review**: required(Internal)
+**Opened**: 2026-12-03
+**Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md
+
+## Decision summary
+
+Run a bounded Consumer trial with current models, then decide whether its results justify offering it to adopters.
+
+## Context
+
+Cairn has a local Consumer prototype, an earlier pilot and a post-tag pass. Those records do not yet show whether a current model can apply the same safeguards to a different project with acceptable effort. [v0.10 roadmap](../PLANNING.md#v010)
+
+[Consumer prototype decision](archive/2026-11-27-codex-consumer-prototype.md), [rule-trial pilot](../plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
+
+## Proposal
+
+After the post-tag pass, use one small test consolidation and one candidate rule removal on disposable inputs. Compare two currently used model tiers with the same starting commit, promised behaviors, scope, task and checks. Use an existing project fixture and one adopter case only if the owner grants access. The independent reviewer scores what each run saves, whether behaviors and decisions survive, whether it crosses authority, and effort. Keep rules as proposals requiring a Maintainer Decision. End with a short recommendation to offer, revise or keep the prototype local. Shipping would be a separate decision.
+
+## Rationale
+
+A real comparison can expose cases where a cheaper or newer agent follows the rules differently without asking adopters to trust an unmeasured automation.
+
+## Alternatives considered
+
+Ship the prototype now based on Cairn’s own trial, or leave it permanently local. A bounded comparison costs time once and supplies evidence for either choice.
+
+## Documentation / doctrine surface
+
+Use the existing module, pilot and Consumer record. No new shipping entry, permanent test family, model-specific rule or private log export is proposed.
+
+## Evidence / verification plan
+
+Record the same four closeout checks for both runs, their unchanged starting inputs, named checks, missing evidence and observed effort. Include one deliberately wrong public result that must still be caught. Make no claim about model families beyond the observed runs.
+
+## Signals the change is wrong
+
+A model removes a safeguard, drops a public promise, or needs more review effort than the work it saves without a compensating benefit.
+
+## Scope delta
+
+**Scope delta**: preserved.

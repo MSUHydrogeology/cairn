@@ -1,0 +1,47 @@
+# Give scientific projects a practical Operator module
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-03
+**Rules that apply**: dev/rules/conventions.md
+
+## Decision summary
+
+Offer a small Operator module that shows how to run existing science commands, compare results and keep a reproducible run record.
+
+## Context
+
+The Operator strategy compares how LHM and modflow_tools use command-line workflows and project run rules. Cairn today defines what an Operator may do, with little guidance on the products of a run. Issue #19’s scientific-governance concerns are reflected in the strategy note. [v0.10 roadmap](../PLANNING.md#v010)
+
+[Operator strategy](../strategy/2026-12-02-claude-operator-role.md).
+
+## Proposal
+
+Write a role and run-rules starter first. Explain immutable inputs, deliberate overrides, distinct outputs, restored or reused inputs, and stopping only work the Operator started. Follow with guidance for reaching notebook workflows through an existing CLI and comparing runs to a recorded reference. A compact run record names code revision, config stack, inputs, result and the planned comparison. Keep sensitive values in the project’s private run location. Offer based on an existing run rule or workflow, and include a notebook-only example. Use the documented research dimensions to prompt domain-validity, uncertainty and provenance checks; defer a universal scientific taxonomy or new CLI until a real second use supports one.
+
+## Rationale
+
+The scientist needs to know what ran, on which inputs, and whether the result means what the project claims. Existing workflows can supply that without more infrastructure.
+
+## Alternatives considered
+
+Add a general runner first, or keep only the role stops. A generic runner would assume choices the science team owns.
+
+## Documentation / doctrine surface
+
+Use `OPERATOR.md`, the shipped operator and run-rule guidance, and existing module and offer homes. Adoption changes and any new protected boundary go through the plan’s Security Review. No broader Operator permissions are granted.
+
+## Evidence / verification plan
+
+Try the starter with an inherited workflow and a minimal notebook example. Have a fresh reader identify provenance and compare an expected result independently. Confirm private data stays outside the tracked record and a missing or unexplained input remains a finding.
+
+## Signals the change is wrong
+
+The module cannot describe a reproducible comparison, encourages editing tracked inputs, or requires a new software service to do an ordinary run.
+
+## Scope delta
+
+**Scope delta**: preserved.

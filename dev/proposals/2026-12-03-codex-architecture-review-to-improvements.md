@@ -1,0 +1,51 @@
+# Turn architecture observations into verified improvements
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: standard
+**Plan review**: required(Internal)
+**Opened**: 2026-12-03
+**Rules that apply**: dev/rules/conventions.md
+
+## Decision summary
+
+Compare Cairn’s four architecture views, then try a short review that helps a scientist choose and verify one concrete design improvement.
+
+## Context
+
+Cairn has an architecture review, code-evolution map, layout page concept and source promise blocks. The v0.10 roadmap calls for comparing their uses before deciding how the architecture-review module should change. The layout-page trial and moving the review record already have their own records. [v0.10 roadmap](../PLANNING.md#v010)
+
+[Architecture improvement findings](../strategy/2026-11-27-codex-adopter-architecture-and-documentation.md#architecture-improvement), [open record-move proposal](2026-12-01-claude-move-architecture-review-to-measurement.md).
+
+## Proposal
+
+Use four views of the same Cairn revision to ask the same questions about finding an entry point, explaining where a change propagates and preserving its public behavior. Publish one strategy note naming which view answers which question, overlap and what a live trial should show. Then try a small action card on one inherited workflow and one new design. Each card records the observation, credible options including keeping the design, the affected public promise, and a focused before-and-after check. Turn a justified action into existing proposal or plan work. Reuse the findings in the optional architecture-review module if the cards change a decision or materially improve its evidence.
+
+## Rationale
+
+Architecture advice pays off when someone can use it to keep or improve a design. A small comparison avoids building another inventory before learning which one works.
+
+## Alternatives considered
+
+Make the existing review score more detailed, or treat the layout page as the answer now. Neither establishes which tool helps a reader choose a useful change.
+
+## Documentation / doctrine surface
+
+Add one strategy note in `dev/strategy/` at implementation and update module guidance only when the trial supports it. The revision of the architecture-record relocation and the separate layout-page trial retain their own scope. Any move or change to installer behavior remains with its own decision.
+
+Proposed paths:
+
+- `dev/strategy/<date>-codex-architecture-views.md`
+
+## Evidence / verification plan
+
+Record one shared question set, same starting revision, observed answers and misses from the four views. Verify an independently reasoned expected result for any scientific change undertaken. Report whether the two trial cases led to an improvement or a defensible leave-alone decision.
+
+## Signals the change is wrong
+
+The process produces more reports but no better decision, or it sends a small project through the same work as a complex inherited system.
+
+## Scope delta
+
+**Scope delta**: preserved.

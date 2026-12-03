@@ -1,0 +1,45 @@
+# Remove expired plan references from shipped files and tests
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: standard
+**Plan review**: required(Internal)
+**Opened**: 2026-12-03
+**Rules that apply**: dev/rules/conventions.md
+
+## Decision summary
+
+Replace proposal names and plan-stage labels in shipped files and tests with the behavior or rule a reader needs today.
+
+## Context
+
+`dev/rules/conventions.md` puts lifecycle details in development records. The roadmap estimates affected citations in roughly 60 shipped files and 45 test files. A current file that depends on an old plan name makes plan retirement harder. [v0.10 roadmap](../PLANNING.md#v010)
+
+## Proposal
+
+Inventory the tracked shipped sources and tests using the existing install and release mappings. Replace citations by exact patch: a test names its public promise and a guide points to the live rule or procedure. Remove historical labels that convey no meaning. Retain meaningful version labels, decisions in archive records and real release provenance. Make source/twin changes together where both exist. Put a short disposition in the plan for a citation that still serves an active purpose.
+
+## Rationale
+
+Cairn should remain understandable to an adopter who has none of its development history. Removing stale dependencies also unlocks safe folder moves.
+
+## Alternatives considered
+
+A blanket word replacement is fast but can erase real meaning. Keeping all references preserves backstory at the cost of usable standalone guidance.
+
+## Documentation / doctrine surface
+
+This work changes prose and comments in the named inventory. It leaves executable behavior and document promises intact. Change a machine-read marker only under its own explicit scope and checks.
+
+## Evidence / verification plan
+
+Run a known-positive search before auditing the inventory, then a residual search. Use scoped claim, link and snippet checks. For touched test Python, compare behavior-bearing syntax before and after. Run named cases only if a test’s executable expectation actually changes.
+
+## Signals the change is wrong
+
+An old plan is still needed to follow a shipped instruction, or a replacement loses a required check, condition or promise.
+
+## Scope delta
+
+**Scope delta**: preserved.
