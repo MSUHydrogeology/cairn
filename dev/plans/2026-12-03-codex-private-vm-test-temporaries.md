@@ -16,10 +16,11 @@ The VM helper currently cleans account-wide pytest temp folders. The native grap
 
 ## The work
 
-- After the graph result-retention work settles the runner path, give each graph launch and direct configured-interpreter pytest launch a unique regular directory outside the checkout. Pass the owned base directory as an explicit pytest argument across the point where the runner discards inherited overrides. Refuse conflicting temp options and verify the argument before collection. Keep ordinary commands and checkout and graph behavior.
+- After the graph result-retention work settles the runner path, change `dev/tools/vm.py` to allocate a private regular invocation root outside the checkout. Give generic commands an invocation-local process temp directory through the platform temp environment. Tell callers this covers default scratch only and direct them to the managed entry points for guaranteed pytest isolation.
+- For a graph launch or the configured interpreter directly running `-m pytest`, use a child of the invocation root as the explicit pytest base. For the graph route, carry the base through `dev/tools/test_graph_run.py` into the existing `start_pytest` launch and use the pre-collection check in `dev/tools/test_graph_plugin.py`. Update their matching `templates/modules/default-on/` copies together. Refuse a conflicting direct argument, inherited option or pytest config, or a bound value that cannot be verified before collection. Apply the same check to each managed pytest launch. Keep the runner's ordinary routes and evidence behavior.
 - Remove account-wide cleanup from every command, including `clean`. Clean only the exact freshly allocated directory whose ownership and containment can still be verified. Leave and report an ambiguous or redirected directory. Use the platform filesystem handling already in the helper where it can meet these conditions.
 - Add the Maintainer-requested read-only `vm.py check`. Print the VM checkout commit, a brief summary of its test processes, and the latest existing graph-run summary if available. Use counts or states and selected result fields. Report unavailable fields explicitly. Do not print raw process arguments, clean or start tests.
-- Update the development-environment rule and relevant tool promises. Keep these changes in local developer tooling.
+- Update the local development-environment rule and relevant tool promises. The VM command remains local. The shipped graph copies receive only the shared launch support. No installer changes.
 
 ## Scope check
 
@@ -27,7 +28,7 @@ Preserves the accepted proposal. Includes the separately requested read-only VM 
 
 ## Shown working
 
-Use the existing VM command-construction checks. On Windows and Linux, run two bounded invocations beside an unrelated sentinel. Verify separate paths, cleanup after success and failure, and preservation of neighbors and a redirected path. Check read-only reporting while one test process is active and with missing run data. Check that normal graph launch still saves its scoped result.
+On each VM use the direct, graph, conflicting-option and indirect routes beside an unrelated sentinel. Use the existing VM command-construction tests for argument, inherited and config conflicts. Check distinct concurrent temp paths, refusal before collection, cleanup after success and failure, and preservation of a neighbor and a redirected path. Check read-only reporting during an active test and with missing run data. Verify runner and plug-in parity and check that normal graph launch saves its scoped result.
 
 ### Windows diagnosis
 
