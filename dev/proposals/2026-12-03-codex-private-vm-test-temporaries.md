@@ -71,8 +71,8 @@ Arbitrary commands, including scripts that might invoke pytest indirectly, keep 
 
 **Tier**: heavy
 
-**ACCEPTED.** In chat, after the Step 0 decision batch:
+**ACCEPTED.** Maintainer, in chat responding to the Step 0 decision batch:
 
-> “Great, I accept all three of those proposals as revised.”
+> Great, I accept all three of those proposals as revised.
 
 Scribed by Codex.
