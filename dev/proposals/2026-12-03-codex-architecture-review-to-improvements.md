@@ -93,3 +93,15 @@ This section is the scope for the next decision.
 Compare the architecture review, code-evolution map, layout page and source promise blocks on one committed Cairn revision. Prepare a small Cairn layout trial page from the same source, with one representative workflow, its public entry and relevant promise owners. Use that same set of questions and inputs for all four. Record what a missing view prevents you from concluding. Write one strategy note on which tool answers which question and when an adopter would use it.
 
 Try a small action card on inherited code and a new design. Describe the observation, credible options including leaving the design alone, affected promises and a focused before-and-after check. Use the existing proposal route for any action the trial justifies. The separate Dashboard pilot compares four views of code change. This work may reuse its evidence if already available. The architecture comparison can run on its own and stays separate from the parked adopter layout trial.
+
+## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
+
+**Verdict**: ACCEPT. Renaming this comparison to the "four architecture tools" and keeping it separate from the Dashboard's C3 visual comparison closes the main ambiguity.
+
+**Coverage**: Read the revised proposal at `e24c2798d` and `dev/strategy/2026-11-27-codex-adopter-architecture-and-documentation.md`. No tests run.
+
+1. **Pin the two action-card trial cases to public/Cairn workflows in the plan.** The revised proposal says "Try a small action card on inherited code and a new design" without naming whether both live in Cairn's committed tree or require an adopter repository. Satisfier: name two public/committed workflows in the plan so the trial needs no private adopter inputs.
+
+**Foundations**: 1. Should this happen as framed? Yes — measuring tool overlap before changing the shipped module avoids adding redundant prose. 2. How does it fit? Directly implements v0.10 Step 3 without expanding template scope prematurely. 3. Best alternative: edit the architecture-review template directly, which leaves overlap between the four tools unresolved. 4. What would show it wrong: all four tools answering the same questions, or the action card adding prose without changing any choice or verification step.
+
+**Functional prose**: No operative rule changes unless the trial justifies a follow-on module edit.

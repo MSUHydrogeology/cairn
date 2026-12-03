@@ -83,3 +83,16 @@ Accepted. Compare a locally available CI duration or a deliberately recorded man
 This section is the scope for the next decision.
 
 Start with projects that have no test graph installed or selected. Use the elapsed time from an ordinary test run already made, a locally available CI result, or a recorded manual run. Require comparable test scope when using an existing project budget; use the proposed two-minute default for an ordinary project run when no local budget is stated. Exclude one-off slow experiments, uncertain readings and inconsistent scope. These numbers need no separate benchmark. Make one offer through the existing decision record. Show the measured time and the budget used, and remember an answer. Check examples with a local budget, with the default, with insufficient evidence and with the graph already present. Treat two minutes as a pilot setting, since Cairn has not measured a universal threshold. Evaluate the two later signals in roadmap order before enabling any more offers.
+
+## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
+
+**Verdict**: ACCEPT WITH TWO BOUNDARIES. Adding the provisional two-minute default and accepting wall time from an ordinary test run already made fixes the "never fires" problem cleanly.
+
+**Coverage**: Read the revised proposal at `e24c2798d`, `install/_scaffold/config.py:124`, `templates/skills/session-start/SKILL.md:85-105`, and `dev/rules/protected-surfaces.md:22-25`. No tests run.
+
+1. **Untrusted-input guard for reading local CI or manual timing records.** The existing `rules-folder-growth` offer in `templates/skills/session-start/SKILL.md:85-105` hard-codes one command, refuses a symlinked module-offer record (`templates/skills/session-start/SKILL.md:94`), and treats file text strictly as data. Reading a "locally available CI result, or a recorded manual run" must not parse arbitrary prose logs where untrusted text could steer session-start. Satisfier: constrain the offer trigger in the plan to a strict fixed-format numeric value (or the elapsed time of an ordinary run already observed in-session) with the same symlink/regular-file/data-only guards and `--drain` skip rule as `rules-folder-growth`.
+2. **Explicit sequencing dependency.** Because `test-graph` is in `_DEFAULT_ON_MODULES` (`install/_scaffold/config.py:124`) today, this offer only becomes broadly testable once the starter/profile proposals remove `test-graph` from unconditional defaults (aside from projects that explicitly opted out). Satisfier: note this ordering in the plan so the pilot measures real non-graph projects.
+
+**Foundations**: 1. Should this happen as framed? Yes — one trigger at a time with remembered declines is low-risk and testable. 2. How does it fit? Reuses the adopter module-offer record (`templates/skills/session-start/SKILL.md:94`) and feeds the adoption-levels design. 3. Best alternative: trigger only from in-session ordinary test runs, skipping external CI log files entirely to minimize the read surface. 4. What would show it wrong: repeated noisy offers, zero triggers firing, or session-start acting on untrusted log text.
+
+**Functional prose**: Touches `templates/skills/session-start/SKILL.md`; preserve `--drain` suppression, at-most-one offer per run, and explicit operator consent before installing anything.

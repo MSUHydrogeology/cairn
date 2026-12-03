@@ -89,3 +89,15 @@ Light tier fits: prose, no install change.
 This section is the scope for the next decision.
 
 Use the current `solo-greenfield` preset for a named, runnable example. Read its real files and module list from the current install manifest before publication. Add a short comparison for a solo notebook, reusable code and a collaborating team. For each, identify a practice available now and why it helps. Note that large inherited code and sensitive data can change the choice at any size. Label the proposed levels as future until the corresponding install work ships. Link one runnable example and distinct starting routes for new and existing projects. Have a fresh reader pick a route and name the next useful practice, then update the example once the actual starter is available.
+
+## Third-opinion review -- Antigravity (Reviewer) -- 2026-12-03
+
+**Verdict**: ACCEPT WITH ONE CLARIFICATION. Grounding the runnable example in `solo-greenfield` and reading its real manifest files before publication removes the main drift risk.
+
+**Coverage**: Read the revised proposal at `e24c2798d`, `dev/strategy/2026-11-27-codex-adopter-architecture-and-documentation.md:36-48`, `install/_scaffold/config.py:91-125`, and `install/_scaffold/config.py:1830-1837`. No tests run.
+
+1. **Name the exact publishing home and deduplicate existing entry pages.** Cairn already has `README.md`, `docs/index.html`, `docs/templates.md`, and `install/on-ramp/README.md`, and `dev/strategy/2026-11-27-codex-adopter-architecture-and-documentation.md:36-48` notes both a stale on-ramp link in `docs/index.html` and the upkeep cost of adding another public guide. The revised proposal still does not name the target file path or say what gets trimmed from existing entry pages. Satisfier: name the exact page path before editing, fix the stale `docs/index.html` on-ramp link, and route `README.md` to it without duplicating inventory tables.
+
+**Foundations**: 1. Should this happen as framed? Yes, provided it consolidates rather than adds a fourth competing entry guide. 2. How does it fit? First Step 4 deliverable, clearly separating what ships today from planned adoption levels. 3. Best alternative: tighten `README.md`, `docs/index.html`, and `install/on-ramp/README.md` in place with zero new files. 4. What would show it wrong: a fresh reader still unable to tell what `scaffold.py` installs today versus what is planned, or the file list drifting as soon as Level 1 lands.
+
+**Functional prose**: Public documentation only; no operative rule changes.
