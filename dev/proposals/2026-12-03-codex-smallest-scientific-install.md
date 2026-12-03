@@ -1,7 +1,7 @@
 # Build a minimal starting install for one scientific project
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Give a single scientist a small Cairn installation with light decisions and one known-result check, keeping fuller workflows available as their project grows.
+Give one scientist a small Cairn installation with a known-result check and a clear route to fuller review when the work needs it.
 
 ## Context
 
@@ -77,3 +77,7 @@ representative scientific change in the plan's verification.
 The exact starter instructions are not yet specified, so I cannot determine
 which existing rules would change. Security Review is scheduled at plan stage;
 this ordinary review does not replace it.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. Light is the starter’s everyday authoring path. For a change to a trusted boundary, a scientific assumption or an acted-on result, the starter points to and retains the existing standard or heavy process and the required independent scientific error check and positive control. Make the necessary instructions reachable from the installed tree and add only the existing practices the project needs to complete that work. No choice of roster removes those duties. Verify one routine notebook change and one representative scientific change that reaches the appropriate review and distinguishes a correct result from a known error.

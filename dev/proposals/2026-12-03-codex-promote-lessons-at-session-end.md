@@ -1,7 +1,7 @@
 # Make daily session end easier and promote lasting lessons
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make an explicit end-of-day reflection quick and give a useful lesson a clear route into the project’s shared rules.
+Make daily reflection easy to request, put lasting lessons in shared rules, and count recurrences of the five problems already on watch.
 
 ## Context
 
@@ -64,3 +64,7 @@ The proposal would make reflection easier to request and route lasting lessons i
 **Does any rule weaken or disappear?** No weakening is proposed: execution remains explicit and full-handoff and consent requirements remain. The final instructions must be checked against their authoritative homes.
 
 I read the proposal, v0.10 board, learning-from-use strategy, session-end skill and local custom routine at `55cec6b22`. I did not execute a session end, inspect private reflections or test a recurrence.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. The agent who observes a confirmed recurrence identifies its pattern and dates and cites it in the existing review, plan or decision record. The coordinator adds its dated reference to the corresponding short tally in the existing learning-from-use note’s Findings section. Count one underlying incident once even when two agents report it. A subsequent review or session checks that tally for a repeat after a correction; a single repeat can become a proposal or reproducible defect through the existing route. Use one checked example to show how an observation is counted, deduplicated and traced to a shared change if warranted. No new tracking tool or daily reporting requirement.

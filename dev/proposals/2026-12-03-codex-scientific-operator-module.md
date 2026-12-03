@@ -1,7 +1,7 @@
 # Give scientific projects a practical Operator module
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Offer a small Operator module that shows how to run existing science commands, compare results and keep a reproducible run record.
+Give scientific projects a practical Operator guide for running workflows, checking results and reproducing comparisons.
 
 ## Context
 
@@ -64,3 +64,7 @@ The module would give scientific Operators a practical way to run existing workf
 **Does any rule weaken or disappear?** None is proposed. The proposed module's final wording and installer behavior remain to be checked.
 
 I read the proposal, v0.10 board, `OPERATOR.md` and the cited strategy at `55cec6b22`. I did not run an adopter workflow, independently verify the strategy's external-repository observations, or perform Security Review.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. A comparison record names its reference run or independent expected result, the allowed differences and their rationale, and which inputs were rebuilt or reused and why. Keep sensitive values in the existing private run home and put only non-private facts in tracked examples. Verify the inherited-workflow example by asking a fresh reader to reconstruct the comparison solely from the allowed record and flag an unexplained difference. The current Operator stops and Maintainer authority remain in effect.

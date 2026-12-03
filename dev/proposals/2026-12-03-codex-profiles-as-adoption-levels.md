@@ -1,7 +1,7 @@
 # Use adoption levels to recommend a starting profile
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -67,3 +67,7 @@ upgrade or profile comparison.
 No replacement rule text is specified yet, so I cannot judge its effect on
 existing duties. The heavy plan's Security Review remains necessary; this
 ordinary review does not assess its threat model.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+The review accepts the catalog approach. It asks the plan to state the compatibility route for existing profile names and any trust-boundary placement rules before implementation. Retain existing install and upgrade behavior until their mapped replacements are verified.

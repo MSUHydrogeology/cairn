@@ -1,7 +1,7 @@
 # Offer the next Cairn practice when a project reaches its own budget
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Use the existing module-offer mechanism to suggest the test graph after a measured run crosses the project’s stated time budget.
+Offer the test graph only when a project without it has a recorded run that exceeds its own test-time budget.
 
 ## Context
 
@@ -60,3 +60,7 @@ The proposal aims to offer the test graph only when a project's own evidence sho
 2. **How does it fit the project?** The session-start rule already limits offers and records answers; this needs an additional signal and decision identifier rather than a new ledger.
 3. **Best alternative.** Leave a recommendation in the testing guide; it avoids interruption but relies on the Maintainer finding it.
 4. **What would show it wrong.** Offers without comparable evidence, repeated answered offers, or an offer for an already selected graph would undermine the stated purpose.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. Compare a locally available CI duration or a deliberately recorded manual duration with the project’s stated time budget for the same named test scope. No private log scan, new benchmark or remote lookup. Stay quiet if the graph is already selected or installed, the existing records disagree, or the measurement is not comparable. Include a measured example without the graph, an already-installed example, and an absent or incomparable measurement in the check. Evaluate the two later signals in roadmap order before shipping any more offers.

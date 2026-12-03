@@ -1,7 +1,7 @@
 # Turn architecture observations into verified improvements
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Compare Cairn’s four architecture views, then try a short review that helps a scientist choose and verify one concrete design improvement.
+Compare four views of one Cairn revision, then try a short review that helps a scientist choose and verify a design improvement.
 
 ## Context
 
@@ -68,3 +68,7 @@ The proposal would compare the four views and test whether a short decision reco
 **Does any rule weaken or disappear?** None is proposed. Any subsequent module change needs its own applicable checks; its actual text is not yet available to assess.
 
 I read the proposal, v0.10 board, source strategy, record-move proposal and layout trial description at `55cec6b22`. I did not produce the views, run the trial or inspect the trial's private materials.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. Prepare the fourth view as a small, clearly labeled Cairn layout-page trial artifact from the same committed revision, with one representative workflow, its public entry and its relevant promise owners. Use the existing layout-page method and source paths. Use no missing adopter draft or private adopter inputs. Give the reviewer the same bounded questions and snapshot for all four views. If any view cannot be prepared, record that gap and withhold a four-view conclusion. Preserve the separately parked adopter layout trial and the Dashboard’s different visual comparison.

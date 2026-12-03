@@ -1,7 +1,7 @@
 # Offer release guidance to projects that publish software
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Offer an optional release module when a project shows it publishes versions, reusing Cairn’s explicit keep-list approach and existing release checks.
+Offer release guidance when a project has a clear sign it publishes versions and lacks its own release procedure.
 
 ## Context
 
@@ -60,3 +60,7 @@ The proposal aims to make a project's release contents explicit without taking p
 2. **How does it fit the project?** It extends the installed optional-module and offer routes; Cairn's own builder reads a keep list from the tagged tree, but its format and assumptions need not fit every adopter.
 3. **Best alternative.** Provide a standalone checklist without an offer or starter list; it is simpler but leaves each project to discover and translate the guidance.
 4. **What would show it wrong.** An unsolicited publishing action, overwritten release rule, archive outside its approved list, or repeated unsuitable offers would defeat the proposal.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. Recognize a reachable local release tag in the project’s stated version pattern, defaulting to a stable three-part version with optional leading `v`, or a dated released-version heading in the project’s changelog. An unrelated or ambiguous tag is not evidence. Read the existing module inventory, project entry rules, and explicitly linked or conventional local release guides before offering. If a rule is already present or the bounded check cannot tell, stay quiet. Verify an unrelated tag, a release rule in a different documented home, and a clear candidate. The offer makes no changes until the adopter accepts.

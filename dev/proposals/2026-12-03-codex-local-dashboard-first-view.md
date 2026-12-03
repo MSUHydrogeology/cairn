@@ -1,7 +1,7 @@
 # Build the first useful local Cairn Dashboard view
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Generate a local, read-only Dashboard that shows current release work and where the project’s code changed.
+Build a read-only local release board and compare four code-change views before choosing how to show them in the Dashboard.
 
 ## Context
 
@@ -77,3 +77,7 @@ explicit allowance for a different sequence or reduction.
 No rule text is proposed for removal. I did not establish the current
 code-map output's fitness for historical changes or verify Windows and offline
 rendering.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. The first local board is one chunk. The Dashboard plan also retains the previously accepted comparative pilot, with workstreams, system shape, capabilities and growth on the same verified history. For the pilot, compare existing manual board and rubric practice, CodeCharta where its license, execution and data boundary have been verified, and a small local prototype. Give a fresh reviewer the task of establishing the baseline and expected answers before any comparison. Record accuracy, elapsed time, setup and annotation work, missed findings and false alarms. Distinguish agent observations from human evidence. Keep unapproved external code and data out of the trial. If a comparator cannot be assessed, report that gap. If the visual approach improves neither understanding nor decisions, close the pilot on that finding without promoting it to the Dashboard. Only further tabs beyond this retained scope need another decision. [Retained pilot criteria](../strategy/2026-11-10-claude-local-oversight-website.md#where-c3s-text-lives)

@@ -1,7 +1,7 @@
 # Give prospective adopters one clear starting page
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: N/A (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Publish one page that explains what Cairn adds, what a project receives today, and how to try it on new or existing scientific code.
+Give scientists one page that explains what Cairn adds, how to try it today and when their project might need more.
 
 ## Context
 
@@ -66,3 +66,7 @@ The page would help a prospective adopter understand what Cairn adds and find a 
 **Does any rule weaken or disappear?** None is proposed; install behavior and quickstart commands remain in place. The page's actual content still needs checking.
 
 I read the proposal, board, README and both cited strategy notes at `55cec6b22`. I did not run an install, inspect the complete manifest or conduct a reader trial.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. Add a small table showing the needs of one scientist with a notebook, a project others reuse and a team collaborating on the same code. Explain that a sensitive data boundary or large inherited codebase may call for an additional practice at any size. For each case, name something available now and label proposed adoption levels as future guidance. Ask a fresh reader to choose the appropriate starting route and explain which extra practice they would add and why.
