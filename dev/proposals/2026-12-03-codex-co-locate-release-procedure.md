@@ -1,7 +1,7 @@
 # Put Cairn’s release procedure and records under dev/release
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)

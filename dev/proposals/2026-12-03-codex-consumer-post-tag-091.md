@@ -1,7 +1,7 @@
 # Run Cairn’s post-tag Consumer pass for v0.9.1
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: N/A (light)

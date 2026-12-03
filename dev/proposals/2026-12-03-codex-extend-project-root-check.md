@@ -1,7 +1,7 @@
 # Extend the project-root check beyond installed tools
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
