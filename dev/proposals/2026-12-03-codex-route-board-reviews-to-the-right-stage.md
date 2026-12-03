@@ -1,0 +1,47 @@
+# Route board review advice to the right stage
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: standard
+**Plan review**: required(Internal)
+**Opened**: 2026-12-03
+**Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md
+
+## Decision summary
+
+Have the board hand a heavy proposal to plan writing after acceptance and ask for Security Review at the plan stage.
+
+## Context
+
+The [current review rule](../agent_collaboration.md#review-rules) assigns heavy work a Security Review on the plan when a plan follows. `dev/tools/board.py` still demands a proposal Security Review when it routes an accepted heavy proposal or loads its accepted source. The [architecture move](2026-12-01-claude-move-architecture-review-to-measurement.md) also carries an ordinary review under the older numbered heading. The [VM plan](../plans/2026-12-03-codex-private-vm-test-temporaries.md) labels its plan Security Review explicitly. The advisory's plan heading reader does not currently recognize that form.
+
+## Proposal
+
+Align `board.py --next` with the written rule. Check explicit proposal obligations as recorded. For accepted heavy work, use its plan-review obligation when deciding whether to open a plan and require the plan's ordinary and Security Reviews before recommending implementation. Recognize the plan Security Review heading. Preserve stops for missing or conflicting Decisions, duplicate reviews, missing required reviews and ambiguous source joins. Keep the existing advisory output and its lack of authority to start work.
+
+For the architecture move, normalize the one verified legacy heading in its own record. Keep its attribution, date, text and commit history. Avoid a general parser for historical formats unless the inventory finds another live case.
+
+## Rationale
+
+The board can route accepted work without asking agents to repeat a review at the wrong stage.
+
+## Alternatives considered
+
+Add another proposal review to every heavy item. That would make the current advisory accept them but would contradict the operative review rule and duplicate effort. Remove the advisory checks and rely on manual reading. That would lose useful stops.
+
+## Documentation / doctrine surface
+
+Change `dev/tools/board.py` with its installed copy `templates/skills/_lib/board.py`, and fix the one legacy heading. No change to review requirements or decision authority.
+
+## Evidence / verification plan
+
+Use the public `--next` route in `tests/test_board.py`. Show that accepted heavy work with a declared plan Security Review routes to plan writing, then to the required review, then to implementation after both plan reviews. Missing or duplicate evidence still stops the advisory. Check that light and standard work still routes and verify installed parity. Use the architecture move and VM plan as checked examples of the headings.
+
+## Signals the change is wrong
+
+The advisory sends heavy work to implementation before its Security Review or still asks for an extra proposal review.
+
+## Scope delta
+
+**Scope delta**: preserved.

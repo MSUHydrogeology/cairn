@@ -1,0 +1,49 @@
+# Check live references and protect recent work in Consumer passes
+
+**Author**: Codex (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: standard
+**Plan review**: required(Internal)
+**Opened**: 2026-12-03
+**Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
+
+## Decision summary
+
+Check all live tracked files before retiring an archived plan, and keep recent features, tests and rules out of Consumer cuts.
+
+## Context
+
+The archive search in the [Consumer module](../modules/consumer.md#retire-archived-plans) covers the board and live deliberation notes. The [v0.9.1 pass](../release/consumer.md) kept plans cited elsewhere, including in allow lists and maintained source. The same procedure should find those references routinely.
+
+The Maintainer said “I don't think it should remove anything added in the last two versions,” set the v0.9.1 boundary to “After v0.8.0,” and clarified that this covers features, tests and rules. Archived plans may go at any age when otherwise eligible. [Board direction](../PLANNING.md#v010)
+
+## Proposal
+
+Update the existing read-only Git search in the module. At the recorded starting commit, look for the full entry name of each eligible archived plan across tracked live text, including tests, installed and shipped source, allow lists and release policy. A live mention keeps the unit. Explicitly distinguish live references from historical records with the existing tag-pointer treatment. Exclude archive history and the candidate's own contents only where that treatment applies. Keep a unit if a reference cannot be classified, a required file cannot be read, or a needed pointer cannot be preserved. Keep the tag and live-tree eligibility checks and the existing review and closeout procedure. Use the existing Git commands and prose gates. Add no deletion tool.
+
+Before a Consumer pass considers a feature, test or rule for removal, combination or move, record the boundary tag for the two most recent minor release lines. For v0.9.1, keep anything introduced after `v0.8.0`. Use Git history to establish when the item was introduced, following moves where needed. Leave it in place if the cutoff or the item's age cannot be established. Being older only removes this age bar. All existing eligibility rules, Maintainer decisions and required independent checks still apply. The age bar does not apply to archived plan records.
+
+## Rationale
+
+A documented rule cannot substitute for checking actual references. The age floor gives recent additions time in use before the Consumer considers them.
+
+## Alternatives considered
+
+Keep adding directories to the current list. That requires someone to notice each new reference location. Apply the age bar to plans too. That would leave recoverable, unreferenced records in the working tree longer without protecting a feature, test or rule.
+
+## Documentation / doctrine surface
+
+Change the local procedure in `dev/modules/consumer.md`. Record future outcomes in the existing release record. Keep the safeguards section, existing authorities, checks and shipping decision in place.
+
+## Evidence / verification plan
+
+On committed disposable input or historical read-only snapshots, check a known plan reference outside the old search, an unreferenced eligible plan, and an archive-only mention that needs the existing tag pointer. Check candidates added before and after the recorded boundary and one with uncertain history. Confirm that recent eligible plan records still go through the normal archive test. Exercise the decisions without deleting plans or running the test graph.
+
+## Signals the change is wrong
+
+A live reference breaks, a recent feature, test or rule becomes eligible for a cut, or a plan is retained on age alone.
+
+## Scope delta
+
+**Scope delta**: preserved.
