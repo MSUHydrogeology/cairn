@@ -26,6 +26,7 @@
       "d0fa454e5509b2fe70f6757590a0a4ba2a2aca48:dev/proposals/2026-08-03-claude-release-authenticity.md:generic-api-key:1174",
       "d2a3f4b12ad3740a23e6153365f1aafa2872faa9:bootstrap/tests/test_security_finding_confidentiality.py:generic-api-key:105",
       "d4569b3e0c995aad07ae8f93ac647a12f2aa87e3:tests/test_test_graph_port.py:generic-api-key:2109",
+      "9acb735447c4c9d17e51d354bd3574180a247bcb:tests/test_test_graph_port.py:generic-api-key:2362",
       "e5ecaa561db74ca98d0a65abc69e37260a06f8b3:bootstrap/tests/fixtures/gate_manifest.json:generic-api-key:2629",
       "/private/tmp/cairn-cut/dev/plans/archive/2026-10-28-test-trust-boundary/c1a-refresh-918638f.json:generic-api-key:1372",
       "/private/tmp/cairn-cut/dev/plans/archive/2026-10-28-test-trust-boundary/c1a-refresh-918638f.json:generic-api-key:1722",
