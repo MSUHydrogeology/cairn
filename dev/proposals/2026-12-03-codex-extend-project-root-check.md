@@ -1,7 +1,7 @@
 # Extend the project-root check beyond installed tools
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Extend the existing check to `tests/`, `install/` and `release/` so new code stops guessing the repository root by directory depth.
+Extend the existing checks for known hard-coded root lookups to tests, installer and release code.
 
 ## Context
 
@@ -75,3 +75,7 @@ Keep legitimate location-relative and trust-boundary uses distinct.
 The proposed convention has no new wording yet, so I cannot assess whether a
 rule weakens or disappears. Packaged and cross-platform behavior remain
 unverified by this review.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. The checker only recognizes the existing three documented static forms: a literal `parents[N]`, a chained `.parent.parent` and nested `dirname` calls. Extend those checks and audit the current callers. Do not report that the tool detects every way to guess a root. For a deliberate protected lookup, keep its existing behavior and narrowly document the specific exception. Test one known instance of each existing form and a supported command using the established root. A new detector is unnecessary unless the inventory identifies a material case the existing check misses.

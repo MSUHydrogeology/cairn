@@ -1,7 +1,7 @@
 # Remove expired plan references from shipped files and tests
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -63,3 +63,7 @@ file or run the proposed searches or checks.
 
 No rule text is proposed for deletion. The actual replacements need their
 normal review; their effect on instructions cannot be judged before they exist.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted the review. The draft addresses stale references in prose or comments, with a check against dropping active rules or test promises. A machine-read marker or necessary historical reference stays in place unless separately scoped.

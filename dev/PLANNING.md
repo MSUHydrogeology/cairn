@@ -11,7 +11,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- Nothing waiting.
+- **Waiting on Maintainer**: v0.10 Steps 1 and 2 proposals.
 
 ## v0.9: shipped
 
@@ -38,11 +38,11 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 0 | Assess all of `install/` and `templates/onboarding/`: every page and script current, well structured and needed | accepted; plan next | [proposal](proposals/2026-12-03-codex-shorter-install-guides.md) |
 | 0 | The graph runner keeps every green when tracked files change during a run, dropping only results whose own guarded inputs changed | accepted; plan next | [proposal](proposals/2026-12-03-codex-retain-graph-results-during-edits.md) · Maintainer, 2026-12-03 |
 | 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | accepted; plan next | [proposal](proposals/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
-| 1 | The Consumer's post-tag pass, which now also removes archived plans no live document names | proposal review | [draft](proposals/2026-12-03-codex-consumer-post-tag-091.md) · [module](modules/consumer.md) |
-| 1 | Test the Consumer end to end on rule and test removals across current models (adherence, retained promises, outcome quality, effort), then decide whether to ship it as an optional adopter module | after the post-tag pass | [draft](proposals/2026-12-03-codex-consumer-adopter-trial.md) |
-| 2 | Remove lifecycle citations (dated proposal or plan names, labels such as "Chunk F" or "Stage N") from about 60 shipped files and 45 test files, per `dev/rules/conventions.md`; anything that moves files waits on step 2 | proposal review | [draft](proposals/2026-12-03-codex-remove-lifecycle-citations.md) |
-| 2 | Move `release/` into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together | after citation cleanup | [draft](proposals/2026-12-03-codex-co-locate-release-procedure.md) |
-| 2 | Extend the no-parent-counting check from installed tools to `tests/` (44 files, which have their own root helper), `install/` and `release/` (8 files) | after the release move | [draft](proposals/2026-12-03-codex-extend-project-root-check.md) |
+| 1 | decision ready; The Consumer's post-tag pass, which now also removes archived plans no live document names | proposal review | [proposal](proposals/2026-12-03-codex-consumer-post-tag-091.md) · [module](modules/consumer.md) |
+| 1 | decision ready; Test the Consumer end to end on rule and test removals across current models (adherence, retained promises, outcome quality, effort), then decide whether to ship it as an optional adopter module | after the post-tag pass | [proposal](proposals/2026-12-03-codex-consumer-adopter-trial.md) |
+| 2 | decision ready; Remove lifecycle citations (dated proposal or plan names, labels such as "Chunk F" or "Stage N") from about 60 shipped files and 45 test files, per `dev/rules/conventions.md`; anything that moves files waits on step 2 | proposal review | [proposal](proposals/2026-12-03-codex-remove-lifecycle-citations.md) |
+| 2 | decision ready; Move `release/` into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together | after citation cleanup | [proposal](proposals/2026-12-03-codex-co-locate-release-procedure.md) |
+| 2 | decision ready; Extend the no-parent-counting check from installed tools to `tests/` (44 files, which have their own root helper), `install/` and `release/` (8 files) | after the release move | [proposal](proposals/2026-12-03-codex-extend-project-root-check.md) |
 | 3 | One strategy note on what the `architecture-review` module, the code-evolution map, the layout page and promise blocks are each for, and what a trial on a real project should show (the four-view comparison on Cairn's code map feeds it); then move the architecture review into `dev/measurement/` | comparison proposal review; move revising | [comparison](proposals/2026-12-03-codex-architecture-review-to-improvements.md) · [record move](proposals/2026-12-01-claude-move-architecture-review-to-measurement.md) |
 | 3 | A layout page for each project's code, built after its trial, which also tests whether it is the cheap form of architecture review for smaller code | trial parked 2026-12-01; needs a new draft (the old draft, tasks and key are not on the Mac) | [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md), [trial](plans/2026-11-20-layout-page-trial.md) |
 | 3 | Turn architecture findings into verified improvements | after the comparison | [draft](proposals/2026-12-03-codex-architecture-review-to-improvements.md) |

@@ -1,7 +1,7 @@
 # Test the Consumer before deciding whether to ship it
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Run a bounded Consumer trial with current models, then decide whether its results justify offering it to adopters.
+Compare Consumer results on a bounded test removal and matched rule trials before deciding whether adopters should receive it.
 
 ## Context
 
@@ -64,3 +64,7 @@ The trial would test whether the Consumer's protections and savings carry to cur
 **Does any rule weaken or disappear?** None is proposed; an actual rule removal still requires a Maintainer Decision. The trial method needs the clarification above to preserve the existing procedure.
 
 I read the proposal, v0.10 board, Consumer procedure, prototype decision and pilot closeout at `55cec6b22`. I did not run a trial, compare models or inspect a prospective adopter's materials.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. Test consolidation exercises one real public promise with clean and known-wrong behavior. For the rule trial, use a fresh pair per model tier with the same commit, task, settings and output criteria. One session receives the candidate rule and one does not. Verify the rule actually reaches one session only, and predeclare the observable action, retained outcomes and effort measures. Record acknowledgment separately from action. If the pair is incomplete, conflicting or cannot show a material difference, report it as inconclusive and keep the rule. Use disposable copies and the existing four checks; no adopter-private data is needed to reach a conclusion from the fixture.

@@ -1,7 +1,7 @@
 # Run Cairn’s post-tag Consumer pass for v0.9.1
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: N/A (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Use the existing post-tag procedure to remove eligible excess and retire archived plans that no live document needs.
+Use the existing short Consumer pass after v0.9.1, and retire only unreferenced archived plans recoverable at that tag.
 
 ## Context
 
@@ -64,3 +64,7 @@ The pass would remove eligible excess while retaining access to archived records
 **Does any rule weaken or disappear?** None is proposed. The result depends on each candidate and cannot be established before the pass.
 
 I read the proposal, the v0.10 board, the Consumer procedure and record at `55cec6b22`, and confirmed a local `v0.9.1` tag name exists. I did not execute the pass, validate the tag's identity, enumerate candidates, or run tests.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. The archive command that lists current files is a name search, not sufficient authority to remove a file. Establish the removal set from units present both in the verified local v0.9.1 tag and in the current committed tree, with no live references. Keep a unit if its current contents cannot be recovered from the tag, including archive additions or edits made after it. Before considering deletion, show a known unreferenced post-tag archive and a live referenced archive both stay, and an unreferenced equivalent tagged unit is eligible. Do this as a read-only preflight using the module’s written unit rule, without editing the safeguards or the Consumer procedure in the pass. If the eligible set cannot be proved, leave the archive alone and record the stop.

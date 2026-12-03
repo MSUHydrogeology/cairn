@@ -1,7 +1,7 @@
 # Put Cairn’s release procedure and records under dev/release
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Move Cairn’s release tools and guide into `dev/release/`, with past evidence in its own subfolder.
+Put Cairn’s release procedure and tools under `dev/release/` while preserving how historical tags build their ZIPs.
 
 ## Context
 
@@ -60,3 +60,7 @@ The proposal aims to put release work and its records in one place without chang
 2. **How does it fit the project?** `dev/release/README.md` indexes active records and policy as well as evidence; the move map must distinguish them. `dev/tools/graph_release.py` also proves exact release-tool paths.
 3. **Best alternative.** Keep the two locations and cross-link them; this avoids changing path-dependent release checks but retains split ownership.
 4. **What would show it wrong.** A changed security decision, a missing archive member, published development evidence, or a valid tagged release becoming unbuildable would defeat the proposal's preservation claim.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted. For a given tag, the relocated builder reads the keep list from that tag’s verified tree at one of two fixed, supported paths. A pre-move tag uses `release/keep.json`; a post-move tag uses the new path under `dev/release/`. Check the selected tree for exactly one of these entries before reading it. Missing, ambiguous, linked, oversized or otherwise ineligible lists still refuse through existing checks. No fallback to working-tree files or caller-supplied source. Verify the public build route with one pre-move and one post-move tagged fixture and keep the existing package membership and provenance checks.
