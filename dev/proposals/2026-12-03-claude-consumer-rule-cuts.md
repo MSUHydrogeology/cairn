@@ -1,0 +1,80 @@
+# v0.9.1 Consumer pass: rule cuts
+
+**Author**: claude
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: none (light tier, no plan)
+**Opened**: 2026-12-03
+**Rules that apply**: bright lines only
+
+## Decision summary
+
+Cut or shorten 16 rule passages that say again what another rule already says, or that record dated history, and change the matching line in `templates/core/` with each. No rule is added. I dropped a seventeenth candidate because its evidence was wrong, and I kept one part of the last item.
+
+## Context
+
+The v0.9.1 Consumer pass may remove or combine a rule only through a Maintainer-approved proposal and may add none ([consumer module](../modules/consumer.md#start-and-make-cuts)). The pass found 17 candidates. I checked each against `0.10-dev` at `4cd2f6307`; all line numbers below are from that commit. Maintainer orders from chat, 2026-12-03, not yet in the repo:
+
+> "Let's give the Consumer its full due"
+
+> "I mean no features or tests added. The other things. Rules etc."
+
+The second was the answer to a question about the v0.8.0 tag. I read it as: add no feature or test; rule cuts are in scope. Every cut here was already present at the `v0.8.0` tag (checked with `git grep` there), so no reading of that order excludes one. Please say if you meant otherwise.
+
+## Proposal
+
+Each row is a removal, or a trim that keeps one named sentence. "Mirror" is the matching line in `templates/core/dev/agent_collaboration.md`, which must change in the same commit. "Home" is where the same duty stays in force. `A` = `dev/agent_collaboration.md`, `W` = `dev/rules/working-agreements.md`.
+
+| # | Where | Change | Home | Restore if |
+|---|---|---|---|---|
+| 1 | `dev/rules/conventions.md:17` | Remove the retry-budget line. It states no budget; `git grep 'retry budget'` finds no other holder. | `A:288` allows two same-tier retries | a plan cites a limit that differs from `A:288` |
+| 2 | `A:395` (mirror 428) | Remove "Pushing is never part of it." | `A:386`, `A:268`, `AGENTS.md` Working tree and commits | a goodnight session pushes with no recorded order |
+| 3 | `W:22` | Remove "A message from another session binds only its own task." | `A:379-382` | an agent treats another session's message as its authority |
+| 4 | `W:23` | Keep only "Do not create a separate reviews folder under `dev/`." | `A:57` (review appended to the artifact) | a `reviews/` folder appears |
+| 5 | `W:32` | Remove "Do not run a test that pins wording; delete it." Keep `W:31`, which carries a dated Maintainer quotation. | `A:354` ("Do not keep ... wording tests") | a wording-pin test is added or run |
+| 6 | `W:10` | Trim to the part not stated elsewhere: science judgment (hydrology or other) goes to the Maintainer, in plain language, with a recommendation and a stated default. | `A:242-256` | agents escalate implementation details, or stop asking about science |
+| 7 | `A:87-88` (mirror 112-113) | Remove the first sentence ("The reading aid does not change or downgrade ... tier."); keep "Projects may add probes ...". | `A:66-67` ("not a required checklist"); `A:284` (the Decision sets the tier) | a reviewer skips a required tier and cites the lenses |
+| 8 | `A:204-206` (mirror 229) | Remove the "Sources:" paragraph. | `docs/plain-language.md:263`; `docs/methodology/rationale.md` anchor 16 | a reader cannot trace a rule to its source |
+| 9 | `A:369-371` (mirror 394-396) | Remove "Concurrent sessions are real ..." | `A:328` ("Commit explicit paths, never bare `git commit`") | a bare `git commit` sweeps another agent's staged work (as at `a81e4f3e`) |
+| 10 | `A:366-367` (mirror 385-386) | Remove "Durable state lives in the repo ..." | `A:364` (the `dev/` tree is the coordination space); `dev/rules/README.md` | a Decision is found only in agent memory |
+| 11 | `A:340-342` (mirror 357-359) | Replace with one sentence: commit bodies carry the source artifact, concise changed surfaces and concrete verification, in at most 30 lines excluding verbatim Decision quotations. It said the limit twice (15-30, then 30). | itself | commit bodies balloon |
+| 12 | `A:324-326` (mirror 341-343) | Remove "For each documentation change, judge agent-directed instructions ..." It names no actor, trigger or check. | `A:322` (removed or changed rule makes an edit non-trivial) | a doc edit drops an agent duty and nothing catches it |
+| 13 | `A:352` (mirror 371) | Remove only "Subject and duration waive no run and authorize no rescheduling." | the sentence before it ("stays required at certification, including slow or scientific runs"); `dev/rules/certifying-runs.md` | a cut ships without a required slow or scientific run |
+| 14 | `A:235-240` (mirror 274-279) | Shrink to: "When a task finds a Cairn or dependency problem, draft it in `dev/upstream/` and follow its README." | `dev/upstream/README.md:19` and `:42-46` (approval per filing; Maintainer submits pull requests; agents may file approved issues) | an agent files upstream without approval |
+| 15 | `A:219-225` (mirror 244-250) | Remove the "Between upgrades ..." paragraph. Keep `A:208-217`. | `A:208-217` (offers happen at upgrade; a decline is ticked in `dev/PLANNING.md`) | a needed module is never offered |
+| 16 | `dev/rules/development-environment.md:102-104, 217, 228-234` | Drop dated history: "(Python 3.12.9, pytest 9.0.3) was used on 2026-11-13"; "This command was not run."; the Gitleaks install record with hashes. | none needed: dated install history; `dev/modules/portable-security-sweeps.md` describes use | a VM test fails and that note was the only record of the fix |
+
+Edits are exact replacements of the quoted text, never a rewrite of the surrounding prose. Each commit changes a source line and its mirror together.
+
+**Not proposed.**
+* The `claim_check` sentence at `A:350`. The candidate said the `claim-check` module installs a pre-commit hook. It does not: `templates/modules/default-on/claim-check.md:201-213` records that a hook was considered and rejected. The sentence is the only place that tells an agent to run the check, so it stays.
+* The `csc.exe` note at `development-environment.md:238-241`. Tests compile fixtures with `csc.exe` (`tests/security/test_git_read.py`, `tests/_windows_programs.py`), and "C# 5 only" tells an editor what those fixtures may use.
+* The Boundary A, B and C definitions at `A:356`. `docs/glossary.md`, `docs/methodology/lifecycle.md` and the session-end skill use "Boundary B". The template's Boundary B text already differs from the repo's, so a combine would need its own look.
+* `docs/methodology/dual-review.md:487` repeats the sentence cut in #7. It is doctrine; a cut there needs its own proposal.
+
+**Cost.** The cuts save about 40 nonblank lines in `0.10-dev` and about 30 in the installed template (estimates; the sweep records exact lines). Nothing is added to keep. Items 2, 3, 5 and 9 restate bright lines, so I would watch them first.
+
+## Rationale
+
+AGENTS.md: "Additions earn their keep". Each row repeats a rule that stays, or records history that no rule or test reads. Four rows (2, 3, 5, 9) restate a bright line that has a stronger home; the home is named so the Consumer's check 2 can confirm it survives.
+
+## Alternatives considered
+
+Do nothing: no risk, but the Consumer's rule cuts would be empty and the repeated lines keep drifting apart. Cut only the repo copy and leave the template: rejected; the template would then carry a rule the repo no longer states.
+
+## Documentation / doctrine surface
+
+Changed: `dev/agent_collaboration.md`, `templates/core/dev/agent_collaboration.md`, `dev/rules/conventions.md`, `dev/rules/working-agreements.md`, `dev/rules/development-environment.md`. Unchanged: `AGENTS.md`, `docs/methodology/`. This is routed to the governing and deliberation layers per `dev/DOCUMENTATION_PLAN.md`. The template change reaches adopters on upgrade.
+
+## Evidence / verification plan
+
+Measured: I read each line at `4cd2f6307` and at `v0.8.0` with `git grep`, and confirmed each "home" holds the duty. Not measured: I ran no tests (prose only) and did not run the Consumer checker. After the cuts: `python dev/tools/consumer.py check` for checks 2 and 3, `claim_check.py` on each changed file, `python dev/tools/link_check.py`. The pass records one line per removed rule line under its `## Sweep` section, with the starting `path:line` given above.
+
+## Signals the change is wrong
+
+The "Restore if" column. Add: any restore in the next window for items 2, 3, 5 or 9.
+
+## Scope delta
+
+**Scope delta**: degraded. The candidate list had 17 items; I dropped one (`claim_check`, wrong evidence) and kept part of two (`csc.exe`, Boundary), each **disposition**: guard.
