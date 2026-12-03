@@ -1,7 +1,7 @@
 # Shorten the upgrade guide and check the install materials
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Rewrite the upgrade and bootstrap guides around the steps adopters actually take, then check that every install and onboarding file has a current purpose.
+Rewrite the install and upgrade guides around the current routes, and review every install and onboarding file for accuracy, structure and purpose.
 
 ## Context
 
@@ -63,3 +63,11 @@ The proposal aims to give adopters a shorter, complete upgrade route while check
 **Does any rule weaken or disappear?** None is proposed: the proposal says stops and security gates keep their behavior. I cannot establish preservation until the rewritten instructions exist.
 
 I read the proposal, the v0.10 board, the proposal template, the documentation plan, and relevant sections of both guides at `55cec6b22`. I did not run the upgrade routes, inspect every inventory member or verify release-tag starting conditions; those remain implementation checks.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted both findings. For every tracked page and script in the two trees, the plan records whether it is current against the live command, contract or installed destination, whether a reader can find and use it in the expected order, and whether a real role, caller or reader needs it. Keep that record with the plan. Fix in-scope prose or report the specific follow-up and its owner. The supported v0.10 routes cover the 0.8 and 0.9 minor series, including their applicable patch tags. Cut-time verification still checks each supported tag under the existing procedure. During the documentation plan, use one representative route in each minor series plus the existing manual collision recovery if it is affected.
+
+Keep operative install sequence and scaffold rules in `install/BOOTSTRAP.md` and install or upgrade steps where adopters follow them. If an adopter agent duty is mentioned in a guide, point to its installed authoritative home and confirm it stays there. Public explanations belong under `docs/`; findings, comparisons and proposed retirements belong in the plan. Preserve all stop conditions and user-owned file protections.
+
+**Scope delta**: preserved.

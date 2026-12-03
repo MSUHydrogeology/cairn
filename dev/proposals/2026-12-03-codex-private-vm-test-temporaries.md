@@ -1,7 +1,7 @@
 # Give each Cairn VM test run its own temporary folder
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Give each VM test run a private pytest temporary folder and let Cairn clean up only the folder it created.
+Give VM graph runs and direct pytest launches private temporary folders, and end account-wide cleanup for every VM command.
 
 ## Context
 
@@ -58,3 +58,11 @@ The proposal aims to stop one VM test run deleting another project's files while
 2. **How does it fit the project?** It changes the local VM helper and usage note; `clean` currently also reports checkout changes, which the proposal says to preserve.
 3. **Best alternative.** Stop account-wide cleanup entirely. That avoids the immediate deletion risk but leaves every run's temporary data behind.
 4. **What would show it wrong.** A run sharing or deleting another run's directory, an undetected conflicting setting, or a graph run losing its results would defeat the proposed outcome.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted the finding. Managed pytest means `vm.py graph` and `vm.py run` with the configured interpreter directly invoking `-m pytest`. Both use a private run root made by the VM helper, with a separate child handed to pytest as its explicit temporary base. Check the effective setting before collection. Fail closed if a top-level argument, inherited setting or repository config conflicts or the bound setting cannot be verified. Apply the same boundary to any pytest launches the managed graph command makes.
+
+Arbitrary commands, including scripts that might invoke pytest indirectly, keep working as generic `vm.py run` commands. They receive an invocation-local process temp root for default scratch use. Cairn does not promise to control paths those commands choose themselves. It reports this limit and asks callers that need guaranteed pytest isolation to use one of the managed entry points. Cleanup can remove only the verified root created for its invocation. `vm.py clean` becomes a checkout diagnostic and cannot search for or delete other temp folders. Verify direct, graph, conflicting-option and indirect routes on both VMs while a known unrelated directory stays untouched.
+
+**Scope delta**: preserved.

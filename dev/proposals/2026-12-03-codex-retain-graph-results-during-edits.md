@@ -1,7 +1,7 @@
 # Keep valid graph results when work changes during a run
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Save each test result that still applies when files change during a graph run, and show which results need another run.
+Run finished-code checks from a stable checkout so the graph can keep passing results that still apply while another checkout changes.
 
 ## Context
 
@@ -74,3 +74,11 @@ Without this, the stated benefit and the refusal cannot both be assessed.
 The proposed guidance update has no rule text yet, so I cannot assess whether
 any existing rule weakens or disappears. The release route and cross-platform
 behavior remain unverified by this review.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted the finding. The launch and publication snapshots alone do not prove what an active test read. Run a committed candidate in one separate, run-owned checkout per invocation. Reuse the existing clean worktree path and shared Git graph store. Capture the candidate and collected inputs at launch. Keep separate checkout contents stable for the duration of the tests, and withhold evidence if their files, tracking, collection or environment cannot be verified. An ordinary run from an editing checkout may keep evidence already recorded before a discovered change, but cannot publish later passes as proven from two equal observations alone. A run must never silently substitute committed content for edits the operator asked to test.
+
+When reporting against the updated checkout, compare the documented test and guarded inputs from the run with the current ones. Keep the results that still apply, including on the existing native release route, under its independently verified acquisition and current writer rules. Use the public graph fixture to change and restore a guarded input in the working checkout while its stable acquisition runs. Verify the child reads the acquired input, a lasting input edit leaves only its affected file due, and a disturbed or unavailable acquisition never goes green. Time the extra clean-checkout setup on one named run; the plan should reject recurring machinery that costs more than the reruns it saves.
+
+**Scope delta**: preserved.
