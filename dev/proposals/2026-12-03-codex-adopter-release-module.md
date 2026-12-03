@@ -45,3 +45,18 @@ A project unexpectedly receives a publishing action, loses its current release r
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal aims to make a project's release contents explicit without taking publication authority from its Maintainer. I read the proposal at `55cec6b22`, the grown-project strategy, the existing module-offer instructions, the Cairn ZIP builder and keep list. I ran no tests and did not inspect either adopter's current release rule. The plan must establish the archive boundary and its checks.
+
+**Finding:** Specify how the offer distinguishes a release version from another Git tag and detects an existing release rule. The proposal treats a local version tag or released changelog entry as evidence, but gives no recognition or uncertainty rule; the current offer at `templates/skills/session-start/SKILL.md:85` uses a bounded, explicit trigger and stays quiet when it lacks one. Without a defined check, a project with an unrelated tag or a release procedure outside the assumed file could receive an inappropriate offer. Define conservative recognized evidence, where the agent looks for existing rules, and what happens when either is ambiguous; exercise an unrelated tag and an existing rule outside the new module's destination.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, with a bounded trigger and project-owned release choices.
+2. **How does it fit the project?** It extends the installed optional-module and offer routes; Cairn's own builder reads a keep list from the tagged tree, but its format and assumptions need not fit every adopter.
+3. **Best alternative.** Provide a standalone checklist without an offer or starter list; it is simpler but leaves each project to discover and translate the guidance.
+4. **What would show it wrong.** An unsolicited publishing action, overwritten release rule, archive outside its approved list, or repeated unsuitable offers would defeat the proposal.

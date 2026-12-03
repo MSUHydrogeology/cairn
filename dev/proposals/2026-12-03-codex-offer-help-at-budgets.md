@@ -45,3 +45,18 @@ The prompt appears without evidence, repeats after a reply or costs more to main
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal aims to offer the test graph only when a project's own evidence shows a time cost worth addressing. I read the proposal at `55cec6b22`, the adoption strategy, the current session-start offer instructions and module-selection guidance. I ran no tests and did not inspect an adopter's measurements.
+
+**Finding:** Define a usable measurement source and exclude projects that already have the graph. `install/BOOTSTRAP.md:114` lists the test graph as default-on, while `templates/modules/default-on/test_graph_run.py:4224` describes test-time logging by the graph runner itself. The proposal does not identify an existing measurement available to a project without that runner, or explicitly suppress offers when it is already selected. Specify how an existing non-graph measurement and stated budget are identified and compared, and make an installed graph a no-offer case. Include both cases in the examples, along with missing or incomparable evidence.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, if the trigger can work without the tool it proposes and avoids redundant offers.
+2. **How does it fit the project?** The session-start rule already limits offers and records answers; this needs an additional signal and decision identifier rather than a new ledger.
+3. **Best alternative.** Leave a recommendation in the testing guide; it avoids interruption but relies on the Maintainer finding it.
+4. **What would show it wrong.** Offers without comparable evidence, repeated answered offers, or an offer for an already selected graph would undermine the stated purpose.
