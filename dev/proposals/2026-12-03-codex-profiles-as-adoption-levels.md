@@ -45,3 +45,25 @@ A suggested level silently changes an existing project, loses a needed safeguard
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra -- 2026-12-03
+
+**Tier**: usual
+
+**ACCEPT.** A recommendation grounded in the project's needs, with the
+adopter choosing the roster, can make profile selection easier without making
+size a proxy for risk. I read the proposal, its adoption strategy, the profile
+guidance in `install/BOOTSTRAP.md`, and preset resolution in
+`install/_scaffold/config.py:2047` at `55cec6b22`. I did not run an install,
+upgrade or profile comparison.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, provided compatibility and trust-boundary cases are resolved in the plan before changing existing profiles.
+2. **How does it fit the project?** It builds on existing preset expansion, manifest and upgrade paths and follows the separately proposed starter.
+3. **Best alternative.** Keep the existing presets and explain their axes more clearly; this avoids profile migration but leaves placement less direct.
+4. **What would show it wrong.** The chosen roster differs from the confirmed one, a legacy profile loses a supported route, or a high-risk small project is steered past a needed safeguard.
+
+No replacement rule text is specified yet, so I cannot judge its effect on
+existing duties. The heavy plan's Security Review remains necessary; this
+ordinary review does not assess its threat model.

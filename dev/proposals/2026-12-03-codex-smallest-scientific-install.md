@@ -45,3 +45,35 @@ The initial install needs a full plan workflow to make a small choice, leaves no
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra -- 2026-12-03
+
+**Tier**: usual
+
+**REVISE.** A small supported installation could let a scientist start with
+less process while retaining a way to check results and grow. I read this
+proposal, its adoption strategy, `dev/rules/protected-surfaces.md`, and
+`templates/core/dev/agent_collaboration.md` at `55cec6b22`. I did not install
+the starter or run the proposed checks.
+
+**Finding:** The proposal offers light proposals and one known-result check,
+but does not say how the starter handles a change that needs standard or heavy
+review, or an independent scientific error check and positive control. The
+current shipped collaboration guidance requires those scientific checks for
+changes to assumptions or published or acted-on results
+(`templates/core/dev/agent_collaboration.md:124`); a saved result alone does
+not establish an independent check. Specify how the starter recognizes and
+routes those cases, retaining the applicable checks, or identify any proposed
+change to that obligation for an explicit Maintainer decision. Include a
+representative scientific change in the plan's verification.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, if the smaller starting roster retains a clear route for changes needing more assurance.
+2. **How does it fit the project?** It uses the existing installation and upgrade mechanisms; the proposed inventory must reconcile the current shipped duties with the lighter workflow.
+3. **Best alternative.** Document a small configuration of the current installer, accepting its present workflow cost.
+4. **What would show it wrong.** A scientist cannot check a result, reach the required review or grow without losing owned files.
+
+The exact starter instructions are not yet specified, so I cannot determine
+which existing rules would change. Security Review is scheduled at plan stage;
+this ordinary review does not replace it.
