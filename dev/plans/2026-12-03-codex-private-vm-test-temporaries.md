@@ -32,3 +32,17 @@ Use the existing VM command-construction checks. On Windows and Linux, run two b
 ### Windows diagnosis
 
 The retired-module upgrade test passed in 54.74 seconds on Windows using Python 3.13.17, Git 2.56.0.windows.4 and the v0.9.1 code in a private checkout. The v0.7.0 installer's direct Git discovery check succeeded in 0.57 seconds. Another test process was present at the start and had exited by the end. We did not add artificial load on the shared VM. The historical message covers several discovery failures, so this run leaves the cause open. If it recurs, capture the historical Git command's outcome before changing the test or its timeout.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-03
+
+The plan needs revision before implementation. I read the committed plan and accepted proposal, the applicable rules, `dev/tools/vm.py`, the graph runner and plugin, and `tests/test_vm_tool.py` at `7dd769625`. I searched for VM command construction and temporary-directory handling, using the existing `remote_command` and `_CLEAN` as positive matches. I did not run tests or use either VM.
+
+**Finding 1:** The plan omits accepted behavior for generic `run` commands. The accepted proposal's Response gives these commands an invocation-local process temp root, reports the limit on controlling indirect pytest launches, and checks indirect and conflicting routes on both VMs. The plan's work covers only graph and direct configured-interpreter pytest launches, and its verification does not name those routes. `dev/tools/vm.py:248-253` currently forwards arbitrary commands. Add the generic-command behavior and both-platform checks to the plan, including inherited and repository-config conflicts and refusal before collection.
+
+**Finding 2:** The graph integration and its shipped counterpart are not accounted for. The plan requires a change across the graph runner's override-scrubbing boundary, but names no implementation files and says the changes stay in local tooling. The tree also has `templates/modules/default-on/test_graph_run.py` and `templates/modules/default-on/test_graph_plugin.py`; the runner's plugin already checks launch arguments before collection. Identify the integration files and explain how the local VM-specific path preserves the installed graph tools' contract, or include their necessary changes and verification. Name the tests or temporary checks that exercise the public routes, as `dev/plans/_template.md` requires.
+
+**Foundations**:
+
+1. **What already exists?** `dev/tools/vm.py` constructs remote commands and handles Windows read-only cleanup; `tests/test_vm_tool.py` checks command construction. The graph plugin verifies launch arguments before collection.
+2. **Is the arc complete?** No. Generic commands and the runner's installed counterpart need the treatment described above. The development-environment rule is the identified local doctrine surface.
+3. **Is there a simpler set of changes?** Reuse the existing command construction and applicable cleanup handling, with an invocation-owned root; stopping cleanup alone would leave the accepted cleanup outcome unmet.
