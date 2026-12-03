@@ -45,3 +45,22 @@ The module cannot describe a reproducible comparison, encourages editing tracked
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The module would give scientific Operators a practical way to run existing workflows and explain the evidence without expanding their authority. I recommend revision before a decision.
+
+**Finding.** The proposed run record names the planned comparison but does not require the identity of the reference, any allowed differences, or why each input was rebuilt or reused. The cited Operator strategy (`dev/strategy/2026-12-02-claude-operator-role.md`, “A run record”) names those fields because a comparison otherwise cannot be interpreted or reproduced. Require those details where applicable, kept in the private run location when sensitive, and have the inherited-workflow check reconstruct one comparison from the record and flag an unexplained difference.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, with a reproducible comparison record and the existing Operator stops intact.
+2. **How does it fit the project?** It advances v0.10's scientific Operator work and builds on `OPERATOR.md`, project run rules and the cited adopter evidence.
+3. **Best alternative.** Keep project-specific run rules and offer examples only; that avoids a new module but leaves each project to assemble the record.
+4. **What would show it wrong?** A missing reference or input cannot be explained, private values enter a tracked record, or the guidance authorizes a development action under the Operator role.
+
+**Does any rule weaken or disappear?** None is proposed. The proposed module's final wording and installer behavior remain to be checked.
+
+I read the proposal, v0.10 board, `OPERATOR.md` and the cited strategy at `55cec6b22`. I did not run an adopter workflow, independently verify the strategy's external-repository observations, or perform Security Review.
