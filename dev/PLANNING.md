@@ -6,7 +6,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Where Cairn stands
 
-- Released: [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0) on 2026-12-01, DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513), with its installable ZIP. Next is the v0.9.1 rollup, then v0.10, opening with the Consumer's post-tag pass.
+- Released: [0.9.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.1) on 2026-12-03, with its installable ZIP (version DOI to record); before it [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0), DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513). Next is v0.10, opening with step 0 and the Consumer's post-tag pass.
 - Standing directions, in short: science projects first; ship good code, not perfect; Windows is an equal partner; run the fewest tests, once; v0.9 is a tightening release, defects first. Full text: [`rules/planning-board.md`](rules/planning-board.md) > Standing directions.
 
 ## Waiting on you
@@ -19,16 +19,9 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 v0.9.0 was tagged on `fe661f18` and published on 2026-12-01: green graphs on Mac, Linux and Windows, clean Bandit and secrets scans, and a verified ZIP (closed [#94](https://github.com/MSUHydrogeology/cairn/issues/94)). Its 68 items' records are in `plans/archive/` and the [changelog](../CHANGELOG.md).
 
-## v0.9.1: the order of work
+## v0.9.1: shipped
 
-A rollup patch release: every problem the three adopter projects meet while upgrading to 0.9.0 goes in (Maintainer, 2026-12-01). Reports so far: [#107](https://github.com/MSUHydrogeology/cairn/issues/107) (two projects) and [#108](https://github.com/MSUHydrogeology/cairn/issues/108). Work happens on `0.9.1-dev`. Triaged 2026-12-01: cheap defect fixes go straight in; everything else rides one of the proposals below, in this order.
-
-**Push order (Maintainer, 2026-12-02, chat: "And yes, go ahead and push and close").** Actor: the coordinating Claude session. Source: the commit that records this order, on `0.9.1-dev`. Remote: origin (github.com/MSUHydrogeology/cairn). Destination: `refs/heads/0.9.1-dev`, fast-forward only. Limits: no force, no tag, no other ref. Then close #90, #91 and #109 with the fixing commits.
-
-Finished and archived 2026-12-02: 18 rows, with Cairn's own lockfile repaired (`verify_integrity` OK, 86 files; its version field still reads 0.3), with the root function and Windows frictions (#90, #91; about half the tools kept their own root code, Maintainer-accepted), the test guard audit (about 10% less test time per change, see its closeout) and LHM's three test-graph repairs (plans and proposals in `plans/archive/` and `proposals/archive/`; closing runs recorded green on the Mac graph at b0b674902, and for #109 (the meter's Windows workdir mapping) at b8d56fc9f; Linux and Windows run at certify).
-
-| Step | Item | Next | Record |
-|---|---|---|---|
+v0.9.1 was tagged on `6c3c3c9d` and published on 2026-12-03: the adopter upgrade fixes (#107, #108), the test guard audit, the root helper (#90, #91), the Meter's Windows workdir mapping (#109) and LHM's test-graph repairs. Green graphs on Mac, Linux and Windows; clean Bandit and secrets scans; the new upgrade check passed from v0.7.0, v0.8.0, v0.8.1 and v0.9.0. Records in `plans/archive/` and the [changelog](../CHANGELOG.md).
 
 ## v0.10
 
