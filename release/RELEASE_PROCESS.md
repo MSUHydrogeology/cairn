@@ -291,6 +291,11 @@ and publication stay with the Maintainer.
    Release, and record it (last bullet below).
 
 * `CITATION.cff` — bump `version` and `date-released`.
+* `dev/.cairn/cairn-lock.yml` — after the `CITATION.cff` bump, rebuild Cairn's
+  own lockfile so it records this version: delete it, run
+  `python install/scaffold.py upgrade --target . --init-lock`, and check that
+  `python install/verify_integrity.py --target .` says OK. The rebuild drops
+  the saved merge bases; Cairn is the upstream and does not merge its own files.
 * `.zenodo.json` — check that its title, description, creators and keywords
   still match `CITATION.cff`. It carries no version number. Its `license`
   names MIT, the same as `CITATION.cff`, which lists the single license.
