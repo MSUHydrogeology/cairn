@@ -145,16 +145,6 @@ class TestTheBoardFlagsStatusesOutsideTheVocabulary:
         assert f"board: {len(PROPOSAL_WORDS) + len(PLAN_WORDS)} row(s)." in out
         assert advisory == []
 
-    def test_a_word_that_only_starts_like_an_allowed_one_is_unknown(
-            self, tmp_path, capsys) -> None:
-        for i, word in enumerate(("awaiting-decision2", "awaiting-decision_x",
-                                  "awaiting-decision-x", "awaiting-decisions")):
-            _artifact(tmp_path, f"proposals/2026-10-23-x-n{i}.md", word)
-
-        _, _, advisory = self._run(tmp_path, capsys)
-
-        assert "4 active artifacts" in advisory[0]
-
     def test_an_archived_record_keeps_its_old_token_unflagged(
             self, tmp_path, capsys) -> None:
         _artifact(tmp_path, "proposals/archive/2026-01-01-x-old.md", "revised")
@@ -265,6 +255,7 @@ class TestBothToolsReadOneStatusTheSameWay:
         ("awaiting-decision--note", True),
         ("awaiting-decision_x", True),
         ("awaiting-decision2", True),
+        ("awaiting-decisions", True),
         ("awaiting-decision\u00e9", True),
         ("awaiting-decision\u200b", True),
         ("awaiting-decision\u00a0note", True),

@@ -230,27 +230,6 @@ class TestLockfileWritersWriteByReplacing:
 
 
 class TestLockCommitWritesThroughExclusiveTemporaries:
-    # Declared exception (internal hook): forces os.replace to fail inside internal _commit_lock_and_caches; no public way to fail the replace.
-    def test_failed_commit_removes_its_staged_files(self, tmp_path: Path, monkeypatch):
-        from install._scaffold import upgrade as U
-        target = tmp_path / "target"
-        target.mkdir()
-        _install(target)
-        cache = target / "dev/.cairn/base/new-template.txt"
-        cache.parent.mkdir(parents=True, exist_ok=True)
-
-        def refuse_replace(*_args):
-            raise OSError("replace refused")
-
-        with monkeypatch.context() as mp:
-            mp.setattr(os, "replace", refuse_replace)
-            with pytest.raises(OSError, match="replace refused"):
-                U._commit_lock_and_caches(
-                    target, s.read_lockfile(target), [(cache, b"new")]
-                )
-        assert list(target.rglob("*.tmp")) == []
-        assert not cache.exists()
-
     @pytest.mark.parametrize("plant", ["symlink", "hardlink"])
     def test_finalize_never_writes_through_links_at_the_old_fixed_temporary_names(
         self, tmp_path: Path, plant: str,
@@ -870,24 +849,38 @@ def test_module_additions_under_explicit_to_are_hard_blocked(tmp_path: Path):
 # duplicate destination ownership across mappings is refused, not deduped
 # ---------------------------------------------------------------------------
 
-# Declared exception (internal hook): Hook: UP._MODULE_MAPPINGS patched; registry is code, no public input. Fold core-collision and absent-first-source cases in as parameters.
-def test_duplicate_destination_ownership_is_refused(tmp_path: Path, monkeypatch):
+# Declared exception (internal hook): Hook: UP._MODULE_MAPPINGS patched; registry is code, no public input.
+@pytest.mark.parametrize("case", ["duplicate", "core-collision", "absent-first-source"])
+def test_duplicate_destination_ownership_is_refused(
+    tmp_path: Path, monkeypatch, case: str,
+):
     target = tmp_path.resolve()
     _install(target)
-    _make_pre_split(target)
+    if case == "duplicate":
+        _make_pre_split(target)
 
-    lock = s.read_lockfile(target)
-    # Inject a second adopted-module spec that claims an already-claimed NEW
-    # destination (the first package file) -> a mapping-ownership conflict.
     import install._scaffold.upgrade as UP  # noqa: PLC0415
-    dup = _PKG_DSTS[0]
+    lock = s.read_lockfile(target)
+    lifecycle = "default-on/_lifecycle_metrics/__init__.py"
+    if case == "duplicate":
+        # A second adopted-module spec claims an already-claimed NEW
+        # destination (the first package file).
+        extra = [InstallSpec(lifecycle, _PKG_DSTS[0], verbatim=True),
+                 InstallSpec(lifecycle, _PKG_DSTS[0], verbatim=True)]
+    elif case == "core-collision":
+        # A module spec claims an existing core destination.
+        extra = [InstallSpec(lifecycle, UP._CORE_MAPPINGS[0][1], verbatim=True)]
+    else:
+        # Two specs claim the same NEW dst; the FIRST points at a non-existent
+        # template. The source-state-blind preflight still refuses (a per-file
+        # check could skip the first on source absence and miss the duplicate).
+        dup_dst = "tools/_lifecycle_metrics/dup_target.py"
+        extra = [InstallSpec("default-on/_lifecycle_metrics/does_not_exist.py",
+                             dup_dst, verbatim=True),
+                 InstallSpec(lifecycle, dup_dst, verbatim=True)]
     patched = dict(UP._MODULE_MAPPINGS)
-    # Append a colliding spec to an adopted module's mapping list.
     adopted = next(m for m in lock.get("modules", []) if m in patched)
-    patched[adopted] = list(patched[adopted]) + [
-        InstallSpec("default-on/_lifecycle_metrics/__init__.py", dup, verbatim=True),
-        InstallSpec("default-on/_lifecycle_metrics/__init__.py", dup, verbatim=True),
-    ]
+    patched[adopted] = list(patched[adopted]) + extra
     monkeypatch.setattr(UP, "_MODULE_MAPPINGS", patched)
 
     with pytest.raises(ValueError, match="mapping ownership conflict"):
@@ -959,46 +952,6 @@ def test_symlinked_dev_parent_does_not_escape_at_stage(tmp_path: Path):
 # global destination-ownership preflight (across core / skills / modules,
 #       independent of lock / source state)
 # ---------------------------------------------------------------------------
-
-def test_module_destination_colliding_with_core_is_refused(tmp_path: Path, monkeypatch):
-    target = tmp_path.resolve()
-    _install(target)
-
-    import install._scaffold.upgrade as UP  # noqa: PLC0415
-    core_dst = UP._CORE_MAPPINGS[0][1]   # an existing core destination
-    lock = s.read_lockfile(target)
-    patched = dict(UP._MODULE_MAPPINGS)
-    adopted = next(m for m in lock.get("modules", []) if m in patched)
-    patched[adopted] = list(patched[adopted]) + [
-        InstallSpec("default-on/_lifecycle_metrics/__init__.py", core_dst,
-                    verbatim=True)]
-    monkeypatch.setattr(UP, "_MODULE_MAPPINGS", patched)
-
-    with pytest.raises(ValueError, match="mapping ownership conflict"):
-        s._compute_upgrade(target, CAIRN_ROOT, TEMPLATES_ROOT, lock, to_ref=None)
-
-
-def test_duplicate_with_absent_first_source_is_refused(tmp_path: Path, monkeypatch):
-    target = tmp_path.resolve()
-    _install(target)
-
-    import install._scaffold.upgrade as UP  # noqa: PLC0415
-    lock = s.read_lockfile(target)
-    patched = dict(UP._MODULE_MAPPINGS)
-    adopted = next(m for m in lock.get("modules", []) if m in patched)
-    dup_dst = "tools/_lifecycle_metrics/dup_target.py"
-    # Two specs claim the same NEW dst; the FIRST points at a non-existent
-    # template. The source-state-blind preflight still refuses (a per-file
-    # check could skip the first on source absence and miss the duplicate).
-    patched[adopted] = list(patched[adopted]) + [
-        InstallSpec("default-on/_lifecycle_metrics/does_not_exist.py", dup_dst,
-                    verbatim=True),
-        InstallSpec("default-on/_lifecycle_metrics/__init__.py", dup_dst,
-                    verbatim=True)]
-    monkeypatch.setattr(UP, "_MODULE_MAPPINGS", patched)
-
-    with pytest.raises(ValueError, match="mapping ownership conflict"):
-        s._compute_upgrade(target, CAIRN_ROOT, TEMPLATES_ROOT, lock, to_ref=None)
 
 
 # ===========================================================================
@@ -1319,32 +1272,48 @@ def test_adopt_collisions_requires_explicit_authorization(tmp_path: Path, staged
 
 
 # Declared exception (internal hook): forces os.replace to fail inside internal _commit_lock_and_caches; no public way to fail the replace.
-def test_commit_lock_and_caches_is_atomic_on_lockfile_failure(tmp_path, monkeypatch):
+@pytest.mark.parametrize("failing", ["first-replace", "lockfile-replace"])
+def test_commit_lock_and_caches_is_atomic_on_replace_failure(
+    tmp_path, monkeypatch, failing,
+):
     # An interrupted multi-file commit leaves the prior authority coherent --
-    # the old lockfile is unchanged and no live cache was replaced.
+    # the old lockfile is unchanged, no staged temporary is left behind, and
+    # when the very first replace fails no live cache was replaced.
     import os  # noqa: PLC0415
     import install._scaffold.upgrade as UP  # noqa: PLC0415
     target = tmp_path.resolve()
     _install(target)
     lock = s.read_lockfile(target)
     before = (target / s._LOCKFILE_REL).read_bytes()
-    new_cache = target / "dev/.cairn/base/tools/_fork/x.py"   # a NEW cache path
     real_replace = os.replace
 
-    def boom(src, dst):
-        if str(dst) == str(target / s._LOCKFILE_REL):
-            raise OSError("injected lockfile replace failure")
-        return real_replace(src, dst)
+    if failing == "first-replace":
+        new_cache = target / "dev/.cairn/base/new-template.txt"
+        new_cache.parent.mkdir(parents=True, exist_ok=True)
+
+        def boom(*_args):
+            raise OSError("replace refused")
+        lock2 = lock
+    else:
+        new_cache = target / "dev/.cairn/base/tools/_fork/x.py"   # a NEW cache path
+
+        def boom(src, dst):
+            if str(dst) == str(target / s._LOCKFILE_REL):
+                raise OSError("injected lockfile replace failure")
+            return real_replace(src, dst)
+        lock2 = dict(lock)
+        lock2["files"] = list(lock["files"]) + [
+            {"src": "modules/x/x.py", "dst": "tools/_fork/x.py", "verbatim": False,
+             "hash": "sha256:" + s._sha256_hex(b"fork"), "base_hash": "sha256:00",
+             "base_cache": "dev/.cairn/base/tools/_fork/x.py"}]
 
     monkeypatch.setattr(os, "replace", boom)
-    lock2 = dict(lock)
-    lock2["files"] = list(lock["files"]) + [
-        {"src": "modules/x/x.py", "dst": "tools/_fork/x.py", "verbatim": False,
-         "hash": "sha256:" + s._sha256_hex(b"fork"), "base_hash": "sha256:00",
-         "base_cache": "dev/.cairn/base/tools/_fork/x.py"}]
     with pytest.raises(OSError):
         UP._commit_lock_and_caches(target, lock2, [(new_cache, b"upstream")])
     assert (target / s._LOCKFILE_REL).read_bytes() == before
+    assert list(target.rglob("*.tmp")) == []
+    if failing == "first-replace":
+        assert not new_cache.exists()
 
 
 @pytest.mark.parametrize("dst,expected", [

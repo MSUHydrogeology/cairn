@@ -85,16 +85,6 @@ def _run(script: str, repo: Path, *extra: str) -> subprocess.CompletedProcess:
     return subprocess.run(argv, capture_output=True, text=True, cwd=str(repo))
 
 
-@pytest.mark.parametrize("script", _SCANS)
-def test_default_scan_completes_when_a_tracked_file_is_deleted_from_disk(
-        tmp_path, script):
-    repo = _make_repo(tmp_path, with_dangling_symlink=False)
-    proc = _run(script, repo)
-    assert "Traceback" not in proc.stderr, proc.stderr
-    assert "FileNotFoundError" not in proc.stderr, proc.stderr
-    assert proc.returncode in (0, 1), proc.stderr
-
-
 @pytest.mark.parametrize("script", _LINK_REPORTING_SCANS)
 def test_a_document_linking_to_the_deleted_file_is_still_flagged(
         tmp_path, script):
@@ -113,6 +103,9 @@ def test_skipped_paths_are_counted_on_stderr_and_a_clean_tree_says_nothing(
     function that prints it also serves check_cairn."""
     repo = _make_repo(tmp_path, with_dangling_symlink=True)
     proc = _run(script, repo)
+    assert "Traceback" not in proc.stderr, proc.stderr
+    assert "FileNotFoundError" not in proc.stderr, proc.stderr
+    assert proc.returncode in (0, 1), proc.stderr
     assert f"skipped 2 {_SKIP_LINE}" in proc.stderr, proc.stderr
 
     clean = tmp_path / "clean"

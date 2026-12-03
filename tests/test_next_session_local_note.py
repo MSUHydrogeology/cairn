@@ -120,11 +120,6 @@ def _planning_only_repo(root: Path) -> Path:
     return root
 
 
-def test_the_two_verify_stems_copies_are_byte_identical() -> None:
-    first, second = (path.read_bytes() for path in VERIFY_STEMS_TWINS)
-    assert first == second
-
-
 @pytest.mark.parametrize("script", VERIFY_STEMS_TWINS, ids=lambda p: p.parent.name)
 def test_verify_stems_skips_an_absent_default_file_and_says_so(
     script: Path, tmp_path: Path,

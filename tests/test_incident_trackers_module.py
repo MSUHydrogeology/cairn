@@ -208,28 +208,13 @@ class TestSchemaContract:
                 f"canonical column {column!r} missing from "
                 f"forkable tracker template"
             )
-
-    def test_template_names_three_impact_values(
-        self, tmp_path: Path,
-    ) -> None:
-        assert _scaffold(tmp_path, [MODULE]) == 0
-        text = (tmp_path / TRACKER_TEMPLATE_DST).read_text(
-            encoding="utf-8",
-        )
+        # The three Impact values.
         for value in ("occurred", "prevented", "non-conflict"):
             assert value in text, (
                 f"Impact value {value!r} missing from forkable "
                 f"tracker template"
             )
-
-    def test_template_names_resolved_by_three_forms(
-        self, tmp_path: Path,
-    ) -> None:
-        """Resolved By accepts proposal-stem / commit-SHA / pending."""
-        assert _scaffold(tmp_path, [MODULE]) == 0
-        text = (tmp_path / TRACKER_TEMPLATE_DST).read_text(
-            encoding="utf-8",
-        )
+        # Resolved By accepts proposal-stem / commit-SHA / pending.
         for form in ("Proposal stem", "Commit SHA", "pending"):
             assert form in text, (
                 f"Resolved-By form {form!r} missing from forkable "

@@ -155,54 +155,32 @@ class TestPairTolerance:
             f"Archived proposal + live plan must NOT be flagged; got: {issues}"
         )
 
-    def test_two_proposals_flagged(self, tmp_path: Path) -> None:
-        """Two proposal files with the same stem IS a genuine ambiguity."""
+    @pytest.mark.parametrize("kind", ["proposals", "plans"])
+    def test_two_proposals_flagged(self, tmp_path: Path, kind: str) -> None:
+        """Two files of one kind (proposal or plan) with the same stem IS a
+        genuine ambiguity."""
         _make_repo(tmp_path)
-        stem = "2026-01-01-author-dupe"
-        (tmp_path / "dev" / "proposals" / f"{stem}.md").write_text("# p1\n")
-        (tmp_path / "dev" / "proposals" / "archive" / f"{stem}.md").write_text(
-            "# p2\n"
-        )
+        stem = f"2026-01-01-author-dupe-{kind}"
+        (tmp_path / "dev" / kind / f"{stem}.md").write_text("# one\n")
+        (tmp_path / "dev" / kind / "archive" / f"{stem}.md").write_text("# two\n")
         (tmp_path / "dev" / "PLANNING.md").write_text(f"see `{stem}`\n")
         issues = vs.check_stems(tmp_path)
         assert issues, (
-            "Two proposal files with the same stem must be flagged as ambiguous"
+            f"Two {kind} files with the same stem must be flagged as ambiguous"
         )
         assert "ambiguous" in issues[0]
 
-    def test_two_plans_flagged(self, tmp_path: Path) -> None:
-        """Two plan files with the same stem IS a genuine ambiguity."""
+    @pytest.mark.parametrize("kind", ["proposals", "plans"])
+    def test_single_stem_layout_is_clean(self, tmp_path: Path, kind: str) -> None:
+        """A stem with only a proposal (no plan yet), or only a plan (orphan,
+        perhaps its proposal was archived under a slightly different name), is
+        fine."""
         _make_repo(tmp_path)
-        stem = "2026-01-01-author-dupe-plan"
-        (tmp_path / "dev" / "plans" / f"{stem}.md").write_text("# plan1\n")
-        (tmp_path / "dev" / "plans" / "archive" / f"{stem}.md").write_text(
-            "# plan2\n"
-        )
-        (tmp_path / "dev" / "PLANNING.md").write_text(f"see `{stem}`\n")
-        issues = vs.check_stems(tmp_path)
-        assert issues, (
-            "Two plan files with the same stem must be flagged as ambiguous"
-        )
-        assert "ambiguous" in issues[0]
-
-    def test_single_proposal_only_clean(self, tmp_path: Path) -> None:
-        """A stem with only a proposal (no plan yet) is fine."""
-        _make_repo(tmp_path)
-        stem = "2026-01-01-author-proposal-only"
-        (tmp_path / "dev" / "proposals" / f"{stem}.md").write_text("# p\n")
+        stem = f"2026-01-01-author-{kind}-only"
+        (tmp_path / "dev" / kind / f"{stem}.md").write_text("# one\n")
         (tmp_path / "dev" / "PLANNING.md").write_text(f"`{stem}`\n")
         issues = vs.check_stems(tmp_path)
-        assert issues == [], f"Single proposal must resolve cleanly; got {issues}"
-
-    def test_single_plan_only_clean(self, tmp_path: Path) -> None:
-        """A stem with only a plan (orphan, perhaps proposal was archived
-        under a slightly different name) is not flagged."""
-        _make_repo(tmp_path)
-        stem = "2026-01-01-author-plan-only"
-        (tmp_path / "dev" / "plans" / f"{stem}.md").write_text("# plan\n")
-        (tmp_path / "dev" / "PLANNING.md").write_text(f"`{stem}`\n")
-        issues = vs.check_stems(tmp_path)
-        assert issues == [], f"Single plan must resolve cleanly; got {issues}"
+        assert issues == [], f"Single {kind} file must resolve cleanly; got {issues}"
 
 
 # ---------------------------------------------------------------------------

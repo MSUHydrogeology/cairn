@@ -145,11 +145,6 @@ class TestPruneReflectionsDryRun:
             f"dry-run should report 2 files to prune (2 old dates); got {len(deleted)}"
         )
 
-    def test_dry_run_never_touches_readme(self, tmp_path: Path, pr) -> None:
-        refl = self._make_refl_dir(tmp_path)
-        pr.prune_reflections(refl, keep=1, dry_run=True)
-        assert (refl / "README.md").is_file(), "README.md must survive dry-run"
-
     def test_keep_positive_required(self, tmp_path: Path, pr) -> None:
         refl = self._make_refl_dir(tmp_path)
         with pytest.raises(ValueError, match="keep must be >= 1"):

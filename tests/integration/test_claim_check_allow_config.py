@@ -82,21 +82,22 @@ class TestTheConfigIsWhereExemptionsLive:
             f'{rel} is clean even without the config -- the config is not '
             f'load-bearing, so this suite proves nothing about it')
 
-    def test_an_unreadable_config_grants_nothing(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize('content', [None, '{ this is not json'],
+                             ids=['missing', 'unparseable'])
+    def test_an_unreadable_config_grants_nothing(
+            self, tmp_path: Path, content: str | None) -> None:
         """Fail toward strict: a config that cannot be parsed exempts nothing.
 
         The opposite -- treating an unparseable exemption list as permissive --
-        would let a corrupted file silence the checker.
+        would let a corrupted file silence the checker.  An adopter who never
+        writes one simply has no exemptions, and that is not an error.
         """
         cc = _claim_check()
-        (tmp_path / 'dev' / '.cairn').mkdir(parents=True)
-        (tmp_path / 'dev' / '.cairn' / 'claim-check-allow.json').write_text(
-            '{ this is not json', encoding='utf-8')
+        if content is not None:
+            (tmp_path / 'dev' / '.cairn').mkdir(parents=True)
+            (tmp_path / 'dev' / '.cairn' / 'claim-check-allow.json').write_text(
+                content, encoding='utf-8')
         assert cc.load_allow_config(tmp_path) == {}
-
-    def test_a_tree_with_no_config_is_not_an_error(self, tmp_path: Path) -> None:
-        """An adopter who never writes one simply has no exemptions."""
-        assert _claim_check().load_allow_config(tmp_path) == {}
 
 
 class TestProseCarriesNoClaimCheckDirective:
