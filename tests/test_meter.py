@@ -458,52 +458,69 @@ def test_a_bad_workdir_map_makes_the_whole_config_invalid(maps):
 
 
 CHILD_THREAD = "019a0000-0000-7000-8000-000000000002"
+OTHER_LABEL = "D:\\Other\\Work\\sample"
 
 
-def _site_records(cwd):
-    """A parent turn at `cwd` that spawns a child and then waits on a test command."""
-    row = lambda kind, payload: {"type": kind, "timestamp": WHEN, "payload": payload}
-    return lines(
-        row("session_meta", {"id": CODEX_THREAD, "session_id": CODEX_THREAD, "source": "cli",
-                             "thread_source": "user", "history_mode": "legacy"}),
-        row("turn_context", {"turn_id": "turn-a", "cwd": cwd}),
-        row("event_msg", {"type": "collab_agent_spawn_end", "sender_thread_id": CODEX_THREAD,
-                          "new_agent_thread_id": CHILD_THREAD, "turn_id": "turn-a"}),
-        row("event_msg", {"type": "item_completed", "thread_id": CODEX_THREAD,
-                          "turn_id": "turn-a", "started_at_ms": 1_000, "completed_at_ms": 2_000,
-                          "item": {"type": "CommandExecution", "id": "item-a",
-                                   "command": "python -m pytest tests/test_x.py"}}))
+def _delegation_logs(setup, parent_cwd, child_cwd):
+    """A parent thread that spawns a child, and the child's reply, written as two Codex logs."""
+    row = lambda stamp, kind, payload: {"type": kind, "timestamp": stamp, "payload": payload}
+    usage = {"input_tokens": 20, "cached_input_tokens": 8, "cache_write_input_tokens": 0,
+             "output_tokens": 4, "reasoning_output_tokens": 2, "total_tokens": 24}
+    parent = lines(
+        row(WHEN, "session_meta", {"id": CODEX_THREAD, "session_id": CODEX_THREAD, "source": "cli",
+                                   "thread_source": "user", "history_mode": "legacy"}),
+        row(WHEN, "turn_context", {"turn_id": "turn-a", "cwd": parent_cwd}),
+        row(WHEN, "event_msg", {"type": "collab_agent_spawn_end", "sender_thread_id": CODEX_THREAD,
+                                "new_agent_thread_id": CHILD_THREAD, "turn_id": "turn-a"}),
+        row(WHEN, "event_msg", {"type": "item_completed", "thread_id": CODEX_THREAD,
+                                "turn_id": "turn-a", "started_at_ms": 1793880000000,
+                                "completed_at_ms": 1793880001000,
+                                "item": {"type": "CommandExecution", "id": "item-a",
+                                         "command": ["python", "-m", "pytest", "tests/test_x.py"]}}))
+    reply = "2026-11-05T12:00:30Z"
+    child = lines(
+        row(reply, "session_meta", {
+            "id": CHILD_THREAD, "session_id": CODEX_THREAD, "parent_thread_id": CODEX_THREAD,
+            "source": {"subagent": {"thread_spawn": {"parent_thread_id": CODEX_THREAD, "depth": 1}}},
+            "thread_source": "subagent", "history_mode": "paginated"}),
+        row(reply, "turn_context", {"turn_id": "turn-c", "cwd": child_cwd}),
+        row(reply, "token_usage_record", {
+            "thread_id": CHILD_THREAD, "session_id": CODEX_THREAD, "turn_id": "turn-c",
+            "root_turn_id": "turn-c", "response_id": "response-c", "usage": usage,
+            "turn_token_usage": usage, "thread_token_usage": usage}))
+    root = setup.roots["codex"]
+    (root / "parent.jsonl").write_bytes(parent)
+    (root / "child.jsonl").write_bytes(child)
 
 
-def _two_project_batch(tmp_path, cwd, mapped_to):
-    namespace = runpy.run_path(str(METER), run_name="meter_site_test")
-    root = tmp_path / "approved-logs"
-    config = {"version": 1, "enabled": True,
-              "sources": [{"alias": "codex-source", "tool": "codex", "root": str(root)}],
-              "projects": [{"alias": "project-a", "path": str(tmp_path / "a"), "remote": REMOTE},
-                           {"alias": "project-b", "path": str(tmp_path / "b"), "remote": REMOTE}],
-              "workdir_maps": [{"source": "codex-source", "workdir": LABEL,
-                                "project": mapped_to}]}
-    return namespace["read_records"](
-        "codex", io.BytesIO(_site_records(cwd)).readlines(), config=config,
-        source_aliases=["codex-source"], source_root=str(root))
+def _child_steps(tmp_path, monkeypatch, capsys, parent_cwd):
+    """Steps that the child's reply is tied to, after the parent staged step C1 before the spawn."""
+    setup = Setup(tmp_path)
+    _config_with_maps(setup, [MAP])
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
+    run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    _delegation_logs(setup, parent_cwd, LABEL)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    export = json.loads(setup.export().read_text(encoding="utf-8"))
+    return [row["step"] for row in export["by_plan_step"] if row["events"]], export
 
 
-@pytest.mark.parametrize("mapped_to, other", [("project-b", "project-a"), ("project-a", "project-b")])
-def test_a_mapped_label_confirms_a_spawn_proof_only_for_its_own_project(
-        tmp_path, mapped_to, other):
-    batch = _two_project_batch(tmp_path, LABEL, mapped_to)
-    assert {proof[2] for proof in batch["native_spawns"]} == {mapped_to}
-    assert other not in {proof[2] for proof in batch["native_spawns"]}
+def test_a_child_reply_is_tied_to_the_parent_step_when_both_carry_the_mapped_label(
+        tmp_path, monkeypatch, capsys):
+    steps, _export = _child_steps(tmp_path, monkeypatch, capsys, LABEL)
+    assert steps == ["C1"]
 
 
-def test_an_unmapped_label_confirms_no_spawn_proof(tmp_path):
-    batch = _two_project_batch(tmp_path, "D:\\Other\\Work\\sample", "project-b")
-    assert not batch["native_spawns"]
+def test_a_child_reply_is_not_tied_when_the_parent_label_is_not_mapped(
+        tmp_path, monkeypatch, capsys):
+    steps, _export = _child_steps(tmp_path, monkeypatch, capsys, OTHER_LABEL)
+    assert "C1" not in steps
 
 
-def test_a_mapped_label_ties_a_wait_to_the_mapped_project_only(tmp_path):
-    waits = _two_project_batch(tmp_path, LABEL, "project-b")["wait_candidates"]
-    assert [wait["project_alias"] for wait in waits] == ["project-b"]
-    other = _two_project_batch(tmp_path, "D:\\Other\\Work\\sample", "project-b")["wait_candidates"]
-    assert [wait["project_alias"] for wait in other] == [None]
+@pytest.mark.parametrize("cwd, executions", [(LABEL, 1), (OTHER_LABEL, 0)])
+def test_a_test_command_wait_counts_only_under_a_mapped_label(
+        tmp_path, monkeypatch, capsys, cwd, executions):
+    _steps, export = _child_steps(tmp_path, monkeypatch, capsys, cwd)
+    observed = (export.get("wait") or {}).get("observed") or {}
+    assert observed.get("executions", 0) == executions
