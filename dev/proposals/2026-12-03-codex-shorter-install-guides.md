@@ -1,7 +1,7 @@
 # Shorten the upgrade guide and check the install materials
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -71,3 +71,13 @@ Accepted both findings. For every tracked page and script in the two trees, the 
 Keep operative install sequence and scaffold rules in `install/BOOTSTRAP.md` and install or upgrade steps where adopters follow them. If an adopter agent duty is mentioned in a guide, point to its installed authoritative home and confirm it stays there. Public explanations belong under `docs/`; findings, comparisons and proposed retirements belong in the plan. Preserve all stop conditions and user-owned file protections.
 
 **Scope delta**: preserved.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** In chat, after the Step 0 decision batch:
+
+> “Great, I accept all three of those proposals as revised.”
+
+Scribed by Codex.

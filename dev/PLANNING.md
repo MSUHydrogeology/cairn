@@ -11,7 +11,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- **Waiting on Maintainer**: v0.10 Step 0 proposals.
+- Nothing waiting.
 
 ## v0.9: shipped
 
@@ -34,10 +34,10 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 0 | Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, pointing older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate") | Maintainer decision | [proposal](proposals/2026-12-03-codex-shorter-install-guides.md) |
-| 0 | Assess all of `install/` and `templates/onboarding/`: every page and script current, well structured and needed | Maintainer decision | [proposal](proposals/2026-12-03-codex-shorter-install-guides.md) |
-| 0 | The graph runner keeps every green when tracked files change during a run, dropping only results whose own guarded inputs changed | Maintainer decision | [proposal](proposals/2026-12-03-codex-retain-graph-results-during-edits.md) · Maintainer, 2026-12-03 |
-| 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | Maintainer decision | [proposal](proposals/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
+| 0 | Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, pointing older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate") | accepted; plan next | [proposal](proposals/2026-12-03-codex-shorter-install-guides.md) |
+| 0 | Assess all of `install/` and `templates/onboarding/`: every page and script current, well structured and needed | accepted; plan next | [proposal](proposals/2026-12-03-codex-shorter-install-guides.md) |
+| 0 | The graph runner keeps every green when tracked files change during a run, dropping only results whose own guarded inputs changed | accepted; plan next | [proposal](proposals/2026-12-03-codex-retain-graph-results-during-edits.md) · Maintainer, 2026-12-03 |
+| 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | accepted; plan next | [proposal](proposals/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
 | 1 | The Consumer's post-tag pass, which now also removes archived plans no live document names | proposal review | [draft](proposals/2026-12-03-codex-consumer-post-tag-091.md) · [module](modules/consumer.md) |
 | 1 | Test the Consumer end to end on rule and test removals across current models (adherence, retained promises, outcome quality, effort), then decide whether to ship it as an optional adopter module | after the post-tag pass | [draft](proposals/2026-12-03-codex-consumer-adopter-trial.md) |
 | 2 | Remove lifecycle citations (dated proposal or plan names, labels such as "Chunk F" or "Stage N") from about 60 shipped files and 45 test files, per `dev/rules/conventions.md`; anything that moves files waits on step 2 | proposal review | [draft](proposals/2026-12-03-codex-remove-lifecycle-citations.md) |

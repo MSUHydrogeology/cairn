@@ -1,7 +1,7 @@
 # Keep valid graph results when work changes during a run
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -82,3 +82,13 @@ Accepted the finding. The launch and publication snapshots alone do not prove wh
 When reporting against the updated checkout, compare the documented test and guarded inputs from the run with the current ones. Keep the results that still apply, including on the existing native release route, under its independently verified acquisition and current writer rules. Use the public graph fixture to change and restore a guarded input in the working checkout while its stable acquisition runs. Verify the child reads the acquired input, a lasting input edit leaves only its affected file due, and a disturbed or unavailable acquisition never goes green. Time the extra clean-checkout setup on one named run; the plan should reject recurring machinery that costs more than the reruns it saves.
 
 **Scope delta**: preserved.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** In chat, after the Step 0 decision batch:
+
+> “Great, I accept all three of those proposals as revised.”
+
+Scribed by Codex.

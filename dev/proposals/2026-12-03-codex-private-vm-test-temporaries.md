@@ -1,7 +1,7 @@
 # Give each Cairn VM test run its own temporary folder
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -66,3 +66,13 @@ Accepted the finding. Managed pytest means `vm.py graph` and `vm.py run` with th
 Arbitrary commands, including scripts that might invoke pytest indirectly, keep working as generic `vm.py run` commands. They receive an invocation-local process temp root for default scratch use. Cairn does not promise to control paths those commands choose themselves. It reports this limit and asks callers that need guaranteed pytest isolation to use one of the managed entry points. Cleanup can remove only the verified root created for its invocation. `vm.py clean` becomes a checkout diagnostic and cannot search for or delete other temp folders. Verify direct, graph, conflicting-option and indirect routes on both VMs while a known unrelated directory stays untouched.
 
 **Scope delta**: preserved.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** In chat, after the Step 0 decision batch:
+
+> “Great, I accept all three of those proposals as revised.”
+
+Scribed by Codex.
