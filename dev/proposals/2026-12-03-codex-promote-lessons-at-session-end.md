@@ -45,3 +45,22 @@ A casual goodbye starts work without direction, a repeat problem still has no sh
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal would make reflection easier to request and route lasting lessons into shared guidance while keeping private material local. I recommend revision before a decision.
+
+**Finding.** The v0.10 board asks the project to count recurrences of five named problems; the proposal instead uses them as prompts and names no place or actor to record a recurrence. A prompt alone cannot establish whether an occurrence was counted or whether the lesson recurred after a fix. Specify who records each observed recurrence in an existing durable home, including the pattern and date, and how later sessions use that record; or record the omitted count for the Maintainer to decide. This need not introduce a separate tracker.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, if the recurrence outcome has a durable route and the reflection remains explicitly requested.
+2. **How does it fit the project?** It advances the v0.10 session-end and shared-lessons items using the existing skill, shared rules and the learning-from-use strategy.
+3. **Best alternative.** Keep the existing routine and improve only the lesson-capture prompt; that avoids a broader guidance change but leaves the daily encouragement gap.
+4. **What would show it wrong?** Private reflection material reaches shared files, a goodbye starts a routine without a request, or recurring problems lack a durable count.
+
+**Does any rule weaken or disappear?** No weakening is proposed: execution remains explicit and full-handoff and consent requirements remain. The final instructions must be checked against their authoritative homes.
+
+I read the proposal, v0.10 board, learning-from-use strategy, session-end skill and local custom routine at `55cec6b22`. I did not execute a session end, inspect private reflections or test a recurrence.
