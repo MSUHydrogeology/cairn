@@ -1,7 +1,7 @@
 # Keep valid graph results when work changes during a run
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)

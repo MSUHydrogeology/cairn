@@ -1,7 +1,7 @@
 # Shorten the upgrade guide and check the install materials
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
