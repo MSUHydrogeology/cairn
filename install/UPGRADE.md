@@ -98,7 +98,11 @@ If the move says `unproved ancestry; the Cairn checkout is shallow, so the relea
    `python dev/tools/intent.py` with the same arguments, through the framework
    configuration if applicable. Keep the project's interpreter and other hook
    steps. If you have no Cairn hooks, you can skip this check.
-7. If `--plan` prints `Run python install/scaffold.py upgrade --target <repo> --heal-layout to remove lock keys the security verification refuses.`, run `upgrade --target <repo> --heal-layout`, then commit `dev/.cairn/cairn-lock.yml`. The same command also fixes a setting that still names a pre-0.8 path; `--plan` cannot show that setting, so `--apply` prints `A setting still names a pre-0.8 path; run upgrade --heal-layout.` when one is left, and run `upgrade --heal-layout` then too. If `--heal-layout` prints `dev/.cairn/profile.yml also names python scripts/claim_check.py; change it there`, edit that line in `dev/.cairn/profile.yml` yourself to the path it prints, because the tool does not change that file. Its `Nothing to heal.` line means there is nothing to do.
+7. Run `upgrade --target <repo> --heal-layout`, then commit `dev/.cairn/cairn-lock.yml`, when either line appears:
+   - `--plan` prints `Run python install/scaffold.py upgrade --target <repo> --heal-layout to remove lock keys the security verification refuses.`
+   - `--apply` prints `A setting still names a pre-0.8 path; run upgrade --heal-layout.` (`--plan` cannot see this one.)
+
+   If `--heal-layout` prints `dev/.cairn/profile.yml also names python scripts/claim_check.py; change it there`, edit that line in `dev/.cairn/profile.yml` yourself to the path it prints; the tool does not change that file. `Nothing to heal.` means there is nothing to do.
 
 If a run stops partway, the next `upgrade` command says where the unfinished
 move is; resume it with `--apply --migration-receipt <digest>`.

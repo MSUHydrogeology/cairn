@@ -34,6 +34,9 @@ Focus: code architecture and scientist use, not testing; testing work goes to v0
 
 **Step 0. Upgrade and install guides** (Maintainer, 2026-12-03: right after 0.9.1). Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, and point older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate"). Then a thorough assessment of the whole `install/` folder and `templates/onboarding/`: every page and script current, well structured, and needed (Maintainer, 2026-12-03).
 
+- The graph runner records every file that passed, even when tracked files change during the run; it drops only results whose own guarded inputs changed, instead of discarding the whole run (Maintainer, 2026-12-03: "Runs should always record greens"). Seen three times in the v0.9.1 cut.
+- Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account (modflow_tools, 2026-12-03).
+
 **Step 1. The Consumer.**
 
 - The post-tag pass, which now also removes archived plans no live document names ([module](modules/consumer.md)).
