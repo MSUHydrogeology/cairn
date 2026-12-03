@@ -45,3 +45,20 @@ The advisory sends heavy work to implementation before its Security Review or st
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Codex (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal would make the advisory follow the existing review rule and keep its evidence stops. I read the committed proposal, the review rule, both routing branches in `dev/tools/board.py`, and the cited live proposal and plan. I did not run tests.
+
+**Finding:** Specify the heavy-work case without a plan. `dev/agent_collaboration.md` > "Review rules" puts Security Review on the proposal when no plan follows, while this proposal says to use the plan-review obligation for accepted heavy work without stating that condition. `dev/tools/board.py:450-451` currently sends every non-light accepted proposal to plan writing. Add the intended no-plan route and its evidence requirements, or explicitly limit this change to heavy work with a plan and preserve a stop for the other case. Verify that missing proposal Security Review cannot route no-plan heavy work to implementation.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, with the no-plan boundary resolved; the present advisory asks for a review at the wrong stage when a plan follows.
+2. **How does it fit the project?** It updates both copies of the existing advisory and repairs the live legacy heading; the review rule and Maintainer's authority remain in place.
+3. **Best alternative.** Keep the current advisory and handle its incorrect stop manually; this avoids code changes but leaves the recurring mismatch.
+4. **What would show it wrong.** A public route that recommends implementation without the required Security Review, or asks for a second Security Review contrary to the recorded obligations, would show it wrong.
+
+The heading repair preserves the review text; I found no proposed rule removal or weakening. The result depends on the plan and implementation resolving the finding and checking the public routes; I have not inspected those future changes.
