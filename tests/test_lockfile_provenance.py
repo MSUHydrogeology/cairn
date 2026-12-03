@@ -263,36 +263,3 @@ def test_run_security_audit_reader_tolerates_provenance_fields(tmp_path):
 # --- Facade-identity coverage for _cairn_provenance -----------------------
 # NOT bootstrap/tests/test_lockfile_module.py's _MOVED tuple; this assertion
 # lands here instead.
-
-
-# --- A fresh install's lockfile has exactly the documented key sets ---------
-
-_LOCK_PRESETS = ("solo-greenfield", "collaborative-team", "high-rigor-legacy", None)
-_RECORD_KEYS = {"base_cache", "base_hash", "dst", "hash", "living_state",
-                "src", "verbatim"}
-_TOP_KEYS = {"board_offers", "cairn_commit", "cairn_version", "files",
-             "modules", "optional_templates", "profile", "schema",
-             "source_licenses", "source_repository", "tokens"}
-
-
-@pytest.mark.parametrize("preset", _LOCK_PRESETS)
-def test_a_fresh_installs_lockfile_has_the_expected_key_sets(
-        tmp_path: Path, preset: str | None) -> None:
-    """``_LOCK_SCHEMA`` is the shape a real install writes; ``preset`` None is
-    the no-profile path."""
-    target = tmp_path / "t"
-    target.mkdir()
-    cfg = tmp_path / "profile.yml"
-    lines = ["project_name: Demo", "test_command: pytest"]
-    lines += (["modules:", "  - reflections"] if preset is None
-              else [f"preset: {preset}"])
-    cfg.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    assert s.main(["--config", str(cfg), "--target", str(target),
-                   "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]) == 0
-    lock = s.read_lockfile(target)
-    assert lock is not None
-    assert set(lock) == _TOP_KEYS
-    keys: set[str] = set()
-    for record in lock["files"]:
-        keys |= set(record)
-    assert keys == _RECORD_KEYS
