@@ -195,6 +195,15 @@ the comparison decides, not the diff. Control: from v0.3.0 to v0.4.0 the diff
 lists 20 templates, the collaboration agreement among them, and the comparison
 lists the same 20 destinations.
 
+**Upgrade check.** On the Mac, upgrade a project installed by each release the
+candidate upgrades from directly: every tag of the two previous minor
+releases and every earlier tag of the current minor (at 0.9.1: v0.7.0,
+v0.8.0, v0.8.1 and v0.9.0). For each, in scratch, install from a clone at the
+tag with a collaborative-team profile and commit, then follow
+`install/UPGRADE.md` with the candidate. `install/verify_integrity.py` must
+say OK at the end. A refusal, or a manual step the guide does not name, stops
+the cut. Put each route's result in the release notes.
+
 Two techniques that earned their place in past runs:
 
 * **Grep the tree for the outgoing version string first.** It proves the
