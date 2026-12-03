@@ -54,7 +54,8 @@ def commit_plan(root, status, extra=None):
                              encoding="utf-8")
     for name, text in (extra or {}).items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text(text, encoding="utf-8")
+        with open(root / name, "w", encoding="utf-8", newline="\n") as handle:  # byte-exact on Windows
+            handle.write(text)
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "plan")
 

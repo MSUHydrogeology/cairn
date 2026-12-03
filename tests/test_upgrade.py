@@ -4090,8 +4090,11 @@ def test_plan_lists_files_holding_the_old_plan_path(tmp_path: Path) -> None:
     (project / "binary.bin").write_bytes(b"\0" + old.encode("utf-8"))
     (project / "big.md").write_text(old + "\n" + "x" * (300 * 1024), encoding="utf-8")
     (project / "untracked.md").write_text(f"untracked {old}\n", encoding="utf-8")
-    odd = project / "odd\x1bname.md"
-    odd.write_text(f"odd {old}\n", encoding="utf-8")
+    odd_made = True
+    try:
+        (project / "odd\x1bname.md").write_text(f"odd {old}\n", encoding="utf-8")
+    except OSError:  # Windows forbids an escape byte in a file name
+        odd_made = False
     _link_or_skip(project / "linked.md", outside / "far.md")
     _link_or_skip(project / "linkdir", outside, directory=True)
     if hasattr(os, "mkfifo"):
@@ -4113,7 +4116,8 @@ def test_plan_lists_files_holding_the_old_plan_path(tmp_path: Path) -> None:
         assert "skipped" in line_for(f"'{skipped}'")
     assert "binary.bin" not in out
     assert "\x1b" not in out
-    assert "odd\\x1bname.md" in out
+    if odd_made:
+        assert "odd\\x1bname.md" in out
     # Git does not list a FIFO, so the scan never reads it and the plan finishes.
     assert "pipe.md" not in out
     assert plan_done.returncode == 0

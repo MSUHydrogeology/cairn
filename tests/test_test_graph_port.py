@@ -2878,7 +2878,7 @@ def open_candidate(root):
     recorded = json.loads(release.stdout.splitlines()[-1])
     assert recorded["seen"] and not any(recorded["seen"]), release.stdout + release.stderr
     assert recorded["status"] == 0, release.stdout + release.stderr  # the release run completes, skip included
-    assert SKIPPED in release.stdout + release.stderr, release.stdout + release.stderr
+    assert SKIPPED in (release.stdout + release.stderr).replace("\\", "/"), release.stdout + release.stderr
     # The release run ran the skipped file as a release file, so it is not green: still a gap.
     refusal = _graph(root, "run", "--release-spot-check", "--seed", "6", status=1)
     assert f"sampled {SKIPPED}" in refusal.stdout and "PASS" not in refusal.stdout
