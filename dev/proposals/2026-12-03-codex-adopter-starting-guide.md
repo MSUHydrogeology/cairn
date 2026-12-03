@@ -1,7 +1,7 @@
 # Give prospective adopters one clear starting page
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: N/A (light)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Show scientists what Cairn adds, what the current installer delivers and when a project might need more. [Revised proposal](#revised-proposal)
+Make the existing on-ramp the one starting page for what Cairn installs today and which practices a project may need next. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -101,3 +101,9 @@ Use the current `solo-greenfield` preset for a named, runnable example. Read its
 **Foundations**: 1. Should this happen as framed? Yes, provided it consolidates rather than adds a fourth competing entry guide. 2. How does it fit? First Step 4 deliverable, clearly separating what ships today from planned adoption levels. 3. Best alternative: tighten `README.md`, `docs/index.html`, and `install/on-ramp/README.md` in place with zero new files. 4. What would show it wrong: a fresh reader still unable to tell what `scaffold.py` installs today versus what is planned, or the file list drifting as soon as Level 1 lands.
 
 **Functional prose**: Public documentation only; no operative rule changes.
+
+## Scope for decision
+
+The [revised proposal](#revised-proposal) applies with these refinements.
+
+Publish the new guidance in `install/on-ramp/README.md`, using the current `solo-greenfield` example and the delivered-file list from its real manifest. Point the root README and the project site there, repairing the stale on-ramp link in the site. Leave the detailed template reference in `docs/templates.md` and remove duplicated starter inventories from entry pages if the same information belongs to the on-ramp. The earlier proposal to create `docs/adopting-cairn.md` is superseded. The fresh-reader check still distinguishes currently shipped profiles from proposed levels.

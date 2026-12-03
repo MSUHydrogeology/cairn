@@ -1,7 +1,7 @@
 # Offer the next Cairn practice when a project reaches its own budget
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Offer the test graph when a measured test run exceeds the project’s budget or a provisional two-minute default. [Revised proposal](#revised-proposal)
+Offer the test graph when an ordinary test run passes the project’s budget or a provisional two-minute default. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -96,3 +96,9 @@ Start with projects that have no test graph installed or selected. Use the elaps
 **Foundations**: 1. Should this happen as framed? Yes — one trigger at a time with remembered declines is low-risk and testable. 2. How does it fit? Reuses the adopter module-offer record (`templates/skills/session-start/SKILL.md:94`) and feeds the adoption-levels design. 3. Best alternative: trigger only from in-session ordinary test runs, skipping external CI log files entirely to minimize the read surface. 4. What would show it wrong: repeated noisy offers, zero triggers firing, or session-start acting on untrusted log text.
 
 **Functional prose**: Touches `templates/skills/session-start/SKILL.md`; preserve `--drain` suppression, at-most-one offer per run, and explicit operator consent before installing anything.
+
+## Scope for decision
+
+The [revised proposal](#revised-proposal) applies with these refinements.
+
+Use elapsed time already observed in the session or a bounded, fixed-format local numeric record from a verified regular file. Use an existing duration only if it represents the same ordinary test scope as the budget. Keep arbitrary logs and their contents outside the trigger. Follow the existing offer rules for one offer, remembered answers, explicit consent and suppression in drain mode. Schedule the broader pilot after the profile change creates fresh adopters without the graph. A project that explicitly opted out is a clear early trial case. The two-minute default is a tuneable pilot value, not a measured universal budget.

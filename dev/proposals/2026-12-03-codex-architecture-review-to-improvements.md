@@ -1,7 +1,7 @@
 # Turn architecture observations into verified improvements
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Compare four architecture tools on one Cairn revision, then use what you learn to choose and verify a design improvement. [Revised proposal](#revised-proposal)
+Compare the four architecture tools on one Cairn revision and test whether each helps a scientist choose or verify an improvement. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -105,3 +105,9 @@ Try a small action card on inherited code and a new design. Describe the observa
 **Foundations**: 1. Should this happen as framed? Yes — measuring tool overlap before changing the shipped module avoids adding redundant prose. 2. How does it fit? Directly implements v0.10 Step 3 without expanding template scope prematurely. 3. Best alternative: edit the architecture-review template directly, which leaves overlap between the four tools unresolved. 4. What would show it wrong: all four tools answering the same questions, or the action card adding prose without changing any choice or verification step.
 
 **Functional prose**: No operative rule changes unless the trial justifies a follow-on module edit.
+
+## Scope for decision
+
+The [revised proposal](#revised-proposal) applies with these refinements.
+
+Choose and name two publicly committed workflows in the plan, one inherited and one new-design case. Use the same Cairn commit or a cited public example where it suits the case. Keep adopter-private files and the parked adopter layout trial outside those inputs. Retain the architecture strategy note and the earlier action-card and before-and-after checks.

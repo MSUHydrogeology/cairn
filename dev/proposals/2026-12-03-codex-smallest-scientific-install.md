@@ -1,16 +1,16 @@
 # Build a minimal starting install for one scientific project
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
-**Rules that apply**: dev/rules/conventions.md
+**Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md
 
 ## Decision summary
 
-Build a notebook-scale install with a short starter guide, one known-result check and a clear route to fuller review. [Revised proposal](#revised-proposal)
+Build a minimal notebook install with a short guide, a known-result check and the safeguards a solo scientist needs. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -117,3 +117,9 @@ For work that changes a scientific assumption or a published or acted-on result,
 **Foundations**: 1. Should this happen as framed? Yes — highest-value Step 4 change once the guide-upgrade mechanics and Level-1 security boundary are explicit. 2. How does it fit? Prerequisite for adoption-level presets and the `test-graph` budget offer. 3. Best alternative: an explicit `modules:` preset with no second `agent_collaboration.md` variant, avoiding same-path template swaps at the cost of a longer guide. 4. What would show it wrong: upgrading from Level 1 to Level 2 failing with a lock/merge conflict, or Level 1 dropping a safeguard a solo scientist's agent needs.
 
 **Functional prose**: Alters core template prose; the secrets rule, scientific error check, and positive-control requirements must not weaken.
+
+## Scope for decision
+
+The [revised proposal](#revised-proposal) applies with these refinements.
+
+Include the existing content-security module, the secrets rule and the established one-time adoption history check, under its current authority and checks. Keep the test graph, work intents and Meter out of the starter. For the same-path transition to the full collaboration guide, record the verified starter guide as the old merge base and the full guide as the new source using existing lockfile and stage/merge handling. Confirm the transition of a clean file and one with adopter edits; only genuine text collisions require normal resolution. The plan Security Review covers the first install, guide and lockfile transition, and the scientific error check and positive control described above.

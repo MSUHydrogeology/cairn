@@ -1,16 +1,16 @@
 # Use adoption levels to recommend a starting profile
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
-**Rules that apply**: dev/rules/conventions.md
+**Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md
 
 ## Decision summary
 
-Make the notebook starter the proposed plain-install default, with fuller levels and add-ons chosen explicitly as a project grows. [Revised proposal](#revised-proposal)
+Use Level 1 as the proposed fresh-install default and preserve what existing profile names and upgrades mean. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -105,3 +105,9 @@ Preserve explicit module lists, previously supported profile names and their mea
 **Foundations**: 1. Should this happen as framed? Yes — cleanly decouples trust boundaries from project size and aligns defaults with Level 1. 2. How does it fit? Connects the starter install and the `test-graph` offer into one catalog. 3. Best alternative: document the existing three presets without changing `_DEFAULT_ON_MODULES`, which leaves plain installs near Level 3. 4. What would show it wrong: upgrading adopters silently losing `test-graph` or `work-intents`, or a project with private data getting placed at Level 1 without a trust-boundary prompt.
 
 **Functional prose**: Touches `install/BOOTSTRAP.md` and `install/dimensions/`; the invariant kernel and risk-based review tiers must remain intact.
+
+## Scope for decision
+
+The [revised proposal](#revised-proposal) applies with these refinements.
+
+Retain `solo-greenfield` as a compatibility preset with its current roster, including for explicit new selections. Apply the Level 1 default only to a fresh install with no explicit profile or module list. Resolve previously supported presets to their original choices even after the graph leaves the unconditional default. Upgrades keep the recorded graph and work-intent modules; users choose any removal through the normal route. Meter belongs at Level 3 with its existing consent. Placement advice for a legacy project uses bounded, local, read-only facts, skips links and stops offering a confident answer when the evidence is ambiguous. The heavy plan verifies these choices at both install and upgrade entry points.

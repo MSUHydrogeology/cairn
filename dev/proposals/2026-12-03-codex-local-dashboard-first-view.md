@@ -1,16 +1,16 @@
 # Build the first useful local Cairn Dashboard view
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
-**Proposed tier**: standard
-**Plan review**: required(Internal)
+**Proposed tier**: heavy
+**Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
-**Rules that apply**: dev/rules/conventions.md
+**Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md
 
 ## Decision summary
 
-Build the read-only local release board first, then run the retained four-view visual comparison before promoting more Dashboard views. [Revised proposal](#revised-proposal)
+Build Cairn’s local release board first, then compare four ways to show code changes before expanding the Dashboard. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -117,3 +117,11 @@ The Step 3 comparison of the four architecture tools may use findings already av
 **Foundations**: 1. Should this happen as framed? Yes — two-chunk delivery ships immediate release-board value without stalling on the C3 pilot. 2. How does it fit? Implements v0.10 Step 6 while honoring the retained C3 criteria. 3. Best alternative: separate the C3 visual pilot into its own follow-on proposal so the HTML release board has zero external-tool dependency. 4. What would show it wrong: generated HTML breaking offline or on hostile commit text, output files leaking into git commits, or C3 showing visuals do not outperform `board.py` + `code_map.py`.
 
 **Functional prose**: No operative rule changes.
+
+## Scope for decision
+
+The [revised proposal](#revised-proposal) applies with these refinements.
+
+Scope the first release board and later visual pilot to Cairn’s own development. Generate a static page under an ignored local output path. Treat supplied titles, paths, history and summaries as data. Validate bounded reads of expected regular files without following links, render labels as escaped text, make control characters legible, and use local assets with no network fetches. Allow only the reviewed subset of a sanitized Meter export. Review the read and render boundary at the plan stage and verify offline rendering and an ambiguous or unavailable input. Use the existing JSON output of `dev/tools/code_map.py` in the pilot. A new JSON flag is unnecessary. Assess CodeCharta’s license and data and execution boundaries before using it. The first board is deliverable independently. Later complexity and effort tabs may use the pilot evidence and require a future product decision.
+
+Untracked paths: `dev/measurement/dashboard.html`

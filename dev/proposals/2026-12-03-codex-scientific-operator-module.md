@@ -1,16 +1,16 @@
 # Give scientific projects a practical Operator module
 
 **Author**: Codex (Strategy)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
-**Rules that apply**: dev/rules/conventions.md
+**Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md
 
 ## Decision summary
 
-Offer scientific Operators a short guide to supported commands, reproducible run records and checks against a reference. [Revised proposal](#revised-proposal)
+Give Operators a guide to supported scientific workflows, reproducible run records and checks against a reference. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -104,3 +104,9 @@ A record names the code revision, config stack, inputs rebuilt or reused and why
 **Foundations**: 1. Should this happen as framed? Yes — strong, practical harvest from two real scientific adopters. 2. How does it fit? Directly implements v0.10 Step 5 and turns `OPERATOR.md` from stops-only into usable workflow guidance. 3. Best alternative: ship `OPERATOR.md` + run-rules starter first, then CLI parity and run records in a second pass. 4. What would show it wrong: Operators bypassing the CLI to call internal functions, leaking private region parameters into tracked run records, or treating positive authority as permission to edit tracked files.
 
 **Functional prose**: Edits `templates/core/OPERATOR.md`; all four existing stops and the release-tree stop must remain intact.
+
+## Scope for decision
+
+The [revised proposal](#revised-proposal) applies with these refinements.
+
+Preserve all existing Operator stops, including in a release tree without `dev/`. If the required guidance, authority or protected check cannot be verified, the Operator stops and asks. Verify the shipped wording preserves that duty. Recommend existing commands and notebooks as the general Operator boundary. Broader permission to write scratch analysis scripts remains a separate, explicit project choice; any such permission must still honor the existing scope and private-output boundaries. Keep #19 open for its broader scientific-software dimensions and governance work unless the Maintainer explicitly determines the delivered module has covered it. Keep plan-stage Security Review for the install mapping.

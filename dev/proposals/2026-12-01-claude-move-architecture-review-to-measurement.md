@@ -1,7 +1,7 @@
 # Move the architecture review into `dev/measurement/`
 
 **Author**: Claude (Developer)
-**Status**: revising
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -12,7 +12,7 @@ Proposed paths: `dev/measurement/architecture_review.md`
 
 ## Decision summary
 
-Move the architecture-review record into `dev/measurement/` and give adopters a manual move that keeps their edits and install record. [Revised proposal](#revised-proposal)
+Move the architecture review into `dev/measurement/`, with an owner-led upgrade that carries its existing edits and install record. [Scope for decision](#scope-for-decision)
 
 ## Context
 
@@ -100,3 +100,9 @@ This section is the scope for the next decision.
 **Foundations**: 1. Should this happen as framed? Yes — the table-driven move design earns its keep. 2. How does it fit? Consolidates dated records under `dev/measurement/` and simplifies future moves. 3. Best alternative: a second single-purpose flag, which adds avoidable removal debt. 4. What would show it wrong: an existing install without `architecture-review` receiving a move prompt, or `--plan` proposing a duplicate rubric beside an edited old copy.
 
 **Functional prose**: No rule weakens; `dev/modules/consumer.md` already treats `dev/measurement/` as records.
+
+## Scope for decision
+
+The [revised proposal](#revised-proposal) applies with these refinements.
+
+Use the previously revised move scope. Keep the original ordinary review as historical evidence and use the current plan-stage Security Review. The board’s advisory reader does not yet recognize that schedule for heavy work or the legacy ordinary review heading. The roadmap records one correction for both cases. The written proposal and its actual review records govern the Maintainer’s Decision.
