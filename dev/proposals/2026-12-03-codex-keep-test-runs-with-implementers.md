@@ -45,3 +45,20 @@ Ordinary reviews repeat the developer's tests, or an existing independent check 
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Codex (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal keeps an independent judgment of evidence while assigning existing test runs to the implementer. I read the committed proposal and both collaboration guides, the testing and working agreements rules, and the proposal template. I did not run tests or inspect the issue itself.
+
+**Finding:** The evidence plan asks review to confirm that the installed guidance assigns three cases correctly, but the guidance does not yet contain the proposed clarification (`templates/core/dev/agent_collaboration.md`, “The review sweep”). A proposal review can assess the intended assignment, but cannot confirm the eventual text. Close this by assigning the three-case walkthrough and security-exception check to implementation verification against both changed guides; the proposal review can evaluate the cases in principle.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes: a passing applicable check can be assessed from its report, a missing check becomes a finding for the implementer, and a separate reviewer probe can investigate a different question.
+2. **How does it fit the project?** It clarifies the test-once rule in `dev/rules/testing.md` and preserves the existing independent security provisions in `dev/agent_collaboration.md`.
+3. **Best alternative.** Leave the guidance as it is and rely on reviewer judgment; that avoids another instruction but leaves the reported ambiguity.
+4. **What would show it wrong.** An independent check loses its trigger or reviewers cannot investigate a distinct concern without repeating an existing run.
+
+**Does any rule weaken or disappear?** The proposed division restricts ordinary reviewers' use of existing tests; it explicitly retains independent security checks and allows distinct probes. The final wording remains to be checked after implementation.
