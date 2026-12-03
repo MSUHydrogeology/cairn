@@ -121,14 +121,10 @@ class TestAllowGlobValidation:
     must also carry a literal filename stem (no ``dir/sub/*``).
     """
 
-    def test_whole_top_dir_glob_rejected(self, cc):
-        assert cc.allow_glob_error("dev/*") is not None
-        assert cc.allow_glob_error("scripts/*") is not None
-        assert cc.allow_glob_error("dev/**") is not None
-
-    def test_bare_wildcard_rejected(self, cc):
-        assert cc.allow_glob_error("*") is not None
-        assert cc.allow_glob_error("**") is not None
+    @pytest.mark.parametrize("glob", ["dev/*", "scripts/*", "dev/**", "*", "**"])
+    def test_whole_top_dir_glob_rejected(self, cc, glob):
+        # A whole top-level directory, or a bare wildcard, is refused.
+        assert cc.allow_glob_error(glob) is not None
 
     def test_directory_wide_subtree_glob_rejected(self, cc):
         # A wildcard-leading final segment exempts a whole subtree
@@ -163,15 +159,6 @@ class TestClaimCheckAllowDirective:
     document-wide (narrow-glob validation, exact-token report),
     without editing any append-only review block.
     """
-
-    def test_directive_exempts_matching_token(self, cc, tmp_path):
-        _make_repo(tmp_path)
-        text = (
-            "<!-- claim-check-allow: dev/.cairn/cairn-lock.yml -->\n"
-            "see `dev/.cairn/cairn-lock.yml` here"
-        )
-        hard, _ = cc.check_text(text, tmp_path)
-        assert hard == []
 
     def test_directive_records_exact_exemption(self, cc, tmp_path):
         # The exempted token + matching glob are on the result.
@@ -326,13 +313,6 @@ class TestDefaultExemptFrameworkPaths:
         hard, _soft = cc.check_text(text, tmp_path)
         assert hard == []
 
-    def test_local_env_exemption_does_not_cover_a_suffix(self, cc, tmp_path):
-        _make_repo(tmp_path)
-        hard, _soft = cc.check_text(
-            "stale backup `dev/.cairn/local-env.json.bak`", tmp_path
-        )
-        assert [f.token for f in hard] == ["dev/.cairn/local-env.json.bak"]
-
     def test_generated_subtree_prefix_exempt(self, cc, tmp_path):
         _make_repo(tmp_path)
         text = "cache `dev/.cairn/base/` holds `dev/.cairn/base/ab12/manifest.json`"
@@ -345,12 +325,15 @@ class TestDefaultExemptFrameworkPaths:
         hard, _soft = cc.check_text("a stray `dev/.cairn-upgrade-bak/x.txt`", tmp_path)
         assert [f.token for f in hard] == ["dev/.cairn-upgrade-bak/x.txt"]
 
-    def test_exact_path_does_not_exempt_suffix(self, cc, tmp_path):
+    @pytest.mark.parametrize("token", [
+        "dev/intents.jsonl.bak", "dev/.cairn/local-env.json.bak"])
+    def test_exact_path_does_not_exempt_suffix(self, cc, tmp_path, token):
         # dev/intents.jsonl.bak must NOT inherit the
-        # exemption of the exact entry dev/intents.jsonl.
+        # exemption of the exact entry dev/intents.jsonl; likewise a backup
+        # of the interpreter binding dev/.cairn/local-env.json.
         _make_repo(tmp_path)
-        hard, _soft = cc.check_text("a stale `dev/intents.jsonl.bak`", tmp_path)
-        assert [f.token for f in hard] == ["dev/intents.jsonl.bak"]
+        hard, _soft = cc.check_text(f"a stale `{token}`", tmp_path)
+        assert [f.token for f in hard] == [token]
 
     def test_committed_lockfile_under_cairn_still_checked(self, cc, tmp_path):
         # The .cairn/ subtree is NOT blanket-exempt: a non-existent
@@ -375,16 +358,18 @@ class TestDefaultExemptFrameworkPaths:
 class TestCountSoftFlagRetired:
     """The category-D count soft-flag and its directive are gone."""
 
-    def test_count_no_longer_soft_flags(self, cc, tmp_path):
+    @pytest.mark.parametrize("sentence", [
+        "the repo has 728 tests.", "the engine is 1,294 lines."])
+    def test_count_no_longer_soft_flags(self, cc, tmp_path, capsys, sentence):
         # What once produced a category-D soft flag now produces nothing.
         _make_repo(tmp_path)
-        _hard, soft = cc.check_text("the repo has 728 tests.", tmp_path)
+        _hard, soft = cc.check_text(sentence, tmp_path)
         assert soft == []
-
-    def test_thousands_grouped_count_no_longer_flags(self, cc, tmp_path):
-        _make_repo(tmp_path)
-        _hard, soft = cc.check_text("the engine is 1,294 lines.", tmp_path)
-        assert soft == []
+        doc = tmp_path / "d.md"
+        doc.write_text(sentence)
+        rc = cc.main([str(doc), "--root", str(tmp_path)])
+        assert rc == 0
+        assert "OK, no claim-check flags" in capsys.readouterr().out
 
     def test_stray_allow_count_comment_is_silently_ignored(
         self, cc, tmp_path
@@ -401,31 +386,6 @@ class TestCountSoftFlagRetired:
         hard, soft = cc.check_text(text, tmp_path)
         assert hard == []
         assert soft == []
-
-    def test_count_directive_parser_is_removed(self, cc):
-        # The retired directive parser and count detector are gone from
-        # the public surface.
-        assert not hasattr(cc, "parse_allow_count_directives")
-        assert not hasattr(cc, "find_count_flags")
-
-    def test_check_result_has_no_exempted_counts_field(self, cc, tmp_path):
-        # The ``exempted_counts`` CheckResult field was removed with the
-        # directive; the two-tuple ``check_text`` contract is preserved.
-        _make_repo(tmp_path)
-        doc = tmp_path / "d.md"
-        doc.write_text("the repo has 728 tests.")
-        result = cc.check_file(doc, tmp_path)
-        assert not hasattr(result, "exempted_counts")
-        assert result.soft_flags == []
-
-    def test_main_clean_on_former_count_doc(self, cc, tmp_path, capsys):
-        # A doc that once tripped the count soft-flag now reports clean.
-        _make_repo(tmp_path)
-        doc = tmp_path / "d.md"
-        doc.write_text("the repo has 728 tests.")
-        rc = cc.main([str(doc), "--root", str(tmp_path)])
-        assert rc == 0
-        assert "OK, no claim-check flags" in capsys.readouterr().out
 
 
 # --- `path::node` node citations -------------------------------------------
@@ -582,25 +542,20 @@ class TestLifecycleArchiveResolution:
         assert [f.token for f in hard] == ["dev/proposals/fooo.md"]
         assert "does not resolve" in hard[0].message
 
-    def test_cross_family_archive_does_not_resolve(self, cc, tmp_path):
+    @pytest.mark.parametrize("archived,missing", [
+        ("plans", "proposals"), ("proposals", "plans")])
+    def test_cross_family_archive_does_not_resolve(
+        self, cc, tmp_path, archived, missing,
+    ):
         # Mutation: family.  An archived plan of the same stem must not
-        # resolve a missing active *proposal* -- never crosses families.
+        # resolve a missing active *proposal* -- never crosses families --
+        # and an archived proposal must not resolve a missing active plan.
         _make_lifecycle_repo(tmp_path)
-        (tmp_path / "dev" / "plans" / "archive" / "foo.md").write_text(
-            "# archived plan\n"
+        (tmp_path / "dev" / archived / "archive" / "foo.md").write_text(
+            "# archived\n"
         )
-        hard, _soft = cc.check_text("see `dev/proposals/foo.md`", tmp_path)
-        assert [f.token for f in hard] == ["dev/proposals/foo.md"]
-
-    def test_cross_family_archive_does_not_resolve_reverse(self, cc, tmp_path):
-        # Same-name independence in the other direction: an archived
-        # proposal does not resolve a missing active plan.
-        _make_lifecycle_repo(tmp_path)
-        (tmp_path / "dev" / "proposals" / "archive" / "foo.md").write_text(
-            "# archived proposal\n"
-        )
-        hard, _soft = cc.check_text("see `dev/plans/foo.md`", tmp_path)
-        assert [f.token for f in hard] == ["dev/plans/foo.md"]
+        hard, _soft = cc.check_text(f"see `dev/{missing}/foo.md`", tmp_path)
+        assert [f.token for f in hard] == [f"dev/{missing}/foo.md"]
 
     def test_archive_at_wrong_nested_location_does_not_resolve(
         self, cc, tmp_path

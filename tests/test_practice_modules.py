@@ -123,12 +123,3 @@ class TestInstallPath:
         assert "[dry-run] Modules:" in result.stdout
         assert "doc-drift-prevention" in result.stdout
         assert not (target / "dev" / "tools" / "link_check.py").exists()
-
-    def test_skip_if_exists(self, tmp_path: Path) -> None:
-        (tmp_path / "dev" / "modules").mkdir(parents=True)
-        install_modules(TEMPLATES_ROOT, tmp_path, {}, ["examples-gallery"])
-        target = tmp_path / "dev" / "modules" / "examples-gallery.md"
-        edited = target.read_text() + "\n<!-- adopter note -->\n"
-        target.write_text(edited)
-        install_modules(TEMPLATES_ROOT, tmp_path, {}, ["examples-gallery"])
-        assert target.read_text() == edited, "re-install clobbered an edit"

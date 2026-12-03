@@ -55,6 +55,15 @@ class TestExitCodes:
             "--root", str(tmp_path), "--sub", "neutrality",
         ])
         assert rc == 0
+        out = capsys.readouterr().out
+        # Per-sub-gate header always prints for sub-gates that ran,
+        # even when zero findings -- so the user sees the gate
+        # confirmed its scan, not silently skipped.
+        assert "[neutrality]" in out
+        assert "fail=0" in out
+        assert "(no findings)" in out
+        assert "[order-independence]" not in out
+        assert "[redundancy]" not in out
 
     def test_neutrality_failure_exits_1(self, qg, tmp_path, capsys):
         (tmp_path / "docs" / "methodology").mkdir(parents=True)
@@ -85,20 +94,6 @@ class TestReport:
                 assert fields[1] == "fail"
                 return
         pytest.fail("no neutrality fail finding in --report output")
-
-    def test_default_report_groups_by_subgate(self, qg, tmp_path, capsys):
-        (tmp_path / "docs" / "methodology").mkdir(parents=True)
-        (tmp_path / "docs" / "methodology" / "ok.md").write_text("clean prose\n")
-        qg.main([
-            "--root", str(tmp_path), "--sub", "neutrality",
-        ])
-        out = capsys.readouterr().out
-        # Per-sub-gate header always prints for sub-gates that ran,
-        # even when zero findings -- so the user sees the gate
-        # confirmed its scan, not silently skipped.
-        assert "[neutrality]" in out
-        assert "fail=0" in out
-        assert "(no findings)" in out
 
 
 class TestReportFlattenNewlines:

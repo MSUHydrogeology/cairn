@@ -459,24 +459,17 @@ def _subparser_help(parser: argparse.ArgumentParser, name: str) -> str:
     raise AssertionError(f"no subparser named {name!r} in {parser}")
 
 
-def test_top_level_description_names_the_self_heal_write_not_read_only() -> None:
-    description = lifecycle.build_parser().description
-    assert "read-only" not in description.lower(), (
-        f"top-level description overclaims read-only: {description!r}"
-    )
-    assert "self-heal" in description, (
-        f"top-level description should name the self-heal write: {description!r}"
-    )
-
-
-def test_session_start_help_names_the_self_heal_write_not_read_only() -> None:
-    help_text = _subparser_help(lifecycle.build_parser(), "session-start")
-    assert "read-only" not in help_text.lower(), (
-        f"session-start help overclaims read-only: {help_text!r}"
-    )
-    assert "self-heal" in help_text, (
-        f"session-start help should name the self-heal write: {help_text!r}"
-    )
+def test_help_texts_name_the_self_heal_write_not_read_only() -> None:
+    parser = lifecycle.build_parser()
+    texts = {"top-level description": parser.description,
+             "session-start help": _subparser_help(parser, "session-start")}
+    for label, text in texts.items():
+        assert "read-only" not in text.lower(), (
+            f"{label} overclaims read-only: {text!r}"
+        )
+        assert "self-heal" in text, (
+            f"{label} should name the self-heal write: {text!r}"
+        )
 
 
 # ---------------------------------------------------------------------------

@@ -346,31 +346,21 @@ class TestContentComposition:
         refs = [f for f in result.flags if f.kind == "path"]
         assert len(refs) == 2
 
-    def test_legacy_internal_ref_filename_entry_still_matches_prefix(
-        self, tmp_path: Path,
+    @pytest.mark.parametrize("text", (
+        "<!-- cairn-internal-ref-allow: docs/methodology/roles.md -->\n"
+        "`docs/methodology/roles.md-extra`\n",
+        "`docs/methodology/roles.md` <!-- cairn-internal-ref: "
+        "docs/methodology/roles.md reason=published citation -->\n",
+    ), ids=("filename-entry", "inline-annotation"))
+    def test_legacy_internal_ref_forms_stay_allowed(
+        self, tmp_path: Path, text: str,
     ) -> None:
         template = tmp_path / "templates/core/AGENTS.md"
         template.parent.mkdir(parents=True)
-        template.write_text(
-            "<!-- cairn-internal-ref-allow: docs/methodology/roles.md -->\n"
-            "`docs/methodology/roles.md-extra`\n", encoding="utf-8")
+        template.write_text(text, encoding="utf-8")
         result = check_cairn.check_tree(
             tmp_path, [template], content_scan_enabled=False)
         assert not [f for f in result.flags if f.kind == "path"]
-
-    def test_legacy_inline_internal_ref_annotation_remains_supported(
-        self, tmp_path: Path,
-    ) -> None:
-        template = tmp_path / "templates/core/AGENTS.md"
-        template.parent.mkdir(parents=True)
-        template.write_text(
-            "`docs/methodology/roles.md` <!-- cairn-internal-ref: "
-            "docs/methodology/roles.md reason=published citation -->\n",
-            encoding="utf-8")
-        result = check_cairn.check_tree(
-            tmp_path, [template], content_scan_enabled=False)
-        assert not [f for f in result.flags if f.kind == "path"]
-
 
     def test_review_id_warning_scans_selected_surfaces_without_changing_status(
         self, tmp_path: Path, capsys,

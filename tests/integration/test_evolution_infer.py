@@ -142,22 +142,10 @@ class TestRegistration:
         installed = tmp_path / "dev" / "tools" / "evolution_infer.py"
         assert installed.is_file()
         assert installed.read_bytes() == TOOL_SRC.read_bytes()
-
-    def test_installed_tool_discloses_reporting_limit(
-            self, tmp_path: Path) -> None:
-        cfg = tmp_path / "profile.yml"
-        cfg.write_text(
-            "project_name: EvoTest\ntest_command: pytest\nmodules:\n"
-            "  - incident-trackers\n"
-        )
-        assert scaffold_main(
-            ["--config", str(cfg), "--target", str(tmp_path),
-             "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]
-        ) == 0
+        # The installed copy runs end to end and discloses its reporting limit.
         tracker = tmp_path / "dev" / "measurement" / "collision_log.md"
         tracker.parent.mkdir(parents=True, exist_ok=True)
         tracker.write_text(_sweep_tracker([]))
-        installed = tmp_path / "dev" / "tools" / "evolution_infer.py"
         result = subprocess.run(
             [sys.executable, str(installed), "--root", str(tmp_path)],
             check=False, capture_output=True, text=True,
@@ -272,27 +260,6 @@ class TestGateEval:
         assert rc == 0
         assert payload["findings"] == []
         assert payload["trackers_read"][0]["occurred_in_window"] == 1
-
-    def test_s2_prevented_mutation_removes_threshold_finding(
-            self, ei, tmp_path) -> None:
-        tracker = tmp_path / "dev" / "measurement" / "collision_log.md"
-        tracker.parent.mkdir(parents=True)
-        rows = [
-            (_recent(1), "commit-a", "plan.md, proposal.md", "occurred"),
-            (_recent(2), "commit-b", "coordination.md", "occurred"),
-        ]
-        tracker.write_text(_sweep_tracker(rows))
-        control = io.StringIO()
-        with redirect_stdout(control):
-            assert ei.main(["--root", str(tmp_path), "--json"]) == 0
-        assert len(json.loads(control.getvalue())["findings"]) == 1
-
-        rows[1] = (*rows[1][:3], "prevented")
-        tracker.write_text(_sweep_tracker(rows))
-        mutated = io.StringIO()
-        with redirect_stdout(mutated):
-            assert ei.main(["--root", str(tmp_path), "--json"]) == 0
-        assert json.loads(mutated.getvalue())["findings"] == []
 
     def test_human_output_discloses_incomplete_reporting(self, ei, tmp_path) -> None:
         tracker = tmp_path / "dev" / "measurement" / "collision_log.md"

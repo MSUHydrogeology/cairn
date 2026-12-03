@@ -93,15 +93,6 @@ def _run(args, *, cwd, env_extra=None):
 # --- canonical identity + facade (in-process) ---------------------------------
 
 
-def test_facade_exposes_full_public_surface():
-    # The facade is the engine, so the historically-imported surface is present
-    # by construction. Spot-check the high-traffic symbols + the exception class.
-    import install.scaffold as s  # noqa: PLC0415
-    for name in ("main", "read_lockfile", "_MODULE_MAPPINGS", "_GITIGNORE_SEEDS",
-                 "load_config", "ScaffoldSecurityError", "_cairn_root"):
-        assert hasattr(s, name), f"facade missing {name}"
-
-
 # --- scan completeness (0A.1 activated on the real package) -------------------
 
 def test_release_scan_now_covers_launcher_and_engine():

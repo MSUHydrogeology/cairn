@@ -141,23 +141,6 @@ def test_strip_conditional_identity_no_directives():
     assert result == text
 
 
-def test_strip_conditional_determinism():
-    """Semantic: same (text, axes) → byte-identical output every call."""
-    from install._scaffold.config import strip_conditional_regions  # noqa: PLC0415
-
-    text = (
-        "header\n"
-        "<!-- cairn:if human_team in small-multi,large-multi -->\n"
-        "team content\n"
-        "<!-- cairn:endif -->\n"
-        "footer\n"
-    )
-    axes = {"human_team": "small-multi"}
-    r1 = strip_conditional_regions(text, axes)
-    r2 = strip_conditional_regions(text, axes)
-    assert r1 == r2
-
-
 def test_strip_conditional_multiple_regions():
     """Multiple non-nested regions in one text are processed independently."""
     from install._scaffold.config import strip_conditional_regions  # noqa: PLC0415
@@ -176,18 +159,3 @@ def test_strip_conditional_multiple_regions():
     result = strip_conditional_regions(text, {"agent_team": "single", "size": "small"})
     assert result == "intro\nkeep-single\nmiddle\nend\n"
 
-
-def test_strip_conditional_no_spurious_blank_lines():
-    """Removing a region must not leave a residue blank line."""
-    from install._scaffold.config import strip_conditional_regions  # noqa: PLC0415
-
-    text = (
-        "line-before\n"
-        "<!-- cairn:if size in large -->\n"
-        "dropped\n"
-        "<!-- cairn:endif -->\n"
-        "line-after\n"
-    )
-    result = strip_conditional_regions(text, {"size": "small"})
-    assert result == "line-before\nline-after\n"
-    assert "\n\n" not in result

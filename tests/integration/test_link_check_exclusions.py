@@ -434,25 +434,17 @@ def _check_with_text(md: Path, root: Path, text: str):
 
 
 # (a) A backticked Markdown file-link (balanced inline span) is NOT flagged.
-def test_backtick_balanced_code_span_link_not_flagged(tmp_path):
-    """A [link](missing.md) inside a balanced code span is literal -- not checked."""
+@pytest.mark.parametrize("line", [
+    "See `[example](missing.md)` for details.\n",
+    "Use ``[foo](also-missing.md)`` syntax.\n",
+], ids=["single-backtick", "double-backtick"])
+def test_backtick_balanced_code_span_link_not_flagged(tmp_path, line):
+    """A [link](missing.md) inside a balanced code span (run length 1 or 2) is
+    literal -- not checked."""
     md = tmp_path / "doc.md"
-    # The link target missing.md does not exist; it is inside a balanced
+    # The link target does not exist; it is inside a balanced
     # code span so it must NOT be flagged.
-    md.write_text(
-        "See `[example](missing.md)` for details.\n",
-        encoding="utf-8",
-    )
-    assert _check(md, tmp_path) == []
-
-
-def test_double_backtick_balanced_code_span_link_not_flagged(tmp_path):
-    """Double-backtick balanced span also suppresses the link check."""
-    md = tmp_path / "doc.md"
-    md.write_text(
-        "Use ``[foo](also-missing.md)`` syntax.\n",
-        encoding="utf-8",
-    )
+    md.write_text(line, encoding="utf-8")
     assert _check(md, tmp_path) == []
 
 
@@ -462,9 +454,9 @@ def test_link_allow_directive_exempts_listed_target(tmp_path):
     """A link-check-allow-listed missing target is exempted."""
     md = tmp_path / "doc.md"
     md.write_text(
-        "<!-- link-check-allow: ../other-repo/README.md -->\n"
+        "<!-- link-check-allow: ../other-repo/README.md, cross-b.md -->\n"
         "\n"
-        "See [cross-repo](../other-repo/README.md) for context.\n",
+        "See [cross-repo](../other-repo/README.md) and [B](cross-b.md).\n",
         encoding="utf-8",
     )
     flags = _check_with_text(md, tmp_path, md.read_text(encoding="utf-8"))
@@ -487,31 +479,7 @@ def test_link_allow_directive_unlisted_broken_link_still_flags(tmp_path):
     assert "unlisted-missing.md" in flags[0].message
 
 
-def test_link_allow_multiple_targets_comma_separated(tmp_path):
-    """Multiple comma-separated targets in one directive are all exempted."""
-    md = tmp_path / "doc.md"
-    md.write_text(
-        "<!-- link-check-allow: cross-a.md, cross-b.md -->\n"
-        "\n"
-        "[A](cross-a.md) and [B](cross-b.md) are both exempted.\n",
-        encoding="utf-8",
-    )
-    text = md.read_text(encoding="utf-8")
-    flags = _check_with_text(md, tmp_path, text)
-    assert flags == []
-
-
 # (c) A genuinely-broken LOCAL link in a live doc STILL flags (protection preserved).
-def test_genuinely_broken_local_link_still_flags(tmp_path):
-    """A real broken local link with NO link-check-allow directive is still caught."""
-    md = tmp_path / "doc.md"
-    md.write_text(
-        "This [broken link](nonexistent-local.md) should be flagged.\n",
-        encoding="utf-8",
-    )
-    flags = _check(md, tmp_path)
-    assert len(flags) == 1
-    assert "nonexistent-local.md" in flags[0].message
 
 
 def test_two_balanced_spans_flanking_link_lock_non_greedy_strip(tmp_path):
@@ -554,37 +522,28 @@ def test_unmatched_backtick_does_not_suppress_real_broken_link(tmp_path):
     assert "ghost.md" in flags[0].message
 
 
-def test_unmatched_backtick_mismatched_run_does_not_suppress(tmp_path):
-    """A double-open backtick closed by a single backtick is NOT balanced."""
-    md = tmp_path / "doc.md"
+@pytest.mark.parametrize("line,target", [
     # `` opens a double-backtick span, ` closes with single -- NOT balanced.
-    # The real link after should still be flagged.
-    md.write_text(
-        "Text ``unbalanced` and then [broken](vanished.md) should flag.\n",
-        encoding="utf-8",
-    )
-    flags = _check(md, tmp_path)
-    # vanished.md does not exist; must be flagged
-    messages = [f.message for f in flags]
-    assert any("vanished.md" in m for m in messages), (
-        f"Expected vanished.md to be flagged; got: {messages}"
-    )
-
-
-def test_longer_closing_backtick_run_does_not_suppress(tmp_path):
-    """A closing run LONGER than the opening run is
-    NOT a balanced span -- the backreference must not match a prefix of a longer
-    closing run. ``2-open ... 3-close`` (and the reverse) must leave the real link
-    checked. This is the false-negative the original ``(`+)(.*?)\\1`` permitted."""
+    ("Text ``unbalanced` and then [broken](vanished.md) should flag.\n",
+     "vanished.md"),
+    # A closing run LONGER than the opening run is not a balanced span (the
+    # backreference must not match a prefix of a longer closing run) ...
+    ("Two then three ``[broken](missing.md)``` should still flag.\n",
+     "missing.md"),
+    # ... and neither is a closing run shorter than the opening run.
+    ("Three then two ```[gone](vanished.md)`` should still flag.\n",
+     "vanished.md"),
+], ids=["2-open-1-close", "2-open-3-close", "3-open-2-close"])
+def test_unmatched_backtick_mismatched_run_does_not_suppress(
+    tmp_path, line, target,
+):
+    """A mismatched backtick run is NOT balanced: the real link after it still flags."""
     md = tmp_path / "doc.md"
-    md.write_text(
-        "Two then three ``[broken](missing.md)``` should still flag.\n"
-        "Three then two ```[gone](vanished.md)`` should still flag.\n",
-        encoding="utf-8",
-    )
+    md.write_text(line, encoding="utf-8")
     messages = [f.message for f in _check(md, tmp_path)]
-    assert any("missing.md" in m for m in messages), messages
-    assert any("vanished.md" in m for m in messages), messages
+    assert any(target in m for m in messages), (
+        f"Expected {target} to be flagged; got: {messages}"
+    )
 
 
 # (e) Fenced code blocks remain skipped; heading-anchor checks are unaffected.

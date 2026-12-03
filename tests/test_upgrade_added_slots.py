@@ -661,35 +661,31 @@ def test_new_slot_line_names_at_most_ten_names_of_at_most_eighty_characters(scen
     assert len(line) < 1200
 
 
-def test_new_slot_line_states_how_many_more_slots_it_left_out(scenario):
+@pytest.mark.parametrize("case", ["many-slots", "names-that-escape-longest"])
+def test_new_slot_line_states_how_many_more_slots_it_left_out(scenario, case):
+    """``many-slots``: a thousand short names leave 990 out.  The other row: a
+    character outside the Basic Multilingual Plane prints as 10 characters
+    (`\\U0001f600`), so ten names of 80 such characters are the longest line the
+    cap allows: 10 x 800 plus nine separators."""
     def edit(text: str) -> str:
-        blocks = "".join(slot_block(f"slot-{i:04d}") for i in range(1000))
+        if case == "many-slots":
+            blocks = "".join(slot_block(f"slot-{i:04d}") for i in range(1000))
+        else:
+            blocks = "".join(slot_block(chr(0x1F600 + i) * 80) for i in range(11))
         return text.replace(HEADING, HEADING + "\n" + blocks, 1)
 
     proc = upgrade(scenario, scenario.new_release(edit))
     assert proc.returncode == 0, proc.stderr
     (line,) = new_slot_lines(proc.stdout)
     names, more = names_in(line)
-    assert names == [f"slot-{i:04d}" for i in range(10)]
-    assert more == 990
-    assert len(line) < 1200
-
-
-def test_new_slot_line_stays_within_its_bound_for_names_that_escape_longest(scenario):
-    """A character outside the Basic Multilingual Plane prints as 10 characters
-    (`\\U0001f600`).  Ten names of 80 such characters are the longest line the cap
-    allows: 10 x 800 plus nine separators."""
-    def edit(text: str) -> str:
-        blocks = "".join(slot_block(chr(0x1F600 + i) * 80) for i in range(11))
-        return text.replace(HEADING, HEADING + "\n" + blocks, 1)
-
-    proc = upgrade(scenario, scenario.new_release(edit))
-    assert proc.returncode == 0, proc.stderr
-    (line,) = new_slot_lines(proc.stdout)
-    names, more = names_in(line)
-    assert len(names) == 10 and more == 1
-    assert len(", ".join(names)) <= 8018
-    assert is_printable_ascii(line)
+    if case == "many-slots":
+        assert names == [f"slot-{i:04d}" for i in range(10)]
+        assert more == 990
+        assert len(line) < 1200
+    else:
+        assert len(names) == 10 and more == 1
+        assert len(", ".join(names)) <= 8018
+        assert is_printable_ascii(line)
 
 
 # --- what reaches the terminal -------------------------------------------------

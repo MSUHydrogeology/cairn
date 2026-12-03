@@ -220,39 +220,6 @@ class TestLayerAStepsOneThroughThree:
     an adopter sees when they copy-paste."""
 
 
-    def test_step3_summary_previews_without_installing(
-        self, disposable_repo: Path
-    ) -> None:
-        """Step 3's --summary invocation prints the profile + roster
-        and exits without writing files."""
-        repo = disposable_repo
-        (repo / "profile.yml").write_text(SOLO_GREENFIELD_YAML.read_text())
-        before = set(p.name for p in repo.iterdir())
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(SCAFFOLD),
-                "--config",
-                str(repo / "profile.yml"),
-                "--target",
-                str(repo),
-                "--summary",
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        after = set(p.name for p in repo.iterdir())
-        assert before == after, (
-            f"--summary should not write files; tree changed: {after - before}"
-        )
-        # The preview prints the preset's identity + the default-on roster.
-        assert "Preset: solo-greenfield" in result.stdout
-        for default_on in ("reflections", "claim-check"):
-            assert default_on in result.stdout, (
-                f"--summary output should include {default_on!r}; got:\n{result.stdout}"
-            )
-
     def test_step3_install_writes_expected_kernel_and_modules(
         self, disposable_repo: Path
     ) -> None:

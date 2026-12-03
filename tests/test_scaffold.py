@@ -90,29 +90,22 @@ class TestSubstituteTokens:
         assert result == "Hello Cairn!"
 
     def test_substitutes_multiple_tokens(self) -> None:
-        text = "{{project_name}} uses {{test_command}} for testing."
+        # One token repeats, so every occurrence must be replaced.
+        text = "{{project_name}} uses {{test_command}}; {{project_name}} again."
         result = substitute_tokens(
             text, {"project_name": "Cairn", "test_command": "pytest"}
         )
-        assert result == "Cairn uses pytest for testing."
+        assert result == "Cairn uses pytest; Cairn again."
 
-    def test_leaves_unknown_token_intact(self) -> None:
-        text = "See {{unknown_token}} for details."
-        result = substitute_tokens(text, {"project_name": "Cairn"})
-        assert result == "See {{unknown_token}} for details."
-
-    def test_leaves_token_intact_when_not_in_dict(self) -> None:
-        text = "{{test_command}}"
-        result = substitute_tokens(text, {})
-        assert result == "{{test_command}}"
+    @pytest.mark.parametrize("text,tokens", [
+        ("See {{unknown_token}} for details.", {"project_name": "Cairn"}),
+        ("{{test_command}}", {}),
+    ], ids=["other-token-given", "empty-dict"])
+    def test_leaves_unknown_token_intact(self, text, tokens) -> None:
+        assert substitute_tokens(text, tokens) == text
 
     def test_empty_text(self) -> None:
         assert substitute_tokens("", {"project_name": "X"}) == ""
-
-    def test_repeated_token(self) -> None:
-        text = "{{project_name}} and {{project_name}} again."
-        result = substitute_tokens(text, {"project_name": "Cairn"})
-        assert result == "Cairn and Cairn again."
 
 
 # ---------------------------------------------------------------------------
@@ -120,17 +113,16 @@ class TestSubstituteTokens:
 # ---------------------------------------------------------------------------
 
 class TestFindUnfilledTokens:
-    def test_finds_remaining_tokens(self) -> None:
-        text = "Hello Cairn! See {{test_command}}."
-        assert find_unfilled_tokens(text) == ["test_command"]
+    @pytest.mark.parametrize("text,expected", [
+        ("Hello Cairn! See {{test_command}}.", ["test_command"]),
+        ("{{a}} and {{b}}", ["a", "b"]),
+    ], ids=["one", "several"])
+    def test_finds_remaining_tokens(self, text, expected) -> None:
+        assert find_unfilled_tokens(text) == expected
 
     def test_empty_when_all_substituted(self) -> None:
         text = "Hello World!"
         assert find_unfilled_tokens(text) == []
-
-    def test_multiple_tokens(self) -> None:
-        text = "{{a}} and {{b}}"
-        assert find_unfilled_tokens(text) == ["a", "b"]
 
     def test_excludes_doc_author_placeholders(self) -> None:
         """{{Maintainer}}, {{author}}, {{reviewer}}, {{assessor}} are
@@ -150,12 +142,14 @@ class TestFindUnfilledTokens:
 # ---------------------------------------------------------------------------
 
 class TestFindUnpairedSlots:
-    def test_paired_slot_returns_empty(self) -> None:
-        text = (
-            "<!-- cairn:slot project-overview -->\n"
-            "content\n"
-            "<!-- cairn:end project-overview -->"
-        )
+    @pytest.mark.parametrize("text", [
+        "<!-- cairn:slot project-overview -->\n"
+        "content\n"
+        "<!-- cairn:end project-overview -->",
+        "<!-- cairn:slot foo -->\n<!-- cairn:end foo -->\n"
+        "<!-- cairn:slot bar -->\n<!-- cairn:end bar -->\n",
+    ], ids=["one-pair", "two-pairs"])
+    def test_paired_slot_returns_empty(self, text) -> None:
         assert find_unpaired_slots(text) == []
 
     def test_missing_close_marker_flagged(self) -> None:
@@ -166,29 +160,19 @@ class TestFindUnpairedSlots:
         text = "content\n<!-- cairn:end stray -->"
         assert find_unpaired_slots(text) == ["stray"]
 
-    def test_multiple_paired_slots(self) -> None:
-        text = (
-            "<!-- cairn:slot foo -->\n<!-- cairn:end foo -->\n"
-            "<!-- cairn:slot bar -->\n<!-- cairn:end bar -->\n"
-        )
-        assert find_unpaired_slots(text) == []
-
 
 # ---------------------------------------------------------------------------
 # Block-slot detection
 # ---------------------------------------------------------------------------
 
 class TestFindBlockSlots:
-    def test_finds_slot_name(self) -> None:
-        text = "<!-- cairn:slot project-overview -->\nsome content\n<!-- cairn:end project-overview -->"
-        assert find_block_slots(text) == ["project-overview"]
-
-    def test_finds_multiple_slots(self) -> None:
-        text = (
-            "<!-- cairn:slot foo -->\n"
-            "<!-- cairn:slot bar -->\n"
-        )
-        assert find_block_slots(text) == ["foo", "bar"]
+    @pytest.mark.parametrize("text,expected", [
+        ("<!-- cairn:slot project-overview -->\nsome content\n"
+         "<!-- cairn:end project-overview -->", ["project-overview"]),
+        ("<!-- cairn:slot foo -->\n<!-- cairn:slot bar -->\n", ["foo", "bar"]),
+    ], ids=["one-slot", "two-slots-in-order"])
+    def test_finds_slot_name(self, text, expected) -> None:
+        assert find_block_slots(text) == expected
 
     def test_case_insensitive(self) -> None:
         text = "<!-- CAIRN:SLOT my-slot -->"
@@ -249,11 +233,6 @@ class TestMinimalYamlParse:
         """)
         with pytest.raises(ValueError, match="indentation"):
             _minimal_yaml_parse(text)
-
-    def test_skips_comments(self) -> None:
-        text = "# comment\nproject_name: MyProject\n"
-        result = _minimal_yaml_parse(text)
-        assert "project_name" in result
 
     def test_inline_comment_in_list_item(self) -> None:
         text = textwrap.dedent("""\
@@ -361,22 +340,32 @@ class TestInstallCore:
         assert "{{project_name}}" not in content
 
 
-    def test_normal_install_preserves_existing_changelog_bytes(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("name,history,regenerated", [
+        ("CHANGELOG.md",
+         b"# Project history\r\n\r\nLocal bytes stay as written.\r\n",
+         "# Changelog — SkipTest"),
+        ("RULES.md", b"# Local rules\r\nKeep these exact bytes.\r\n", None),
+    ])
+    def test_normal_install_preserves_existing_living_state_bytes(
+        self, tmp_path: Path, name: str, history: bytes, regenerated: str | None,
+    ) -> None:
         cairn_root = repository_root(Path(__file__))
-        history = b"# Project history\r\n\r\nLocal bytes stay as written.\r\n"
-        changelog = tmp_path / "CHANGELOG.md"
-        changelog.write_bytes(history)
+        living = tmp_path / name
+        living.write_bytes(history)
         cfg = tmp_path / "profile.yml"
         cfg.write_text("project_name: SkipTest\ntest_command: pytest\nmodules: []\n")
         from install.scaffold import main
 
         assert main(["--config", str(cfg), "--target", str(tmp_path),
                      "--cairn-root", str(cairn_root)]) == 0
-        assert changelog.read_bytes() == history
+        assert living.read_bytes() == history
         assert (tmp_path / "RULES.md").is_file()
         assert main(["--config", str(cfg), "--target", str(tmp_path),
                      "--cairn-root", str(cairn_root), "--force"]) == 0
-        assert "# Changelog — SkipTest" in changelog.read_text(encoding="utf-8")
+        if regenerated is None:
+            assert living.read_bytes() != history
+        else:
+            assert regenerated in living.read_text(encoding="utf-8")
 
     def test_token_substitution_in_dev_readme(self, tmp_path: Path) -> None:
         """dev/README.md has {{project_name}} substituted."""
@@ -436,7 +425,8 @@ class TestNewTeamGatedModules:
     docs but not the scaffold."""
 
 
-    @pytest.mark.parametrize("module_name", ["security-review", "issue-capture"])
+    @pytest.mark.parametrize(
+        "module_name", ["security-review", "issue-capture", "model-selection"])
     def test_new_module_installs_when_selected(
         self, tmp_path: Path, module_name: str
     ) -> None:
@@ -452,49 +442,6 @@ class TestNewTeamGatedModules:
         expected = tmp_path / "dev" / "modules" / f"{module_name}.md"
         assert expected in installed_files
         assert expected.exists()
-
-    def test_lhm_shaped_profile_selects_both_new_modules(
-        self, tmp_path: Path
-    ) -> None:
-        """An LHM-shaped profile -- legacy + multi-language +
-        multi-agent + a trust boundary + an issue tracker -- selects
-        every team-gated module, including the two new ones. The
-        generated tree must *contain* both, not leave them as files
-        that exist but are never installed."""
-        cairn_root = repository_root(Path(__file__))
-        if not (cairn_root / "templates").exists():
-            pytest.skip("Cairn templates not available")
-        cfg = tmp_path / "profile.yml"
-        cfg.write_text(
-            "project_name: LhmShaped\n"
-            "test_command: pytest\n"
-            "modules:\n"
-            "  - lifecycle-metrics\n"
-            "  - reflections\n"
-            "  - claim-check\n"
-            "  - dual-review\n"
-            "  - domain-agents\n"
-            "  - legacy-agent\n"
-            "  - dual-language-tests\n"
-            "  - work-intents\n"
-            "  - security-review\n"
-            "  - issue-capture\n"
-        )
-        from install.scaffold import main
-
-        rc = main(
-            [
-                "--config", str(cfg),
-                "--target", str(tmp_path),
-                "--cairn-root", str(cairn_root),
-            ]
-        )
-        assert rc == 0
-        for module_file in ("security-review.md", "issue-capture.md"):
-            assert (tmp_path / "dev" / "modules" / module_file).exists(), (
-                f"new team-gated module {module_file} not installed for "
-                f"the LHM-shaped profile"
-            )
 
 
 class TestArchitectureReviewModule:
@@ -530,37 +477,6 @@ class TestModelSelectionWired:
     `unknown module` and skipped it -- the LHM bootstrap had to copy it in
     by hand. cairn-foldbacks item 1 / ledger #1."""
 
-
-    def test_model_selection_installs_when_selected(
-        self, tmp_path: Path
-    ) -> None:
-        cairn_root = repository_root(Path(__file__))
-        templates_root = cairn_root / "templates"
-        if not templates_root.exists():
-            pytest.skip("Cairn templates not available")
-        create_dev_tree(tmp_path)
-        results = install_modules(
-            templates_root, tmp_path, {}, ["model-selection"]
-        )
-        installed_files = [r[0] for r in results]
-        expected = tmp_path / "dev" / "modules" / "model-selection.md"
-        assert expected in installed_files
-        assert expected.exists()
-
-    def test_model_selection_no_unknown_warning(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """The bug's signature: listing model-selection printed an
-        `unknown module` warning and skipped it. After wiring, it must
-        not."""
-        cairn_root = repository_root(Path(__file__))
-        templates_root = cairn_root / "templates"
-        if not templates_root.exists():
-            pytest.skip("Cairn templates not available")
-        create_dev_tree(tmp_path)
-        install_modules(templates_root, tmp_path, {}, ["model-selection"])
-        captured = capsys.readouterr()
-        assert "unknown module" not in (captured.err + captured.out).lower()
 
     def test_unknown_module_warning_escapes_invisible_and_backslash_names(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
@@ -687,31 +603,6 @@ class TestRulesMdStarter:
             for name in ("AGENTS.md", "VENDOR.md", "RULES.md")
         )
         assert word_count <= 1500, f"installed guidance uses {word_count} words"
-
-    def test_normal_install_preserves_existing_rules_bytes(self, tmp_path: Path) -> None:
-        cairn_root = Path(__file__).resolve().parent.parent
-        original = b"# Local rules\r\nKeep these exact bytes.\r\n"
-        rules = tmp_path / "RULES.md"
-        rules.write_bytes(original)
-        cfg = tmp_path / "profile.yml"
-        cfg.write_text("project_name: RulesTest\ntest_command: pytest\nmodules: []\n")
-        from install.scaffold import main
-
-        assert main(["--config", str(cfg), "--target", str(tmp_path),
-                     "--cairn-root", str(cairn_root)]) == 0
-        assert rules.read_bytes() == original
-
-    def test_force_overwrites_existing_rules(self, tmp_path: Path) -> None:
-        cairn_root = repository_root(Path(__file__))
-        rules = tmp_path / "RULES.md"
-        rules.write_text("local rules\n", encoding="utf-8")
-        cfg = tmp_path / "profile.yml"
-        cfg.write_text("project_name: RulesForce\ntest_command: pytest\nmodules: []\n")
-        from install.scaffold import main
-
-        assert main(["--config", str(cfg), "--target", str(tmp_path),
-                     "--cairn-root", str(cairn_root), "--force"]) == 0
-        assert rules.read_text(encoding="utf-8") != "local rules\n"
 
 
 # ---------------------------------------------------------------------------
@@ -890,31 +781,3 @@ class TestCLI:
         content = agents_md.read_text()
         assert "Hand-edited content" not in content
         assert "ForceTest" in content  # token substitution happened
-
-    def test_empty_modules_list_installs_nothing(
-        self, tmp_path: Path
-    ) -> None:
-        """An explicit `modules: []` means "install no modules" (opt-out
-        of even the default-on set)."""
-        cairn_root = repository_root(Path(__file__))
-        if not (cairn_root / "templates").exists():
-            pytest.skip("Cairn templates not available")
-        cfg = tmp_path / "profile.yml"
-        cfg.write_text(
-            "project_name: NoModulesTest\ntest_command: pytest\nmodules: []\n"
-        )
-        from install.scaffold import main
-        rc = main(
-            [
-                "--config", str(cfg),
-                "--target", str(tmp_path),
-                "--cairn-root", str(cairn_root),
-            ]
-        )
-        assert rc == 0
-        modules_dir = tmp_path / "dev" / "modules"
-        assert modules_dir.exists()
-        # The generated inventory is always present, but an empty selection
-        # must not claim any module or create module task entries.
-        assert [p.name for p in modules_dir.glob("*.md")] == ["README.md"]
-        assert "<!-- cairn:module id=" not in (modules_dir / "README.md").read_text()

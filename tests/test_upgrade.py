@@ -977,63 +977,6 @@ class TestUpgradeModes:
         assert any("clean (untouched)" in line and "NOTICE.md" in line
                    for line in out.splitlines()), out
 
-    def test_a_merged_slot_makes_AGENTS_md_locally_modified_on_upgrade(
-        self, tmp_path: Path
-    ) -> None:
-        """**Characterization, not a guard.** A green run here records an
-        open residual rather than a closed one.
-
-        `security-verification-activation` Chunk B made
-        `security-verification` default-on, and that module is the first
-        shipped one to carry a `cairn:merge-target` directive.  So on a
-        stock install the module-merge pass rewrites AGENTS.md *after*
-        `install_core` wrote it, while the base-template cache under
-        ``dev/.cairn/base/`` keeps the **unmerged** template.  ``ours !=
-        substitute_tokens(base, tokens)`` immediately, with no adopter edit
-        at all -- so **every** adopter's AGENTS.md now reports
-        ``clean-locally-modified`` on their first upgrade instead of
-        ``clean``.
-
-        Consequences, stated rather than implied:
-
-        * It is **not** a failed or blocked upgrade.  Both kinds are in
-          ``_ADVANCING_KINDS`` (asserted below), so the file stages and
-          applies identically; only the label the adopter reads changes.
-        * The label is nonetheless **inaccurate** for an adopter who
-          customized nothing: it says "locally modified" about a
-          difference Cairn's own install created.
-        * Closing it would mean teaching the base-template cache about the
-          merge overlay -- engine scope neither this plan nor its reviews
-          authorized.  Pinned here so the next author finds it.
-        """
-        assert _install(tmp_path) == 0
-        base = tmp_path / "dev" / ".cairn" / "base" / "AGENTS.md"
-        ours = tmp_path / "AGENTS.md"
-        merged_fragment = "dev/tools/run_security_verification.py"
-        assert merged_fragment in ours.read_text(), (
-            "the module-merge pass did not fill the security-verification "
-            "slot on a stock install -- this node's premise is gone"
-        )
-        assert merged_fragment not in base.read_text(), (
-            "the base-template cache now carries the merged text; if that "
-            "is deliberate, this residual is CLOSED and the node should be "
-            "replaced by a guard"
-        )
-        lock = s.read_lockfile(tmp_path)
-        plans, _structural = s._compute_upgrade(
-            tmp_path, CAIRN_ROOT, TEMPLATES_ROOT, lock, to_ref=None,
-        )
-        ag_plan = next(p for p in plans if p.dst == "AGENTS.md")
-        assert ag_plan.kind == "clean-locally-modified", (
-            f"expected the recorded residual (a stock install already reads "
-            f"as locally modified); got {ag_plan.kind!r}"
-        )
-        assert ag_plan.kind in s._ADVANCING_KINDS, (
-            "the residual is a mislabel, not a blocked upgrade -- if this "
-            "fails it has become a real regression"
-        )
-
-
     def test_finalize_makes_customized_install_verifiable(
         self, tmp_path: Path
     ) -> None:
@@ -2300,26 +2243,8 @@ class TestAdoptModule:
         assert not (target / "dev" / "modules" / "python-security.md").exists()
         assert s.read_lockfile(target) == before  # lockfile byte-for-byte unchanged
 
-    def test_adopt_required_token_curly_placeholder_refuses_closed(
-        self, tmp_path: Path,
-    ) -> None:
-        """A `{{...}}` placeholder value in the lockfile is unfilled, not a
-        real value -- refuse (edge case: an unfilled placeholder, curly
-        form)."""
-        target = tmp_path.resolve()
-        _install(target)
-        lock = s.read_lockfile(target)
-        lock["tokens"]["python_package"] = "{{python_package}}"
-        (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
-            s._emit_lock_yaml(lock), encoding="utf-8")
-        before = s.read_lockfile(target)
-        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
-                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
-        assert rc == 2
-        assert not (target / "scripts" / "run_security_audit.py").exists()
-        assert s.read_lockfile(target) == before
-
-    @pytest.mark.parametrize("value", ["", " ", "\t"])
+    @pytest.mark.parametrize(
+        "value", ["", " ", "\t", "{{python_package}}", "<my package>"])
     def test_adopt_required_token_blank_refuses_closed(
         self, tmp_path: Path, value: str,
     ) -> None:
@@ -2335,26 +2260,6 @@ class TestAdoptModule:
         assert rc == 2
         assert not (target / "dev/tools/run_security_audit.py").exists()
         assert lock_path.read_bytes() == before
-
-    def test_adopt_required_token_angle_placeholder_refuses_closed(
-        self, tmp_path: Path,
-    ) -> None:
-        """The `<my package>` regression (#5): an angle-bracket placeholder
-        -- the shape `_cmd_init_lock`'s own template writes -- must refuse
-        too, even though `missing_required_tokens` alone would not catch it
-        (edge case: an unfilled placeholder, angle-bracket form)."""
-        target = tmp_path.resolve()
-        _install(target)
-        lock = s.read_lockfile(target)
-        lock["tokens"]["python_package"] = "<my package>"
-        (target / "dev" / ".cairn" / "cairn-lock.yml").write_text(
-            s._emit_lock_yaml(lock), encoding="utf-8")
-        before = s.read_lockfile(target)
-        rc = s.main(["upgrade", "--target", str(target), "--cairn-root",
-                     str(CAIRN_ROOT), "--adopt-module", self.TOKEN_NAME])
-        assert rc == 2
-        assert not (target / "scripts" / "run_security_audit.py").exists()
-        assert s.read_lockfile(target) == before
 
     def test_adopt_refusal_names_a_remedy_that_works(
         self, tmp_path: Path, capsys

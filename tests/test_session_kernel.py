@@ -236,22 +236,15 @@ class TestDirectionalDriftGuard:
     def test_neither_kernel_source_embeds_a_represented_invisible_raw(self):
         """The encoder's own sources must not carry the characters it exists to
         escape -- a Trojan-source carrier that escapes Trojan source is the
-        weakest possible position."""
+        weakest possible position.  This test module is included, so the file
+        that proves the planner clean is not itself a carrier."""
         population = _scanner_display_unsafe_population()
-        for path in (KERNEL, TWIN):
+        for path in (KERNEL, TWIN, Path(__file__)):
             text = path.read_text(encoding="utf-8")
             present = sorted({char for char in population if char in text})
             assert present == [], (
                 f"{path} embeds {len(present)} represented invisible(s) raw, "
                 f"first={present[:5]!r}")
-
-
-    def test_this_test_module_embeds_none_either(self):
-        """The same property for the oracle, so the file that proves the planner
-        clean is not itself a Trojan-source carrier."""
-        population = _scanner_display_unsafe_population()
-        text = Path(__file__).read_text(encoding="utf-8")
-        assert sorted({char for char in population if char in text}) == []
 
 
 def _session_route_source(source_bytes: bytes, route: str, function: str,

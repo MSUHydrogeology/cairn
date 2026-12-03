@@ -369,13 +369,15 @@ class TestModelMappingWaitingSeed:
         assert board.returncode == 0, board.stderr
         assert "fill the model mapping" in board.stdout
 
-    @pytest.mark.parametrize("preset", ("collaborative-team", "high-rigor-legacy"))
-    def test_simple_profile_strips_seed(self, tmp_path: Path, preset: str) -> None:
-        assert _scaffold(tmp_path, preset=preset, complexity="simple") == 0
-        assert "**Waiting on Maintainer**: fill the model mapping" not in _seed_slot(tmp_path)
-
-    def test_solo_preset_has_no_seed(self, tmp_path: Path) -> None:
-        assert _scaffold(tmp_path, preset="solo-greenfield") == 0
+    @pytest.mark.parametrize(
+        ("preset", "complexity"),
+        (("collaborative-team", "simple"), ("high-rigor-legacy", "simple"),
+         ("solo-greenfield", None)),
+    )
+    def test_simple_profile_strips_seed(
+        self, tmp_path: Path, preset: str, complexity: str | None,
+    ) -> None:
+        assert _scaffold(tmp_path, preset=preset, complexity=complexity) == 0
         assert "**Waiting on Maintainer**: fill the model mapping" not in _seed_slot(tmp_path)
 
     def test_explicit_module_removal_keeps_guarded_reminder(self, tmp_path: Path) -> None:
