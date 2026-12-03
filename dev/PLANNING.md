@@ -32,7 +32,7 @@ Finished and archived 2026-12-02: 18 rows, with Cairn's own lockfile repaired (`
 
 Focus: code architecture and scientist use, not testing; testing work goes to v0.9.1 (Maintainer, 2026-12-01). Steps in order (Maintainer, 2026-12-02).
 
-**Step 0. Upgrade and install guides** (Maintainer, 2026-12-03: right after 0.9.1). Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, and point older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate").
+**Step 0. Upgrade and install guides** (Maintainer, 2026-12-03: right after 0.9.1). Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, and point older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate"). Then a thorough assessment of the whole `install/` folder and `templates/onboarding/`: every page and script current, well structured, and needed (Maintainer, 2026-12-03).
 
 **Step 1. The Consumer.**
 
