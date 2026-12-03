@@ -45,3 +45,36 @@ The same child still needs an override, or a different writer is recognized as t
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Codex (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal aims to let a child agent claim and commit across separate shell
+calls while retaining overlap protection. I read the committed proposal,
+`dev/tools/_intent/identity.py`, `cli.py`, `conflict.py`, and the work-intents
+guidance. I did not reproduce the reported harness behavior or run tests.
+
+1. **Finding — the stated lead is attached to the wrong path.**
+   `_own_claude_agent_id` is called from `stage_identity`, whereas claim
+   creation and both hooks use `resolve_agent_identity` (`identity.py`,
+   `cli.py` and `conflict.py`). The transcript match therefore does not itself
+   explain a claim and hook mismatch. Correct the context to distinguish
+   stage attribution from claim ownership and keep the cause open until the
+   actual claim and hook identities are traced.
+2. **Finding — the release boundary needs explicit verification.**
+   The post-commit hook releases matching claims using the resolved agent
+   (`cli.py`, `_cmd_auto_release`); pre-commit also separately requires a
+   session token (`conflict.py`, `_precommit_check_impl`). A child identity that
+   is correct for one hook but aliases a parent or sibling at the other can
+   release their claim, or fail to recognize its own. Add verification that a
+   successful child commit releases only its own claim, that unresolved or
+   ambiguous identity releases no other writer's claim, and that the token
+   used for pre-commit ownership reflects the same proven child identity.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, provided ownership is proven at both hooks; otherwise an explicit per-session override remains safer.
+2. **How does it fit the project?** It builds on the existing claim log, opt-in hooks and stage identity work; the latter is a separate consumer.
+3. **Best alternative.** Keep the current resolver and document a distinct child-scoped override, accepting the manual step and its configuration risk.
+4. **What would show it wrong.** A supported harness cannot provide a uniquely corroborated child identity across calls, or a sibling can be treated as the claimant.
