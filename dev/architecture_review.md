@@ -123,6 +123,40 @@ and the test-graph family were added. The `dev/tools` and templates copies are
 verbatim. The code map's similarity pass was not re-run, so its similarity
 findings are from the 2026-11-26 snapshot.
 
+### v0.9.1 release assessment — 2026-12-02
+
+**What changed shape since `v0.9.0`?** One new shared helper:
+`dev/tools/repo_root.py` (byte-identical to `templates/skills/_lib/repo_root.py`)
+returns the project root from the file's own fixed place and checks for
+`AGENTS.md`. Most `dev/tools` files and their template twins now load it; a
+check in `tests/check_cairn.py` refuses new parent counting outside
+`dev/.cairn/root-count-allow.json`. Three signed-gate replay scripts, their
+fixture and one test were deleted; the graph's accepted-list file was renamed
+`tests/graph_accepted.txt`, and the old name is still read with a note. Candidate
+`4aaecf34f`; 252 files changed since the tag. Read by the Sweep G reader from
+the diff and file listings; the code map's similarity pass was not re-run, so
+similarity findings still come from the 2026-11-26 snapshot.
+
+**Worth keeping separate.** The 11 tool families left on their own root code
+(21 allowlist rows, each with a reason; the security runners need a Security
+Review to change) are a recorded cut, not leftover duplication. The git-based
+`repo_root()` in `link_check.py` and `sync_doc_snippets.py` and `_repo_root` in
+`session.py` answer a different question (the git top level, not the tool's
+install place); do not fold them into `repo_root.py`. `tests/`, `install/` and
+`release/` still count parents; that is the board's v0.10 follow-up.
+
+**Worth acting on (small).** Two functions have no caller anywhere in the
+tree: `_apply_module_discovery` in `install/_scaffold/upgrade.py` and
+`_checked_file` in `prose_diff.py` (both copies). The quality gate's third hit,
+`_windows_shim_operation`, is called from a generated shim string and is not
+dead. Neither removal was made here; both sit in files a plan or a Security
+Review owns.
+
+**Checks run.** `tests/quality_gate.py --sub redundancy` (cairn env, Python
+3.13): 0 failures, 3 informational hits, above. Every same-name file pair under
+`dev/tools` and `templates` is byte-identical. Not run: the code-map similarity
+pass, any test file, the graph.
+
 ### Filesystem assessment — 2026-11-06
 
 At committed `166e5bc8`, the real `--release` command, run from a trusted copy
