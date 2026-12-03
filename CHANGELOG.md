@@ -12,7 +12,17 @@ Notable changes to Cairn, newest first. The format follows
 
 ## 0.9.1 — 2026-12-02
 
+### Major changes
+
+- **Fixed: Upgrading from 0.7 or 0.8.** A project still on the 0.7 layout, with `testing-discipline` and `coordination-tiers` selected, now upgrades directly: the layout step checks each old path against its old owner before the modules are renamed ([#108](https://github.com/MSUHydrogeology/cairn/issues/108)). `upgrade --plan` names an installed Git hook that still calls an old tool path, before any step asks for a commit, and lists files that still hold the old documentation-plan path. `--stage` re-renders the installed module list (the modules README) from the new modules, and `--apply` records the merge base the upgrade actually copied ([#107](https://github.com/MSUHydrogeology/cairn/issues/107), [plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-upgrade-path-fixes.md)).
+
+- **Changed: The upgrade guide.** `install/UPGRADE.md` checks the Git hooks before the first step that needs a commit, gives the steps to replace an old `.claude/skills` link, and has a table of each rule that moved out of an `AGENTS.md` section in 0.9.0, with its new home, so you can find citations of the old section ([#107](https://github.com/MSUHydrogeology/cairn/issues/107)).
+
 ### Minor changes
+
+- **Added** — `upgrade --plan` and `--stage` take `--full-list` to print every file name instead of cutting each list short ([#107](https://github.com/MSUHydrogeology/cairn/issues/107)).
+
+- **Fixed** — The ordinary provenance route in `install/PROVENANCE.md` runs under zsh, macOS's default shell: the tag name is written `${CAIRN_TAG}`, so zsh no longer reads `:r` as a filename modifier ([#107](https://github.com/MSUHydrogeology/cairn/issues/107)).
 
 - **Added: No hash tests.** The testing rules now say not to test a file by its hash or exact bytes: check what the file promises through its reader, and keep a hash only where code verifies it or two files must stay byte-identical.
 
