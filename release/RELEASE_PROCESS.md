@@ -291,6 +291,7 @@ and publication stay with the Maintainer.
    Release, and record it (last bullet below).
 
 * `CITATION.cff` — bump `version` and `date-released`.
+* `README.md` — the "This checkout is version" line: version and date.
 * `dev/.cairn/cairn-lock.yml` — after the `CITATION.cff` bump, rebuild Cairn's
   own lockfile so it records this version: delete it, run
   `python install/scaffold.py upgrade --target . --init-lock`, and check that
