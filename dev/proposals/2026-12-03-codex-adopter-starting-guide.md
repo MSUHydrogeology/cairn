@@ -1,7 +1,7 @@
 # Give prospective adopters one clear starting page
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: revising
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: N/A (light)

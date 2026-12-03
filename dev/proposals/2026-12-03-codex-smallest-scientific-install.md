@@ -1,7 +1,7 @@
 # Build a minimal starting install for one scientific project
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: revising
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)

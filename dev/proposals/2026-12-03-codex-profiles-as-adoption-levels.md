@@ -1,7 +1,7 @@
 # Use adoption levels to recommend a starting profile
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: revising
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
