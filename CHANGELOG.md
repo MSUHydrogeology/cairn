@@ -34,17 +34,17 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Changed** — `archive.py` no longer edits files already under `archive/`; it still repoints live documents and the moved document's own links ([#91](https://github.com/MSUHydrogeology/cairn/issues/91)).
 
-- **Changed: The install report counts only slots you must fill.** A basic install shows 18 unfilled block slots, not 20: the `onboarding-tasks` and `security-verification` slots are left out when the install has already filled them. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
+- **Changed: The install report counts only slots you must fill.** A basic install shows 18 unfilled block slots, not 20: the `onboarding-tasks` and `security-verification` slots are left out when the install has already filled them. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
 
-- **Changed: `upgrade` says when a project is too far behind.** `--plan` and `--stage` print one line when a project is more than two minor releases behind (for example 0.6 against 0.9) and say to upgrade one release at a time. It warns only and never refuses. Cairn upgrades directly from 0.7 or 0.8. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
+- **Changed: `upgrade` says when a project is too far behind.** `--plan` and `--stage` print one line when a project is more than two minor releases behind (for example 0.6 against 0.9) and say to upgrade one release at a time. It warns only and never refuses. Cairn upgrades directly from 0.7 or 0.8. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
 
 - **Changed: `intent.py stage` says which run kind it recorded.** It prints `kind=` and, when a Claude Code session stage cannot name a delegated agent, a one-line warning that the parent must declare its step before launching the subagent. The stored run fingerprint is unchanged, and the Meter notes now say how a parent stages a subagent's replies. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-02-claude-subagent-stage-identity.md))
 
 - **Changed: The test graph says "graph", not "board".** Every message, help line and doc now says "graph". The results file is now `graph-<platform>.json` and the accepted-files list is `tests/graph_accepted.txt`. Both old names are still read: an old `board_accepted.txt` works and prints a line telling you to rename it, and having both is refused. The first write after you upgrade turns the old `board-<platform>.json` into a short stub, so older tool code stops with "written by newer tool code" instead of reading a stale graph. Reading the old results-file name ends when the results-file format number next changes. A project that still has an old-name accepted-files list (for example `modflow_tools`) renames it on upgrade.
 
-- **Changed: Comment edits rerun nothing.** The test graph ignores comments and blank lines when it fingerprints a Python file, so editing only those no longer reruns tests; every saved result is rerun once. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
+- **Changed: Comment edits rerun nothing.** The test graph ignores comments and blank lines when it fingerprints a Python file, so editing only those no longer reruns tests; every saved result is rerun once. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
 
-- **Changed: The graph says why it refuses a graph file, and `init` reads `testpaths`.** `status` names the reason a stored graph file reads as empty, and `init` accepts one tests folder named by `testpaths`. A restart token now stops a rebuilt graph from taking a stale run's results (the graph file is format 11, so older tool code stops with a message). ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
+- **Changed: The graph says why it refuses a graph file, and `init` reads `testpaths`.** `status` names the reason a stored graph file reads as empty, and `init` accepts one tests folder named by `testpaths`. A restart token now stops a rebuilt graph from taking a stale run's results (the graph file is format 11, so older tool code stops with a message). ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
 
 - **Changed: Promise comments name the word.** When a promise comment trips the content scan, the flag names the word it found and says to reword the promise.
 
@@ -66,7 +66,7 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Fixed: A partial meter refresh no longer skips the session-end prune.** The handoff prune continues with a warning when the meter refresh covered usage only partly, since the step records the prune removes are saved first; a failed refresh still skips it, and now says so plainly.
 
-- **Fixed: A lost test worker no longer discards the run.** If one of the parallel workers (xdist) crashes, the files whose tests all passed are still recorded, and the others are named. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
+- **Fixed: A lost test worker no longer discards the run.** If one of the parallel workers (xdist) crashes, the files whose tests all passed are still recorded, and the others are named. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
 
 ## 0.9.0 — 2026-12-01
 

@@ -123,3 +123,4 @@ Use the two reviews' mixed-roster refusal and the usual review's duplicate-retir
 **ACCEPTED.** The Maintainer's authorization:
 
 > Okay, I accept it with this focused verification
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-24-step1-carried-defects.md`.

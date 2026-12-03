@@ -456,5 +456,3 @@ future `dev/PLANNING.md` is traceable to something other than data loss.
    `bootstrap/AST_BASELINE_RUNBOOK.md` exists and its content explicitly
    documents the `scaffold_ast_baseline` / `test_ast_attest.py` re-anchor
    procedure the residual said was missing.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/ceremony-as-code.md`.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/comprehension-outlives-the-artifact.md`.

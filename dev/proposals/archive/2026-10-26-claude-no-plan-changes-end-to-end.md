@@ -908,6 +908,4 @@ Read against Revision 3, the Decision binds as follows:
 * **Plan review.** The header declares `not required(...)`, to be read as a
   plan that opens in the fast multi-stage form. The Decision does not change it.
 Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-entry-doc-refresh.md`.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/ceremony-as-code.md`.
-Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/comprehension-outlives-the-artifact.md`.
 Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/security-preflight-checklist.md`.

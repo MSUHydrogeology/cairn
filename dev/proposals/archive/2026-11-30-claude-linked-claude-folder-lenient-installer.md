@@ -344,3 +344,4 @@ b1 and b2 survive because three separate checks refuse a linked receipt. The tes
 **For the step 2 signing (the Maintainer's).** `FunctionDef:fan_out_skills` is a CHANGED AST baseline item; `tests/test_skills_fanout.py` and `tests/test_skills_install.py` are frozen files with new bytes and two new test ids; `SECURITY.md`, `install/SAFETY.md` and `install/UPGRADE.md` changed.
 
 **Not checked.** Windows junctions; Linux; the graph run for these two files (they join the next approved run); the gate-manifest tests, which wait for the signing. Elapsed: unknown. Tokens: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-25-skill-copy-refresh.md`.
