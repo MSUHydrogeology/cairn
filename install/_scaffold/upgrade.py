@@ -5498,12 +5498,16 @@ def _old_plan_path_lines(target: Path, lock: dict[str, Any]) -> list[str]:
         except ScaffoldSecurityError:
             out.append(f"  skipped {shown}: a link or a folder that leads out of the project")
             continue
+        reason = "not a readable regular file"
         try:
             raw = _read_regular_bytes(path, limit=_OLD_PLAN_SCAN_LIMIT)
-        except ScaffoldSecurityError:
+        except ScaffoldSecurityError as exc:
             raw = None
+            if "read limit" in str(exc):
+                reason = (f"larger than the scan's limit of {_OLD_PLAN_SCAN_LIMIT // 1024} KiB; "
+                          "search it by hand (step 2)")
         if raw is None:
-            out.append(f"  skipped {shown}: not a readable regular file under the size cap")
+            out.append(f"  skipped {shown}: {reason}")
             continue
         if b"\0" in raw:
             continue  # binary
