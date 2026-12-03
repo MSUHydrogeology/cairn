@@ -45,3 +45,22 @@ A live link breaks, a removed artifact cannot be found at the tag, or a survivin
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The pass would remove eligible excess while retaining access to archived records and protecting live references. I recommend revision before a decision.
+
+**Finding.** The procedure's archive unit must exist at both the tag and `HEAD`, but the command in `dev/modules/consumer.md` under “Retire archived plans” enumerates only `HEAD` before producing `REMOVE` lines. An unreferenced plan archived after `v0.9.1` can therefore enter the deletion list, contrary to the stated unit. Before using that list, require an intersection with the tag's units and a known-positive check of a post-tag archive; correct the governing procedure through its required change process or leave affected candidates untouched until corrected.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, if the tagged-unit boundary is enforced and the existing safeguards and independent checks remain available.
+2. **How does it fit the project?** It follows the v0.10 board and the local Consumer module; its record belongs in `dev/release/consumer.md`.
+3. **Best alternative.** Defer archive retirement and run eligible test consolidation alone; that avoids the identified boundary until the procedure is corrected.
+4. **What would show it wrong?** Removing a post-tag or live-referenced plan, losing a public check, or an unresolved closeout check would invalidate the pass.
+
+**Does any rule weaken or disappear?** None is proposed. The result depends on each candidate and cannot be established before the pass.
+
+I read the proposal, the v0.10 board, the Consumer procedure and record at `55cec6b22`, and confirmed a local `v0.9.1` tag name exists. I did not execute the pass, validate the tag's identity, enumerate candidates, or run tests.
