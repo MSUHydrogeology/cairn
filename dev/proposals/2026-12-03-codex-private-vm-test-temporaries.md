@@ -43,3 +43,18 @@ Two runs share a temp location, cleanup reaches a neighbor, or a normal graph ru
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The proposal aims to stop one VM test run deleting another project's files while retaining cleanup for its own run. I read the proposal at `55cec6b22`, the proposal template, the applicable environment and testing rules, and the committed `dev/tools/vm.py` and graph runner call sites. I did not run tests or use either VM. The plan still needs to prove the deletion boundary on both platforms.
+
+**Finding:** Define how `run` identifies and controls pytest before promising isolation for every invocation that starts it. `dev/tools/vm.py:30` accepts an arbitrary command, and `:248-253` forwards it to SSH; that command can start pytest indirectly. Pytest options can also come from configuration or environment, not only the visible command. The proposal does not say what happens when the helper cannot identify a nested pytest launch or detect a conflicting temp setting, so an implementation could silently leave a run in the shared account folder. Amend the proposal to specify a supportable command boundary and fail-closed behavior for unverified or conflicting settings, including indirect launches, while preserving the intended `run` and `graph` workflows. The plan should exercise those cases through the public commands.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, subject to resolving the command boundary: the present account-wide deletion can reach another project's pytest directory.
+2. **How does it fit the project?** It changes the local VM helper and usage note; `clean` currently also reports checkout changes, which the proposal says to preserve.
+3. **Best alternative.** Stop account-wide cleanup entirely. That avoids the immediate deletion risk but leaves every run's temporary data behind.
+4. **What would show it wrong.** A run sharing or deleting another run's directory, an undetected conflicting setting, or a graph run losing its results would defeat the proposed outcome.
