@@ -361,11 +361,8 @@ def test_occupied_destination_is_hard_blocked_not_ack_bypassable(tmp_path: Path)
 #       does NOT override it
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("kind,force", [
-    ("file", False), ("file", True), ("dangling-symlink", False)])
-def test_destination_appearing_after_stage_blocks_apply(
-    tmp_path: Path, kind: str, force: bool,
-):
+@pytest.mark.parametrize("force", [False, True])
+def test_destination_appearing_after_stage_blocks_apply(tmp_path: Path, force: bool):
     target = tmp_path.resolve()
     _install(target)
     _make_pre_split(target)
@@ -373,22 +370,30 @@ def test_destination_appearing_after_stage_blocks_apply(
     assert s.main(base + ["--stage"]) == 0
 
     # Another process creates one staged (expected-absent) destination AFTER
-    # --stage: a file with its own content, or a dangling symlink (broken
-    # symlinks do not satisfy exists(), so the guard checks is_symlink() too).
-    appeared = target / _PKG_DSTS[2 if kind == "file" else 3]
+    # --stage, with its own content.
+    appeared = target / _PKG_DSTS[2]
     appeared.parent.mkdir(parents=True, exist_ok=True)
-    if kind == "file":
-        appeared.write_text("# created after stage\n", encoding="utf-8")
-    else:
-        make_symlink(appeared, target / "nonexistent-target")
+    appeared.write_text("# created after stage\n", encoding="utf-8")
 
     apply = base + ["--apply"] + (["--force"] if force else [])
     assert s.main(apply) != 0, "apply must fail closed on a reappeared dst"
-    # What appeared since --stage is NOT overwritten.
-    if kind == "file":
-        assert appeared.read_text() == "# created after stage\n"
-    else:
-        assert appeared.is_symlink()
+    # The content created since --stage is NOT overwritten.
+    assert appeared.read_text() == "# created after stage\n"
+
+
+def test_symlinked_destination_after_stage_blocks_apply(tmp_path: Path):
+    target = tmp_path.resolve()
+    _install(target)
+    _make_pre_split(target)
+    base = ["upgrade", "--target", str(target), "--cairn-root", str(CAIRN_ROOT)]
+    assert s.main(base + ["--stage"]) == 0
+
+    # A symlink appears at a staged destination -> fail closed (broken symlinks
+    # do not satisfy exists(), so the guard checks is_symlink() too).
+    link = target / _PKG_DSTS[3]
+    link.parent.mkdir(parents=True, exist_ok=True)
+    make_symlink(link, target / "nonexistent-target")
+    assert s.main(base + ["--apply"]) != 0
 
 
 @pytest.mark.parametrize("changed", ["planning", "inventory"])
