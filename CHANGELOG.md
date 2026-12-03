@@ -22,6 +22,10 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Added** — `upgrade --plan` and `--stage` take `--full-list` to print every file name instead of cutting each list short ([#107](https://github.com/MSUHydrogeology/cairn/issues/107)).
 
+- **Fixed** — `upgrade`'s documentation-plan path scan says a file was skipped for being larger than its size limit, instead of calling it unreadable.
+
+- **Fixed** — Cairn's test-VM helper `dev/tools/vm.py` syncs the current branch by default, and its cleanup no longer leaves a folder it could not delete unreadable on Linux.
+
 - **Fixed** — The ordinary provenance route in `install/PROVENANCE.md` runs under zsh, macOS's default shell: the tag name is written `${CAIRN_TAG}`, so zsh no longer reads `:r` as a filename modifier ([#107](https://github.com/MSUHydrogeology/cairn/issues/107)).
 
 - **Added: No hash tests.** The testing rules now say not to test a file by its hash or exact bytes: check what the file promises through its reader, and keep a hash only where code verifies it or two files must stay byte-identical.
