@@ -437,3 +437,4 @@ symlink aliases.
 
 > "Accept all 7 proposals as revised."
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-26-code-review-lockfile-path-findings.md`.

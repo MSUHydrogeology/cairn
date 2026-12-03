@@ -239,3 +239,4 @@ This was the second and last Security pass the cap allows; a further pass needs 
 This accepts the proposal as revised (`heavy` tier), adopting the author's defaults: proceed with the 16-file shipped-only release test split (~30% time saving, keeping `test_ast_attest`, `test_quality_gate_neutrality`, and `test_security_check` in the release run), run this before the repository layout, and leave the 28 kept guard tests to the plan. New recurring human operations: zero (aside from the one-time release re-anchor for the updated manifest/roster).
 
 **Elapsed:** under 1 minute. **Tokens:** unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-adopter-defects-0-7-0.md`.

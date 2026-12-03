@@ -1471,3 +1471,23 @@ This proposal joins `review-efficient-lifecycle` in one shared implementation pl
 
 Scribed by Antigravity (Implementation).
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-entry-doc-refresh.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-licensing-compliance.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/ast-known-new-repin.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/byline-classification.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/default-security-stance.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/first-session-survivability.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/fork-advisory-semantics.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/gate-claims-vs-enforcement.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/interpreter-trust-root-fallback.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/lockfile-provenance-fields.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/profile-parse-fail-open.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/record-corrections.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/release-security-orchestration.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-efficient-lifecycle.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-gate-enforcement.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-record-integrity.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/scan-coverage.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/separator-detection.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/solo-legacy-adopter-path.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/transition-lint.md`.

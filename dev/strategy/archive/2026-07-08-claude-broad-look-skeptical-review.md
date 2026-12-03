@@ -78,3 +78,6 @@ Cairn is tested on macOS and Linux (POSIX). Whether native Windows is supported 
 * **Report what is active now, not every optional slot.** Installing a template file or leaving an optional slot unfilled should not flood the adopter's day-one report (`dev/plans/archive/engine-batch-f8-slots.md`).
 * **Test the exact published command.** A test that checks a helper function without running the documented CLI command and checking the resulting working tree will miss handoff bugs.
 * **Strategy notes owe dated corrections when a finding is falsified.** Both audits initially over-reported tool failures that were actually caused by running under the wrong Python environment; recording the correction openly led directly to the canonical-interpreter rule in [`AGENTS.md`](../../AGENTS.md).
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-path-consolidation.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/engine-batch-f8-slots.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/repin-build.md`.

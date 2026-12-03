@@ -882,3 +882,6 @@ Accepted Revision 1. The proposal addresses repeated context consumption across 
 
 Scribed by Antigravity under Maintainer instruction.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/board-drain-guards.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-efficient-lifecycle.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/verification-evidence-boundaries.md`.

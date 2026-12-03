@@ -2459,3 +2459,6 @@ it rather than silently dropping or silently imposing it.
 
 The finding it guards is the fourth instance of one failure shape in a week, and
 the Internal reviewer who found it is the same agent type as the author.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/gate-claims-vs-enforcement.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/interpreter-trust-root-fallback.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/record-corrections.md`.

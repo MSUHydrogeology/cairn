@@ -1100,3 +1100,4 @@ reproduced.
 its own right.
 
 **Decision-only commit.** Status flip and this section, nothing else.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/dependency-advisory-coverage.md`.

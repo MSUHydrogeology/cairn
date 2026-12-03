@@ -739,3 +739,4 @@ lens** round regardless, verdict SHIP.
 single implementing commit against the proposal template.
 
 **Decision-only commit.** Status flip and this section, nothing else.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/security-preflight-checklist.md`.

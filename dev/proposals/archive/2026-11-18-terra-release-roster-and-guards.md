@@ -154,3 +154,4 @@ and any authorization remain the Maintainer's. Elapsed: unknown; tokens: unknown
 This accepts the proposal as revised (`heavy` tier), choosing **Option B** (retire eligible held guards in the same baseline update where a public test preserves protection) and **explicitly authorizing one further focused Security Review pass** on the exact question and scope in the Proposal (*"would removing the identified held guards leave a public path to unsafe writes, bypassed containment or a false release-gate pass without a retained check?"*, scoped to the proposed guard removals, their retained public witnesses, and affected roster/reference changes), to be implemented in the plan. New recurring human operations: zero (aside from the one-time release baseline re-anchor).
 
 **Elapsed:** under 1 minute. **Tokens:** unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-08-promise-unit-testing.md`.

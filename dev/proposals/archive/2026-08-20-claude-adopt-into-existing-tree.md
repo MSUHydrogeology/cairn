@@ -1540,3 +1540,9 @@ Each close is **MAINTAINER-GATED** and gated on:
 
 **Scribed by** Antigravity (Gemini 3.7 Flash) on explicit Maintainer instruction.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/archive-precondition-substance.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/deferral-discipline.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/portable-sweeps-cannot-run.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/release-security-bar.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-efficient-lifecycle.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/scanner-claim-scope.md`.

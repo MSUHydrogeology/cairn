@@ -340,3 +340,7 @@ provider's supported assignment path still requires a focused positive test.
 > Please accept both proposals. Do the test graph first. Then the meter
 
 Implement after the test graph work.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-22-config-driven-meter-tiers-and-antigravity.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-23-cost-per-plan.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-26-explicit-file-archive.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-27-drain-issue-intake.md`.

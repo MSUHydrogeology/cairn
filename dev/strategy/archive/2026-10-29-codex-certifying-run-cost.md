@@ -111,3 +111,4 @@ rules, drop accepted coverage, install dependencies or establish a new baseline.
 
 No new methodology rule proposed. Apply Cairn's existing scoped-verification,
 measurement and dependency-budget rules to its own suite.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/corpus-tier-cost.md`.

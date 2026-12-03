@@ -529,3 +529,5 @@ did not install are listed separately; added slots are named at plan and stage,
 not at `--apply`; and the supplier table stays local to `print_report`.
 Plan review stays as the header declares it: `required(Internal + Internal
 Security Review)`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-path-consolidation.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/neutrality-and-upgrade-slots.md`.

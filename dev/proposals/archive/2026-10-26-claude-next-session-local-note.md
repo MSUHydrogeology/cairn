@@ -1086,3 +1086,4 @@ Review)`. The landing order is unchanged: this change first, then onboarding, th
 the cleanup. The implementer does not edit `scaffold_ast_known_new.json` or the AST
 baseline; those belong to the Maintainer's re-anchor, whose authorization must name
 `bootstrap/_scaffold/config.py` (Security Review SR4).
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/model-tier-rules.md`.

@@ -871,3 +871,5 @@ The implementer's remark that passage 1 "needs a count the original never gave" 
 ### Verdict
 
 **APPROVE WITH FOLLOW-UPS.** The shipped change is faithful: the standard, the pointer, the rationale paragraph, the lockfile and the install and upgrade paths all check out, and no defect in the shipped bytes was found. What is owed is small and mostly in the record: F1 (a corrected trial passage, before archive), and F2 and F5 (corrections to the commit body's claims), all by an appended Response. F3 is a cheap test fix. F4, F6 and F7 are optional or process. Nothing here reopens the Decision.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-18-security-review-session-writes.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/independent-scientific-check.md`.

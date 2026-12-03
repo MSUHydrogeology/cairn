@@ -1456,3 +1456,8 @@ Two citations in the evidence list above are stale; the sections above are left 
 * The review sweep's lens 5 ("Cross-document consistency") sits in `dev/agent_collaboration.md` under "The review sweep", at `dev/agent_collaboration.md:108` (checked 2026-10-26). The `dual-review.md` line ranges no longer exist, as the "Untracked paths" note above says.
 
 The Maintainer asked for both to be fixed: "Just fix it" (chat, 2026-10-26).
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/deferral-discipline.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/maintainer-attention.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-stance-and-lenses.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/stewardship-and-reuse.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/verification-practice.md`.

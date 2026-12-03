@@ -170,3 +170,4 @@ The Maintainer confirmed the intent to remove `doctrine/` and identified its omi
 **ACCEPTED.** The Maintainer's authorization:
 
 > "Accept and prepare"
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-governing-text-single-source.md`.

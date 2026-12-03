@@ -185,3 +185,4 @@ The opening's requirement that installation precede affected-plan archival is su
 **ACCEPTED, as revised with recorded scope loss.** The Maintainer's authorization, quoted **verbatim and visually isolated**:
 
 > "Accept as revised with the recorded scope loss"
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-test-trust-boundary.md`.

@@ -679,3 +679,6 @@ NEXT_SESSION change first, then onboarding, then this change, then the thirteent
 `scaffold_ast_known_new.json` or the AST baseline; those belong to the
 Maintainer's re-anchor, whose authorization must name the oracle-sensitive files
 (`bootstrap/_scaffold/`, including `config.py`).
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/model-mapping-install-path.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/model-tier-rules.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/next-session-local-note.md`.

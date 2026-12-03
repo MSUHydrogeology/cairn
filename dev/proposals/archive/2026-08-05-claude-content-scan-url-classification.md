@@ -492,3 +492,4 @@ the classification claim is only meaningful after them.
 **Next lifecycle step**, deliberately *not* taken in this commit (a scribed
 Decision carries the disposition and nothing else): triage for a plan, then the
 plan-open-and-archive commit.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/content-scan-url-classification.md`.

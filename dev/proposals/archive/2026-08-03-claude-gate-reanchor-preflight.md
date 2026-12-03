@@ -1285,3 +1285,5 @@ the anchor object is repository-minted.
 
 *Scribed by Claude (Opus 5) at the Maintainer's instruction; commit permission
 given explicitly in the third quotation above.*
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/gate-reanchor-preflight.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/interpreter-trust-root-fallback.md`.

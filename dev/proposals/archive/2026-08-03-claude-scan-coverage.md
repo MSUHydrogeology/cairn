@@ -2214,3 +2214,4 @@ that a gate whose stated scope exceeds its real scope is the failure Cairn tells
 adopters to avoid. A Decision whose stated scope ("as revised") exceeds what the
 Maintainer actually saw is the same failure in the deliberation layer, and it is
 the more expensive one — the gate at least fails loudly when someone checks.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/gate-reanchor-preflight.md`.

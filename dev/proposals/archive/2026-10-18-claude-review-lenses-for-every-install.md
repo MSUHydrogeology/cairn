@@ -686,3 +686,5 @@ Revision 1 binds.
 
 Scribed by Claude (claude-opus-5-5) on the Maintainer's explicit instruction.
 Nothing else lands in this commit.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/comprehension-outlives-the-artifact.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/convergent-lifecycle.md`.

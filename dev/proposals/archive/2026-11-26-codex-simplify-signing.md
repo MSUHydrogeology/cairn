@@ -195,3 +195,4 @@ Cairn's current v0.9 development branches were reconciled at `2d06e8e3`
 and integrated into `0.9-dev` before Step 5 began.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-20-simpler-reanchor-ceremony.md`.

@@ -1989,3 +1989,4 @@ the Decision only.
 **Engine obligations.** Touches `bootstrap/_scaffold/`, so the plan carries the
 high-risk engine obligations and a Maintainer-run AST baseline re-anchor.
 **Batch it** with `fork-advisory-semantics` so that ceremony is paid once.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/solo-legacy-adopter-path.md`.

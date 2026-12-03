@@ -118,3 +118,5 @@ Tier is unchanged (standard), so the status is awaiting-decision. Decisions requ
 **ACCEPTED.** Standard tier, review usual (done), plan review required. Asked whether item 5 (comment- and blank-line-free keys, which change what makes a test stale) goes in and whether the staleness items 5 and 6 cause may be cleared by one per-host refresh after step 4 instead of before this plan's archive, the Maintainer chose "Accept, one refresh (Recommended)". The refresh shows host, file count and time to the Maintainer before it runs.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-30-results-store-promise-block-hashes.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-01-graph-partial-results-and-run-size.md`.

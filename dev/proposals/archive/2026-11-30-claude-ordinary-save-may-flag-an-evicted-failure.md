@@ -106,3 +106,4 @@ Asked what should happen to the Mac store meanwhile, with this proposal offered 
 So the eviction rule is not patched. The store's stored tree states are removed by revising `dev/plans/archive/2026-11-30-results-store-promise-block-hashes.md`; until that lands, nothing new is recorded on the Mac store and changes are checked with plain `pytest` runs reported in the plans. The measurements in this proposal's Context stay as the record of the defect.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-30-results-store-promise-block-hashes.md`.

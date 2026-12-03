@@ -122,3 +122,6 @@ Across all three proposals, **~45 total findings** were raised and resolved over
 * **Proposal 3**: **DECIDABLE.** The marker tokenizer rules and the `(normalized_distribution, count, annotation)` triples oracle are precisely defined and mathematically testable.
 
 **Overall Conclusion**: All three proposals are in a decidable state. The Maintainer has complete, self-contained, and cross-consistent contracts on which to render a Decision.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopt-into-existing-tree.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/portable-sweeps-cannot-run.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/scanner-claim-scope.md`.

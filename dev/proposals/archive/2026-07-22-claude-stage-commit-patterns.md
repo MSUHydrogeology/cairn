@@ -1276,3 +1276,5 @@ Maintainer's explicit go-ahead under the standing build-nothing-new rule.
 
 **Next (separate commits):** open the plan (which archives this proposal),
 implement, non-implementing code review, archive.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/stage-commit-patterns.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/transition-lint.md`.

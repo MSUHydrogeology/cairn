@@ -52,3 +52,4 @@ I ran the built rule read-only on the real live conversation (the one this propo
 ## Decision record -- closing note -- Claude Fable 5.2 (scribe) -- 2026-11-30
 
 **Accepted** and carried out; see the Maintainer's Decisions and the build records above. This note only restates the header status in the form the archive tool reads. Archived on the Maintainer's instruction (chat, 2026-11-30): "take a look at the proposals and make sure that everything for v0.9 is either archived or opened for a plan".
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-22-antigravity-reader.md`.

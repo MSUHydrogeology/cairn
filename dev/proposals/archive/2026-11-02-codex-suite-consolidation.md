@@ -272,3 +272,4 @@ dropping scope or adding a ceremony.
 **ACCEPTED.** Asked "Suite consolidation: accept as heavy?", the Maintainer's authorization, quoted verbatim:
 
 > "Accept as heavy (Recommended)"
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-30-certification-cost-audit.md`.

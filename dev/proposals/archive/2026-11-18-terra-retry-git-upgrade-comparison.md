@@ -208,3 +208,4 @@ None beyond the Mac-only mechanism already identified in the prior response.
 This accepts the proposal as revised (`heavy` tier), authorizing planning and temporary administrator setup in the existing `linux-dev` guest under a reviewed plan to run the confined Git-merge vs. Cairn-upgrade comparison (with startup and all C0 controls passing before any comparison writes, and the temporary profile removed afterward). New recurring human operations: zero.
 
 **Elapsed:** under 1 minute. **Tokens:** unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-12-upgrade-growth.md`.

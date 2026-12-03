@@ -2678,3 +2678,6 @@ argument is accepted here as reasoning, not ratified as a finding.
 **Scribed by** Claude (Opus 5) on the Maintainer's instruction. This is a
 Decision-only edit: the amendment's status flips and this section is appended,
 and nothing else in the tree changes.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/corpus-tier-cost.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/full-suite-interception.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/verification-evidence-boundaries.md`.

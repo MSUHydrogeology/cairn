@@ -218,3 +218,4 @@ The Security reviewer's report doubted the lines cited for `docs/methodology/dua
 > "Accept at Standard Tier."
 
 This accepts option C as revised at `97ab9d05`. The standard tier replaces the proposed heavy tier, so the plan gets one usual plan review and one usual code review, with no further Security Review pass.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-heavy-tier-trigger.md`.

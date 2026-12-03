@@ -577,3 +577,5 @@ inflating it would be the same candor failure C3 exists to correct.
 
 **Next (separate commits):** open the plan (which archives this proposal),
 execute C1/C2/C3, non-implementing code review, archive.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/record-corrections.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-record-integrity.md`.

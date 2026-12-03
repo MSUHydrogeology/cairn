@@ -78,3 +78,4 @@ This tracker is fed by the goodnight migration sub-step going forward
 attestation-replay failure a reflection reports. Row 1 above was logged
 **directly** (2026-07-22), not via a reflection, as part of establishing
 this tracker — hence `Migrated From Reflection: direct`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/record-corrections.md`.

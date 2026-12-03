@@ -778,3 +778,7 @@ started the change. The plan review stays `required(Internal + Internal Security
 Review)`. The landing order is set elsewhere: the `NEXT_SESSION` change lands
 first. The implementer does not edit `scaffold_ast_known_new.json` or the AST
 baseline; those belong to the Maintainer's re-anchor (Security Review SR4).
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/engine-batch-f8-slots.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/model-mapping-install-path.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/next-session-local-note.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/repin-build.md`.

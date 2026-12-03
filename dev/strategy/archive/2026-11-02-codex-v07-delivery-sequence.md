@@ -153,3 +153,15 @@ and were not run. No shipped template or code changed. No full suite or
 implementation experiment ran; eight external links were not probed.
 Check window: approximately 2 minutes including inspection; tokens unknown.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-test-trust-boundary.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-04-fault-centered-testing.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-04-suite-consolidation.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-05-configuration-backed-scanner-cleanup.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-06-human-useful-ceremony.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-06-measurement-archive-home.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-06-scientific-plain-language.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-08-functional-prose-editing.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-08-promise-unit-testing.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-12-plan-records-and-living-plans.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-12-upgrade-growth.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/convergent-lifecycle.md`.

@@ -129,3 +129,4 @@ unpassed; the grouped re-anchor stays a separate Maintainer wait on
 `dev/PLANNING.md`, not an archive prerequisite. The shipped rule includes the revocation step (`75f02e2d`).
 
 Elapsed: approximately ten minutes for the grouped closeout; tokens unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-template-trim-and-rules.md`.

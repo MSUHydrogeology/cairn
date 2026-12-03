@@ -393,3 +393,5 @@ retire the note").
   each with a recommendation. Nothing in this note is still open.
 * **Closed without work:** the old launcher in `~/Downloads` no longer exists
   (checked 2026-10-27).
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/repin-build.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/repin-ceremony-hardening.md`.

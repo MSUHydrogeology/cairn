@@ -2477,3 +2477,5 @@ every regeneration; `cairn-lock.yml:631` was never going to be.
 resolved or suppressed. Suppressing them would need a path exemption, which
 does not reach `line-bounds` flags anyway -- measured 2026-08-27 -- and would
 mask genuine path breakage in this document if it ever occurred.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopt-into-existing-tree.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/portable-sweeps-cannot-run.md`.

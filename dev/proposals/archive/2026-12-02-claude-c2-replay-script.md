@@ -140,3 +140,4 @@ After the cut, the implementer: loads tests/security_manifest.py through its rea
 **Deviations:** the proposal's step 5 (repo-wide search for other mentions) found dev/PLANNING.md (row 13) and archived plans still naming the files. I left them alone: PLANNING.md is the coordinator's to update, archives keep their history, and check_cairn did not flag either.
 
 **Closing run (2026-12-02).** Recorded on the Mac graph: 121 test files, 120 green in the approved run plus the one fixed in b0b674902, so every ordinary test file is green at b0b674902; the eight release-only files and the Linux and Windows hosts run at certify.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-08-promise-unit-testing.md`.

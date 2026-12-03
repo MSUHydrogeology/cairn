@@ -97,3 +97,4 @@ Use these four practical health checks (no new ledger required):
 * **Artifact readable at a glance (measured in words, not lines):** Proposals and plans open in **≤ 1,000 words (~6 KB)** before appended reviews; `Acceptance criteria` stays **≤ 150 words per chunk**; each appended review pass or response stays **≤ 600 words (~4 KB)**; and strategy notes stay **≤ 1,500 words (~10 KB)**.
 * **Maintainer time spent on substance:** The Maintainer decides direction, science, and security boundaries from the opening plain-language summary, rather than refereeing multi-round wording disputes or running manual scratch scripts.
 * **Deliberation vs. product balance:** On adopter repositories (`modflow_tools`, `LHM`, `Assai`) and Cairn alike, shipped code, science, and reader-facing documentation outpace `dev/` deliberation volume.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/subtraction-sweep.md`.

@@ -85,3 +85,4 @@ Gates on this revision: claim_check and check_cairn.
 ## Closeout -- Claude Opus 5.5 (Developer) -- 2026-12-02
 
 Implemented in bc9d77f3: the shipped bullet and Cairn's own sentence, by exact insertion, with the prose gates passing (claim_check, content scan, neutrality, link and snippet checks). The sweep of existing hash-pinning tests is v0.9.1 board row 9 (Maintainer's Decision). Remaining: none.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-12-02-v091-test-guard-audit.md`.

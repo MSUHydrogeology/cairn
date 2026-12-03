@@ -99,3 +99,4 @@ Compose with [engineering practices](2026-10-27-codex-adopter-engineering-practi
 ## Fold-up note
 
 The eventual review guidance and portable interface should serve shipped adopter projects, not just Cairn. Promotion still needs a proposal; the v0.7 roadmap entry is a candidate, not approval.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-scoped-change-verification.md`.

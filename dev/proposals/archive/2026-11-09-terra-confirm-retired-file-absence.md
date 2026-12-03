@@ -232,3 +232,4 @@ question about “Confirm retired-file absence before clearing its record.”
 The reviewed scope is accepted. The proposal proceeds to its required plan
 transition; this Decision does not waive that plan's review or verification.
 **Elapsed**: unknown. **Tokens**: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-08-promise-unit-testing.md`.

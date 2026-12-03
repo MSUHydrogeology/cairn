@@ -224,3 +224,6 @@ Bibliographic records verified against Crossref on 2026-10-27 (and arXiv/DOI ind
 - Chen et al. (2018), metamorphic testing, doi:10.1145/3143561
 - Oberkampf & Roy (2010), *Verification and Validation in Scientific Computing*, doi:10.1017/CBO9780511760396
 - Hora & Robbes (2026), "Are Coding Agents Generating Over-Mocked Tests? An Empirical Study", arXiv:2602.00409
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-04-suite-consolidation.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-08-functional-prose-editing.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-08-promise-unit-testing.md`.

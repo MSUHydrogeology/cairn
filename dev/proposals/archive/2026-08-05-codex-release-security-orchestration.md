@@ -463,3 +463,4 @@ Maintainer's Decision.
 
 Scribed by Antigravity on explicit Maintainer instruction. Proposal `2026-08-05-codex-release-security-orchestration.md` is **accepted as revised** (incorporating Author Response and Binding Amendment R1). Status changed from `proposed` to `accepted`.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/release-security-orchestration.md`.

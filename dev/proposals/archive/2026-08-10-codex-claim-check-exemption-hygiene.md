@@ -793,3 +793,11 @@ Accepted Revision 1. The proposal replaces header clutter with exact lifecycle a
 
 Scribed by Antigravity under Maintainer instruction.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/corpus-tier-cost.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/gate-claims-vs-enforcement.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/planner-line-semantics.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-gate-enforcement.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/scan-coverage.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/security-preflight-checklist.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/security-verification-activation.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/stage-commit-patterns.md`.

@@ -82,3 +82,4 @@ Git shows each added since `e5b7fd0a` (the anchor ref is absent here). No identi
 No secrets or personal data appear beyond your name in copyright lines.
 
 **Not checked.** I ran none of the three. I did not read `git_read.py`, so the no-shell claim rests on its fingerprint and the earlier read. I did not confirm that every adopter install includes `git_read.py`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-release-tests-shipped-only.md`.

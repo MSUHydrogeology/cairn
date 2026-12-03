@@ -497,3 +497,4 @@ superseded. The original practical documentation outcome is preserved.
 **ACCEPTED, as revised.** The Maintainer's authorization, quoted **verbatim and visually isolated**:
 
 > "Accept all 7 proposals as revised."
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-governing-text-single-source.md`.

@@ -241,3 +241,5 @@ This accepts the proposal as revised (`heavy` tier), adopting the author's defau
 ## Decision amendment -- Maintainer (scribed by Claude Opus 5.5) -- 2026-11-16
 
 The long reviewed-limits clause above is replaced by one short rule, at the Maintainer's direction ("that specification is far too detailed"); see the Scope delta in `dev/plans/2026-11-16-heavy-tier-trigger.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-adopter-defects-0-7-0.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-heavy-tier-trigger.md`.
