@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Make daily reflection easy to request, put lasting lessons in shared rules, and count recurrences of the five problems already on watch.
+Prompt for a Cairn-level reflection at each explicit session end and give recurring problems a short shared record. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -84,3 +84,13 @@ Accepted. The agent who observes a confirmed recurrence identifies its pattern a
 Observation, not a finding: the full handoff still stops before pruning when the meter refresh fails (seen 2026-11-16). That is deliberate, but it is one of the frictions the learning note names.
 
 **Foundations**: Should this happen as framed? Yes. Best alternative: the first review's prompt-only change. What would show it wrong: the newest reflection is still a week old in a month.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+Keep session end explicitly initiated. A clear end-of-day message can prompt one offer of the existing reflection-only routine. Add a short “How Cairn worked” prompt to the reflection scaffold and its shipped twin. Ask what in the rules, skills or tools helped, cost time or was missing. Route adopter observations to a sanitized issue draft for the person to file. Route a durable Maintainer correction into the applicable shared rule or proposal. Keep private reflections local and use public facts in shared records.
+
+The observing agent cites a confirmed repeat of one of the five watched problems in its review or plan. A coordinating agent records it once in a small tracked measurement note, linked from the roadmap. Keep counts, a date and the pointer to the existing evidence. The note stays available when the strategy is archived. A later review checks whether the problem repeated after a correction. Preserve the existing consent, explicit handoff and full-handoff safeguards. Verify one explicit session end and one ordinary pause, plus a duplicate recurrence reported twice.
+
+Proposed paths: `dev/measurement/lifecycle-recurrences.md`

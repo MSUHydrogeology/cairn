@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Offer the test graph only when a project without it has a recorded run that exceeds its own test-time budget.
+Offer the test graph when a measured test run exceeds the project’s budget or a provisional two-minute default. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -77,3 +77,9 @@ Accepted. Compare a locally available CI duration or a deliberately recorded man
 2. **The Response's changes are not in the Proposal** (commit `bc1ea761a` changed only Status, the Decision summary and the Response). Satisfier: fold them in.
 
 **Foundations**: Should this happen as framed? Yes. Best alternative: a sentence in the testing guide. What would show it wrong: no project is ever offered the graph.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+Start with projects that have no test graph installed or selected. Use the elapsed time from an ordinary test run already made, a locally available CI result, or a recorded manual run. Require comparable test scope when using an existing project budget; use the proposed two-minute default for an ordinary project run when no local budget is stated. Exclude one-off slow experiments, uncertain readings and inconsistent scope. These numbers need no separate benchmark. Make one offer through the existing decision record. Show the measured time and the budget used, and remember an answer. Check examples with a local budget, with the default, with insufficient evidence and with the graph already present. Treat two minutes as a pilot setting, since Cairn has not measured a universal threshold. Evaluate the two later signals in roadmap order before enabling any more offers.

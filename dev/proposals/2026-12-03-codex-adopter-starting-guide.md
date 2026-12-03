@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Give scientists one page that explains what Cairn adds, how to try it today and when their project might need more.
+Show scientists what Cairn adds, what the current installer delivers and when a project might need more. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -83,3 +83,9 @@ Accepted. Add a small table showing the needs of one scientist with a notebook, 
 2. **The Response's size table is not in the Proposal.** Satisfier: fold it in (same pattern as the other eight Codex proposals, commit `bc1ea761a`).
 
 Light tier fits: prose, no install change.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+Use the current `solo-greenfield` preset for a named, runnable example. Read its real files and module list from the current install manifest before publication. Add a short comparison for a solo notebook, reusable code and a collaborating team. For each, identify a practice available now and why it helps. Note that large inherited code and sensitive data can change the choice at any size. Label the proposed levels as future until the corresponding install work ships. Link one runnable example and distinct starting routes for new and existing projects. Have a fresh reader pick a route and name the next useful practice, then update the example once the actual starter is available.

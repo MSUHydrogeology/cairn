@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Compare four views of one Cairn revision, then try a short review that helps a scientist choose and verify a design improvement.
+Compare four architecture tools on one Cairn revision, then use what you learn to choose and verify a design improvement. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -85,3 +85,11 @@ Accepted. Prepare the fourth view as a small, clearly labeled Cairn layout-page 
 2. **The Response's fourth-view preparation is not in the Proposal** (commit `bc1ea761a`). Satisfier: fold it in.
 
 Standard tier fits.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+Compare the architecture review, code-evolution map, layout page and source promise blocks on one committed Cairn revision. Prepare a small Cairn layout trial page from the same source, with one representative workflow, its public entry and relevant promise owners. Use that same set of questions and inputs for all four. Record what a missing view prevents you from concluding. Write one strategy note on which tool answers which question and when an adopter would use it.
+
+Try a small action card on inherited code and a new design. Describe the observation, credible options including leaving the design alone, affected promises and a focused before-and-after check. Use the existing proposal route for any action the trial justifies. The separate Dashboard pilot compares four views of code change. This work may reuse its evidence if already available. The architecture comparison can run on its own and stays separate from the parked adopter layout trial.

@@ -2,7 +2,7 @@
 
 **Author**: Claude (Developer)
 **Status**: revising
-**Review**: usual + Security Review
+**Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-01
@@ -12,7 +12,7 @@ Proposed paths: `dev/measurement/architecture_review.md`
 
 ## Decision summary
 
-Install the `architecture-review` module's rubric at `dev/measurement/architecture_review.md` instead of `dev/architecture_review.md`, and give existing installs an upgrade step for the move, copying the one the documentation plan used in 0.8.1.
+Move the architecture-review record into `dev/measurement/` and give adopters a manual move that keeps their edits and install record. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -77,3 +77,13 @@ None. Tier: heavy, because this changes what the installer does for existing ins
 1. **Both adopters have the module installed**, so the upgrade step is needed and cannot be skipped. Review 1's case (b), module installed with the file at the old path, is the common case.
 2. **Tie the moved-files table to the two-release upgrade rule.** Review 1's finding 4(a), a small table of moved files, is the better choice. v0.10 step 0 (accepted) limits direct upgrades to the two previous minor releases, so each table entry can expire after two minor releases. Satisfier: add "each entry is removed two minor releases after the move", which also retires `--documentation-plan-moved` without a separate board line.
 3. **Placement.** The move does not depend on step 3's strategy note. It belongs with step 2's file moves, after the citation cleanup, so it lands under the same rules as the `release/` move.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+- Fresh installs write the rubric at `dev/measurement/architecture_review.md`. Retarget the module install and discovery entries and the layout catalog. Keep both old and new paths as candidates for the advisory about a hand-created rubric.
+- Use the existing documentation-plan recording route as the basis for a small table of reviewed moves. Each row supplies a fixed identifier, old path, new path and applicability. The owner moves their file. The recording step writes only the install record and its cached ancestor references, with the existing path and file-type checks. Keep the old documentation-plan option as an alias while its source releases are supported. Retire a row when the earliest directly supported source release already uses the new path. For a v0.10 move that means v0.12 under the current two-minor-release rule.
+- Offer the move for a selected module with the old entry in its lock. While that entry or an eligible old file occupies the original path, the layout and preview must avoid offering a second rubric. A project without the module or a record receives no move for it. A hand-created rubric at either location is routed to the existing adoption advisory, with neither automatic replacement nor a fabricated lock entry. Missing, occupied, redirected or ambiguous paths use the current refusal and recovery behavior.
+- Update live readers and both installed module guidance copies. Check the install mapping, layout and discovery, local claim allowance, lock and cached base, architecture use in release guidance, upgrade guide, relevant scaffold, upgrade and code-map tests, and the Consumer's archive and record references. Preserve historical names in records. For Cairn’s own filled rubric, move the file without changing its bytes, update those readers, run the recording step and verify integrity.
+- Verify a fresh install, an opted-out project, a selected project with an edited old rubric and no duplicate, and a hand-created rubric at either path. Exercise the owner’s move and a blocked collision with the existing upgrade checks. The heavy plan reviews the independent refusals and records why the old documentation alias can be kept or retired. Keep the roadmap order for now. The move can share the file-move work if the Maintainer chooses to bring it forward.

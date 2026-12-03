@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Give one scientist a small Cairn installation with a known-result check and a clear route to fuller review when the work needs it.
+Build a notebook-scale install with a short starter guide, one known-result check and a clear route to fuller review. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -95,3 +95,11 @@ Accepted. Light is the starter’s everyday authoring path. For a change to a tr
 3. **Today's default-on modules are not excluded by name.** `_DEFAULT_ON_MODULES` includes `test-graph` and `work-intents`; a starter built from "the existing profile, module ... mechanisms" gets them unless removed. Satisfier: list them as left out of the starter roster.
 
 **Foundations**: Should this happen as framed? Yes; it is the most valuable item in step 4. Best alternative: the first review's documented small configuration. What would show it wrong: the starter installs the same eight modules as today.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+Provide a small explicit roster in the existing profile machinery with agent instructions, starter rules and conventions, session routines, light proposals, secrets hygiene and a short development guide in the existing guide location. Review the exact roster against a real notebook and small Python workflow. The starter excludes the test graph, work intents and Meter. The full collaboration guide arrives with the fuller lifecycle. The starter guide tells the scientist how to reach it and complete any applicable standard or heavy review before proceeding.
+
+For work that changes a scientific assumption or a published or acted-on result, retain the independent error check and positive control alongside review of any affected trust boundary. Show one quick notebook change plus a scientific change that escalates correctly and distinguishes a correct answer from a known wrong one. Use the project’s existing result reader for the initial reference. Verify clean install, preserved project-owned files and a transition to the fuller lifecycle through the existing upgrade path. Profiles and their default selection change in their separate proposal.

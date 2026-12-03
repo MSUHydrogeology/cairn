@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Offer release guidance when a project has a clear sign it publishes versions and lacks its own release procedure.
+Offer a short release guide and a project-owned keep list to adopters who publish versions and lack a release procedure. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -78,3 +78,11 @@ Accepted. Recognize a reachable local release tag in the project’s stated vers
 3. **The Response's trigger rules are not in the Proposal** (commit `bc1ea761a`). Satisfier: fold them in.
 
 **Foundations**: Should this happen as framed? Yes, smaller. Best alternative: the first review's standalone checklist. What would show it wrong: the module asks an adopter to adopt Cairn's own release ceremony.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+- Compare the established release rules of LHM and modflow_tools before selecting module content. Generalize only shared practices. Use Cairn’s existing keep-list exercise as a worked example. Ship guidance and a keep-list starter through the existing module route. Adopters keep their existing archive and publishing tools.
+- Recognize a reachable local release tag that matches the project’s stated version pattern, or a stable three-part version with an optional lowercase `v` by default, or a dated released-version heading in its changelog. Check the module inventory, governing project rules and clearly linked or conventional release guides. Offer only when the evidence is clear and the project lacks a procedure. Let the adopter decide before adding anything.
+- The guide covers the chosen release contents, a repeatable check of the archive, review of easy closeout items, and the Maintainer’s publication steps. Test a clear release project, an unrelated tag and a project that already has a release rule in another documented home. Confirm the module never writes over an existing project-owned list. Recommend standard at Decision if the guide and starter use existing installation routes without new execution or protected behavior; retain the current proposed heavy tier until that Decision.

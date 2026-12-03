@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Build a read-only local release board and compare four code-change views before choosing how to show them in the Dashboard.
+Build the read-only local release board first, then run the retained four-view visual comparison before promoting more Dashboard views. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -95,3 +95,12 @@ Accepted. The first local board is one chunk. The Dashboard plan also retains th
 3. **The Response's pilot text is not in the Proposal** (commit `bc1ea761a`). Satisfier: fold it in.
 
 **Foundations**: Should this happen as framed? Yes, in two chunks. Best alternative: the command-line board. What would show it wrong: the page is not used.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+1. Deliver a usable local release board with the current stage, work in flight and Maintainer waits, using the existing board reader. Show stale or missing data, generate locally, and test that a reader can find the next decision. A sanitized usage view is optional when its existing report has usable coverage.
+2. Run the retained visual pilot after the first board is usable. The Dashboard owns the comparison of workstreams, system shape, capabilities and growth. Reuse verified history and common endpoint collection. Compare manual practice, a small local prototype and CodeCharta when its license, execution and data boundary can be verified. An independent reader sets the expected answers before the trial. Record accuracy, time, setup and annotation effort, missed findings and false alarms. Distinguish agent observations from human evidence. Record any unavailable comparator. Promote graphics only if they improve understanding or decisions, and follow the existing review and authorization rules before using outside code or data.
+
+The Step 3 comparison of the four architecture tools may use findings already available from the visual pilot. The two questions have independent completion checks. [Retained pilot criteria](../strategy/2026-11-10-claude-local-oversight-website.md#where-c3s-text-lives)

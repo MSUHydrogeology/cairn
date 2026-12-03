@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Turn the project’s answers into a recommended adoption level and optional add-ons, while keeping installs and upgrades on the existing profile route.
+Make the notebook starter the proposed plain-install default, with fuller levels and add-ons chosen explicitly as a project grows. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -84,3 +84,11 @@ The review accepts the catalog approach. It asks the plan to state the compatibi
 2. **The first review's compatibility point lives only in the Response.** Satisfier: move its sentence on existing profile names into the Proposal. (The same pattern affects all nine Codex proposals in this batch: commit `bc1ea761a` changed only Status, the Decision summary and the Response.)
 
 **Foundations**: Should this happen as framed? Yes, once the default is named. Best alternative: keep presets and document them, as the first review says. What would show it wrong: a plain install still gives level 3.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+After the starter is ready, use the existing profile catalog as the source of each level’s module roster. Recommend Level 1 for a fresh install without a profile or explicit selection. Level 3 includes work intents and offers Meter with its existing consent; the test graph leaves the unconditional default list and is offered by the measured-run trigger, including below Level 3. Explain why a requested trust-boundary or large-code add-on fits. Keep risk-based review tiers independent of level.
+
+Preserve explicit module lists, previously supported profile names and their meanings, and the recorded modules and edits of existing adopters. Map or retain every supported alias before changing the catalog and exercise those routes in upgrade checks. Show the requested roster before writing it. Publish the list through the existing manifest route and use it in the adopter guide when stable. Verify a plain start, explicit Level 3, the test-graph offer, a legacy profile, a small project with a trust boundary and an existing upgrade that retains its installed graph and choices.

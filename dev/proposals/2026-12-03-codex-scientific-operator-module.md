@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Give scientific projects a practical Operator guide for running workflows, checking results and reproducing comparisons.
+Offer scientific Operators a short guide to supported commands, reproducible run records and checks against a reference. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -82,3 +82,11 @@ Accepted. A comparison record names its reference run or independent expected re
 3. **The Response's run-record fields are not in the Proposal** (commit `bc1ea761a`). Satisfier: fold them in.
 
 **Foundations**: Should this happen as framed? Yes. Best alternative: examples only, as the first review says. What would show it wrong: Operators still reach around the CLI.
+
+## Revised proposal
+
+This section is the scope for the next decision.
+
+Ship an optional role starter, run-rules example and private run-record example through the existing module route. Use the established project workflow as the entry point. When an operation is missing from the supported command or notebook interface, the Operator reports a defect or request and stops that step. Keep internal function calls and changes to tracked configurations in development. Preserve the current Operator authority and the Maintainer’s role.
+
+A record names the code revision, config stack, inputs rebuilt or reused and why, result, comparison reference and allowed differences with their rationale. Keep sensitive values in the existing private run location. Show how a fresh reader reconstructs one inherited-workflow comparison and detects an unexplained difference. Include a notebook-only example and an independently reasoned expected result. Ship guidance through existing module and offer machinery. Recommend standard at Decision if the plan changes only guidance and routine delivery; the current proposed heavy tier stands until that Decision.
