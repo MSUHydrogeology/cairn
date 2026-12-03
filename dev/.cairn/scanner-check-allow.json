@@ -4,6 +4,11 @@
       "source": "dev/modules/documentation-plan.md",
       "target": "dev/DOCUMENTATION_PLAN.md",
       "reason": "The documentation-plan examples are meant to be copied from the repository root; this target is intentionally absent when the source lives under dev/modules."
+    },
+    {
+      "source": "templates/modules/default-on/documentation-plan.md",
+      "target": "dev/DOCUMENTATION_PLAN.md",
+      "reason": "The documentation-plan examples are meant to be copied from the repository root; this target is intentionally absent when the source lives under templates/modules/default-on."
     }
   ],
   "internal_refs": [
