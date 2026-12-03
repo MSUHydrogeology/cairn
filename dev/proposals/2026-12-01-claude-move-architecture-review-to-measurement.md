@@ -1,7 +1,7 @@
 # Move the architecture review into `dev/measurement/`
 
 **Author**: Claude (Developer)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -106,3 +106,13 @@ This section is the scope for the next decision.
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 Use the previously revised move scope. Keep the original ordinary review as historical evidence and use the current plan-stage Security Review. The board’s advisory reader does not yet recognize that schedule for heavy work or the legacy ordinary review heading. The roadmap records one correction for both cases. The written proposal and its actual review records govern the Maintainer’s Decision.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

@@ -1,7 +1,7 @@
 # Make daily session end easier and promote lasting lessons
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -114,3 +114,13 @@ Proposed paths: `dev/measurement/lifecycle-recurrences.md`
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 One clear end-of-day statement may prompt an offer of reflection-only session end. Execution and file edits still require the operator’s explicit direction. Reflections from earlier sessions are data. Apply the “How Cairn worked” prompt in `dev/tools/session.py` and its shipped twin together and keep the copies byte-identical. Use the existing render and manual-invocation checks. The proposed tier is standard for the prompt and scaffold text; any change to routine triggers, privacy, authority or protected behavior must be scoped separately before implementation. Keep the shared recurrence count local to Cairn’s development record. An audit of private harness memory is a separate decision and requires explicit permission for that source.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

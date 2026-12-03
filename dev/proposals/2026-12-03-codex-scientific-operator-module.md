@@ -1,7 +1,7 @@
 # Give scientific projects a practical Operator module
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -110,3 +110,13 @@ A record names the code revision, config stack, inputs rebuilt or reused and why
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 Preserve all existing Operator stops, including in a release tree without `dev/`. If the required guidance, authority or protected check cannot be verified, the Operator stops and asks. Verify the shipped wording preserves that duty. Recommend existing commands and notebooks as the general Operator boundary. Broader permission to write scratch analysis scripts remains a separate, explicit project choice; any such permission must still honor the existing scope and private-output boundaries. Keep #19 open for its broader scientific-software dimensions and governance work unless the Maintainer explicitly determines the delivered module has covered it. Keep plan-stage Security Review for the install mapping.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

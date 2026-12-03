@@ -1,7 +1,7 @@
 # Use adoption levels to recommend a starting profile
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -111,3 +111,13 @@ Preserve explicit module lists, previously supported profile names and their mea
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 Retain `solo-greenfield` as a compatibility preset with its current roster, including for explicit new selections. Apply the Level 1 default only to a fresh install with no explicit profile or module list. Resolve previously supported presets to their original choices even after the graph leaves the unconditional default. Upgrades keep the recorded graph and work-intent modules; users choose any removal through the normal route. Meter belongs at Level 3 with its existing consent. Placement advice for a legacy project uses bounded, local, read-only facts, skips links and stops offering a confident answer when the evidence is ambiguous. The heavy plan verifies these choices at both install and upgrade entry points.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

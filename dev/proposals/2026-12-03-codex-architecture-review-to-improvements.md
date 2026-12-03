@@ -1,7 +1,7 @@
 # Turn architecture observations into verified improvements
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -111,3 +111,13 @@ Try a small action card on inherited code and a new design. Describe the observa
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 Choose and name two publicly committed workflows in the plan, one inherited and one new-design case. Use the same Cairn commit or a cited public example where it suits the case. Keep adopter-private files and the parked adopter layout trial outside those inputs. Retain the architecture strategy note and the earlier action-card and before-and-after checks.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

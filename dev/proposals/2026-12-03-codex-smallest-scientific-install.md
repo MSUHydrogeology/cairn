@@ -1,7 +1,7 @@
 # Build a minimal starting install for one scientific project
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -123,3 +123,13 @@ For work that changes a scientific assumption or a published or acted-on result,
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 Include the existing content-security module, the secrets rule and the established one-time adoption history check, under its current authority and checks. Keep the test graph, work intents and Meter out of the starter. For the same-path transition to the full collaboration guide, record the verified starter guide as the old merge base and the full guide as the new source using existing lockfile and stage/merge handling. Confirm the transition of a clean file and one with adopter edits; only genuine text collisions require normal resolution. The plan Security Review covers the first install, guide and lockfile transition, and the scientific error check and positive control described above.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

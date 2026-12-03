@@ -1,7 +1,7 @@
 # Give prospective adopters one clear starting page
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: N/A (light)
@@ -107,3 +107,13 @@ Use the current `solo-greenfield` preset for a named, runnable example. Read its
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 Publish the new guidance in `install/on-ramp/README.md`, using the current `solo-greenfield` example and the delivered-file list from its real manifest. Point the root README and the project site there, repairing the stale on-ramp link in the site. Leave the detailed template reference in `docs/templates.md` and remove duplicated starter inventories from entry pages if the same information belongs to the on-ramp. The earlier proposal to create `docs/adopting-cairn.md` is superseded. The fresh-reader check still distinguishes currently shipped profiles from proposed levels.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: light
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

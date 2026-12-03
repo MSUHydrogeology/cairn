@@ -1,7 +1,7 @@
 # Build the first useful local Cairn Dashboard view
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -125,3 +125,13 @@ The [revised proposal](#revised-proposal) applies with these refinements.
 Scope the first release board and later visual pilot to Cairn’s own development. Generate a static page under an ignored local output path. Treat supplied titles, paths, history and summaries as data. Validate bounded reads of expected regular files without following links, render labels as escaped text, make control characters legible, and use local assets with no network fetches. Allow only the reviewed subset of a sanitized Meter export. Review the read and render boundary at the plan stage and verify offline rendering and an ambiguous or unavailable input. Use the existing JSON output of `dev/tools/code_map.py` in the pilot. A new JSON flag is unnecessary. Assess CodeCharta’s license and data and execution boundaries before using it. The first board is deliverable independently. Later complexity and effort tabs may use the pilot evidence and require a future product decision.
 
 Untracked paths: `dev/measurement/dashboard.html`
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

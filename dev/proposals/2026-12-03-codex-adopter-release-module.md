@@ -1,7 +1,7 @@
 # Offer release guidance to projects that publish software
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -105,3 +105,13 @@ This section is the scope for the next decision.
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 The revised scope includes checking third-party notices, attribution and citation metadata in the two adopters’ existing release practices and carrying useful shared guidance into the module. Explicitly address both #82 and #83 in the plan closeout. Keep the offer’s local tag and changelog reads bounded, read-only and limited to verified regular paths. Reuse the existing offer and install machinery, with a plan Security Review for the module mapping and the local detection boundary. Keep all signing, tagging, pushing and publication in the Maintainer’s hands. A comparison may distinguish shared essentials from project-specific ceremony.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.

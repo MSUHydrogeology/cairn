@@ -1,7 +1,7 @@
 # Offer the next Cairn practice when a project reaches its own budget
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -102,3 +102,13 @@ Start with projects that have no test graph installed or selected. Use the elaps
 The [revised proposal](#revised-proposal) applies with these refinements.
 
 Use elapsed time already observed in the session or a bounded, fixed-format local numeric record from a verified regular file. Use an existing duration only if it represents the same ordinary test scope as the budget. Keep arbitrary logs and their contents outside the trigger. Follow the existing offer rules for one offer, remembered answers, explicit consent and suppression in drain mode. Schedule the broader pilot after the profile change creates fresh adopters without the graph. A project that explicitly opted out is a clear early trial case. The two-minute default is a tuneable pilot value, not a measured universal budget.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** Maintainer, in chat responding to the Gemini-revised decision batches:
+
+> I accept all ten proposals as revised.
+
+Scribed by Codex.
