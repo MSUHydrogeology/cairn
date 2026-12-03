@@ -47,3 +47,22 @@ The reader mistakes proposed levels for available installs, or still cannot tell
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- GPT-6.1 Terra (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The page would help a prospective adopter understand what Cairn adds and find a route to try it using today's install. I recommend revision before a decision.
+
+**Finding.** The v0.10 board's adoption-level item calls for a page explaining what a project needs at each size. The proposal covers a small install and new versus existing projects, but does not say how a reader judges needs at different sizes. Add a bounded explanation of current applicable choices and their limits, clearly identifying proposed levels as guidance rather than available installs; or record the omitted outcome for the Maintainer to decide. Include this question in the fresh-reader check.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes, if the page also helps readers judge size-related needs without presenting future levels as shipped.
+2. **How does it fit the project?** It precedes the separate smallest-install and profile work on the board, and builds on the README, current manifest and adopter documentation strategy.
+3. **Best alternative.** Improve navigation within the existing README and guides; this avoids another page but may not give readers one coherent starting point.
+4. **What would show it wrong?** A reader mistakes a proposed install for an available one, cannot choose a route, or cannot understand what the shown install contains.
+
+**Does any rule weaken or disappear?** None is proposed; install behavior and quickstart commands remain in place. The page's actual content still needs checking.
+
+I read the proposal, board, README and both cited strategy notes at `55cec6b22`. I did not run an install, inspect the complete manifest or conduct a reader trial.
