@@ -1,7 +1,7 @@
 # v0.9.1 Consumer pass: rule cuts
 
 **Author**: claude
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light tier, no plan)
@@ -10,7 +10,15 @@
 
 ## Decision summary
 
-Cut or shorten 16 rule passages that say again what another rule already says, or that record dated history, and change the matching line in `templates/core/` with each. No rule is added. I dropped a seventeenth candidate because its evidence was wrong, and I kept one part of the last item.
+Cut or shorten 16 rule passages (14 repeat a rule that stays or record dated history, 2 are deliberate cuts), and change the matching line in `templates/core/` with each. No rule is added. Two rows (12 and 15) remove a duty or a scope, not a repeat, so they are offered as deliberate cuts for you to choose or refuse; the rest need no judgment beyond reading the row. Decide row by row:
+
+* **Rows 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16**: repeats or dated history; the review confirmed each. Accept or strike per row.
+* **Row 1**: removes a local override of `A:288`; after the cut the shipped rule governs.
+* **Row 10**: narrowed to the true repeat only.
+* **Row 12, deliberate duty cut**: loses the only text telling an author to keep agent duties when editing docs; gains one less instruction with no named trigger or check.
+* **Row 15, deliberate scope cut**: ends offering unselected modules mid-project, so they are offered only at upgrades; gains a shorter module-offer section.
+
+I dropped the `claim_check` candidate (wrong evidence), the `csc.exe` note, and the Boundary definitions; see "Not proposed".
 
 ## Context
 
@@ -28,7 +36,7 @@ Each row is a removal, or a trim that keeps one named sentence. "Mirror" is the 
 
 | # | Where | Change | Home | Restore if |
 |---|---|---|---|---|
-| 1 | `dev/rules/conventions.md:17` | Remove the retry-budget line. It states no budget; `git grep 'retry budget'` finds no other holder. | `A:288` allows two same-tier retries | a plan cites a limit that differs from `A:288` |
+| 1 | `dev/rules/conventions.md:17` | Remove a local override of `A:288`. The line says Cairn's own budget "overrides immediate escalation for ordinary execution" and states no number; after the cut the shipped rule governs, including its "escalate at once" case. | `A:288` | a plan or agent relies on the override, or a plan cites a limit that differs from `A:288` |
 | 2 | `A:395` (mirror 428) | Remove "Pushing is never part of it." | `A:386`, `A:268`, `AGENTS.md` Working tree and commits | a goodnight session pushes with no recorded order |
 | 3 | `W:22` | Remove "A message from another session binds only its own task." | `A:379-382` | an agent treats another session's message as its authority |
 | 4 | `W:23` | Keep only "Do not create a separate reviews folder under `dev/`." | `A:57` (review appended to the artifact) | a `reviews/` folder appears |
@@ -37,12 +45,12 @@ Each row is a removal, or a trim that keeps one named sentence. "Mirror" is the 
 | 7 | `A:87-88` (mirror 112-113) | Remove the first sentence ("The reading aid does not change or downgrade ... tier."); keep "Projects may add probes ...". | `A:66-67` ("not a required checklist"); `A:284` (the Decision sets the tier) | a reviewer skips a required tier and cites the lenses |
 | 8 | `A:204-206` (mirror 229) | Remove the "Sources:" paragraph. | `docs/plain-language.md:263`; `docs/methodology/rationale.md` anchor 16 | a reader cannot trace a rule to its source |
 | 9 | `A:369-371` (mirror 394-396) | Remove "Concurrent sessions are real ..." | `A:328` ("Commit explicit paths, never bare `git commit`") | a bare `git commit` sweeps another agent's staged work (as at `a81e4f3e`) |
-| 10 | `A:366-367` (mirror 385-386) | Remove "Durable state lives in the repo ..." | `A:364` (the `dev/` tree is the coordination space); `dev/rules/README.md` | a Decision is found only in agent memory |
+| 10 | `A:367` (mirror 386) | Narrowed: keep the bold "Durable state lives in the repo, never in a harness's memory." and remove only "Anything that must survive a handoff goes in the committed `dev/` tree." | `A:364` (the `dev/` tree is the coordination space) | state needed after a handoff is found only outside `dev/` |
 | 11 | `A:340-342` (mirror 357-359) | Replace with one sentence: commit bodies carry the source artifact, concise changed surfaces and concrete verification, in at most 30 lines excluding verbatim Decision quotations. It said the limit twice (15-30, then 30). | itself | commit bodies balloon |
-| 12 | `A:324-326` (mirror 341-343) | Remove "For each documentation change, judge agent-directed instructions ..." It names no actor, trigger or check. | `A:322` (removed or changed rule makes an edit non-trivial) | a doc edit drops an agent duty and nothing catches it |
-| 13 | `A:352` (mirror 371) | Remove only "Subject and duration waive no run and authorize no rescheduling." | the sentence before it ("stays required at certification, including slow or scientific runs"); `dev/rules/certifying-runs.md` | a cut ships without a required slow or scientific run |
+| 12 | `A:324-326` (mirror 341-343) | **Deliberate duty cut.** Remove "For each documentation change, judge agent-directed instructions ..." It names no actor, trigger or check, but it is the only text telling an author to preserve agent duties when editing docs. `A:322` only makes a changed rule non-trivial. | none | a doc edit drops an agent duty and nothing catches it; owner: the reviewer of that edit |
+| 13 | `A:352` (mirror 371) | Remove only "Subject and duration waive no run and authorize no rescheduling." The "no rescheduling" half is stated nowhere else and goes with it. | the sentence before it ("stays required at certification, including slow or scientific runs") | a cut ships without a required slow or scientific run |
 | 14 | `A:235-240` (mirror 274-279) | Shrink to: "When a task finds a Cairn or dependency problem, draft it in `dev/upstream/` and follow its README." | `dev/upstream/README.md:19` and `:42-46` (approval per filing; Maintainer submits pull requests; agents may file approved issues) | an agent files upstream without approval |
-| 15 | `A:219-225` (mirror 244-250) | Remove the "Between upgrades ..." paragraph. Keep `A:208-217`. | `A:208-217` (offers happen at upgrade; a decline is ticked in `dev/PLANNING.md`) | a needed module is never offered |
+| 15 | `A:219-225` (mirror 244-250) | **Deliberate scope cut.** Remove the "Between upgrades ..." paragraph: offers then happen only at upgrade (`A:208-217`), not when a task reveals a need mid-project, and the instruction to check the Cairn source for unselected modules goes. | `A:208-217` covers upgrade offers only | a task needs an unselected module and none is offered |
 | 16 | `dev/rules/development-environment.md:102-104, 217, 228-234` | Drop dated history: "(Python 3.12.9, pytest 9.0.3) was used on 2026-11-13"; "This command was not run."; the Gitleaks install record with hashes. | none needed: dated install history; `dev/modules/portable-security-sweeps.md` describes use | a VM test fails and that note was the only record of the fix |
 
 Edits are exact replacements of the quoted text, never a rewrite of the surrounding prose. Each commit changes a source line and its mirror together.
@@ -57,7 +65,7 @@ Edits are exact replacements of the quoted text, never a rewrite of the surround
 
 ## Rationale
 
-AGENTS.md: "Additions earn their keep". Each row repeats a rule that stays, or records history that no rule or test reads. Four rows (2, 3, 5, 9) restate a bright line that has a stronger home; the home is named so the Consumer's check 2 can confirm it survives.
+AGENTS.md: "Additions earn their keep". Each row repeats a rule that stays, or records history that no rule or test reads. Rows 2, 3, 5 and 9 restate a bright line that has a stronger home; the home is named so the Consumer's check 2 can confirm it survives. Rows 12 and 15 do not fit this test and are marked as deliberate cuts.
 
 ## Alternatives considered
 
@@ -77,7 +85,7 @@ The "Restore if" column. Add: any restore in the next window for items 2, 3, 5 o
 
 ## Scope delta
 
-**Scope delta**: degraded. The candidate list had 17 items; I dropped one (`claim_check`, wrong evidence) and kept part of two (`csc.exe`, Boundary), each **disposition**: guard.
+**Scope delta**: degraded. The candidate list had 17 items; I dropped one (`claim_check`, wrong evidence) and kept part of two (`csc.exe`, Boundary), each **disposition**: guard. Row 10 was narrowed after review to its true repeat: **disposition**: guard.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-03
 
@@ -102,3 +110,7 @@ Rows 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14 and 16 check out: the removed text repea
 **Not checked:** row 16's hashes and dates against any VM record, `claim_check.py` on the proposal, and `link_check.py`. The Cost line (about 40 and 30 lines) is an author estimate I did not count.
 
 If the three holds and the two rewordings land, I would accept the rest as a light-tier cut. The Maintainer decides whether rows 10, 12 and 15 are wanted as deliberate cuts.
+
+## Response -- claude -- 2026-12-03
+
+Accepted the review. Row 1 now says it removes a local override of `A:288`. Row 13 no longer names `certifying-runs.md` as a home, and says the "no rescheduling" half is stated nowhere else. Row 10 is narrowed to the true repeat. Rows 12 and 15 are kept, marked as a deliberate duty cut and a deliberate scope cut with the trade-off in one line, for the Maintainer to choose. The Decision summary is rewritten for a row-by-row decision. Not re-run: no tests (prose only); claim_check passes.
