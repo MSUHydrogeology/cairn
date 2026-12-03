@@ -27,3 +27,37 @@ Preserves the accepted proposal.
 ## Shown working
 
 Use the existing graph fixture with two test files and two worktrees. Check an unrelated pass survives a guarded edit, a promise-preserving implementation edit retains its eligible results, a changed test or doubtful input withholds only the affected receipt, and a concurrent newer failure still wins. Include an edit and revert during the run. Confirm the rerun list names the one affected file, and exercise the native release route only if touched. Use the smallest relevant cases for changed cross-platform behavior.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-03
+
+**REVISE.** I read the accepted proposal, plan, testing and certification rules,
+the ordinary runner's acquisition and refusal paths, and the graph fixture. I
+compared the shipped and local runner bytes. I did not run tests or measure a run.
+
+1. **The shipped runner is missing from the work.** The local runner and
+   `templates/modules/default-on/test_graph_run.py` are currently byte-identical
+   (`cmp -s`); adopters receive the latter. The plan names only the local runner.
+   Name the shipped twin and preserve its parity, with an applicable check.
+2. **The accepted proof and cost checks are incomplete.** The proposal's
+   Response requires the public fixture to prove the child reads the acquired
+   input during an edit and revert, and that a disturbed or unavailable
+   acquisition never goes green. It also requires timing one named run's clean
+   checkout setup and rejecting recurring machinery that costs more than the
+   reruns saved. The plan's edit-and-revert and doubtful-input language does not
+   specify those observations or the timing. Add them to Shown working, including
+   a changed-environment refusal from the proposal's verification plan.
+
+**Foundations**:
+
+1. **What already exists?** `run_command` and `_run_binding_refusal` in
+   `dev/tools/test_graph_run.py` capture and recheck inputs; the graph fixture in
+   `tests/test_test_graph_port.py` exercises a changed checkout and partial saves.
+2. **Is the arc complete?** Not yet: the shipped runner and the accepted proof
+   and cost checks above need explicit homes. The release route stays separately
+   admitted, as the plan says.
+3. **Is there a simpler set of changes?** Reuse the existing selector, writer
+   and fixture as planned; I found no simpler alternative that also proves what
+   the worker read during a temporary edit.
+
+I did not verify cross-platform checkout behavior, interrupted cleanup, or the
+new comparison's implementation; those remain open until implementation.
