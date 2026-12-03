@@ -1020,3 +1020,6 @@ downgraded, which `doctrine/dual-review.md` names as its own failure mode.
 **R1's acceptance check is stated in the artifact itself:** removing the
 `claim-check-allow` directive this proposal needed in order to cite the defective
 token must leave the file clean.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/board-drain-guards.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/profile-parse-fail-open.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/scan-coverage.md`.

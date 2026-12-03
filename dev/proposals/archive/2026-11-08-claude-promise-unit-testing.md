@@ -590,3 +590,4 @@ proposal and its companion.
 The Maintainer's authorization, verbatim:
 
 > "Move the testing rule out of AGENTS.md into the templates and testing module; keep the editing rule to one sentence"
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-04-suite-consolidation.md`.

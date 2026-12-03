@@ -264,3 +264,5 @@ None.
 **ACCEPTED.** The Maintainer's authorization, quoted verbatim:
 
 > Accept both proposals with your recommendations.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-01-changelog-template.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-02-forward-ast-preparation.md`.

@@ -537,3 +537,4 @@ The phrase *"as reviewed"* accepts the Round 2 text **unamended**, so the ledger
 stands as written and this note is the record that the point was surfaced before
 the Decision rather than discovered after it. It is a candidate obligation for
 the implementing plan, not a reopening of this Decision.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/git-native-security-foundations.md`.

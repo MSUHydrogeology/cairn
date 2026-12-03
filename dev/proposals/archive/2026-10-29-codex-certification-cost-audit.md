@@ -434,3 +434,4 @@ already recorded as superseded.
 > "Please scribe my decisions as you recommend on those five."
 
 Accepted as revised with standard assurance and required Internal plan review.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/corpus-tier-cost.md`.

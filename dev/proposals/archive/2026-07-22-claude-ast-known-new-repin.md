@@ -458,3 +458,5 @@ caught this.
 
 **Next (separate commits):** open the plan (which archives this proposal),
 implement, non-implementing code review, archive.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-licensing-compliance.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/first-session-survivability.md`.

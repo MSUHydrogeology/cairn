@@ -2956,3 +2956,6 @@ its newest revision, as put to the Maintainer:
 
 Scribed by Claude (claude-opus-5-5) on the Maintainer's explicit instruction.
 Nothing else lands in this commit.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-path-consolidation.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/portable-sweeps-cannot-run.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/record-corrections.md`.

@@ -986,3 +986,7 @@ its newest revision, as put to the Maintainer:
 
 Scribed by Claude (claude-opus-5-5) on the Maintainer's explicit instruction.
 Nothing else lands in this commit.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-17-code-review-issue-batch.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/convergent-lifecycle.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/interpreter-trust-root-fallback.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/subtraction-sweep.md`.

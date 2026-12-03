@@ -900,3 +900,6 @@ Accepted Revised Proposal. Localizing the memo to `test_transition_lint.py`, add
 
 Scribed by Antigravity under Maintainer instruction.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-efficient-lifecycle.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/transition-lint.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/verification-evidence-boundaries.md`.

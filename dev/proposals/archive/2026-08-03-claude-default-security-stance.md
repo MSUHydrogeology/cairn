@@ -891,3 +891,4 @@ necessary holds, sufficient does not.
   second must not re-assert what this one falsifies.
 * **Cairn's `python_package` value** is moot for Cairn's own tree under this
   Decision and is not chosen here.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/byline-classification.md`.

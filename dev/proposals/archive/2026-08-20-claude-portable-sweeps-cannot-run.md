@@ -2476,3 +2476,5 @@ proposal satisfies alone. The chunk is **MAINTAINER-GATED**.
 
 **Scribed by** Antigravity (Gemini 3.7 Flash) on explicit Maintainer instruction.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopt-into-existing-tree.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/scanner-claim-scope.md`.

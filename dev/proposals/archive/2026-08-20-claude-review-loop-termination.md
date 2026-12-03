@@ -2057,3 +2057,4 @@ commit following this one.
 
 **Scribed by** Claude (Fable 5) on the explicit Maintainer instruction quoted
 above. The scribe wrote no part of the authorization.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/full-suite-interception.md`.

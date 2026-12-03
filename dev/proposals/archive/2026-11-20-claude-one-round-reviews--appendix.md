@@ -95,3 +95,6 @@ Line numbers are at commit `effb7493`. Shipped twins change in the same commit a
 | `dev/modules/testing-discipline.md`; `templates/modules/team-gated/testing-discipline.md` | 44; 44 | One sentence: a reviewer-written closing test is a developmental test and is deleted before archive. |
 
 Left unchanged on purpose: the lifecycle diagrams and status edges (`dev/plans/_template.md:22`, `docs/methodology/plans.md:35`, `lifecycle.md:243`, `lifecycle-contract.md:131`), and the targeted look after a failed joined run (`dual-review.md:343`, `plans.md:576`). I grepped `tests/` and `dev/tools/` for the changed phrases and found none; I did not search every shipped document for paraphrases.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-13-focused-verification.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-heavy-tier-trigger.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-17-repository-layout.md`.

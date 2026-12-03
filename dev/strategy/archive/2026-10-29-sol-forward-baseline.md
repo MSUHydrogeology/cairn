@@ -157,3 +157,4 @@ would also defeat the intended nimbleness.
 
 No methodology change is proposed. A local trust-root replacement must name its
 lost comparison and its new source of authority plainly.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-test-trust-boundary.md`.

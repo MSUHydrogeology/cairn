@@ -861,3 +861,5 @@ this proposal was opened to end.
 **Scribed by** Antigravity (Gemini 3.1 Pro) on explicit Maintainer instruction.
 
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-entry-doc-refresh.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/byline-classification.md`.

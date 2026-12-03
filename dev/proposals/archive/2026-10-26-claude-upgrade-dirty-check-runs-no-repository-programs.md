@@ -408,3 +408,4 @@ A program from `.git/config` runs under any of the three commands, including on 
 > "Accept and commit (Recommended)"  (disposition)
 
 *Scribe's note, separate from the quoted words.* "As revised" means Revision 2, the complete current contract, which supersedes Revision 1 and answers the usual review and the Security Review (obligation cleared by the pass at 0e4bfc42). The plan review stays `required(Internal + Internal Security Review)`. The implementer does not edit `scaffold_ast_known_new.json`, the AST baseline, the gate manifest or the gate anchor; the Maintainer's one re-anchor at the cut covers this change and must name the oracle-sensitive files (`bootstrap/_scaffold/`, including `config.py`). A plan is opened in a separate commit, which archives this proposal.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/upgrade-removes-retired-files.md`.

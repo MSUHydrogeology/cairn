@@ -122,3 +122,4 @@ isolated (chat, 2026-11-01; scribed by Codex):
 
 The accepted text is the operative proposal at this commit. “Prepare” authorizes
 preparation to implement within that text and its stated review obligations.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-01-plain-language-docs.md`.

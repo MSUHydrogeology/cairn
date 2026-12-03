@@ -584,3 +584,4 @@ and the "supported subset" framing, which **[E2]** showed was never a grammar.
 The evidence this proposal contributed — the executed parser divergence, the
 `load_config` guard that cannot fire on the adopter path, and the token-render
 sink — survives in the plan's amendment and in this archived record.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/profile-parse-fail-open.md`.

@@ -475,3 +475,4 @@ omissions, and absence of whole-tree certification remain the assurance record.
 No full suite or new review was run for this archive. Elapsed: unknown; tokens:
 unknown.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-04-shared-claims-across-worktrees.md`.

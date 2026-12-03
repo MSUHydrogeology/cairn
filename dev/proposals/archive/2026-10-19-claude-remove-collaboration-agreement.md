@@ -881,3 +881,5 @@ Revision 1 binds. This change is in the 0.4 cut (Release path, "Revised
 
 Scribed by Claude (claude-opus-5-5) on the Maintainer's explicit instruction.
 Nothing else lands in this commit.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/model-mapping-install-path.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-stance-and-lenses.md`.

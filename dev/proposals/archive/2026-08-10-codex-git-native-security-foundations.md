@@ -966,3 +966,4 @@ Accepted Revision 1. The proposal consolidates Git-native security primitives, r
 
 Scribed by Antigravity under Maintainer instruction.
 
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/git-native-security-foundations.md`.

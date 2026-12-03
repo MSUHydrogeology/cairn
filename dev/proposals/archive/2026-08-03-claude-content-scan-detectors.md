@@ -2488,3 +2488,6 @@ discharge it.
 
 **Decision-only commit.** Status flip and this section, nothing else — no
 plan-open, no archive move, no roadmap edit rides along.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/byline-classification.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/content-scan-detectors.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/default-security-stance.md`.

@@ -213,3 +213,5 @@ The unsupported assertion that the Maintainer cannot assemble git commands is su
 **ACCEPTED.** The Maintainer's authorization, quoted verbatim and visually isolated (no paraphrase):
 
 > Yes, I approve it and authorize you to scribe
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-test-trust-boundary.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/repin-build.md`.

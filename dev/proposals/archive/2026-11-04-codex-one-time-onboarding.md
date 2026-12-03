@@ -295,3 +295,4 @@ may be duplicated on first adoption, and tasks may remain after module removal.
 Retain safety, inventory, token, path, write, refusal and lock safeguards. This
 Decision adds no recurring machinery and grants no release or trust-operation
 authority.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-29-module-discovery-activation`.

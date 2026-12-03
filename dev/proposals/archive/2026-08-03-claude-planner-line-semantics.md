@@ -1073,3 +1073,5 @@ its self-description overstates its scope.
 leaving the header contradicting its own Decision section. The Maintainer
 confirmed that was a mistake and the status is restored here. No Decision
 content changed at any point.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/agent-context-scrub.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/byline-classification.md`.

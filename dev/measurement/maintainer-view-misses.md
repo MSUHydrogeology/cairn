@@ -78,3 +78,4 @@ code reviewer writes theirs with the review, and whoever hears a Maintainer
 report writes that row (`Migrated From Reflection: direct`). The goodnight
 migration sub-step (per the `incident-trackers` module's `Adds to:` directive)
 still picks up any miss a reflection records that has no row yet.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/maintainer-attention.md`.

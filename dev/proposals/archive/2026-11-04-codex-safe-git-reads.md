@@ -533,3 +533,4 @@ Boundary B remain due. Proposal controls described as unrun remain unrun.
 This authorizes reversible local planning and implementation, not an actual
 release, push, publication, signing, trust-ref movement, credentials/private-log
 access or other hard-to-undo action. Those operations remain with the Maintainer.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/upgrade-edit-check-no-repository-programs.md`.

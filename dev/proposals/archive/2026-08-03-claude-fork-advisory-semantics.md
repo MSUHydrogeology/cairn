@@ -2803,3 +2803,7 @@ in place.
 proposal's author. The authorization is quoted verbatim and visually isolated
 rather than paraphrased, per the scribing guard-rail, and this commit carries the
 ruling only -- no implementation, no plan amendment, no roadmap row.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/fork-advisory-semantics.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/interpreter-trust-root-fallback.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/profile-parse-fail-open.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/record-corrections.md`.

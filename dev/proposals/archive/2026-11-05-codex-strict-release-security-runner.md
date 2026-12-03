@@ -361,3 +361,4 @@ the paired host evidence at each strict release run; the evidence join adds
 ongoing reader and record-format upkeep.
 
 **Source**: Maintainer chat, 2026-11-05. Scribed by Codex GPT-5 (Low).
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-03-baseline-checker-alignment.md`.

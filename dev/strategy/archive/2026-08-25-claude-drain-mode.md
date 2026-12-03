@@ -74,3 +74,4 @@ mode strategy note").
   review when it is a trivial change.
 * **Still shelved:** the cron or unattended variant and default-with-veto
   execution.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/drain-mode.md`.

@@ -1562,3 +1562,6 @@ isolated**:
 
 Scribed by Claude (claude-opus-5-5) on the Maintainer's explicit instruction. Nothing
 else lands in this commit.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopt-into-existing-tree.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/byline-classification.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/profile-parse-fail-open.md`.

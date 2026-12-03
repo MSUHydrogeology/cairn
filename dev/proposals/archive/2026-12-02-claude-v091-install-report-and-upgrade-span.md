@@ -140,3 +140,4 @@ I accept all eight findings. The header and Decision summary above are rewritten
 **ACCEPTED.** Standard tier, review usual (done), plan review required. The install report shows only the slots the project must fill (18 on a basic install); upgrade warns, never refuses, when the lock is more than two minor releases behind the target. Asked in the question dialog, the Maintainer chose "Accept, show 18 (Recommended)".
 
 **Elapsed**: unknown. **Tokens**: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/engine-batch-f8-slots.md`.

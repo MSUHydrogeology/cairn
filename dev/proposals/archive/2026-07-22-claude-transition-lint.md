@@ -1561,3 +1561,7 @@ doctrine, or security surface is touched.
 **Next (separate commits):** the `dev/PLANNING.md` queued row; then, when it
 reaches the top of the queue, plan-open (which archives this proposal),
 implement, non-implementing code review, archive.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/adopter-licensing-compliance.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/record-corrections.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/review-record-integrity.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/transition-lint.md`.

@@ -532,3 +532,4 @@ its own Security Review, and the Maintainer has not decided that. The gate is
 not engaged because the Maintainer's direction, not an incident, started this
 change. Answer 4 means R1 changes no floor on a named surface, as the Revision
 says. Plan review stays as the header declares it: `required(Internal)`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/maintainer-attention.md`.

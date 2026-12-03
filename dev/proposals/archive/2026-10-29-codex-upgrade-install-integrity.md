@@ -154,3 +154,4 @@ None. These criteria specify the opening commitments.
 **ACCEPTED, as revised.** The Maintainer's authorization, quoted **verbatim and visually isolated**:
 
 > "Accept all 7 proposals as revised."
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/engine-batch-f8-slots.md`.

@@ -66,3 +66,4 @@ Budget fact for principle 8: since the secrets rule landed (`c3f5c1d4`, `75f02e2
 ## Next
 
 The plan author revises the module and guide cut rows by these principles so both targets are met, with no waiver and no words moved to Cairn-only `docs/`; the plan then returns for a check. At the end of the trim, the principles are finalized and merged into the working agreements as above. Nothing here changes a shipped file.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-16-template-trim-and-rules.md`.

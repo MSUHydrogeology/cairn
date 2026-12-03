@@ -239,3 +239,4 @@ plan carries its applicable reviews, checks and closeout; no new form or
 checker is added.
 
 **Elapsed**: unknown. **Tokens**: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-04-suite-consolidation.md`.

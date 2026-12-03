@@ -226,3 +226,4 @@ None.
 > "Please scribe my decisions as you recommend on those five."
 
 Accepted as revised with high-assurance and required Internal + Internal Security Review plan review.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-29-forward-trust-baseline.md`.

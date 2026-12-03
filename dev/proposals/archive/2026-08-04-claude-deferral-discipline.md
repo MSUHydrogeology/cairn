@@ -1405,3 +1405,10 @@ five-rung parallel vocabulary, after the Internal review established that
 Cairn's existing `wontfix` disposition already provides the drain and the
 governing metric had been overstated 3.4x. The narrowing is recorded as a
 correction, not a concession.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/default-security-stance.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/dependency-advisory-coverage.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/interpreter-trust-root-fallback.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/lockfile-provenance-fields.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/release-security-bar.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/security-preflight-checklist.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/transition-lint.md`.

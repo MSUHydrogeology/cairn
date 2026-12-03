@@ -232,3 +232,5 @@ Asked then whether that was also the Decision to accept the whole proposal (heav
 > "Accept (Recommended)"
 
 **Elapsed**: unknown. **Tokens**: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-30-bring-modflow-tools-graph-features-into-cairn.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-30-fold-the-tier-roster-into-the-graph.md`.

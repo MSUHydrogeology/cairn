@@ -1666,3 +1666,10 @@ The implementation commits `bfb3875` and `119b645` match the accepted
 `5c752ab`. The withdrawn mass adjudication was **not** performed: verified by the
 reviewer's sorted row-title diff showing zero re-routes beyond the single H2
 merge, and no board row was added.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/default-security-stance.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/deferral-discipline.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/dependency-advisory-coverage.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/gate-claims-vs-enforcement.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/interpreter-trust-root-fallback.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/lockfile-provenance-fields.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/release-security-bar.md`.

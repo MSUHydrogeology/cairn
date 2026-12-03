@@ -1767,3 +1767,4 @@ The Internal round already recorded stands as the review of what was proposed.
 **Decision-only commit.** Status flip and this section, nothing else; the
 archive move follows separately, per the scribing rule that no archive work
 rides in a scribed Decision commit.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/gate-claims-vs-enforcement.md`.

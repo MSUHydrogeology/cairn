@@ -132,3 +132,8 @@ Keep `tools/gauge.py` as the single on-demand command the Maintainer runs to che
 * **What to do in `v0.6`:**
   1. **In Cairn's own tree:** Create an `archive/` subfolder inside `dev/measurement/` (with `.gitkeep`) and move the closed July–August one-off records (`attestation-replay-failures.md`, `gitleaks-version-support.md`, `pip-audit-closure-ratio.md`, `tag-pass-dispositions.md`, `queued-issue-drafts.md`, `suite-cost.md`, `suite-runs.jsonl`) there, leaving only the active incident trackers (`collision_log.md`, `maintainer-view-misses.md`, `review-floor-deviations.md`) and `README.md` at the top level.
   2. **Make sure it ships to adopters:** Update `create_dev_tree` and the `incident-trackers` module in [`bootstrap/_scaffold/install.py`](../../../bootstrap/_scaffold/install.py), [`templates/modules/default-on/incident-trackers.md`](../../../templates/modules/default-on/incident-trackers.md), and [`dev/measurement/README.md`](../../measurement/README.md) so scaffolding or upgrading `incident-trackers` creates the `archive/` subfolder (with `.gitkeep`) inside `dev/measurement/` in adopter repositories as well.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-26-review-keep-it-short-templates.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/repin-build.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/repin-ceremony-hardening.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/subtraction-sweep.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/upgrade-edit-check-no-repository-programs.md`.

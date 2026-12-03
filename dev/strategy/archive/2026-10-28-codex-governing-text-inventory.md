@@ -82,3 +82,5 @@ Public explanations should point to operative source/templates instead of mainta
 ## Open questions
 
 The next move is the Maintainer's grouped routing/conflict choice. Before C3 changes a mapped obligation, settle its complete local home, source/twin differences and positive plus removed/inverted installed controls. Remaining ceremony/certification debt stays with its owning plans. Any intervening affected source change requires a delta refresh before acting on C2.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-governing-text-single-source`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-governing-text-single-source.md`.

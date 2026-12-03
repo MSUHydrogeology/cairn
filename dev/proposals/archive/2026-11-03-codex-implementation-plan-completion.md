@@ -301,3 +301,6 @@ work starts. Recurring addition: existing board handoff upkeep only; no new
 tool, routine or lifecycle stage.
 
 **Elapsed**: less than 1 minute. **Tokens**: unknown.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-10-28-scoped-change-verification.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-03-v061-upgrade-repairs.md`.
+Plan removed at `v0.9.1`; read it with `git show v0.9.1:dev/plans/archive/2026-11-04-implementation-plan-completion.md`.
