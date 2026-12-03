@@ -1,7 +1,7 @@
 # Offer release guidance to projects that publish software
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)

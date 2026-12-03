@@ -1,7 +1,7 @@
 # Turn architecture observations into verified improvements
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)

@@ -1,7 +1,7 @@
 # Build the first useful local Cairn Dashboard view
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)

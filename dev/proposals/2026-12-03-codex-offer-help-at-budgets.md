@@ -1,7 +1,7 @@
 # Offer the next Cairn practice when a project reaches its own budget
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: revising
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
