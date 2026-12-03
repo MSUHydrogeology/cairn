@@ -1,0 +1,48 @@
+# Module: work-intents
+
+<!-- promises: Installs the work-intent tool for every team and says how to claim, stage and install its optional hooks. -->
+
+**Selected when:** default-on.
+**Adds to:** `dev/tools/intent.py` and its `dev/tools/_intent/` engine,
+`dev/tools/prune_intents.py`, and a `.gitignore` entry for the log
+`dev/intents.jsonl` (local coordination state, never committed). The rules
+for using them are in `dev/agent_collaboration.md` > "Coordination".
+
+Two agents editing the same file in one checkout waste each other's work. A
+claim says, before the edit, which files a session is about to change; a
+second session sees the overlap when it claims.
+
+## Commands
+
+- `python dev/tools/intent.py claim --files <paths> --action "<summary>"`
+  records a claim and warns about overlapping active claims. A claim on a
+  folder name, with or without a trailing `/`, covers the files under it. It ends at
+  the first commit that touches a file under the folder, so an upgrade
+  committed in several steps claims again. Claim exact files unless the work
+  really touches many.
+- `python dev/tools/intent.py list [--conflicts-with <paths>]` shows active claims.
+- `python dev/tools/intent.py release <id>` closes a claim by hand.
+- `python dev/tools/intent.py stage --plan <plan> --step <step>` declares the
+  plan step a run is working on, so the meter can put its cost on that plan.
+  A delegated agent's own log is read to find its run only when the
+  meter's consent file `~/.cairn/meter.json` is enabled; otherwise the step is
+  recorded for the parent session, and the tool says so.
+- `python dev/tools/intent.py whoami` prints the identity claims are recorded under.
+- `python dev/tools/prune_intents.py` drops released claims older than its
+  grace window; it never removes an active claim.
+
+## Optional hooks
+
+Both hooks are opt-in; the installer never adds them.
+
+- `python dev/tools/intent.py install-hook` adds a post-commit hook that
+  releases the committing session's claims on the paths the commit touched.
+- `python dev/tools/intent.py install-precommit` adds a pre-commit check that
+  warns about staged paths with no claim. Set `"enforce": "block"` in
+  `dev/.cairn/intent-config.json` to refuse a commit that overlaps a fresh
+  claim from another live session.
+- `python dev/tools/intent.py hooks-status` reports which are installed.
+
+Each session needs its own identity. The tool reads the harness's session
+variable where there is one; otherwise set `CAIRN_AGENT` for that session
+only, never globally. `python dev/tools/intent.py --help` has the details.
