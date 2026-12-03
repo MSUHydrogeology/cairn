@@ -23,11 +23,10 @@ A rollup patch release: every problem the three adopter projects meet while upgr
 
 **Push order (Maintainer, 2026-12-02, chat: "And yes, go ahead and push and close").** Actor: the coordinating Claude session. Source: the commit that records this order, on `0.9.1-dev`. Remote: origin (github.com/MSUHydrogeology/cairn). Destination: `refs/heads/0.9.1-dev`, fast-forward only. Limits: no force, no tag, no other ref. Then close #90, #91 and #109 with the fixing commits.
 
-Finished and archived 2026-12-02: 17 rows, with the root function and Windows frictions (#90, #91; about half the tools kept their own root code, Maintainer-accepted), the test guard audit (about 10% less test time per change, see its closeout) and LHM's three test-graph repairs (plans and proposals in `plans/archive/` and `proposals/archive/`; closing runs recorded green on the Mac graph at b0b674902, and for #109 (the meter's Windows workdir mapping) at b8d56fc9f; Linux and Windows run at certify).
+Finished and archived 2026-12-02: 18 rows, with Cairn's own lockfile repaired (`verify_integrity` OK, 86 files; its version field still reads 0.3), with the root function and Windows frictions (#90, #91; about half the tools kept their own root code, Maintainer-accepted), the test guard audit (about 10% less test time per change, see its closeout) and LHM's three test-graph repairs (plans and proposals in `plans/archive/` and `proposals/archive/`; closing runs recorded green on the Mac graph at b0b674902, and for #109 (the meter's Windows workdir mapping) at b8d56fc9f; Linux and Windows run at certify).
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 3 | Before the cut, repair Cairn's own lockfile: 16 files behind and reporting format 0.3; add the record for repo_root.py, which `--finalize` cannot create (2026-12-02) | not started | `install/verify_integrity.py --target .` |
 
 ## v0.10
 
