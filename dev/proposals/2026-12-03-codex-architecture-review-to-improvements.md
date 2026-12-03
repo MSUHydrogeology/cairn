@@ -72,3 +72,16 @@ I read the proposal, v0.10 board, source strategy, record-move proposal and layo
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. Prepare the fourth view as a small, clearly labeled Cairn layout-page trial artifact from the same committed revision, with one representative workflow, its public entry and its relevant promise owners. Use the existing layout-page method and source paths. Use no missing adopter draft or private adopter inputs. Give the reviewer the same bounded questions and snapshot for all four views. If any view cannot be prepared, record that gap and withhold a four-view conclusion. Preserve the separately parked adopter layout trial and the Dashboard’s different visual comparison.
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: ACCEPT with two changes. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 4 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, v0.10 step 3 in `dev/PLANNING.md`, and the C3 text in `dev/strategy/2026-11-10-claude-local-oversight-website.md`. No tests run.
+
+1. **Two different things are both called "four views".** Here the four are the architecture review, the code-evolution map, the layout page and promise blocks. The C3 pilot, now with the Dashboard, compares four views of code change (workstreams, system shape, capabilities, growth). The board's step 3 text names the second. Cairn Plain Language rule 4: "do not give two things the same name". Satisfier: call these "the four architecture tools" in the proposal and the strategy note.
+2. **The Response's fourth-view preparation is not in the Proposal** (commit `bc1ea761a`). Satisfier: fold it in.
+
+Standard tier fits.

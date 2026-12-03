@@ -81,3 +81,17 @@ this ordinary review does not replace it.
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. Light is the starter’s everyday authoring path. For a change to a trusted boundary, a scientific assumption or an acted-on result, the starter points to and retains the existing standard or heavy process and the required independent scientific error check and positive control. Make the necessary instructions reachable from the installed tree and add only the existing practices the project needs to complete that work. No choice of roster removes those duties. Verify one routine notebook change and one representative scientific change that reaches the appropriate review and distinguishes a correct result from a known error.
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, `git show bc1ea761a` for this file, and `_DEFAULT_ON_MODULES` in `install/_scaffold/config.py`. I wrote the adoption-levels strategy note this comes from. Not checked: manifests, a trial install; no tests run.
+
+1. **The accepted finding is not in the operative text.** The Response routes scientific and boundary changes to standard or heavy review with the independent error check and positive control, but commit `bc1ea761a` changed only Status, the Decision summary and the Response; the Proposal section still says only "light proposals". Satisfier: put the Response's routing sentence into the Proposal.
+2. **The proposal does not say which development guide the starter gets.** The shipped `templates/core/dev/agent_collaboration.md` is about 4,800 words and describes the full lifecycle. Whether the starter carries it, or a short guide for light proposals and the result check, decides most of the starter's value. The Response's "make the necessary instructions reachable" leaves it open. Satisfier: state "a short starter guide; the full guide arrives when the project moves to the full lifecycle", or state that the full guide ships and why.
+3. **Today's default-on modules are not excluded by name.** `_DEFAULT_ON_MODULES` includes `test-graph` and `work-intents`; a starter built from "the existing profile, module ... mechanisms" gets them unless removed. Satisfier: list them as left out of the starter roster.
+
+**Foundations**: Should this happen as framed? Yes; it is the most valuable item in step 4. Best alternative: the first review's documented small configuration. What would show it wrong: the starter installs the same eight modules as today.

@@ -70,3 +70,16 @@ I read the proposal, board, README and both cited strategy notes at `55cec6b22`.
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. Add a small table showing the needs of one scientist with a notebook, a project others reuse and a team collaborating on the same code. Explain that a sensitive data boundary or large inherited codebase may call for an additional practice at any size. For each case, name something available now and label proposed adoption levels as future guidance. Ask a fresh reader to choose the appropriate starting route and explain which extra practice they would add and why.
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: ACCEPT with one change. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 3 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, and `_DEFAULT_ON_MODULES` in `install/_scaffold/config.py`. I wrote the adoption-levels note it cites. Not checked: the README, the manifest; no reader trial.
+
+1. **"A small install" does not exist yet.** Today's smallest preset, `solo-greenfield`, installs the eight default-on modules, including the test graph and work intents. A page that shows "files and practices gained from a small install" will show today's full set, or will describe a starter that has not shipped. Satisfier: name the profile the example uses and list what it really installs, then update the page when the starter lands.
+2. **The Response's size table is not in the Proposal.** Satisfier: fold it in (same pattern as the other eight Codex proposals, commit `bc1ea761a`).
+
+Light tier fits: prose, no install change.

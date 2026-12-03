@@ -81,3 +81,17 @@ rendering.
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. The first local board is one chunk. The Dashboard plan also retains the previously accepted comparative pilot, with workstreams, system shape, capabilities and growth on the same verified history. For the pilot, compare existing manual board and rubric practice, CodeCharta where its license, execution and data boundary have been verified, and a small local prototype. Give a fresh reviewer the task of establishing the baseline and expected answers before any comparison. Record accuracy, elapsed time, setup and annotation work, missed findings and false alarms. Distinguish agent observations from human evidence. Keep unapproved external code and data out of the trial. If a comparator cannot be assessed, report that gap. If the visual approach improves neither understanding nor decisions, close the pilot on that finding without promoting it to the Dashboard. Only further tabs beyond this retained scope need another decision. [Retained pilot criteria](../strategy/2026-11-10-claude-local-oversight-website.md#where-c3s-text-lives)
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, the C3 postponement in `dev/plans/archive/2026-11-05-architecture-and-reuse.md`, the "Where C3's text lives" section of `dev/strategy/2026-11-10-claude-local-oversight-website.md`, and v0.10 step 3 in `dev/PLANNING.md`. No tests run.
+
+1. **The C3 pilot has two homes.** The first review was right that C3 was moved to the Dashboard item (Maintainer, 2026-11-10). But v0.10 step 3 on the board also says "the four-view comparison on Cairn's code map feeds" the architecture strategy note. If both carry it, it is done twice or each waits on the other. Satisfier: name one home. I recommend the Dashboard, per the Maintainer's 2026-11-10 words, as a separate chunk after the first board view, with step 3's board text changed to use C3's results if they exist.
+2. **The first view now waits on a research pilot.** The Response adds the full C3 pilot to this plan: a fresh reviewer's baseline, CodeCharta's license and data checks, accuracy and time measures. That is right to keep, but the Maintainer asked to "build the Cairn Dashboard". Satisfier: state that the first board view ships before the pilot starts.
+3. **The Response's pilot text is not in the Proposal** (commit `bc1ea761a`). Satisfier: fold it in.
+
+**Foundations**: Should this happen as framed? Yes, in two chunks. Best alternative: the command-line board. What would show it wrong: the page is not used.

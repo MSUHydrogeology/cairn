@@ -68,3 +68,19 @@ I read the proposal, v0.10 board, learning-from-use strategy, session-end skill 
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. The agent who observes a confirmed recurrence identifies its pattern and dates and cites it in the existing review, plan or decision record. The coordinator adds its dated reference to the corresponding short tally in the existing learning-from-use note’s Findings section. Count one underlying incident once even when two agents report it. A subsequent review or session checks that tally for a repeat after a correction; a single repeat can become a proposal or reproducible defect through the existing route. Use one checked example to show how an observation is counted, deduplicated and traced to a shared change if warranted. No new tracking tool or daily reporting requirement.
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, `_REFLECTION_SKELETON` in `dev/tools/session.py`, and `dev/strategy/README.md` on the strategy-note lifecycle. I wrote the learning-from-use note this comes from. No tests run.
+
+1. **A Maintainer direction is not carried.** The Maintainer, 2026-12-02: "Session end should trigger a reflection on the Cairn level, as well". The proposal makes it optional: an observation about Cairn "can become a short issue draft". Nothing prompts it at every session end. Satisfier: add a "How Cairn worked" section (what in Cairn's rules, skills or tools helped, got in the way, or was missing) to `_REFLECTION_SKELETON` in `dev/tools/session.py` and its shipped twin `templates/skills/_lib/session.py`; an adopter's lines become issue drafts for the person to file, Cairn's go to the tally.
+2. **The tally's home will be archived.** The Response puts the recurrence tally in "the existing learning-from-use note's Findings section". A strategy note is revised in place and archived once promoted (`dev/strategy/README.md`); this proposal is its promotion. Satisfier: keep the tally in a live file, for example a short section of `dev/rules/working-agreements.md` or a file in `dev/measurement/`.
+3. **The Response's tally rules are not in the Proposal** (commit `bc1ea761a`). Satisfier: fold them in.
+
+Observation, not a finding: the full handoff still stops before pruning when the meter refresh fails (seen 2026-11-16). That is deliberate, but it is one of the frictions the learning note names.
+
+**Foundations**: Should this happen as framed? Yes. Best alternative: the first review's prompt-only change. What would show it wrong: the newest reflection is still a week old in a month.

@@ -68,3 +68,17 @@ I read the proposal, v0.10 board, `OPERATOR.md` and the cited strategy at `55cec
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. A comparison record names its reference run or independent expected result, the allowed differences and their rationale, and which inputs were rebuilt or reused and why. Keep sensitive values in the existing private run home and put only non-private facts in tracked examples. Verify the inherited-workflow example by asking a fresh reader to reconstruct the comparison solely from the allowed record and flag an unexplained difference. The current Operator stops and Maintainer authority remain in effect.
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: REVISE (small). The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 4 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, and the "Review rules" tier text in `dev/agent_collaboration.md`. I wrote the Operator strategy note this comes from. Not checked: adopter CLIs; no tests run.
+
+1. **The duty to report an interface gap is missing.** Both adopters' CLIs grew because an Operator who could not do something through the CLI reported it instead of working around it (LHM's option-parity proposal began when "the Operator called the function directly"). Without that duty, the module invites direct function calls and edits to tracked configs. Satisfier: add to the role starter: "When the supported interface cannot do a step, report the gap as a defect or request; do not call internal functions or edit tracked configs to get around it."
+2. **The heavy tier looks above the rule.** The rule gives heavy when a change "alters what a high-risk surface does or accepts, or adds a place where outside input meets the system; merely touching a surface does not". This is guidance shipped through the existing module and offer machinery, with no new code. Satisfier: the Maintainer considers standard; heavy stands unless the Decision changes it.
+3. **The Response's run-record fields are not in the Proposal** (commit `bc1ea761a`). Satisfier: fold them in.
+
+**Foundations**: Should this happen as framed? Yes. Best alternative: examples only, as the first review says. What would show it wrong: Operators still reach around the CLI.

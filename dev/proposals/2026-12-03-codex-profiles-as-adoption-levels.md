@@ -71,3 +71,16 @@ ordinary review does not assess its threat model.
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 The review accepts the catalog approach. It asks the plan to state the compatibility route for existing profile names and any trust-boundary placement rules before implementation. Retain existing install and upgrade behavior until their mapped replacements are verified.
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, and checked the default-on list in `install/_scaffold/config.py` (`_DEFAULT_ON_MODULES`). I wrote the adoption-levels strategy note this proposal comes from, so this read is not independent of that note. Not checked: preset resolution, manifest or upgrade code paths; no tests run.
+
+1. **The default install is not named.** On 2026-12-02 the Maintainer said: "The meter should sit by default at Level 3" and "The test graph should not stay on by default--though we need a trigger that detects when it should be." Today `_DEFAULT_ON_MODULES` holds the test graph and work intents. The smallest-install proposal defers "default selection and other profiles until their separate adoption proposal", which is this one, but this proposal does not mention the default. Satisfier: add to Proposal: "Which level a plain install gives is decided here. The test graph leaves the default-on list; work intents, the meter and the test graph start at level 3; an existing project keeps what it has."
+2. **The first review's compatibility point lives only in the Response.** Satisfier: move its sentence on existing profile names into the Proposal. (The same pattern affects all nine Codex proposals in this batch: commit `bc1ea761a` changed only Status, the Decision summary and the Response.)
+
+**Foundations**: Should this happen as framed? Yes, once the default is named. Best alternative: keep presets and document them, as the first review says. What would show it wrong: a plain install still gives level 3.

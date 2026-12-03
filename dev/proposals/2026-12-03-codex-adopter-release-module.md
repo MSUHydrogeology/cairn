@@ -64,3 +64,17 @@ The proposal aims to make a project's release contents explicit without taking p
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted. Recognize a reachable local release tag in the project’s stated version pattern, defaulting to a stable three-part version with optional leading `v`, or a dated released-version heading in the project’s changelog. An unrelated or ambiguous tag is not evidence. Read the existing module inventory, project entry rules, and explicitly linked or conventional local release guides before offering. If a rule is already present or the bounded check cannot tell, stay quiet. Verify an unrelated tag, a release rule in a different documented home, and a clear candidate. The offer makes no changes until the adopter accepts.
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: REVISE. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 4 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal, the first review and the Response at `f5d4a42e7`, and confirmed that LHM has a releases rule file and modflow_tools a release plan reconciliation rule file in their own rules folders (file existence only; I did not read them). Not checked: Cairn's ZIP builder; no tests run.
+
+1. **It is not grounded in the two adopters' own release rules.** Its sources are an archived Cairn strategy note and Cairn's own ZIP plan, which carries Cairn-specific steps. Both adopters already wrote release rules. The adoption-levels note's harvesting rule is to generalize only what two adopters converged on. Satisfier: the plan compares the two adopters' rules first and the module ships only the steps both use.
+2. **It does not say whether code ships.** "Reuse the own-repo ZIP pattern and installed link and manifest checks" could mean guidance only or an archive builder. Heavy fits shipped code that builds an archive; guidance plus a starter keep list fits standard. Satisfier: state which, and let the tier follow.
+3. **The Response's trigger rules are not in the Proposal** (commit `bc1ea761a`). Satisfier: fold them in.
+
+**Foundations**: Should this happen as framed? Yes, smaller. Best alternative: the first review's standalone checklist. What would show it wrong: the module asks an adopter to adopt Cairn's own release ceremony.

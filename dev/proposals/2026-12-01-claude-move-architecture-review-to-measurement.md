@@ -65,3 +65,15 @@ None. Tier: heavy, because this changes what the installer does for existing ins
 **What I checked and found sound:** the tier. Heavy is right because the change alters what the installer does for existing installs. The Context claim that the Consumer treats the file as a record is consistent with `dev/modules/consumer.md` line 31. Not verified: that the 0.8.1 step's refusals suit this file unchanged; the proposal should say which it reuses unchanged.
 
 **Scope delta:** none found.
+
+## Second-opinion review -- Claude Opus 5.5 (Reviewer) -- 2026-12-03
+
+**Verdict**: REVISE; I agree with Review 1's seven findings. The Maintainer asked for this second pass on 2026-12-03 ("They have one review, but I want your second opinion").
+
+**Elapsed**: about 5 minutes of a 45-minute pass over ten proposals. **Tokens**: unknown.
+
+**Coverage**: I read the proposal and Review 1 at `f5d4a42e7`, v0.10 step 0 in `dev/PLANNING.md`, and checked that LHM and modflow_tools each have `dev/architecture_review.md` and lock records naming `architecture-review`. Not checked: the upgrade code itself; no tests run.
+
+1. **Both adopters have the module installed**, so the upgrade step is needed and cannot be skipped. Review 1's case (b), module installed with the file at the old path, is the common case.
+2. **Tie the moved-files table to the two-release upgrade rule.** Review 1's finding 4(a), a small table of moved files, is the better choice. v0.10 step 0 (accepted) limits direct upgrades to the two previous minor releases, so each table entry can expire after two minor releases. Satisfier: add "each entry is removed two minor releases after the move", which also retires `--documentation-plan-moved` without a separate board line.
+3. **Placement.** The move does not depend on step 3's strategy note. It belongs with step 2's file moves, after the citation cleanup, so it lands under the same rules as the `release/` move.
