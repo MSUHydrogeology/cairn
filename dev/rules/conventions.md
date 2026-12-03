@@ -14,8 +14,6 @@ canonical homes. All of Cairn is MIT (file `LICENSE`).
 
 Keep `AGENTS.md` and `OPERATOR.md` at or under 2,000 words.
 
-Cairn's retry budget: this local budget overrides immediate escalation for ordinary execution; the shipped rule is unchanged.
-
 ## Code style
 
 The [human guide](../../docs/style_guide.md) explains these practices. When

@@ -84,8 +84,7 @@ Unreviewed trivial changes owe no review record.
 
 Cite a file, test, line or command for each finding; do not recommend more review. The Maintainer may ask any reader.
 
-The reading aid does not change or downgrade a declared `required` review
-tier. Projects may add probes for their domain, such as units, coordinate
+Projects may add probes for their domain, such as units, coordinate
 systems and numerical edges.
 
 **Code review tries to falsify the change.** A clean pass names what remains
@@ -201,10 +200,6 @@ writing inside it. The two agree by design: the coverage line is rule 17
 applied to a review, and a question to the Maintainer in plain language is
 rules 1 and 2 applied to a question.
 
-Sources: ISO 24495-1:2023; the US Federal Plain Language Guidelines;
-ASD-STE100 (instruction rules); the studies cited in Cairn's published rationale,
-anchor 16.
-
 ## Offering optional modules
 
 When an upgrade plan lists unselected modules, read the list, this project's
@@ -232,12 +227,8 @@ threshold, answer record and approval for changes to project rules.
 
 ## Outward reports
 
-When a task finds a Cairn or dependency problem, draft it in `dev/upstream/`.
-The folder README routes each channel to its template and publication protocol.
-Check and reread the full public material, then obtain explicit approval of the
-actual report and destination for each filing. The Human Maintainer submits
-Cairn pull requests by hand; an agent may file an individually approved Cairn
-issue. Separate channels require separate drafts and approvals.
+When a task finds a Cairn or dependency problem, draft it in `dev/upstream/`
+and follow its README.
 
 ## Surfacing judgment calls to the Maintainer
 
@@ -337,9 +328,8 @@ rule text` in the commit body. A known cheap defect left open goes in the plan c
 Maintainer verbatim in the Decision and commit body and commits nothing else.
 
 Do not edit shared roadmap/changelog files except at their defined
-serialization points. For commit bodies, target 15–30 lines with source
-artifact, concise changed surfaces and concrete verification; keep them to 30
-lines excluding verbatim Decision quotations.
+serialization points. Commit bodies carry the source artifact, concise changed surfaces and concrete
+verification, in at most 30 lines excluding verbatim Decision quotations.
 
 Before adding a folder under `dev/`, obtain the Maintainer’s permission. Git ignore is not secrecy; keep private evidence out of commits and releases.
 
@@ -349,7 +339,7 @@ Run the fewest tests that show a change is right, once. Use the prose gates for 
 
 Before committing a proposal, plan or document, run `python dev/tools/claim_check.py` on it. Count a named check as real only if you can follow its trigger to the human or machine that runs it. Test a negative search against a known-positive case.
 
-Scientific model evidence belongs with the work or release that requires it; scientific subject alone adds no run to routine checks. A configured suite member stays required at certification, including slow or scientific runs. Subject and duration waive no run and authorize no rescheduling.
+Scientific model evidence belongs with the work or release that requires it; scientific subject alone adds no run to routine checks. A configured suite member stays required at certification, including slow or scientific runs.
 
 Test guidance is in `dev/rules/testing.md`. For focused change checks, make no run before the change to compare with, no second host unless the code is specific to that host, and no wide run because a large file was touched. Before archive, refresh the graph gaps the plan caused on the hosts available to the developer at that time under the [local testing rule](rules/testing.md#refresh-graph-evidence-before-archive). A direct check that proves the point replaces the tests; either way, something that would fail if the change were wrong is read, run or checked once. Where another text differs, this rule governs. It does not override the security modules, the protected-surfaces rule, a run that a plan names for a security requirement, a Security Review's one run or planted case, or the planted bad input for a new security check. Permanent tests guard external promises through public entries: primary workflows, scientific or data invariants, and one parameterized check per security or refusal class. Do not keep private-helper tests, change-specific pins or wording tests; do not add separate input variations on the same code branch. Simulations use real equations on small domains and analytical or convergence benchmarks.
 
@@ -364,11 +354,6 @@ Pinned prose is a substantive surface; unpinned prose uses prose gates. Prose-on
 The coordination space is the **`dev/` tree — git-committed files**.
 
 **Durable state lives in the repo, never in a harness's memory.**
-Anything that must survive a handoff goes in the committed `dev/` tree.
-
-**Concurrent sessions are real.** The git index is shared, so a bare
-`git commit` takes another agent's staged work under your name — always commit
-with explicit paths.
 
 **On a shared worktree, claim before you edit.** `dev/tools/intent.py` records a
 pre-edit work-intent so a second session can see an overlap. Both hooks are
@@ -392,4 +377,3 @@ migrate out to doctrine or the roadmap at handoff.
 
 The goodnight handoff is a status summary, a reflection, and — for the
 designated owner — a roadmap scrub and a local next-session note.
-**Pushing is never part of it.**

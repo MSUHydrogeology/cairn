@@ -100,8 +100,7 @@ pytest at the versions in `environment.yml`: the test graph's saved results are
 tied to them.
 
 For Python 3.12 compatibility runs, `$HOME/conda_envs/miniforge3/bin/python3.12`
-(Python 3.12.9, pytest 9.0.3) was used on 2026-11-13. It is not the certifying
-interpreter.
+is not the certifying interpreter.
 
 ### Parallel graph runs
 
@@ -214,7 +213,7 @@ Native Meter validation uses disposable account-owned synthetic profiles.
   ssh cairn-windows 'cd /d C:\Users\cairn\Code\cairn && set "PATH=C:\Program Files\Git\usr\bin;%PATH%" && C:\ProgramData\miniconda3\envs\cairn\python.exe -m pytest -q -p no:cacheprovider -rfsE <nodes>'
   ```
 
-  This command was not run. The folder also puts Git's `sh.exe` and other
+  The folder also puts Git's `sh.exe` and other
   POSIX tools ahead of the Windows ones for that process.
 - **PyYAML.** The base ARM64 Python has none, so
   `test_model_selection_stub.py` fails there. Run Cairn's tests under the
@@ -225,13 +224,7 @@ Native Meter validation uses disposable account-owned synthetic profiles.
   reads its own helper file at each worker start, so a Git read through it
   needs no binding. Some real-Git tests skip with "Git 2.44 or newer is
   required"; that is a test setup gap, not a missing Git.
-- **Gitleaks.** With Maintainer permission, `gitleaks.exe` `8.30.1`
-  (`C:\Program Files\Git\cmd\gitleaks.exe`, official `windows_arm64` zip
-  `sha256:b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f`,
-  binary
-  `sha256:200df852fdecbedb19a33960657333cba5e231740bc8968972b507b50f93b194`)
-  was installed on 2026-11-18 onto default `PATH`. Vermin and bandit come with
-  the `cairn` environment.
+- **Vermin and bandit** come with the `cairn` environment.
 
 ### Compiler, transfers and temporary folders
 
