@@ -1,7 +1,7 @@
 # Plan: Extend the project-root layout check
 
-**Source proposal**: [Project-root check extension](../proposals/archive/2026-12-03-codex-extend-project-root-check.md)
-**Status**: ready-to-archive
+**Source proposal**: [Project-root check extension](../../proposals/archive/2026-12-03-codex-extend-project-root-check.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -63,3 +63,15 @@ The copied layout checker and measurement registry still run without the
 test package or the checkout marker. Each uses one local root with an exact
 exception. The isolated checker and registry fixtures and the scope check
 passed on the correction, and the actual layout remains clean.
+
+## Plan costs
+
+Saved Meter report age 2289 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 91.678 s (1 run) |
+
+Commits: 8 before the archive commit (changed the plan or name it).
