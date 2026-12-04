@@ -230,21 +230,15 @@ def test_a_slot_with_any_installed_supplier_stays_in_main_list(tmp_path):
 def test_profile_module_name_with_bidi_character_is_absent_from_the_report(
     tmp_path,
 ):
-    """The report prints module names from its own table, never the profile's.
-
-    The profile loader refuses control characters, so an escape byte never
-    reaches the report; a right-to-left override does, because the loader
-    admits it.  Pins today's behaviour: no name from the profile is printed.
-    """
+    """An unknown module is refused and its control character stays escaped."""
     hostile = "zz-hostile\u202e"
     proc = _install(
         tmp_path, f"project_name: Hostile\ntest_command: pytest\nmodules:\n  - {hostile}\n"
     )
-    assert proc.returncode == 0, proc.stderr
-    assert "Cairn scaffold complete" in proc.stdout
-    report = proc.stdout[proc.stdout.index("Cairn scaffold complete"):]
-    assert "zz-hostile" not in report
-    assert "\u202e" not in report
+    assert proc.returncode != 0
+    assert "unknown module" in proc.stderr
+    assert "\u202e" not in proc.stdout + proc.stderr
+    assert not (tmp_path / "target" / "AGENTS.md").exists()
 
 
 def test_next_steps_name_verify_integrity_before_the_slot_step(tmp_path):

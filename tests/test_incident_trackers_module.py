@@ -54,7 +54,9 @@ pytestmark = pytest.mark.skipif(
 def _scaffold(target: Path, modules: list[str] | None) -> int:
     cfg = target / "profile.yml"
     body = "project_name: IncidentTrackersTest\ntest_command: pytest\n"
-    if modules is not None:
+    if modules is None:
+        body += "preset: solo-greenfield\n"
+    else:
         body += "modules:\n" + "".join(f"  - {m}\n" for m in modules)
     cfg.write_text(body)
     return main(
@@ -104,8 +106,7 @@ class TestRegistration:
 
 class TestInstallPath:
     def test_default_install_includes_module(self, tmp_path: Path) -> None:
-        """A profile that omits `modules:` installs the default-on
-        set, which now includes incident-trackers."""
+        """The full solo preset installs incident-trackers by default."""
         assert _scaffold(tmp_path, None) == 0
         assert (tmp_path / MODULE_DOC_DST).is_file()
         assert (tmp_path / TRACKER_TEMPLATE_DST).is_file()

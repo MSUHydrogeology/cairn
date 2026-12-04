@@ -108,16 +108,8 @@ _MERGE_SLOT = "security-verification"
 #: to prove the merge actually landed rather than silently no-op'ing.
 _MERGED_FRAGMENT = "dev/tools/run_security_verification.py"
 
-#: The module set the live-install fixture selects: the default-on set plus
-#: the merge-declaring module.
+#: Keep the fixture focused on the shipped merge directive.
 _PROFILE_MODULES = (
-    "lifecycle-metrics",
-    "reflections",
-    "claim-check",
-    "fold-back-ledger",
-    "incident-trackers",
-    "documentation-plan",
-    "content-security",
     _MERGE_MODULE,
 )
 

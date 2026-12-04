@@ -79,7 +79,11 @@ def _section(text: str, heading: str) -> str:
     return match.group(1)
 
 def test_team_roster_has_its_own_section_without_adding_roles() -> None:
-    shipped = _section(_text(SHIPPED_LOOP), "The team")
+    sections = re.findall(r"^## The team$(.*?)(?=^## |\Z)",
+                          _text(SHIPPED_LOOP), re.M | re.S)
+    roster_sections = [section for section in sections if "cairn:slot team-roster" in section]
+    assert len(roster_sections) == 1
+    shipped = roster_sections[0]
     assert "<!-- cairn:slot team-roster -->" in shipped
     assert "<!-- cairn:end team-roster -->" in shipped
 

@@ -82,7 +82,6 @@ _REPRESENTATIVE = (
     'project_name: "Acme Modeling Toolkit"\n'
     "test_command: pytest\n"
     "modules:\n"
-    "  - lifecycle-metrics\n"
     "  - reflections\n"
     "  - claim-check\n"
 )

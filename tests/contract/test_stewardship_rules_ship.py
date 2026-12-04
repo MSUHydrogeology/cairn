@@ -14,7 +14,7 @@ Guards:
 - templates/modules/team-gated/issue-capture.md
 
 Whole-file guard reasons:
-templates/core/AGENTS.md — the test compares the installed copy with this whole file, with only the project name filled in.
+templates/core/AGENTS.md — the test compares the installed copy with this whole file after selecting the lifecycle and filling the project name.
 templates/modules/team-gated/issue-capture.md — the test compares the installed copy byte for byte with this whole file.
 """
 from pathlib import Path
@@ -22,6 +22,7 @@ import subprocess
 import sys
 
 
+from install._scaffold.config import strip_conditional_regions
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
@@ -44,10 +45,10 @@ def test_small_fix_rule_and_capture_pointer_reach_install(tmp_path: Path) -> Non
         capture_output=True, text=True, check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    source_agents = (ROOT / "templates/core/AGENTS.md").read_bytes()
+    source_agents = (ROOT / "templates/core/AGENTS.md").read_text(encoding="utf-8")
     installed_agents = (target / "AGENTS.md").read_bytes()
-    rendered_agents = source_agents.replace(
-        b"{{project_name}}", b"Stewardship-Test")
+    rendered_agents = strip_conditional_regions(source_agents, {"lifecycle": "full"})
+    rendered_agents = rendered_agents.replace("{{project_name}}", "Stewardship-Test").encode("utf-8")
     assert installed_agents == rendered_agents
     assert (target / "dev/modules/issue-capture.md").read_bytes() == (
         ROOT / "templates/modules/team-gated/issue-capture.md").read_bytes()

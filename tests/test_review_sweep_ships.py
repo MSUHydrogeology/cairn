@@ -94,5 +94,9 @@ def installs(tmp_path_factory) -> dict[str, Path]:
 def test_every_install_carries_the_sweep_as_shipped(
         installs: dict[str, Path], profile: Path) -> None:
     installed = installs[profile.stem] / "dev" / "agent_collaboration.md"
+    text = installed.read_text(encoding="utf-8")
+    if profile.stem == "scientific-starter":
+        assert "## The review sweep" not in text
+        return
     source = (CAIRN_ROOT / SHIPPED_LOOP).read_text(encoding="utf-8")
-    assert _sweep(installed.read_text(encoding="utf-8")) == _sweep(source)
+    assert _sweep(text) == _sweep(source)

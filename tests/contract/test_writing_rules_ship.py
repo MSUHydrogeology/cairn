@@ -45,9 +45,9 @@ def _flat(text: str) -> str:
 
 
 def _section(text: str) -> str:
-    """The standard's section: from its heading to the next level-two heading."""
-    heading = re.search(r"^## Cairn Plain Language$", text, re.MULTILINE)
-    assert heading, "no level-two heading 'Cairn Plain Language'"
+    """The numbered standard shipped in the full lifecycle."""
+    heading = re.search(r"^## Cairn Plain Language\n\n\*Version ", text, re.MULTILINE)
+    assert heading, "no versioned Cairn Plain Language section"
     start = heading.start()
     end = text.find("\n## ", start + 1)
     return text[start:] if end == -1 else text[start:end]
@@ -55,7 +55,7 @@ def _section(text: str) -> str:
 
 @pytest.fixture(scope="module")
 def installed(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A fresh install of the smallest configuration: core plus one module."""
+    """A fresh full-lifecycle install with one explicitly listed module."""
     base = tmp_path_factory.mktemp("writing-rules")
     config = base / "profile.yml"
     config.write_text(
