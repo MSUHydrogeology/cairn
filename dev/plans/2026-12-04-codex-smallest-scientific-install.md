@@ -1,7 +1,7 @@
 # Plan: Make a small scientific starter install
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-smallest-scientific-install.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -106,3 +106,14 @@ For a proposed change to the runoff sign, the starter guide directs an agent to 
 1. **What already exists?** The installed starter guide names the escalation and independent check; the public example supplies an analytical row and tolerance.
 2. **Is the arc complete?** The recorded cases cover the roster, promotion, owner text, collision and history prerequisite. The combined scientific-change demonstration remains unverified.
 3. **Is there a simpler set of changes?** Use the existing starter and upgrade routes with the hand-calculated example; no extra scientific framework is needed.
+
+## Code review response
+
+1. **Accept.** In a disposable Git project, the installed starter guide routed
+   the proposed runoff-sign change to the full scientific review process. The
+   guide now explains how to populate a missing local profile from the starter
+   config. Following it enabled the full guide and work intents before any
+   equation edit. Using the independent reviewer's expected row, the original
+   command accepted 0 mm and a temporary wrong-sign copy rejected 40 mm at a
+   tolerance of 0.5 mm. The example's six balanced rows also passed. No
+   scientific change was made to the shipped example.

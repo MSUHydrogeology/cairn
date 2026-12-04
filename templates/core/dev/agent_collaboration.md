@@ -22,8 +22,9 @@ trust boundary, bring the proposal to the Maintainer for the applicable standard
 or heavy review. Enable the full process before editing. This includes an
 independent review and the existing independent Security Review when required.
 
-1. With the Maintainer's agreement, select the existing solo-greenfield
-   profile in dev/.cairn/profile.yml, preserving the project's settings.
+1. With the Maintainer's agreement, set `preset: solo-greenfield` in
+   `dev/.cairn/profile.yml`. If that file is absent, copy the config you used
+   for the starter install there first. Keep the project's other settings.
 2. From your trusted Cairn source, run these against the project, replacing
    PROJECT with its path. Resolve real merge conflicts before applying.
 
