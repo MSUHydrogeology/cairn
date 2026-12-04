@@ -1,7 +1,7 @@
 # Plan: Make a small scientific starter install
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-smallest-scientific-install.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -59,3 +59,24 @@ The plan needs an executable route to the adoption history check and explicit ch
 1. **What already exists?** The offline sweep, guarded scaffold paths, raw ancestor checks and profile-aware merge give the starter reusable safety controls.
 2. **Is the arc complete?** Verify the onboarding handoff, selector across the old and new profile states, and full write preflight alongside the ordinary review's scientific escalation check.
 3. **Is there a simpler set of changes?** Route the history check to the existing approved runner, derive the guide variant from the validated profile and use the existing path guards over the starter write set.
+
+## Plan review response
+
+Demonstrate an agent recognizing a changed scientific assumption from the
+installed guide, enabling the fuller process before editing, and reaching an
+independent review and the correct and deliberately wrong result checks.
+For existing history, route the installed starter to the separately authorized
+portable-sweeps module and its existing offline procedure. A missing prerequisite
+leaves the history check incomplete; the installer starts no scanner.
+
+Default legacy locks and other presets to the full text. Use the same preset
+projection for install, verification of the clean tree, merge base, incoming
+files and staged recovery. Promote from the starter to solo-greenfield with equal
+axes. Show a damaged saved ancestor becoming review-only and check that apply
+cannot advertise the completed transition while the guide is unmerged.
+
+Check the starter's lock, cache, directories, scoped manifest, binding,
+copy receipts and optional skill destinations before writing. Apply the same
+existing policy for vendor locations that are preserved. Verify a redirected
+or occupied late path leaves the project intact. Keep the unfiltered published
+catalog for independent verification and security.
