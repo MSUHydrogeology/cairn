@@ -74,3 +74,16 @@ to keep delegation attribution across refreshes.
 Seven focused Meter cases passed on macOS, including repeat refresh,
 conflicting context, an in-flight file change, an oversized copied fork,
 and delegation across refreshes. The shipped reader matches the local copy.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+Two required boundary cases are not established by the recorded checks. I read implementation `46cdbe9a`, the seven reported focused checks and their test cases, and the plan reviews. I did not rerun tests or read live logs.
+
+1. **Verify the whole-parent lookup after an incremental read.** The Security Review requires a previously verified copied fork whose parent is also read incrementally in the refresh, showing that the suffix cannot stand in for a whole-parent proof and that a budget stop defers the proof. The new oversized-fork case covers a copied child that is too large, but not this parent interaction. Add or identify the public refresh case for both the eligible full-parent read and its budget-stop outcome. Evidence: this plan's Security Review, `dev/tools/meter.py::_read_fork_parents`, and `tests/test_meter.py::test_an_oversized_copied_codex_fork_preserves_its_bookmark`.
+2. **Show an invalid saved bookmark is handled safely.** Shown working names an invalid bookmark, but the added tests and implementation record do not identify a case that changes the saved identity or last-line digest before an append. Exercise or identify the existing public refresh check and record that it does not publish an unverified suffix or advance the old bookmark as if it were valid. Evidence: this plan's Shown working and `dev/tools/meter.py::_ApprovedLineStream`.
+
+**Foundations**:
+
+1. **What already exists?** The approved stream, bounded parent re-read and ledger merge supply the existing proof and publication paths. The changed reader distinguishes incremental parent batches.
+2. **Is the arc complete?** The reported cases cover ordinary appends, conflict, a changing source and delegation. The two boundary checks above and the planned live report remain open.
+3. **Is there a simpler set of changes?** Keep the existing full-parent proof and bookmark checks; add focused public evidence for the new resume path rather than another reader.
