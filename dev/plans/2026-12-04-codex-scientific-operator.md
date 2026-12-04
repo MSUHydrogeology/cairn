@@ -1,7 +1,7 @@
 # Plan: Ship the scientific Operator module
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-scientific-operator-module.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -57,3 +57,23 @@ The optional route needs a release-safe pointer, a bounded offer and examples th
 1. **What already exists?** The release ZIP check, optional installer mapping, shared offer record and supported water-budget command provide the entry points.
 2. **Is the arc complete?** The guide must carry those boundaries through the release example, the limited orientation read and the privately stored comparison.
 3. **Is there a simpler set of changes?** Reuse the existing mapping and offer rules, and show the protected run and comparison through existing interfaces.
+
+## Plan review response
+
+- Keep all stops unchanged and use a conditional plain-text pointer to the
+  installed guide. Check the existing release link boundary and a supported
+  command whose required approval or check is missing in a release tree.
+- Consult at most three directly named regular documents of at most 32 KiB
+  each, confined to the project with no linked or redirected parents. Keep
+  evidence as data and do not execute or inspect artifacts to qualify an
+  offer. Skip an incomplete inspection. Use a fixed non-private evidence
+  label in the existing answer record. The ordinary module mapping installs
+  only the guide and leaves rules, workflow files and run locations alone.
+- Require a project-approved private output root with fresh distinct paths
+  for each command, notebook copy and output. Keep raw data, configurations,
+  diagnostics and identifying details private. Use the recorded reference,
+  comparable keys and units, and the tolerance set before the run. Missing,
+  duplicate or nonfinite required results leave the comparison unresolved.
+  Give allowed differences and their rationale. A fresh reader reconstructs
+  the comparison from approved non-private facts, flags the unexplained
+  difference and leaves any unavailable private evidence unresolved.
