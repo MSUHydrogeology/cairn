@@ -70,6 +70,8 @@ Moved from v0.10 by the Maintainer, 2026-12-02.
 
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
 - Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. [Accepted proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
+- Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace. [Trial](plans/2026-11-20-layout-page-trial.md)
+- Remove `upgrade --documentation-plan-moved` once v0.8 leaves the two-release upgrade window.
 - How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
@@ -79,9 +81,6 @@ Moved from v0.10 by the Maintainer, 2026-12-02.
 
 Not scheduled; each returns when its trigger fires. Detail and records: long board, "Deferred follow-ups".
 
-- Adopter layout-page trial: parked until a new draft and matched trial tasks can be prepared in the approved workspace. [Trial](plans/2026-11-20-layout-page-trial.md).
 - Look up known vulnerabilities in conda-forge packages (Basilisk): parked 2026-12-02 until Basilisk matures; returns when it offers a batch request, smaller responses, or a complete result for a named artifact in one request (one sample took 12.9 s and 2 MB and came back incomplete). [Plan](plans/2026-12-02-basilisk-conda-forge-audit.md).
 - Evaluate Cairn Plain Language: late January 2027.
 - Remove two dead functions found by the v0.9.1 redundancy sweep: `_apply_module_discovery` in `install/_scaffold/upgrade.py` and `_checked_file` in `dev/tools/prose_diff.py` (and its template copy). The first is an installer engine change, which needs a proposal and a Security Review; returns with the next change to either file.
-- A check for citations of a rule that moved home (#107 section 5): deferred by the Maintainer's Decision on the [upgrade-path plan](plans/archive/2026-12-02-v091-upgrade-path-fixes.md), 2026-12-02; returns when an adopter again finds a citation that still resolves by section name after its rule moved.
-- Remove `upgrade --documentation-plan-moved`: in v0.11, which under the two-release upgrade rule (v0.9.1 step 10) no longer upgrades from 0.8.
