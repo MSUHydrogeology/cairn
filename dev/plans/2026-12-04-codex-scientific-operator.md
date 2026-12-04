@@ -1,7 +1,7 @@
 # Plan: Ship the scientific Operator module
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-scientific-operator-module.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -111,3 +111,10 @@ Walking the offer instructions, confirmed run rules or a directly documented com
 1. **What already exists?** Supported workflows, the Operator stops, module mapping and shared offer record carry the guidance.
 2. **Is the arc complete?** The guide connects missing user documentation, a checked interface, run rules and a private comparison; actual projects must supply their own authority, reference and evidence.
 3. **Is there a simpler set of changes?** Reuse the existing interfaces and records as implemented, without a generic runner.
+
+## Closeout
+
+The independent review found no remaining issue. Include the affected
+Operator files from `6c9416a3` in the next related installer and session-skill
+graph batch. The broader [scientific-governance issue](https://github.com/MSUHydrogeology/cairn/issues/19)
+remains open.
