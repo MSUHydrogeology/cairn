@@ -16,9 +16,9 @@ Claim creation and both hooks use the current work-intent identity resolver. The
 
 ## The work
 
-- Trace a claim and Git commit in a supported delegated harness across separate invocations. Record the identity source and agreement between the three entry points without logging native identifiers, transcript content or credentials. Use a disposable ordinary repo. If the harness cannot supply a verified child identity consistently, record the exact unsupported route and keep existing overlap and release behavior there.
+- Trace issue #110's Claude Code child claim and Git commit across separate invocations in a disposable repo. Record the identity sources and whether the claim owner, pre-commit identity and session token, and post-commit release identity all derive from the same child. Keep native identifiers, transcript content and credentials out of the record. If the reported route cannot supply verified child identity consistently, record the unsupported route and keep existing overlap and release behavior there.
 - In `dev/tools/_intent/identity.py`, reuse the existing identity/token derivation for a stable child identity only when it is supported and bound to the same parent context. Use the verified child consistently in `cli.py` and `conflict.py` if a caller needs a change. Avoid widening the transcript reader or treating a parent session, display name or a guessed child as a confirmed claimant. Keep current configuration, stored IDs and hook policy. A recognized but ambiguous delegated route cannot silently gain own-claim suppression or release another agent's claim.
-- Keep matching copies in `templates/modules/team-gated/_intent/`. Update recovery guidance in the existing intent documentation if needed. Keep stage metering and governing instructions as they are.
+- Keep matching copies in `templates/modules/team-gated/_intent/`. For unresolved or ambiguous ownership, tell the caller that the child cannot be verified and point to the existing isolated-worktree recovery. Record the same guidance in the existing intent documentation. Keep stage metering and governing instructions as they are.
 
 ## Scope check
 
@@ -26,7 +26,7 @@ Preserves the accepted proposal and its review response.
 
 ## Shown working
 
-Use the existing public intent-hook fixture in `tests/test_intents.py`. Test a delegated claim and explicit Git commit in separate shell processes, release of only the matching claim, ordinary non-delegated commit, sibling overlap, and ambiguity preserving the overlap response and holding any other writer's claim. Verify the reported route before claiming #110 closed. Use synthetic identity data in fixtures and compare the installed copies.
+Use the existing public intent-hook fixture in `tests/test_intents.py`. Test a delegated claim and explicit Git commit in separate shell processes, release of only the matching claim, ordinary non-delegated commit, and sibling overlap. Check a claimed identity with no matching child token. Ambiguity must preserve the overlap response and another writer's claim and give the recovery diagnostic. Verify the reported route before claiming #110 closed. Use synthetic identity data in fixtures and compare the installed copies.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-03
 
