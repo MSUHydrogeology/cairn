@@ -36,7 +36,7 @@ Cairn is a citable, DOI-bearing repository ([`CITATION.cff`](../../CITATION.cff)
 * **[`install/dimensions/`](../../install/dimensions/README.md)** — six project axes (`age`, `size`, `complexity`, `language`, `human-team`, `agent-team`) that size a deployment's module profile.
 * **[`install/`](../../install/BOOTSTRAP.md)** — the installer, 3-way lockfile-backed upgrade engine and integrity verifier (`verify_integrity.py`).
 * **[`install/on-ramp/`](../../install/on-ramp/README.md)** — three adoption depths: read the doctrine, copy the kernel by hand, or run the bootstrap installer.
-* **[`dev/tools/`](../tools/) and [`tests/`](../../tests/) plus [`release/`](../../release/)** — operational utilities (`session.py`, `intent.py`, `board.py`) and prose/integrity gates (`claim_check.py`, `link_check.py`, `content_scan.py`, `quality_gate.py`, `repin.py`).
+* **[`dev/tools/`](../tools/), [`tests/`](../../tests/), and [`dev/release/`](../release/)** — operational utilities (`session.py`, `intent.py`, `board.py`), prose checks (`claim_check.py`, `link_check.py`, `content_scan.py`, `quality_gate.py`), and release checks (`security_check.py`).
 * **[`docs/`](../../docs/README.md) and [`docs/case-studies/`](../../docs/case-studies/README.md)** — adopter-facing guides, [`docs/plain-language.md`](../../docs/plain-language.md), [`docs/glossary.md`](../../docs/glossary.md), and the `modflow_tools` and `LHM` case studies.
 
 ### What the case-study pair shows
