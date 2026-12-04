@@ -1,7 +1,7 @@
 # Plan: Report missing promises and guards
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-report-missing-promises-and-guards.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/testing.md, dev/rules/conventions.md
@@ -65,3 +65,7 @@ I resolved both findings.
 **Finding 2:** I compared the previous selector from `9cd683d1^` and the current selector in two disposable copies of the same fixture. Their selector source bytes matched. After applying the same test edit, both selected only the fixture's target test. I added no history-dependent selection assertion to the permanent fixture.
 
 **Verification:** I ran `tests/test_test_graph_port.py::test_coverage_inspection_separates_guards_from_imports_without_a_store` with Python 3.13; it passed. I did not rerun the full graph or the host-specific release preflight for these corrections.
+
+## Implementation closeout -- Codex -- 2026-12-03
+
+The selected files passed on macOS and Linux with Python 3.13.13 and Windows with Python 3.13.17. The corrected fixture and comparison verified the private-symbol findings and unchanged selection. The Cairn sample included the private Meter entry helper, the intent command's possible shared contract, and a tracked saved-template copy among the file findings. Those findings aid review of the configured roots and supply examples to evaluate before adopting a gate.
