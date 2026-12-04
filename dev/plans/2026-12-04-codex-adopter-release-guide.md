@@ -89,3 +89,15 @@ The module covers readiness and reconciliation for #82 and third-party
 notices for #83. It supplies the #75 agent entry sentence and the kept-file
 check. Applying that entry to a project's own README and user guide remains
 part of adopting the guide. The test did not publish an artifact.
+
+## Code review -- GPT-6.1 Terra -- 2026-12-04
+
+No actionable finding. I read the implementation at `52a262e8`, the guide, keep-list example, installed offer source and the reported install and archive checks. The guide covers readiness and reconciliation for #82, notices and existing citation metadata for #83, and the #75 agent-entry and kept-file slice. Applying its entry to the adopter's own pages remains adoption work.
+
+Walking the offer instructions: a reachable `v1.2.3` or dated released-version heading is evidence when the bounded check finds no existing procedure; an unrelated tag is not. A linked, ambiguous or failed inspection leaves the offer off, as do an existing release rule in another checked home and an accepted or declined `adopter-release` answer. An offer, answer and adoption remain separate actions. This is an inspection of the installed procedure's source, not a live agent assessment. I did not rerun the focused checks or perform a release or remote write.
+
+**Foundations**:
+
+1. **What already exists?** The module mapping, bounded Git reader and shared offer record carry the new guidance.
+2. **Is the arc complete?** The reported checks cover opt-in installation, preservation of a project list and candidate archive membership and bytes; real adopters still make and verify their own releases.
+3. **Is there a simpler set of changes?** The guide and example reuse existing adoption and release tools without adding a publisher.
