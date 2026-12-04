@@ -1,7 +1,7 @@
 # Plan: Shorten the install guides and check the onboarding materials
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-shorter-install-guides.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md
@@ -126,3 +126,15 @@ The shared workflow now points both supported routes to the documentation-plan m
 > Do not wait to archive plans based on test graph runs. Their own tests indicate the tests are complete. Test graph runs should still happen in logical batches.
 
 The representative installs and upgrades and the final prose checks complete this plan. The graph-selected files are queued for a grouped refresh.
+
+## Plan costs
+
+Saved Meter report age 2102 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| code-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 63.001 s (1 run) |
+
+Commits: 10 before the archive commit (changed the plan or name it).

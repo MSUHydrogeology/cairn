@@ -13,8 +13,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- **Waiting on Maintainer**: final test scope for the [agent turnaround pilot](plans/2026-12-04-codex-pilot-agent-turnaround.md).
-- **Waiting on Maintainer**: final test scope for the [install and onboarding guides](plans/2026-12-03-codex-shorter-install-guides.md).
+- Nothing waiting in this section.
 
 ## v0.9: shipped
 
@@ -30,8 +29,8 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 0 | Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, pointing older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate") | focused checks passed; final test scope | [plan](plans/2026-12-03-codex-shorter-install-guides.md) |
-| 0 | Assess all of `install/` and `templates/onboarding/`: every page and script current, well structured and needed | reviewed; archive with the guides | [plan](plans/2026-12-03-codex-shorter-install-guides.md) |
+| 0 | ~~Shorten the upgrade and bootstrap guides and point older projects to tagged instructions~~ | done | [plan](plans/archive/2026-12-03-codex-shorter-install-guides.md) |
+| 0 | ~~Check every install and onboarding file for accuracy, structure and purpose~~ | done | [plan](plans/archive/2026-12-03-codex-shorter-install-guides.md) |
 | 0 | The graph runner keeps every green when tracked files change during a run, dropping only results whose own guarded inputs changed | ready to implement | [plan](plans/2026-12-03-codex-retain-graph-results-during-edits.md) · Maintainer, 2026-12-03 |
 | 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | ready after graph runner work | [plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
 | 0 | A `vm.py check` subcommand that only reports a VM's checkout commit, running test processes and last run summary, and never cleans; using `run` to look triggered shared-temp cleanup during the v0.9.1 cut | in VM plan | Maintainer, 2026-12-03 · [VM plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) |
@@ -45,7 +44,8 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 1 | ~~Match complete rule references in the Consumer checker~~ | done | [proposal](proposals/archive/2026-12-03-codex-match-complete-consumer-rule-references.md) |
 | 1 | Test the Consumer end to end on rule and test removals across current models (adherence, retained promises, outcome quality, effort), then decide whether to ship it as an optional adopter module | accepted; after post-tag pass | [proposal](proposals/2026-12-03-codex-consumer-adopter-trial.md) |
 | 1 | ~~Report install-generated `AGENTS.md` differences accurately on first upgrade~~ | done | [plan](plans/archive/2026-12-03-codex-report-install-generated-upgrade-differences.md) |
-| 1 | Pilot coordinator-observed agent turnaround in plan cost tables | focused checks passed; final test scope | [plan](plans/2026-12-04-codex-pilot-agent-turnaround.md) |
+| 1 | ~~Pilot coordinator-observed agent turnaround in plan cost tables~~ | done | [plan](plans/archive/2026-12-04-codex-pilot-agent-turnaround.md) |
+| 1 | Refresh graph results for the guide and turnaround changes in a grouped run | queued | [guide checks](plans/archive/2026-12-03-codex-shorter-install-guides.md#closeout----codex----2026-12-04) · [turnaround checks](plans/archive/2026-12-04-codex-pilot-agent-turnaround.md#closeout----codex----2026-12-04) |
 | 2 | Remove lifecycle citations (dated proposal or plan names, labels such as "Chunk F" or "Stage N") from about 60 shipped files and 45 test files, per `dev/rules/conventions.md`; anything that moves files waits on step 2 | accepted; plan next | [proposal](proposals/2026-12-03-codex-remove-lifecycle-citations.md) |
 | 2 | Move `release/` into `dev/release/`, and the records now there into an evidence folder inside it, so how Cairn releases and what releasing produced live together | accepted; after citation cleanup | [proposal](proposals/2026-12-03-codex-co-locate-release-procedure.md) |
 | 2 | Extend the no-parent-counting check from installed tools to `tests/` (44 files, which have their own root helper), `install/` and `release/` (8 files) | accepted; after the release move | [proposal](proposals/2026-12-03-codex-extend-project-root-check.md) |

@@ -1,7 +1,7 @@
 # Plan: Pilot agent turnaround
 
 **Source proposal**: [Agent turnaround](../proposals/archive/2026-12-04-codex-pilot-agent-turnaround.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -107,3 +107,17 @@ The focused archive file passed nine cases on macOS and Linux with Python 3.13.1
 > Do not wait to archive plans based on test graph runs. Their own tests indicate the tests are complete. Test graph runs should still happen in logical batches.
 
 The focused archive checks and prose checks complete this pilot. The graph-selected files are queued for a grouped refresh, including the macOS receipt that could not be saved.
+
+## Plan costs
+
+Saved Meter report age 2102 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| code-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 66.518 s (1 run) |
+| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 62.796 s (1 run) |
+| plan-security-review | gpt-6.2-sol | high | unknown | unknown | unknown | 110.33 s (1 run) |
+
+Commits: 9 before the archive commit (changed the plan or name it).

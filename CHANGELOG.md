@@ -20,6 +20,8 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Changed** — Implementers run existing tests. Reviewers assess the results and use focused probes for new questions. Independent security checks retain their triggers. ([#111](https://github.com/MSUHydrogeology/cairn/issues/111))
 
+- **Changed** — The upgrade guide leads with the two supported minor releases and links older installations to their tagged guides. Bootstrap and onboarding point adopters to the instructions they use in their own projects.
+
 - **Fixed** — `board.py --next` sends accepted work to plan writing when Security Review is required on the plan.
 
 - **Fixed** — Upgrade reports distinguish matching files from clean merges with existing differences, including content Cairn fills in during installation.
