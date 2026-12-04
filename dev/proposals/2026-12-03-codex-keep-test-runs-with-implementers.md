@@ -1,7 +1,7 @@
 # Keep existing test runs with the implementer
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -66,3 +66,13 @@ The proposal keeps an independent judgment of evidence while assigning existing 
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted the finding. The proposal review checked the division of work in principle. After the edit, the implementer walks the three cases through both the Cairn and installed guides, checks that each assigns the right owner, and verifies that the existing independent security exceptions still apply. Use the prose checks and keep the light tier. This clarifies the existing test-once rule. If implementation would add a doctrine obligation beyond that clarification, bring it back under the existing evidence gate.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: light
+
+**ACCEPTED.** Maintainer, in chat responding to the seven-proposal decision list:
+
+> I accept these proposals as well.
+
+Scribed by Codex.

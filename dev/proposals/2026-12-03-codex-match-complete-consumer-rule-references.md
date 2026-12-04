@@ -1,7 +1,7 @@
 # Match complete rule references in the Consumer checker
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -61,3 +61,13 @@ I read the proposal and checker at commit `d83bdda1f`, the existing `tests/test_
 Accepted the finding. Keep exact path, line and anchor matches. For a text-only match, use the full normalized text of a removed multiword heading or a complete standalone rule line. Exclude a continuation of an enclosing paragraph or list item, even if it has several words. Leave uncertain source lines out of text-only matching. Keep matching the full name inside backticks, and match unquoted text at word boundaries in the checker's existing guard or safeguard context.
 
 If the removed heading was “Retired guard,” both ``Use the `Retired guard`.`` and “The safeguard here is Retired guard.” still stop the check. A link to a removed one-word heading still stops. A quoted “binary” or “release binary” from a wrapped fragment gives no text-only hit. Add these cases to the current public-command fixture alongside the missing-record control. Independent review still checks live indirect references.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: light
+
+**ACCEPTED.** Maintainer, in chat responding to the seven-proposal decision list:
+
+> I accept these proposals as well.
+
+Scribed by Codex.

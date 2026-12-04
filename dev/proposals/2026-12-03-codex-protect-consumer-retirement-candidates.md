@@ -1,7 +1,7 @@
 # Check live references and protect recent work in Consumer passes
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -70,3 +70,13 @@ The proposal protects live references and gives recent work time in use before a
 Accepted the finding. The starting-commit search makes the candidate list. Repeat the live-reference search on the committed tree after the pointer edits and immediately before deletion. Use that tree as the parent of the deletion commit. If the parent changes, refresh the search before proceeding. Keep a unit if the later tree names it in a live reference. Independently check the final candidate before closeout and restore a unit if a live reference survived or appeared during the pass. Use a disposable read-only comparison in which a live reference is added after the starting commit to show that the final search keeps the unit.
 
 Keep the age check and all existing authorities. The checker’s unrelated false match on a removed one-word rule is separate work.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** Maintainer, in chat responding to the seven-proposal decision list:
+
+> I accept these proposals as well.
+
+Scribed by Codex.

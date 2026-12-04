@@ -1,7 +1,7 @@
 # Report install-generated differences honestly on first upgrade
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -77,3 +77,13 @@ for a one-line engine change.
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Include the comments next to the report category, the rendered-template comparison, and the public report tests. Describe what the code determines: the current file differs from the rendered template and merges cleanly. The existing category and merge behavior stay in use. Keep the proposed plan Security Review and verify both the stock module-filled case and an adopter edit through the public upgrade path.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the seven-proposal decision list:
+
+> I accept these proposals as well.
+
+Scribed by Codex.

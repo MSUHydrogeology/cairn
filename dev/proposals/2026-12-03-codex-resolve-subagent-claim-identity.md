@@ -1,7 +1,7 @@
 # Match a subagent's claim to its later commit
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -84,3 +84,13 @@ guidance. I did not reproduce the reported harness behavior or run tests.
 Accepted both findings. The transcript fallback serves Meter stage attribution. It does not run on the claim path. The cause of the adopter's mismatch remains open. Start by tracing the actual claim identity, pre-commit identity and session token, and post-commit release identity through separate shell calls in the reported harness. The three operations must agree on the same verified child. Confirm the existing opt-in and data boundaries. Leave stage attribution alone.
 
 Use the public claim and Git commit routes to show that the child can commit and releases only its own claim. Verify that a sibling's claim remains held and that unresolved or ambiguous identity cannot claim that exception or release another writer's claim. If a supported harness supplies no way to establish a unique identity, keep present overlap behavior and report the unmet case instead of treating the parent or a display name as the child. Keep Security Review at the plan stage.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat responding to the seven-proposal decision list:
+
+> I accept these proposals as well.
+
+Scribed by Codex.

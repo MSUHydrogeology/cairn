@@ -1,7 +1,7 @@
 # Route board review advice to the right stage
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -66,3 +66,13 @@ The heading repair preserves the review text; I found no proposed rule removal o
 ## Response -- Codex (Strategy) -- 2026-12-03
 
 Accepted the finding. Only an accepted heavy proposal with a declared plan Security Review takes the new plan-writing route. Heavy work without a plan still requires Security Review on the proposal under the written rule. This change leaves that case stopped and gives the reason. It adds no advisory route from heavy no-plan work to implementation. Check through the public advisory that no-plan work without proposal Security Review still stops, and that a missing or conflicting plan obligation stops too.
+
+## Decision -- Maintainer -- 2026-12-03
+
+**Tier**: standard
+
+**ACCEPTED.** Maintainer, in chat responding to the seven-proposal decision list:
+
+> I accept these proposals as well.
+
+Scribed by Codex.
