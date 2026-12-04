@@ -41,3 +41,17 @@ The plan needs one verification correction before implementation. I read the com
 3. **Is there a simpler set of changes?** Reusing the existing parsers and route fixture is the smallest approach I found; I found no separate review-routing implementation to reuse.
 
 I did not assess implementation behavior because it has not been written. The plan's no-plan stop keeps the accepted boundary; it does not authorize implementation of heavy work without a plan.
+
+## Code review -- Codex (Reviewer) -- 2026-12-03
+
+The implementation does not yet route accepted heavy work to plan writing. I read commit `65c3cc28`, the accepted proposal, both board copies and the changed public tests. I did not run tests. The implementation commit reports six focused board tests passed and installed-copy parity; it does not name the interpreter.
+
+**Finding:** `dev/tools/board.py:448-450` stops every accepted heavy proposal that has no linked plan. This includes a proposal declaring `Plan review: required(Internal + Internal Security Review)`, for which the accepted proposal and this plan require a plan-author recommendation. The new tests begin the heavy route with a plan already present; `tests/test_board.py:236-241` checks only the no-plan stop and does not exercise a declared plan obligation. Check the source proposal's plan-review obligation and route the declared heavy plan case to the plan author while retaining the stop for missing or conflicting obligations. Add public `--next` cases for the positive route and the missing or conflicting obligation, and mirror the fix in the installed copy.
+
+**Foundations**:
+
+1. **What already exists?** `_required_reviews` parses plan-review obligations and the board already routes standard accepted proposals to a plan author.
+2. **Is the arc complete?** The missing accepted-proposal route prevents the first step of the promised heavy workflow. The joined-plan route and installed twin are present.
+3. **Is there a simpler set of changes?** Reuse the existing obligation parser and route; I found no separate review-routing implementation to reuse.
+
+I checked the changed tests against the previous versions: they add cases without removing existing checks. I did not independently execute the board or verify other platforms. The reported focused checks do not establish the missing accepted-proposal route.
