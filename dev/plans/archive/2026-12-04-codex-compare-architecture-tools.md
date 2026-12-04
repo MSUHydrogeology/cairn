@@ -1,7 +1,7 @@
 # Plan: Compare architecture tools and try action cards
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-architecture-review-to-improvements.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md
@@ -65,3 +65,13 @@ The comparison and cards are present; the named prose-check outcomes need to be 
 `claim_check.py` passed on the plan and strategy note. The scoped
 `tests/check_cairn.py` run on those same two files passed the Markdown link,
 anchor and content checks. No pytest run was needed for the comparison.
+
+## Plan costs
+
+Saved Meter report age 26 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 6 before the archive commit (changed the plan or name it).
