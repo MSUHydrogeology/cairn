@@ -1,7 +1,7 @@
 # Plan: Put Cairn's release work under dev/release
 
 **Source proposal**: [Release folder move](../proposals/archive/2026-12-03-codex-co-locate-release-procedure.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
