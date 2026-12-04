@@ -131,8 +131,8 @@ def test_turnaround_preserves_the_launch_stage_and_counts_each_dispatch_once(rep
     ledger = "dev/measurement/agent-turnaround.jsonl"
     saved = ""
     if existing_usage:
-        saved = ("\n## Plan costs\n\n| Step | Model | Tier | Replies | Weighted tokens | Test time |\n"
-                 "|---|---|---|---:|---:|---:|\n| review | metered | high | 3 | 1200 | 8 s |\n")
+        saved = ("\n## Plan costs\n\n| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |\n"
+                 "|---|---|---|---:|---:|---:|---:|\n| review | metered | high | 3 | 1200 | 8 s | 9 s (1 run) |\n")
     commit_plan(repo, "ready-to-archive", {".gitignore": ledger + "\n",
                 PLAN: "# Plan\n\n**Status**: ready-to-archive\n\nDone.\n" + saved})
     path = repo / ledger
@@ -145,8 +145,8 @@ def test_turnaround_preserves_the_launch_stage_and_counts_each_dispatch_once(rep
     engine.mkdir()
     shutil.copy2(ROOT / "dev/tools/_intent/shared.py", engine / "shared.py")
 
-    def record(identity, duration):
-        receipt = {"stage": stage, "id": identity, "model": "requested", "tier": "medium", "elapsed_ms": duration}
+    def record(identity, duration, model="requested", tier="medium"):
+        receipt = {"stage": stage, "id": identity, "model": model, "tier": tier, "elapsed_ms": duration}
         return subprocess.run([sys.executable, "-B", "dev/tools/archive.py", "--record-turnaround"],
                               cwd=repo, input=json.dumps(receipt) + "\n", capture_output=True, text=True)
 
@@ -158,6 +158,9 @@ def test_turnaround_preserves_the_launch_stage_and_counts_each_dispatch_once(rep
     path.unlink()
     for identity, duration in (("b" * 32, 4500), ("c" * 32, 5500), ("b" * 32, 4500)):
         result = record(identity, duration)
+        assert result.returncode == 0, result.stderr
+    for duration in (9000, 9500):
+        result = record("d" * 32, duration, "metered", "high")
         assert result.returncode == 0, result.stderr
 
     run_archive(repo, monkeypatch)

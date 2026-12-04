@@ -260,19 +260,23 @@ def _record_turnaround(root, receipt):
 
 
 def _turnaround_cells(root, path):
-    observed = {}
+    observed = defaultdict(set)
     try:
         for row in _checked_records(root / TURNAROUND_LOG):
             if _valid_turnaround(row):
-                identity = row["id"]
-                observed[identity] = row if observed.get(identity, row) == row else None
+                key = tuple(_literal(row[field]) for field in COST_KEY)
+                observed[row["id"]].add((row["plan"], key, row["elapsed_ms"]))
     except (OSError, UnicodeDecodeError, git_read.GitReadError):
         return {}
     totals = defaultdict(list)
-    for row in observed.values():
-        if row is not None and row["plan"] == path:
-            totals[tuple(_literal(row[field]) for field in COST_KEY)].append(row["elapsed_ms"])
-    return {key: f"{sum(values) / 1000:g} s ({len(values)} run{'s' if len(values) != 1 else ''})"
+    for dispatch in observed.values():
+        for plan, key, elapsed in dispatch:
+            if plan == path:
+                durations = totals[key]
+                if len(dispatch) == 1:
+                    durations.append(elapsed)
+    return {key: (f"{sum(values) / 1000:g} s ({len(values)} run{'s' if len(values) != 1 else ''})"
+                  if values else "unknown")
             for key, values in totals.items()}
 
 
@@ -354,7 +358,7 @@ def _extend_saved_costs(table, timing):
         index = len(lines)
     columns = lines[0].count("|") - 1
     lines[index:index] = ["| " + " | ".join((*key, *(["unknown"] * (columns - 4)), value)) + " |"
-                          for key, value in sorted(remaining.items())]
+                          for key, value in sorted(remaining.items()) if value != "unknown"]
     return "\n".join(lines) + "\n"
 
 
@@ -398,6 +402,8 @@ def _cost_table(root, text, path, report, note):
                   "To turn on the usage meter, see its Onboarding task in dev/PLANNING.md.",
                   file=sys.stderr)
     for key, elapsed in sorted(remaining.items()):
+        if elapsed == "unknown":
+            continue
         lines.append("| " + " | ".join((*key, "unknown", "unknown", "unknown", elapsed)) + " |")
     if len(lines) == 2:
         lines.append("| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |")
