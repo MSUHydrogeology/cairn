@@ -1,7 +1,7 @@
 # Plan: Pilot agent turnaround
 
 **Source proposal**: [Agent turnaround](../proposals/archive/2026-12-04-codex-pilot-agent-turnaround.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -79,3 +79,7 @@ There was no recorder to exercise at that revision.
 3. **Is there a simpler set of changes?** Reuse the current readers and
    escaping and keep the new write to one bounded record. I found no need
    for a new trust or lifecycle mechanism.
+
+## Response -- Codex (Implementation) -- 2026-12-04
+
+The table describes timing and Meter usage as separate observations. Exercise two distinct dispatches from the same declaration after a later stage change. Read stages through the existing intent log resolver. Require an ignored destination before opening it and validate the opened regular single-link file inside a pinned directory. The recorder is a macOS/Linux pilot and refuses hosts without these append controls. The archive reader uses the existing checked file reader on every host. Test that a linked destination leaves the separate target unchanged and escape rendered labels using the existing table helpers.
