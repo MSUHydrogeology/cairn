@@ -97,3 +97,17 @@ the source notebook were unchanged. Both exercises used disposable scratch.
 The guide also starts from missing user documentation. It takes a verified
 example through a user-facing procedure, a checked command and the Operator's
 short run instructions. No new command, notebook runner or reporting tool ships.
+
+## Code review -- GPT-6.1 Terra -- 2026-12-04
+
+No actionable finding. At `6c9416a3` the guide takes a documented example through a checked command to operating instructions; if user documentation is missing, a developer and Maintainer first establish it from an approved example. The original Operator stops remain, including a release tree with a supported command but missing required guidance, approval or protection: stop and ask. The guide does not grant authority to run or edit tracked files.
+
+Independently reconstructing the approved synthetic record gives `100 - 30 - 20 - 40 - 10 = 0` mm/month for the reference and `100 - 30 - 20 - 40 - 0 = 10` for the candidate. The latter exceeds the predeclared absolute tolerance of 0.5 mm/month; the changed storage input has no recorded allowance, while different output filenames are allowed to preserve the reference. The notebook mean is `(2 + 4 + 6) / 3 = 4` mm; a missing sample leaves the comparison unresolved. These calculations use the supplied non-private record, not an independent rerun of the inputs.
+
+Walking the offer instructions, confirmed run rules or a directly documented command or notebook can qualify; a weak or linked signal, prior answer, drain mode or unattended start does not. Recording an answer and adopting remain separately authorized. I assessed the reported installation and scientific checks without repeating them. Issue #19 remains open for broader scientific governance.
+
+**Foundations**:
+
+1. **What already exists?** Supported workflows, the Operator stops, module mapping and shared offer record carry the guidance.
+2. **Is the arc complete?** The guide connects missing user documentation, a checked interface, run rules and a private comparison; actual projects must supply their own authority, reference and evidence.
+3. **Is there a simpler set of changes?** Reuse the existing interfaces and records as implemented, without a generic runner.
