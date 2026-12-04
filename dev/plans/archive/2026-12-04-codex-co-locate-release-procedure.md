@@ -1,7 +1,7 @@
 # Plan: Put Cairn's release work under dev/release
 
-**Source proposal**: [Release folder move](../proposals/archive/2026-12-03-codex-co-locate-release-procedure.md)
-**Status**: ready-to-archive
+**Source proposal**: [Release folder move](../../proposals/archive/2026-12-03-codex-co-locate-release-procedure.md)
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/certifying-runs.md
@@ -78,3 +78,16 @@ Removed the obsolete graph root in 05a81ef2. The public graph status command
 loaded in a fresh clone with no top-level release directory. The updated
 settings need the graph's normal environment check before recording new
 results. Existing saved proofs remain in the graph store.
+
+## Plan costs
+
+Saved Meter report age 2281 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 96.014 s (1 run) |
+| plan-security-review | gpt-6.2-sol | high | unknown | unknown | unknown | 128.125 s (1 run) |
+
+Commits: 9 before the archive commit (changed the plan or name it).
