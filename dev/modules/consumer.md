@@ -1,12 +1,14 @@
 # Module: Consumer prototype
 
-<!-- promises: Gives Cairn one after-tag Consumer procedure, its protected safeguards, four closeout checks, optional rule trial, and progress record. -->
+<!-- promises: Gives Cairn one after-tag Consumer procedure, including retirement checks for live references and recent work, its protected safeguards, four closeout checks, optional rule trial, and progress record. -->
 
 Follow the [post-tag trigger](../../release/RELEASE_PROCESS.md#after-the-tag) on a clean committed tree. The pass does not perform the cut or change behavior.
 
 ## Start and make cuts
 
 Start only when the approved safeguards and all four checks are available. Stop if the approved starting version of this module, a governing source, or a required check is unavailable. Record the starting commit and agree with the independent reviewer on the scope and applicable collection settings and hosts.
+
+Record the first release tag of the older of the last two minor release lines. For the v0.9.1 pass, the boundary is `v0.8.0`. Verify that the tag is an ancestor of the starting commit. Before considering removal, combination or a move of a feature, test or rule, use Git history to establish when the item was introduced. Follow renames and moves where needed. Keep an item introduced after the boundary, or when the boundary or history is uncertain. Age alone gives no authority to cut. Apply the existing eligibility rules and required decisions. Archived plans use the separate eligibility check below.
 
 Remove or combine eligible tests, or move a test between tiers that the certifying run still runs. Moving a test to a later stage uses the test graph's tiers. Stop before touching a failing test, a file an open plan is changing, this module, or anything listed under Safeguards. Remove or combine a rule in `AGENTS.md`, `RULES.md`, `dev/rules/`, `dev/agent_collaboration.md` or a shipped template only through a Maintainer-approved proposal. Add no rule.
 
@@ -19,18 +21,17 @@ Removal, combination, rename or move of any other test or rule covered by the [p
 After the tag, the same pass also removes archived plans that no live document names. Let `T` be the new tag, present locally, and start on a clean tree. The safeguards and closeout checks below apply to this step too.
 
 - **Unit.** A unit is a file or folder directly under `dev/plans/archive/`, other than the README, that `git ls-tree -r --name-only T -- dev/plans/archive` lists and `HEAD` still has. A plan archived after `T` is not in the set.
-- **Search by name.** For each unit, search for its full entry name: `<file>` for a file (for example `2026-11-04-metered-cost.md`), or `<file>/` for a folder. Run the command below at `HEAD`. It searches only the documents that may cite a plan: `dev/PLANNING.md` and the strategy notes, proposals and plans outside their archive folders. Shipped files, code and tests cite none ([Conventions](../rules/conventions.md)). A unit with any hit stays. The rest is the removal set. Save the `REMOVE` lines under the ignored `dev/measurement/` as the file list for Commits 1 to 3.
+- **Search by name.** Search the recorded starting commit for each unit's full entry name. Use the filename for a file, or the folder name ending in `/`. The search covers all tracked text, including allow lists, release policy, tests and installer source. A live reference keeps the unit. Treat a mention inside the unit as part of that unit. Classify other historical mentions only where the existing tag pointer keeps the record usable. A unit stays when a hit cannot be classified, required text cannot be inspected, or a usable pointer cannot be preserved. A command error also leaves the unit in place. Keep the candidate list under ignored `dev/measurement/`.
 
 ```sh
-git ls-tree HEAD -- dev/plans/archive/ | awk -F'\t' '{print $2}' | sed 's#^dev/plans/archive/##' | grep -v '^README.md$' | while read -r n; do
-  if git ls-tree -d HEAD -- "dev/plans/archive/$n" | grep -q .; then q="$n/"; else q="$n"; fi
-  git grep -q -F -e "$q" HEAD -- ':(top)dev/PLANNING.md' ':(top,glob)dev/strategy/*.md' ':(top,glob)dev/proposals/*.md' ':(top,glob)dev/plans/*.md'
-  case $? in 0) echo "KEEP $n" ;; 1) echo "REMOVE $n" ;; *) echo "ERROR $n"; exit 1 ;; esac
-done
+# Set scan_commit to the recorded commit and entry to the full unit name.
+git grep -n -I -F -e "${entry:?set the unit name}" "${scan_commit:?set the commit}" --
 ```
+- **Read the result.** Exit 0 lists matches to classify. Exit 1 means no matching tracked text. Any other exit leaves the unit in place. Confirm tag recovery for every candidate and check that the command read the intended commit. A historical link repointed to the verified tag can still appear in the search.
 - **Commit 1.** For each unit in the removal set, append one line to each record that names it, meaning each file in `dev/proposals/archive/`, `dev/strategy/archive/` and `dev/measurement/`, and `dev/architecture_review.md`: "Plan removed at `T`; read it with `git show T:dev/plans/archive/<file>`." A file that names two removed units gets two lines.
 - **Commit 2.** In `CHANGELOG.md`, change `blob/master/dev/plans/archive/<file>` to `blob/T/dev/plans/archive/<file>` for each unit in the set, by exact replacement from the file list.
-- **Commit 3, deletions only.** `git rm` the set, and rewrite `dev/plans/archive/README.md` to say that plans at or before `T` which no live document named were removed, and to give the `git show T:dev/plans/archive/<file>` form for reading them.
+- **Commit 3, retirement.** After the pointer edits, repeat the same search on the committed tree that will be the parent of this commit. Keep units named by a live reference or with uncertain evidence. If the parent changes, refresh the search. Remove the remaining set and update `dev/plans/archive/README.md` with the tag and the `git show T:dev/plans/archive/<file>` recovery form.
+- **Final reference check.** The independent reviewer repeats the search on the final candidate. Restore a unit before closeout if a live reference survived or appeared during the pass. Keep its record alongside the sweep.
 - **Checks.** Run `python dev/tools/claim_check.py FILE` on each file the pass changed (it takes one file), and `python dev/tools/link_check.py` and `python dev/tools/board.py` over the tree. Each must pass. Run `python dev/tools/link_check.py` again after Commit 2, which also reads the scanner allow-list in `dev/.cairn/scanner-check-allow.json`; a rewritten CHANGELOG line can stop matching a stored allow-list context. A finding there stops the pass for the Maintainer. Add one dated line to the [Consumer record](../release/consumer.md) with the units removed, the units kept and `T`. Show the Maintainer no list. A kept unit leaves at a later tag, once nothing live names it.
 
 ## Safeguards
