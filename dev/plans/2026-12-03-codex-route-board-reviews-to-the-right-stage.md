@@ -27,3 +27,17 @@ Preserves the accepted proposal and its review response.
 ## Shown working
 
 Extend the existing public `board.py --next` fixture in `tests/test_board.py`. Show the accepted heavy route to plan author, ordinary plan review, Security Review and then implementation. Check that missing or duplicate evidence and an unsupported heavy no-plan artifact still stop. Include light and standard controls and byte parity.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-03
+
+The plan needs one verification correction before implementation. I read the committed plan and accepted proposal, the review rule, the board's review and source-join paths, and the public fixture. I searched the active artifacts for review headings and searched the tools for existing review readers; the board reader and its installed twin are the relevant reuse. I did not run tests.
+
+**Finding:** The checks do not name the conflicting-Decision and ambiguous-source-join stops that the accepted proposal preserves, or an explicit proposal Security Review obligation on a heavy plan route. `dev/tools/board.py:405-433` and `:458-484` check those obligations and joins on different paths, so the positive route and generic missing-evidence checks alone do not establish that both paths retain them. Add public `--next` cases for conflicting Decisions, ambiguous joins, and a declared proposal Security Review that is missing or present. Also exercise the existing `Plan review --` security form alongside `Plan Security Review --`: `_next_review_state` at `dev/tools/board.py:192-206` already accepts the former, and the plan promises to preserve existing forms.
+
+**Foundations**:
+
+1. **What already exists?** The board has a shared review-state reader and obligation parser; its installed twin must remain in parity. The existing `tests/test_board.py` fixture exercises the public route.
+2. **Is the arc complete?** The plan names both tool copies and the live heading repair. The verification cases above are needed to show the accepted evidence stops survive both routes.
+3. **Is there a simpler set of changes?** Reusing the existing parsers and route fixture is the smallest approach I found; I found no separate review-routing implementation to reuse.
+
+I did not assess implementation behavior because it has not been written. The plan's no-plan stop keeps the accepted boundary; it does not authorize implementation of heavy work without a plan.
