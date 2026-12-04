@@ -38,3 +38,29 @@ I read the plan and accepted proposal at `e743cbb66`, the report and relevant pu
 1. **What already exists?** The display map and report routine in `install/_scaffold/upgrade.py` already present the two clean categories; existing public tests exercise reporting and stage/apply.
 2. **Is the arc complete?** The report change covers the accepted outcome, but the added-slot test must follow the renamed label as noted above.
 3. **Is there a simpler set of changes?** Reusing the current category and report routine is simpler than introducing a second baseline and preserves the accepted scope.
+
+## Plan Security Review -- Codex (Security Reviewer) -- 2026-12-03
+
+**PASS.** The planned wording can describe existing differences without assigning
+their origin or implying that the file is safe to apply. Keep the explanation
+fixed text. The current report escapes destination names and slot details before
+printing them. Avoid printing file contents or relaxing those escapes.
+
+I reviewed commit `1477c387c`. The saved ancestor check routes invalid input to
+review-only before the clean classification in `install/_scaffold/upgrade.py:1095–1193`.
+The display map is used in the report at `:1550–1555`. The stage path calls that
+report after writing the stage at `:6080–6093`, and the read-only plan calls it
+at `:6125–6127`. The separate module inventory stage can also use the internal
+kind at `:1841`, so retain that name in stage data.
+
+I ran `python3.13 -B -m pytest -q -p no:cacheprovider 'tests/test_upgrade.py::TestUpgradeModes::test_apply_rejects_changed_ancestor_since_stage[agents]'`
+on a separate export of the reviewed commit with Cairn's macOS interpreter.
+One case passed. The public apply command refused a changed saved ancestor and
+preserved the destination, lockfile and staged evidence. The implementation's
+report cases and cross-platform checks were outside this plan review.
+
+**Foundations**
+
+1. **What already exists?** A display map, a shared report for plan and stage, and a separate apply-time ancestor check.
+2. **Is the arc complete?** The plan preserves report warnings and stage data and calls for a public ancestor refusal check.
+3. **Is there a simpler set of changes?** Use a fixed label and explanation at the existing report boundary.
