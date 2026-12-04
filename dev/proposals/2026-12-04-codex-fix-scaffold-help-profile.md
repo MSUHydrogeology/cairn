@@ -1,10 +1,11 @@
 # Fix the scaffold profile example
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Opened**: 2026-12-04
+**Decided**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
 
 ## Decision summary
@@ -75,3 +76,10 @@ I read the existing help-profile test in `tests/test_profile_grammar.py`.
 It extracts the example, installs it through both parser paths, and compares
 the delivered trees byte for byte. The installation check remains for
 implementation. I ran no tests.
+
+## Decision -- Maintainer -- 2026-12-04
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer replied “Yep” to the request to record acceptance
+of the reviewed one-line scaffold-help repair. Scribed by Codex.
