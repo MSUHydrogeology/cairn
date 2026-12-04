@@ -1,0 +1,32 @@
+# Plan: Close the work day and share lasting lessons
+
+**Source proposal**: dev/proposals/archive/2026-12-03-codex-promote-lessons-at-session-end.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-04
+**Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
+
+## Build summary
+
+Make the existing reflection easy to offer on a clear end-of-day message and give durable lessons a shared home.
+
+## What exists
+
+Session end is manually invoked and reflection-only by default. Shipped and local copies of the session tool agree. The skill and published method separate reflections, full handoff and the Maintainer's guarded prune. The [learning-from-use note](../strategy/2026-12-02-claude-learning-from-use.md) records the basis for the five patterns already on the roadmap.
+
+## The work
+
+- In the session-end skill and published method, distinguish a clear end of the work day, an ordinary pause and an explicit request. A clear end of day may get one chat offer. A confirmed reflection uses the same command as today. Keep the manual-only flag, full-handoff ownership, Meter consent and failure path, and instructions for data from earlier reflections. At orientation only report a gap if the date of the latest reflection is already verified locally; otherwise say it is unknown. Keep the Dashboard side with its v0.11 reader.
+- Add a short “How Cairn worked” heading and prompt to the reflection scaffold in both session-tool copies. Keep the command behavior, paths, ownership and write policy. Use outcome, lesson and next task as the reflection prompts. Route a lasting Maintainer correction through the applicable shared rule or proposal, and an adopter's authorized sanitized report through the existing issue-draft route for the person to file.
+- Keep a small tracked Cairn-only count with one row per watched pattern. When a review or plan cites a confirmed repeat, the coordinator records the date and durable evidence link once per underlying incident. Check the count after a correction and route a confirmed repeat through the existing review or proposal route. Keep private text and test evidence outside the count. Link its home from the board. Update the ignore rule for that one source note.
+
+Proposed paths:
+- dev/measurement/lifecycle-recurrences.md
+
+## Scope check
+
+Changes the wording and the default reflection body. Session triggers and authority remain the same. Protected session-tool twins stay identical. Doctrine surface: the existing session method and skills. Private harness-memory audits require a separate Decision.
+
+## Shown working
+
+Use the existing session-render and manual-invocation checks. Exercise the real reflection command in scratch and verify its new section appears on the private path without touching additional files. A fresh reader walks a clear stop, ordinary pause, explicitly requested reflection, full handoff and unattended orientation. Use one non-private hypothetical recurrence reported twice to verify the one-count rule and durable lesson routing. Group graph refresh with the overlapping Operator install and skill guards after archival.
