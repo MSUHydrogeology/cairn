@@ -14,13 +14,13 @@ Notable changes to Cairn, newest first. The format follows
 
 ## 0.10.0 — 2026-12-04
 
-Cairn v0.10 gives researchers working in a notebook or script a simpler way
-to record how they produced and checked a result. As the work grows, teams
-can add review, use the Scientific Operator guide to turn a documented
-workflow into repeatable runs, and prepare their own releases. Cairn took
-the same approach to its own development in the first Consumer pass, which
-retired unused records and consolidated overlapping tests. The tests it
-kept still had to catch the same faults.
+Cairn is now designed to work well on projects as small as a notebook, giving
+you the tools to guide your agents and speed the development of robust
+scientific code.
+
+This release also debuts the Consumer, a tool designed to help trim unused
+tests and rules and identify abandoned code. We will continue to develop and
+test it internally and plan to package it in a future release.
 
 ### Major changes
 
