@@ -1,7 +1,7 @@
 # Plan: Report missing promises and guards
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-report-missing-promises-and-guards.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/testing.md, dev/rules/conventions.md
@@ -27,6 +27,8 @@ Preserves the accepted proposal and its review response.
 ## Shown working
 
 Extend `test_coverage_inspection_separates_guards_from_imports_without_a_store` or a single adjacent public case in `tests/test_test_graph_port.py`. In either case, verify that the command starts no test and writes no graph state. Show missing declarations, two callables sharing one module contract, an uncovered callable, a promised constructor and a private method, explicit and import-only guard claims, a broad guard, a re-export, maintained Markdown, ignored deliberation and incomplete inspection. Compare a small selection before and after adding the reporting features using the same fixture inputs. Run the current report once on Cairn and sample classifications. Check installed parity. Run graph self-checks once.
+
+The initial Cairn report found 91 missing file declarations, 60 missing public-symbol declarations and 21 private declarations. It flagged 692 possible shared contracts for review and 104 unclassified inputs. It reported 94 unguarded declarations, nine invalid guard headers and seven unresolved guards. These are advisory counts from the current tracked tree, with no incomplete-inspection warning. The corrected inventory and upgrade file passed the grouped follow-up on macOS and Linux.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-03
 
