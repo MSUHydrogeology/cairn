@@ -27,3 +27,17 @@ Preserves the accepted proposal and its review response.
 ## Shown working
 
 Use the existing public intent-hook fixture in `tests/test_intents.py`. Test a delegated claim and explicit Git commit in separate shell processes, release of only the matching claim, ordinary non-delegated commit, sibling overlap, and ambiguity preserving the overlap response and holding any other writer's claim. Verify the reported route before claiming #110 closed. Use synthetic identity data in fixtures and compare the installed copies.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-03
+
+The plan needs three corrections before implementation. I read the committed plan, accepted proposal, intent identity and hook call sites, existing intent tests and work-intents guidance. I did not run the tests or reproduce the reported harness route.
+
+1. **Finding — the trace can miss the reported route.** The accepted proposal's response calls for tracing the reported Claude Code harness; the plan permits any supported delegated harness. A successful trace of a different harness would not explain issue #110. Name the reported route as the trace target, and record it as unsupported if its identity cannot be established.
+2. **Finding — pre-commit token agreement is not an acceptance check.** `dev/tools/_intent/conflict.py` checks `resolve_session_token()` separately from `resolve_agent_identity()` before suppressing an own claim. The accepted response requires the token and identities to reflect the same verified child. Name the token in the trace and verification, including a case where the identity appears resolved but the token is absent or belongs to another context.
+3. **Finding — recovery is omitted.** The accepted proposal requires a diagnostic and supported recovery when identification fails; the plan makes documentation conditional and names no diagnostic. Specify the diagnostic and recovery for the unresolved or ambiguous route and verify it through the public hook or command. Preserve the existing overlap policy.
+
+**Foundations**:
+
+1. **What already exists?** `dev/tools/_intent/identity.py` resolves identity and session tokens; `tests/test_intents.py` exercises claims and hooks in a disposable repository.
+2. **Is the arc complete?** The plan includes both hooks and the shipped twin, but needs the token, reported route and recovery corrections above.
+3. **Is there a simpler set of changes?** Reuse the current resolver and fixture as planned; the trace may show that documentation and a supported override are the only safe outcome for an unsupported route.
