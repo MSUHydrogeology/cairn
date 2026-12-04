@@ -72,3 +72,15 @@ checkpoints, and both Pulse forms showed legacy timing as unknown. A malformed
 saved cursor refused before provider enumeration and preserved the ledger and
 export. No-consent, three-provider attribution, and repeat-refresh checks
 passed. The two shipped mirrors and the prose gates passed.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+Recent usage recovery is broken by a remaining reference to a removed loop variable. I read implementation `25ac1d40`, the migration and Pulse paths, and the recorded focused results. I did not rerun tests or open the live ledger.
+
+1. **Restore recent usage recovery.** `dev/tools/meter.py::_recover_retained` now loops over `prior[name]`, but the enclosing loop that defined `name` was removed with wait recovery. A `refresh --recover-recent` that reaches this function raises `NameError` instead of recovering retained usage. Iterate over the retained events explicitly in both Meter copies, and exercise the public recovery route with retained usage and stage attribution. The five recorded cases cover ordinary refresh but do not establish this route. Evidence: `_recover_retained` and its caller `_refresh_ledger` in `dev/tools/meter.py`.
+
+**Foundations**:
+
+1. **What already exists?** The ledger loader validates old waits before the atomic replacement, and Pulse validates older aggregates before hiding their retired timing.
+2. **Is the arc complete?** The migration, mirrors and focused refusal checks are present; recent usage recovery remains broken until the finding is closed. The planned live refresh remains outstanding.
+3. **Is there a simpler set of changes?** Keep the existing event-recovery path and remove only the retired wait branch; no replacement collector is needed.
