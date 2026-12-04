@@ -616,11 +616,10 @@ def _render_review_inventory(
 #: verbatim-missing, verbatim-up-to-date, up-to-date.
 #:
 #: ``clean-locally-modified`` is the B-C-1 sub-classification of a clean
-#: 3-way merge result: the adopter had customized the file locally
-#: (``ours != base``) and the customization merged cleanly with the new
-#: upstream.  Advances identically to ``clean``; reported separately so
-#: the adopter sees their customizations were preserved across the merge
-#: (vs. ``clean`` which means the file was untouched).
+#: 3-way merge result: the current file differs from the rendered template
+#: and the merge completed cleanly. The difference can include installer-
+#: filled content; this comparison does not establish who made it. Advances
+#: identically to ``clean``; reported separately from a matching file.
 _ADVANCING_KINDS = frozenset(
     {"clean", "clean-locally-modified", "conflict", "verbatim-update",
      "new-core", "new-module"}
@@ -630,7 +629,8 @@ _ADVANCING_KINDS = frozenset(
 #: adopter-facing label; kinds not in this map render verbatim.
 _KIND_DISPLAY_LABEL = {
     "clean": "clean (untouched)",
-    "clean-locally-modified": "locally-modified (merged clean)",
+    "clean-locally-modified": (
+        "clean (existing differences; may include installer-filled content)"),
     "new-core": "new core/skills (added)",
     "new-module": "new module file (added)",
     "new-module-blocked": "new module file (BLOCKED — adopt-as-fork or reconcile, then re-stage)",
@@ -1170,17 +1170,12 @@ def _compute_upgrade(
             plans.append(FilePlan(dst, "error", None,
                                   f"malformed slots: {exc}", None, None))
             continue
-        # B-C-1: split `clean` into `clean (untouched)` vs.
-        # `locally-modified (merged clean)` so the adopter sees their
-        # customizations were preserved across the merge.  When the
-        # merge resolved cleanly AND the on-disk file differs from the
-        # *token-substituted* base, the adopter had customized this
-        # file beyond the install-time substitution, and those
-        # customizations rode through the merge.  The substituted
-        # comparison is critical -- a plain ``ours != base_raw`` check
-        # would flag every normally-installed file (where ours has
-        # ``Demo`` for ``{{project_name}}`` but base_raw still has the
-        # token) as "locally modified," which is the wrong signal.
+        # B-C-1: split `clean` into a matching file and one with existing
+        # differences. The current file can differ from the rendered
+        # template because install-time module content filled a slot; this
+        # comparison does not establish who made the difference. Compare
+        # against the token-substituted base so normal project-name
+        # substitution does not count as an existing difference.
         kind = res.status
         if kind == "clean" and ours != substitute_tokens(base_sized, tokens):
             kind = "clean-locally-modified"

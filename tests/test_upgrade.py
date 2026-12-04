@@ -944,12 +944,11 @@ class TestUpgradeModes:
         assert rc == 1
         assert "AGENTS.md still has conflict markers" in capsys.readouterr().err
 
-    # ---- B-C-1: clean-vs-locally-modified split in the upgrade summary
+    # ---- B-C-1: clean matches and clean merges with existing differences
     # `--plan` previously lumped every clean merge into one `clean` row,
-    # hiding from the adopter whether their customizations rode through.
-    # The split distinguishes `clean (untouched)` from
-    # `locally-modified (merged clean)` so the adopter sees the merge
-    # preserved their edits.
+    # hiding whether the current file differed from the rendered template.
+    # The split distinguishes a match from a clean merge with existing
+    # differences, which can include content filled by the installer.
 
     def test_plan_reports_clean_untouched_after_upstream_advance(
         self, tmp_path: Path, capsys,
@@ -976,6 +975,23 @@ class TestUpgradeModes:
         out = capsys.readouterr().out
         assert any("clean (untouched)" in line and "NOTICE.md" in line
                    for line in out.splitlines()), out
+
+    def test_stock_module_filled_slot_is_reported_without_attribution(
+        self, tmp_path: Path, capsys,
+    ) -> None:
+        """A default-on module-filled slot can differ on a stock install."""
+        assert _install(tmp_path) == 0
+        agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
+        assert "placement-decision procedure" in agents
+
+        rc = s.main(["upgrade", "--target", str(tmp_path), "--plan",
+                     "--cairn-root", str(CAIRN_ROOT)])
+        assert rc == 0
+        out = capsys.readouterr().out
+        assert any("clean (existing differences; may include installer-filled content)"
+                   in line and "AGENTS.md" in line
+                   for line in out.splitlines()), out
+        assert "locally-modified (merged clean)" not in out
 
     def test_finalize_makes_customized_install_verifiable(
         self, tmp_path: Path
@@ -1070,8 +1086,8 @@ class TestUpgradeModes:
         self, tmp_path: Path, capsys
     ) -> None:
         """The `--plan` report uses the adopter-facing display labels:
-        `clean (untouched)` and `locally-modified (merged clean)` --
-        not the internal kind strings.
+        `clean (untouched)` and a neutral clean-difference label, not the
+        internal kind strings.
         """
         assert _install(tmp_path) == 0
         self._diverge_base(tmp_path)
@@ -1080,8 +1096,9 @@ class TestUpgradeModes:
         assert rc == 0
         out = capsys.readouterr().out
         # The adopter-facing label, not the internal kind:
-        assert "locally-modified (merged clean)" in out, (
-            f"adopter-facing label missing from --plan summary; got:\n{out}"
+        assert ("clean (existing differences; may include installer-filled content)"
+                in out), (
+            f"clean-difference label missing from --plan summary; got:\n{out}"
         )
         # The internal kind string must NOT leak through the label layer.
         assert "clean-locally-modified " not in out, (

@@ -525,7 +525,11 @@ def test_plan_and_stage_name_a_filled_slot_whose_placeholder_upstream_changed(
     ], proc.stdout
     assert new_slot_lines(proc.stdout) == []
     # The line is a note only: the file merges as before and keeps the adopter's text.
-    assert summary_has(proc.stdout, "locally-modified (merged clean)", README_DST), proc.stdout
+    assert summary_has(
+        proc.stdout,
+        "clean (existing differences; may include installer-filled content)",
+        README_DST,
+    ), proc.stdout
     if flag == "--stage":
         staged = (scenario.project / "dev" / ".cairn-upgrade" / "files"
                   / "dev" / "README.md")
