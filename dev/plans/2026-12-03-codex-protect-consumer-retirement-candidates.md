@@ -1,7 +1,7 @@
 # Plan: Check live references and protect recent work during Consumer passes
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-protect-consumer-retirement-candidates.md
-**Status**: awaiting-code-review
+**Status**: revising-code
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
@@ -29,6 +29,8 @@ Preserves the accepted proposal and its review response.
 Run the proposed search on disposable committed inputs with a known positive in an allow list or maintained source, an unreferenced eligible unit, an archive-only pointer, and a live reference introduced after the start. Use the documented decision steps to show that an unclassified reference, unreadable required source and a needed missing tag pointer each keep the unit. Exercise the cutoff with a recent item, an older item, an uncertain item, and a recent archived plan. Use scoped claim, link and snippet checks, with no actual retirements in this plan.
 
 The documented Git search found the allow-list and later installer references in a disposable repository. An unreferenced archived plan stayed eligible, and the historical example was recoverable from its tag. I checked the documented keep decision for an unclassified match, unreadable required text and a missing pointer. The boundary cases included an older renamed file, a recent file and an item with no history. No retirement or graph test ran.
+
+The revised search found a reference in a committed source file containing a NUL byte. It printed the path for the reviewer to inspect. The disposable fixture also confirmed that a plan archived after the age cutoff was eligible when the release tag contained it and the tree had no live references to it. These checks resolve both review findings.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-03
 

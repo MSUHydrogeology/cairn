@@ -25,9 +25,9 @@ After the tag, the same pass also removes archived plans that no live document n
 
 ```sh
 # Set scan_commit to the recorded commit and entry to the full unit name.
-git grep -n -I -F -e "${entry:?set the unit name}" "${scan_commit:?set the commit}" --
+git grep --text -l -F -e "${entry:?set the unit name}" "${scan_commit:?set the commit}" --
 ```
-- **Read the result.** Exit 0 lists matches to classify. Exit 1 means no matching tracked text. Any other exit leaves the unit in place. Confirm tag recovery for every candidate and check that the command read the intended commit. A historical link repointed to the verified tag can still appear in the search.
+- **Read the result.** Exit 0 names files with matches to inspect. The search checks file contents even when Git marks them as binary. Exit 1 means no exact name matched. Any other exit leaves the unit in place. Confirm tag recovery for every candidate and check that the command read the intended commit. A historical link repointed to the verified tag can still appear in the search.
 - **Commit 1.** For each unit in the removal set, append one line to each record that names it, meaning each file in `dev/proposals/archive/`, `dev/strategy/archive/` and `dev/measurement/`, and `dev/architecture_review.md`: "Plan removed at `T`; read it with `git show T:dev/plans/archive/<file>`." A file that names two removed units gets two lines.
 - **Commit 2.** In `CHANGELOG.md`, change `blob/master/dev/plans/archive/<file>` to `blob/T/dev/plans/archive/<file>` for each unit in the set, by exact replacement from the file list.
 - **Commit 3, retirement.** After the pointer edits, repeat the same search on the committed tree that will be the parent of this commit. Keep units named by a live reference or with uncertain evidence. If the parent changes, refresh the search. Remove the remaining set and update `dev/plans/archive/README.md` with the tag and the `git show T:dev/plans/archive/<file>` recovery form.
