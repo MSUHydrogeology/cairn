@@ -27,3 +27,15 @@ The Maintainer's timing-source decision in the source proposal authorizes retiri
 ## Shown working
 
 Exercise Meter's public refresh with a mapped provider command and usage reply. Confirm the command supplies no timing, its reply retains the intent-stage assignment, and a repeated refresh preserves the count. Verify the current ledger opens without reset, old provider timing leaves the saved ledger, and Pulse reads the current sanitized usage. Use a focused no-consent or invalid-input case to guard the read boundary. Run the live Meter refresh after review and read the three Step 2 plan totals. Check the shipped twin and changed guidance. No broad test run.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+The migration needs an explicit check of the retired report and its existing tests. I read the accepted proposal and Maintainer's scope decision, the plan, the Meter ledger and Pulse report readers, and the measurement guide at `4cb8a371`. I did not open the live ledger or run tests.
+
+1. **Check the old measured-wait transition end to end.** The plan says old timing leaves the ledger and Pulse reads usage, but does not require showing that a previously measured wait is no longer reported as an observation. `tests/test_meter.py::test_a_test_command_wait_counts_only_under_a_mapped_label` currently asserts the behavior being retired, and `dev/tools/pulse.py` renders a nonempty `wait.observed` as measured executions and durations. Update the affected existing expectations and exercise a valid old ledger containing a measured wait through refresh and Pulse: usage and stage assignment survive, the stored waits are empty, and Pulse says observed timing is unknown rather than zero or an old measurement.
+
+**Foundations**:
+
+1. **What already exists?** Meter's validated ledger and atomic writer, sanitized report and Pulse reader provide the migration path; coordinator and test-run timing already have separate intent-linked sources.
+2. **Is the arc complete?** The plan names both Meter copies, the guide, attribution and the live refresh. The report transition and existing expectation above need explicit verification.
+3. **Is there a simpler set of changes?** Retire the provider timing at its existing collection and report path and reuse the compatible report shape; no new ledger or collector is needed.
