@@ -106,7 +106,7 @@ _PKG_NAMES = ("__init__", "shared", "record_io", "identity", "conflict",
               "hooks", "cli")
 _PKG_DSTS = [f"dev/tools/_intent/{n}.py" for n in _PKG_NAMES]
 
-# Independently enumerated from the committed config mapping at c13e7bc2.
+# Expected adoptable modules, kept independent of the installer registry.
 _ADOPTION_MODULES = (
     "reflections", "claim-check", "incident-trackers", "documentation-plan",
     "dual-review", "domain-agents", "legacy-agent", "dual-language-tests",
@@ -114,7 +114,7 @@ _ADOPTION_MODULES = (
     "test-graph", "doc-drift-prevention", "examples-gallery",
     "content-security", "python-security", "portable-security-sweeps",
     "api-access-security", "web-hosting-security", "architecture-review",
-    "security-verification",
+    "security-verification", "adopter-release", "scientific-operator",
 )
 
 
