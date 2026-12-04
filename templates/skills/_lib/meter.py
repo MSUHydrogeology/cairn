@@ -4347,7 +4347,7 @@ def _recover_retained(prior, recovery, stages, changed_projects):
     counts = ("kinds", "cache_write_ttl", "observed_at", "time_coverage")
     available = {row["event_key"]: row for row in recovery["events"]}
     retained = []
-    for saved in prior[name]:
+    for saved in prior["events"]:
         retained.append(saved)
         observed = saved["observed_at"]
         instant = _parse_utc_instant(_utc_stamp(observed)) if observed is not None else None

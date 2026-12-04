@@ -84,3 +84,9 @@ Recent usage recovery is broken by a remaining reference to a removed loop varia
 1. **What already exists?** The ledger loader validates old waits before the atomic replacement, and Pulse validates older aggregates before hiding their retired timing.
 2. **Is the arc complete?** The migration, mirrors and focused refusal checks are present; recent usage recovery remains broken until the finding is closed. The planned live refresh remains outstanding.
 3. **Is there a simpler set of changes?** Keep the existing event-recovery path and remove only the retired wait branch; no replacement collector is needed.
+
+## Code review response
+
+Fixed the retained-usage loop to read the event list directly. The focused
+migration test now also runs public recent recovery and compares intention
+attribution and usage after recovery. That check passed.

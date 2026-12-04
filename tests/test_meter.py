@@ -568,6 +568,10 @@ def test_refresh_retires_provider_timing_and_preserves_usage(tmp_path, monkeypat
     for key in ("events", "cursors", "stages", "daily"):
         assert updated[key] == ledger[key]
 
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--recover-recent", "--report", "--json")
+    assert code == 0, out
+    assert json.loads(out)["project_usage"]["by_plan_step"] == export["by_plan_step"]
+
 
 def test_refresh_refuses_an_invalid_saved_cursor_before_reading_sources(
         tmp_path, monkeypatch, capsys):
