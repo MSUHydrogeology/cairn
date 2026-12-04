@@ -62,10 +62,10 @@ The code-review finding was resolved in `1c7da9b7`. Eight focused public routing
 
 ## Plan costs
 
-Saved Meter report age 1466 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+Usage recovered during the read-only Meter pilot on 2026-12-04. Overall coverage is unknown.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time |
-|---|---|---|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | 88 | 1855793.72 | unknown | unknown |
 
 Commits: 8 before the archive commit (changed the plan or name it).

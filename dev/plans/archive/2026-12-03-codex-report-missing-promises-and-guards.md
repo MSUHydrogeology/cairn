@@ -72,10 +72,10 @@ The selected files passed on macOS and Linux with Python 3.13.13 and Windows wit
 
 ## Plan costs
 
-Saved Meter report age 1480 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+Usage recovered during the read-only Meter pilot on 2026-12-04. Overall coverage is unknown.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time |
-|---|---|---|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | 274 | 8591297.76 | unknown | unknown |
 
 Commits: 10 before the archive commit (changed the plan or name it).

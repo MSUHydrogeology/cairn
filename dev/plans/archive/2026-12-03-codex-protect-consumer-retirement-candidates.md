@@ -64,10 +64,10 @@ The procedure checks tracked references before retirement and again at independe
 
 ## Plan costs
 
-Saved Meter report age 1447 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+Usage recovered during the read-only Meter pilot on 2026-12-04. Overall coverage is unknown.
 
-| Step | Model | Tier | Replies | Weighted tokens | Test time |
-|---|---|---|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown |
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | 73 | 5137562.6 | unknown | unknown |
 
 Commits: 8 before the archive commit (changed the plan or name it).
