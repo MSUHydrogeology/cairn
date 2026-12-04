@@ -3,9 +3,6 @@ roots = [
     {path = "tests", kind = "tests"},
     {path = "dev", kind = "code"},
     {path = "install", kind = "code"},
-    # Keep this root until the next intentional graph reset so existing results
-    # keep their configuration fingerprint. Live release tools are under dev.
-    {path = "release", kind = "code"},
     {path = "bootstrap", kind = "code"},
     {path = "examples", kind = "code"},
     {path = "docs", kind = "listed"},
