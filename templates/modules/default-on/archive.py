@@ -11,8 +11,11 @@ Promises:
   archive destination, and change nothing.
 - Set a plan's Status to ``archived`` and write its cost table: each step's
   replies and tokens from the saved meter report, its graph test time from the
-  local runs log, and a count of the commits that changed or name the plan.
-  Without meter consent and a saved refresh, write "costs unknown" and warn.
+  local runs log, observed agent turnaround, and a count of the commits that
+  changed or name the plan. Turnaround can be shown while Meter costs are unknown.
+- Record one completed dispatch against its exact saved stage. The pilot
+  appends only to an ignored local file in a verified directory and rejects
+  unsupported append hosts. A repeated dispatch never adds another duration.
 - Move each file with ``git mv`` into its folder's ``archive/`` and repoint
   the old repository path, and relative Markdown links to it, in tracked text
   files (including allowlist keys such as ``dev/.cairn/claim-check-allow.json``).
@@ -27,6 +30,7 @@ import json
 import os
 import posixpath
 import re
+import stat
 import subprocess
 import sys
 import time
@@ -53,8 +57,13 @@ KINDS = {"plans", "proposals", "strategy"}
 DATED = re.compile(r"\d{4}-\d{2}-\d{2}-[^/]+\.md\Z")
 REGULAR = {b"100644", b"100755"}
 FILE_LIMIT = 16 * 1024 * 1024
+TURNAROUND_LOG = "dev/measurement/agent-turnaround.jsonl"
+TURNAROUND_NOTE = ("Agent turnaround sums the observed dispatches and shows their count. "
+                   "Timing uses the requested model. Meter usage comes from separate observations.")
+COST_KEY = ("step", "model", "tier")
 COST_HEADER = re.compile(
-    r"(?m)^\| Step \| Model \| Tier \| Replies \| Weighted(?: tokens)? \|(?: (?:Wait|Elapsed|Test time) \|)?\n"
+    r"(?m)^\| Step \| Model \| Tier \| Replies \| Weighted(?: tokens)? \|"
+    r"(?: (?:Wait|Elapsed|Test time) \|)?(?: Agent turnaround \|)?\n"
     r"(?:\|[^\n]+\|\n)*"
     r"(?:\nCommits: [^\n]*\n)?"
 )
@@ -168,10 +177,103 @@ def _records(lines):
     for line in lines:
         try:
             record = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if isinstance(record, dict):
             yield record
+
+
+def _checked_records(path):
+    raw, _, _ = git_read._checked_bytes(str(path), FILE_LIMIT)
+    return _records(raw.decode("utf-8").split("\n")[:-1])
+
+
+def _valid_turnaround(row):
+    if set(row) != {"id", "plan", "step", "model", "tier", "elapsed_ms"}:
+        return False
+    for field, pattern in (("id", r"[a-f0-9]{32}"), ("model", r"[A-Za-z0-9][A-Za-z0-9._+-]{0,79}"),
+                           ("tier", r"[a-z][a-z0-9_-]{0,31}")):
+        if not isinstance(row[field], str) or not re.fullmatch(pattern, row[field]):
+            return False
+    if (not isinstance(row["plan"], str) or not isinstance(row["step"], str)
+            or not row["step"].isprintable() or not row["step"].strip()
+            or len(row["step"]) > 256
+            or type(row["elapsed_ms"]) is not int or not 0 <= row["elapsed_ms"] < 2**53):
+        return False
+    try:
+        return bool(_paths([row["plan"]])[1])
+    except ValueError:
+        return False
+
+
+def _record_turnaround(root, receipt):
+    if not isinstance(receipt, dict) or set(receipt) != {"stage", "id", "model", "tier", "elapsed_ms"}:
+        raise ValueError("expected stage, id, model, tier and elapsed_ms")
+    stage = receipt["stage"]
+    if (not isinstance(stage, dict) or set(stage) != {"event", "run", "ts", "plan", "step"}
+            or stage["event"] != "stage" or not isinstance(stage["run"], str)
+            or not re.fullmatch(r"[a-f0-9]{64}", stage["run"]) or not isinstance(stage["ts"], str)):
+        raise ValueError("expected a captured intent stage")
+    row = {key: receipt[key] for key in ("id", "model", "tier", "elapsed_ms")}
+    row.update(plan=stage["plan"], step=stage["step"])
+    if not _valid_turnaround(row):
+        raise ValueError("invalid turnaround record")
+    data = (json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n").encode("ascii")
+    if len(data) >= 512:
+        raise ValueError("invalid or oversized turnaround record")
+    if os.open not in os.supports_dir_fd or not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+        raise ValueError("turnaround recording needs no-follow directory-relative open")
+
+    git_read._lstat_chain(str(_HERE / "_intent/shared.py"), leaf_regular=True)
+    intent = _sibling("_intent/shared")
+    if intent._REPO_ROOT != root or not any(stage == other for other in _checked_records(intent.INTENTS_LOG_PATH)):
+        raise ValueError("captured stage is absent from the current intent log")
+    destination = root / TURNAROUND_LOG
+    parent = git_read._lstat_chain(str(destination.parent))[-1]
+    snapshot = git_read.select_git(root)
+    if snapshot is None:
+        raise ValueError("no usable Git executable")
+    ignored = subprocess.run([snapshot.resolved, "-C", str(root), "check-ignore", "-q", "--", TURNAROUND_LOG],
+                             capture_output=True, timeout=10, env=git_read._base_environment())
+    if ignored.returncode != 0:
+        raise ValueError("turnaround file must be ignored and untracked")
+
+    directory_fd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if not os.path.samestat(parent, os.fstat(directory_fd)):
+            raise ValueError("measurement directory changed before append")
+        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+        fd = os.open(destination.name, flags, 0o600, dir_fd=directory_fd)
+        try:
+            opened = os.fstat(fd)
+            named = git_read._lstat_chain(str(destination), leaf_regular=True)[-1]
+            if (not os.path.samestat(opened, named) or not stat.S_ISREG(opened.st_mode)
+                    or opened.st_nlink != 1 or opened.st_size + len(data) > FILE_LIMIT):
+                raise ValueError("turnaround file is replaced, linked or too large")
+            if os.write(fd, data) != len(data):
+                raise OSError("partial turnaround record write")
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    finally:
+        os.close(directory_fd)
+
+
+def _turnaround_cells(root, path):
+    observed = {}
+    try:
+        for row in _checked_records(root / TURNAROUND_LOG):
+            if _valid_turnaround(row):
+                identity = row["id"]
+                observed[identity] = row if observed.get(identity, row) == row else None
+    except (OSError, UnicodeDecodeError, git_read.GitReadError):
+        return {}
+    totals = defaultdict(list)
+    for row in observed.values():
+        if row is not None and row["plan"] == path:
+            totals[tuple(_literal(row[field]) for field in COST_KEY)].append(row["elapsed_ms"])
+    return {key: f"{sum(values) / 1000:g} s ({len(values)} run{'s' if len(values) != 1 else ''})"
+            for key, values in totals.items()}
 
 
 def _test_times(root, path):
@@ -231,6 +333,31 @@ def _commit_count(root, path):
     return len(found)
 
 
+def _extend_saved_costs(table, timing):
+    lines = table.splitlines()
+    has_timing = lines[0].endswith(" Agent turnaround |")
+    if not has_timing:
+        lines[0] += " Agent turnaround |"
+        lines[1] += "---:|"
+    remaining = dict(timing)
+    for index, line in enumerate(lines[2:], 2):
+        if not line.startswith("|"):
+            break
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        value = remaining.pop(tuple(cells[:3]), None)
+        if has_timing:
+            cells[-1] = value if value is not None else cells[-1]
+        else:
+            cells.append(value if value is not None else "unknown")
+        lines[index] = "| " + " | ".join(cells) + " |"
+    else:
+        index = len(lines)
+    columns = lines[0].count("|") - 1
+    lines[index:index] = ["| " + " | ".join((*key, *(["unknown"] * (columns - 4)), value)) + " |"
+                          for key, value in sorted(remaining.items())]
+    return "\n".join(lines) + "\n"
+
+
 def _cost_table(root, text, path, report, note):
     closeout_lines = _closeout_lines(text)
     matches = []
@@ -241,20 +368,27 @@ def _cost_table(root, text, path, report, note):
             matches.append(match)
     if len(matches) > 1:
         raise ValueError(f"ambiguous cost tables in {path}")
-    lines = ["| Step | Model | Tier | Replies | Weighted tokens | Test time |",
-             "|---|---|---|---:|---:|---:|"]
-    if report:
+    timing = _turnaround_cells(root, path)
+    usage = [row for row in report["by_plan_step"] if row["plan"] == path and row["events"] > 0] if report else []
+    lines = ["| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |",
+             "|---|---|---|---:|---:|---:|---:|"]
+    remaining = dict(timing)
+    if usage:
         seconds = _test_times(root, path)
-        for row in report["by_plan_step"]:
-            if row["plan"] == path and row["events"] > 0:
-                step = row["step"]
-                fields = (step, row["model"], row["tier"], row["events"],
-                          row["reference_tokens"]["total"], _test_time_cell(seconds, step))
-                lines.append("| " + " | ".join(map(_literal, fields)) + " |")
-    if len(lines) == 2:
+        for row in usage:
+            key = tuple(_literal(row[field]) for field in COST_KEY)
+            usage_cells = (row["events"], row["reference_tokens"]["total"], _test_time_cell(seconds, row["step"]))
+            lines.append("| " + " | ".join((*key, *map(_literal, usage_cells), remaining.pop(key, "unknown"))) + " |")
+    else:
         if matches and re.search(r"(?m)^\|[^|\n]*\|[^|\n]*\|[^|\n]*\| [1-9]\d* \|", matches[0][0]):
-            return text
-        lines.append("| Plan total | unknown | unknown | unknown | unknown | unknown |")
+            span = matches[0]
+            if not timing:
+                return text
+            table = _extend_saved_costs(span[0], timing)
+            suffix = text[span.end():]
+            if TURNAROUND_NOTE not in text:
+                suffix = "\n" + TURNAROUND_NOTE + "\n\n" + suffix
+            return text[:span.start()] + table + suffix
         if report:
             note += " No measured rows match this plan."
             print(f"archive: warning: costs unknown for {path}. "
@@ -263,6 +397,12 @@ def _cost_table(root, text, path, report, note):
             print(f"archive: warning: costs unknown for {path}. {note}. "
                   "To turn on the usage meter, see its Onboarding task in dev/PLANNING.md.",
                   file=sys.stderr)
+    for key, elapsed in sorted(remaining.items()):
+        lines.append("| " + " | ".join((*key, "unknown", "unknown", "unknown", elapsed)) + " |")
+    if len(lines) == 2:
+        lines.append("| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |")
+    if timing:
+        note += "\n\n" + TURNAROUND_NOTE
     commits = _commit_count(root, path)
     commit_line = (f"Commits: {commits} before the archive commit (changed the plan or name it)."
                    if commits is not None else "Commits: unknown (Git history could not be read).")
@@ -401,12 +541,22 @@ def archive(root, names):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("files", nargs="+", help="exact repository-relative documents and companion files")
+    parser.add_argument("files", nargs="*", help="exact repository-relative documents and companion files")
+    parser.add_argument("--record-turnaround", action="store_true", help="record a completed dispatch from one JSON line on stdin")
     args = parser.parse_args(argv)
+    if args.record_turnaround == bool(args.files):
+        parser.error("supply archive files or --record-turnaround")
     try:
-        archive(Path.cwd().resolve(), args.files)
+        root = Path.cwd().resolve()
+        if args.record_turnaround:
+            data = sys.stdin.readline(2048)
+            if not data.endswith("\n") or sys.stdin.read(1):
+                raise ValueError("expected one short turnaround JSON line")
+            _record_turnaround(root, json.loads(data))
+        else:
+            archive(root, args.files)
         return 0
-    except (OSError, ValueError, UnicodeDecodeError, git_read.GitReadError) as exc:
+    except (OSError, ValueError, UnicodeDecodeError, RecursionError, git_read.GitReadError, subprocess.TimeoutExpired) as exc:
         print(f"archive: {exc}", file=sys.stderr)
         return 1
 

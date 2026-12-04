@@ -6,6 +6,15 @@ them.
 
 ## What belongs here
 
+* **Agent turnaround pilot** — the coordinator captures `intent stage --json`
+  and a unique dispatch ID before launch. On return, it pipes one JSON line to
+  `python dev/tools/archive.py --record-turnaround` with `stage` (the saved
+  stage object), `id` (32 lowercase hex digits), `model` (the requested model),
+  `tier` and `elapsed_ms` (from the coordinator's monotonic clock). The recorder
+  requires macOS or Linux and an ignored `agent-turnaround.jsonl` destination
+  in this directory. The archive reports summed turnaround and the number of
+  observed dispatches alongside Meter's separate usage measurements.
+
 * **Aggregate lifecycle metrics** — a structured metrics store when a collector
   owns one, plus a **`snapshots/`** subdirectory for dated exports or secondary
   derived outputs. *The store's exact filename and format are owned by the

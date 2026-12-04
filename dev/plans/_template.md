@@ -131,3 +131,11 @@ Whether it works, what was not done, and where each leftover went. Write each
 leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
 the Maintainer's quoted word>`. What changed and the checks run go in the commit
 messages.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |

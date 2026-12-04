@@ -5,7 +5,7 @@ External-repo paths: `docs/methodology/plans.md`, `docs/methodology/lifecycle.md
 
 # Plan template
 
-<!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, issue closeout, and plan costs from Meter. -->
+<!-- promises: Gives authors one Build summary and the fields needed to record verification of source promises and guards, issue closeout, and plan costs including observed agent turnaround. -->
 Written in [Cairn Plain Language 1.1](../agent_collaboration.md).
 
 A plan is a working document: revise it in place as the work goes. It is
@@ -132,3 +132,11 @@ Whether it works, what was not done, and where each leftover went. Write each
 leftover as `Remaining: <what>`, ending `Home: <issue, board row, proposal or
 the Maintainer's quoted word>`. What changed and the checks run go in the commit
 messages.
+
+## Plan costs
+
+<!-- The archive command fills this table from saved measurements. -->
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
