@@ -63,7 +63,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 7 | ~~Encourage a reflection at the close of each work day~~ | done | [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
 | 7 | ~~Count confirmed repeats of the five watched lifecycle problems~~ | done | [count](measurement/lifecycle-recurrences.md) · [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
 | 7 | ~~Route lasting lessons and Maintainer corrections into shared records~~ | done | [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
-| 7 | Remove two unused installer and prose helpers | proposal review | [proposal](proposals/2026-12-04-codex-remove-unused-helpers.md) |
+| 7 | ~~Remove two unused installer and prose helpers~~ | done | [proposal](proposals/archive/2026-12-04-codex-remove-unused-helpers.md) |
 
 ## v0.11
 
