@@ -1,7 +1,7 @@
 # Keep Meter refreshing when command history grows
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -65,3 +65,13 @@ Settle only whole UTC days that have no interval still open across the boundary,
 In a read-only check of the saved ledger, replacing the 17,490 unclassified rows with their identity strings would reduce the estimated size from 61.8 MiB to 45.3 MiB. All three configured project exports were byte-identical without those rows. The live ledger and reports were left in place. The exact size depends on the final encoding of each identity, intake day and rejection state.
 
 The focused refresh checks will include a later conflicting occurrence, an interval crossing both midnight and the proposed settlement boundary, a project association change, and exhaustion of the timing allocation with usage still saved. Keep each as a public refresh case only where the existing checks would miss the failure.
+
+## Decision -- Maintainer -- 2026-12-04
+
+**Tier**: heavy
+
+**ACCEPTED.** Maintainer, in chat:
+
+> I accept the Meter timing retention proposal. Go ahead and implement it with focused checks, then rerun Meter and give me the summaries for the three Step 2 plans.
+
+Scribed by Codex.
