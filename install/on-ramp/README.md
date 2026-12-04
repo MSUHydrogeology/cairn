@@ -6,7 +6,7 @@ Cairn gives a scientist and their AI coding agent a shared record of
 decisions, checks, and the next piece of work. If an agent changes a water
 budget calculation, the next session can find the reason for the change and
 the independently calculated balance used to check it. Try that workflow
-in the [runnable water-budget example](../../examples/scientific-minimal/README.md#running-the-example).
+with the [water-budget example commands](../../examples/scientific-minimal/README.md#running-the-example).
 
 ![Two ways in: read the method and install nothing, or install it by choosing a profile, running the scaffold and doing the four steps the installer prints. An install then grows by adding modules as the work earns them; a profile is a starting point, not a rank.](../../docs/assets/two-ways-to-adopt.svg)
 
@@ -24,7 +24,8 @@ want to try individual practices with your existing tools.
 
 ## Install it
 
-Run the scaffold with a profile. The route is the same for every project:
+Run the scaffold with a profile. For existing code, start with the readiness
+report below to inform your choice.
 
 1. **Choose a profile** (below).
 2. **Run the scaffold** against your repository.
