@@ -83,3 +83,10 @@ implementation. I ran no tests.
 
 **ACCEPTED.** The Maintainer replied “Yep” to the request to record acceptance
 of the reviewed one-line scaffold-help repair. Scribed by Codex.
+
+## Implementation verification -- Codex -- 2026-12-04
+
+The existing help-example test passed on macOS with Python 3.13.13. It
+installed the copied example via both parser paths and compared the delivered
+trees. The source diff removes only the reviewed list row, and the parsed
+Python code outside the module docstring matches the previous version.

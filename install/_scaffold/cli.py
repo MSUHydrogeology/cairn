@@ -30,7 +30,6 @@ Config YAML format
     # Module selection
     modules:
       # Default-on (remove only with a documented reason):
-      - lifecycle-metrics
       - reflections
       - claim-check
       # Team-gated (add as the dimensional profile warrants):
