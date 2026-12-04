@@ -31,3 +31,15 @@ Doctrine surface: the Operator entry, shipped run guidance and existing offer pr
 ## Shown working
 
 Use existing public install and adopt routes on disposable projects, and verify the manifest and lock. Confirm unselected projects omit the optional guide and the core stops still apply in a release tree without `dev/`. Walk through an attended offer for a documented command or notebook, a weak or linked signal, a recorded answer and drain mode. Exercise the inherited water-budget command once with reference and wrong-result fixtures, keeping scratch outside tracked files. Use one notebook example with a hand-computed expectation and an independent read of the records. Check the edited prose. Batch any affected graph files with related installer and guidance work.
+
+## Plan review -- GPT-6.1 Terra -- 2026-12-04
+
+**REVISE.** The accepted decision in `dev/proposals/archive/2026-12-03-codex-scientific-operator-module.md` requires the rationale for allowed differences as well as the differences themselves, and a fresh reader to reconstruct the inherited-workflow comparison from the allowed record. The plan names allowed differences but not their rationale, and asks the reader to reconstruct a workflow rather than the comparison. Add both requirements to the record and focused evidence; retain the check for an unexplained difference.
+
+I read the plan, accepted decision, Operator strategy, shipped Operator entry and water-budget example. The plan preserves the release-tree stops, avoids expanding authority and keeps #19 open for broader governance. Its notebook and wrong-result checks provide appropriate focused evidence once the comparison record includes the missing rationale. I ran no tests or scientific workflow. The separate Security Review covers the installer and operating boundary.
+
+**Foundations**:
+
+1. **What already exists?** The Operator entry, module and offer routes, and water-budget reference provide the starting points.
+2. **Is the arc complete?** The workflow, private record and independent notebook check are planned; the comparison rationale and reconstruction need the clarification above.
+3. **Is there a simpler set of changes?** Reuse the supported workflows and existing record and offer procedures; no generic runner is needed.
