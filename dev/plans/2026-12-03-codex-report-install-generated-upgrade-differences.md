@@ -26,3 +26,15 @@ Preserves the accepted proposal and its review response.
 ## Shown working
 
 Update the public report cases in `tests/test_upgrade.py`. Prove an untouched stock install actually contains the default module's filled AGENTS.md slot, then check the first report avoids false attribution. Check a real adopter edit and a matching file with the existing fixture. Use the nearest existing public stage/apply case to show the adopter edit survives. Keep one relevant ancestor refusal check. Do not restore the retired test that asserted the wrong label.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-03
+
+**REVISE:** The plan omits an existing public report test that asserts the old label. `tests/test_upgrade_added_slots.py:528` expects `locally-modified (merged clean)` for a README. Changing the label as planned will break that test. Add that file to the work and update its assertion to check the new category while preserving its added-slot behavior.
+
+I read the plan and accepted proposal at `e743cbb66`, the report and relevant public upgrade cases at that commit, and searched `install/` and `tests/` for both current labels. That search found the positive cases in `tests/test_upgrade.py` as well as the omitted test above. I did not run tests or an upgrade; the planned public-path checks must establish the stated behavior. The separate Security Review remains required.
+
+**Foundations**:
+
+1. **What already exists?** The display map and report routine in `install/_scaffold/upgrade.py` already present the two clean categories; existing public tests exercise reporting and stage/apply.
+2. **Is the arc complete?** The report change covers the accepted outcome, but the added-slot test must follow the renamed label as noted above.
+3. **Is there a simpler set of changes?** Reusing the current category and report routine is simpler than introducing a second baseline and preserves the accepted scope.
