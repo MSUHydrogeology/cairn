@@ -40,3 +40,16 @@ The plan needs a negative attribution check for bounded context. I read the acce
 1. **What already exists?** The approved-file stream validates bookmarks and budgets reads; the provider readers and ledger already own identity, attribution and deduplication.
 2. **Is the arc complete?** The plan covers all three providers, copied forks, the shipped twin and the live report. The negative context case above needs an explicit check.
 3. **Is there a simpler set of changes?** Reuse the checked stream and existing provider evidence rules; context outside the bounded read can remain unknown.
+
+## Plan Security Review -- Codex Sol (Security Reviewer) -- 2026-12-04
+
+The resumed reader needs to keep each batch tied to one checked source and preserve the whole-history rule for copied forks. I read the accepted proposal, the plan, the stream, the provider readers and the fork proof at `85738aac`. I did not open the live ledger or run project tests.
+
+1. **Check the batch again before publication.** The stream checks the saved identity and digest before reading, and the scanner turns the stream's starting identity into the next cursor (`dev/tools/meter.py` lines 1687–1699, 1714–1745 and 3753–3779). The plan adds separate opening-header and nearby-context reads to the same handle. The initial bookmark check establishes where the read can start. It does not establish that separately read context and reply bytes remained consistent through the end of the read. Keep the checked handle, path identity and bounded read together through the final source check. If the source changes so those reads cannot be verified together, keep the old cursor and publish none of that batch. Show this through public refresh with a controlled source-change result after the initial bookmark check. Assert partial coverage, stable prior totals and no cursor advance for that file.
+2. **Keep copied-fork parent selection on whole-history evidence.** Both `_is_fork_parent` and `_verify_copied_forks` select parent candidates by owner, session and header, and `_read_fork_parents` treats a file key read in the current run as already checked (`dev/tools/meter.py` lines 3578–3595 and 3815–3849). An incremental batch can carry the same header fields as a full batch. Require explicit complete-history evidence in both checks, and count a suffix as neither proof nor a reason to suppress the existing bounded whole-parent lookup. If that lookup cannot finish within its limits, defer the affected proof. Exercise a previously verified fork with its parent also read incrementally in that refresh. Show that only an eligible whole-parent read can support the proof, and that a budget stop leaves it unresolved.
+
+**Foundations**
+
+1. **What already exists?** The stream verifies bookmarks, the ledger commits complete rows with their cursor, and the fork verifier already has a bounded full-parent lookup.
+2. **Is the arc complete?** The plan preserves the right boundaries in principle. The source check must govern publication, and both fork paths must distinguish a suffix from full evidence.
+3. **Is there a simpler set of changes?** Keep the final source check in the shared stream and use one eligibility condition for complete fork history at both call sites.
