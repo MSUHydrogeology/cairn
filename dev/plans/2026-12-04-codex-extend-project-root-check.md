@@ -1,7 +1,7 @@
 # Plan: Extend the project-root layout check
 
 **Source proposal**: [Project-root check extension](../proposals/archive/2026-12-03-codex-extend-project-root-check.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md
