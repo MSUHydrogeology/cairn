@@ -1,7 +1,7 @@
 # Plan: Check live references and protect recent work during Consumer passes
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-protect-consumer-retirement-candidates.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
@@ -26,7 +26,7 @@ Preserves the accepted proposal and its review response.
 
 ## Shown working
 
-Run the proposed search on disposable committed inputs with a known positive in an allow list or maintained source, an unreferenced eligible unit, an archive-only pointer, and a live reference introduced after the start. Exercise the cutoff with a recent item, an older item, an uncertain item, and a recent archived plan. Use scoped claim, link and snippet checks, with no actual retirements in this plan.
+Run the proposed search on disposable committed inputs with a known positive in an allow list or maintained source, an unreferenced eligible unit, an archive-only pointer, and a live reference introduced after the start. Use the documented decision steps to show that an unclassified reference, unreadable required source and a needed missing tag pointer each keep the unit. Exercise the cutoff with a recent item, an older item, an uncertain item, and a recent archived plan. Use scoped claim, link and snippet checks, with no actual retirements in this plan.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-03
 
