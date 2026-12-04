@@ -4106,16 +4106,23 @@ def _set_lock_version(project: Path, version: str) -> None:
                     encoding="utf-8")
 
 
-@pytest.mark.parametrize(("saved", "noted"), [
-    ("0.6.0", True), ("0.6", True),
-    ("0.7.0", False), ("0.8.0", False), ("0.9.0", False),
-    ("0.10.0", False), ("1.6.0", False),
+@pytest.mark.parametrize(("major_offset", "minor_offset", "patch", "noted"), [
+    (0, -3, ".0", True), (0, -3, "", True),
+    (0, -2, ".0", False), (0, -1, ".0", False), (0, 0, ".0", False),
+    (0, 1, ".0", False), (1, -3, ".0", False),
 ])
-def test_span_note_follows_the_two_minor_band_on_plan_and_stage(tmp_path, saved, noted):
+def test_span_note_follows_the_two_minor_band_on_plan_and_stage(
+    tmp_path, major_offset, minor_offset, patch, noted,
+):
     project = tmp_path / "p"
     project.mkdir()
     assert _install(project) == 0
     running = ".".join(_lock_payload(project)["cairn_version"].split(".")[:2])
+    major, minor = map(int, running.split("."))
+    saved_minor = minor + minor_offset
+    if saved_minor < 0:
+        pytest.skip("no release at this minor offset")
+    saved = f"{major + major_offset}.{saved_minor}{patch}"
     _set_lock_version(project, saved)
     for flags in (["--plan"], ["--stage"]):
         proc = _upgrade(project, *flags)
