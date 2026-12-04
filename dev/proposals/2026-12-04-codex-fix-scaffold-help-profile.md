@@ -61,3 +61,17 @@ remain for implementation. Security Review remains required by
 **Does any rule weaken or disappear?** The proposed deletion removes an
 example module selection, not an agent duty. The remaining example and the
 protected-surface review requirement stay in place.
+
+## Security Review — 2026-12-04 — Sol
+
+No security findings on proposal `70670df3`. The installer uses the module
+docstring as its command-line help description. I applied the proposed row
+deletion to the committed source in memory and compared the Python syntax
+trees. Every node after the docstring matched. The deletion changes the
+example while preserving how the installer reads profiles, selects modules,
+and writes files.
+
+I read the existing help-profile test in `tests/test_profile_grammar.py`.
+It extracts the example, installs it through both parser paths, and compares
+the delivered trees byte for byte. The installation check remains for
+implementation. I ran no tests.
