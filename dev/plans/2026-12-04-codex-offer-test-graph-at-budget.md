@@ -1,7 +1,7 @@
 # Plan: Offer the test graph when ordinary tests run long
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-offer-help-at-budgets.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -39,3 +39,13 @@ I read the plan, accepted decision, and existing offer procedure in `templates/s
 1. **What already exists?** Session start already limits module offers and records answers with explicit consent.
 2. **Is the arc complete?** The plan sequences the two later signals and leaves them unshipped without useful evidence; the timing-source boundaries above need to be explicit.
 3. **Is there a simpler set of changes?** Extend the existing offer and record as planned; no new measurement service or ledger is needed.
+
+## Plan review response
+
+Read at most 12 bytes from an explicitly named regular duration file inside
+the project after checking every path component for links or reparse points.
+Accept only one unsigned whole number of seconds and an optional line ending.
+Treat all file content solely as data. Decline a linked or oversized reading.
+Use the 120-second pilot only for the ordinary project test run. A narrow check
+with no matching project budget gives no offer. Give projects without a graph
+a usable focused verification route in the installed testing rules.
