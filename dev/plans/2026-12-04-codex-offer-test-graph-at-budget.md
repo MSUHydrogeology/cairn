@@ -64,3 +64,15 @@ ambiguity. This release's adoption-level plan had an ordinary plan review,
 a Security Review and a code review. Three review commits are expected for
 that work, so that count alone gives no actionable offer. Neither signal
 produced a useful offer from present records, so only test time is enabled.
+
+## Code review -- GPT-6.1 Terra -- 2026-12-04
+
+**REVISE.** In a fresh `scientific-project` install, neither `dev/tools/test_graph.py` nor `dev/tools/test_coupling.py` exists, but the installed `dev/rules/testing.md` still tells the reader to use the graph coverage command and presents the coupling command as available. The new non-graph route therefore leads into commands the installation cannot run. Qualify these commands for projects with the relevant tool installed, while keeping their guidance for graph projects.
+
+I installed `scientific-project` from commit `3e18292b` into a disposable Git project and read its installed session skill and rules. I walked the instructions without invoking another agent, running pytest, installing the graph, or recording an answer: 150 seconds against a stated 100-second budget offers; 90 does not; 121 seconds on the ordinary project run offers at the pilot default, while a narrow run without a matching budget does not. Missing or conflicting evidence, invalid, linked or oversized numeric files, an installed graph, and an existing accepted or declined answer suppress the graph offer. Drain and unattended starts skip it. The original `rules-folder-growth` word-count record remains in the accepted format. These are instruction walkthroughs, not an automated execution of the agent's decisions. The reported checks cover the shipped copy and original record; I did not repeat them.
+
+**Foundations**:
+
+1. **What already exists?** The shared offer procedure, record and explicit consent carry the new decision without another ledger.
+2. **Is the arc complete?** Evidence and answer handling are described; the no-graph testing guide still references absent tools.
+3. **Is there a simpler set of changes?** Keep the existing direct-check route and condition the tool-specific instructions on their availability.
