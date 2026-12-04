@@ -1,7 +1,7 @@
 # Plan: Retire provider-log timing from Meter
 
 **Source proposal**: [Bound Meter timing retention](../proposals/archive/2026-12-04-codex-bound-meter-wait-ledger.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -90,3 +90,12 @@ Recent usage recovery is broken by a remaining reference to a removed loop varia
 Fixed the retained-usage loop to read the event list directly. The focused
 migration test now also runs public recent recovery and compares intention
 attribution and usage after recovery. That check passed.
+
+
+## Implementation closeout
+
+The live refresh used the existing consent and saved a 47.8 MiB ledger and
+fresh project summaries with no provider timing. It recovered attributed
+usage for all three Step 2 plans. Coverage remains partial with
+`source_too_large`: the active Codex transcript measured 526.8 MiB against
+the existing 512 MiB per-log limit.
