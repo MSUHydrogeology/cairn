@@ -92,3 +92,17 @@ and end succeeded in a disposable starter after its initial Git commit.
 The starter uses the existing reflection ignore rules for the personal file
 session end creates. The unchanged-profile, preset summary, onboarding and
 scoped prose checks passed after the fixture and roster corrections.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+The installed instructions describe the scientific escalation, but the accepted end-to-end demonstration is not recorded. I read `a52a1a44`, the rendered starter's source instructions, the public water-budget example and the reported focused checks. I did not repeat the tests.
+
+For a proposed change to the runoff sign, the starter guide directs an agent to bring a proposal to the Maintainer, enable the full process before editing, and obtain the applicable independent review and error check. Independently, the example's balanced row gives `100 - 30 - 20 - 40 - 10 = 0 mm`; replacing subtraction of runoff with addition gives `40 mm`, outside the stated `0.5 mm` tolerance. The shipped unbalanced row gives `10 mm` under the original equation. These are calculations from the documented synthetic inputs, not a run of the program.
+
+1. **Demonstrate the consequential-change route.** The plan-review response requires an agent to recognize a changed assumption from the installed guide, enable the fuller process before editing and reach independent review plus the correct and planted-error checks. The implementation record reports promotion and water-budget outputs separately; `tests/test_scientific_starter.py` does not exercise or record that combined workflow. Perform or identify the bounded installed-guide walkthrough and record the reviewer, independent expected result and wrong-sign control. Evidence: this plan's Plan review response, `templates/core/dev/agent_collaboration.md`, and `examples/scientific-minimal/water_budget.py`.
+
+**Foundations**:
+
+1. **What already exists?** The installed starter guide names the escalation and independent check; the public example supplies an analytical row and tolerance.
+2. **Is the arc complete?** The recorded cases cover the roster, promotion, owner text, collision and history prerequisite. The combined scientific-change demonstration remains unverified.
+3. **Is there a simpler set of changes?** Use the existing starter and upgrade routes with the hand-calculated example; no extra scientific framework is needed.
