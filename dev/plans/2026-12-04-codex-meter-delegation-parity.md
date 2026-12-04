@@ -1,7 +1,7 @@
 # Plan: Preserve Meter delegation across refreshes
 
 **Source proposal**: dev/proposals/archive/2026-12-04-antigravity-meter-antigravity-resume-delegation.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
@@ -39,3 +39,9 @@ The project-attribution boundary needs a negative parity check. I read the accep
 1. **What already exists?** The bounded checked reread, delegation merge and retained event fields already support the chosen no-schema-change route.
 2. **Is the arc complete?** The plan names both provider cases, conflict handling and mirror parity. The independent child-project boundary above needs a named check.
 3. **Is there a simpler set of changes?** Reuse the bounded reader and existing delegation checks; model seeding remains outside the accepted scope.
+
+## Plan review response
+
+Show through public refresh that a child without its own Antigravity project
+evidence inherits neither the parent's project nor its stage. A matching
+parent with an active stage serves as the positive control.
