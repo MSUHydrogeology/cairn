@@ -61,3 +61,16 @@ compared the shipped and local runner bytes. I did not run tests or measure a ru
 
 I did not verify cross-platform checkout behavior, interrupted cleanup, or the
 new comparison's implementation; those remain open until implementation.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+The implementation needs an authorized scope decision and recorded verification before closeout. I read implementation `771a57166`, its changed tests, the accepted proposal and the plan. I did not run tests or time a checkout; the coordinator is handling verification and graph refreshes.
+
+1. **Account for the archive-rule change.** The accepted proposal changes the runner and local testing guidance while retaining release criteria. It does not authorize removing the requirement to refresh each plan's affected graph results before archive. `dev/agent_collaboration.md` and `dev/rules/testing.md` now permit archiving before that refresh and grouping it later. Restore the prior requirement, or record this as a scope delta and obtain the Maintainer's explicit allowance. Evidence: the proposal's Documentation / doctrine surface and the two changed rules in `771a57166`.
+2. **Record the required checks and cost comparison.** The plan requires a concurrent newer-failure check, disturbed or unavailable acquisition refusal, installed-runner parity and a measured checkout setup time compared with the rerun time avoided. No implementation verification or timing is recorded in the plan or implementation commit. Record the commands, interpreter, results and measured comparison, or identify any unmet check; the coordinator's pending verification can provide that evidence. Evidence: this plan's Shown working and commit `771a57166`.
+
+**Foundations**:
+
+1. **What already exists?** The implementation reuses the selector, writer lock, failure cutoff and shared Git store; the fixture exercises private acquisition across several caller edits.
+2. **Is the arc complete?** The runner and installed twin are changed together. The rule scope and required evidence above remain open; I did not independently establish cross-platform behavior.
+3. **Is there a simpler set of changes?** Reusing the existing selector and writer keeps the change within the chosen design. I found no smaller way to prove an edit and revert did not alter the worker's inputs.
