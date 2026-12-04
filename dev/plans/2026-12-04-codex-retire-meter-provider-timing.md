@@ -39,3 +39,16 @@ The migration needs an explicit check of the retired report and its existing tes
 1. **What already exists?** Meter's validated ledger and atomic writer, sanitized report and Pulse reader provide the migration path; coordinator and test-run timing already have separate intent-linked sources.
 2. **Is the arc complete?** The plan names both Meter copies, the guide, attribution and the live refresh. The report transition and existing expectation above need explicit verification.
 3. **Is there a simpler set of changes?** Retire the provider timing at its existing collection and report path and reuse the compatible report shape; no new ledger or collector is needed.
+
+## Plan Security Review -- Codex Sol (Security Reviewer) -- 2026-12-04
+
+Keep the existing ledger refusal and apply the timing-source decision when Pulse reads saved aggregates. I reviewed the Maintainer's scope decision and the Meter and Pulse paths at `4cb8a371`. I ran one standalone Pulse probe against a synthetic report in a disposable folder using Python 3.12. I did not open the live ledger or run project tests.
+
+1. **Validate before dropping old timing.** `dev/tools/meter.py` currently bounds, reads and validates the saved ledger before scanning provider sources, then validates the replacement before renaming it (lines 1446–1454 and 4686–4694). Preserve that order and the existing legacy validation, including the records being retired. An invalid saved ledger must still refuse even with valid consent and new input ready to refresh. Use one public `refresh --json` case with an invalid saved usage record or checkpoint and assert a closed refusal, no provider-log read, and byte-for-byte preservation of the ledger and prior project export. Reuse the no-consent check for the separate consent boundary.
+2. **Apply the retirement to saved aggregates Pulse can still read.** `dev/tools/pulse.py` accepts older sanitized aggregates through `--meter-aggregate` and displays their numeric waits (lines 1126–1134 and 1380–1405). I ran the committed `pulse.py` with `--meter-aggregate meter.json --json` and a synthetic version-4 report containing one 123 ms wait. The command exited 0 and reported that wait. Fresh Meter exports alone leave this route available. Preserve validation and usage from older aggregates but make Pulse show provider wait observations as unknown in JSON and text. Check this through the standalone entry with a valid old aggregate containing both usage and a measured wait. Preserve explicitly supplied test and artifact reports.
+
+**Foundations**
+
+1. **What already exists?** Meter already has a bounded ledger loader and an atomic writer. Both Pulse output forms use the same report reader.
+2. **Is the arc complete?** Cover the malformed-ledger refusal and standalone reads of saved aggregates alongside the ordinary review's fresh migration check.
+3. **Is there a simpler set of changes?** Reuse the existing ledger validation order and normalize the retired fields at Pulse's shared read boundary.
