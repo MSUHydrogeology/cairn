@@ -1,7 +1,7 @@
 # Plan: Replace expired lifecycle citations
 
 **Source proposal**: [Lifecycle citation cleanup](../proposals/archive/2026-12-03-codex-remove-lifecycle-citations.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md
@@ -26,7 +26,7 @@ Preserves the accepted proposal. This cleanup clears the dependency for the rele
 
 ## Shown working
 
-Show the search finds a known old plan link and a Stage label. Re-run the search after editing and classify any remaining active references. Compare Python ASTs across touched files, and inspect any changed docstring reader before treating it as prose. Run claim and link checks on changed prose and snippet checks for touched source-backed snippets. Verify mirror parity. Run a named test only if its executable expectation changes.
+Show the search finds a known old plan link and a Stage label. Re-run the search after editing and classify any remaining active references. Compare Python ASTs across touched files, and inspect any changed docstring reader before treating it as prose. Run the standing claim, link, snippet and neutrality checks for changed prose. Verify mirror parity. Run a named test only if its executable expectation changes.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-04
 

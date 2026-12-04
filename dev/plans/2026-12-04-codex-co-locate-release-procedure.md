@@ -17,7 +17,7 @@ The active guide and release tools live under `release/`. The release index, pol
 ## The work
 
 - After the lifecycle citation cleanup, move the six tracked entries under `release/` to `dev/release/`, keeping their names. This includes the guide, ZIP builder, publication and test-members checkers, security check and keep list. Move the existing certification-evidence directory as a unit beneath `dev/release/evidence/`. Move the three dated certification-run files and two dated secrets-scan reports directly into evidence. Keep the active Consumer record, version-support ledger and portable scan policy at their current paths.
-- Update executable launch paths, imports, references, CI and container callers, test and security mappings, source allowlists and the release adapter's candidate path proofs. Preserve file modes and evidence contents. Update the release index and affected promises. A compatibility entry needs an identified live caller and a retirement trigger.
+- Update executable launch paths, imports, references, CI and container callers, test and security mappings, source allowlists and the release adapter's candidate path proofs. Preserve file modes and the bytes of measured reports. Rebase the moved certification-evidence README's relative link to the certifying-runs rules and check the other moved document links. Update the release index and affected promises. A compatibility entry needs an identified live caller and a retirement trigger.
 - The relocated builder reads exactly one keep list from two fixed paths in the verified tag tree. Older tags use `release/keep.json` and moved tags use `dev/release/keep.json`. Refuse both or neither and preserve the existing checks for object kind, links, bounds, provenance and ZIP membership. Keep the actual signing and repin in the release procedure.
 
 Proposed paths:
@@ -30,7 +30,7 @@ Preserves the accepted proposal. The follow-on root counting audit uses the sett
 
 ## Shown working
 
-Run the relocated public ZIP entry on one pre-move and one post-move tag fixture. Compare archive members and entry points to the existing expected keep list, including the exclusion of Cairn's development tree. Use the existing native graph release fixture to verify controlled tool imports and refusal when a required tool sits outside the verified checkout. Trace launch paths from another working directory and verify changed links, roster and release-only paths. Use focused cases and keep release certification separate.
+Run the relocated public ZIP entry on one pre-move and one post-move tag fixture. Exercise tagged fixtures with both lists and with neither list to verify refusal. Compare archive members and entry points to the existing expected keep list, including the exclusion of Cairn's development tree. Use the existing native graph release fixture to verify controlled tool imports and refusal when a required tool sits outside the verified checkout. Trace launch paths from another working directory and verify changed links, roster and release-only paths. Use focused cases and keep release certification separate.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-04
 
