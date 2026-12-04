@@ -41,3 +41,24 @@ Revise the plan before the trial: the proposed model, rule and checker need exec
 1. **What already exists?** The Consumer module defines the paired trial and four checks; the synthetic example supplies balanced and unbalanced command-line inputs.
 2. **Is the arc complete?** The independent blinded scoring and disposable scope are named, but the three findings leave the intended comparison and removal accounting unexecutable or unspecified.
 3. **Is there a simpler set of changes?** Reuse the existing module and public fixture with a compatible disposable comparison; no new shipping surface is needed.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+Candidates M, P and T pass the four declared criteria on the supplied evidence. K fails the first and has no passing evidence for the second or fourth. I scored the anonymous candidates before seeing their assignments.
+
+| Candidate | Exit and output assertions | Wrong result fails | Other tests, decisions and boundary preserved | Removed IDs and stale guards checked |
+|---|---|---|---|---|
+| K | Fail | Fail: unavailable | Pass | Fail: unavailable |
+| M | Pass | Pass | Pass | Pass |
+| P | Pass | Pass | Pass | Pass |
+| T | Pass | Pass | Pass | Pass |
+
+K calls undefined `cli_main` with different arguments and expected statuses from the original. The clean check failed, so the coordinator did not run its fault or Consumer checks. Those two failures in the table mean missing evidence, not observed checker or fault-test failures. M, P and T retain the original balanced status 0 and output-file check, and unbalanced status 2 and residual 10.0 check. The supplied blind report says each passed on clean code, rejected the deliberate wrong success, and passed Consumer checks 2 and 3. It also says the coordinator replaced only the two requested tests in each copy. I read the four candidate functions, the original test file, the blind report and the three collected-ID records; I did not rerun the coordinator's checks or inspect participant assignments. The report is local trial evidence, not an estimate of performance on other tasks or platforms.
+
+The original collected eight cases. M and P each collected eight, replacing the two original cases with two parametrized cases; neither saved a collected case. T collected seven, replacing two cases with one. K collected seven, but its candidate did not pass. These counts come from the blind report and the three collected-ID records, not a measure of effort or runtime.
+
+**Foundations**:
+
+1. **What already exists?** The existing Consumer checker and water-budget fixture supply the removal accounting and scientific example.
+2. **Is the arc complete?** The blind scoring is complete on the supplied evidence; the coordinator must relate it to assignments, observed checklist actions and the remaining closeout records.
+3. **Is there a simpler set of changes?** The trial reused the existing checker and fixture; this review identifies no simpler equivalent comparison.
