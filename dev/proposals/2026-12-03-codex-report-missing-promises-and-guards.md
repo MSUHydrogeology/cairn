@@ -51,3 +51,22 @@ It silently drops unreadable work, reports private helpers as needing public pro
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Codex (Reviewer) -- 2026-12-03
+
+**Tier**: usual
+
+The advisory report addresses a real gap, but its classification rules need reconciliation before a decision. I read the committed proposal, the testing and conventions rules, and the graph's declaration and guard code. I did not run tests or measure the current inventory.
+
+**Finding 1:** The proposal says every public functional symbol needs its own promise, while `dev/rules/testing.md` says a module-level list can own a shared contract. The report could label a correctly shared contract as missing and direct developers to duplicate it. Resolve this by defining how a shared module contract is represented in the report, or explicitly proposing the rule change and its consequences. Add a fixture with a shared contract and two public callables.
+
+**Finding 2:** The proposal includes a constructor when callers rely on it, but defines a private symbol as one with a private name. `__init__` begins with an underscore, while `dev/tools/test_graph.py` `_is_public` treats double-underscore language hooks as public. The same constructor could therefore be both missing a promise and wrongly declaring a private promise. Specify the language-hook exception consistently for both categories and check a promised constructor and a private method in the fixture.
+
+**Foundations**:
+
+1. **Should this happen as framed?** An advisory inventory can expose missing declarations without changing certification. Its classification needs the two clarifications above to avoid misleading users.
+2. **How does it fit the project?** It reuses the graph and leaves selection and release gates unchanged. The current testing rule permits a shared module contract, so the report must account for it.
+3. **Best alternative.** Keep the existing declaration-only report and review omissions by hand. That avoids classification machinery but does not inventory missing declarations.
+4. **What would show it wrong?** Unreadable inputs disappear, import mentions count as explicit guards, or unchanged graph inputs select a different test list. The proposed verification addresses these cases; classification accuracy across the full inventory remains unmeasured.
+
+**Does any rule weaken or disappear?** The proposal says governing instructions and certification keep their meaning. Its per-symbol requirement conflicts with the existing shared-contract option as described in finding 1; the resolution must make that effect explicit.
