@@ -77,6 +77,7 @@ from install._scaffold.lockfile import read_lockfile  # noqa: E402
 from tests._repo_root import repository_root
 
 CAIRN_ROOT = repository_root(Path(__file__))
+_COORDINATION_ROUTE = "**Coordination** in `dev/agent_collaboration.md`"
 
 
 def _scaffold(
@@ -396,7 +397,7 @@ def test_agent_team_single_drops_both_module_surfaces(tmp_path: Path) -> None:
     slot = _seed_slot(tmp_path)
     for surface in (
         "Install the work-intent git hooks",
-        "docs/methodology/coordination.md",
+        _COORDINATION_ROUTE,
         "dev/modules/dual-review.md",
         "agent-team-onboarding.md",
     ):
@@ -420,7 +421,9 @@ def test_agent_team_concurrent_single_type_keeps_coordination_drops_dual_review(
     # over-eager strip that also dropped these would be just as wrong as
     # under-stripping.
     assert "tools/intent.py" in slot
-    assert "docs/methodology/coordination.md" in slot
+    assert _COORDINATION_ROUTE in slot
+    guidance = (tmp_path / "dev/agent_collaboration.md").read_text(encoding="utf-8")
+    assert "## Coordination" in guidance.splitlines()
 
 
 # --- (c) the unconditional case -- proves the gate is a real filter, not a
@@ -431,7 +434,7 @@ def test_unconditional_collaborative_team_renders_every_seed(tmp_path: Path) -> 
     assert rc == 0
     slot = _seed_slot(tmp_path)
     for task_text in (
-        "Read `docs/methodology/coordination.md`",
+        _COORDINATION_ROUTE,
         "Install the work-intent git hooks",
         "Read `dev/modules/dual-review.md`",
         "Walk `dev/modules/onboarding/agent-team-onboarding.md`",

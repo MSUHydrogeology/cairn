@@ -7,10 +7,9 @@ and why. Trivial repairs can go straight to implementation. Other
 substantive work starts with a proposal, whose Decision sets the tier.
 Light work keeps its implementation and verification record on the
 proposal; standard and heavy work retain plan triage and required reviews.
-This tour says what each part of `dev/` holds and points to the full
-lifecycle in Cairn's README.
-Best read after *docs/methodology/lifecycle.md*, which carries the *why*; this
-is the *where*.
+This tour shows where the records live. For the lifecycle your project
+follows, read the installed `dev/agent_collaboration.md` under
+**Development lifecycle**.
 
 ## What lives in `dev/`
 
@@ -125,7 +124,7 @@ code review.
 ## Where to next
 
 * Try the typo fix above on a real change in your tree.
-* When you coordinate two or more agents, read *docs/methodology/coordination.md*;
-  it covers the work-intent mechanism that prevents collisions.
+* When you coordinate two or more agents, read **Coordination** in
+  `dev/agent_collaboration.md`. It tells you how to declare work before editing.
 * When you have an improvement for Cairn itself, use
   `dev/upstream/foldback.md` to draft it and follow the publication protocol.
