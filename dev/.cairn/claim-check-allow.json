@@ -381,8 +381,9 @@
         "tests/contract/test_test_tiers.py"
       ]
     },
-    "dev/release/secrets-scan-trial-2026-11-22.md": {
+    "dev/release/evidence/secrets-scan-trial-2026-11-22.md": {
       "paths": [
+        "release/RELEASE_PROCESS.md",
         "tests/contract/test_test_tiers.py",
         "tests/fixtures/protected_test_roster.json",
         "tests/gauge.py",
@@ -431,22 +432,27 @@
         "tests/fixtures/scaffold_ast_known_new.json"
       ]
     },
-    "dev/release/certification-evidence/README.md": {
+    "dev/release/evidence/certification-evidence/README.md": {
       "paths": [
+        "release/security_check.py",
         "tests/integration/test_meter.py",
         "tests/test_ast_attest.py",
         "tests/test_intents_tool.py",
         "tests/test_intents_tool.py::*"
       ]
     },
-    "dev/release/certification-run-2026-11-19.md": {
+    "dev/release/evidence/certification-run-2026-11-19.md": {
       "paths": [
+        "release/RELEASE_PROCESS.md",
         "tests/test_ast_attest.py",
         "tests/test_ast_attest.py::test_committed_baseline_accounted_for_across_the_engine_package"
       ]
     },
-    "dev/release/secrets-scan-review-2026-11-23.md": {
+    "dev/release/evidence/secrets-scan-review-2026-11-23.md": {
       "paths": [
+        "dev/release/secrets-scan-trial-2026-11-22.md",
+        "release/RELEASE_PROCESS.md",
+        "release/security_check.py",
         "tests/fixtures/protected_test_roster.json",
         "tests/gauge.py"
       ]
