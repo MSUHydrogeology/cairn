@@ -30,39 +30,24 @@ release.
 ### Major changes
 
 - **Added: A smaller first install.** The `scientific-starter` profile is the default for fresh installs without a preset or module list. It gives a notebook or script a short development guide and a reproducible result check, with an upgrade path to the full lifecycle. The [starting guide](install/on-ramp/README.md) helps new and existing projects choose a profile and try a worked example.
-
 - **Added: Scientific Operator.** This optional module helps teams turn workflow documentation into a supported command or notebook procedure and then into instructions an Operator can follow. The guide covers preserving inputs, keeping private run records, and comparing new results with an agreed reference. The install and example checks passed. A trial in a real adopter workflow is still ahead.
-
 - **Added: Release guidance for adopters.** The optional Adopter Release module gives software publishers a release guide and starter list of files to keep. Attended session start can offer it after a local release signal.
-
 - **Added: Cairn's first Consumer pass.** Cairn used the Consumer to review what it could remove. It retired 278 archived plans with no live references and reduced the number of test functions by 53 in the reviewed test consolidation. The Maintainer decided what to remove, and the retained tests had to catch the same faults. The Consumer remains a tool for Cairn's own development while we try it on scientific workflows. [Consumer release record](dev/release/consumer.md)
-
 - **Changed: Turn architecture findings into decisions.** Cairn compared four ways to understand existing code and used the comparison to decide what to consolidate and what to keep. Architecture reviews now live in `dev/measurement/`. The upgrade guide shows how to move an edited review and preserve the saved version Cairn uses to merge future edits.
-
 - **Changed: Keep working while tests run.** Ordinary graph runs test committed inputs in a private checkout. When you edit the main checkout during a run, the graph keeps results whose test inputs still apply. Commit edits before recording graph results.
-
 - **Fixed: Keep plan costs usable as logs grow.** Meter resumes usage collection from saved positions and keeps Antigravity and Claude subagent usage with the right plan when the link can be verified. Plan timing comes from recorded work stages. Plan cost tables can show coordinator-measured agent turnaround even when usage is unavailable. The turnaround pilot runs on macOS and Linux. Pulse reads usage from Meter's report.
 
 ### Minor changes
 
 - **Added** — Session start can suggest the test graph after an ordinary Python test run exceeds its budget. It uses elapsed time the adopter already has and remembers their answer.
-
 - **Added** — `test_graph.py coverage --current` reports missing file and public-symbol promises, private declarations, and gaps in test guards. The new findings are advisory.
-
 - **Changed** — Reflection-only session end can be offered when a work day ends. The reflection asks how Cairn worked and explains how lasting lessons reach shared rules.
-
 - **Changed** — Implementers run existing tests. Reviewers assess the results and use focused probes for new questions. Independent security checks retain their triggers. ([#111](https://github.com/MSUHydrogeology/cairn/issues/111))
-
 - **Changed** — The upgrade guide leads with the two supported minor releases and links older installations to their tagged guides. Bootstrap and onboarding point adopters to the instructions they use in their own projects.
-
 - **Changed** — Cairn’s release guide, tools, and evidence live under `dev/release/`. The ZIP builder supports tags from both release layouts. The layout check now also flags directory-depth guesses in tests, installer files, and release tools.
-
 - **Fixed** — `board.py --next` sends accepted work to plan writing when Security Review is required on the plan.
-
 - **Fixed** — The scaffold help example now lists only modules the installer accepts.
-
 - **Fixed** — Upgrade reports distinguish matching files from clean merges with existing differences, including content Cairn fills in during installation.
-
 - **Fixed** — Cairn’s VM helper gives test runs their own temporary folder and leaves other projects’ folders alone. `vm.py check` reports VM test activity without starting tests or cleaning files.
 
 ## 0.9.1 — 2026-12-02
@@ -70,57 +55,33 @@ release.
 ### Major changes
 
 - **Fixed: Upgrading from 0.7 or 0.8.** A project still on the 0.7 layout, with `testing-discipline` and `coordination-tiers` selected, now upgrades directly: the layout step checks each old path against its old owner before the modules are renamed ([#108](https://github.com/MSUHydrogeology/cairn/issues/108)). `upgrade --plan` names an installed Git hook that still calls an old tool path, before any step asks for a commit, and lists files that still hold the old documentation-plan path. `--stage` re-renders the installed module list (the modules README) from the new modules, and `--apply` records the merge base the upgrade actually copied ([#107](https://github.com/MSUHydrogeology/cairn/issues/107), [plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-v091-upgrade-path-fixes.md)).
-
 - **Changed: The upgrade guide.** `install/UPGRADE.md` checks the Git hooks before the first step that needs a commit, gives the steps to replace an old `.claude/skills` link, and has a table of each rule that moved out of an `AGENTS.md` section in 0.9.0, with its new home, so you can find citations of the old section ([#107](https://github.com/MSUHydrogeology/cairn/issues/107)).
 
 ### Minor changes
 
 - **Added** — `upgrade --plan` and `--stage` take `--full-list` to print every file name instead of cutting each list short ([#107](https://github.com/MSUHydrogeology/cairn/issues/107)).
-
 - **Fixed** — `upgrade`'s documentation-plan path scan says a file was skipped for being larger than its size limit, instead of calling it unreadable.
-
 - **Fixed** — Cairn's test-VM helper `dev/tools/vm.py` syncs the current branch by default, and its cleanup no longer leaves a folder it could not delete unreadable on Linux.
-
 - **Fixed** — The ordinary provenance route in `install/PROVENANCE.md` runs under zsh, macOS's default shell: the tag name is written `${CAIRN_TAG}`, so zsh no longer reads `:r` as a filename modifier ([#107](https://github.com/MSUHydrogeology/cairn/issues/107)).
-
 - **Added: No hash tests.** The testing rules now say not to test a file by its hash or exact bytes: check what the file promises through its reader, and keep a hash only where code verifies it or two files must stay byte-identical.
-
 - **Changed: Tools find the project root from one helper.** `dev/tools/repo_root.py` returns the project root for a Cairn tool in `dev/tools/` or `templates/skills/_lib/`. It checks for `AGENTS.md` and stops with a named error instead of guessing. ([plan](https://github.com/MSUHydrogeology/cairn/blob/master/dev/plans/archive/2026-12-02-root-function-and-windows-frictions.md))
-
 - **Changed** — `archive.py` no longer edits files already under `archive/`; it still repoints live documents and the moved document's own links ([#91](https://github.com/MSUHydrogeology/cairn/issues/91)).
-
 - **Changed: The install report counts only slots you must fill.** A basic install shows 18 unfilled block slots, not 20: the `onboarding-tasks` and `security-verification` slots are left out when the install has already filled them. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
-
 - **Changed: `upgrade` says when a project is too far behind.** `--plan` and `--stage` print one line when a project is more than two minor releases behind (for example 0.6 against 0.9) and say to upgrade one release at a time. It warns only and never refuses. Cairn upgrades directly from 0.7 or 0.8. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-install-report-and-upgrade-span.md))
-
 - **Changed: `intent.py stage` says which run kind it recorded.** It prints `kind=` and, when a Claude Code session stage cannot name a delegated agent, a one-line warning that the parent must declare its step before launching the subagent. The stored run fingerprint is unchanged, and the Meter notes now say how a parent stages a subagent's replies. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-02-claude-subagent-stage-identity.md))
-
 - **Changed: The test graph says "graph", not "board".** Every message, help line and doc now says "graph". The results file is now `graph-<platform>.json` and the accepted-files list is `tests/graph_accepted.txt`. Both old names are still read: an old `board_accepted.txt` works and prints a line telling you to rename it, and having both is refused. The first write after you upgrade turns the old `board-<platform>.json` into a short stub, so older tool code stops with "written by newer tool code" instead of reading a stale graph. Reading the old results-file name ends when the results-file format number next changes. A project that still has an old-name accepted-files list (for example `modflow_tools`) renames it on upgrade.
-
 - **Changed: Comment edits rerun nothing.** The test graph ignores comments and blank lines when it fingerprints a Python file, so editing only those no longer reruns tests; every saved result is rerun once. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
-
 - **Changed: The graph says why it refuses a graph file, and `init` reads `testpaths`.** `status` names the reason a stored graph file reads as empty, and `init` accepts one tests folder named by `testpaths`. A restart token now stops a rebuilt graph from taking a stale run's results (the graph file is format 11, so older tool code stops with a message). ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
-
 - **Changed: Promise comments name the word.** When a promise comment trips the content scan, the flag names the word it found and says to reword the promise.
-
 - **Changed: Claims on folders.** A claim on a folder covers the files under it, until the first commit that touches one of them.
-
 - **Removed** — The post-commit hook no longer prints a suggested next move after each commit; run `python dev/tools/board.py --next` when you want one. An installed hook updates with `python dev/tools/intent.py install-hook --refresh`.
-
 - **Fixed** — `session-end --handoff`, the Maintainer's guarded prune, no longer writes an empty reflection file or prints the open-threads list; it goes straight to the prune. Reported by modflow_tools.
-
 - **Fixed** — `test_coupling.py` now finds a test's private reach through the package and code folders `[tool.test_graph]` declares, and no longer scans tools named `test_*` under `dev/tools/`. Reported by LHM.
-
 - **Fixed** — `test_graph.py select` names an edited function, method or class that has a promise but no guarding test on its unguarded list, instead of printing nothing. Reported by LHM.
-
 - **Fixed** — The Meter can count Windows Codex Desktop usage for a project that lives in WSL: `workdir_maps` in the Meter config binds one exact Windows folder label to one configured project, without opening the Windows folder or reading any extra log ([#109](https://github.com/MSUHydrogeology/cairn/issues/109)).
-
 - **Fixed** — `intent.py install-hook --refresh` updates a post-commit hook installed by v0.9.0, instead of asking for a manual inspection.
-
 - **Fixed: A folder guard in a test selects that test for any file in the folder.** An edit to a Python or data file under a code-root folder named in `Guards:` (for example `install/_scaffold/`) now selects the test, as an edit to a Markdown file or a file under `templates/` already did, and `coverage` reports the same edges. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-02-claude-folder-guards-select-members.md))
-
 - **Fixed: A partial meter refresh no longer skips the session-end prune.** The handoff prune continues with a warning when the meter refresh covered usage only partly, since the step records the prune removes are saved first; a failed refresh still skips it, and now says so plainly.
-
 - **Fixed: A lost test worker no longer discards the run.** If one of the parallel workers (xdist) crashes, the files whose tests all passed are still recorded, and the others are named. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.1/dev/plans/archive/2026-12-02-v091-graph-fixes.md))
 
 ## 0.9.0 — 2026-12-01
@@ -130,35 +91,22 @@ Cairn now works better across the board, making sure adopters are guided toward 
 ### Major changes
 
 - **Added: The test graph, a new way to test.** Every piece of code and every functional Markdown page declares what it does, as promises, and each test names the promises it guards. The graph pairs the two: after a change it reruns only the tests whose promises, or the code keeping them, changed, and every other result stays green; a stopped run keeps the files that passed. It installs for every project as the `test-graph` module, replacing `testing-discipline`. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-23-claude-faster-testing.md); [shipping proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md); [run plan](https://github.com/MSUHydrogeology/cairn/blob/v0.9.0/dev/plans/archive/2026-12-01-graph-partial-results-and-run-size.md))
-
 - **Added: Cost per plan.** Each archived plan gets a table of what each step cost in AI usage and test time, plus its commit count. The meter's model weights are built in, and it reads your AI tools' logs only after you agree at a session start. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-22-claude-cost-per-plan.md); [shipping proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md))
-
 - **Added: Your board is where you meet Cairn's modules.** Install and upgrade point you to `dev/PLANNING.md`, where each installed module has a first task, the modules you have not installed wait for your decision, and one task turns on the usage meter. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-modules-on-the-board.md))
-
 - **Added: File claims for every project.** The `work-intents` module lets agents claim files before editing and record which plan step they are on, replacing `coordination-tiers`. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-ship-graph-meter-intents.md))
-
 - **Added: An installable Cairn ZIP** with user guides, templates and examples, attached to each release and checked against the tagged source. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-release-zip.md))
-
 - **Changed: Session start can work your roadmap and issues.** It picks up eligible items from your current release and previews GitHub issues, and leaves work that waits on you parked. ([roadmap proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-23-argon-drain-project-roadmap.md); [issue proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-27-codex-drain-issue-intake.md))
-
 - **Changed: Fewer agent tokens used.** Proposals, plans and reviews are much shorter; the rules every install carries, templates included, are a quarter shorter (23,879 to 18,016 words) even with the new testing rules added; and an agent is briefed in one line while the repository holds the rest. Each review is one round of findings, and a large proposal splits into plans a reviewer can read in one sitting. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
 
 ### Minor changes
 
 - **Changed: One license, MIT.** All of Cairn, prose, templates, diagrams and the brand mark included, is now MIT in a single `LICENSE` file; `NOTICE.md` says so. Releases before 0.9.0 keep the licenses they shipped with.
-
 - **Changed: The development lifecycle in one section.** The guide's rules for strategies, proposals and plans sit together, with a short ruleset for strategy notes. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-development-lifecycle-section.md))
-
 - **Changed: Roles and authority.** Operators and developers have separate entry routes, and a recorded order can let one agent carry out a named push; Decisions, signing, merging and tagging stay with the Maintainer. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-terra-step3-tightening.md))
-
 - **Changed: The board and claims.** The shipped board lists release work in step order, and a claim that blocks work names its holder. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-codex-shipped-roadmap-layout.md))
-
 - **Changed: Steadier tools.** Cairn's tools no longer fail at random when another program changes a folder they are reading, and a linked `.agents` folder stops the install with a short message. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-remove-helper-pins.md))
-
 - **Removed: Unused tests and code.** Cairn's own suite lost a third of its code (117,959 to 76,796 lines) and 631 test functions (2,146 to 1,515) that checked tool internals rather than promises, and the signed test gate and its ceremony tools are gone; releases now rest on code review and the signed release tag. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-12-01-claude-retire-the-signed-test-gate.md))
-
 - **Fixed: Installs and upgrades.** Older module lists upgrade cleanly, moved commit hooks can be found and refreshed, and your security-sweep policy survives an upgrade. ([retired modules](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-24-codex-stage-retired-modules.md); [hooks](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-26-codex-refresh-moved-intent-hooks.md))
-
 - **Fixed: Smaller things.** The test-coupling report reads `Guards:` lists, and the quickstart and `verify_counts.py` say what they check. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-23-argon-step1-carried-defects.md))
 ## 0.8.1 — 2026-11-23
 
@@ -186,29 +134,17 @@ The main change: everything Cairn installs in a project now lives in one `dev/` 
 ### Major changes
 
 - **Added: Release boundary guidance.** Projects can inspect tracked release references with an advisory report and use an ignored scratch folder for temporary work. Existing project tests may stay in place or live in the development tree. ([implementation](https://github.com/MSUHydrogeology/cairn/commit/d06c0fc4979f0d88217dc2d28f6c321cd00b75e4))
-
 - **Added: Complete Pulse at goodnight.** Session end now includes the complete existing Pulse with fresh current-project usage when available; incomplete or unavailable reports remain explicit. Setup is offered only for attended sessions with consent. ([archived rollout plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-17-full-pulse-rollout.md); [accepted proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-17-terra-meter-adopter-rollout.md))
-
 - **Added: Help for growing rules.** When a project's Markdown rules exceed 5,000 words, an attended session-start can offer guidance on organizing them and remember the answer with permission. Rules are changed only after file-by-file approval. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-16-claude-staged-modules-and-triggers.md))
-
 - **Added: Separate running and developing.** Projects can distinguish running software from changing it with an optional Operator role and separate run rules. Operators switch to development before tracked changes; run rules can only add limits. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-18-run-and-development-rules.md))
-
 - **Added: Reusable measurement commands.** The documentation-plan and claim-check modules now include token estimates and checks for documented counts. Count definitions live in an editable settings file that upgrades preserve. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-18-ship-measurement-tools.md))
-
 - **Added: Shared outward-report drafts.** Installed guidance leads to shared templates for reporting Cairn and dependency problems. Agents sanitize drafts and file Cairn issues only after approval of the content and destination; people submit Cairn pull requests. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-18-outward-reports.md))
-
 - **Added: Code style guidance.** Cairn has a human guide and short agent conventions; each new-project preset adds a task to create both for that project. Existing project boards stay unchanged. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-18-style-guides.md))
-
 - **Added: Runnable worked examples.** Two small projects now show a light change, a planned scientific change, a disposable install and upgrade, and a handoff. Their sample records are illustrative. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-18-worked-examples.md))
-
 - **Changed: Fewer needless security reviews.** A Security Review is required when a change alters what a named high-risk surface does or accepts, or adds a place where outside input enters the system; merely touching the surface does not trigger one. Prose-only shipped templates receive a release-wide read on the exact candidate, while code, installer structure and functional configuration retain their protections; the development checkout therefore carries that exposure until release. ([heavy-tier plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-16-heavy-tier-trigger.md); [template-scan plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-17-template-scan-and-risk-list.md))
-
 - **Changed: Shorter working guidance.** Authoring templates, testing guidance and collaboration rules are shorter; plans name applicable rules and give unfinished work an explicit home. Before upgrading, move project rules you added to these templates or guides into `RULES.md` or `dev/rules/`; choosing Cairn's replacement during a merge can otherwise lose those additions. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-16-claude-template-trim-and-rules.md))
-
 - **Changed: Scientific evidence without needless runs.** Projects can verify structural changes by comparing the affected stage's output, keep an accepted reference run, and test external-output readers against real tool output. Named required runs stay required; only the Maintainer accepts new references or changes pass bands. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-16-claude-scientific-run-evidence.md))
-
 - **Changed: Everything Cairn installs now lives in `dev/`.** Cairn's files in a project, once spread across `scripts/`, `tools/` and `dev/`, now go into `dev/` (111 of 121, up from 43 of 98), with the tools in `dev/tools/`; only root files such as `AGENTS.md`, `RULES.md` and `VENDOR.md` stay outside. Upgrading moves the old files into place and keeps local changes; commands that name the old `scripts/` or `tools/` paths need updating. ([proposal](https://github.com/MSUHydrogeology/cairn/blob/master/dev/proposals/archive/2026-11-09-claude-repository-layout.md))
-
 - **Changed: Useful module offers.** Guidance now explains unselected modules and known costs, asks whether to adopt them, and offers them when a task needs them. Missing descriptions defer the offer; existing automatic core and skills additions continue. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.8.0/dev/plans/archive/2026-11-18-module-offers.md))
 
 ### Minor changes
@@ -326,7 +262,6 @@ The main change: everything Cairn installs in a project now lives in one `dev/` 
 ### Minor changes
 
 - **Added** — Cairn can prepare a forward AST correction with a guided, independently reviewed workflow without reconstructing old history. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.6.0/dev/plans/archive/2026-11-02-forward-ast-preparation.md))
-
 - **Added** — Release publication has a read-only check for the published Release and the signed tag's remote commit, and the guide now separates pushing the signed tag from publishing its Release. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.6.0/dev/plans/archive/2026-10-30-tag-release-distinction.md))
 - **Added** — Cairn's re-anchor and repin ceremonies, which re-approve the files its test gate protects, have reusable preparation, verification and supervised-run commands. Preparing the new trust baseline uses independently reviewed inputs. ([commands plan](https://github.com/MSUHydrogeology/cairn/blob/v0.6.0/dev/plans/archive/2026-10-29-ceremony-commands.md), [baseline plan](https://github.com/MSUHydrogeology/cairn/blob/v0.6.0/dev/plans/archive/2026-10-29-forward-trust-baseline.md))
 - **Added** — Cairn now separates its protected security and trust tests from ordinary tests. A signed list names the protected ones, and changes to them are checked in two stages. ([plan](https://github.com/MSUHydrogeology/cairn/blob/v0.6.0/dev/plans/archive/2026-10-28-test-trust-boundary.md))
