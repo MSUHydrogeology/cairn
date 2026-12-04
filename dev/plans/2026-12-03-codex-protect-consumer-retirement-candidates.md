@@ -1,7 +1,7 @@
 # Plan: Check live references and protect recent work during Consumer passes
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-protect-consumer-retirement-candidates.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
@@ -57,3 +57,7 @@ The reference search can silently omit required source, so this implementation n
 1. **What already exists?** The module already has tag eligibility, pointer edits and independent closeout; the change extends its Git search and adds the age check.
 2. **Is the arc complete?** The local module is the accepted scope. The final parent and closeout searches are present, but the search omission and missing boundary evidence above remain open.
 3. **Is there a simpler set of changes?** The existing Git search and manual decisions remain suitable if they account for files Git skips. I did not identify a smaller complete change.
+
+## Implementation closeout -- Codex -- 2026-12-03
+
+The procedure checks tracked references before retirement and again at independent closeout. Both reviewed search and age controls passed on disposable history, including the binary-classified reference and recent archived plan. The selector chose zero tests for the two procedure commits. No plans were retired by this work.
