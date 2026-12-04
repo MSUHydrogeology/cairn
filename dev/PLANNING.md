@@ -60,9 +60,9 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 4 | ~~Evaluate budget offers and add the measured test-time offer~~ | done | [plan](plans/archive/2026-12-04-codex-offer-test-graph-at-budget.md) |
 | 4 | ~~Offer adopters a release guide and starter keep list~~ | done; #82 and #83 closed | [plan](plans/archive/2026-12-04-codex-adopter-release-guide.md) · [#75](https://github.com/MSUHydrogeology/cairn/issues/75) (starter templates and automatic check still open) |
 | 5 | ~~Give scientific Operators run rules, private records and result checks~~ | done; graph refresh in the next related batch | [plan](plans/archive/2026-12-04-codex-scientific-operator.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) (wider scientific governance remains open) |
-| 7 | Encourage a reflection at the close of each work day | plan review | [plan](plans/2026-12-04-codex-session-end-lessons.md) |
-| 7 | Count confirmed repeats of the five watched lifecycle problems | plan review | [plan](plans/2026-12-04-codex-session-end-lessons.md) |
-| 7 | Route lasting lessons and Maintainer corrections into shared records | plan review | [plan](plans/2026-12-04-codex-session-end-lessons.md) |
+| 7 | ~~Encourage a reflection at the close of each work day~~ | done | [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
+| 7 | ~~Count confirmed repeats of the five watched lifecycle problems~~ | done | [count](measurement/lifecycle-recurrences.md) · [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
+| 7 | ~~Route lasting lessons and Maintainer corrections into shared records~~ | done | [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
 | 7 | Remove two unused installer and prose helpers | proposal review | [proposal](proposals/2026-12-04-codex-remove-unused-helpers.md) |
 
 ## v0.11

@@ -1,7 +1,7 @@
 # Plan: Close the work day and share lasting lessons
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-promote-lessons-at-session-end.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -12,7 +12,7 @@ Make the existing reflection easy to offer on a clear end-of-day message and giv
 
 ## What exists
 
-Session end is manually invoked and reflection-only by default. Shipped and local copies of the session tool agree. The skill and published method separate reflections, full handoff and the Maintainer's guarded prune. The [learning-from-use note](../strategy/2026-12-02-claude-learning-from-use.md) records the basis for the five patterns already on the roadmap.
+Session end is manually invoked and reflection-only by default. Shipped and local copies of the session tool agree. The skill and published method separate reflections, full handoff and the Maintainer's guarded prune. The [learning-from-use note](../../strategy/2026-12-02-claude-learning-from-use.md) records the basis for the five patterns already on the roadmap.
 
 ## The work
 
@@ -68,3 +68,13 @@ The review covered the approved session choices, private lesson routing and
 deduplication. Batch the affected graph files with the Operator changes.
 The Dashboard can use the same available-date rule when its reader is built in
 v0.11.
+
+## Plan costs
+
+Saved Meter report age 222 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 5 before the archive commit (changed the plan or name it).
