@@ -84,6 +84,8 @@ Unreviewed trivial changes owe no review record.
 
 Cite a file, test, line or command for each finding; do not recommend more review. The Maintainer may ask any reader.
 
+Implementers run existing tests and report the results. Reviewers read that report or applicable test-graph evidence and judge whether it covers the change's claims. If a required check is missing or its evidence is inadequate, the reviewer records a finding for the implementer to close. A reviewer may exercise changed behavior directly or write a focused probe when it answers a separate question. Record what the probe establishes and discard it unless a finding warrants a permanent test of a public promise. This division preserves independent security checks and a Security Review's named run or planted case.
+
 Projects may add probes for their domain, such as units, coordinate
 systems and numerical edges.
 
