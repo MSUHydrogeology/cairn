@@ -1,16 +1,17 @@
 # Preserve Antigravity and Claude subagent delegation across incremental Meter refreshes
 
 **Author**: Antigravity (Strategy)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
-**Plan review**: required(Internal + Internal Security Review)
+**Tier**: standard (Maintainer Decision, 2026-12-04)
+**Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
 
 ## Decision summary
 
-Fix incremental Meter refreshes so both Antigravity and Claude subagents keep their parent delegation and stage inheritance across refresh boundaries while events remain retained, with file-identity verification on bounded header re-reads and no `ag_model` ledger-seeding step. [Revised proposal](#revised-proposal)
+Fix incremental Meter refreshes so both Antigravity and Claude subagents keep their parent delegation and stage inheritance across refresh boundaries while events remain retained, with file-identity verification on bounded header re-reads and no `ag_model` ledger-seeding step. Accepted at the standard tier; the Claude launch-line gap uses option (a), a bounded, same-file-checked re-read. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -128,3 +129,15 @@ Fix incremental Meter refreshes in `dev/tools/meter.py` and its byte-identical s
    - Antigravity: (a) resumed subagent parity against full replay for `run_kind`, `delegation`, and inherited parent stage (`dev/tools/meter.py:2039-2057`); (b) resumed parent non-inversion when `[Message] ... sender=<child_uuid>` lands at the resume boundary; (c) fail-closed resume on line-1 symlink swap, `dev`/`ino` file replacement, unreadable line 1, or oversized line 1.
    - Claude: (a) refresh between launch and result; (b) refresh between subagent events and result; (c) conflicting second pair leaving `delegation` empty; (d) parity against full replay while events are retained.
    - Parity: confirm `dev/tools/meter.py` and `templates/skills/_lib/meter.py` remain byte-identical.
+
+## Decision -- Maintainer -- 2026-12-04
+
+**ACCEPTED** as the revised proposal, at the standard tier.
+
+> Let's decide that proposal
+
+The Maintainer chose these options:
+- "Accept the drop" for step 3, given Antigravity's count: 3 of 671 records that should carry a model name. The Scope delta in the Response stands.
+- "Standard" for the tier: one review per stage, no Security Review.
+
+Standard rests on the Response's own condition: the Claude launch-line gap uses option (a), the bounded, same-file-checked re-read, with no cursor or ledger schema change. If the plan finds option (a) unworkable, it returns to the Maintainer for a tier Decision before using option (b).
