@@ -305,13 +305,14 @@ def test_accept_upstream_via_remove_and_restage(tmp_path: Path):
 # Destination ownership
 # ===========================================================================
 
-# Declared exception (internal hook): Hook: install._SKILLS_MAPPINGS monkeypatched to add a second row for one destination; shipped tables have no duplicate and no public call builds one.
+# Declared exception (internal hook): Hook: config._SKILLS_MAPPINGS monkeypatched to add a second row for one destination; shipped tables have no duplicate and no public call builds one.
 def test_install_manifest_refuses_a_duplicate_destination(monkeypatch):
     # The published manifest -- and the lockfile
     # derived from it -- must refuse two rows for one destination.
+    import install._scaffold.config as config  # noqa: PLC0415
     import install._scaffold.install as inst  # noqa: PLC0415
-    dup = inst._SKILLS_MAPPINGS + (
+    dup = config._SKILLS_MAPPINGS + (
         ("skills/_lib/session.py", _TARGET, True),)
-    monkeypatch.setattr(inst, "_SKILLS_MAPPINGS", dup)
+    monkeypatch.setattr(config, "_SKILLS_MAPPINGS", dup)
     with pytest.raises(ValueError, match="destination-ownership conflict"):
         inst.install_manifest()

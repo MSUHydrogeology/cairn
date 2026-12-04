@@ -83,10 +83,12 @@ MOVED = "--documentation-plan-moved"
 
 
 def _install(target: Path, *, architecture: bool = False) -> None:
-    """A default install: the default-on documentation-plan module is installed
-    (a pinned modules list without it would install neither file)."""
+    """Install the module whose historical move the test exercises."""
     cfg = target / "profile.yml"
-    modules = "modules:\n  - architecture-review\n" if architecture else ""
+    modules = (
+        "modules:\n  - architecture-review\n" if architecture
+        else "modules:\n  - documentation-plan\n  - content-security\n"
+    )
     cfg.write_text("project_name: Moved\ntest_command: pytest\n" + modules, encoding="utf-8")
     assert scaffold.main(["--config", str(cfg), "--target", str(target),
                           "--cairn-root", str(CAIRN_ROOT), "--non-interactive"]) == 0
