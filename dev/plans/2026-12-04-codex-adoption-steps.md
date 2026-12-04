@@ -27,3 +27,15 @@ The trigger's measurement and remembered offer belong to the following accepted 
 ## Shown working
 
 Compare the displayed and installed roster for one fresh default, explicit team and literal choice, and compare older named presets against their current public behavior. Apply an upgrade with the graph and work intents already recorded and with an edited guide. Verify the tools and edits survive. Use a small sensitive-data scenario to show the separate safeguard recommendation before writes, and a legacy project with links or ambiguous evidence to show bounded placement and abstention. Exercise the graph offer with the next plan's named evidence. Check public promises and their guards, and refresh affected graph files in a batch.
+
+## Plan review -- GPT-6.1 Terra -- 2026-12-04
+
+**REVISE.** The compatibility outcome needs a more explicit upgrade check. The accepted scope requires every supported preset to keep its original choices and to exercise those routes in upgrade checks. `install/_scaffold/config.py` currently combines each of the three older presets with `_DEFAULT_ON_MODULES`, resolved axes and overrides; changing the default can therefore alter more than the unmodified preset roster. The plan compares old presets with current behavior but only specifies one upgrade with recorded modules. Name checks for all three old preset routes through upgrade, including representative axis and module overrides and an empty or partial recorded profile, against their pre-change resolved choices. Also retain the accepted proposal's unsupported-selection refusal check. This makes the upgrade promise distinguishable from a fresh-resolution comparison.
+
+I read the plan, accepted proposal and strategy, preset resolution, and the existing bootstrap prompt at `b1ab3deb3`. I did not run tests or an installation. The separate Security Review covers the legacy inventory boundary.
+
+**Foundations**:
+
+1. **What already exists?** The preset catalog, selected manifest, summary and upgrade merge routes are the right existing homes; the starter has its own fixed roster.
+2. **Is the arc complete?** The plan connects plain fresh starts, explicit choices and preserved upgrades, but the old-profile upgrade evidence needs the checks above. The measured graph offer remains with the separately accepted follow-on work.
+3. **Is there a simpler set of changes?** Reuse catalog resolution and the existing manifest and upgrade routes as planned; a separate level catalog would create another roster to maintain.
