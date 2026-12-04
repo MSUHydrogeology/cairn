@@ -2147,7 +2147,8 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
         done = launch_pytest(args, cwd=str(root), env=env, check=False, stdin=subprocess.DEVNULL, watch=watch)
         return done.returncode, _load_results(pathResults)
     finally:
-        shutil.rmtree(pathTemp, ignore_errors=True)
+        if managed is None:
+            shutil.rmtree(pathTemp, ignore_errors=True)
 
 
 def _finished_workers(results):
@@ -3421,8 +3422,15 @@ def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched
 @contextlib.contextmanager
 def _ordinary_checkout(root, head, plan, config, err):
     """Keep one private worktree for the invocation and remove only that worktree."""
-    with tempfile.TemporaryDirectory(prefix='test-graph-checkout-') as folder:
+    managed = os.environ.get('CAIRN_VM_GRAPH_TEMP')
+    if managed is None:
+        temporary = tempfile.TemporaryDirectory(prefix='test-graph-checkout-')
+    else:
+        # The VM wrapper owns physical cleanup of the invocation folder.
+        temporary = contextlib.nullcontext(tempfile.mkdtemp(prefix='test-graph-checkout-', dir=managed))
+    with temporary as folder:
         folder = Path(folder).resolve()
+        folderStat = folder.lstat()
         checkout = folder / 'checkout'
         git = ['-c', f'core.hooksPath={os.devnull}', '-c', 'core.fsmonitor=false',
                '-c', 'submodule.recurse=false']
@@ -3430,6 +3438,7 @@ def _ordinary_checkout(root, head, plan, config, err):
                                           str(checkout), head], local=True)
         if added.returncode:
             raise ValueError('could not create a private checkout of the starting commit')
+        checkoutStat = checkout.lstat()
         try:
             if (test_graph._verify_revision(checkout, 'HEAD', local=True) != head
                     or find_store(checkout) != plan.store):
@@ -3439,9 +3448,14 @@ def _ordinary_checkout(root, head, plan, config, err):
                 raise ValueError(f'commit the test inputs before running the graph ({why})')
             yield checkout
         finally:
-            if (not _is_plain(checkout, folder)
-                    or test_graph._run_git(root, [*git, 'worktree', 'remove', '--force',
-                                                str(checkout)], local=True).returncode):
+            try:
+                owned = (_is_plain(folder, folder.parent) and _is_plain(checkout, folder)
+                         and os.path.samestat(folderStat, folder.lstat())
+                         and os.path.samestat(checkoutStat, checkout.lstat()))
+            except OSError:
+                owned = False
+            if not owned or test_graph._run_git(root, [*git, 'worktree', 'remove', '--force',
+                                                      str(checkout)], local=True).returncode:
                 print('could not remove this run’s private worktree registration', file=err)
 
 

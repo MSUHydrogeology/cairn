@@ -310,6 +310,29 @@ def test_managed_vm_graph_checks_worker_base_and_records_results(graph_root, mon
     assert "test_target.py:" not in status
 
 
+def test_managed_graph_leaves_a_replaced_pytest_child_to_the_vm_owner(graph_root, monkeypatch):
+    from dev.tools import test_graph, test_graph_run as runner
+
+    folder = (graph_root / "vm-temp").resolve()
+    folder.mkdir()
+    monkeypatch.setenv("CAIRN_VM_GRAPH_TEMP", str(folder))
+    config = test_graph.load_config(graph_root / "dev/tools")
+    replacements = []
+
+    def launch(args, **kwargs):
+        child = Path(args[args.index("--graph-results") + 1]).parent
+        child.rename(folder / "original")
+        child.mkdir()
+        marker = child / "replacement"
+        marker.touch()
+        replacements.append(marker)
+        return subprocess.CompletedProcess(args, 4)
+
+    monkeypatch.setattr(runner, "launch_pytest", launch)
+    assert runner.start_pytest(graph_root, [TARGET], config=config) == (4, None)
+    assert len(replacements) == 1 and replacements[0].is_file()
+
+
 def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root, monkeypatch):
     pytest.importorskip("xdist")
     monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
