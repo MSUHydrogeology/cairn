@@ -27,3 +27,15 @@ The Maintainer accepted bounded rereads at standard tier and dropped Antigravity
 ## Shown working
 
 Use public refresh checks in `tests/test_meter.py`. Compare retained subagent classification and inherited stages with one read of the same Antigravity and Claude records. Exercise an Antigravity parent receiving a child message mid-file and a resumed source whose opening line or file identity cannot be verified. Exercise Claude launch and result in separate refreshes, replies before and after the result, and a contradictory later pair. Reuse prior evidence where it covers the exact promise. Check the shipped copy with `cmp`. No new issue is linked.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+The project-attribution boundary needs a negative parity check. I read the accepted revised proposal and Maintainer Decision, this plan, the current Meter delegation and project-attribution paths, and the existing Meter tests at `c69583c67`. I did not run tests or read live logs.
+
+1. **Show that a child's project is independently established.** The accepted proposal and this plan forbid inheriting project ownership from an Antigravity parent, but the named parity and non-inversion cases do not say they cover a child whose own conversation does not name an approved project. The existing appended-child test supplies a project-naming note. Add or identify a public refresh case with a known parent and an unnamed child, and verify that the child's usage does not acquire the parent's project or stage. Evidence: the revised proposal's Antigravity boundary, `dev/tools/meter.py::read_records`, and `tests/test_meter.py::test_antigravity_append_uses_parent_from_the_checked_header`.
+
+**Foundations**:
+
+1. **What already exists?** The bounded checked reread, delegation merge and retained event fields already support the chosen no-schema-change route.
+2. **Is the arc complete?** The plan names both provider cases, conflict handling and mirror parity. The independent child-project boundary above needs a named check.
+3. **Is there a simpler set of changes?** Reuse the bounded reader and existing delegation checks; model seeding remains outside the accepted scope.
