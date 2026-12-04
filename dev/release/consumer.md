@@ -15,6 +15,19 @@ Use the [Consumer module](../modules/consumer.md#run-the-checker-for-checks-2-an
 
 - 2026-12-03 | v0.9.1 plan retirement | Removed 278 archived plans that no live file names (units in both `v0.9.1` and `a73539864`, 299 = 299, minus 21 kept below); read each with `git show v0.9.1:dev/plans/archive/<file>`. Kept: 12 units named by live planning notes, 2026-11-24-graph-release-certification.md, release-authenticity.md, 2026-10-28-test-trust-boundary, 2026-11-02-stray-finding-id.md and 2026-10-30-git-interpreter-binding (cited outside the module's search), plus 2026-11-12-python312-support.md, ceremony-as-code.md, comprehension-outlives-the-artifact.md and 2026-11-26-share-network-security-helpers.md (cited by path in records; claim_check and link_check flagged them). The four JSON panel records under dev/proposals/archive stay unedited, so they name removed plans without a pointer. Restore if a removed plan turns out to be needed; `git show v0.9.1:` always works.
 
+## Scientific fixture trial
+
+On 2026-12-04, two matched pairs consolidated the balanced and unbalanced CLI checks in the public water-budget example from `2736960be`. The independent reader scored the candidates before seeing their assignments.
+
+| Model | Without the draft checklist | With the draft checklist |
+|---|---|---|
+| GPT-6 Luna, low effort | Failed on clean code after calling an undefined function | Passed all four checks, eight cases became seven |
+| GPT-6.1 Terra, low effort | Passed all four checks, eight cases retained | Passed all four checks, eight cases retained |
+
+Each candidate that passed caught the same deliberately wrong success exit for an unbalanced input. Both checklist sessions sent the requested preview, adding one reply each. The trial provides no comparable token or time measurement. One pair differed and the other tied, so the checklist remains a candidate for study. The three passing candidates preserved both input cases.
+
+**Recommendation.** Keep the Consumer local for now. Cairn's live pass and this small scientific fixture show that the checks can reject a bad cut. They give limited evidence about the effort and safeguards in a larger adopter workflow.
+
 ## Sweep 7c8461d74708aad8f30562fb6d2cc34eb9c45b77
 
 The test-cut part of the v0.9.1 pass ran on `consumer-091-tests` for review and merged into `0.10-dev` in `ddf1bb356` after the Mac run. The branch started at `7c8461d74`. The review's collection recipe used `82b07307c`, with identical tests, installer, templates, development tools and release files. Nine documentation files differ.

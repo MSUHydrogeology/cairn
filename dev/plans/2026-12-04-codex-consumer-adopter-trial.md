@@ -1,7 +1,7 @@
 # Plan: Try the Consumer on a scientific example
 
 **Source proposal**: [Consumer adopter trial](../proposals/archive/2026-12-03-codex-consumer-adopter-trial.md)
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/modules/consumer.md
@@ -62,3 +62,9 @@ The original collected eight cases. M and P each collected eight, replacing the 
 1. **What already exists?** The existing Consumer checker and water-budget fixture supply the removal accounting and scientific example.
 2. **Is the arc complete?** The blind scoring is complete on the supplied evidence; the coordinator must relate it to assignments, observed checklist actions and the remaining closeout records.
 3. **Is there a simpler set of changes?** The trial reused the existing checker and fixture; this review identifies no simpler equivalent comparison.
+
+## Closeout -- Codex -- 2026-12-04
+
+The independent review scored the candidates before unblinding. T was Luna with the checklist, K was Luna without it, P was Terra with it, and M was Terra without it. All four returned one candidate. Both instructed sessions sent the checklist before drafting. The other two sent only their candidate. Comparable time and token measurements were unavailable.
+
+One portable Python 3.13 Mac fixture supplied the clean runs, wrong-result runs, and the matched `pytest --collect-only` inputs for `consumer.py check`. K failed clean verification and was rejected there. The other three passed all four checks. No adopter project was inspected. [Result and recommendation](../release/consumer.md#scientific-fixture-trial)
