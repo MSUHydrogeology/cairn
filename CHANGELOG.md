@@ -45,6 +45,7 @@ release.
 - **Changed** — Implementers run existing tests. Reviewers assess the results and use focused probes for new questions. Independent security checks retain their triggers. ([#111](https://github.com/MSUHydrogeology/cairn/issues/111))
 - **Changed** — The upgrade guide leads with the two supported minor releases and links older installations to their tagged guides. Bootstrap and onboarding point adopters to the instructions they use in their own projects.
 - **Changed** — Cairn’s release guide, tools, and evidence live under `dev/release/`. The ZIP builder supports tags from both release layouts. The layout check now also flags directory-depth guesses in tests, installer files, and release tools.
+- **Removed** — Meter and Pulse no longer read command timing from provider logs: plan timing comes from recorded work stages, Meter's report drops its `wait` summary, and Pulse shows provider timing as unknown. Two unused helpers were also removed from the upgrade tool and the team-gated module's prose check.
 - **Fixed** — `board.py --next` sends accepted work to plan writing when Security Review is required on the plan.
 - **Fixed** — The scaffold help example now lists only modules the installer accepts.
 - **Fixed** — Upgrade reports distinguish matching files from clean merges with existing differences, including content Cairn fills in during installation.
