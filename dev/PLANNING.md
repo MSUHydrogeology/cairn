@@ -77,6 +77,7 @@ Moved from v0.10 by the Maintainer, 2026-12-02.
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
 - Revisit whether to offer the Consumer after trying it on a larger adopter workflow. [v0.10 trial](release/consumer.md#scientific-fixture-trial)
+- Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps. [#112](https://github.com/MSUHydrogeology/cairn/issues/112)
 
 ## Deferred follow-ups
 
