@@ -1305,10 +1305,10 @@ def _optional_modules_block(names: list[str]) -> str:
 
 
 def onboarding_optional_modules(modules: list[str], preset: object) -> list[str]:
-    """Promises: Keep measured offers off the level presets' generic offer list."""
+    """Promises: Triggered offers use their own evidence before appearing on a board."""
     if preset == SCIENTIFIC_STARTER:
         return []
-    selected = {*modules, "adopter-release"}
+    selected = {*modules, "adopter-release", "scientific-operator"}
     if preset in ADOPTION_LEVELS:
         selected.add("test-graph")
     return [name for name in _MODULE_DISCOVERY if name not in selected]

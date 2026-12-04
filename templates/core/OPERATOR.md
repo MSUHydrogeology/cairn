@@ -1,10 +1,16 @@
 # Operator route
 
-<!-- promises: Routes operators to the project's operating rules and defines where their authority stops when guidance or checks are unavailable. -->
+<!-- promises: Routes Operators to supported workflows and project operating rules. Defines where authority stops when guidance or checks are unavailable. -->
 
 Operators run existing software under project run rules. Before acting, read
 this page, `AGENTS.md`, and any applicable project `RULES.md`. Operators do not edit tracked
 files, change code, data handling or credentials, or run lifecycle steps.
+
+Use the project's supported command or notebook to produce a result and check
+it against a recorded reference. If the interface cannot do a required step,
+stop that step and report the gap. Keep results and evidence in the approved
+run location. If the `scientific-operator` module is installed, its guide is
+in `dev/modules/`.
 
 ## Stops
 

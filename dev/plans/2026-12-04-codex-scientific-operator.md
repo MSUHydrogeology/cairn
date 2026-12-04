@@ -1,7 +1,7 @@
 # Plan: Ship the scientific Operator module
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-scientific-operator-module.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -18,11 +18,11 @@ The shipped `OPERATOR.md` sets stops and authority. Project run rules live in `R
 
 - Give the root Operator entry a short positive description and route to the optional module when installed. Keep the four existing stops and the release-tree paragraph intact in both copies. Reporting a missing interface is part of operating; code changes, workarounds through internals, and edits to tracked configurations require the development route. Use existing commands and notebooks. Any broader scratch-script use is an explicit project choice under the same limits.
 - Ship one optional `scientific-operator` guide through the module mapping and inventory. Put the run-rules starter and run-record examples inside it. The adopter shapes and approves its own operating rules. Use read-only inputs, deliberate config overrides, distinct private outputs, and stop only work the Operator started. Use a supported command for notebook parity when a project provides one; use the established notebook interface for a notebook-only project. No runner or record writer is needed.
+- Show developers how to turn a documented workflow into a project-specific command, check its result against the documented example, and use the checked command to write Operator instructions. Operators report missing steps through the development route.
 - Give each example a code revision, config stack, input identity, reuse or rebuild reason, run result, independent reference, units, tolerance and allowed differences. Keep sensitive values and raw evidence in the project-approved private run location. Have a fresh reader reconstruct one inherited workflow from non-private evidence, flag a missing or unexplained change and check a notebook result independently. Show how scope, uncertainty and provenance limit a validation claim.
 - Offer the guide at any adoption level when existing run rules or a supported scientific command or notebook is known. Reuse the attended session-start offer limit and answer record. Use confirmed facts or bounded local read-only evidence from project rules and directly named workflow documentation. Preserve separate authorization for recording an answer and adopting. Keep the guide out of unsolicited onboarding lists and presets.
 
-Proposed paths:
-- templates/modules/team-gated/scientific-operator.md
+The module source is `templates/modules/team-gated/scientific-operator.md`.
 
 ## Scope check
 
@@ -77,3 +77,23 @@ The optional route needs a release-safe pointer, a bounded offer and examples th
   Give allowed differences and their rationale. A fresh reader reconstructs
   the comparison from approved non-private facts, flags the unexplained
   difference and leaves any unavailable private evidence unresolved.
+
+## Implementation checks
+
+Explicit selection and adoption into both the starter and project presets
+passed the installed integrity check. Unselected installs omitted the guide
+and generic offer. The project rules stayed intact. The core Operator copies
+match, all existing stops are unchanged, and the entry passed the archive's
+reference check with the development tree omitted. The two existing checks for
+the rules-folder trigger and shared answer record passed.
+
+Two approved synthetic command inputs covered one matching month. In separate
+private outputs, the reference residual was 0 and the unexplained storage
+change produced 10, above the 0.5 threshold. The command accepted the reference
+and refused the candidate. The notebook executed in an existing Python kernel
+and reported the expected mean of 4 mm. Command inputs, the prior output and
+the source notebook were unchanged. Both exercises used disposable scratch.
+
+The guide also starts from missing user documentation. It takes a verified
+example through a user-facing procedure, a checked command and the Operator's
+short run instructions. No new command, notebook runner or reporting tool ships.
