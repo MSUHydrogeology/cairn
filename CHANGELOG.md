@@ -20,6 +20,8 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Fixed** — `board.py --next` sends accepted work to plan writing when Security Review is required on the plan.
 
+- **Fixed** — Upgrade reports distinguish matching files from clean merges with existing differences, including content Cairn fills in during installation.
+
 ## 0.9.1 — 2026-12-02
 
 ### Major changes

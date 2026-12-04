@@ -1,7 +1,7 @@
 # Plan: Report existing differences in clean upgrade merges
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-report-install-generated-upgrade-differences.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -83,3 +83,13 @@ I reviewed implementation commit `05aeafbd1`, the accepted proposal, the classif
 The report distinguishes matching files from clean merges with differences and preserves existing upgrade decisions. The revised test checks the classification of an edited `AGENTS.md`. The stock install test checks for the installed security verification command in its expected slot.
 
 The corrected upgrade test file passed on macOS and Linux with Python 3.13.13 and on Windows with Python 3.13.17. The combined follow-up ran only that file and the promise inventory's selected files. Earlier green results remained in the graph.
+
+## Plan costs
+
+Saved Meter report age 1485 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 14 before the archive commit (changed the plan or name it).
