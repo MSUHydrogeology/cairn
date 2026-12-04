@@ -41,3 +41,17 @@ The plan needs a check for incomplete reference evidence before implementation. 
 1. **What already exists?** The Consumer module has the fixed-name Git search, tag eligibility, pointer edits and independent closeout. The plan extends those rather than adding a deletion tool.
 2. **Is the arc complete?** The accepted proposal confines this change to the local Consumer procedure. The plan covers the initial and final searches and the age boundary; the incomplete-evidence cases above remain unverified.
 3. **Is there a simpler set of changes?** I found no smaller change that preserves the accepted scope. The existing search and records are the appropriate starting points.
+
+## Code review -- Codex (Reviewer) -- 2026-12-03
+
+The reference search can silently omit required source, so this implementation needs revision. I read implementation commit `9abf7de2`, the accepted proposal and review response, the plan, the Consumer procedure, and applicable rules. I ran the disposable probe below; I did not run a retirement or the prose gates.
+
+**Finding:** `dev/modules/consumer.md:28-30` uses `git grep -I` and treats exit 1 as no matching tracked text. Git silently skips a file it classifies as binary, even when that file is required source containing a live reference. In a disposable committed repository, I wrote `live ref plan.md` followed by a NUL byte to `source.txt`. The documented `git grep -n -I -F -e plan.md HEAD --` returned exit 1; `git grep -a -n -F -e plan.md HEAD --` found the reference. The procedure would not identify that required source as unreadable and could retire the plan. Make the search inspect such files or explicitly identify and keep candidates when required source cannot be inspected, and demonstrate the refusal using the documented procedure.
+
+**Finding:** The plan's “Shown working” requires a recent archived plan to be considered without the age bar. The implementation record lists an older renamed file, a recent file and an item with no history, but does not report the recent archived-plan case. Exercise that case and record its result so the exception is evidenced.
+
+**Foundations**:
+
+1. **What already exists?** The module already has tag eligibility, pointer edits and independent closeout; the change extends its Git search and adds the age check.
+2. **Is the arc complete?** The local module is the accepted scope. The final parent and closeout searches are present, but the search omission and missing boundary evidence above remain open.
+3. **Is there a simpler set of changes?** The existing Git search and manual decisions remain suitable if they account for files Git skips. I did not identify a smaller complete change.
