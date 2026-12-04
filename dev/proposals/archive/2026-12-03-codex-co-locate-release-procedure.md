@@ -14,9 +14,9 @@ Put Cairn’s release procedure and tools under `dev/release/` while preserving 
 
 ## Context
 
-Release tools and procedures are in top-level `release/`. `dev/release/` already holds evidence and other records. The roadmap puts this move after lifecycle citations are cleaned up and records the v0.9.1 folder prerequisites as complete. [v0.10 roadmap](../PLANNING.md#v010)
+Release tools and procedures are in top-level `release/`. `dev/release/` already holds evidence and other records. The roadmap puts this move after lifecycle citations are cleaned up and records the v0.9.1 folder prerequisites as complete. [v0.10 roadmap](../../PLANNING.md#v010)
 
-[v0.9.1 root and Windows plan](../plans/archive/2026-12-02-root-function-and-windows-frictions.md).
+[v0.9.1 root and Windows plan](../../plans/archive/2026-12-02-root-function-and-windows-frictions.md).
 
 ## Proposal
 

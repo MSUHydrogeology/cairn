@@ -14,9 +14,9 @@ Extend the existing checks for known hard-coded root lookups to tests, installer
 
 ## Context
 
-The v0.9.1 root-helper plan covers installed tools. Test code already has `tests/_repo_root.py`. The remaining roadmap scope covers 44 test files and eight install and release files from that plan’s snapshot. [v0.10 roadmap](../PLANNING.md#v010)
+The v0.9.1 root-helper plan covers installed tools. Test code already has `tests/_repo_root.py`. The remaining roadmap scope covers 44 test files and eight install and release files from that plan’s snapshot. [v0.10 roadmap](../../PLANNING.md#v010)
 
-[v0.9.1 root and Windows plan](../plans/archive/2026-12-02-root-function-and-windows-frictions.md).
+[v0.9.1 root and Windows plan](../../plans/archive/2026-12-02-root-function-and-windows-frictions.md).
 
 ## Proposal
 

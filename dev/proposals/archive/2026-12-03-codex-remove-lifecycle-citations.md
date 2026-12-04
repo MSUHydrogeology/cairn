@@ -14,7 +14,7 @@ Replace proposal names and plan-stage labels in shipped files and tests with the
 
 ## Context
 
-`dev/rules/conventions.md` puts lifecycle details in development records. The roadmap estimates affected citations in roughly 60 shipped files and 45 test files. A current file that depends on an old plan name makes plan retirement harder. [v0.10 roadmap](../PLANNING.md#v010)
+`dev/rules/conventions.md` puts lifecycle details in development records. The roadmap estimates affected citations in roughly 60 shipped files and 45 test files. A current file that depends on an old plan name makes plan retirement harder. [v0.10 roadmap](../../PLANNING.md#v010)
 
 ## Proposal
 
