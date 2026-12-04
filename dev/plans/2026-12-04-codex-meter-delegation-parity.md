@@ -1,7 +1,7 @@
 # Plan: Preserve Meter delegation across refreshes
 
 **Source proposal**: dev/proposals/archive/2026-12-04-antigravity-meter-antigravity-resume-delegation.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
@@ -70,3 +70,9 @@ The changed checks cover Antigravity parity and parent non-inversion, an unnamed
 1. **What already exists?** The checked stream, bounded metadata reread and retained delegation fields provide the existing proof and merge path.
 2. **Is the arc complete?** The implementation covers both providers, the independent child-project boundary and the accepted no-schema-change scope. The reported checks are focused, not a live-provider verification.
 3. **Is there a simpler set of changes?** Reusing the current reader and delegation merge keeps the fix within the accepted route without a new ledger field.
+
+## Closeout
+
+The live Meter refresh completed and still reports overall coverage unknown.
+The focused cases and ordinary review are complete. Graph results can refresh
+with the next batch.
