@@ -46,6 +46,7 @@ from collections.abc import Iterable
 from typing import Any, NamedTuple
 
 from .config import (
+    ADOPTION_LEVELS,
     SCIENTIFIC_STARTER,
     KNOWN_TOKENS,
     PresetError,
@@ -64,6 +65,7 @@ from .config import (
     duplicate_destinations,
     load_config,
     installed_skills,
+    offers_meter,
     missing_required_tokens,
     prose_axes,
     reference_script_token_defaults,
@@ -143,6 +145,7 @@ from .install import (
     ModuleDiscoveryConflict,
     _substitute_module_inventory,
     model_selection_notice_lines,
+    onboarding_optional_modules,
     seed_gitignore,
     trusted_upstream,
 )
@@ -2830,14 +2833,15 @@ def _apply_board_offers(
                 continue
             blocks.extend(_module_task_blocks([name]))
             handled.add(f"task:{name}")
-        if "meter" not in ledger:
+        preset = (new_lock.get("profile") or {}).get("preset")
+        if offers_meter(preset) and "meter" not in ledger:
             if METER_TASK_MARKER in text:
                 handled.add("meter")
             elif not (target / "dev" / "measurement" / "meter.json").exists():
                 blocks.append(_meter_task_block())
                 handled.add("meter")
-        pending = [name for name in _MODULE_DISCOVERY
-                   if name not in set(new_modules) and f"offered:{name}" not in ledger]
+        pending = [name for name in onboarding_optional_modules(new_modules, preset)
+                   if f"offered:{name}" not in ledger]
         if pending:
             blocks.append(_optional_modules_block(pending))
             handled.update(f"offered:{name}" for name in pending)
@@ -4805,7 +4809,7 @@ def _self_heal_profile_config(target: Path, lock: dict[str, Any]) -> bool:
     for a in _AXES:
         if axes.get(a):
             lines.append(f"{a}: {axes[a]}")
-    if modules:
+    if modules and profile.get("preset") not in ADOPTION_LEVELS:
         lines += ["", "modules:"] + [f"  - {m}" for m in modules]
     profile_path.parent.mkdir(parents=True, exist_ok=True)
     profile_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

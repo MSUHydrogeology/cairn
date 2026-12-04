@@ -1,7 +1,7 @@
 # Plan: Make adoption levels real install choices
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-profiles-as-adoption-levels.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -74,3 +74,14 @@ Scope the new default to fresh selection and preserve the authority boundaries i
   a small offline case with that risk and a linked or ambiguous legacy case.
   Maintainer roster approval, optional module selection and Meter consent
   remain separate actions.
+
+## Implementation checks
+
+The focused preset, starter and manifest checks passed, including the default
+install and its next upgrade. Summary, selected manifest and the recorded
+files agreed for explicit project, team and empty module choices. Each of the
+three compatibility presets kept its resolved modules after stage and apply.
+The checks covered an axis override, a removed module, missing and partial
+profiles, and a recorded project edit. The blank-preset check left the target
+untouched. The team included Meter without turning it on. The graph was absent
+from each of the new level profiles. Scoped prose checks passed.

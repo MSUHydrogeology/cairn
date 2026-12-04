@@ -51,7 +51,9 @@ do anything, read:
   * cairn/install/dimensions/README.md and the per-axis docs
     (age.md, size.md, complexity.md, language.md, human-team.md,
     agent-team.md) — the six axes you will score
-  * cairn/install/on-ramp/README.md — the two ways in, and the profile table
+  * cairn/install/on-ramp/README.md — how to choose a starting level
+  * for legacy work, cairn/install/phase-0/project-profile-legacy.md — the
+    bounded placement check under Module-selection signals
 
 You may also read cairn/docs/methodology/README.md and
 cairn/docs/methodology/lifecycle.md if you want grounding before scoring,
@@ -67,8 +69,9 @@ Step 1 — survey this repository. Briefly describe:
   * approximate age and complexity, scientific or otherwise;
   * the test command (or "no tests today");
   * the build / run entry points;
-  * any clearly sensitive surfaces I should keep away from your
-    edit window;
+  * credentials, private data, network exposure or untrusted local inputs.
+    Ask me about them without reading any sensitive values. Project size
+    does not answer the trust question;
   * the human contributors (solo / small-multi / large-multi)
     and the agent team (just you / multiple agent types).
 
@@ -80,19 +83,17 @@ report:
   * a one-sentence reproducible reason (evidence from the repo
     survey, not a vibe).
 
-Step 3 — recommend ONE of the three named governance presets:
+Step 3 — recommend one starting level when there is enough evidence:
 
-  * solo-greenfield — small new repo, one human, one agent
-  * collaborative-team — small team, 2-4 humans, 1-2 agent types,
-    established codebase
-  * high-rigor-legacy — legacy scientific codebase with tests,
-    data, reproducibility, security concerns
+  * scientific-starter for a notebook or script with a recorded result;
+  * scientific-project for the full process when others use the code or results;
+  * scientific-team for concurrent work.
 
-For the recommended preset, briefly say which axes pushed you to
-it and which axes were close calls. If none of the three is a
-clean fit, say so — the Maintainer can still scaffold with
-modules: instead of preset: (see cairn/install/BOOTSTRAP.md
-Act I-5 — Derive the module selection), but flag the mismatch.
+Base the recommendation on what you found and what I confirmed. For a legacy
+project, follow the bounded inventory before you recommend anything and leave
+placement open if the evidence is incomplete. Explain useful add-ons separately
+from the level. If the fixed starter roster cannot meet the project's needs,
+offer a full preset or a literal module list. Preserve the existing code layout.
 
 Step 4 — propose the profile YAML for me to review. Copy the
 template from cairn/install/profiles/<recommended-preset>.yml
@@ -104,7 +105,9 @@ and:
     one-line rationales each (do not silently expand or trim the
     roster).
 
-Print the proposed profile.yml in a fenced block and STOP.
+Show the resolved roster with scaffold.py --summary --config. Print the
+proposed profile.yml in a fenced block and STOP. Roster approval does not
+authorize a separate optional module or Meter reading.
 
 I (the Maintainer) will read your axis scoring and the proposed
 profile, and either accept it, ask follow-up questions, or
@@ -152,7 +155,7 @@ in cairn/docs/quickstart.md.
 ## Cross-references
 
 * `../BOOTSTRAP.md` — the full procedure (Acts I → II → III).
-* `../profiles/` — the three named governance presets the agent
+* `../profiles/` — the named governance presets the agent
   recommends among (`solo-greenfield`, `collaborative-team`,
   `high-rigor-legacy`).
 * `../../docs/quickstart.md` — the short throwaway-repo

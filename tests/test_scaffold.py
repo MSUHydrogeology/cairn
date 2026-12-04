@@ -666,18 +666,23 @@ class TestCLI:
         )
         assert rc == 1
 
-    def test_omitted_modules_installs_default_on_set(
+    def test_omitted_selection_installs_the_scientific_starter(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """When the profile YAML omits `modules:`, the scaffold installs
-        the default-on set (BOOTSTRAP Act I-5 step 2 doctrine) and
-        warns explicitly."""
+        """An omitted choice selects the same starter in previews and on disk."""
         cairn_root = repository_root(Path(__file__))
         if not (cairn_root / "templates").exists():
             pytest.skip("Cairn templates not available")
         cfg = tmp_path / "profile.yml"
         cfg.write_text("project_name: DefaultOnTest\ntest_command: pytest\n")
         from install.scaffold import main
+        assert main(["--summary", "--config", str(cfg)]) == 0
+        assert "Preset: scientific-starter" in capsys.readouterr().out
+        assert main(["--manifest", "--config", str(cfg)]) == 0
+        destinations = {
+            line.split("\t", 1)[0] for line in capsys.readouterr().out.splitlines()
+            if not line.startswith("#")
+        }
         rc = main(
             [
                 "--config", str(cfg),
@@ -686,17 +691,17 @@ class TestCLI:
             ]
         )
         assert rc == 0
-        # Default-on module files should be present
-        for module_file in (
-            "reflections.md",
-            "claim-check.md",
-        ):
-            assert (tmp_path / "dev" / "modules" / module_file).exists(), (
-                f"default-on module {module_file} not installed"
-            )
-        # The info banner should appear on stderr
-        captured = capsys.readouterr()
-        assert "default-on" in captured.err.lower()
+        from install.scaffold import read_lockfile
+        lock = read_lockfile(tmp_path)
+        assert lock["profile"]["preset"] == "scientific-starter"
+        assert lock["modules"] == ["content-security"]
+        assert {row["dst"] for row in lock["files"]} == destinations
+        assert not (tmp_path / "dev/tools/meter.py").exists()
+        assert not (tmp_path / "dev/tools/test_graph.py").exists()
+        assert main(["upgrade", "--target", str(tmp_path), "--cairn-root", str(cairn_root), "--stage"]) == 0
+        assert main(["upgrade", "--target", str(tmp_path), "--cairn-root", str(cairn_root), "--apply"]) == 0
+        assert read_lockfile(tmp_path)["profile"]["preset"] == "scientific-starter"
+        assert not (tmp_path / "dev/tools/meter.py").exists()
 
     def test_rerun_skips_existing_files_by_default(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]

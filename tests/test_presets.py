@@ -28,6 +28,8 @@ Guards:
 - install._scaffold.cli.build_arg_parser
 - install/profiles/collaborative-team.yml
 - install/profiles/high-rigor-legacy.yml
+- install/profiles/scientific-project.yml
+- install/profiles/scientific-team.yml
 - install/profiles/solo-greenfield.yml
 - docs/solo-legacy-recipe.md
 
@@ -36,6 +38,8 @@ install/scaffold.py — the test also starts the public wrapper as a standalone 
 install/profiles/solo-greenfield.yml — the shipped profile itself is an input to the install and summary checks.
 install/profiles/collaborative-team.yml — the shipped profile itself is an input to the install and summary checks.
 install/profiles/high-rigor-legacy.yml — the shipped profile itself is an input to the install and summary checks.
+install/profiles/scientific-project.yml — the shipped project profile is a public selection.
+install/profiles/scientific-team.yml — the shipped team profile is a public selection.
 docs/solo-legacy-recipe.md — the documented worked profile is parsed as an example input.
 
 Covers, per the executing plan (cairn-v0.2-p4-governance-presets):
@@ -222,8 +226,11 @@ def test_a_preset_with_overrides_resolves_the_module_set(
     _rc, bare, _w, _o = _run_summary(tmp_path / "bare", capsys, case["preset"])
     add, drop = set(case["add"]), set(case["drop"])
     # Preconditions on the case itself: existing full presets retain their floor.
-    if case["preset"] == "scientific-starter":
-        assert bare == {"content-security"}
+    project = {"content-security", "reflections", "claim-check", "documentation-plan"}
+    levels = {"scientific-starter": {"content-security"}, "scientific-project": project,
+              "scientific-team": project | {"work-intents", "model-selection"}}
+    if case["preset"] in levels:
+        assert bare == levels[case["preset"]]
     else:
         assert "reflections" in base and base <= bare
     assert drop <= bare and not add & bare

@@ -36,6 +36,7 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Callable
 
 from .config import (
+    ADOPTION_LEVELS,
     SCIENTIFIC_STARTER,
     _CORE_MAPPINGS,
     _MODULE_MAPPINGS,
@@ -44,6 +45,7 @@ from .config import (
     _SKILLS_MAPPINGS,
     duplicate_destinations,
     installed_skills,
+    offers_meter,
     prose_axes,
     strip_conditional_regions,
     succeed_retired_modules,
@@ -1252,7 +1254,7 @@ def _rendered_onboarding_overlay(
     ]
     seed_blocks.extend(_module_task_blocks(modules or [], skip=represented))
     if preset_name != SCIENTIFIC_STARTER:
-        seed_blocks.extend(install_board_extras(modules or []))
+        seed_blocks.extend(install_board_extras(modules or [], preset=preset_name))
     return _render_onboarding_slot(preset_name, seed_blocks)
 
 
@@ -1302,14 +1304,23 @@ def _optional_modules_block(names: list[str]) -> str:
     return "\n".join(lines)
 
 
-def install_board_extras(modules: list[str]) -> list[str]:
+def onboarding_optional_modules(modules: list[str], preset: object) -> list[str]:
+    """Promises: Keep measured offers off the level presets' generic offer list."""
+    if preset == SCIENTIFIC_STARTER:
+        return []
+    selected = set(modules)
+    if preset in ADOPTION_LEVELS:
+        selected.add("test-graph")
+    return [name for name in _MODULE_DISCOVERY if name not in selected]
+
+
+def install_board_extras(modules: list[str], *, preset: object = None) -> list[str]:
     """The meter task and the optional-modules decision item for a fresh board.
 
     Unselected modules are every module in the table not in *modules*.
     """
-    selected = set(modules)
-    unselected = [name for name in _MODULE_DISCOVERY if name not in selected]
-    blocks = [_meter_task_block()]
+    unselected = onboarding_optional_modules(modules, preset)
+    blocks = [_meter_task_block()] if offers_meter(preset) else []
     if unselected:
         blocks.append(_optional_modules_block(unselected))
     return blocks
@@ -1317,19 +1328,16 @@ def install_board_extras(modules: list[str]) -> list[str]:
 
 def install_board_tokens(modules: list[str], *, preset: object = None) -> list[str]:
     """Ledger tokens for what :func:`install_board_extras` plus the module tasks write."""
-    selected = set(modules)
-    unselected = [name for name in _MODULE_DISCOVERY if name not in selected]
     tokens = [f"task:{name}" for name in modules if name in _MODULE_DISCOVERY]
-    if preset == SCIENTIFIC_STARTER:
-        return tokens
-    tokens.append("meter")
-    tokens.extend(f"offered:{name}" for name in unselected)
+    if offers_meter(preset):
+        tokens.append("meter")
+    tokens.extend(f"offered:{name}" for name in onboarding_optional_modules(modules, preset))
     return tokens
 
 
-def _render_module_task_overlay(modules: list[str]) -> str:
+def _render_module_task_overlay(modules: list[str], *, preset: object = None) -> str:
     """Render explicit-roster tasks without adding preset metadata or seeds."""
-    blocks = _module_task_blocks(modules) + install_board_extras(modules)
+    blocks = _module_task_blocks(modules) + install_board_extras(modules, preset=preset)
     return "\n\n".join(blocks) + ("\n" if blocks else "")
 
 
@@ -1618,7 +1626,7 @@ def install_onboarding(
     preset_text = src.read_text(encoding="utf-8") if src is not None else ""
     rendered = (_rendered_onboarding_overlay(preset_name or "custom",
                                               preset_text, axes, modules)
-                if valid_preset else _render_module_task_overlay(modules or []))
+                if valid_preset else _render_module_task_overlay(modules or [], preset=preset_name))
 
     # Prepare and preflight both generated surfaces before writing either.
     planning_dst = target / "dev" / "PLANNING.md"
@@ -2094,7 +2102,10 @@ def trusted_upstream(cairn_root: Path) -> UpstreamSource:
     )
 
 
-def format_manifest(modules: list[str] | None = None) -> str:
+def format_manifest(
+    modules: list[str] | None = None, *, preset: object = None,
+    optional: list[tuple[str, str]] | None = None,
+) -> str:
     """Render the install manifest as a stable, machine-readable table:
     one ``destination<TAB>source<TAB>{verbatim|substituted}`` line per
     file (Layer 1; ``scaffold.py --manifest``)."""
@@ -2102,7 +2113,9 @@ def format_manifest(modules: list[str] | None = None) -> str:
         "# Cairn install manifest "
         "(destination<TAB>source<TAB>verbatim|substituted)",
     ]
-    for src, dst, verbatim in install_manifest(modules):
+    entries = (install_manifest() if modules is None
+               else _lock_file_list(modules, optional or [], preset=preset))
+    for src, dst, verbatim in sorted(entries, key=lambda row: (row[1], row[0])):
         kind = "verbatim" if verbatim else "substituted"
         lines.append(f"{dst}\t{src}\t{kind}")
     return "\n".join(lines) + "\n"
@@ -2388,7 +2401,7 @@ def write_install_lockfile(
                 modules,
             )
     elif modules:
-        onboarding_overlay = _render_module_task_overlay(modules)
+        onboarding_overlay = _render_module_task_overlay(modules, preset=onboarding_preset)
 
     # Pre-compute the module-merge overlay, grouped per target file in
     # directive order, so the `would` calculation below applies the SAME

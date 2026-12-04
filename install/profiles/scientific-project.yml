@@ -1,0 +1,4 @@
+# Level 2: full review for a project whose results others use.
+project_name: "Scientific project"
+test_command: "Use the project's recorded result check"
+preset: scientific-project

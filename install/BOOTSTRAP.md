@@ -102,16 +102,17 @@ From the six-axis profile, select the module set:
    are non-negotiable — see
    `install/dimensions/README.md > The three module layers`.
 
-2. **Default-on modules** (installed unless a dimension removes
-   them): reflections, claim-check, incident-trackers,
-   documentation-plan, content-security, security-verification,
-   work-intents, test-graph. Remove a
-   default-on module only when the dimensional profile gives a specific
-   reason — record the reason.
+2. **Starting modules.** A new install without a preset or module list
+   starts at Level 1 (`scientific-starter`). Choose `scientific-project` for
+   the full development process or `scientific-team` for concurrent work and
+   an offer to turn on Meter. The three older named presets keep their
+   existing rosters. See [the adoption guide](on-ramp/README.md#choose-a-starting-route)
+   for when to move up and how to see the files each choice installs.
 
-   **Token-gated modules** are selected when their declared profile token is
-   filled; `python_package` selects `python-security`. An explicit `modules:`
-   list is exact and is never widened by a default-on module or token trigger.
+   **Token-gated modules** are selected in the full presets when their
+   declared profile token is filled; `python_package` selects `python-security`.
+   Use an explicit full preset or module list for that choice. A `modules:`
+   list is exact and is never widened by a token trigger.
 
    **How the installer merges module guidance.** Modules
    ship `<!-- cairn:merge-target: <dst> > <slot> -->` directives
@@ -175,17 +176,16 @@ auto-derives a sensible roster, which the adopter then tunes. Presets do
 authoritative per-module rationale; a preset is a named set of axis
 scores fed into it.
 
-| Preset | Canonical six-axis point | Baseline roster (beyond the kernel + default-on) |
-|--------|--------------------------|--------------------------------------------------|
-| `solo-greenfield` | greenfield / small / simple / single / solo / single | *(none — default-on only)* |
-| `collaborative-team` | greenfield / medium / moderate / single / small-multi / concurrent-multi-type | `dual-review` (agent-team gate); `model-selection` (complexity=moderate); `doc-drift-prevention` (size=medium) |
-| `high-rigor-legacy` | legacy / large / complex / multi / large-multi / concurrent-multi-type | `dual-review` (agent-team gate); `legacy-agent` (age=legacy); `security-review` (trust boundary, assumed); `dual-language-tests` (language=multi); `model-selection` (complexity=complex); `doc-drift-prevention` (size=large / language=multi) |
+The [profile files](profiles/) name the install choices. Preview the actual
+module roster with `python install/scaffold.py --summary --config <profile>`
+and the managed file list with `python install/scaffold.py --manifest --config <profile>`.
+`--manifest` by itself remains the full catalog. Ask about credentials, private
+data, network exposure, and untrusted local input even for a small project.
+For a legacy project, follow the [bounded assessment](phase-0/project-profile-legacy.md#module-selection-signals)
+before recommending a profile. Keep the code and its layout in place.
 
-Each baseline is exactly the gate-table rows above resolved at that
-preset's scores (the team-staffing row — `dual-review` —
-is re-evaluated against the adopter's *real*
-agent-team axis, so a preset never installs apparatus the team can't
-staff). **Compose, don't bypass**: a preset sets defaults; `modules_add:`
+Full presets use the actual agent-team answer for the `dual-review` gate.
+`scientific-starter` has a fixed roster. Other presets set defaults; `modules_add:`
 and `modules_remove:` adjust on top of it (apply adds, then removes —
 remove wins on a conflict). An explicit `modules_add` of a module the
 gate would not staff installs anyway, with a surfaced staffability

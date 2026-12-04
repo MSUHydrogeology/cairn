@@ -14,11 +14,13 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Major changes
 
+- **Changed: Start with the scientific starter.** A fresh install without a preset or module list uses the notebook-level setup. Choose a project or team profile as work grows. Existing presets and installed tools keep their meaning.
+
 - **Changed: Test results survive edits during a run.** Ordinary graph runs test committed inputs in a private checkout and keep results that still apply when the editing checkout changes. Commit edits before recording graph results.
 
 ### Minor changes
 
-- **Added** — The opt-in `scientific-starter` profile gives a notebook or script a short development guide, a reproducible result check and a supported upgrade to the full lifecycle.
+- **Added** — The `scientific-starter` profile gives a notebook or script a short development guide, a reproducible result check and a supported upgrade to the full lifecycle.
 
 - **Added** — `test_graph.py coverage --current` reports missing file and public-symbol promises, private declarations, and gaps in test guards. The new findings are advisory.
 

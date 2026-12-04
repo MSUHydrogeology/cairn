@@ -82,10 +82,8 @@ KNOWN_TOKENS: frozenset[str] = frozenset(
 )
 
 
-#: Default-on modules installed when the profile YAML omits a
-#: ``modules:`` key.  Matches the doctrine in BOOTSTRAP.md Act I-5
-#: step 2 ("Default-on modules (installed *unless* a dimension removes
-#: them)").
+#: The shared roster of the three compatibility presets. A new install
+#: without a selection uses the scientific starter instead.
 _DEFAULT_ON_MODULES: tuple[str, ...] = (
     "reflections",
     "claim-check",
@@ -97,9 +95,7 @@ _DEFAULT_ON_MODULES: tuple[str, ...] = (
     # The dispatcher checks explicitly declared security capabilities. A stock
     # install has none, so its local run reports NOT APPLICABLE.
     "security-verification",
-    # 2026-12-01 (ship-graph-meter-intents): claims and `stage` for every
-    # team, and the test graph for every project (its tools need Python and
-    # pytest to run; `test_graph.py init` refuses without a Python project).
+    # These presets keep the tools they selected before adoption levels.
     "work-intents",
     "test-graph",
 )
@@ -1797,9 +1793,22 @@ def _can_staff_module(name: str, axes: dict[str, str]) -> bool:
 #: plus the non-axis rows the preset's profile assumes).  The team-staffing
 #: module (``dual-review``) is NOT listed here --
 #: they are added at expand time iff the *resolved* agent-team axis staffs
-#: them, so an adopter's real team is ground truth.  ``_DEFAULT_ON_MODULES``
-#: is always the floor.  Derivation is documented row-by-row in BOOTSTRAP.md.
+#: them, so an adopter's real team is ground truth. The old presets share
+#: their compatibility floor; the adoption levels have their own rosters.
 SCIENTIFIC_STARTER = "scientific-starter"
+SCIENTIFIC_PROJECT = "scientific-project"
+SCIENTIFIC_TEAM = "scientific-team"
+ADOPTION_LEVELS = (SCIENTIFIC_STARTER, SCIENTIFIC_PROJECT, SCIENTIFIC_TEAM)
+_SOLO_AXES = {
+    "age": "greenfield", "size": "small", "complexity": "simple",
+    "language": "single", "human_team": "solo", "agent_team": "single",
+}
+_PROJECT_MODULES = ("content-security", "reflections", "claim-check", "documentation-plan")
+
+
+def offers_meter(preset: object) -> bool:
+    """Promises: Meter is offered on the team and compatibility paths."""
+    return preset not in (SCIENTIFIC_STARTER, SCIENTIFIC_PROJECT)
 
 
 def prose_axes(preset: object, axes: dict[str, object] | None) -> dict[str, object]:
@@ -1817,9 +1826,9 @@ def installed_skills(preset: object = None) -> tuple[tuple[str, str, bool], ...]
 
     Promises:
     - Keep both session skills in all profiles and exclude the usage tools
-      from the starter.
+      on the notebook and project paths.
     """
-    if preset != SCIENTIFIC_STARTER:
+    if offers_meter(preset):
         return _SKILLS_MAPPINGS
     return tuple(row for row in _SKILLS_MAPPINGS
                  if row[1] not in {"dev/tools/meter.py", "dev/tools/pulse.py"})
@@ -1827,19 +1836,19 @@ def installed_skills(preset: object = None) -> tuple[tuple[str, str, bool], ...]
 
 _PRESETS: dict[str, dict[str, object]] = {
     SCIENTIFIC_STARTER: {
-        "axes": {
-            "age": "greenfield", "size": "small", "complexity": "simple",
-            "language": "single", "human_team": "solo",
-            "agent_team": "single",
-        },
+        "axes": _SOLO_AXES,
         "baseline": ("content-security",),
     },
+    SCIENTIFIC_PROJECT: {
+        "axes": _SOLO_AXES,
+        "baseline": _PROJECT_MODULES,
+    },
+    SCIENTIFIC_TEAM: {
+        "axes": {**_SOLO_AXES, "complexity": "moderate", "agent_team": "concurrent-single-type"},
+        "baseline": (*_PROJECT_MODULES, "work-intents", "model-selection"),
+    },
     "solo-greenfield": {
-        "axes": {
-            "age": "greenfield", "size": "small", "complexity": "simple",
-            "language": "single", "human_team": "solo",
-            "agent_team": "single",
-        },
+        "axes": _SOLO_AXES,
         # Minimal: default-on only; no axis fires a team-gated module.
         "baseline": (),
     },
@@ -2056,9 +2065,8 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
     The pinned ordered merge:
 
     1. Resolve axes = preset canonical point overridden by adopter axis keys.
-    2. Baseline = ``_DEFAULT_ON_MODULES`` (always) + the preset's authored
-       non-team-staffing roster + the team-staffing modules iff the resolved
-       agent-team axis staffs them.
+    2. Resolve this preset's baseline and the modules staffed by its agent-team
+       axis. The three compatibility presets also retain their shared roster.
     3. Apply ``modules_add`` then ``modules_remove`` -- **remove wins** on a
        same-module conflict; an explicit add of an unstaffable module installs
        it with a loud staffability warning.
@@ -2067,6 +2075,10 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
     Returns ``(ordered_modules, summary)`` where ``summary`` carries the
     preset, resolved axes, roster, overrides, and any warnings (for the
     ``--summary`` acceptance artifact).
+
+    Promises:
+    - Resolve the selected level's roster or preserve a compatibility preset's
+      original floor. Explicit module removals win over additions.
     """
     preset_name = str(cfg.get("preset") or "").strip()
     if preset_name not in _PRESETS:
@@ -2091,8 +2103,8 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
             "token_gated": [], "staffability_warnings": [],
         }
 
-    # Step 2: baseline.
-    baseline: set[str] = set(_DEFAULT_ON_MODULES)
+    # Level presets own their rosters. Older names keep their shared roster.
+    baseline: set[str] = set() if preset_name in ADOPTION_LEVELS else set(_DEFAULT_ON_MODULES)
     baseline |= set(_PRESETS[preset_name]["baseline"])  # type: ignore[arg-type]
     for mod in _TEAM_STAFFING_GATED:
         if _can_staff_module(mod, resolved_axes):
@@ -2133,7 +2145,7 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
     removed_default_on: list[str] = []
     for name in removes:
         roster.discard(name)
-        if name in _DEFAULT_ON_MODULES:
+        if name in (_DEFAULT_ON_MODULES if preset_name not in ADOPTION_LEVELS else baseline):
             removed_default_on.append(name)
 
     ordered = _canonical_order(roster)
@@ -2178,6 +2190,7 @@ def format_profile_summary(cfg: dict[str, object]) -> str:
         lines.append(f"Explicit remove: {', '.join(s['modules_remove'])}")  # type: ignore[arg-type]
     if s["removed_default_on"]:
         label = ("Omitted from this starter" if s["preset"] == SCIENTIFIC_STARTER
+                 else "Excluded by request" if s["preset"] in ADOPTION_LEVELS
                  else "Default-on opted out")
         lines.append(
             f"{label}: {', '.join(s['removed_default_on'])}"  # type: ignore[arg-type]

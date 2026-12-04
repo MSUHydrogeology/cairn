@@ -38,7 +38,7 @@ reach the full review process before editing a scientific assumption, an
 acted-on result, or a trust boundary.
 <!-- cairn:endif -->
 <!-- cairn:if lifecycle in full -->
-Before you edit for a plan, declare your step (`python dev/tools/intent.py stage --plan <plan> --step <step>`) and claim your files (`python dev/tools/intent.py claim`); then commit your own work, an implementer its changes and a reviewer its review appended to the artifact.
+Before you edit for a plan, declare your step and claim your files with `dev/tools/intent.py` when installed. If it is absent and another session shares the checkout, agree who edits each file before proceeding. Commit your own work, an implementer its changes and a reviewer its review appended to the artifact.
 <!-- cairn:endif -->
 
 ## Review

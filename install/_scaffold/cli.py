@@ -70,7 +70,6 @@ from .config import (
     KNOWN_TOKENS,
     PresetError,
     _AXES,
-    _DEFAULT_ON_MODULES,
     _GITIGNORE_SEEDS,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
@@ -176,8 +175,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "Emit the install manifest (the destination<TAB>source<TAB>kind "
-            "set the scaffold would install, all modules) and exit.  The "
-            "Layer-1 published manifest; needs no --config / --target."
+            "set) and exit. With --config, show only the selected profile's "
+            "files. Without it, show the full published catalog."
         ),
     )
     p.add_argument(
@@ -203,12 +202,34 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _fresh_selection(
+    config_path: Path,
+) -> tuple[dict[str, Any], list[str], dict[str, Any], dict[str, Any] | None]:
+    """Use the same validated choice for a fresh install and its previews."""
+    cfg = load_config(config_path)
+    if "modules" in cfg:
+        if "preset" in cfg:
+            raise PresetError("a profile may not set both `preset:` and `modules:`; "
+                              "use a literal list or tune a preset with modules_add/modules_remove.")
+        modules = succeed_retired_modules(_as_str_list(cfg["modules"], "modules"))
+        return cfg, modules, cfg, None
+    if "preset" not in cfg:
+        if token_gated_modules(cfg) or cfg.get("modules_add") or cfg.get("modules_remove"):
+            raise PresetError("choose a preset or an explicit module list for these module settings.")
+        cfg["preset"] = SCIENTIFIC_STARTER
+    modules, summary = expand_preset(cfg)
+    return cfg, modules, summary["axes"], summary
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point. Returns an exit code.
 
     Promises:
     - A fresh install seeds local copy ignores and uses guarded regular skill
       copies for an in-use alternate harness.
+    - A fresh profile without a module selection uses the scientific starter.
+      The same roster is visible through summary and its selected manifest.
+      The unrestricted manifest still lists every installable file.
     """
     raw = sys.argv[1:] if argv is None else argv
     # `scaffold.py upgrade ...` routes to the adopter upgrade path, which has
@@ -219,98 +240,43 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
-    # --manifest is a read-only emit; it needs neither --config nor
-    # --target (it is the published catalog of all installable files).
-    if args.manifest:
+    if args.manifest and not args.config:
         sys.stdout.write(format_manifest())
         return 0
-
-    # --summary is the pre-install acceptance artifact: resolve the
-    # profile and print it WITHOUT installing.  Needs --config, not --target.
-    if args.summary:
-        if not args.config:
-            print("error: --summary requires --config.", file=sys.stderr)
-            return 1
-        summary_config_path = Path(args.config).resolve()
-        if not summary_config_path.exists():
-            print(
-                f"error: config not found: {summary_config_path}",
-                file=sys.stderr,
-            )
-            return 1
-        try:
-            summary_cfg = load_config(summary_config_path)
-        except Exception as exc:
-            print(f"error loading config: {exc}", file=sys.stderr)
-            return 1
-        if "preset" in summary_cfg and "modules" in summary_cfg:
-            print(
-                "error: a profile may not set both `preset:` and `modules:` "
-                "-- use `preset:` with `modules_add:` / `modules_remove:`, or "
-                "`modules:` alone.",
-                file=sys.stderr,
-            )
-            return 1
-        try:
-            if summary_cfg.get("preset"):
-                sys.stdout.write(format_profile_summary(summary_cfg))
-                # Capability install notice (call site 1 of
-                # 2): the capability install notice, on the pre-install
-                # `--summary` acceptance artifact -- both capabilities are
-                # explicit-selection only, so a Maintainer accepting a
-                # `--summary` never otherwise sees that one was chosen.
-                summary_modules, _summary_s = expand_preset(summary_cfg)
-                notice = capability_install_notice_lines(summary_modules)
-                if notice:
-                    sys.stdout.write("\n".join(notice) + "\n")
-            else:
-                # No preset: the modules: list (or the default-on set) is the
-                # literal install -- summarize it plainly.
-                mods = (
-                    _as_str_list(summary_cfg.get("modules"), "modules")
-                    if "modules" in summary_cfg
-                    else list(_DEFAULT_ON_MODULES)
-                )
-                token_selected = (
-                    [] if "modules" in summary_cfg
-                    else token_gated_modules(summary_cfg)
-                )
-                mods.extend(m for m in token_selected if m not in mods)
-                project = str(summary_cfg.get("project_name") or "<project_name>")
-                out = [f"## Dimension profile -- {project}", "",
-                       "Preset: (none -- literal module list)", "",
-                       "Module roster (to install):"]
-                out.extend(f"  - {m}" for m in mods)
-                if token_selected:
-                    out.extend([
-                        "",
-                        "Token-gated (selected by a declared token): "
-                        + ", ".join(token_selected),
-                    ])
-                out.append("")
-                out.append(
-                    "Does this profile look right before I install anything?"
-                )
-                sys.stdout.write("\n".join(out) + "\n")
-        except PresetError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 1
-        return 0
-
-    if not args.config or not args.target:
-        print(
-            "error: --config and --target are required for an install "
-            "(omit them only with --manifest).",
-            file=sys.stderr,
-        )
+    if not args.config or (not args.target and not (args.summary or args.manifest)):
+        print("error: an install requires --config and --target; a profile summary requires --config.",
+              file=sys.stderr)
         return 1
 
     config_path = Path(args.config).resolve()
+    try:
+        cfg, modules, resolved_axes, preset_summary = _fresh_selection(config_path)
+    except (OSError, ValueError) as exc:
+        print(f"error loading config: {exc}", file=sys.stderr)
+        return 1
+    preset_name = preset_summary["preset"] if preset_summary is not None else None
+    optional = select_optional_templates(resolved_axes)
+    if args.manifest:
+        sys.stdout.write(format_manifest(modules, preset=preset_name, optional=optional))
+        return 0
+    if args.summary:
+        if preset_summary is None:
+            project = str(cfg.get("project_name") or "<project_name>")
+            lines = [f"## Dimension profile -- {project}", "",
+                     "Preset: (none -- literal module list)", "",
+                     "Module roster (to install):"]
+            lines.extend(f"  - {name}" for name in modules)
+            lines.extend(["", "Does this profile look right before I install anything?"])
+            print("\n".join(lines))
+        else:
+            sys.stdout.write(format_profile_summary(cfg))
+        notice = capability_install_notice_lines(modules)
+        if notice:
+            print("\n".join(notice))
+        return 0
+
     target = Path(args.target).resolve()
 
-    if not config_path.exists():
-        print(f"error: config not found: {config_path}", file=sys.stderr)
-        return 1
     if not target.exists():
         print(f"error: target directory not found: {target}", file=sys.stderr)
         return 1
@@ -335,92 +301,20 @@ def main(argv: list[str] | None = None) -> int:
         if warning:
             print(f"  [warn] {warning}", file=sys.stderr)
 
-    # Load config
-    try:
-        cfg = load_config(config_path)
-    except Exception as exc:
-        print(f"error loading config: {exc}", file=sys.stderr)
-        return 1
-
     tokens: dict[str, str] = {
         k: str(v)
         for k, v in cfg.items()
         if isinstance(k, str) and k in KNOWN_TOKENS and v
     }
-    # Module selection (BOOTSTRAP.md Act I-5).  Three mutually-exclusive
-    # shapes, plus the preset fast path:
-    #   * `preset:` -> expand to a roster via the pinned ordered merge
-    #     (resolve axes -> gate-derived baseline -> add/remove); `resolved_axes`
-    #     is the preset point + adopter overrides.
-    #   * `modules:` alone -> today's exact-list semantics (`modules: []` opts
-    #     out of all non-core modules).
-    #   * `modules:` + `preset:` together -> a hard error (no replace-vs-merge
-    #     guessing).
-    #   * neither -> the default-on set, with an opt-out hint.
-    # `resolved_axes` is the feed for axis-driven selection below (optional
-    # templates): the preset-resolved point when a preset is used, else the
-    # raw profile.
-    resolved_axes: dict[str, object]
-    if "preset" in cfg and "modules" in cfg:
+    if preset_summary is not None:
         print(
-            "error: a profile may not set both `preset:` and `modules:` -- "
-            "use `preset:` with `modules_add:` / `modules_remove:` to "
-            "compose, or `modules:` alone for an exact list.",
-            file=sys.stderr,
-        )
-        return 1
-    if cfg.get("preset"):
-        try:
-            modules, _preset_summary = expand_preset(cfg)
-        except PresetError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 1
-        resolved_axes = dict(_preset_summary["axes"])  # type: ignore[arg-type]
-        print(
-            f"  [info] preset `{_preset_summary['preset']}` -> modules: "
+            f"  [info] preset `{preset_name}` -> modules: "
             f"{', '.join(_display_name(name) for name in modules) or '(none)'}.",
             file=sys.stderr,
         )
-        for warn in _preset_summary["staffability_warnings"]:  # type: ignore[union-attr]
-            print(f"  [warn] staffability: {warn}", file=sys.stderr)
-        if _preset_summary["removed_default_on"]:  # type: ignore[index]
-            print(
-                "  [info] default-on opted out via modules_remove: "
-                f"{', '.join(_preset_summary['removed_default_on'])}.",  # type: ignore[arg-type]
-                file=sys.stderr,
-            )
-    elif "modules" in cfg:
-        try:
-            modules: list[str] = succeed_retired_modules(_as_str_list(cfg.get("modules"), "modules"))
-        except PresetError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 1
-        resolved_axes = cfg
-    else:
-        modules = list(_DEFAULT_ON_MODULES)
-        token_selected = token_gated_modules(cfg)
-        modules.extend(m for m in token_selected if m not in modules)
-        resolved_axes = cfg
-        print(
-            "  [info] profile omits `modules:` and `preset:`; installing the "
-            f"default-on set ({', '.join(_DEFAULT_ON_MODULES)}).  Set "
-            "`modules: []` to opt out explicitly, pick a `preset:`, or list a "
-            "specific selection.",
-            file=sys.stderr,
-        )
-        if token_selected:
-            print(
-                "  [info] token-gated additions selected by declared tokens: "
-                f"{', '.join(token_selected)}.",
-                file=sys.stderr,
-            )
+        for warning in preset_summary["staffability_warnings"]:
+            print(f"  [warn] staffability: {warning}", file=sys.stderr)
 
-    # Optional top-level templates (foldback #10): selected by the
-    # dimension axes — e.g. the human-team axis selects CONTRIBUTING.md
-    # at small-multi / large-multi.  Fed the RESOLVED axes (preset point +
-    # overrides when a `preset:` is used, else the raw profile) per the
-    # seam foldback #10 left for the preset path.
-    optional = select_optional_templates(resolved_axes)
     if optional:
         names = ", ".join(dst for _, dst in optional)
         print(
@@ -510,7 +404,6 @@ def main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
 
-    preset_name = str(cfg.get("preset") or "").strip() or None
     if preset_name == SCIENTIFIC_STARTER:
         if args.force:
             print("error: scientific-starter preserves existing files; use the upgrade route for an existing Cairn install.",
@@ -531,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
             "[dry-run] Optional:        ",
             ", ".join(dst for _, dst in optional) or "(none)",
         )
-        dry_preset = str(cfg.get("preset") or "").strip()
+        dry_preset = preset_name
         if dry_preset and dry_preset in _ONBOARDING_PRESETS:
             print(
                 f"[dry-run] Onboarding:      "
@@ -840,10 +733,7 @@ def main(argv: list[str] | None = None) -> int:
     # if the tree diverges from a clean install (P-1) -- then it points the
     # user at `upgrade --init-lock`, or at `upgrade --plan` when a readable
     # lockfile is already there, and the install still succeeds.
-    lock_profile: dict[str, Any] = {"preset": cfg.get("preset")}
-    if preset_name == SCIENTIFIC_STARTER:
-        lock_profile["preset"] = preset_name
-    lock_profile["axes"] = embedded_axes
+    lock_profile = {"preset": preset_name, "axes": embedded_axes}
     planning = target / "dev" / "PLANNING.md"
     board_written = any(path == planning and status == "installed"
                         for path, _u, _s, status in onboarding_results)

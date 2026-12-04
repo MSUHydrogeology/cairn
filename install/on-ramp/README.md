@@ -52,8 +52,9 @@ reflections, claim check, incident trackers, the documentation plan, content
 security, security verification, work intents and the test graph. See the
 [template reference](../../docs/templates.md) for the full inventory.
 
-For a small notebook or script, choose the explicit
-[`scientific-starter` profile](../profiles/scientific-starter.yml). It installs
+For a small notebook or script, start with
+[`scientific-starter`](../profiles/scientific-starter.yml), the default for a
+new install with no preset or module list. It installs
 the short development guide, rules and session routines, plus content security.
 The first task records a known result you can reproduce with your existing
 tools. The guide shows when a change needs the full review process and how to
@@ -64,13 +65,16 @@ upgrade to it. Use the existing bootstrap procedure with this profile.
 | Your project | Start here | A practice to use now |
 |---|---|---|
 | One scientist starting a notebook or script | [Try the quickstart](../../docs/quickstart.md), then use the [scientific starter](../profiles/scientific-starter.yml) with the [new-project bootstrap](../BOOTSTRAP.md#act-i--understand). | Record a known result and how you reproduce it. Check it after changing the calculation. |
-| Code already in use by others | [Assess the existing code](../codebase-readiness-report.md) and see the [solo legacy recipe](../../docs/solo-legacy-recipe.md). | Record the existing outputs before changing them, and write down the scientific assumptions callers rely on. |
-| A team editing the same code | Compare [the available profiles](../profiles/) through the [bootstrap guide](../BOOTSTRAP.md#act-i--understand). | Use work intents to flag overlapping edits and an independent reviewer to check important changes. |
+| Code already in use by others | Consider [`scientific-project`](../profiles/scientific-project.yml) after [assessing the existing code](../codebase-readiness-report.md). | Record the existing outputs, then review changes that affect the assumptions callers rely on. |
+| A team editing the same code | Consider [`scientific-team`](../profiles/scientific-team.yml) through the [bootstrap guide](../BOOTSTRAP.md#act-i--understand). | Use work intents to flag overlapping edits. Consider turning on Meter if you want usage counts. |
 
 Sensitive data can warrant stricter handling at any size. A large inherited
-codebase can warrant architecture review even with one Maintainer. These are
-choices you can make with the current profiles and modules. Named adoption
-levels are planned guidance.
+codebase can warrant architecture review even with one Maintainer. The test
+graph stays available for projects that need it. The older named presets keep
+their rosters, and upgrades keep tools already installed unless you choose a
+removal. Before accepting a profile, use `scaffold.py --summary --config <profile>`
+for its module list and `scaffold.py --manifest --config <profile>` for the
+managed file list.
 
 Three ways to arrive at a profile, from least to most help:
 

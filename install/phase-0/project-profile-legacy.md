@@ -104,11 +104,21 @@ rubrics):
 
 ### Module-selection signals
 
+Use declared facts and a bounded inventory to recommend a starting level.
+Inspect at most 50 tracked paths or stop sooner once the project's size,
+test entry and working practices are clear. Use local path metadata from
+ordinary paths below the project root. Skip links and linked parents. Do not
+open logs, data or credentials for placement, and keep sensitive values out
+of the profile. If the visible facts leave placement uncertain, say what is
+missing and leave the choice open. A recommendation authorizes no write,
+module install or Meter reading.
+
 Beyond the axes, two conditions select team-gated modules:
 
 * **Trust boundary?** Does untrusted input meet the system
   (deserialization, subprocess invocation, file / network I/O,
-  path handling)? If so, select the `security-review` module —
+  path handling)? Ask separately about credentials, private data and network
+  exposure. If a boundary exists, recommend the `security-review` module —
   the gate is trust-boundary-first; complexity tunes the review
   cadence and depth (see `modules/team-gated/security-review.md`).
 * **Issue tracker?** Does the team use an issue tracker for gap /
