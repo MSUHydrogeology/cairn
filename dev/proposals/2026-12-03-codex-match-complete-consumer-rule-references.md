@@ -46,7 +46,9 @@ An unrelated word still blocks closeout, an actual surviving rule reference slip
 
 **Scope delta**: preserved.
 
-## Ordinary review — 2026-12-03, Codex (Reviewer)
+## Review -- Codex (Reviewer) -- 2026-12-03
+
+**Tier**: usual
 
 **Verdict: REVISE.** The intended distinction needs an observable boundary before implementation.
 
