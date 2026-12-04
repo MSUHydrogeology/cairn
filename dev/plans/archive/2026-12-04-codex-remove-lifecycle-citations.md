@@ -1,7 +1,7 @@
 # Plan: Replace expired lifecycle citations
 
-**Source proposal**: [Lifecycle citation cleanup](../proposals/archive/2026-12-03-codex-remove-lifecycle-citations.md)
-**Status**: ready-to-archive
+**Source proposal**: [Lifecycle citation cleanup](../../proposals/archive/2026-12-03-codex-remove-lifecycle-citations.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md
@@ -59,3 +59,15 @@ The recorded checks cover the syntax and prose gates, but the residual audit mis
 ## Code review response
 
 Replaced the two split-plan references and the testing chunk range named in the review. The exact residual search now finds none of them, and both executable syntax trees match.
+
+## Plan costs
+
+Saved Meter report age 2272 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| plan-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 74.319 s (1 run) |
+
+Commits: 8 before the archive commit (changed the plan or name it).
