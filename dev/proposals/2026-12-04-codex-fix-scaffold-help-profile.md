@@ -37,3 +37,27 @@ The existing `test_both_parser_paths_install_byte_identical_trees[help]` in
 Rerun that case and compare the CLI module's parsed code with the previous
 version, excluding its top-level docstring. This verifies that the change
 fixes the example and preserves the installer logic.
+
+## Review -- Codex (Reviewer) -- 2026-12-04
+
+**Tier**: usual
+
+The proposal restores a copyable installer example by removing one retired
+module. I found no blocking issue in commit `70670df3`. I read the example,
+the help corpus extraction and the installer parity test in
+`tests/test_profile_grammar.py`, and the applicable protected-surface and
+testing rules. The test installs the extracted help example through both
+parser paths. I did not run tests or verify the proposed edit; those checks
+remain for implementation. Security Review remains required by
+`dev/rules/protected-surfaces.md`.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes. Removing the obsolete row repairs the example without adding an obsolete module back to the installer.
+2. **How does it fit the project?** It changes the existing scaffold help example and reuses its existing installation test.
+3. **Best alternative.** Leave the example unchanged, but adopters copying it would retain the reported installation failure.
+4. **What would show it wrong.** The remaining example failing the named installation test, or the code comparison showing a change beyond the module docstring.
+
+**Does any rule weaken or disappear?** The proposed deletion removes an
+example module selection, not an agent duty. The remaining example and the
+protected-surface review requirement stay in place.
