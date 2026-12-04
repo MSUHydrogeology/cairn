@@ -14,9 +14,9 @@ Use the existing short Consumer pass after v0.9.1, and retire only unreferenced 
 
 ## Context
 
-The `v0.9.1` tag exists locally, and `dev/modules/consumer.md` already defines the procedure and archive-retirement scope. Work needs a clean starting commit and the module’s safeguards and checks. [v0.10 roadmap](../PLANNING.md#v010)
+The `v0.9.1` tag exists locally, and `dev/modules/consumer.md` already defines the procedure and archive-retirement scope. Work needs a clean starting commit and the module’s safeguards and checks. [v0.10 roadmap](../../PLANNING.md#v010)
 
-[Consumer procedure](../modules/consumer.md).
+[Consumer procedure](../../modules/consumer.md).
 
 ## Proposal
 

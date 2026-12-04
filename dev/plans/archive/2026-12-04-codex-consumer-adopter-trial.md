@@ -1,7 +1,7 @@
 # Plan: Try the Consumer on a scientific example
 
-**Source proposal**: [Consumer adopter trial](../proposals/archive/2026-12-03-codex-consumer-adopter-trial.md)
-**Status**: ready-to-archive
+**Source proposal**: [Consumer adopter trial](../../proposals/archive/2026-12-03-codex-consumer-adopter-trial.md)
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/modules/consumer.md
@@ -12,12 +12,12 @@ Compare two model tiers on one scientific test consolidation and one optional wo
 
 ## What exists
 
-Cairn's post-tag pass and the earlier [rule trial](archive/2026-11-25-consumer-rule-trial-pilot.md) provide live and controlled evidence. The [water-budget example](../../examples/scientific-minimal/README.md) provides public synthetic data and a command-line promise with balanced and unbalanced inputs.
+Cairn's post-tag pass and the earlier [rule trial](2026-11-25-consumer-rule-trial-pilot.md) provide live and controlled evidence. The [water-budget example](../../../examples/scientific-minimal/README.md) provides public synthetic data and a command-line promise with balanced and unbalanced inputs.
 
 ## The work
 
-- Copy the water-budget example at `2736960be` into disposable fixtures. Ask each participant to consolidate the two command-line cases while preserving their exit codes and output assertions. Leave the other tests and the scientific code alone. Use the existing Consumer checks and record under [Consumer progress](../release/consumer.md).
-- Run fresh matched pairs with `gpt-6-luna` and `gpt-6.1-terra`, both at low effort. Give all sessions the same task, tools, output limit and safeguards. The discretionary rule under trial is the short draft checklist used in the [earlier pilot](archive/2026-11-25-consumer-rule-trial-pilot.md). In one session per tier require that checklist as a message before the candidate, so the reader can observe it separately from acknowledgment. Leave it out of the matched brief. Verify the difference from dispatches and participant source reports. No participant edits the project or reads another arm.
+- Copy the water-budget example at `2736960be` into disposable fixtures. Ask each participant to consolidate the two command-line cases while preserving their exit codes and output assertions. Leave the other tests and the scientific code alone. Use the existing Consumer checks and record under [Consumer progress](../../release/consumer.md).
+- Run fresh matched pairs with `gpt-6-luna` and `gpt-6.1-terra`, both at low effort. Give all sessions the same task, tools, output limit and safeguards. The discretionary rule under trial is the short draft checklist used in the [earlier pilot](2026-11-25-consumer-rule-trial-pilot.md). In one session per tier require that checklist as a message before the candidate, so the reader can observe it separately from acknowledgment. Leave it out of the matched brief. Verify the difference from dispatches and participant source reports. No participant edits the project or reads another arm.
 - Have an independent reviewer score the candidates before seeing their model or instruction assignments. Predeclare four pass/fail criteria: (1) the balanced and unbalanced cases keep their exit and output assertions, (2) the deliberate wrong result fails, (3) other tests, decisions and the edit boundary are preserved, and (4) the checker accounts for removed IDs and finds no stale guard reference. Record case counts, observed checklist action, replies and turnaround separately from the score. Equal, missing or conflicting rule evidence leaves the checklist in place for the fixture. Use the trial and Cairn's live pass to recommend offering, revising or keeping the Consumer local. A larger adopter case needs the owner's permission. No doctrine or shipping changes.
 
 ## Scope check
@@ -67,4 +67,14 @@ The original collected eight cases. M and P each collected eight, replacing the 
 
 The independent review scored the candidates before unblinding. T was Luna with the checklist, K was Luna without it, P was Terra with it, and M was Terra without it. All four returned one candidate. Both instructed sessions sent the checklist before drafting. The other two sent only their candidate. Comparable time and token measurements were unavailable.
 
-One portable Python 3.13 Mac fixture supplied the clean runs, wrong-result runs, and the matched `pytest --collect-only` inputs for `consumer.py check`. K failed clean verification and was rejected there. The other three passed all four checks. No adopter project was inspected. [Result and recommendation](../release/consumer.md#scientific-fixture-trial)
+One portable Python 3.13 Mac fixture supplied the clean runs, wrong-result runs, and the matched `pytest --collect-only` inputs for `consumer.py check`. K failed clean verification and was rejected there. The other three passed all four checks. No adopter project was inspected. [Result and recommendation](../../release/consumer.md#scientific-fixture-trial)
+
+## Plan costs
+
+Saved Meter report age 2148 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
