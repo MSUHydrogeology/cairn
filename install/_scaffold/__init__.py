@@ -98,8 +98,8 @@ from .security import (  # noqa: E402
 # -----------------------------------------------------------------------
 # Extracted to the config leaf; pure stdlib. Re-exported
 # here so the engine's internal references and the ``install.scaffold`` facade
-# are unchanged. The trust anchor ``_MODULE_MAPPINGS`` is owned here now (plan
-# 0B.3); security_check.py imports it from this narrow owner. The dev-tree /
+# are unchanged. The trust anchor ``_MODULE_MAPPINGS`` lives in the config leaf.
+# security_check.py imports it from there. The dev-tree /
 # gitignore / fan-out WRITE functions stay in the engine (they consume this data).
 from .config import (  # noqa: F401  (re-exported for the facade)
     InstallSpec,
@@ -282,8 +282,7 @@ from .upgrade import (  # noqa: F401  (re-exported for the facade)
 # Extracted to the lockfile leaf; pure stdlib. Re-exported
 # here so the engine's internal references and the ``install.scaffold`` facade
 # are unchanged. The trust anchor (read_lockfile + lock constants + _LIVING_STATE_DSTS)
-# is owned here now (plan 0B.3); verify_integrity.py imports it from this narrow
-# owner. The install-time WRITER write_install_lockfile + _lock_file_list stay in
+# lives in the lockfile leaf. verify_integrity.py imports it from there. The install-time WRITER write_install_lockfile + _lock_file_list stay in
 # install module with the onboarding and manifest writers.
 from .lockfile import (  # noqa: F401  (re-exported for the facade)
     _BASE_CACHE_REL,

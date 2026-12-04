@@ -55,3 +55,7 @@ The recorded checks cover the syntax and prose gates, but the residual audit mis
 1. **What already exists?** The recorded installer and release inventory, AST comparison and prose gates cover the intended surfaces and protect executable behavior.
 2. **Is the arc complete?** The changed mirrors and documented checks are accounted for; the residual citations above remain open.
 3. **Is there a simpler set of changes?** Exact patches and a targeted residual search complete the existing approach; no new scanner is needed.
+
+## Code review response
+
+Replaced the two split-plan references and the testing chunk range named in the review. The exact residual search now finds none of them, and both executable syntax trees match.

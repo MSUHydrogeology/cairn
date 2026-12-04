@@ -767,7 +767,7 @@ def test_fail_closed_on_a_missing_target_with_real_bandit(tmp_path, monkeypatch)
 
 @pytest.mark.skipif(not _bandit_available(), reason="bandit not installed")
 def test_run_bandit_clean_with_bandit_present() -> None:
-    # The shipped surface is clean of unallowlisted MEDIUM+ after Chunks 1-3.
+    # The shipped surface is clean of unallowlisted medium-or-higher findings.
     assert security_check.run_bandit() == 0
 
 
