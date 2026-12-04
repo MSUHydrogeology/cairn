@@ -1,7 +1,7 @@
 # Plan: Close the work day and share lasting lessons
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-promote-lessons-at-session-end.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -61,3 +61,10 @@ Walking the instructions: a clear end-of-day statement permits one reflection of
 1. **What already exists?** The session command, private reflection and shared review routes carry the new prompt and lesson handling.
 2. **Is the arc complete?** The reported checks cover the scaffold and manual invocation; the count and private routing are described for later use.
 3. **Is there a simpler set of changes?** The shared note and existing routes avoid adding automation or another lesson tool.
+
+## Closeout
+
+The review covered the approved session choices, private lesson routing and
+deduplication. Batch the affected graph files with the Operator changes.
+The Dashboard can use the same available-date rule when its reader is built in
+v0.11.
