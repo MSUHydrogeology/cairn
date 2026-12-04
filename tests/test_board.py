@@ -148,6 +148,116 @@ def test_next_stops_rather_than_guessing_when_evidence_is_missing(tree):
     assert out.returncode == 0 and out.stdout.startswith("NEXT: stop -- ")
 
 
+def _heavy_plan_route(tree, source=SOURCE):
+    active = tree.root / "dev/proposals/2026-01-01-loader.md"
+    if active.exists():
+        active.unlink()
+    tree.add("dev/proposals/archive/2026-01-01-source.md", source.replace(
+        "**Tier**: standard", "**Tier**: heavy"))
+    plan = PLAN.replace("ready-to-implement", "awaiting-plan-review")
+    plan = plan.replace("required(Internal)",
+                        "required(Internal + Internal Security Review)")
+    plan = plan.replace("## Plan review -- Reviewer -- 2026-01-06\n"
+                        "**Verdict**: ACCEPT\n\nEvidence recorded.\n\n", "")
+    tree.add("dev/plans/2026-01-05-loader.md", plan)
+
+
+def test_next_routes_heavy_plan_through_ordinary_then_plan_security_review(tree):
+    _heavy_plan_route(tree)
+    route = tree.board("--next").stdout
+    assert route.strip() == (
+        "NEXT (reviewer, medium): dev/plans/2026-01-05-loader.md -- review")
+    plan_path = "dev/plans/2026-01-05-loader.md"
+    base_plan = (tree.root / plan_path).read_text(encoding="utf-8")
+    plan = base_plan
+    plan += "\n## Plan review -- Reviewer -- 2026-01-06\n"
+    plan += "**Verdict**: ACCEPT\n\nEvidence recorded.\n"
+    tree.add(plan_path, plan.replace("awaiting-plan-review", "revising-plan"))
+    assert tree.board("--next").stdout.strip() == (
+        "NEXT (Security reviewer, high): dev/plans/2026-01-05-loader.md -- "
+        "Security Review")
+    plan += "\n## Plan Security Review -- Reviewer -- 2026-01-07\n"
+    plan += "**Verdict**: ACCEPT\n\nEvidence recorded.\n"
+    tree.add(plan_path, plan.replace("awaiting-plan-review", "ready-to-implement")
+             .replace("revising-plan", "ready-to-implement"))
+    assert tree.board("--next").stdout.strip() == (
+        "NEXT (implementer, low): dev/plans/2026-01-05-loader.md -- "
+        "start or continue the reviewed plan")
+    legacy = base_plan.replace("awaiting-plan-review", "ready-to-implement")
+    legacy += ("\n## Plan review -- Reviewer -- 2026-01-06\n"
+               "**Verdict**: ACCEPT\n\nEvidence recorded.\n")
+    legacy += ("\n## Plan review -- Security Reviewer -- 2026-01-07\n"
+               "**Tier**: Internal Security Review\n**Verdict**: ACCEPT\n\n"
+               "Evidence recorded.\n")
+    tree.add(plan_path, legacy)
+    assert tree.board("--next").stdout.strip() == (
+        "NEXT (implementer, low): dev/plans/2026-01-05-loader.md -- "
+        "start or continue the reviewed plan")
+
+
+def test_next_checks_explicit_proposal_security_obligation_on_heavy_plan(tree):
+    source = SOURCE.replace("**Review**: usual", "**Review**: usual + Security Review")
+    _heavy_plan_route(tree, source)
+    stopped = tree.board("--next").stdout
+    assert "source proposal lacks required review evidence" in stopped
+    source += ("\n## Security Review -- Reviewer -- 2026-01-03\n"
+               "**Verdict**: ACCEPT\n\nEvidence recorded.\n")
+    tree.add("dev/proposals/archive/2026-01-01-source.md", source.replace(
+        "**Tier**: standard", "**Tier**: heavy"))
+    assert tree.board("--next").stdout.strip() == (
+        "NEXT (reviewer, medium): dev/plans/2026-01-05-loader.md -- review")
+
+
+def test_next_preserves_conflicting_decision_and_ambiguous_join_stops(tree):
+    _heavy_plan_route(tree, SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
+                      .replace("**ACCEPTED.** Authority.",
+                               "**ACCEPTED.** Also REJECTED."))
+    assert "Decision outcome is ambiguous" in tree.board("--next").stdout
+    _heavy_plan_route(tree)
+    active_source = SOURCE.replace("**Status**: accepted", "**Status**: accepted")
+    tree.add("dev/proposals/2026-01-02-heavy.md", active_source.replace(
+        "**Tier**: standard", "**Tier**: heavy"))
+    for rel in ("dev/plans/2026-01-05-loader.md", "dev/plans/2026-01-06-loader-copy.md"):
+        tree.add(rel, PLAN.replace("dev/proposals/archive/2026-01-01-source.md",
+                                   "dev/proposals/2026-01-02-heavy.md").replace(
+                                       "2026-01-05", "2026-01-06" if "06-" in rel
+                                       else "2026-01-05"))
+    assert "duplicate plan joins" in tree.board("--next").stdout
+
+
+def test_next_stops_on_duplicate_required_plan_reviews(tree):
+    _heavy_plan_route(tree)
+    path = tree.root / "dev/plans/2026-01-05-loader.md"
+    plan = path.read_text(encoding="utf-8")
+    security = ("\n## Plan Security Review -- Reviewer -- 2026-01-06\n"
+                "**Verdict**: ACCEPT\n\nEvidence.\n")
+    tree.add(path.relative_to(tree.root).as_posix(), plan + security + security)
+    assert "duplicate review authority" in tree.board("--next").stdout
+
+
+def test_next_keeps_heavy_work_without_plan_stopped(tree):
+    (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
+    source = SOURCE.replace("**Tier**: standard", "**Tier**: heavy")
+    tree.add("dev/proposals/2026-01-02-heavy.md", source)
+    assert "heavy work without a plan requires a proposal Security Review" in (
+        tree.board("--next").stdout)
+
+
+def test_next_keeps_light_and_standard_accepted_routes(tree):
+    (tree.root / "dev/proposals/2026-01-01-loader.md").unlink()
+    light = SOURCE.replace("**Tier**: standard", "**Tier**: light")
+    tree.add("dev/proposals/2026-01-02-light.md", light)
+    assert tree.board("--next").stdout.strip() == (
+        "NEXT (implementer, low): dev/proposals/2026-01-02-light.md -- "
+        "complete accepted scope and checks")
+    (tree.root / "dev/proposals/2026-01-02-light.md").unlink()
+    standard = SOURCE
+    tree.add("dev/proposals/2026-01-03-standard.md", standard)
+    assert tree.board("--next").stdout.strip() == (
+        "NEXT (plan author, medium): dev/proposals/2026-01-03-standard.md -- "
+        "triage and open the plan")
+
+
 def test_an_unknown_status_is_shown_with_a_warning_and_a_missing_header_does_not_crash(tree):
     tree.add("dev/proposals/2026-02-01-odd.md", "# Odd\n\n**Status**: half-baked\n\n## Body\n")
     tree.add("dev/proposals/2026-02-02-bare.md", "no header at all\n")

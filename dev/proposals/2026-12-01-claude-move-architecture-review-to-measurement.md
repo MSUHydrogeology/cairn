@@ -42,7 +42,7 @@ A fresh install puts the rubric in `dev/measurement/`. An upgrade of an install 
 
 None. Tier: heavy, because this changes what the installer does for existing installs. Only the Maintainer may lower it.
 
-## Review 1 (Claude, Reviewer, 2026-12-01)
+## Review -- Claude (Reviewer) -- 2026-12-01
 
 **Verdict: REVISE.** The move is wanted and cheap to describe, but the proposal copies a pattern built for a default-on file onto an opt-in module without saying what changes, and its list of edits is incomplete. I read the tree at `3dc38efb`. I ran no tests and no test graph (Maintainer order: none until ship); every claim below is from reading code and files.
 

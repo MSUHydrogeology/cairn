@@ -197,7 +197,9 @@ def _next_review_state(text: str, stage: str) -> Tuple[int, int]:
                 heading.startswith("Review --")
                 or heading.startswith("Security Review --")):
             continue
-        if stage == "plan" and not heading.startswith("Plan review --"):
+        if stage == "plan" and not (
+                heading.startswith("Plan review --")
+                or heading.startswith("Plan Security Review --")):
             continue
         if stage == "code" and not (
                 heading.startswith("Code review --")
@@ -428,9 +430,6 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
             if not ordinary or need_security and not security:
                 raise _NextStop("accepted proposal lacks required review evidence")
             tier = _next_decision(text)
-            if tier == "heavy" and not need_security:
-                raise _NextStop(
-                    "heavy Decision requires a proposal Security Review obligation")
             source_path = path.relative_to(root).as_posix()
             linked = []
             joins_skipped = skipped if skipped is not None else []
@@ -446,6 +445,9 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
                 raise _NextStop("proposal has duplicate plan joins")
             if linked:
                 return None
+            if tier == "heavy":
+                raise _NextStop(
+                    "heavy work without a plan requires a proposal Security Review")
             if tier == "light":
                 return "implementer", "low", "complete accepted scope and checks", "proposal"
             return "plan author", "medium", "triage and open the plan", "proposal"
@@ -477,9 +479,6 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
     if (source_need_ordinary and not source_ordinary
             or source_need_security and not source_security):
         raise _NextStop("source proposal lacks required review evidence")
-    if tier == "heavy" and not source_need_security:
-        raise _NextStop(
-            "heavy Decision requires a source proposal Security Review obligation")
     plan_review_move = _next_review_move(
         text, fields, "Plan review", "plan", require_security=tier == "heavy")
     if status == "awaiting-plan-review":
