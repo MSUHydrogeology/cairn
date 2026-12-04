@@ -20,6 +20,7 @@ dev/tools/graph_release.py — the release fixtures exercise the native receipt 
 """
 
 import ast
+import base64
 import hashlib
 import io
 import json
@@ -30,6 +31,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -282,6 +284,30 @@ def test_two_worker_run_requires_complete_worker_collections_and_records_outcome
     assert (root / "teardown-ran").is_file()
     status = _graph(root, "status").stdout
     assert "failed" in status and "skipped" in status
+
+
+def test_managed_vm_graph_checks_worker_base_and_records_results(graph_root, monkeypatch):
+    pytest.importorskip("xdist")
+    from dev.tools import vm
+
+    monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
+    monkeypatch.chdir(graph_root)
+    with tempfile.TemporaryDirectory(prefix="vm-graph-fixture-") as scratch:
+        monkeypatch.setattr(tempfile, "tempdir", scratch)
+        (graph_root / TARGET).write_text(
+            'import os\nfrom pathlib import Path\n'
+            'def test_base(tmp_path):\n'
+            '    base = Path(os.environ["CAIRN_VM_PYTEST_BASETEMP"])\n'
+            '    assert tmp_path.is_relative_to(base)\n'
+            '    assert tmp_path.relative_to(base).parts[0].startswith("popen-gw")\n',
+            encoding="utf-8")
+        _commit_fixture(graph_root, TARGET)
+        words = [sys.executable, "dev/tools/test_graph_run.py", "run", "-n", "2", "--files", CANARY, TARGET]
+        payload = base64.urlsafe_b64encode(json.dumps(["graph", words]).encode("ascii")).decode("ascii")
+        assert vm.main(["_run_here", payload]) == 0
+        assert not list(Path(scratch).iterdir())
+    status = _graph(graph_root, "status").stdout
+    assert "test_target.py:" not in status
 
 
 def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root, monkeypatch):

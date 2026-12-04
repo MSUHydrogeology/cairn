@@ -58,6 +58,8 @@ Promises:
   A deselected, absent or wholly skipped test is not a pass.
   The table's ``pythonpath`` folders go before the root on the child's
   ``PYTHONPATH``; pytest settings may name only those folders or the root.
+- A managed VM run gives each pytest launch its own verified temporary base
+  and refuses a conflicting base before collection.
 - A result stays green while its stored key matches today's, however many runs
   pass between. A failure at a different key does not block a later pass, and a
   record converted from an older store carries no commit.
@@ -2075,7 +2077,17 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     markExpr = _mark_expr(config) if markExpr is None else markExpr
     if markExpr not in allowed:
         raise ValueError('-m text is not one the table allows')
-    pathTemp = Path(tempfile.mkdtemp(prefix='test-graph-'))
+    managed = os.environ.get('CAIRN_VM_GRAPH_TEMP') if not certificate else None
+    if managed is not None:
+        folder = Path(managed)
+        if (not folder.is_absolute() or not folder.is_dir() or folder.resolve() != folder
+                or folder.is_symlink() or folder.is_junction()):
+            raise ValueError('managed VM pytest requires a regular invocation folder')
+        inherited = shlex.split(os.environ.get('PYTEST_ADDOPTS', ''))
+        configured = _setting_args(_pytest_settings(root / config['pytest_config']), 'addopts')
+        if any(arg == '--basetemp' or arg.startswith('--basetemp=') for arg in inherited + configured):
+            raise ValueError('managed VM pytest requires its single private temporary base')
+    pathTemp = Path(tempfile.mkdtemp(prefix='test-graph-', dir=managed))
     pathResults = pathTemp / 'results.json'
     originArgs = (['--graph-package', config['packageName']] if config['packagePrefix'] else [
         arg for name in config['codeRootNames'] for arg in ('--graph-code-root', name)])
@@ -2098,6 +2110,8 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
     if not certificate:
         args += [arg for name in config.get('watched_distributions', ())
                  for arg in ('--graph-watched-distribution', name)]
+    if managed is not None:
+        args += ['--basetemp', str(pathTemp / 'pytest')]
     watch = None
     if progress is not None:
         if certificate:
@@ -2117,7 +2131,7 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
             env['CAIRN_FULL_SUITE'] = '1'
     else:
         dropped = (*_DROPPED_VARIABLES, _APPROVED_TEST_FILES, 'CAIRN_FULL_SUITE',
-                   'CAIRN_RELEASE_GATE_ACTIVE')
+                   'CAIRN_RELEASE_GATE_ACTIVE', 'CAIRN_VM_GRAPH_TEMP', 'CAIRN_VM_PYTEST_BASETEMP')
         env = {key: value for key, value in os.environ.items() if key not in dropped}
         inherited = env.get('PYTHONPATH')
         env['PYTHONPATH'] = os.pathsep.join(
@@ -2125,6 +2139,8 @@ def start_pytest(root, paths, workers=None, markExpr=None, *, config, certificat
              *([inherited] if inherited else [])])
         if approved_scope:
             env[_APPROVED_TEST_FILES] = json.dumps([sys.platform, sorted(paths)])
+        if managed is not None:
+            env['CAIRN_VM_PYTEST_BASETEMP'] = str(pathTemp / 'pytest')
     plugin = root / config['toolFolder'] / (_PLUGIN_NAME + '.py')
     env[_LAUNCH_REQUEST] = json.dumps((_binding(paths), workers, str(plugin.resolve())))
     try:

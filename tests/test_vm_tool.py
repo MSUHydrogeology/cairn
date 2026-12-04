@@ -11,9 +11,15 @@ Guards:
 
 from __future__ import annotations
 
+import base64
 import json
+import os
 import shlex
+import shutil
 import subprocess
+import sys
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -72,7 +78,10 @@ def test_graph_runs_only_the_approved_count_and_passes_it_on(monkeypatch):
     monkeypatch.setattr(vm, "_ssh", ssh)
     assert vm.graph(POSIX, 3, False) == 2 and len(sent) == 1
     assert vm.graph(POSIX, 2, False) == 0
-    assert "--maintainer-approved 2 -n 2 --files tests/test_a.py tests/test_b.py" in sent[2]
+    route, words = json.loads(base64.urlsafe_b64decode(shlex.split(sent[2])[-1]))
+    assert route == "graph"
+    assert words[-7:] == ["--maintainer-approved", "2", "-n", "2", "--files",
+                          "tests/test_a.py", "tests/test_b.py"]
 
 
 def test_clean_and_check_use_only_read_only_commands(monkeypatch):
@@ -88,7 +97,7 @@ def test_clean_and_check_use_only_read_only_commands(monkeypatch):
     assert vm.main(["check", "linux"]) == 0
     assert commands == [
         vm.remote_command(POSIX, ["git", "--no-optional-locks", "status", "--porcelain"]),
-        vm.remote_command(POSIX, ["{python}", "dev/tools/vm.py", "_check_here"]),
+        vm.remote_command(POSIX, ["{python}", "-B", "dev/tools/vm.py", "_check_here"]),
     ]
 
 
@@ -114,6 +123,118 @@ def test_check_reports_only_safe_fields(tmp_path, capsys, monkeypatch, with_log)
         "Visible VM test processes: 1",
         "Last graph run: " + ("8 test files, exit 3" if with_log else "unavailable"),
     ]
+
+
+def _request(words):
+    return base64.urlsafe_b64encode(json.dumps(["run", words]).encode("ascii")).decode("ascii")
+
+
+@pytest.fixture
+def local_vm(tmp_path, monkeypatch):
+    checkout = tmp_path / "checkout"
+    tools = checkout / "dev/tools"
+    tools.mkdir(parents=True)
+    for name in ("test_graph_plugin.py", "test_graph_environment.py"):
+        shutil.copyfile(Path(vm.__file__).with_name(name), tools / name)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    monkeypatch.chdir(checkout)
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
+    return checkout, scratch
+
+
+@pytest.mark.parametrize("source", ["none", "command", "environment", "config"])
+def test_direct_pytest_uses_its_base_and_refuses_conflicts_before_setup(local_vm, monkeypatch, source):
+    checkout, scratch = local_vm
+    sentinel = checkout.parent / "another-project"
+    sentinel.mkdir()
+    marker = sentinel / "collected"
+    (checkout / "conftest.py").write_text(
+        f"from pathlib import Path\nPath({str(marker)!r}).touch()\n", encoding="utf-8")
+    (checkout / "test_example.py").write_text(
+        'import os\nfrom pathlib import Path\n'
+        'def test_private_base(tmp_path):\n'
+        '    assert tmp_path.is_relative_to(Path(os.environ["CAIRN_VM_PYTEST_BASETEMP"]))\n',
+        encoding="utf-8")
+    words = [sys.executable, "-B", "-m", "pytest", "-q", "test_example.py"]
+    if source == "command":
+        words += ["--basetemp", str(sentinel)]
+    elif source == "environment":
+        monkeypatch.setenv("PYTEST_ADDOPTS", f'--basetemp="{sentinel}"')
+    elif source == "config":
+        (checkout / "pytest.ini").write_text(f'[pytest]\naddopts = --basetemp="{sentinel}"\n', encoding="utf-8")
+        words += ["-o", "addopts="]  # the override would otherwise hide the conflict
+    assert vm.main(["_run_here", _request(words)]) == (0 if source == "none" else 4)
+    assert marker.exists() == (source == "none")
+    assert sentinel.is_dir() and not list(scratch.iterdir())
+
+
+@pytest.mark.parametrize("status", [0, 7])
+def test_generic_run_owns_only_its_default_scratch(local_vm, capsys, status):
+    checkout, scratch = local_vm
+    sentinel = scratch / "another-project"
+    sentinel.mkdir()
+    result = checkout / "used-temp"
+    code = (f"from pathlib import Path; import tempfile, sys; "
+            f"Path({str(result)!r}).write_text(tempfile.gettempdir()); sys.exit({status})")
+    assert vm.main(["_run_here", _request([sys.executable, "-c", code])]) == status
+    used = Path(result.read_text())
+    assert used.parent == scratch and used != sentinel and not used.exists()
+    assert list(scratch.iterdir()) == [sentinel]
+    assert "private default scratch only" in capsys.readouterr().err
+
+
+def test_overlapping_runs_keep_each_others_scratch(local_vm, monkeypatch):
+    _checkout, scratch = local_vm
+    folders = []
+    payload = _request([sys.executable, "-c", "pass"])
+
+    def launch(words, *, env, check=False):
+        folder = Path(env["TMPDIR"])
+        folders.append(folder)
+        (folder / "active").touch()
+        if len(folders) == 1:
+            assert vm.main(["_run_here", payload]) == 0
+            assert (folder / "active").exists()
+        return subprocess.CompletedProcess(words, 0)
+
+    monkeypatch.setattr(vm.subprocess, "run", launch)
+    assert vm.main(["_run_here", payload]) == 0
+    assert len(set(folders)) == 2 and not list(scratch.iterdir())
+
+
+@pytest.mark.parametrize("redirect", ["root", "descendant"])
+def test_vm_cleanup_does_not_reach_replaced_or_redirected_paths(local_vm, monkeypatch, redirect):
+    _checkout, scratch = local_vm
+    sentinel = scratch / "another-project"
+    sentinel.mkdir()
+    marker = sentinel / "keep"
+    marker.write_text("outside", encoding="utf-8")
+    original_mode = marker.stat().st_mode
+    run = subprocess.run
+
+    def change_tree(words, *, env, check=False):
+        root = Path(env["TMPDIR"])
+        if redirect == "root":
+            root.rename(root.with_name("original"))
+            root.mkdir()
+            (root / "keep").write_text("replacement", encoding="utf-8")
+        elif os.name == "nt":
+            run(["cmd", "/c", "mklink", "/J", str(root / "redirect"), str(sentinel)],
+                capture_output=True, check=True)
+        else:
+            (root / "redirect").symlink_to(sentinel, target_is_directory=True)
+        return subprocess.CompletedProcess(words, 0)
+
+    monkeypatch.setattr(vm.subprocess, "run", change_tree)
+    assert vm.main(["_run_here", _request([sys.executable, "-c", "pass"])]) == 0
+    assert marker.read_text(encoding="utf-8") == "outside"
+    assert marker.stat().st_mode == original_mode
+    if redirect == "root":
+        (replacement,) = scratch.glob("cairn-vm-*")
+        assert (replacement / "keep").read_text(encoding="utf-8") == "replacement"
 
 
 def test_sync_defaults_to_the_current_branch(monkeypatch):

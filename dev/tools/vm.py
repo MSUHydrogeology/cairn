@@ -30,7 +30,9 @@ Promises:
   configured Python when it is not bound.
 - ``run`` runs one command in the VM checkout; ``{python}`` stands for the
   configured interpreter; on Windows the configured folder goes first on
-  ``PATH`` for that command only.
+  ``PATH`` for that command only. Each command gets its own default scratch
+  folder. Direct configured Python pytest and graph launches require an
+  explicit owned pytest base. Cleanup touches only that invocation's folder.
 - ``graph`` previews the VM's graph and prints the selected files; it runs them
   only with ``--maintainer-approved N``, where N is the number of files the
   Maintainer approved, refuses when N differs from the selection, and passes N
@@ -42,11 +44,14 @@ Promises:
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
 import re
 import shlex
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -240,7 +245,118 @@ def _check_here() -> int:
 
 def check(host: dict) -> int:
     """Report selected status fields with no cleanup, sync, or test launch."""
-    return _ssh(host, remote_command(host, ["{python}", "dev/tools/vm.py", "_check_here"])).returncode
+    return _ssh(host, remote_command(host, ["{python}", "-B", "dev/tools/vm.py", "_check_here"])).returncode
+
+
+def _directory_identity(path: Path) -> tuple[int, int]:
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or path.is_junction() or path.resolve(strict=True) != path:
+        raise ValueError("temporary directory was redirected")
+    return info.st_dev, info.st_ino
+
+
+def _remove_run_folder(root: Path, identity: tuple[int, int], parent_identity: tuple[int, int]) -> None:
+    """Claim the original directory for deletion away from the path visible to the command."""
+    quarantine = None
+    pending = root
+    try:
+        if (_directory_identity(root.parent) != parent_identity
+                or _directory_identity(root) != identity):
+            raise ValueError("temporary directory was replaced")
+        quarantine = Path(tempfile.mkdtemp(prefix="cairn-cleanup-", dir=root.parent))
+        moved = quarantine / "run"
+        root.rename(moved)
+        pending = moved
+        if _directory_identity(moved) != identity:
+            raise ValueError("temporary directory changed during cleanup")
+        # Permission recovery by pathname could reach another job through a
+        # replacement or redirect. Leave those paths for inspection.
+        for folder, dirs, files in os.walk(moved, followlinks=False, onerror=_raise_walk_error):
+            for name in (*dirs, *files):
+                item = Path(folder) / name
+                info = item.lstat()
+                if stat.S_ISLNK(info.st_mode) or item.is_junction():
+                    # rmtree removes the entry itself. The ownership scan must
+                    # not enter it either, including Windows junctions.
+                    if name in dirs:
+                        dirs.remove(name)
+                elif info.st_dev != identity[0]:
+                    raise ValueError("temporary directory contains a mounted path")
+        if _directory_identity(moved) != identity:
+            raise ValueError("temporary directory changed during cleanup")
+        shutil.rmtree(moved)
+    except (OSError, ValueError) as error:
+        print(f"vm: left temporary folder at {pending} ({type(error).__name__})", file=sys.stderr)
+    finally:
+        if quarantine is not None:
+            try:
+                quarantine.rmdir()
+            except OSError:
+                pass
+
+
+def _raise_walk_error(error):
+    raise error
+
+
+def _configured_pytest(words: list[str]) -> int | None:
+    """Find a direct '-m pytest' invocation through the configured interpreter."""
+    executable = shutil.which(words[0])
+    if executable is None or Path(executable).resolve() != Path(sys.executable).resolve():
+        return None
+    index = 1
+    while index < len(words) and words[index] in ("-B", "-u", "-s", "-E"):
+        index += 1
+    return index if words[index:index + 2] == ["-m", "pytest"] else None
+
+
+def _run_here(payload: str) -> int:
+    try:
+        request = json.loads(base64.b64decode(payload, altchars=b"-_", validate=True))
+        if not isinstance(request, list) or len(request) != 2:
+            raise ValueError("invalid VM run request")
+        route, words = request
+        if route not in ("run", "graph") or not isinstance(words, list) or not words:
+            raise ValueError("invalid VM run request")
+        if not all(isinstance(word, str) and "\0" not in word for word in words):
+            raise ValueError("invalid VM command arguments")
+        parent = Path(tempfile.gettempdir()).resolve(strict=True)
+        if parent.is_relative_to(Path.cwd().resolve()):
+            raise ValueError("the VM temporary directory must be outside the checkout")
+        parent_identity = _directory_identity(parent)
+        root = Path(tempfile.mkdtemp(prefix="cairn-vm-", dir=parent))
+        identity = _directory_identity(root)
+    except (OSError, ValueError) as error:
+        print(f"vm: cannot prepare a temporary folder: {error}", file=sys.stderr)
+        return 2
+    try:
+        env = dict(os.environ, TMPDIR=str(root), TEMP=str(root), TMP=str(root))
+        env.pop("CAIRN_VM_GRAPH_TEMP", None)
+        env.pop("CAIRN_VM_PYTEST_BASETEMP", None)
+        direct = _configured_pytest(words) if route == "run" else None
+        if route == "graph":
+            env["CAIRN_VM_GRAPH_TEMP"] = str(root)
+        elif direct is not None:
+            base = str(root / "pytest")
+            env["CAIRN_VM_PYTEST_BASETEMP"] = base
+            plugin = "dev.tools.test_graph_plugin"
+            words = [*words[:direct], "-c", f"from {plugin} import _managed_pytest_main; _managed_pytest_main()",
+                     "-p", plugin, "--basetemp", base, *words[direct + 2:]]
+        else:
+            print("vm: private default scratch only. For enforced pytest isolation use graph "
+                  "or run the configured Python directly with -m pytest.", file=sys.stderr, flush=True)
+        return subprocess.run(words, env=env, check=False).returncode
+    except OSError as error:
+        print(f"vm: could not start command: {error}", file=sys.stderr)
+        return 2
+    finally:
+        _remove_run_folder(root, identity, parent_identity)
+
+
+def _run_remote(host: dict, words: list[str], route: str) -> int:
+    command = [host["python"] if word == "{python}" else word for word in words]
+    payload = base64.urlsafe_b64encode(json.dumps([route, command]).encode("ascii")).decode("ascii")
+    return _ssh(host, remote_command(host, ["{python}", "dev/tools/vm.py", "_run_here", payload])).returncode
 
 
 def selected_files(preview_text: str) -> list[str]:
@@ -265,13 +381,15 @@ def graph(host: dict, approved: int | None, retry: bool) -> int:
         return 2
     words = runner + ["--maintainer-approved", str(approved), "-n", str(host.get("workers", 2))]
     words += (["--retry"] if retry else []) + ["--files", *files]
-    return _ssh(host, remote_command(host, words)).returncode
+    return _run_remote(host, words, "graph")
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv == ["_check_here"]:
         return _check_here()
+    if len(argv) == 2 and argv[0] == "_run_here":
+        return _run_here(argv[1])
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("sync", "run", "graph", "clean", "check"):
@@ -307,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
     if not words:
         print("vm: run needs a command after --", file=sys.stderr)
         return 2
-    return _ssh(host, remote_command(host, words)).returncode
+    return _run_remote(host, words, "run")
 
 
 if __name__ == "__main__":

@@ -163,6 +163,8 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
 
 Use `python dev/tools/vm.py check <host>` to see the checkout commit, visible VM test processes, and latest graph run. It starts no tests. `vm.py clean <host>` checks for checkout changes and leaves all temporary folders alone.
 
+Use `vm.py graph <host>` or `vm.py run <host> -- {python} -m pytest …` for a verified private pytest folder. Other commands get a private default scratch folder and control any paths they choose explicitly. Cairn removes its own temporary folder after the command and reports the path if it cannot safely remove it.
+
 ## Windows VM
 
 UTM hosts Windows ARM64. The configured SSH alias is `cairn-windows`.
