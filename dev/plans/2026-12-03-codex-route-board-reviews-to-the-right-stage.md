@@ -1,7 +1,7 @@
 # Plan: Route review advice to the required stage
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-route-board-reviews-to-the-right-stage.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md
@@ -26,7 +26,7 @@ Preserves the accepted proposal and its review response.
 
 ## Shown working
 
-Extend the existing public `board.py --next` fixture in `tests/test_board.py`. Show the accepted heavy route to plan author, ordinary plan review, Security Review and then implementation. Check that missing or duplicate evidence and an unsupported heavy no-plan artifact still stop. Include light and standard controls and byte parity.
+Extend the existing public `board.py --next` fixture in `tests/test_board.py`. Show the accepted heavy route to plan author, ordinary plan review, Security Review and then implementation. Check both the explicit Plan Security Review heading and the existing ordinary heading with a security tier. Use fixture variants for an explicit proposal Security Review obligation, a missing or duplicate required review, conflicting Decisions, an ambiguous source join and the heavy no-plan stop. Include light and standard controls and byte parity.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-03
 
