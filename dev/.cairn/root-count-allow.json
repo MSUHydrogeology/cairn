@@ -129,6 +129,14 @@
       "reason": "the count verifier loads this registry by path without the test package or checkout marker"
     },
     {
+      "path": "tests/audit_report.py",
+      "reason": "standalone launcher finds its sibling pulse tool and default archive from the installed tool location"
+    },
+    {
+      "path": "tests/run_windows_interpreter_binding.py",
+      "reason": "standalone Windows runner derives the native checkout without importing test support"
+    },
+    {
       "path": "tests/gen_legacy_code_review_passes.py",
       "reason": "standalone tool locates its pinned Git reader before importing it"
     }
