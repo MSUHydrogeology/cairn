@@ -31,8 +31,8 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 |---|---|---|---|
 | 0 | ~~Shorten the upgrade and bootstrap guides and point older projects to tagged instructions~~ | done | [plan](plans/archive/2026-12-03-codex-shorter-install-guides.md) |
 | 0 | ~~Check every install and onboarding file for accuracy, structure and purpose~~ | done | [plan](plans/archive/2026-12-03-codex-shorter-install-guides.md) |
-| 0 | The graph runner keeps every green when tracked files change during a run, dropping only results whose own guarded inputs changed | implementing | [plan](plans/2026-12-03-codex-retain-graph-results-during-edits.md) · Maintainer, 2026-12-03 |
-| 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | ready after graph runner work | [plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
+| 0 | ~~Keep applicable graph results when the editing checkout changes during a run~~ | done | [plan](plans/archive/2026-12-03-codex-retain-graph-results-during-edits.md) |
+| 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | next | [plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
 | 0 | A `vm.py check` subcommand that only reports a VM's checkout commit, running test processes and last run summary, and never cleans; using `run` to look triggered shared-temp cleanup during the v0.9.1 cut | in VM plan | Maintainer, 2026-12-03 · [VM plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) |
 | 0 | ~~Report missing file and public-symbol promises, private declarations, and missing guards~~ | done | [plan](plans/archive/2026-12-03-codex-report-missing-promises-and-guards.md) |
 | 0 | Match a subagent's claim to its later commit | needs native Claude Code trace | [plan](plans/2026-12-03-codex-resolve-subagent-claim-identity.md) · [#110](https://github.com/MSUHydrogeology/cairn/issues/110) |

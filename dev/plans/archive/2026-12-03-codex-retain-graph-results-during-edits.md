@@ -1,7 +1,7 @@
 # Plan: Keep applicable results when a checkout changes during graph runs
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-retain-graph-results-during-edits.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md
@@ -86,3 +86,13 @@ Cairn's local collaboration and testing rules now follow that direction. This ad
 Focused `python -B -m pytest -q tests/test_test_graph_port.py -k …` runs covered 25 cases on macOS Python 3.13.13. Two fixture corrections passed their focused retries. The checks exercised caller edits and reverts, a private input change, dirty-input and environment refusals, a newer failure, worker loss, resume, and named approval. The lasting-edit case passed natively on Linux and Windows. The installed runner matches the local one byte for byte. Native release admission was outside this change.
 
 On Mac the private checkout took 0.75 seconds to set up and verify on a real named run. The graph had recorded 9.05 seconds for the archive file alone, so preserving even that one result avoids more time than this setup adds. This addresses the second review finding.
+
+## Plan costs
+
+Saved Meter report age 2116 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 6 before the archive commit (changed the plan or name it).

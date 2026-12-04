@@ -12,6 +12,10 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+### Major changes
+
+- **Changed: Test results survive edits during a run.** Ordinary graph runs test committed inputs in a private checkout and keep results that still apply when the editing checkout changes. Commit edits before recording graph results.
+
 ### Minor changes
 
 - **Added** — `test_graph.py coverage --current` reports missing file and public-symbol promises, private declarations, and gaps in test guards. The new findings are advisory.
