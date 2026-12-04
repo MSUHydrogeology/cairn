@@ -158,6 +158,7 @@ name = "workflow"
 patterns = [
     "test_scaffold",
     "test_scaffold_substrate",
+    "test_scientific_starter",
     "test_gitattributes_install",
     "test_upgrade",
     "test_upgrade_*",
