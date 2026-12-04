@@ -1,7 +1,7 @@
 # Plan: Match delegated claims to the Git hooks
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-resolve-subagent-claim-identity.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/working-agreements.md
@@ -27,6 +27,10 @@ Preserves the accepted proposal and its review response.
 ## Shown working
 
 Use the existing public intent-hook fixture in `tests/test_intents.py`. Test a delegated claim and explicit Git commit in separate shell processes, release of only the matching claim, ordinary non-delegated commit, and sibling overlap. Exercise a child identity with no matching token or with the wrong parent through Git. Verify that a separately established overlap still blocks when required, and that a commit under the existing warning policy leaves the other writer's claim held. Check the unresolved identity diagnostic. Verify the reported route before claiming #110 closed. Use synthetic identity data in fixtures and compare the installed copies.
+
+### Trace of issue #110
+
+On macOS with Python 3.13.13, a synthetic parent and two child contexts resolved to the same claim identity and token when they supplied the same parent session. This verifies that the existing claim resolver ignores the child-only field in that route. It does not explain why the issue reporter saw different claim and commit identities. The Claude Code command is unavailable in this shell. The vendor documents a child identifier in its own hook payload, with no documented child-identity binding inherited by the Git hooks. Verify the native claim and commit calls before changing how either hook grants ownership. Overlap behavior and hook code remain unchanged. Issue #110 is open. [Claude Code hook input](https://code.claude.com/docs/en/hooks#common-input-fields)
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-03
 
