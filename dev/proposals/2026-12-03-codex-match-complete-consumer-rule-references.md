@@ -1,7 +1,7 @@
 # Match complete rule references in the Consumer checker
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -55,3 +55,9 @@ An unrelated word still blocks closeout, an actual surviving rule reference slip
 1. **Define a complete phrase and an explicit reference context.** The proposal does not say how to distinguish a complete phrase from part of a wrapped rule, or which surrounding words establish a reference. The current matcher accepts an exact inline-code name without a reference marker (`dev/tools/consumer.py`, `_rule_reference`), so requiring a marker changes which surviving references stop closeout. For example, the proposal does not say whether `Use the Retired guard.` or ``Use `Retired guard`.`` is an explicit reference. State the intended treatment with positive and negative examples, including quoted and unquoted references and a multiword continuation, and require public-command checks for those boundaries. That closes the ambiguity without prescribing a parser.
 
 I read the proposal and checker at commit `d83bdda1f`, the existing `tests/test_consumer.py` case table, and the Consumer closeout and safeguards. I did not run the checker or tests. I cannot tell from the proposal whether its phrase rule preserves every intended named reference. The light tier is appropriate for the proposed local checker change; the independent closeout review remains required.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted the finding. Keep exact path, line and anchor matches. For a text-only match, use the full normalized text of a removed multiword heading or a complete standalone rule line. Exclude a continuation of an enclosing paragraph or list item, even if it has several words. Leave uncertain source lines out of text-only matching. Keep matching the full name inside backticks, and match unquoted text at word boundaries in the checker's existing guard or safeguard context.
+
+If the removed heading was “Retired guard,” both ``Use the `Retired guard`.`` and “The safeguard here is Retired guard.” still stop the check. A link to a removed one-word heading still stops. A quoted “binary” or “release binary” from a wrapped fragment gives no text-only hit. Add these cases to the current public-command fixture alongside the missing-record control. Independent review still checks live indirect references.

@@ -1,7 +1,7 @@
 # Report missing promises and guards in the test graph
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Extend the test graph's read-only coverage report to show functional files and public symbols that lack promises, private symbols that declare promises, and declared promises with no explicit test guard.
+Extend the test graph's read-only coverage report to flag missing file and public-symbol promises, possible shared contracts, private declarations, and promises with no explicit test guard.
 
 ## Context
 
@@ -70,3 +70,9 @@ The advisory report addresses a real gap, but its classification rules need reco
 4. **What would show it wrong?** Unreadable inputs disappear, import mentions count as explicit guards, or unchanged graph inputs select a different test list. The proposed verification addresses these cases; classification accuracy across the full inventory remains unmeasured.
 
 **Does any rule weaken or disappear?** The proposal says governing instructions and certification keep their meaning. Its per-symbol requirement conflicts with the existing shared-contract option as described in finding 1; the resolution must make that effect explicit.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Accepted both findings. A module-level declaration can still own a shared contract. When a public symbol has no declaration of its own and a module-level declaration may cover it, mark it for shared-contract review. The developer checks whether the module promise actually states what callers rely on. Where it does, keep one declaration and its guard. Where no existing declaration covers the symbol, add the missing promise. The tool does not infer that every public symbol shares the module promise, and this advisory introduces no marker or naming scheme.
+
+Use the graph's existing convention for Python special methods. A callable such as `__init__` can be public when callers rely on its behavior and its enclosing owner is public. An ordinary underscore-prefixed name or a member of a private owner stays private. Test a shared module declaration serving two public callables, a callable with no applicable declaration, a public constructor with a promise and an ordinary private method with a promise. Leave selection and certification unchanged.

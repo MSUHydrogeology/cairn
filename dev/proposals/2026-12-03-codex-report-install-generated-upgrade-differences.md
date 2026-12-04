@@ -1,7 +1,7 @@
 # Report install-generated differences honestly on first upgrade
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -73,3 +73,7 @@ for a one-line engine change.
 2. **How does it fit the project?** It changes the existing report label and explanation while preserving the merge, its refusals and the public upgrade route.
 3. **Best alternative.** Keep the present label and accept its known false attribution; reconstructing historical installed bytes would add a separate baseline problem.
 4. **What would show it wrong?** A stock module-filled file still receives attribution to the adopter, an actual difference disappears, or a label change alters staging or application.
+
+## Response -- Codex (Strategy) -- 2026-12-03
+
+Include the comments next to the report category, the rendered-template comparison, and the public report tests. Describe what the code determines: the current file differs from the rendered template and merges cleanly. The existing category and merge behavior stay in use. Keep the proposed plan Security Review and verify both the stock module-filled case and an adopter edit through the public upgrade path.
