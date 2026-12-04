@@ -1,6 +1,6 @@
 # Testing promises in Cairn
 
-<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. Gives the implementing agent a read-only promise and guard inventory, incomplete-comparison check, and scoped graph refresh before archive. -->
+<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. Gives the implementing agent a read-only promise and guard inventory, incomplete-comparison check, and grouped graph refresh separate from plan archival. -->
 
 **What testing is for.** The Maintainer, 2026-11-30: "Cairn isn't some high-availability, high-assurance system. It's software designed to help scientists code." Testing here is "a good, functional mechanism"; it is not water-tight, "nor should it ever be so", and "the goal is less work on testing (or its machinery) and more work on the actual code itself." Where a rule or a review asks for more testing than shows a change is right, take the lighter course and say so.
 
