@@ -2,8 +2,9 @@ External-repo paths: `docs/methodology/dual-review.md`, `docs/methodology/ration
 # Agent collaboration — {{project_name}}
 Written in [Cairn Plain Language 1.1](agent_collaboration.md).
 
+<!-- promises: Routes starter work to reproducible checks and consequential changes to full review before editing. The full guide gives developers the planning-board, lifecycle, review, model-tier, commit and verification rules. Ordered remote actions require a matching Maintainer order covering the actor, target, limits and existing checks. -->
+
 <!-- cairn:if lifecycle in starter -->
-<!-- promises: Routes routine changes to a reproducible result check and consequential changes to the full review process before editing. -->
 
 ## Developer entry
 
@@ -344,8 +345,6 @@ that cleanup matches its recorded location and artifact; stop on any
 difference. Preserve applicable checks. An order never delegates choosing a
 target, a Decision, signing, merging or tagging. Drain's
 no-remote-write rule and goodnight's lack of push authority remain in force.
-
-<!-- promises: Gives developers the planning-board, lifecycle, review, model-tier, commit and verification rules. Ordered remote actions require a matching Maintainer order covering the actor, target, limits and existing checks. -->
 
 ## Outward reports
 
