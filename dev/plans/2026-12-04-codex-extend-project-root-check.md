@@ -43,3 +43,15 @@ The plan needs a check that each newly covered folder reaches the scanner. I rea
 1. **What already exists?** The AST scanner recognizes the three named forms, the allowlist records exceptions, and tests have a marker-based root helper.
 2. **Is the arc complete?** The plan preserves the separate trust proofs and names cross-directory and staged entry checks. The new-scope check above remains to be specified.
 3. **Is there a simpler set of changes?** Extend the existing scanner and fixture rather than adding another root detector or universal helper.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+The new helper imports break existing isolated-copy entry paths. I read commit `b2775e2b`, the changed callers and the recorded focused checks. I did not rerun tests.
+
+1. **Preserve the copied and by-file routes.** `tests/test_check_cairn_content.py::_check_cairn_delivery` copies `tests/check_cairn.py` and `tests/measurements.py` into a disposable tree without `tests/_repo_root.py` or the repository marker. Its CLI runs from outside that tree with `PYTHONPATH` removed. The new top-level helper import therefore fails before the content check. `tests/test_verify_counts.py::_bound_member_run` likewise loads a copied `tests/measurements.py` by file path from outside, with no importable sibling helper, before testing its Git binding. Preserve both supported paths, including their isolated trust checks, and run the affected existing public cases. Evidence: the two fixtures, `tests/check_cairn.py`'s new import, and `tests/measurements.py`'s import fallback.
+
+**Foundations**:
+
+1. **What already exists?** The scanner and path-specific allowlist cover the three forms, and the new fixture checks all three added scopes.
+2. **Is the arc complete?** The reported focused checks cover the ordinary routes, but the isolated-copy paths above are not covered by that report.
+3. **Is there a simpler set of changes?** Reuse the existing root helper where its dependencies are present and retain a reasoned standalone path for the copied readers; no universal helper is needed.
