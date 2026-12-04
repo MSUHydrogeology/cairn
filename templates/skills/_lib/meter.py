@@ -15,6 +15,8 @@ Promises:
   conflicting copies unknown.
 - Resumes ordinary transcripts from a checked bookmark using bounded context
   and counts only appended usage.
+- Keeps verified subagent links across refreshes while replies are retained,
+  and leaves conflicting links untied.
 - Refreshes usage from a valid ledger with older provider timing, drops that
   timing, and preserves usage and its attribution.
 - Installs byte for byte as shipped, creating no consent file and no usage
@@ -980,7 +982,7 @@ def _enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-
     Every path is built from those fixed names and listed conversation ids,
     never from record text; links are skipped at every level and a linked root
     is refused. Returns `(files, entries, waiting)`: the files as
-    `_enumerate_jsonl` lists them, the entries listed, and whether a cap or an
+    `_enumerate_jsonl` lists them (linked logs carry no file metadata), the entries listed, and whether a cap or an
     error inside one conversation left something for the next refresh. A
     missing `brain/`, `logs/`, or target log gives no files. Only a root that
     is missing, linked or not a folder raises Unavailable.
@@ -1037,9 +1039,12 @@ def _enumerate_antigravity(root, *, log_filename="transcript.jsonl"):  # vendor-
             if entries > MAX_ATTRIBUTION_RUN_ENTRIES:
                 found = None          # this conversation, and the rest, wait
             else:
+                relative = f"brain/{conversation}/.system_generated/logs/{log_filename}"
                 info = os.lstat(os.path.join(logs, log_filename))
-                if not _is_link(info) and stat.S_ISREG(info.st_mode):
-                    found.append((f"brain/{conversation}/.system_generated/logs/{log_filename}", {
+                if _is_link(info):
+                    found.append((relative, None))
+                elif stat.S_ISREG(info.st_mode):
+                    found.append((relative, {
                         "dev": info.st_dev, "ino": info.st_ino,
                         "size": info.st_size, "mtime_ns": info.st_mtime_ns,
                         "ctime_ns": info.st_ctime_ns,
@@ -1720,7 +1725,7 @@ class _ApprovedLineStream:
             # The identity is read by name, as the folder walk reads it: on Windows a
             # handle and a name can report different change times for one file.
             named = os.lstat(full)
-            if self.context and (not stat.S_ISREG(named.st_mode)
+            if self.context and (_is_link(named) or not stat.S_ISREG(named.st_mode)
                                  or not os.path.samestat(named, opened)
                                  or named.st_size != opened.st_size):
                 reason = "source_changed"
@@ -1831,7 +1836,8 @@ class _ApprovedLineStream:
             if self.context:
                 final = os.fstat(file_fd)
                 named_after = os.lstat(full)
-                if (not os.path.samestat(opened, final) or not os.path.samestat(opened, named_after)
+                if (_is_link(named_after)
+                        or not os.path.samestat(opened, final) or not os.path.samestat(opened, named_after)
                         or (final.st_size, final.st_mtime_ns, final.st_ctime_ns)
                         != (opened.st_size, opened.st_mtime_ns, opened.st_ctime_ns)
                         or (named_after.st_size, named_after.st_mtime_ns, named_after.st_ctime_ns)
@@ -3975,10 +3981,15 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 raise Unavailable("source_budget_exceeded")
         first_batch = len(batches)
         for relative, enumerated in files:
-            if enumerated["size"] < 0:
-                raise Unavailable
             file_key = _digest("cursor", source["alias"], relative)
             old = previous.get(file_key)
+            if enumerated is None:
+                if old is not None:
+                    cursors[file_key] = dict(old)
+                    reasons.add("catching_up")
+                continue
+            if enumerated["size"] < 0:
+                raise Unavailable
             unchanged = old is not None and all(
                     old[name] == enumerated[name]
                     for name in ("dev", "ino", "size", "mtime_ns", "ctime_ns"))
@@ -4154,7 +4165,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                         if source["tool"] == "antigravity":  # vendor-ok: one long line skips one log
                             break                    # skipped below, never raised
                         raise Unavailable(stream.terminal_reason)
-                    if stream.resume_failure in {None, "context_unavailable"}:
+                    if stream.resume_failure is None or source["tool"] == "antigravity":
                         break
                     reasons.add("resume_failed_" + stream.resume_failure)
                     resumed, resume = False, None
@@ -4250,7 +4261,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 event["run_kind"] = "unknown"
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
-    retained_delegations = _attach_delegations(batches + context_batches, retained)
+    claude_aliases = {source["alias"] for source in config["sources"] if source["tool"] == "claude"}
+    retained_delegations = _attach_delegations(batches + context_batches, retained, claude_aliases)
     for batch in batches:
         # Counting is decided only now, after every fork was verified on whole batches.
         kept = _kept_events(batch)
@@ -5267,42 +5279,74 @@ def _codex_delegation(record, owner, contexts, projects, creation_remote,
     return None
 
 
-def _attach_delegations(batches, retained):
+def _attach_delegations(batches, retained, claude_aliases):
     """Join agreeing native parent and child records in the same approved source."""
     candidates = {}
     claude_proofs = {}
+    claude_conflicts = set()
     for batch in batches:
         for child, parent, project, started in batch.get("native_spawns", ()):
-            key = (batch["source_alias"], child)
-            proof = (parent, project, started)
-            candidates.setdefault(key, set()).add(proof)
+            alias = batch["source_alias"]
+            candidates.setdefault((alias, child), set()).add((parent, project, started))
             if batch["tool"] == "claude":
-                claude_proofs.setdefault(key, set()).add(proof)
+                claude_proofs.setdefault((alias, child, project), set()).add((parent, started))
+
+    children = []
+    for row in retained:
+        if (row["ownership"] != "proven" or row["run_kind"] != "subagent"
+                or row["project_alias"] is None or row["run_scope"] is None):
+            continue
+        aliases = claude_aliases.intersection(row["source_aliases"])
+        if not aliases:
+            continue
+        children.append(row)
+        for alias in aliases:
+            key = (alias, row["run_scope"], row["project_alias"])
+            if "delegation_conflict" in row["reasons"]:
+                claude_conflicts.add(key)
+            link = row["delegation"]
+            if link is not None:
+                claude_proofs.setdefault(key, set()).add((link["parent_scope"], link["started_at"]))
+
+    def verified_claude_link(row, aliases):
+        keys = [(alias, row["run_scope"], row["project_alias"]) for alias in aliases]
+        found = set().union(*(claude_proofs.get(key, ()) for key in keys))
+        if len(found) > 1 or any(key in claude_conflicts for key in keys):
+            return None, True
+        if found and row["observed_at"] is not None:
+            (parent, started), = found
+            if _parse_utc_instant(row["observed_at"]) >= _parse_utc_instant(started):
+                return {"parent_scope": parent, "started_at": started}, False
+        return None, False
+
     for batch in batches:
-        children = batch.get("native_parents", {})
+        parents = batch.get("native_parents", {})
+        alias = batch["source_alias"]
         for row in batch.get("events", ()):
             child = row.get("run_scope")
-            found = candidates.get((batch["source_alias"], child), ())
-            if child not in children or len(found) != 1 or row["ownership"] != "proven":
+            if child not in parents or row["ownership"] != "proven":
+                continue
+            if batch["tool"] == "claude":
+                link, conflict = verified_claude_link(row, (alias,))
+                if conflict:
+                    row["reasons"] = sorted(set(row["reasons"]) | {"delegation_conflict"})
+                elif link is not None and link["parent_scope"] == parents[child]:
+                    row["delegation"] = link
+                continue
+            found = candidates.get((alias, child), ())
+            if len(found) != 1:
                 continue
             (parent, project, started), = found
-            if children[child] == parent and row["project_alias"] == project:
+            if parents[child] == parent and row["project_alias"] == project:
                 row["delegation"] = {"parent_scope": parent, "started_at": started}
     revisions = []
-    for row in retained:
-        if row["ownership"] != "proven" or row["run_kind"] != "subagent":
-            continue
-        proofs = set().union(*(claude_proofs.get((alias, row["run_scope"]), ())
-                               for alias in row["source_aliases"]))
-        if len(proofs) == 1:
-            (parent, project, started), = proofs
-            observed = row["observed_at"]
-            if (row["project_alias"] == project and observed is not None
-                    and _parse_utc_instant(observed) >= _parse_utc_instant(started)):
-                revisions.append({**row, "delegation": {"parent_scope": parent, "started_at": started}})
-        elif proofs:
+    for row in children:
+        link, conflict = verified_claude_link(row, claude_aliases.intersection(row["source_aliases"]))
+        if conflict and "delegation_conflict" not in row["reasons"]:
             revisions.append({**row, "delegation": None,
                               "reasons": sorted(set(row["reasons"]) | {"delegation_conflict"})})
+        elif link is not None and row["delegation"] != link:
+            revisions.append({**row, "delegation": link})
     return revisions
 
 

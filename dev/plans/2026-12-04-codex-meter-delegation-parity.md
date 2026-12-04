@@ -1,7 +1,7 @@
 # Plan: Preserve Meter delegation across refreshes
 
 **Source proposal**: dev/proposals/archive/2026-12-04-antigravity-meter-antigravity-resume-delegation.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
@@ -45,3 +45,16 @@ The project-attribution boundary needs a negative parity check. I read the accep
 Show through public refresh that a child without its own Antigravity project
 evidence inherits neither the parent's project nor its stage. A matching
 parent with an active stage serves as the positive control.
+
+## Implementation
+
+Antigravity preserves its bookmark when the source is replaced or the opening
+line cannot be verified. Claude compares new proof with existing links for
+the same approved source, child and project. Replies after the result can
+still inherit the verified parent stage, and a conflicting result clears
+that attribution.
+
+Ten focused macOS cases passed with Python 3.13. They cover incremental and
+full-read parity, independent project evidence, a child message in its parent
+log, invalid opening lines and file identity, later Claude replies, and
+contradictory links. The shipped reader matches the local reader.

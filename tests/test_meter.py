@@ -763,28 +763,124 @@ def test_copied_codex_fork_still_needs_the_whole_parent_after_a_parent_append(
     assert len(proof["child_event_keys"]) == 2
 
 
-def test_antigravity_append_uses_parent_from_the_checked_header(tmp_path, monkeypatch, capsys):
-    setup = Setup(tmp_path)
-    parent = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5e"
-    setup.stage(run_key("antigravity", "conversation", parent), "implement")
-    conversation = setup.roots["antigravity"] / "brain" / AG_CONVERSATION
+AG_PARENT = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5f"
+
+
+def antigravity_transcript(setup, conversation_id=AG_CONVERSATION, *, own_project=True):
+    conversation = setup.roots["antigravity"] / "brain" / conversation_id
     log = conversation / ".system_generated/logs/transcript.jsonl"
     log.parent.mkdir(parents=True)
-    (conversation / "notes.md").write_text(str(setup.project), encoding="utf-8")
-    log.write_bytes(lines({"created_at": WHEN, "content": f"[Message] sender={parent}"}))
+    if own_project:
+        (conversation / "notes.md").write_text(str(setup.project), encoding="utf-8")
+    return log
+
+
+def saved_meter_state(setup):
+    return json.loads((setup.home / ".cairn/meter/ledger.json").read_text(encoding="utf-8"))
+
+
+def delegation_view(setup):
+    fields = ("run_kind", "run_scope", "delegation", "project_alias")
+    events = [tuple(row[key] for key in fields) for row in saved_meter_state(setup)["events"]]
+    report = json.loads(setup.export().read_text(encoding="utf-8"))
+    steps = [(row["plan"], row["step"], row["events"]) for row in report["by_plan_step"]]
+    return events, steps
+
+
+@pytest.mark.parametrize("own_project", [True, False])
+def test_antigravity_append_uses_parent_from_the_checked_header(tmp_path, monkeypatch, capsys, own_project):
+    setup = Setup(tmp_path / "incremental")
+    replay = Setup(tmp_path / "replay")
+    header = lines({"created_at": WHEN, "content": f"[Message] sender={AG_PARENT}"})
+    parent_logs = {}
+    for home in (setup, replay):
+        home.stage(run_key("antigravity", "conversation", AG_PARENT), "implement")
+        parent_log = antigravity_transcript(home, AG_PARENT)
+        parent_log.write_bytes(antigravity_log())
+        parent_logs[home] = parent_log
+    log = antigravity_transcript(setup, own_project=own_project)
+    log.write_bytes(header)
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
     assert code == 0, out
+    code, out = run_meter(replay, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    antigravity_transcript(replay, own_project=own_project).write_bytes(header + antigravity_log())
     with log.open("ab") as stream:
+        stream.write(antigravity_log())
+    for home in (setup, replay):
+        with parent_logs[home].open("ab") as stream:
+            stream.write(lines({"created_at": WHEN, "input_tokens": 50, "output_tokens": 10}))
+        code, out = run_meter(home, monkeypatch, capsys, "refresh", "--json")
+        assert code == 0, out
+    events, steps = delegation_view(setup)
+    assert (events, steps) == delegation_view(replay)
+    assert steps == [(PLAN, "implement", 2 if own_project else 1)]
+    child, = (event for event in events
+              if event[1] == run_key("antigravity", "conversation", AG_CONVERSATION))
+    if own_project:
+        assert child[0] == "subagent" and child[2]["parent_scope"] == run_key(
+            "antigravity", "conversation", AG_PARENT)
+    else:
+        assert child[3] is None
+
+
+def test_antigravity_child_message_cannot_reverse_parent_delegation(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("antigravity", "conversation", AG_PARENT), "implement")
+    parent = antigravity_transcript(setup, AG_PARENT)
+    parent.write_bytes(lines({"created_at": WHEN, "content": "parent prompt"}))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    with parent.open("ab") as stream:
+        stream.write(lines({"created_at": WHEN, "content": f"[Message] sender={AG_CONVERSATION}"}))
         stream.write(antigravity_log())
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
-    report = json.loads(setup.export().read_text())
-    assert [(row["plan"], row["step"], row["events"])
-            for row in report["by_plan_step"]] == [(PLAN, "implement", 1)]
+    events, steps = delegation_view(setup)
+    assert events == [("session", run_key("antigravity", "conversation", AG_PARENT), None, "sample")]
+    assert steps == [(PLAN, "implement", 1)]
+
+
+@pytest.mark.parametrize("refusal", ["replaced", "linked", "unreadable", "oversized"])
+def test_antigravity_refuses_an_unverifiable_resume(tmp_path, monkeypatch, capsys, refusal):
+    setup = Setup(tmp_path)
+    log = antigravity_transcript(setup)
+    header = lines({"created_at": WHEN, "content": f"[Message] sender={AG_PARENT} " + "x" * 1200})
+    padding = lines({"content": "x" * 500})
+    log.write_bytes(header + padding * 5)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    prior = saved_meter_state(setup)
+    with log.open("ab") as stream:
+        stream.write(antigravity_log())
+    replacement = tmp_path / "replacement.jsonl"
+    if refusal in {"replaced", "linked"}:
+        replacement.write_bytes(log.read_bytes())
+        if refusal == "replaced":
+            replacement.replace(log)
+        else:
+            log.unlink()
+            log.symlink_to(replacement)
+    elif refusal == "unreadable":
+        real_read = os.read
+        info = log.stat()
+
+        def refuse_header(fd, size):
+            if os.path.samestat(os.fstat(fd), info) and os.lseek(fd, 0, os.SEEK_CUR) == 0:
+                raise OSError("cannot read header")
+            return real_read(fd, size)
+
+        monkeypatch.setattr(os, "read", refuse_header)
+    limits = {"MAX_LINE": 1024 if refusal == "oversized" else 2048, "MAX_BATCH_BYTES": 8192}
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", limits=limits)
+    assert code == 5 and json.loads(out)["reason"] in {"catching_up", "source_too_large"}
+    refreshed = saved_meter_state(setup)
+    assert refreshed["cursors"] == prior["cursors"]
+    assert refreshed["events"] == prior["events"]
 
 
 def test_claude_append_links_a_retained_child_after_the_parent_result(tmp_path, monkeypatch, capsys):
-    setup = Setup(tmp_path)
+    setup = Setup(tmp_path / "incremental")
     setup.stage(run_key("claude", "session", CLAUDE_SESSION), "implement")
     cwd = str(setup.project)
     launch = {"type": "assistant", "sessionId": CLAUDE_SESSION, "uuid": "launch",
@@ -796,7 +892,8 @@ def test_claude_append_links_a_retained_child_after_the_parent_result(tmp_path, 
     assert code == 0, out
     reply = json.loads(claude_log(setup.project).splitlines()[-1])
     reply.update(isSidechain=True, agentId="agent-a")
-    (setup.roots["claude"] / "child.jsonl").write_bytes(lines(reply))
+    child = setup.roots["claude"] / "child.jsonl"
+    child.write_bytes(lines(reply))
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
     assert json.loads(setup.export().read_text())["by_plan"] == []
@@ -808,6 +905,36 @@ def test_claude_append_links_a_retained_child_after_the_parent_result(tmp_path, 
         stream.write(lines(result))
     code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
     assert code == 0, out
-    report = json.loads(setup.export().read_text())
-    assert [(row["plan"], row["step"], row["events"])
-            for row in report["by_plan_step"]] == [(PLAN, "implement", 1)]
+    assert delegation_view(setup)[1] == [(PLAN, "implement", 1)]
+
+    with child.open("ab") as stream:
+        stream.write(lines({**reply, "requestId": "request-b"}))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    assert delegation_view(setup)[1] == [(PLAN, "implement", 2)]
+
+    replay = Setup(tmp_path / "replay")
+    replay.stage(run_key("claude", "session", CLAUDE_SESSION), "implement")
+    code, out = run_meter(replay, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    for log in (parent, child):
+        (replay.roots["claude"] / log.name).write_bytes(
+            log.read_bytes().replace(str(setup.project).encode(), str(replay.project).encode()))
+    code, out = run_meter(replay, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    assert delegation_view(setup) == delegation_view(replay)
+
+    # A second result for the same child disagrees about when the parent launched it.
+    later = "2026-11-05T12:01:00Z"
+    second_launch = {**launch, "uuid": "launch-2", "timestamp": later,
+                     "message": {"content": [{"type": "tool_use", "name": "Agent", "id": "tool-2"}]}}
+    second_result = {**result, "sourceToolAssistantUUID": "launch-2", "timestamp": later,
+                     "message": {"content": [{"type": "tool_result", "tool_use_id": "tool-2"}]}}
+    with parent.open("ab") as stream:
+        stream.write(lines(second_launch, second_result))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    assert delegation_view(setup)[1] == []
+    events = saved_meter_state(setup)["events"]
+    assert len(events) == 2
+    assert all(row["delegation"] is None and "delegation_conflict" in row["reasons"] for row in events)
