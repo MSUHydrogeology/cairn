@@ -161,6 +161,8 @@ Both VMs use one layout for the VM user `cairn`, shared with modflow_tools
   channel terms. Run one `conda create` at a time per Miniconda. Leave the
   `modflow_tools` environment alone.
 
+Use `python dev/tools/vm.py check <host>` to see the checkout commit, visible VM test processes, and latest graph run. It starts no tests. `vm.py clean <host>` checks for checkout changes and leaves all temporary folders alone.
+
 ## Windows VM
 
 UTM hosts Windows ARM64. The configured SSH alias is `cairn-windows`.

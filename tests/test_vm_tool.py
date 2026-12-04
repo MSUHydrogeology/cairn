@@ -5,15 +5,15 @@ Guards:
 - dev.tools.vm.selected_files
 - dev.tools.vm.load_hosts
 - dev.tools.vm.graph
+- dev.tools.vm.clean
+- dev.tools.vm.check
 """
 
 from __future__ import annotations
 
 import json
-import os
 import shlex
 import subprocess
-import sys
 
 import pytest
 
@@ -75,24 +75,45 @@ def test_graph_runs_only_the_approved_count_and_passes_it_on(monkeypatch):
     assert "--maintainer-approved 2 -n 2 --files tests/test_a.py tests/test_b.py" in sent[2]
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="POSIX modes")
-def test_clean_removes_unreadable_folders_and_leaves_link_targets_alone(tmp_path):
-    import getpass
-    outside = tmp_path / "outside"
-    outside.mkdir()
-    tree = tmp_path / "tmp" / ("pytest-of-" + getpass.getuser())
-    (tree / "a" / "b").mkdir(parents=True)
-    (tree / "c").mkdir()
-    (tree / "a" / "ro").write_text("x")
-    (tree / "link").symlink_to(outside)
-    (tree / "a" / "ro").chmod(0o444)
-    (tree / "a" / "b").chmod(0)
-    (tree / "c").chmod(0o200)
-    (tree / "a").chmod(0o555)
-    done = subprocess.run([sys.executable, "-c", vm._CLEAN], capture_output=True, text=True,
-                          env={**os.environ, "TMPDIR": str(tmp_path / "tmp")})
-    assert done.stdout.startswith("removed"), done
-    assert not tree.exists() and outside.exists()
+def test_clean_and_check_use_only_read_only_commands(monkeypatch):
+    commands = []
+
+    def ssh(_host, command, *, capture=False):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(vm, "_ssh", ssh)
+    monkeypatch.setattr(vm, "load_hosts", lambda: {"linux": POSIX})
+    assert vm.main(["clean", "linux"]) == 0
+    assert vm.main(["check", "linux"]) == 0
+    assert commands == [
+        vm.remote_command(POSIX, ["git", "--no-optional-locks", "status", "--porcelain"]),
+        vm.remote_command(POSIX, ["{python}", "dev/tools/vm.py", "_check_here"]),
+    ]
+
+
+@pytest.mark.parametrize("with_log", [False, True])
+def test_check_reports_only_safe_fields(tmp_path, capsys, monkeypatch, with_log):
+    common = tmp_path / ".git"
+    if with_log:
+        (common / "test-graph").mkdir(parents=True)
+        (common / "test-graph/runs.jsonl").write_text(
+            '{"files":8,"status":3,"run":"private-log-field"}\n{', encoding="utf-8")
+
+    def run(words, **kwargs):
+        if words[0] == "git":
+            output = f"{common}\n{'a' * 40}\n"
+        else:
+            output = "python3.13 python -m pytest -k private-argument\n"
+        return subprocess.CompletedProcess(words, 0, output, "")
+
+    monkeypatch.setattr(vm.subprocess, "run", run)
+    assert vm.main(["_check_here"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"Checkout commit: {'a' * 40}",
+        "Visible VM test processes: 1",
+        "Last graph run: " + ("8 test files, exit 3" if with_log else "unavailable"),
+    ]
 
 
 def test_sync_defaults_to_the_current_branch(monkeypatch):

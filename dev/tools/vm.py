@@ -18,6 +18,7 @@ Usage::
 
     python dev/tools/vm.py sync linux
     python dev/tools/vm.py run windows -- {python} -m pytest -q tests/security/test_git_read.py
+    python dev/tools/vm.py check windows
     python dev/tools/vm.py graph linux                          # preview: files and time
     python dev/tools/vm.py graph linux --maintainer-approved N  # run the N files the preview selected
 
@@ -34,9 +35,9 @@ Promises:
   only with ``--maintainer-approved N``, where N is the number of files the
   Maintainer approved, refuses when N differs from the selection, and passes N
   on to the graph runner, which checks it again.
-- After ``run`` and ``graph``, and on ``clean``, it deletes pytest's temporary
-  folder for the VM user and reports, without deleting, any file in the checkout
-  that differs from Git.
+- ``check`` reports the checkout commit, visible test process count and last
+  graph-run summary without changing the VM. It never displays process arguments.
+- ``clean`` reports checkout changes and leaves temporary folders alone.
 """
 from __future__ import annotations
 
@@ -163,29 +164,83 @@ def sync(host: dict, branch: str) -> int:
     return _ssh(host, remote_command(host, ["{python}", "-c", binding])).returncode
 
 
-# Git marks object files read-only, and Windows will not delete a read-only file; a
-# failed delete on Linux can also leave a folder unreadable. Before deleting, give the
-# owner read, write and search on folders and write on files, never following a link.
-_CLEAN = ("import getpass, os, shutil, stat, tempfile; from pathlib import Path; "
-          "p = Path(tempfile.gettempdir()) / ('pytest-of-' + getpass.getuser()); "
-          "fix = lambda q: None if os.path.islink(q) or not os.path.lexists(q) else "
-          "os.chmod(q, stat.S_IRWXU if os.path.isdir(q) else os.lstat(q).st_mode | stat.S_IWRITE); "
-          "retry = lambda f, q, e: (fix(q), None if Path(q) == p else fix(Path(q).parent), "
-          "None if f is os.open else f(q)); "
-          "p.exists() and (fix(p), [[fix(os.path.join(r, n)) for n in ds + fs] for r, ds, fs in os.walk(p)]); "
-          "shutil.rmtree(p, onexc=retry) if p.exists() else None; "
-          "print('removed' if not p.exists() else 'left', p)")
-
-
 def clean(host: dict) -> int:
-    """Delete pytest's temporary folder on the host; report a changed checkout."""
-    removed = _ssh(host, remote_command(host, ["{python}", "-c", _CLEAN]), capture=True)
-    print(f"clean: {removed.stdout.strip() or removed.stderr.strip()}")
-    status = _ssh(host, remote_command(host, ["git", "status", "--porcelain"]), capture=True)
+    """Report checkout changes; leave all temporary folders alone."""
+    status = _ssh(host, remote_command(host, ["git", "--no-optional-locks", "status", "--porcelain"]),
+                  capture=True)
     if status.stdout.strip():
         print("clean: the VM checkout differs from Git (left in place):\n" + status.stdout.rstrip())
         return 1
-    return removed.returncode
+    if status.returncode:
+        print("clean: checkout status unavailable", file=sys.stderr)
+    return status.returncode
+
+
+def _visible_test_count() -> int | None:
+    if os.name == "nt":
+        command = ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                   '(Get-CimInstance Win32_Process -Filter "Name LIKE \'python%.exe\' OR Name = \'pytest.exe\'").CommandLine']
+    else:
+        command = ["ps", "-eo", "comm=,args="]
+    try:
+        processes = subprocess.run(command, capture_output=True, text=True, errors="replace",
+                                   timeout=10, check=True).stdout.splitlines()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if os.name != "nt":
+        processes = [line for line in processes if re.match(r"\s*(python[\d.]*|pytest)\s", line)]
+    return sum(bool(re.search(r"""(?:^|[\s\\/"'])pytest(?:\.exe)?(?=$|[\s"'])"""
+                              r"""|test_graph_run\.py["']?\s+run(?:\s|$)""", line, re.I))
+               for line in processes)
+
+
+def _last_graph_run(common: Path) -> str:
+    path = common / "test-graph" / "runs.jsonl"
+    if any(part.is_symlink() or part.is_junction() for part in (path, path.parent)) or not path.is_file():
+        return "unavailable"
+    try:
+        with path.open("rb") as handle:
+            size = handle.seek(0, os.SEEK_END)
+            handle.seek(max(size - 16384, 0))
+            lines = handle.read(16384).splitlines()
+    except OSError:
+        return "unavailable"
+    for line in reversed(lines):
+        try:
+            row = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(row, dict) or type(row.get("status")) is not int:
+            continue
+        count = row.get("files")
+        files = f"{count} test files" if type(count) is int and count >= 0 else "file count unavailable"
+        return f"{files}, exit {row['status']}"
+    return "unavailable"
+
+
+def _check_here() -> int:
+    try:
+        result = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir", "HEAD"],
+                                capture_output=True, text=True, timeout=10, check=True)
+        common, commit = result.stdout.splitlines()
+        if not Path(common).is_absolute() or not re.fullmatch("[a-f0-9]{40,64}", commit):
+            raise ValueError
+    except (OSError, subprocess.SubprocessError, ValueError):
+        print("Checkout commit: unavailable")
+        summary = "unavailable"
+    else:
+        print(f"Checkout commit: {commit}")
+        summary = _last_graph_run(Path(common))
+    count = _visible_test_count()
+    visible = count if count is not None else "unavailable"
+    print(f"Visible VM test processes: {visible}")
+    print(f"Last graph run: {summary}")
+    return 0
+
+
+def check(host: dict) -> int:
+    """Report selected status fields with no cleanup, sync, or test launch."""
+    return _ssh(host, remote_command(host, ["{python}", "dev/tools/vm.py", "_check_here"])).returncode
 
 
 def selected_files(preview_text: str) -> list[str]:
@@ -210,15 +265,16 @@ def graph(host: dict, approved: int | None, retry: bool) -> int:
         return 2
     words = runner + ["--maintainer-approved", str(approved), "-n", str(host.get("workers", 2))]
     words += (["--retry"] if retry else []) + ["--files", *files]
-    done = _ssh(host, remote_command(host, words)).returncode
-    clean(host)
-    return done
+    return _ssh(host, remote_command(host, words)).returncode
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv == ["_check_here"]:
+        return _check_here()
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("sync", "run", "graph", "clean"):
+    for name in ("sync", "run", "graph", "clean", "check"):
         p = sub.add_parser(name)
         p.add_argument("host")
         if name == "sync":
@@ -243,15 +299,15 @@ def main(argv: list[str] | None = None) -> int:
         return sync(host, args.branch or current_branch())
     if args.command == "graph":
         return graph(host, args.maintainer_approved, args.retry)
+    if args.command == "check":
+        return check(host)
     if args.command == "clean":
         return clean(host)
     words = args.words[1:] if args.words[:1] == ["--"] else args.words
     if not words:
         print("vm: run needs a command after --", file=sys.stderr)
         return 2
-    done = _ssh(host, remote_command(host, words)).returncode
-    clean(host)
-    return done
+    return _ssh(host, remote_command(host, words)).returncode
 
 
 if __name__ == "__main__":
