@@ -1,4 +1,4 @@
-# Preserve Antigravity subagent delegation and model context across incremental Meter refreshes
+# Preserve Antigravity and Claude subagent delegation, and Antigravity model context, across incremental Meter refreshes
 
 **Author**: Antigravity (Strategy)
 **Status**: awaiting-review
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Fix incremental Meter refreshes of Antigravity `transcript.jsonl` logs so resumed reads evaluate parent-delegation headers only from file line 1 (never from the first newly appended line) and carry forward prior conversation model context without changing the ledger or cursor schema.
+Fix incremental Meter refreshes of Antigravity `transcript.jsonl` logs so resumed reads evaluate parent-delegation headers only from file line 1 (never from the first newly appended line) and carry forward prior conversation model context without changing the ledger or cursor schema. The Maintainer added the matching Claude gap on 2026-12-04 (see "Scope addition"): a Claude subagent's link to its parent must also survive a refresh that lands between its launch and its result.
 
 ## Context
 
@@ -78,3 +78,28 @@ The defect is real. `read_records` starts its line count at 0 for every stream (
 3. **Re-check the tier against the rule.** Under "Review rules", heavy is for a change that "alters what a high-risk surface does or accepts, or adds a place where outside input meets the system". Without step 3, the change reads one more line of a file Meter already reads, through the same guarded reader. That argues for standard. With step 3, the new ledger-to-reader input is the part that needs the Security Review. The Decision should name which version it accepts.
 
 I read the proposal at `192e8fea3` and traced the cited lines in `dev/tools/meter.py`. I did not run any tests or check the live Antigravity trace.
+
+## Scope addition — Claude, 2026-12-04 (Maintainer order)
+
+The Maintainer added the matching Claude gap to this proposal, under the same promise: a refresh that resumes partway through a log gives the same `run_kind`, `delegation` and stage tie as a full re-read.
+
+**The gap.** This comes from reading the code at `192e8fea3`; it has not been reproduced. Claude labels each subagent line itself (`isSidechain` and `agentId`, `dev/tools/meter.py:5803-5806`), so `run_kind` survives a resumed read. The parent link does not. `read_records` pairs the parent's `Agent` or `Task` launch line with its successful result line only within one read (`dev/tools/meter.py:5489-5525`, pairing state at `dev/tools/meter.py:5581-5582`). `_attach_delegations` then joins that pair to the subagent's events only within one refresh (`dev/tools/meter.py:5543-5558`, called at `dev/tools/meter.py:4354`). Two cases lose the link:
+
+1. **Launch and result in different refreshes.** The pair never forms, so none of the subagent's events get `delegation`.
+2. **Subagent events saved before the pair forms.** The later refresh finds no subagent events in its batches. `_merge_delegation` (`dev/tools/meter.py:2065-2072`) fills a saved event only when the same event is read again, and a resumed read never re-reads it.
+
+Refreshes run at session start and end, and on demand (`dev/tools/session.py:1930`). With several sessions working in one project, a refresh in the middle of a subagent run is ordinary. A subagent that declares its own step is tied directly and is unaffected. One that relies on its parent's step loses it.
+
+**Fix direction, for the plan to settle.**
+
+- Case 2: when a refresh verifies a pair, apply its `delegation` to retained ledger events that have that subagent's `run_scope` and no `delegation`, under the existing conflict rule.
+- Case 1: the plan chooses between two options. One keeps unmatched launch proofs between refreshes, which needs a cursor or ledger field that the Antigravity part avoids. The other re-reads the launch line, bounded and identity-checked as in Reviewer finding 1.
+- The promise holds only while the subagent's events are retained. Folded events stay untied, consistent with Reviewer finding 2.
+
+**Verification.** Add a public refresh case for each of these situations, compared with a full replay:
+
+- a refresh between launch and result;
+- a refresh between the subagent's events and the result;
+- a conflicting second pair, which must leave `delegation` empty.
+
+The change stays within `dev/tools/meter.py`, its byte-identical copy `templates/skills/_lib/meter.py`, and `tests/test_meter.py`.
