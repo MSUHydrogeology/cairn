@@ -331,8 +331,9 @@ def _run_here(payload: str) -> int:
         return 2
     try:
         env = dict(os.environ, TMPDIR=str(root), TEMP=str(root), TMP=str(root))
-        env.pop("CAIRN_VM_GRAPH_TEMP", None)
-        env.pop("CAIRN_VM_PYTEST_BASETEMP", None)
+        for key in ("CAIRN_VM_GRAPH_TEMP", "CAIRN_VM_PYTEST_BASETEMP", "CAIRN_GRAPH_LAUNCH_REQUEST",
+                    "CAIRN_APPROVED_TEST_FILES", "CAIRN_FULL_SUITE", "CAIRN_RELEASE_GATE_ACTIVE"):
+            env.pop(key, None)
         direct = _configured_pytest(words) if route == "run" else None
         if route == "graph":
             env["CAIRN_VM_GRAPH_TEMP"] = str(root)
