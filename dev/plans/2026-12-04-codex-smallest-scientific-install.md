@@ -33,3 +33,15 @@ Keeps the scientific and security duties in the accepted decision. Profiles-as-l
 ## Shown working
 
 Use the public scaffold, integrity and upgrade entry points. Check the exact starter roster, a clean notebook install and an occupied destination. Exercise a routine reproducible result and the water-budget result against an independently expected value and the known wrong input. Promote a clean project and a project with owner text in a shared guide slot; verify the resulting full guide, original project bytes and accepted lock. Check that ordinary starter upgrades cannot add Meter through the unconditional skills list. Use focused checks and batch applicable graph results.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+The plan needs to demonstrate the accepted escalation for a consequential scientific change. I read the accepted revised proposal and scope decision, the plan, current core instructions and preset selection at `be221f56`. I did not run an install or scientific check. The separate Security Review covers the install and transition boundaries.
+
+1. **Exercise the scientific change through review.** The accepted revised proposal requires a representative change to a scientific assumption or acted-on result that reaches the appropriate review and retains the independent error check and positive control. Shown working checks a water-budget result against a correct and wrong input, but does not say that a change triggers the full lifecycle before editing or that an independent reviewer and error check are reached. Add a bounded public starter-to-full workflow demonstrating that route, the independent expected result and the planted wrong-result control. Evidence: the source proposal's Response and Revised proposal, and this plan's Shown working.
+
+**Foundations**:
+
+1. **What already exists?** Presets, core mappings, conditional templates and the existing upgrade and lockfile machinery provide the proposed installation and promotion path.
+2. **Is the arc complete?** The plan names the short guide, content-security boundary, owner text and full-guide promotion. The accepted scientific escalation demonstration above needs to be explicit.
+3. **Is there a simpler set of changes?** Reuse the existing profile and upgrade entry points with a scoped starter roster; no separate migration command is needed by the stated design.
