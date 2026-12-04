@@ -65,3 +65,15 @@ report cases and cross-platform checks were outside this plan review.
 1. **What already exists?** A display map, a shared report for plan and stage, and a separate apply-time ancestor check.
 2. **Is the arc complete?** The plan preserves report warnings and stage data and calls for a public ancestor refusal check.
 3. **Is there a simpler set of changes?** Use a fixed label and explanation at the existing report boundary.
+
+## Code review -- Codex (Reviewer) -- 2026-12-03
+
+**REVISE:** The public report test does not establish that the real adopter edit is listed as a difference. In `tests/test_upgrade.py:1098`, the assertion accepts the label anywhere in the report. The stock install already produces that label for `AGENTS.md`, so another row can satisfy the assertion even if the edited file is omitted or misclassified. Assert that the report lists the edited `AGENTS.md` in the clean-differences category. The existing `test_stage_then_apply` checks preservation of that edit.
+
+I reviewed implementation commit `05aeafbd1`, the accepted proposal, the classification and reporting code, the changed tests and the existing stage/apply and ancestor cases. I searched `install/` and `tests/` for the old and matching labels, with the matching label as a positive control, and checked `install/UPGRADE.md` for the old meaning. The implementation changes the label and comments, while retaining the classification and merge paths. The implementation commit reports no tests run; the coordinator says the grouped checks are pending. Those checks must cover the stock install, the corrected edited-file report, the matching file, stage/apply preservation, and an ancestor refusal. I did not run tests or an upgrade, and I did not check Windows or Linux.
+
+**Foundations**:
+
+1. **What already exists?** The display map and shared report serve both plan and stage; the existing fixture supplies a real edit and a stage/apply check.
+2. **Is the arc complete?** The report assertion needs to bind the edited destination to the category, and the planned checks need results.
+3. **Is there a simpler set of changes?** The existing display map and tests are sufficient once the assertion identifies the edited file.
