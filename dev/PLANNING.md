@@ -14,6 +14,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Waiting on you
 
 - **Waiting on Maintainer**: final test scope for the [agent turnaround pilot](plans/2026-12-04-codex-pilot-agent-turnaround.md).
+- **Waiting on Maintainer**: final test scope for the [install and onboarding guides](plans/2026-12-03-codex-shorter-install-guides.md).
 
 ## v0.9: shipped
 
@@ -29,8 +30,8 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 0 | Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, pointing older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate") | review | [plan](plans/2026-12-03-codex-shorter-install-guides.md) |
-| 0 | Assess all of `install/` and `templates/onboarding/`: every page and script current, well structured and needed | review | [plan](plans/2026-12-03-codex-shorter-install-guides.md) |
+| 0 | Cut `install/UPGRADE.md` (10,400 words) to the direct upgrades from the two previous minor releases plus its general reference, pointing older projects to each tag's own guide; give `install/BOOTSTRAP.md` a plain-language pass (old labels such as "R-F acceptance gate") | focused checks passed; final test scope | [plan](plans/2026-12-03-codex-shorter-install-guides.md) |
+| 0 | Assess all of `install/` and `templates/onboarding/`: every page and script current, well structured and needed | reviewed; archive with the guides | [plan](plans/2026-12-03-codex-shorter-install-guides.md) |
 | 0 | The graph runner keeps every green when tracked files change during a run, dropping only results whose own guarded inputs changed | ready to implement | [plan](plans/2026-12-03-codex-retain-graph-results-during-edits.md) · Maintainer, 2026-12-03 |
 | 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | ready after graph runner work | [plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
 | 0 | A `vm.py check` subcommand that only reports a VM's checkout commit, running test processes and last run summary, and never cleans; using `run` to look triggered shared-temp cleanup during the v0.9.1 cut | in VM plan | Maintainer, 2026-12-03 · [VM plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) |

@@ -1,7 +1,8 @@
 # Plan: Shorten the install guides and check the onboarding materials
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-shorter-install-guides.md
-**Status**: awaiting-code-review
+**Status**: revising-code
+**Waiting on Maintainer**: verify scope and archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md
@@ -116,3 +117,7 @@ The v0.9 route needs to surface one still-applicable migration. I read the commi
 1. **What already exists?** The guide retains the detailed documentation-plan move and the upgrade report names it.
 2. **Is the arc complete?** The new common route, recovery reference, installed onboarding pointers and recorded rehearsals cover the main paths; the finding leaves an older-path v0.9 state without a clear route.
 3. **Is there a simpler set of changes?** A conditional link in the common workflow reuses the existing move instructions and report; no new procedure is needed.
+
+## Review disposition -- Codex -- 2026-12-04
+
+The shared workflow now points both supported routes to the documentation-plan move if the old location is still present. The existing v0.8.0 walkthrough exercised those same instructions. The final prose checks passed. The selector lists 11 guarded files. The representative commands already verified the changed procedure, and no installer code changed. Archival is waiting on the Maintainer's choice of final verification scope.
