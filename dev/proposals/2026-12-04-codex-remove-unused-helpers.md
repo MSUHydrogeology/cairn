@@ -1,7 +1,7 @@
 # Remove two unused helpers
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual + Security Review
 **Proposed tier**: heavy
 **Opened**: 2026-12-04
@@ -57,3 +57,9 @@ I read the proposal, helper bodies, live call sites and protected-surface rule. 
 2. **How does it fit the project?** The protected installer and the byte-identical prose copies keep their existing entry points and guards.
 3. **Best alternative.** Keeping the definitions preserves an undocumented private surface without a known consumer.
 4. **What would show it wrong.** A supported caller needs one of the deleted names, or a focused check shows a changed adoption or prose-report result.
+
+## Decision -- Maintainer -- 2026-12-04
+
+**ACCEPTED.** “We should take care of this now” referred to the board's
+removal of `_apply_module_discovery` and `_checked_file`, including its
+template copy. Scribed by Codex.
