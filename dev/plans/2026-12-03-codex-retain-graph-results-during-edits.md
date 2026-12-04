@@ -1,7 +1,7 @@
 # Plan: Keep applicable results when a checkout changes during graph runs
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-retain-graph-results-during-edits.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md
