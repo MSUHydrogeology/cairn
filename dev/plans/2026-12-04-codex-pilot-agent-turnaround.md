@@ -1,7 +1,8 @@
 # Plan: Pilot agent turnaround
 
 **Source proposal**: [Agent turnaround](../proposals/archive/2026-12-04-codex-pilot-agent-turnaround.md)
-**Status**: awaiting-code-review
+**Status**: revising-code
+**Waiting on Maintainer**: final test scope
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
@@ -95,3 +96,9 @@ One archive path can retain a timing value that the current ledger disqualifies.
 1. **What already exists?** The archive's checked reader, stage resolver, and cost table handle the existing evidence; the implementation extends them.
 2. **Is the arc complete?** The recorder, installed twin, guide, templates, and focused cases are present. The finding leaves conflicting-ID handling incomplete for an existing table.
 3. **Is there a simpler set of changes?** I found no smaller approach that preserves saved usage and current valid timing. The existing table extension can replace its timing cells.
+
+## Implementation verification -- Codex -- 2026-12-04
+
+The recorder captured three real review returns. The cost-table preview showed them with Meter usage marked unknown. The code-review correction clears timing from a conflicting dispatch while preserving saved usage. The archive cases cover a later stage declaration, repeat records, conflicting IDs, and refusal of a linked destination.
+
+The focused archive file passed nine cases on macOS and Linux with Python 3.13.13. Windows passed seven cases and skipped the two POSIX recorder cases with Python 3.13.17. Linux and Windows saved graph results. The macOS sandbox prevented saving its receipt after the tests passed. Claim, link, snippet and neutrality checks passed. The graph selected 12 affected files, above the approval limit. Await the Maintainer's choice on completing archival from the focused evidence.

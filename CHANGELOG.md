@@ -16,6 +16,8 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Added** — `test_graph.py coverage --current` reports missing file and public-symbol promises, private declarations, and gaps in test guards. The new findings are advisory.
 
+- **Added** — Plan cost tables include **Agent turnaround** for runs timed by the coordinator. The pilot recorder runs on macOS and Linux, and archives can show turnaround when Meter usage is unavailable.
+
 - **Changed** — Implementers run existing tests. Reviewers assess the results and use focused probes for new questions. Independent security checks retain their triggers. ([#111](https://github.com/MSUHydrogeology/cairn/issues/111))
 
 - **Fixed** — `board.py --next` sends accepted work to plan writing when Security Review is required on the plan.
