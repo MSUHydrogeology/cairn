@@ -63,3 +63,11 @@ I read the proposal, helper bodies, live call sites and protected-surface rule. 
 **ACCEPTED.** “We should take care of this now” referred to the board's
 removal of `_apply_module_discovery` and `_checked_file`, including its
 template copy. Scribed by Codex.
+
+## Implementation
+
+Removed the three definitions and the unused `stat` imports. The prose
+copies match byte for byte. The Git reader is still loaded from its fixed
+delivery path. The installed integrity record checks the helper bytes.
+The focused module-adoption and prose-report cases passed on macOS
+(3 cases, including the prose reporter's parameterized variants).

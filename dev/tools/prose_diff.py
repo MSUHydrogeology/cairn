@@ -9,7 +9,6 @@ import importlib.util
 import json
 import os
 import re
-import stat
 import sys
 import threading
 import time
@@ -76,82 +75,6 @@ def _status_incomplete(report: str) -> bool:
 
 class Incomplete(Exception):
     pass
-
-
-def _checked_file(path: str, limit: int) -> bytes:
-    path = os.path.abspath(path)
-    chain = []
-    drive, tail = os.path.splitdrive(path)
-    current = drive + os.sep
-    for part in (p for p in tail.split(os.sep) if p):
-        current = os.path.join(current, part)
-        info = os.lstat(current)
-        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
-            raise Incomplete("linked helper path")
-        if current != path and not stat.S_ISDIR(info.st_mode):
-            raise Incomplete("non-directory helper parent")
-        chain.append((current, info))
-    before = chain[-1][1]
-    if not stat.S_ISREG(before.st_mode) or before.st_size < 0 or before.st_size > limit:
-        raise Incomplete("helper size or type refused")
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0) |
-                 getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    try:
-        opened = os.fstat(fd)
-        opened_key = list((opened.st_dev, opened.st_ino, opened.st_mode, opened.st_size,
-                           opened.st_mtime_ns, opened.st_ctime_ns,
-                           getattr(opened, "st_uid", 0), getattr(opened, "st_gid", 0),
-                           getattr(opened, "st_file_attributes", 0), getattr(opened, "st_reparse_tag", 0)))
-        path_key = list((before.st_dev, before.st_ino, before.st_mode, before.st_size,
-                         before.st_mtime_ns, before.st_ctime_ns,
-                         getattr(before, "st_uid", 0), getattr(before, "st_gid", 0),
-                         getattr(before, "st_file_attributes", 0), getattr(before, "st_reparse_tag", 0)))
-        if os.name == "nt":
-            path_birth = getattr(before, "st_birthtime_ns", None)
-            descriptor_birth = getattr(opened, "st_birthtime_ns", None)
-            if (type(path_birth) is not int or type(descriptor_birth) is not int or
-                    before.st_ctime_ns != path_birth or path_birth != descriptor_birth):
-                raise Incomplete("helper creation-time mapping failed")
-            opened_key[5] = descriptor_birth
-        if tuple(opened_key) != tuple(path_key):
-            raise Incomplete("helper changed while opening")
-        data = bytearray()
-        while len(data) <= limit:
-            part = os.read(fd, min(65536, limit + 1 - len(data)))
-            if not part:
-                break
-            data.extend(part)
-        after = os.fstat(fd)
-        if (len(data) != opened.st_size or len(data) > limit or
-            (opened.st_dev, opened.st_ino, opened.st_mode, opened.st_size,
-             opened.st_mtime_ns, opened.st_ctime_ns, getattr(opened, "st_uid", 0),
-             getattr(opened, "st_gid", 0), getattr(opened, "st_file_attributes", 0),
-             getattr(opened, "st_reparse_tag", 0)) !=
-            (after.st_dev, after.st_ino, after.st_mode, after.st_size,
-             after.st_mtime_ns, after.st_ctime_ns, getattr(after, "st_uid", 0),
-             getattr(after, "st_gid", 0), getattr(after, "st_file_attributes", 0),
-             getattr(after, "st_reparse_tag", 0))):
-            raise Incomplete("helper changed while reading")
-        for name, old in chain:
-            now = os.lstat(name)
-            if stat.S_ISDIR(old.st_mode):
-                same = (stat.S_ISDIR(now.st_mode) and
-                        (now.st_dev, now.st_ino, now.st_mode, getattr(now, "st_uid", 0),
-                         getattr(now, "st_gid", 0), getattr(now, "st_file_attributes", 0),
-                         getattr(now, "st_reparse_tag", 0)) ==
-                        (old.st_dev, old.st_ino, old.st_mode, getattr(old, "st_uid", 0),
-                         getattr(old, "st_gid", 0), getattr(old, "st_file_attributes", 0),
-                         getattr(old, "st_reparse_tag", 0)))
-            else:
-                same = (now.st_dev, now.st_ino, now.st_mode, now.st_size,
-                        now.st_mtime_ns, now.st_ctime_ns) == (
-                        old.st_dev, old.st_ino, old.st_mode, old.st_size,
-                        old.st_mtime_ns, old.st_ctime_ns)
-            if not same:
-                raise Incomplete("helper path changed while reading")
-        return bytes(data)
-    finally:
-        os.close(fd)
 
 
 def _load_git():

@@ -2754,11 +2754,6 @@ def _prepare_module_discovery(
     return updates
 
 
-def _apply_module_discovery(updates: list[tuple[Path, bytes]], target: Path) -> None:
-    for path, data in updates:
-        _write_by_replacing(path, data, target)
-
-
 def _record_discovery_outputs(
     target: Path, templates_root: Path, lock: dict[str, Any],
     updates: list[tuple[Path, bytes]], cache_writes: list[tuple[Path, bytes]],
