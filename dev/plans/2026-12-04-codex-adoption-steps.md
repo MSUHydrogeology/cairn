@@ -85,3 +85,18 @@ The checks covered an axis override, a removed module, missing and partial
 profiles, and a recorded project edit. The blank-preset check left the target
 untouched. The team included Meter without turning it on. The graph was absent
 from each of the new level profiles. Scoped prose checks passed.
+
+## Code review -- GPT-6.1 Terra -- 2026-12-04
+
+**REVISE.** Two paths can present a roster that is not the one installed:
+
+1. `install/_scaffold/cli.py:_fresh_selection` accepts any name in a literal `modules:` list. The summary shows that name, but `install/_scaffold/install.py:install_modules` warns and skips an unknown module. A misspelled safeguard can therefore appear in the approved selection and be absent from the installed files. The blank-preset check does not cover this path. Refuse an unsupported literal selection before writing and show that refusal through the public selection and install routes.
+2. `install/BOOTSTRAP.md` I-6 still instructs the agent to present a fixed eight-module default-on list, including the test graph and work intents, although the default starter selects only content security. Replace that fixed example with the actual resolved selection and preserve the stop for Maintainer approval.
+
+I inspected the implementation at `0ac89f20`, the plan and reported focused checks. The checks cover the default's saved identity and next upgrade, each old preset, representative overrides, and selected manifest comparisons; I did not repeat them. Walking the legacy guidance for a small offline project accepting untrusted local files leads to a security-review recommendation independent of size. A linked path is skipped, and missing facts leave placement open; the guidance keeps the roster approval and Meter consent separate. This is a reading of the instructions, not an executed agent assessment.
+
+**Foundations**:
+
+1. **What already exists?** Preset resolution, the manifest and the lock's embedded profile support a shared selection and upgrade fallback.
+2. **Is the arc complete?** The compatibility and default-upgrade checks are reported; the two roster discrepancies above remain.
+3. **Is there a simpler set of changes?** Validate the literal selection in the shared selection path and derive the approval example from the existing summary.
