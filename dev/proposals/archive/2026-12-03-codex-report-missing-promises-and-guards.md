@@ -14,7 +14,7 @@ Extend the test graph's read-only coverage report to flag missing file and publi
 
 ## Context
 
-`python -B dev/tools/test_graph.py coverage --current` reports unguarded declarations it can already see. A function or file with no declaration cannot appear there as an unguarded promise. The Maintainer asked to check “not just functional files, but functional symbols (not private ones). Also, check that private functions don't have promises.” The December 3 board snapshot recorded 93 unguarded declarations and a rough count of 8 of 114 code-root Python files and 56 of 159 shipped and rule Markdown pages without declarations. These were different inventories. The plan should establish a baseline using the rules below. [Roadmap](../PLANNING.md#v010)
+`python -B dev/tools/test_graph.py coverage --current` reports unguarded declarations it can already see. A function or file with no declaration cannot appear there as an unguarded promise. The Maintainer asked to check “not just functional files, but functional symbols (not private ones). Also, check that private functions don't have promises.” The December 3 board snapshot recorded 93 unguarded declarations and a rough count of 8 of 114 code-root Python files and 56 of 159 shipped and rule Markdown pages without declarations. These were different inventories. The plan should establish a baseline using the rules below. [Roadmap](../../PLANNING.md#v010)
 
 ## Proposal
 

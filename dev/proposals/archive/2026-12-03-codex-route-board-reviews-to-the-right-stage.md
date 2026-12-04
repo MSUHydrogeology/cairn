@@ -14,7 +14,7 @@ Have the board send accepted heavy work to plan writing when a plan is required,
 
 ## Context
 
-The [current review rule](../agent_collaboration.md#review-rules) assigns heavy work a Security Review on the plan when a plan follows. `dev/tools/board.py` still demands a proposal Security Review when it routes an accepted heavy proposal or loads its accepted source. The [architecture move](2026-12-01-claude-move-architecture-review-to-measurement.md) also carries an ordinary review under the older numbered heading. The [VM plan](../plans/2026-12-03-codex-private-vm-test-temporaries.md) labels its plan Security Review explicitly. The advisory's plan heading reader does not currently recognize that form.
+The [current review rule](../../agent_collaboration.md#review-rules) assigns heavy work a Security Review on the plan when a plan follows. `dev/tools/board.py` still demands a proposal Security Review when it routes an accepted heavy proposal or loads its accepted source. The [architecture move](../2026-12-01-claude-move-architecture-review-to-measurement.md) also carries an ordinary review under the older numbered heading. The [VM plan](../../plans/2026-12-03-codex-private-vm-test-temporaries.md) labels its plan Security Review explicitly. The advisory's plan heading reader does not currently recognize that form.
 
 ## Proposal
 

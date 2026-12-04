@@ -14,7 +14,7 @@ Make the upgrade report describe a successful merge and preserved differences wi
 
 ## Context
 
-The v0.9.1 Consumer pass removed a characterization test that recorded a report defect. A stock install can fill an `AGENTS.md` slot from a module. The installer records the rendered file's integrity digest and caches the raw template as the merge ancestor. The upgrade planner compares the current file with that cached template after token and profile rendering. A clean merge with differences receives the “locally-modified (merged clean)” label. The old test recorded that the label can appear on a stock install even though the merge can stage and apply. This proposal follows that recorded case and the current source. It has not rerun the old test. [Consumer test-cut record](../release/consumer.md)
+The v0.9.1 Consumer pass removed a characterization test that recorded a report defect. A stock install can fill an `AGENTS.md` slot from a module. The installer records the rendered file's integrity digest and caches the raw template as the merge ancestor. The upgrade planner compares the current file with that cached template after token and profile rendering. A clean merge with differences receives the “locally-modified (merged clean)” label. The old test recorded that the label can appear on a stock install even though the merge can stage and apply. This proposal follows that recorded case and the current source. It has not rerun the old test. [Consumer test-cut record](../../release/consumer.md)
 
 ## Proposal
 

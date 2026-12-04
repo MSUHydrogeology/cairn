@@ -14,7 +14,7 @@ Let a delegated agent commit and release its own claims across shell calls, with
 
 ## Context
 
-In [#110](https://github.com/MSUHydrogeology/cairn/issues/110), two Claude Code subagents reported that the commit hook treated their own claims as another writer's. The report's workaround required an identity override. In the current code the delegated fallback in `dev/tools/_intent/identity.py` looks for an intent command in a transcript. Claim creation and a Git hook run as different commands. This is a plausible lead, and the failure has not been independently reproduced on the current branch. The [stage identity change](archive/2026-12-02-claude-subagent-stage-identity.md) addressed cost attribution.
+In [#110](https://github.com/MSUHydrogeology/cairn/issues/110), two Claude Code subagents reported that the commit hook treated their own claims as another writer's. The report's workaround required an identity override. In the current code the delegated fallback in `dev/tools/_intent/identity.py` looks for an intent command in a transcript. Claim creation and a Git hook run as different commands. This is a plausible lead, and the failure has not been independently reproduced on the current branch. The [stage identity change](2026-12-02-claude-subagent-stage-identity.md) addressed cost attribution.
 
 ## Proposal
 

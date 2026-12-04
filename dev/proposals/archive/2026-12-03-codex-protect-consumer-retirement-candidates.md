@@ -14,9 +14,9 @@ Check all live tracked files before retiring an archived plan, and keep recent f
 
 ## Context
 
-The archive search in the [Consumer module](../modules/consumer.md#retire-archived-plans) covers the board and live deliberation notes. The [v0.9.1 pass](../release/consumer.md) kept plans cited elsewhere, including in allow lists and maintained source. The same procedure should find those references routinely.
+The archive search in the [Consumer module](../../modules/consumer.md#retire-archived-plans) covers the board and live deliberation notes. The [v0.9.1 pass](../../release/consumer.md) kept plans cited elsewhere, including in allow lists and maintained source. The same procedure should find those references routinely.
 
-The Maintainer said “I don't think it should remove anything added in the last two versions,” set the v0.9.1 boundary to “After v0.8.0,” and clarified that this covers features, tests and rules. Archived plans may go at any age when otherwise eligible. [Board direction](../PLANNING.md#v010)
+The Maintainer said “I don't think it should remove anything added in the last two versions,” set the v0.9.1 boundary to “After v0.8.0,” and clarified that this covers features, tests and rules. Archived plans may go at any age when otherwise eligible. [Board direction](../../PLANNING.md#v010)
 
 ## Proposal
 
