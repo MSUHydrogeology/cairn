@@ -24,7 +24,7 @@ the repository, so work can continue across sessions, tools, and collaborators.
 
 ![Chats end; the repository keeps the record. An agent session today, a different AI tool next week and a new colleague next year all read and write the same files: the project's rules for agents, the proposals recording what was decided and why, the plans recording how it was checked, and the code with its tests.](docs/assets/shared-record-across-sessions.svg)
 
-[Try a small example](docs/quickstart.md) · [See a toy example](#a-toy-example-asking-for-a-new-feature) · [Read the workflow](docs/getting-started.md) · [Contribute](https://github.com/MSUHydrogeology/cairn/blob/master/CONTRIBUTING.md) · [Browse the methodology](docs/methodology/) · [Project site](https://msuhydrogeology.github.io/cairn/)
+[Start with Cairn](install/on-ramp/README.md) · [See a toy example](#a-toy-example-asking-for-a-new-feature) · [Read the workflow](docs/getting-started.md) · [Contribute](https://github.com/MSUHydrogeology/cairn/blob/master/CONTRIBUTING.md) · [Browse the methodology](docs/methodology/) · [Project site](https://msuhydrogeology.github.io/cairn/)
 
 ## What it provides
 
@@ -152,18 +152,6 @@ A short analysis script and a long-lived simulation model need different amounts
 of structure. Cairn uses project profiles (`solo-greenfield`,
 `collaborative-team`, `high-rigor-legacy`) and optional modules to choose what
 gets installed. Start with the smallest configuration that fits the work.
-
-An install writes ordinary files into your repository:
-
-- **`AGENTS.md` and `VENDOR.md`** — the operational rules your agent reads
-  (`VENDOR.md` is available as a thin wrapper for tools that need one).
-- **Development records** — proposal and plan templates, the roadmap, module
-  guides, the lockfile and install state.
-- **Development tools** — standard-library helpers for handoffs, the board,
-  file claims, path and link checking, and security sweeps; the test graph,
-  which runs only the Python tests a change can affect; a usage meter that,
-  with your consent, puts each plan's cost on the plan; and `archive.py`,
-  which archives a finished plan with that cost table.
 
 Your project conventions and local instructions remain yours to change. Updates
 use a three-way merge so local customizations are retained, with conflicts

@@ -1,11 +1,12 @@
-# The on-ramp — two ways in
+# Start with Cairn
 
-<!-- promises: Routes adopters to a short or detailed path based on their needs. -->
+<!-- promises: Explains what Cairn installs, and routes new and existing projects to a runnable trial and an adoption guide. -->
 
-Adopting Cairn is **not** all-or-nothing. You can **read it** and let the
-ideas shape how you already work, or you can **install it**. There is one
-installer, and the profile you give it decides how much it installs, so start
-small and grow.
+Cairn gives a scientist and their AI coding agent a shared record of
+decisions, checks, and the next piece of work. If an agent changes a water
+budget calculation, the next session can find the reason for the change and
+the independently calculated balance used to check it. Try that workflow
+in the [runnable water-budget example](../../examples/scientific-minimal/README.md#running-the-example).
 
 ![Two ways in: read the method and install nothing, or install it by choosing a profile, running the scaffold and doing the four steps the installer prints. An install then grows by adding modules as the work earns them; a profile is a starting point, not a rank.](../../docs/assets/two-ways-to-adopt.svg)
 
@@ -18,10 +19,8 @@ small and grow.
 
 ## Read it
 
-Adopt nothing mechanically. Read `docs/methodology/` as a handbook and let it inform
-how the team already works — no `dev/` tree, no templates. The project takes
-the *ideas* (recorded deliberation, the Dual-Review model) without the
-apparatus. The Turing Way is the model for this mode.
+Use [the methodology](../../docs/methodology/README.md) as a handbook if you
+want to try individual practices with your existing tools.
 
 ## Install it
 
@@ -43,18 +42,27 @@ earlier session wrote, and your own read as Maintainer counts too. A second
 agent type, or a second human, adds more distance whenever you ask for it; it
 is never required.
 
-To try the whole thing on a throwaway repository first, run
-[`../../docs/quickstart.md`](../../docs/quickstart.md). The commands it uses are a
-real install with the smallest profile.
+The [disposable quickstart](../../docs/quickstart.md) uses the
+[`solo-greenfield` preset](../profiles/solo-greenfield.yml). Its install puts
+`AGENTS.md` and `RULES.md` in the project root, the work board and proposal
+template in `dev/`, and the session tool, work-intent tool and Python test graph
+in `dev/tools/`. Meter is available with consent. The preset selects
+reflections, claim check, incident trackers, the documentation plan, content
+security, security verification, work intents and the test graph. See the
+[template reference](../../docs/templates.md) for the full inventory.
 
-## Choosing a profile
+## Choose a starting route
 
-| The project is... | Start with |
-|-------------------|------------|
-| exploring the ideas, not yet committed | reading the methodology |
-| a new project, one Maintainer | the `solo-greenfield` profile |
-| an existing codebase, one Maintainer | the composed profile in [`../../docs/solo-legacy-recipe.md`](../../docs/solo-legacy-recipe.md) |
-| a team, or a large codebase with several contributors | `collaborative-team` or `high-rigor-legacy`, or have an agent score your project |
+| Your project | Start here | A practice to use now |
+|---|---|---|
+| One scientist starting a notebook or script | [Try the quickstart](../../docs/quickstart.md), then use [the new-project bootstrap](../BOOTSTRAP.md#act-i--understand). | Record a known result and how you reproduce it. Check it after changing the calculation. |
+| Code already in use by others | [Assess the existing code](../codebase-readiness-report.md) and see the [solo legacy recipe](../../docs/solo-legacy-recipe.md). | Record the existing outputs before changing them, and write down the scientific assumptions callers rely on. |
+| A team editing the same code | Compare [the available profiles](../profiles/) through the [bootstrap guide](../BOOTSTRAP.md#act-i--understand). | Use work intents to flag overlapping edits and an independent reviewer to check important changes. |
+
+Sensitive data can warrant stricter handling at any size. A large inherited
+codebase can warrant architecture review even with one Maintainer. These are
+choices you can make with the current profiles and modules. Named adoption
+levels are planned guidance.
 
 Three ways to arrive at a profile, from least to most help:
 
