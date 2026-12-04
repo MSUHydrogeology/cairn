@@ -1,7 +1,7 @@
 # Plan: Give each VM test run a private temporary folder
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-private-vm-test-temporaries.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/development-environment.md, dev/rules/testing.md
@@ -69,3 +69,9 @@ The graph launch has a cleanup path that bypasses the invocation root's identity
 1. **What already exists?** The VM helper owns the invocation root; the graph plugin already checks launch arguments before collection, and the changed tests exercise direct commands and worker bases.
 2. **Is the arc complete?** The local helper, shipped graph twins and usage rule are changed. The graph child cleanup and native evidence above remain open.
 3. **Is there a simpler set of changes?** The outer invocation cleanup can own the graph child as well, provided it preserves the required identity and redirect checks. No separate persistent registry is needed.
+
+## Closeout -- Codex -- 2026-12-04
+
+The VM wrapper owns cleanup. Its graph runner leaves managed pytest scratch for the wrapper, and checks that the private Git checkout is still the one it created before removing it. The replacement regression leaves the substitute directory alone at the graph launch boundary.
+
+The focused pytest selection in `tests/test_vm_tool.py` and `tests/test_test_graph_port.py` passed on Mac (20 cases) and natively on Linux and Windows (19 each) with Python 3.13. The two affected graph cases passed on all three hosts after the review correction. A temporary indirect pytest case passed on both VMs. Checks covered two overlapping scratch allocations, cleanup on success and failure, symlink and junction neighbors, a replaced root, conflicting settings before setup, two-worker graph recording, and read-only status with active tests, missing data and saved fields. Both installed graph files match their local copies.
