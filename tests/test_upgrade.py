@@ -979,10 +979,10 @@ class TestUpgradeModes:
     def test_stock_module_filled_slot_is_reported_without_attribution(
         self, tmp_path: Path, capsys,
     ) -> None:
-        """A default-on module-filled slot can differ on a stock install."""
+        """The installed security-verification slot can differ from its template."""
         assert _install(tmp_path) == 0
         agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
-        assert "placement-decision procedure" in agents
+        assert "**Security verification.**" in agents
 
         rc = s.main(["upgrade", "--target", str(tmp_path), "--plan",
                      "--cairn-root", str(CAIRN_ROOT)])
