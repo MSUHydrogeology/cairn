@@ -47,11 +47,12 @@ fixed text. The current report escapes destination names and slot details before
 printing them. Avoid printing file contents or relaxing those escapes.
 
 I reviewed commit `1477c387c`. The saved ancestor check routes invalid input to
-review-only before the clean classification in `install/_scaffold/upgrade.py:1095–1193`.
-The display map is used in the report at `:1550–1555`. The stage path calls that
-report after writing the stage at `:6080–6093`, and the read-only plan calls it
-at `:6125–6127`. The separate module inventory stage can also use the internal
-kind at `:1841`, so retain that name in stage data.
+review-only before the clean classification in `install/_scaffold/upgrade.py`
+(lines 1095–1193).
+The display map is used in the report at lines 1550–1555. The stage path calls that
+report after writing the stage at lines 6080–6093, and the read-only plan calls it
+at lines 6125–6127. The separate module inventory stage can also use the internal
+kind at line 1841, so retain that name in stage data.
 
 I ran `python3.13 -B -m pytest -q -p no:cacheprovider 'tests/test_upgrade.py::TestUpgradeModes::test_apply_rejects_changed_ancestor_since_stage[agents]'`
 on a separate export of the reviewed commit with Cairn's macOS interpreter.
