@@ -58,7 +58,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 4 | ~~Build the smallest scientific install~~ | done | [plan](plans/archive/2026-12-04-codex-smallest-scientific-install.md) |
 | 4 | ~~Align presets and offers with adoption levels~~ | done | [plan](plans/archive/2026-12-04-codex-adoption-steps.md) |
 | 4 | ~~Evaluate budget offers and add the measured test-time offer~~ | done | [plan](plans/archive/2026-12-04-codex-offer-test-graph-at-budget.md) |
-| 4 | Offer adopters a release guide and starter keep list | plan review | [plan](plans/2026-12-04-codex-adopter-release-guide.md) · [#82](https://github.com/MSUHydrogeology/cairn/issues/82) · [#83](https://github.com/MSUHydrogeology/cairn/issues/83) · [#75](https://github.com/MSUHydrogeology/cairn/issues/75) |
+| 4 | ~~Offer adopters a release guide and starter keep list~~ | done; #82 and #83 closed | [plan](plans/archive/2026-12-04-codex-adopter-release-guide.md) · [#75](https://github.com/MSUHydrogeology/cairn/issues/75) (starter templates and automatic check still open) |
 | 5 | Scientific-software dimensions and governance; a stronger Operator, with the CLI and validation commands | accepted; queued | [proposal](proposals/2026-12-03-codex-scientific-operator-module.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 6 | The Cairn Dashboard: local release board first, then its four-view visual pilot | accepted; queued | [proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md) |
 | 7 | Encourage a session end at the close of each real work day (Cairn's last handoff was 2026-11-22; LHM's and modflow_tools' 2026-11-13) | accepted; queued | [proposal](proposals/2026-12-03-codex-promote-lessons-at-session-end.md) |

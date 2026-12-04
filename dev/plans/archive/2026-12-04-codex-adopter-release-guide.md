@@ -1,7 +1,7 @@
 # Plan: Give adopters a release guide and starter keep list
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-adopter-release-module.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -108,3 +108,13 @@ Closed #82 and #83 on the approved guidance. #75 stays open for separate
 README and user-guide starter placeholders and an automatic adopter archive
 check. The shipped module already supplies the entry sentence and the
 manual instructions for comparing kept files with the candidate.
+
+## Plan costs
+
+Saved Meter report age 98 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
