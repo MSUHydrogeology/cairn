@@ -53,7 +53,9 @@ Promises:
 - ``start_pytest`` uses an argument list, the configured settings, a scrubbed
   environment and verified paths under the tests folder. A result is recorded
   only after a usable import report, complete collection and outcomes, and an
-  unchanged tree. A deselected, absent or wholly skipped test is not a pass.
+  unchanged acquisition. Ordinary runs use a private checkout of the committed
+  inputs. Edits in the caller leave receipts for still-applicable tests intact.
+  A deselected, absent or wholly skipped test is not a pass.
   The table's ``pythonpath`` folders go before the root on the child's
   ``PYTHONPATH``; pytest settings may name only those folders or the root.
 - A result stays green while its stored key matches today's, however many runs
@@ -3400,6 +3402,33 @@ def _run_binding_refusal(root, ids, fingerprint, config, *, named=None, launched
     return ''
 
 
+@contextlib.contextmanager
+def _ordinary_checkout(root, head, plan, config, err):
+    """Keep one private worktree for the invocation and remove only that worktree."""
+    with tempfile.TemporaryDirectory(prefix='test-graph-checkout-') as folder:
+        folder = Path(folder).resolve()
+        checkout = folder / 'checkout'
+        git = ['-c', f'core.hooksPath={os.devnull}', '-c', 'core.fsmonitor=false',
+               '-c', 'submodule.recurse=false']
+        added = test_graph._run_git(root, [*git, 'worktree', 'add', '--detach', '--quiet',
+                                          str(checkout), head], local=True)
+        if added.returncode:
+            raise ValueError('could not create a private checkout of the starting commit')
+        try:
+            if (test_graph._verify_revision(checkout, 'HEAD', local=True) != head
+                    or find_store(checkout) != plan.store):
+                raise ValueError('the private checkout could not be bound to the starting commit and graph')
+            why = _run_binding_refusal(checkout, plan.ids, plan.fingerprint, config, named=plan.named)
+            if why:
+                raise ValueError(f'commit the test inputs before running the graph ({why})')
+            yield checkout
+        finally:
+            if (not _is_plain(checkout, folder)
+                    or test_graph._run_git(root, [*git, 'worktree', 'remove', '--force',
+                                                str(checkout)], local=True).returncode):
+                print('could not remove this run’s private worktree registration', file=err)
+
+
 def _trigger_evidence(triggers, ids, seq):
     return {path: {'blob': ids[path], 'outcome': outcome, 'seq': seq if record is None else record['seq']}
             for path, (outcome, record) in triggers.items()}
@@ -3441,20 +3470,23 @@ def _positive_block_reason(info, cutoff, seq):
     return ''
 
 
-def _save_run(root, plan, results, moves, pending, launched, whole, out, err, config, *, cutoffs, partial=False):
+def _save_run(root, plan, results, pending, launched, whole, out, err, config, *, cutoffs,
+              acquisition, commit, partial=False):
     """Commit ordinary outcomes without changing a concurrent verdict or release receipt.
 
     ``partial`` is a per-file save made while pytest runs: ``results`` holds passes only, no miss is
     logged, a pass blocked by newer evidence or an unverified promise is left out silently (the end of
     the run reports it), and the resume recipe is neither checked against the plan nor changed.
     """
+    if find_store(root) != plan.store:
+        print('nothing recorded: the caller’s graph store changed', file=err)
+        return False, False
     store = find_store(root, create=True)
-    if store is None:
+    if store != plan.store:
         return False, False
     name = test_graph._safe(Path(root).name)[:200]
     cache = None if plan.board['format'] == _OLD_FORMAT else plan.selections
     keys = plan.report['keys']
-    commit = test_graph._verify_revision(root, 'HEAD', local=True) or ''
     misses = [] if partial else find_misses(plan.report, plan.tree, plan.ids, results, name, config=config)
     next_recipe = None
     update_recipe = False
@@ -3468,14 +3500,36 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
 
     def change(board):
         nonlocal next_recipe, update_recipe, imported
-        why = _run_binding_refusal(root, plan.ids, plan.fingerprint, config,
+        why = _generation_refusal(_launch_generation(plan.board), board)
+        if why:
+            print(why, file=err)
+            return False
+        why = _run_binding_refusal(acquisition, plan.ids, plan.fingerprint, config,
                                    named=plan.named, launched=launched)
         if why:
             print(f'nothing recorded: {why}', file=err)
             return False
-        why = _generation_refusal(_launch_generation(plan.board), board)
-        if why:
-            print(why, file=err)
+        if (test_graph._verify_revision(acquisition, 'HEAD', local=True) != commit
+                or find_store(acquisition) != plan.store):
+            print('nothing recorded: the starting checkout was replaced', file=err)
+            return False
+        callerTree, callerIds = test_graph.read_worktree(root, config, io.StringIO())
+        if (test_graph.load_config(root / config['toolFolder'])['hash'] != config['hash']
+                or _ordinary_fingerprint(root, config=config) != plan.fingerprint):
+            print('nothing recorded: the caller’s graph settings or environment changed', file=err)
+            return False
+        callerChanged = callerIds != plan.ids
+        rejected = launched - _tracked_tests(root, config)
+        if callerChanged:
+            comparison = test_graph.select_tests(plan.tree, callerTree, config)
+            rejected.update(comparison['selected'])
+            rejected.update(comparison['unverified'])
+            callerPaths = _ordinary_paths(root, callerTree, _with_skip_mark_leftout(callerTree, config), plan.named)
+            rejected.update(launched - callerPaths)
+            callerKeys = test_graph.result_keys(callerTree, callerIds, config)
+            rejected.update(path for path in launched if keys.get(path) != callerKeys.get(path))
+        if any(rejected.intersection(batch.paths) for batch in plan.canaries):
+            print('nothing recorded: the caller changed an environment admission input', file=err)
             return False
         incumbent = _read_recipe(store, board, config)
         imported = not board['seq'] and plan.board['format'] == _OLD_FORMAT
@@ -3489,6 +3543,11 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
             print('nothing recorded: resume inputs changed before publication', file=err)
             return False
         for path, result in list(results.items()):
+            if path in rejected:
+                del results[path]
+                if not partial:
+                    print(f'result withheld for changed or unreadable inputs: {test_graph._safe(path)}', file=err)
+                continue
             info = current[path]
             if result['outcome'] not in ('pass', 'skip'):
                 continue
@@ -3504,20 +3563,22 @@ def _save_run(root, plan, results, moves, pending, launched, whole, out, err, co
                 del results[path]
                 print(f'pass withheld for an unverified promise: {test_graph._safe(path)}', file=err)
         misses[:] = [miss for miss in misses if miss['path'] in results]
-        protected = {path: _verdict_identity(info) for path, info in current.items() if path not in results}
+        target = board_report(board, callerTree, callerIds, config=config)['files'] if callerChanged else current
+        protected = {path: _verdict_identity(info) for path, info in target.items() if path not in results}
         receipts = json.dumps(board.get(_CERTIFICATION_KEY), sort_keys=True)
         merge_run(board, keys, commit, results, name, misses)
         if partial and not results:
             return False
         after = board_report(board, plan.tree, plan.ids, config=config, cache=cache)['files']
-        if (any(_verdict_identity(after[path]) != old for path, old in protected.items())
+        targetAfter = board_report(board, callerTree, callerIds, config=config)['files'] if callerChanged else after
+        if (any(_verdict_identity(targetAfter[path]) != old for path, old in protected.items())
                 or json.dumps(board.get(_CERTIFICATION_KEY), sort_keys=True) != receipts):
             print('nothing recorded: this run would change evidence it must preserve', file=err)
             return False
         _stamp_environment(board, plan.fingerprint)
         if partial:
             return True
-        if pending and unchanged_recipe:
+        if pending and unchanged_recipe and not callerChanged:
             phase, triggers = pending
             if triggers:
                 bound = {
@@ -3723,6 +3784,7 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
     if named is not None and (full or spot is not None):
         print('usage: --files excludes --full and --spot', file=err)
         return 2
+    head = None if preview else test_graph._verify_revision(root, 'HEAD', local=True)
     options = {'retry': retry, 'spot': spot, 'seed': seed, 'workers': workers}
     plan, refusal = _prepare_run(root, full, options, resume, out, err, config, named=named)
     if plan is None:
@@ -3741,10 +3803,23 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         print('environment not accepted; include all required canary files or run the usual admission check',
               file=err)
         return 4
-    launched = _prior_launches(plan)
     if _print_scope_refusal(plan, initial, limit, approved, err):
         return 4
+    if not initial:
+        return _print_run_results(plan, {}, False, out, {})
+    try:
+        if head is None:
+            raise ValueError('commit the test inputs before running the graph')
+        with _ordinary_checkout(root, head, plan, config, err) as acquisition:
+            return _execute_ordinary(root, acquisition, head, plan, full, limit, approved, out, err)
+    except (ValueError, OSError) as error:
+        print(f'nothing recorded: {test_graph._safe(str(error))}', file=err)
+        return 4
 
+
+def _execute_ordinary(caller, root, head, plan, full, limit, approved, out, err):
+    config = dict(plan.config, root=root)
+    launched = _prior_launches(plan)
     whole = set(plan.pending['whole']) if plan.pending else set()
     results, skipAdditions, fallbackPasses = {}, {}, {}
     general = _mark_expr(config)
@@ -3790,8 +3865,8 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
                 if not greens:
                     return
                 refusals = io.StringIO()
-                saved, _installed = _save_run(root, plan, greens, {}, None, launched, whole, io.StringIO(), refusals,
-                                              config, cutoffs=cutoffs, partial=True)
+                saved, _installed = _save_run(caller, plan, greens, None, launched, whole, io.StringIO(), refusals,
+                                              plan.config, cutoffs=cutoffs, acquisition=root, commit=head, partial=True)
                 if saved:
                     liveSaved.update(greens)
                 elif refusals.getvalue().strip():
@@ -3853,7 +3928,8 @@ def _run_ordinary(root, full, workers, out, err, retry=False, spot=None, seed=No
         shouldSave = results or moves or pending or plan.pending or plan.canaries
         if not shouldSave:
             return True, False
-        return _save_run(root, plan, results, moves, pending, launched, whole, out, err, config, cutoffs=cutoffs)
+        return _save_run(caller, plan, results, pending, launched, whole, out, err, plan.config,
+                         cutoffs=cutoffs, acquisition=root, commit=head)
 
     def spread(failed):
         batch = _spread_batch(plan.tree, failed, whole, scope, general, config)

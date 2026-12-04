@@ -51,6 +51,12 @@ def _git(root, *args):
                    check=True, capture_output=True)
 
 
+def _commit_fixture(root, *paths):
+    _git(root, "add", "--", *paths)
+    _git(root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Update fixture")
+
+
 def _graph(root, *args, status=0):
     tool = "test_graph" if args[0] in {"init", "select", "replay", "coverage", "lookup"} else "test_graph_run"
     result = subprocess.run([sys.executable, f"dev/tools/{tool}.py", *args], cwd=root,
@@ -62,9 +68,9 @@ def _graph(root, *args, status=0):
 def _test_body(marker, outcome):
     return (
         '"""A fixture test.\n\nGuards:\n- dev/component.py\n"""\n'
-        'from pathlib import Path\nfrom dev.component import result\n\n'
+        'from os import environ\nfrom pathlib import Path\nfrom dev.component import result\n\n'
         'def test_result():\n'
-        f'    Path({marker!r}).touch()\n'
+        f'    (Path(environ["GRAPH_FIXTURE_SIGNALS"]) / {marker!r}).touch()\n'
         f'    assert result() == {outcome}\n'
     )
 
@@ -72,6 +78,7 @@ def _test_body(marker, outcome):
 @pytest.fixture
 def graph_root(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("GRAPH_FIXTURE_SIGNALS", str(tmp_path))
     # Fixture tests are rewritten in place at the same size, often within one
     # second; a bytecode cache keyed on mtime and size would run the old body.
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
@@ -95,6 +102,7 @@ def graph_root(tmp_path, monkeypatch):
     config = config.partition("\n[tool.test_graph_roster]")[0] + "\n"
     for directory in ("install", "release", "bootstrap", "examples", "docs", "templates"):
         (tmp_path / directory).mkdir()
+        (tmp_path / directory / ".keep").touch()
     for name in ("AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md",
                  "NOTICE.md", "README.md", "RULES.md", "SECURITY.md"):
         (tmp_path / name).touch()
@@ -105,14 +113,14 @@ def graph_root(tmp_path, monkeypatch):
         (tmp_path / path).write_text(_test_body(marker, value), encoding="utf-8")
     (tmp_path / PARALLEL).write_text(
         '"""Parallel fixture cases.\n\nGuards:\n- dev/component.py\n"""\n'
-        'import pytest\nfrom pathlib import Path\nfrom dev.component import result\n'
+        'import pytest\nfrom os import environ\nfrom pathlib import Path\nfrom dev.component import result\n'
         '@pytest.fixture\n'
         'def setup_skip():\n    pytest.skip("fixture setup skip")\n'
         'def test_setup_skip(setup_skip):\n    assert False\n'
         'def test_failure():\n    assert False\n'
         '@pytest.fixture\n'
         'def teardown_case():\n    yield\n'
-        '    Path("teardown-ran").touch()\n'
+        '    (Path(environ["GRAPH_FIXTURE_SIGNALS"]) / "teardown-ran").touch()\n'
         'def test_teardown(teardown_case):\n    assert result() == 1\n', encoding="utf-8")
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "add", ".")
@@ -154,6 +162,7 @@ def test_init_writes_a_table_with_which_a_src_layout_selects_and_runs_green(tmp_
     _git(root, "-c", "user.name=G", "-c", "user.email=g@example.test", "commit", "-qm", "seed")
     (root / "src/sample/__init__.py").write_text("def value():\n    return 1 + 0\n", encoding="utf-8")
     assert "tests/test_sample.py" in _graph(root, "select").stdout.splitlines()
+    _commit_fixture(root, "src/sample/__init__.py")
     _graph(root, "run", "--files", "tests/canary/test_canary.py", "tests/test_sample.py")
     status = _graph(root, "status").stdout
     folders = {line.split()[0]: line.split()[2] for line in status.splitlines() if line.startswith("tests/")}
@@ -509,8 +518,9 @@ def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root
     before = path.read_bytes()
     err = io.StringIO()
     saved, _installed = runner._save_run(
-        root, plan, {TARGET: _pass_result()}, {}, None, {TARGET}, {TARGET}, io.StringIO(), err, ordinary,
-        cutoffs={TARGET: plan.board["seq"]})
+        root, plan, {TARGET: _pass_result()}, None, {TARGET}, {TARGET}, io.StringIO(), err, ordinary,
+        cutoffs={TARGET: plan.board["seq"]}, acquisition=root,
+        commit=test_graph._verify_revision(root, "HEAD", local=True))
     assert not saved and "replaced" in err.getvalue()
     assert path.read_bytes() == before  # nothing was written
 
@@ -1169,8 +1179,9 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
             f'"""Guards:\n- {guard}\n"""\ndef test_example():\n    pass\n', encoding="utf-8")
     (root / TARGET).write_text(
         '"""Guards:\n- templates/policy.md\n"""\n'
-        'from pathlib import Path\n'
-        'def test_guide():\n    assert not Path("fail-guide").exists()\n', encoding="utf-8")
+        'from os import environ\nfrom pathlib import Path\n'
+        'def test_guide():\n'
+        '    assert not (Path(environ["GRAPH_FIXTURE_SIGNALS"]) / "fail-guide").exists()\n', encoding="utf-8")
     (root / FAILURE).write_text(
         'from pathlib import Path\n'
         'def test_incidental_names():\n'
@@ -1190,20 +1201,22 @@ def test_shipped_templates_select_declared_promises_and_actual_inputs(graph_root
     undeclared.write_text("VALUE = 2\n", encoding="utf-8")
     guide.write_bytes(guidance.replace(b"Example.", b"First uncommitted example."))
     assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL}
+    _commit_fixture(root, "templates")
     _graph(root, "run", "--files", CANARY, TARGET)
     guide.write_bytes(guidance.replace(b"Example.", b"Second uncommitted example."))
     status = _graph(root, "status").stdout
     assert "test_target.py: stale" in status  # the guide it guards whole was edited
 
     guide.write_bytes(guidance.replace(b"Starts enabled.", b"Starts disabled."))
-    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL}
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET}
 
     source.unlink()
-    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL, protected}
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, protected}
     source.write_bytes(original)
 
     guide.write_bytes(b"\xff")
-    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET, NEIGHBOR, PARALLEL}
+    assert set(_graph(root, "select").stdout.splitlines()) == {TARGET}
+    _commit_fixture(root, "templates/policy.md")
     (root / "fail-guide").touch()
     _graph(root, "run", "--files", TARGET, status=1)
     (root / "fail-guide").unlink()
@@ -1226,6 +1239,7 @@ def test_cross_platform_named_run_filters_the_files_and_the_canary(graph_root):
         f'    return {{{NEIGHBOR!r}, {FAILURE!r}, {PARALLEL!r}}}\n',
         encoding='utf-8')
 
+    _commit_fixture(graph_root, 'pyproject.toml', 'dev/tools/test_graph_roster.py')
     empty = _graph(graph_root, 'run', '--cross-platform', '--files', NEIGHBOR)
     assert '1 test file(s) deselected' in empty.stdout
     assert not (graph_root / 'canary-ran').exists()
@@ -1283,6 +1297,7 @@ def test_clerical_settings_keep_the_environment_and_result_settings_do_not(graph
     assert 'unread_files = ["dev/PLANNING.md"]' in text and '"SECURITY.md",' in text and 'skip_marker = ""' in text
     text = text.replace('unread_files = ["dev/PLANNING.md"]', 'unread_files = ["dev/NOTES.md"]')
     pyproject.write_text(text.replace('"SECURITY.md",', ''), encoding='utf-8')  # root_files loses one name
+    _commit_fixture(graph_root, "pyproject.toml")
     _graph(graph_root, 'run', '--files', TARGET)
     assert (graph_root / 'target-ran').is_file() and not (graph_root / 'canary-ran').exists()
 
@@ -1304,9 +1319,10 @@ def _live_body(wait_for=(), end="pass", pause=0):
         '"""Waits for earlier per-file saves when the run asks it to.\n\nGuards:\n- dev/component.py\n"""\n'
         'import json, os, sys, time\nfrom pathlib import Path\nfrom dev.component import result\n\n'
         'def test_live():\n'
-        '    if Path("graph-live").exists():\n'
+        '    signals = Path(os.environ["GRAPH_FIXTURE_SIGNALS"])\n'
+        '    if (signals / "graph-live").exists():\n'
         f'        time.sleep({pause})\n'
-        '        board = Path(".git/test-graph") / f"graph-{sys.platform}.json"\n'
+        '        board = signals / ".git/test-graph" / f"graph-{sys.platform}.json"\n'
         '        deadline = time.monotonic() + 30\n'
         f'        while not all("pass" in (json.loads(board.read_text()) if board.is_file() else {{}})'
         f'.get("files", {{}}).get(path, {{}}) for path in {list(wait_for)!r}):\n'
@@ -1321,7 +1337,7 @@ def test_a_crashed_run_keeps_the_files_that_finished_green(graph_root):
     root = graph_root
     (root / "graph-live").touch()
     (root / LIVE).write_text(_live_body(pause=5, end="exit"), encoding="utf-8")
-    _git(root, "add", LIVE)
+    _commit_fixture(root, LIVE)
     # Not yet admitted: the canary batch and the batch after it save nothing as they go.
     _graph(root, "run", "--files", CANARY, TARGET, LIVE, status=4)
     assert (root / "canary-ran").is_file() and not (root / ".git/test-graph" / f"graph-{sys.platform}.json").exists()
@@ -1329,15 +1345,17 @@ def test_a_crashed_run_keeps_the_files_that_finished_green(graph_root):
 
     # A file that finishes after the tree changed is not saved.
     (root / TARGET).write_text(_test_body("target-ran", 1).replace(
-        "    Path('target-ran').touch()\n",
-        "    Path('target-ran').touch()\n    Path('dev/component.py').write_text('def result():\\n    return 1\\n# x\\n')\n"),
+        "    assert result() == 1\n",
+        "    assert result() == 1\n    Path('dev/component.py').write_text('def result():\\n    return 1\\n# x\\n')\n"),
         encoding="utf-8")
+    _commit_fixture(root, TARGET)
     changed = _graph(root, "run", "--files", TARGET, LIVE, status=4)
     assert "per-file saving stopped: the worktree changed during the run" in changed.stderr
     assert "test_target.py: stale" in _graph(root, "status").stdout
 
-    _git(root, "checkout", "--", "dev/component.py", TARGET)
+    (root / TARGET).write_text(_test_body("target-ran", 1), encoding="utf-8")
     (root / LIVE).write_text(_live_body([TARGET], end="exit"), encoding="utf-8")
+    _commit_fixture(root, TARGET, LIVE)
     crashed = _graph(root, "run", "--files", TARGET, LIVE, status=4)
     assert "kept: 1 test file(s) saved green as they finished" in crashed.stderr
     status = _graph(root, "status").stdout
@@ -1351,7 +1369,7 @@ def test_two_workers_save_a_green_file_while_a_later_one_runs(graph_root, monkey
     monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
     root = graph_root
     (root / LIVE).write_text(_live_body([TARGET, NEIGHBOR]), encoding="utf-8")
-    _git(root, "add", LIVE)
+    _commit_fixture(root, LIVE)
     _graph(root, "run", "--files", CANARY)
     (root / "graph-live").touch()
     result = _graph(root, "run", "-n", "2", "--files", TARGET, NEIGHBOR, LIVE)
@@ -1382,6 +1400,7 @@ def test_a_resumed_run_saves_one_file_after_another(graph_root):
     everything = sorted([CANARY, TARGET, NEIGHBOR, FAILURE, PARALLEL, first, second, LIVE])
     _graph(root, "run", "--maintainer-approved", str(len(everything)), "--files", *everything, status=1)
     (root / FAILURE).write_text(_test_body("failure-ran", 3), encoding="utf-8")
+    _commit_fixture(root, FAILURE)
     stopped = _graph(root, "run", "--files", *everything, status=4)
     assert "and the original --files list" in stopped.stderr
     recipe = runner.find_store(root) / runner._PENDING_NAME
@@ -1420,13 +1439,14 @@ def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_ro
     assert not store.exists()
     assert not (root / "untracked-ran").exists()
     assert not (root / "canary-ran").exists()
+    (root / untracked).unlink()
 
     _git(root, "rm", "--cached", "--", CANARY)
     _graph(root, "run", "--files", TARGET, status=4)
     assert not store.exists()
     assert not (root / "canary-ran").exists()
     (root / CANARY).write_text(_test_body("canary-ran", 2), encoding="utf-8")
-    _git(root, "add", CANARY)
+    _commit_fixture(root, CANARY)
     _graph(root, "run", "--files", CANARY, TARGET, status=4)
     assert (root / "canary-ran").is_file()
     assert not (root / "neighbor-ran").exists()
@@ -1439,6 +1459,7 @@ def test_invalid_named_paths_and_unaccepted_canary_do_not_start_targets(graph_ro
         + f"    run(['git', 'rm', '--cached', '--', {TARGET!r}], check=True)\n",
         encoding="utf-8",
     )
+    _commit_fixture(root, CANARY)
     _graph(root, "run", "--files", CANARY, TARGET, status=4)
     assert (root / "canary-untracked-target").is_file()
     assert (root / TARGET).is_file()
@@ -1460,7 +1481,7 @@ def test_partial_graph_launch_above_ten_needs_named_approval(graph_root):
     names = [f"tests/test_scope_{i}.py" for i in range(10)]
     for i, name in enumerate(names):
         (root / name).write_text(_test_body(f"scope-{i}-ran", 1), encoding="utf-8")
-    _git(root, "add", "--", *names)
+    _commit_fixture(root, *names)
     selected = [CANARY, *names]
     preview = _graph(root, "run", "--preview", "--files", *selected)
     assert "11 test files exceed the routine limit of 10" in preview.stdout
@@ -1486,6 +1507,7 @@ def test_extra_pytest_target_is_refused_before_its_setup_runs(graph_root):
     pytest_config = graph_root / "pyproject.toml"
     with pytest_config.open("a", encoding="utf-8") as handle:
         handle.write('\n[tool.pytest.ini_options]\naddopts = "outside"\n')
+    _commit_fixture(graph_root, "pyproject.toml", "outside/conftest.py")
     _graph(graph_root, "run", "--files", CANARY, TARGET, status=4)
     assert not (graph_root / "outside-setup-ran").exists()
     assert not (graph_root / "canary-ran").exists()
@@ -1510,6 +1532,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     store = runner.find_store(graph_root)
     (graph_root / "neighbor-ran").unlink()
     (graph_root / TARGET).write_text(_test_body("target-ran", 2), encoding="utf-8")
+    _commit_fixture(graph_root, TARGET)
     pending = _graph(graph_root, "run", "--files", *names, status=4)
     assert "resume with --resume --maintainer-approved 5 and the original --files list" in pending.stderr
     recipe = store / runner._PENDING_NAME
@@ -1545,8 +1568,84 @@ def test_a_changed_environment_stops_until_confirmed(graph_root):
     assert "differs from the one the graph last accepted: declared dependencies" in stopped.stderr
     assert "--new-environment" in stopped.stderr and "running:" in stopped.stderr
     assert not (graph_root / "canary-ran").exists()
+    _commit_fixture(graph_root, "pyproject.toml")
     _graph(graph_root, "run", "--new-environment", "--files", CANARY, TARGET)
     assert (graph_root / "canary-ran").is_file()
+
+
+@pytest.mark.parametrize("edit, due", [
+    ("revert", set()),
+    ("data", {TARGET}),
+    ("test", {TARGET}),
+    ("implementation", set()),
+    ("environment", {TARGET, NEIGHBOR}),
+])
+def test_run_keeps_only_applicable_private_checkout_results(graph_root, tmp_path, monkeypatch, edit, due):
+    from dev.tools import test_graph, test_graph_run as runner
+
+    source = "docs/input.txt"
+    component = "dev/component.py"
+    original = 'def result():\n    """Promises:\n    - Return one.\n    """\n    return 1\n'
+    (graph_root / component).write_text(original, encoding="utf-8")
+    (graph_root / source).write_text("before", encoding="utf-8")
+    body = (
+        '"""Guards:\n- docs/input.txt\n"""\n'
+        'from pathlib import Path\n'
+        'def test_input():\n    assert Path("docs/input.txt").read_text() == "before"\n'
+    )
+    (graph_root / TARGET).write_text(body, encoding="utf-8")
+    _header, imports, neighbor = _test_body("neighbor-ran", 1).partition("from os import environ")
+    (graph_root / NEIGHBOR).write_text(
+        imports + neighbor, encoding="utf-8")
+    _commit_fixture(graph_root, component, source, TARGET, NEIGHBOR)
+    _graph(graph_root, "run", "--files", CANARY)
+    caller = tmp_path.with_name(tmp_path.name + "-editing")
+    _git(graph_root, "worktree", "add", "--detach", str(caller), "HEAD")
+    config = test_graph.load_config(caller / "dev/tools")
+    start_pytest = runner.start_pytest
+    acquired = []
+
+    def run_with_edit(checkout, paths, *args, **kwargs):
+        acquired.append(checkout)
+        assert checkout not in (caller, graph_root)
+        assert runner.find_store(checkout) == runner.find_store(caller)
+        if edit in ("revert", "data"):
+            (caller / source).write_text("during", encoding="utf-8")
+        elif edit == "test":
+            (caller / TARGET).write_text(body.replace("before", "after"), encoding="utf-8")
+        elif edit == "implementation":
+            (caller / component).write_text(original.replace("return 1", "return int('1')"), encoding="utf-8")
+        else:
+            (caller / "environment.yml").write_text("dependencies:\n  - example\n", encoding="utf-8")
+        try:
+            code, report = start_pytest(checkout, paths, *args, **kwargs)
+            assert code == 0  # the target read the starting bytes while the caller was edited
+            return code, report
+        finally:
+            if edit == "revert":
+                (caller / source).write_text("before", encoding="utf-8")
+
+    monkeypatch.setattr(runner, "start_pytest", run_with_edit)
+    err = io.StringIO()
+    try:
+        status = runner._run_ordinary(caller, False, None, io.StringIO(), err,
+                                      config=config, named=[TARGET, NEIGHBOR])
+        assert status == (4 if edit == "environment" else 0), err.getvalue()
+        preview = _graph(caller, "run", "--preview", "--files", TARGET, NEIGHBOR,
+                         *(["--new-environment"] if edit == "environment" else [])).stdout
+        assert {path for path in (TARGET, NEIGHBOR) if path in preview} == due, preview
+        assert len(acquired) == 1 and not acquired[0].exists()
+    finally:
+        _git(graph_root, "worktree", "remove", "--force", str(caller))
+
+
+def test_named_graph_run_refuses_uncommitted_inputs_before_pytest(graph_root):
+    target = graph_root / TARGET
+    target.write_text(_test_body("target-ran", 2), encoding="utf-8")
+    result = _graph(graph_root, "run", "--files", CANARY, TARGET, status=4)
+    assert "commit the test inputs" in result.stderr
+    assert not (graph_root / "canary-ran").exists()
+    assert not (graph_root / ".git/test-graph").exists()
 
 
 def test_unnamed_pass_cannot_displace_a_newer_failure(graph_root, monkeypatch):
@@ -1732,9 +1831,12 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     path.unlink()
     (root / "target-ran").unlink(missing_ok=True)
     (root / TARGET).write_text(
-        _test_body("target-ran", 1) + f"    Path({path.relative_to(root).as_posix()!r}).write_bytes({newer!r})\n",
+        _test_body("target-ran", 1)
+        + f"    (Path(environ['GRAPH_FIXTURE_SIGNALS']) / {path.relative_to(root).as_posix()!r})"
+          f".write_bytes({newer!r})\n",
         encoding="utf-8",
     )
+    _commit_fixture(root, TARGET)
     _graph(root, "run", "--files", CANARY, TARGET, status=4)
     assert (root / "target-ran").is_file()
     assert path.read_bytes() == newer
@@ -2606,6 +2708,7 @@ def test_plain_run_and_status_leave_out_files_not_flagged_for_the_host(graph_roo
         'def release_only_paths(root):\n'
         '    return set()\n',
         encoding='utf-8')
+    _commit_fixture(graph_root, 'pyproject.toml', 'dev/tools/test_graph_roster.py')
     unstated = _graph(graph_root, 'run', '--full', status=4)
     assert 'the whole graph (2 test files) requires --maintainer-approved 2' in unstated.stderr
     wrong = _graph(graph_root, 'run', '--maintainer-approved', '3', '--full', status=4)
@@ -2878,6 +2981,7 @@ def test_the_roster_decides_under_cross_platform(graph_root):
         f"    return {{{SKIPPED!r}, {TARGET!r}, {CANARY!r}}}\n"
         "def release_only_paths(root):\n"
         "    return set()\n", encoding="utf-8")
+    _commit_fixture(graph_root, "pyproject.toml", "dev/tools/test_graph_roster.py")
     _graph(graph_root, "run", "--cross-platform", "--files", CANARY)  # the canary admits this environment
     result = subprocess.run([sys.executable, "dev/tools/test_graph_run.py", "run", "--cross-platform",
                              "--files", SKIPPED], cwd=graph_root, capture_output=True, text=True, check=False)
