@@ -1,7 +1,7 @@
 # Plan: Close the work day and share lasting lessons
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-promote-lessons-at-session-end.md
-**Status**: awaiting-plan-review
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -20,8 +20,7 @@ Session end is manually invoked and reflection-only by default. Shipped and loca
 - Add a short “How Cairn worked” heading and prompt to the reflection scaffold in both session-tool copies. Keep the command behavior, paths, ownership and write policy. Use outcome, lesson and next task as the reflection prompts. Route a lasting Maintainer correction through the applicable shared rule or proposal, and an adopter's authorized sanitized report through the existing issue-draft route for the person to file.
 - Keep a small tracked Cairn-only count with one row per watched pattern. When a review or plan cites a confirmed repeat, the coordinator records the date and durable evidence link once per underlying incident. Check the count after a correction and route a confirmed repeat through the existing review or proposal route. Keep private text and test evidence outside the count. Link its home from the board. Update the ignore rule for that one source note.
 
-Proposed paths:
-- dev/measurement/lifecycle-recurrences.md
+The live count is in `dev/measurement/lifecycle-recurrences.md`.
 
 ## Scope check
 
@@ -42,3 +41,11 @@ I read the plan, accepted proposal, learning strategy, session-end skill and pub
 1. **What already exists?** The manual session-end routine, reflection scaffold and existing review and proposal routes carry the work.
 2. **Is the arc complete?** The plan covers both shipped and local copies, the tracked count, later recurrence checks and the separate Dashboard home.
 3. **Is there a simpler set of changes?** The small prompt and shared note reuse existing workflows without a new tracker or automation.
+
+## Implementation checks
+
+Four focused cases passed, covering explicit reflection render, dry-run,
+existing reflection preservation and the manual-only skill. Both session-tool
+copies match. The board's tally source is trackable and session reflections
+are still ignored. The shared rule now distinguishes the private reflection
+from the designated owner's committed handoff. Scoped prose checks passed.

@@ -69,6 +69,8 @@ Promises:
 - Stops trusting an interpreter inside the project once a checkout replaces
   it, and falls back audibly.
 - Refuses to write a reflection through a linked folder.
+- Gives a new reflection a “How Cairn worked” section for observations about
+  the project's use of Cairn.
 - Refuses a handoff that lacks the designation marker, without waiting for
   input.
 - Refuses a second handoff while a live holder keeps the handoff lock, even
@@ -2157,6 +2159,10 @@ _REFLECTION_SKELETON = """\
 ## What went well
 
 ## What went wrong -- and the lesson
+
+## How Cairn worked
+
+What in Cairn's rules, skills or tools helped, cost time or was missing?
 
 ## Open threads / handoffs
 """

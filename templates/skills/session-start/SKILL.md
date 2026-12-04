@@ -134,6 +134,10 @@ authoritative. Both views are read-only.
   An offer starts no workflow. Ask separately before recording an answer or
   adopting the module.
 - Identify candidate next steps, threads in flight, and their resumption state.
+- Report a reflection gap from an already verified local reflection date, using
+  the operator's date when reporting elapsed days. If either date is unknown,
+  say the gap is unknown. A handoff date measures a separate event. Do not open
+  reflections or search private logs to establish the date.
 - Confirm your role for the session before substantive work (see the roles
   doctrine) and name it explicitly.
 - Run any project-specific orientation steps recorded in

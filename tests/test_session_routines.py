@@ -222,6 +222,7 @@ def test_session_end_writes_reflection_scaffold(repo, monkeypatch, capsys):
     body = written[0].read_text(encoding="utf-8")
     assert "Session reflection -- tester" in body
     assert "## What shipped" in body
+    assert "## How Cairn worked" in body
 
 
 def test_session_end_dry_run_writes_nothing(repo, monkeypatch, capsys):

@@ -370,7 +370,13 @@ delegation.
 
 ## Session reflections and handoff
 
-At goodnight commit a handoff and reflection, and leave an uncommitted next-session note; refuse it if its path, `dev/reflections` or `dev` is a link. Goodnight never authorizes a push. Reflection-only participants owe no test. Slow tests remain due at release and when an accepted plan, safety/security requirement or Maintainer requires them.
+A clear end-of-workday message can prompt one offer of reflection-only
+session end. Wait for explicit direction before running it. Keep reflections
+untracked. Only the designated full-handoff owner records the handoff and
+writes the uncommitted next-session note. Refuse that note if its path,
+`dev/reflections` or `dev` is a link. Goodnight never authorizes a push.
+Reflection-only participants owe no test. Slow tests remain due at release
+and when an accepted plan, safety/security requirement or Maintainer requires them.
 
 Reflections are **per-agent and ephemeral** — they are pruned. A sub-agent
 hands its plan lessons to the coordinating session; the handoff summary turns

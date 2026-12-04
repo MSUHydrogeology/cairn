@@ -87,7 +87,10 @@ tool's idempotent skills self-heal, not the agent's.
 
 The session-end skill runs only on an explicit wrap-up request; ordinary
 chatter does not invoke it. Its default is reflection-only, including for a
-solo agent. A designated owner prepares a full handoff only when requested. Treat the codebase as shared territory: do not sweep
+solo agent. A clear end-of-workday message can prompt one offer of this mode.
+An ordinary pause or an unattended session makes no offer. Execution and file
+edits require explicit direction. A designated owner prepares a full handoff
+only when requested. Treat the codebase as shared territory: do not sweep
 up another contributor's work-in-progress, do not speak for them,
 do not silently resolve threads they hold.
 
@@ -330,7 +333,11 @@ Three rules make the convention safe:
 Each agent, at goodnight, writes a short **reflection** — what it
 shipped, what went well, what went wrong and the lesson, what
 threads remain open — to a per-session file in an untracked
-reflections directory. The channel is:
+reflections directory. “How Cairn worked” asks what in its rules, skills or
+tools helped, cost time or was missing. Route lasting Maintainer corrections
+through the applicable shared rule or proposal. If the Maintainer wants to
+share an adopter observation, prepare an issue draft stripped of private facts
+for them to file. The channel is:
 
 * **per-agent, per-session** — each agent writes its own, and each
   *session* writes a **distinct** file (`<date>-<agent>-<session>.md`)

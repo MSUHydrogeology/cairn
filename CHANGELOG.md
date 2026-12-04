@@ -20,6 +20,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Minor changes
 
+- **Changed** — Reflection-only session end can be offered when a work day ends. The reflection asks how Cairn worked and explains how lasting lessons reach shared rules.
+
 - **Added** — The optional scientific Operator module helps adopters run supported commands and notebooks, keep private records, and compare results with a reference.
 
 - **Added** — An optional adopter release module gives software publishers a release guide and starter keep list. Attended session start can offer it after a local release signal.
