@@ -82,14 +82,16 @@ LINKS = ("If a check in step 4 names a file Cairn installed, do not edit it: the
 MOVED = "--documentation-plan-moved"
 
 
-def _install(target: Path, *, architecture: bool = False) -> None:
+def _install(
+    target: Path, *, modules: tuple[str, ...] = ("documentation-plan", "content-security"),
+) -> None:
     """Install the module whose historical move the test exercises."""
     cfg = target / "profile.yml"
-    modules = (
-        "modules:\n  - architecture-review\n" if architecture
-        else "modules:\n  - documentation-plan\n  - content-security\n"
+    cfg.write_text(
+        "project_name: Moved\ntest_command: pytest\nmodules:\n"
+        + "".join(f"  - {module}\n" for module in modules),
+        encoding="utf-8",
     )
-    cfg.write_text("project_name: Moved\ntest_command: pytest\n" + modules, encoding="utf-8")
     assert scaffold.main(["--config", str(cfg), "--target", str(target),
                           "--cairn-root", str(CAIRN_ROOT), "--non-interactive"]) == 0
 
@@ -592,7 +594,7 @@ def test_an_ordinary_upgrade_and_the_record_agree_in_either_order(tmp_path, caps
 def test_verification_still_judges_the_record_after_the_move(tmp_path, capsys):
     if shutil.which("git") is None:
         pytest.skip("git is not available")
-    _install(tmp_path)
+    _install(tmp_path, modules=("documentation-plan", "content-security", "security-verification"))
     _moved_project(tmp_path)
     assert _upgrade(tmp_path, MOVED) == 0
     capsys.readouterr()
@@ -603,7 +605,7 @@ def test_verification_still_judges_the_record_after_the_move(tmp_path, capsys):
 
     installed = [row["dst"] for row in _lock(tmp_path)["files"]
                  if row["src"].endswith("run_security_verification.py")]
-    assert installed, "the default-on security verification module is not installed"
+    assert installed, "the selected security verification module is not installed"
     result = subprocess.run([sys.executable, str(tmp_path / installed[0]), "local"],
                             cwd=str(tmp_path), capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -621,7 +623,7 @@ def _architecture_record(lock: dict) -> dict:
 
 
 def _old_architecture_review(target: Path, *, recovered: bool = False) -> None:
-    _install(target, architecture=True)
+    _install(target, modules=("architecture-review",))
     lock = _lock(target)
     record = _architecture_record(lock)
     os.replace(target / ARCH_NEW, target / ARCH_OLD)
