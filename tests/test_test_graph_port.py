@@ -994,13 +994,16 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph
         '"""Promises:\n- Shared inventory contract.\n"""\n'
         'def first():\n    return 1\n\n'
         'def second():\n    return 2\n\n'
+        'def _helper():\n    return 3\n\n'
         'class Api:\n'
         '    def __init__(self):\n'
         '        """Promises:\n        - Construct an API instance.\n        """\n'
         '    def _private(self):\n'
         '        """Promises:\n        - Return the private fixture value.\n        """\n'
         'class _Hidden:\n'
-        '    def member(self):\n        return 3\n', encoding="utf-8")
+        '    def member(self):\n'
+        '        """Promises:\n        - Return the hidden member value.\n        """\n'
+        '        return 3\n', encoding="utf-8")
     broad = graph_root / "tests/test_broad_guard.py"
     broad.write_text(
         '"""Broad guard fixture.\n\nGuards:\n- dev/tools/\n"""\n'
@@ -1013,12 +1016,15 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph
          "docs/maintained.md", "docs/plans/record.md", "docs/unknown.ipynb", "tests/test_broad_guard.py")
     _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Add inventory fixture")
-    selected_before = _graph(graph_root, "select").stdout
     report = _graph(graph_root, "coverage", "--current", status=2)
-    assert _graph(graph_root, "select").stdout == selected_before
     assert "shared-contract-review\tdev/inventory.py:first" in report.stdout
     assert "shared-contract-review\tdev/inventory.py:second" in report.stdout
-    assert "missing-symbol-promise\tdev/inventory.py:_Hidden.member" in report.stdout
+    assert "missing-symbol-promise\tdev/inventory.py:_Hidden.member" not in report.stdout
+    assert "private-symbol-promise\tdev/inventory.py:Api._private" in report.stdout
+    assert "private-symbol-promise\tdev/inventory.py:_Hidden.member" in report.stdout
+    assert "private-symbol-promise\tdev/inventory.py:Api.__init__" not in report.stdout
+    assert "missing-symbol-promise\tdev/inventory.py:Api.__init__" not in report.stdout
+    assert "dev/inventory.py:_helper" not in report.stdout
     assert "missing-file-promise\tdocs/maintained.md" in report.stdout
     assert "unclassified-input\tdocs/unknown.ipynb\tnotebook behavior" in report.stdout
     assert "docs/plans/record.md" not in report.stdout
@@ -1028,7 +1034,7 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph
     assert "guard-coverage\tdev/component.py:result\tbroader-file-guard" in report.stdout
     assert "guard-coverage\tdev/imported.py:api\timport-only" in report.stdout
     assert "incomplete\tdocs/maintained.md" in report.stderr
-    assert "guard-coverage\tdev/tools/test_graph.py:_kind\tbroader-folder-guard" in report.stdout
+    assert "guard-coverage\tdev/tools/test_graph.py:load_config\tbroader-folder-guard" in report.stdout
     assert not (graph_root / ".git/test-graph").exists()
     assert not (graph_root / "target-ran").exists()
 

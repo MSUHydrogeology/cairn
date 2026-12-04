@@ -24,9 +24,11 @@ for its edits (`python dev/tools/test_graph.py select BASE HEAD`) on the hosts
 available then.
 
 Use `python dev/tools/test_graph.py coverage --current` to inspect missing
-file and symbol promises, shared module contracts, guard coverage and input
-classes the report cannot classify. It starts no tests and changes no graph
-state. Its findings are advisory and do not affect selection or certification.
+file and public symbol promises, private symbols with promises, shared module
+contracts, guard coverage and input classes the report cannot classify. Private
+helpers without promises are not reported as missing public symbols. The command
+starts no tests and changes no graph state. Its findings are advisory and do not
+affect selection or certification.
 
 ## Where promises live
 

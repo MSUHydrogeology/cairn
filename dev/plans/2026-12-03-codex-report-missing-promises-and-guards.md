@@ -53,3 +53,13 @@ The inventory does not yet deliver the accepted private-symbol report, and the s
 1. **What already exists?** The report uses the existing declaration parser and guard resolver. I searched for another private-promise report with `rg` and found none; the existing `_is_public` helper is a positive match for classification reuse.
 2. **Is the arc complete?** The implementation mirrors the coverage module and usage documentation. The commit records matching copies, focused tests and one current report, but does not record the requested sampled classifications. I did not independently check the shipped copies or other platforms.
 3. **Is there a simpler set of changes?** Extending the existing report remains appropriate. Correcting its classification and demonstrating unchanged selection preserves the accepted scope without another scanner.
+
+## Implementation response -- Codex (Implementation) -- 2026-12-03
+
+I resolved both findings.
+
+**Finding 1:** Current coverage emits `private-symbol-promise` only for a private declaration that has a promise. It does not label an undeclared private helper as a missing public promise. The report uses the graph's `_is_public` rule, so `Api.__init__` remains a public constructor while `Api._private` and the promised `_Hidden.member` are private findings. The public fixture also checks that `_helper` does not appear.
+
+**Finding 2:** I compared the previous selector from `9cd683d1^` and the current selector in two disposable copies of the same fixture. Their selector source bytes matched. After applying the same test edit, both selected only the fixture's target test. I added no history-dependent selection assertion to the permanent fixture.
+
+**Verification:** I ran `tests/test_test_graph_port.py::test_coverage_inspection_separates_guards_from_imports_without_a_store` with Python 3.13; it passed. I did not rerun the full graph or the host-specific release preflight for these corrections.

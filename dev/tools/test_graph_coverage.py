@@ -3,7 +3,7 @@
 """Read-only test discovery and explicit guard comparison for test_graph.
 
 Promises:
-- Current coverage inventories missing file and symbol promises, resolved guard claims and input classes it cannot classify.
+- Current coverage inventories missing file and public-symbol promises, private-symbol promises, resolved guard claims and input classes it cannot classify.
 - Coverage reports start no tests and write no graph state.
 """
 
@@ -296,8 +296,15 @@ def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
                     continue
                 public = graph._is_public(name) or ('.' not in name and name in summary['exports'])
                 key = (path, name)
+                if not public:
+                    if key not in declarations:
+                        continue
+                    print(f'private-symbol-promise\t{_describe(key)}', file=out)
+                    print(f'guard-coverage\t{_describe(key)}\t{_guard_class(index, edges, key, tokens, tokenOwners)}',
+                          file=out)
+                    continue
                 if key not in declarations:
-                    if public and (path, '') in declarations:
+                    if (path, '') in declarations:
                         print(f'shared-contract-review\t{_describe(key)}', file=out)
                     else:
                         print(f'missing-symbol-promise\t{_describe(key)}', file=out)
@@ -381,7 +388,7 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     """Print discovery and guard comparison over current or verified source.
 
     Promises:
-    - Current coverage reports declaration and guard inventory without launching tests or writing graph state.
+    - Current coverage reports file and public-symbol gaps, private-symbol promises and guard coverage without launching tests or writing graph state.
     - Incomplete inspection retains the existing nonzero exit result.
     """
     cache, documents = {}, {}
