@@ -1,7 +1,7 @@
 # Plan: Extend the project-root layout check
 
 **Source proposal**: [Project-root check extension](../proposals/archive/2026-12-03-codex-extend-project-root-check.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -26,7 +26,7 @@ Preserves the accepted proposal. This is a check for the three documented forms 
 
 ## Shown working
 
-Use the existing root-count fixture and `tests/test_repo_root.py` to demonstrate each detected form, one valid lookup, and the path-specific exception behavior. Run the layout check on the actual tree. Exercise one changed installer entry, one changed release entry, and the test helper from another working directory. Check corresponding standalone, staged or packaged paths when affected. Run only the named checks that prove a changed public behavior.
+Reuse the existing root-count fixture and `tests/test_repo_root.py` to exercise all three forms and one valid lookup. In a disposable fixture, put a counted-parent example in each new scope and verify the public layout check reports all three paths. Apply one path-specific exception and verify that the other paths still fail. Run the layout check on the actual tree. Exercise one changed installer entry, one changed release entry, and the test helper from another working directory. Check corresponding standalone, staged or packaged paths when affected. Run only the named checks that prove a changed public behavior.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-04
 
