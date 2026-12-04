@@ -31,3 +31,16 @@ Preserves the accepted proposal. The follow-on root counting audit uses the sett
 ## Shown working
 
 Run the relocated public ZIP entry on one pre-move and one post-move tag fixture. Compare archive members and entry points to the existing expected keep list, including the exclusion of Cairn's development tree. Use the existing native graph release fixture to verify controlled tool imports and refusal when a required tool sits outside the verified checkout. Trace launch paths from another working directory and verify changed links, roster and release-only paths. Use focused cases and keep release certification separate.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+The evidence move needs a link correction and the new refusal needs a negative check. I read the accepted proposal, plan, release tree and index, ZIP builder and native release reader at `09f0cfd66`. I did not run a release or tests.
+
+1. **Preserve the evidence reader's link.** `dev/release/certification-evidence/README.md` links to `../../rules/certifying-runs.md`. Moving that directory one level deeper without changing its contents makes the link resolve under a nonexistent rules folder inside the release directory. Preserve the reports and measured evidence bytes, but rebase the index's link or provide another usable route; include the moved index in the link check. This reconciles the plan's byte-preservation and working-link requirements.
+2. **Exercise the new keep-list refusal.** The plan adds a refusal when both tagged keep-list paths exist, but names only successful old and new tag fixtures and a wrong-tool-path refusal. `dev/agent_collaboration.md` under Review requires a new security check or change to what it accepts to refuse a planted bad input. Add a public ZIP-entry case with both keep lists in the verified tagged tree and assert refusal without an archive; also cover the missing-list case with an existing or focused check. Evidence: this plan's keep-list selection and `release/build_release_zip.py`'s `_release_inputs`.
+
+**Foundations**:
+
+1. **What already exists?** The ZIP builder already reads and validates the list in the tagged tree; the native release adapter checks committed tool paths before importing them.
+2. **Is the arc complete?** The move map identifies active records, evidence and both tagged list locations. The moved index and negative selection case above need explicit handling.
+3. **Is there a simpler set of changes?** Reuse the existing builder and release fixtures with two fixed list paths; I found no smaller way to keep old tags buildable while refusing ambiguity.
