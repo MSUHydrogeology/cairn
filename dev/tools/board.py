@@ -430,6 +430,11 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
             if not ordinary or need_security and not security:
                 raise _NextStop("accepted proposal lacks required review evidence")
             tier = _next_decision(text)
+            if tier == "heavy":
+                _, plan_security = _required_reviews(fields, "Plan review")
+                if not plan_security:
+                    raise _NextStop(
+                        "heavy Decision requires a plan Security Review obligation")
             source_path = path.relative_to(root).as_posix()
             linked = []
             joins_skipped = skipped if skipped is not None else []
@@ -446,8 +451,7 @@ def _next_for_artifact(root: Path, kind: str, path: Path, text: str,
             if linked:
                 return None
             if tier == "heavy":
-                raise _NextStop(
-                    "heavy work without a plan requires a proposal Security Review")
+                return "plan author", "medium", "triage and open the plan", "proposal"
             if tier == "light":
                 return "implementer", "low", "complete accepted scope and checks", "proposal"
             return "plan author", "medium", "triage and open the plan", "proposal"
