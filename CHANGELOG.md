@@ -32,6 +32,8 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Fixed** — Upgrade reports distinguish matching files from clean merges with existing differences, including content Cairn fills in during installation.
 
+- **Fixed** — Old provider command timing can no longer fill Meter’s ledger and block usage refresh. Plan timing uses measurements linked to intent stages. Pulse reads usage from Meter’s report.
+
 - **Fixed** — Cairn’s VM helper gives test runs their own temporary folder and leaves other projects’ folders alone. `vm.py check` reports VM test activity without starting tests or cleaning files.
 
 ## 0.9.1 — 2026-12-02
