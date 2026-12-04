@@ -28,3 +28,16 @@ imports, dynamic references and test seams before removing them. Confirm the
 diff only deletes the three definitions and unused imports. Exercise one
 existing module-adoption case and one existing prose-report case. The change
 is a single mechanical deletion with Security Review in this proposal.
+
+## Review -- GPT-6.1 Terra -- 2026-12-04
+
+**ACCEPT.** At `52c46d5a`, a tracked Python-source search finds only the three named definitions for the two helper names; no Python caller, import or test seam names either. The prose helper is the only user of its module's `stat` import, and the two prose files currently have the same SHA-256. The live upgrade path uses the separate discovery-recording and locked-commit functions. The proposed narrow diff and existing adoption and prose-report checks fit the requested deletion; the Security Review remains separate.
+
+I read the proposal, helper bodies, live call sites and protected-surface rule. The search does not establish use by external consumers or dynamically constructed names outside the tracked tree. I ran no tests and made no implementation changes.
+
+**Foundations**:
+
+1. **Should this happen as framed?** Yes, for these private, unreferenced helpers with the stated checks.
+2. **How does it fit?** It removes unused code while preserving the active transaction and Git reader.
+3. **Best alternative.** Leave the helpers in place; that avoids change but retains unused code.
+4. **What would show it wrong?** A real caller or test seam needs either helper, or either live path changes after removal.
