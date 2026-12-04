@@ -831,6 +831,10 @@ def _parse_meter_aggregate(data: bytes) -> dict:
                 for day, (sum_exec, sum_exec_ms) in per_day_sums.items():
                     if sum_exec > day_totals[day][0] or sum_exec_ms > day_totals[day][1]:
                         raise _PulseInputError
+        # Keep validating older Meter exports before dropping their retired
+        # provider timing. Both JSON and text use this normalized report.
+        wait = {"coverage": "unknown", "observed": None, "by_day": [],
+                wait_breakdown_key: []}
     coverage = value["coverage"]
     if (type(coverage) is not dict or set(coverage) != {"global", "reasons"}
             or coverage["global"] != "unknown"
@@ -842,7 +846,7 @@ def _parse_meter_aggregate(data: bytes) -> dict:
     reasons = value["coverage"]["reasons"]
     incomplete_reasons = sorted(reason for reason in reasons
                                 if reason not in _PULSE_BENIGN_REASONS)
-    return {**value, "aggregates": normalized,
+    return {**value, "aggregates": normalized, "wait": wait,
             "incomplete_reasons": incomplete_reasons}
 
 
@@ -1377,32 +1381,7 @@ def render_text(pulse):
             )
         if "retained_recovery_partial" in meter_usage.get("incomplete_reasons", ()):
             lines.append("gauge: recent attribution recovery is partial")
-        wait = meter_usage["wait"]
-        if "observed" not in wait or wait["observed"] is None:
-            lines.append("gauge: test waits observed=unknown; coverage=unknown")
-        else:
-            observed = wait["observed"]
-            lines.append("gauge: test waits "
-                         + f"executions={observed['executions']} "
-                         + f"execution-ms={observed['execution_ms']} "
-                         + f"wall-wait-ms={observed['wall_wait_ms']}; coverage=unknown")
-            for row in wait["by_day"]:
-                lines.append("gauge: test waits by day "
-                             + f"day={row['day']} executions={row['executions']} "
-                             + f"execution-ms={row['execution_ms']} "
-                             + f"wall-wait-ms={row['wall_wait_ms']}; coverage=unknown")
-            for row in wait.get("by_artifact", ()):
-                lines.append("gauge: test waits by artifact "
-                             + f"day={row['day']} artifact={row['artifact']} "
-                             + f"executions={row['executions']} "
-                             + f"execution-ms={row['execution_ms']} "
-                             + f"wall-wait-ms={row['wall_wait_ms']}; coverage=unknown")
-            for row in wait.get("by_plan_step", ()):
-                lines.append("gauge: test waits by plan_step "
-                             + f"day={row['day']} plan={row['plan']} step={row['step']} "
-                             + f"executions={row['executions']} "
-                             + f"execution-ms={row['execution_ms']} "
-                             + f"wall-wait-ms={row['wall_wait_ms']}; coverage=unknown")
+        lines.append("gauge: test waits observed=unknown; coverage=unknown")
     artifact_metrics = pulse["artifacts"]
     if artifact_metrics["source"] == "explicit_public_snapshot":
         summary = artifact_metrics["summary"]
@@ -1496,6 +1475,8 @@ def run_pulse(args: argparse.Namespace, parser: argparse.ArgumentParser,
       validated pulse as JSON or human-readable text.
     - Returns exit 2 with an incomplete diagnostic when supplied inputs cannot
       be read or validated; it does not perform a private collection join.
+    - Accepts valid older Meter exports and reports their provider timing
+      as unknown.
     """
     if getattr(args, "snapshot", False):
         parser.error("--pulse cannot be combined with --snapshot")

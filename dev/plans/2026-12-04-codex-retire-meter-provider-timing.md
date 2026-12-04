@@ -64,3 +64,11 @@ Normalize saved provider timing at Pulse's shared aggregate reader. Verify
 unknown timing and preserved usage through standalone Pulse in JSON and text,
 and verify fresh Pulse after the ledger migration. Replace the mapped-command
 test's retired expectation.
+
+## Implementation checks
+
+Five named Meter cases passed. The migration kept usage, stages and
+checkpoints, and both Pulse forms showed legacy timing as unknown. A malformed
+saved cursor refused before provider enumeration and preserved the ledger and
+export. No-consent, three-provider attribution, and repeat-refresh checks
+passed. The two shipped mirrors and the prose gates passed.

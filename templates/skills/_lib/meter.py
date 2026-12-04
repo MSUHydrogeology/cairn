@@ -13,6 +13,8 @@ Promises:
 - Refuses a configuration with unknown policy, wrong types or bad bindings.
 - Counts usage that appears in two copies of a transcript once, and marks
   conflicting copies unknown.
+- Refreshes usage from a valid ledger with older provider timing, drops that
+  timing, and preserves usage and its attribution.
 - Installs byte for byte as shipped, creating no consent file and no usage
   ledger.
 """
@@ -127,7 +129,6 @@ MAX_RETAINED_EVENTS = 100_000
 MAX_RETAINED_WAITS = 100_000
 MAX_RETAINED_STAGES = 100_000
 MAX_WAIT_OCCURRENCES = 100_000
-MAX_WAIT_EXPORT_WORK = 100_000
 MAX_CLAIM_BYTES = 8 * 1024 * 1024
 MAX_CLAIM_LINE = 64 * 1024
 MAX_RUN_ID_CHARS = 4096
@@ -1447,7 +1448,7 @@ def _atomic_replace_ledger(area, candidate):
     data = (json.dumps(candidate, sort_keys=True, separators=(",", ":"),
                        ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
     if len(data) > MAX_LEDGER_BYTES:
-        raise Unavailable("source_budget_exceeded")
+        raise Unavailable("ledger_budget_exceeded")
     if _load_ledger(data) != candidate:
         raise Unavailable("ledger_invalid")
     _write_beside_and_rename(area, LEDGER_NAME, data, "ledger_write_failed", ".ledger-")
@@ -3037,74 +3038,6 @@ def _merge_events(retained, incoming):
     return [by_key[key] for key in sorted(by_key)]
 
 
-def _merge_wait_rows(retained, incoming):
-    """Deduplicate retained timing evidence and make conflicts sticky."""
-    by_key = {row["wait_key"]: {
-        name: (value.copy() if isinstance(value, (dict, list)) else value)
-        for name, value in row.items()} for row in retained}
-    for incoming_row in incoming:
-        _validate_wait(incoming_row)
-        key = incoming_row["wait_key"]
-        prior = by_key.get(key)
-        if prior is None:
-            by_key[key] = {
-                name: (value.copy() if isinstance(value, (dict, list)) else value)
-                for name, value in incoming_row.items()}
-            continue
-        prior["source_aliases"] = sorted(set(prior["source_aliases"])
-                                         | set(incoming_row["source_aliases"]))
-        occurrence_map = {
-            (item["file_key"], item["generation"], item["line"]): item
-            for item in prior["occurrences"]
-        }
-        occurrence_map.update({
-            (item["file_key"], item["generation"], item["line"]): item
-            for item in incoming_row["occurrences"]
-        })
-        prior["occurrences"] = [occurrence_map[key] for key in sorted(occurrence_map)]
-        reasons = set(prior["reasons"]) | set(incoming_row["reasons"])
-        binding = ("thread_key", "session_key", "session_digest", "turn_key",
-                   "root_turn_key", "lineage_key", "project_alias",
-                   "project_association", "ownership", "model", "model_provenance")
-        run_conflict = (prior["run_kind"] is not None
-                        and incoming_row["run_kind"] is not None
-                        and (prior["run_key"] != incoming_row["run_key"]
-                             or prior["run_kind"] != incoming_row["run_kind"]))
-        binding_conflict = run_conflict or _scope_conflicts(prior, incoming_row) or any(
-            prior[field] != incoming_row[field] for field in binding)
-        if binding_conflict or "conflicting_binding" in reasons:
-            for field in ("thread_key", "session_key", "session_digest", "turn_key",
-                          "root_turn_key", "lineage_key", "project_alias", "model"):
-                prior[field] = None
-            prior["run_key"] = None
-            prior["run_scope"] = None
-            prior["delegation"] = None
-            prior["run_kind"] = "unknown"
-            prior["project_association"] = "unknown"
-            prior["ownership"] = "unknown"
-            prior["model_provenance"] = "unknown"
-            reasons.add("conflicting_binding")
-        if (prior["classification"] != incoming_row["classification"]
-                or "conflicting_timing" in reasons):
-            prior["classification"] = "unknown"
-            reasons.add("conflicting_timing")
-        if ((prior["started_at_ms"], prior["completed_at_ms"])
-                != (incoming_row["started_at_ms"], incoming_row["completed_at_ms"])
-                or "ambiguous_time" in reasons):
-            prior["started_at_ms"] = prior["completed_at_ms"] = None
-            reasons.add("ambiguous_time")
-        if "conflicting_binding" not in reasons:
-            _merge_delegation(prior, incoming_row, reasons)
-        prior["reasons"] = sorted(reasons)
-    if len(by_key) > MAX_RETAINED_WAITS or sum(
-            len(row["occurrences"]) for row in by_key.values()) > MAX_WAIT_OCCURRENCES:
-        raise Unavailable("source_budget_exceeded")
-    result = [by_key[key] for key in sorted(by_key)]
-    for row in result:
-        _validate_wait(row)
-    return result
-
-
 def _recompute_aggregates(events, config, models_config=None, stages=()):
     tool_by_alias = {source["alias"]: source["tool"] for source in config["sources"]}
     current_ratio_version = (None if models_config is None
@@ -3290,12 +3223,10 @@ def _fold_events(events, daily, config, saved, now, catching_up, models_config=N
     return events, daily, horizon.isoformat()
 
 
-def _drop_folded_lineages(lineages, events, waits):
-    """Drop a verified lineage whose child events are all folded or absent and which
-    no retained event or wait cites; a conflicting one is kept (plan D9)."""
+def _drop_folded_lineages(lineages, events):
+    """Drop a verified lineage when no retained usage cites it."""
     held = {event["event_key"] for event in events}
     cited = {event["lineage_key"] for event in events}
-    cited.update(wait["lineage_key"] for wait in waits)
     return [lineage for lineage in lineages
             if lineage["state"] != "verified" or lineage["lineage_key"] in cited
             or any(key in held for proof in lineage["proofs"]
@@ -3304,24 +3235,6 @@ def _drop_folded_lineages(lineages, events, waits):
 
 def _wait_datetime(value):
     return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(milliseconds=value)
-
-
-def _split_wait_days(start_ms, end_ms):
-    start = _wait_datetime(start_ms)
-    end = _wait_datetime(end_ms)
-    pieces = []
-    cursor = start
-    while cursor < end:
-        next_day = datetime.combine(cursor.date() + timedelta(days=1),
-                                    datetime.min.time(), tzinfo=timezone.utc)
-        stop = min(end, next_day)
-        left = int((cursor - datetime(1970, 1, 1, tzinfo=timezone.utc)).total_seconds() * 1000)
-        right = int((stop - datetime(1970, 1, 1, tzinfo=timezone.utc)).total_seconds() * 1000)
-        pieces.append((cursor.date().isoformat(), left, right))
-        if len(pieces) > MAX_WAIT_EXPORT_WORK:
-            raise Unavailable("source_budget_exceeded")
-        cursor = stop
-    return pieces
 
 
 def _utc_microseconds(dt):
@@ -3356,85 +3269,6 @@ def _sum_usage_rows(rows):
         "kinds": kinds,
         "reference_tokens": reference,
     }
-
-
-def _wait_export(waits, stages, project_alias):
-    selected = [row for row in waits if (
-        row["project_alias"] == project_alias
-        and row["project_association"] == "current_local_verified"
-        and row["ownership"] == "proven" and row["classification"] == "pytest"
-        and row["started_at_ms"] is not None)]
-    stage_index = _build_stage_index(stages)
-    by_day = {}
-    by_plan_step = {}
-    full_intervals = []
-    total_execution = 0
-    work = 0
-    for wait in selected:
-        start, end = wait["started_at_ms"], wait["completed_at_ms"]
-        pieces = _split_wait_days(start, end)
-        work += len(pieces)
-        if work > MAX_WAIT_EXPORT_WORK:
-            raise Unavailable("source_budget_exceeded")
-        full_intervals.append((start, end))
-        total_execution += end - start
-        completion_day = _wait_datetime(end).date().isoformat()
-        tie_status, plan, step = _tie_record(
-            project_alias, wait, _wait_datetime(start), stage_index,
-        )
-        by_day.setdefault(completion_day, {"intervals": [], "executions": 0,
-                                           "execution_ms": 0})["executions"] += 1
-        if tie_status == "tied":
-            by_plan_step.setdefault((completion_day, plan, step), {
-                "intervals": [], "executions": 0, "execution_ms": 0})["executions"] += 1
-        for day, left, right in pieces:
-            group = by_day.setdefault(day, {"intervals": [], "executions": 0,
-                                            "execution_ms": 0})
-            group["intervals"].append((left, right))
-            group["execution_ms"] += right - left
-            if tie_status == "tied":
-                item = by_plan_step.setdefault((day, plan, step), {
-                    "intervals": [], "executions": 0, "execution_ms": 0})
-                item["intervals"].append((left, right))
-                item["execution_ms"] += right - left
-        if sum(len(group["intervals"]) for group in by_day.values()) > MAX_WAIT_OCCURRENCES:
-            raise Unavailable("source_budget_exceeded")
-    if selected:
-        overall_union = union_test_intervals(full_intervals)
-        if overall_union is None:
-            raise Unavailable("source_budget_exceeded")
-        try:
-            total_execution = _counter(total_execution)
-        except ValueError:
-            raise Unavailable("source_budget_exceeded") from None
-        observed = {"executions": len(selected), "execution_ms": total_execution,
-                    "wall_wait_ms": overall_union["wall_wait_ms"]}
-    else:
-        observed = None
-    day_rows = []
-    for day in sorted(by_day):
-        group = by_day[day]
-        wall = union_test_intervals(group["intervals"]) if group["intervals"] else {
-            "wall_wait_ms": 0}
-        if wall is None:
-            raise Unavailable("source_budget_exceeded")
-        day_rows.append({"day": day, "executions": group["executions"],
-                         "execution_ms": group["execution_ms"],
-                         "wall_wait_ms": wall["wall_wait_ms"]})
-    plan_step_rows = []
-    for (day, plan, step), group in sorted(by_plan_step.items()):
-        wall = union_test_intervals(group["intervals"]) if group["intervals"] else {
-            "wall_wait_ms": 0}
-        if wall is None:
-            raise Unavailable("source_budget_exceeded")
-        plan_step_rows.append({"day": day, "plan": plan, "step": step,
-                               "executions": group["executions"],
-                               "execution_ms": group["execution_ms"],
-                               "wall_wait_ms": wall["wall_wait_ms"]})
-    if len(day_rows) + len(plan_step_rows) > MAX_WAIT_OCCURRENCES:
-        raise Unavailable("source_budget_exceeded")
-    return {"coverage": "unknown", "observed": observed,
-            "by_day": day_rows, "by_plan_step": plan_step_rows}
 
 
 def _project_export(ledger, config, project_alias, models_config=None):
@@ -3654,7 +3488,7 @@ def _project_export(ledger, config, project_alias, models_config=None):
         "untied": untied,
         "before_run_tracking": before_run_tracking,
         "stage_skipped_lines": stage_skipped_lines,
-        "wait": _wait_export(verified_ledger["waits"], verified_ledger["stages"], project_alias),
+        "wait": {"coverage": "unknown", "observed": None, "by_day": [], "by_plan_step": []},
         "coverage": {"global": "unknown", "reasons": sorted(reasons)},
     }
     if len(json.dumps(result, sort_keys=True, separators=(",", ":"),
@@ -4107,9 +3941,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     old[name] == enumerated[name]
                     for name in ("dev", "ino", "size", "mtime_ns", "ctime_ns"))
             replay = (recovery is not None and old is not None and old["line"] > 0
-                      and (old.get("event_anchor") in recovery["event_keys"]
-                           or (source["tool"] == "codex"
-                               and (file_key, old["generation"]) in recovery["wait_files"]))
+                      and old.get("event_anchor") in recovery["event_keys"]
                       and enumerated["mtime_ns"] >= recovery_since)
             if replay and not unchanged:
                 # Use the ordinary updater for an append, replacement or unfinished log.
@@ -4363,105 +4195,20 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             key = max(kept, key=lambda row: row["observed_at"] or "")["event_key"]
             cursors[batch["file_key"]]["event_anchor"] = key
         batch["events"] = kept
-    wait_rows, replay_waits = [], []
-    independently_owned_waits = {
-        candidate["wait_key"]
-        for batch in batches + context_batches
-        for candidate in batch.get("wait_candidates", ())
-        if not candidate.get("_fork_parent_copy") and candidate["ownership"] == "proven"
-    }
-    for batch in batches:
-        cursor = batch["cursor"]
-        first_counted = batch.get("first_counted", 1)
-        started_ms = (int(batch["started_at"].timestamp() * 1000)
-                      if "started_at" in batch else None)
-        for candidate in batch.get("wait_candidates", ()):
-            if candidate["_line_ordinal"] < first_counted:
-                continue
-            if (started_ms is not None and candidate["started_at_ms"] is not None
-                    and candidate["started_at_ms"] < started_ms):
-                continue
-            row = {key: value for key, value in candidate.items()
-                   if not key.startswith("_")}
-            line = candidate.get("_line_ordinal")
-            row["occurrences"] = [{
-                "file_key": batch["file_key"],
-                "generation": cursor["generation"],
-                "line": line,
-            }]
-            lineage_key = row["lineage_key"]
-            if candidate.get("_fork_parent_copy"):
-                if row["wait_key"] in independently_owned_waits:
-                    continue
-                for field in ("thread_key", "session_key", "session_digest", "turn_key",
-                              "root_turn_key", "project_alias", "model"):
-                    row[field] = None
-                row["run_key"] = None
-                row["run_scope"] = None
-                row["delegation"] = None
-                row["run_kind"] = "unknown"
-                row["project_association"] = "unknown"
-                row["ownership"] = "unknown"
-                row["model_provenance"] = "unknown"
-                row["reasons"] = sorted(set(row["reasons"])
-                                         | {"conflicting_binding"})
-            if lineage_key is not None:
-                matching_proof = next((proof for proof in verified_forks
-                                       if proof["source_alias"] == batch["source_alias"]
-                                       and proof["child_file_key"] == batch["file_key"]
-                                       and any(item["owner_key"] == candidate["thread_key"]
-                                               and item["session_key"] == candidate["session_key"]
-                                               and item["turn_key"] == candidate["turn_key"]
-                                               and item["root_key"] == candidate["root_turn_key"]
-                                               for item in proof["child_sequence"])), None)
-                if matching_proof is not None:
-                    row["ownership"] = "proven"
-                    candidate_project = candidate.get("_candidate_project_alias")
-                    if candidate_project is not None:
-                        row["project_alias"] = candidate_project
-                        row["project_association"] = "current_local_verified"
-                    candidate_run_key = candidate.get("_candidate_run_key")
-                    if candidate_run_key is not None:
-                        row["run_key"] = candidate_run_key
-                        row["run_kind"] = "session"
-                    row["reasons"] = sorted(set(row["reasons"])
-                                             - {"conflicting_binding"})
-                else:
-                    for field in ("thread_key", "session_key", "session_digest",
-                                  "turn_key", "root_turn_key", "lineage_key",
-                                  "project_alias", "model"):
-                        row[field] = None
-                    row["run_key"] = None
-                    row["run_scope"] = None
-                    row["delegation"] = None
-                    row["run_kind"] = "unknown"
-                    row["project_association"] = "unknown"
-                    row["ownership"] = "unknown"
-                    row["model_provenance"] = "unknown"
-                    row["reasons"] = sorted(set(row["reasons"])
-                                             | {"conflicting_binding"})
-            if not batch.get("replay"):
-                wait_rows.append(row)
-            elif row["wait_key"] in recovery["wait_keys"]:
-                replay_waits.append(row)
-    if len(wait_rows) > MAX_NORMALIZED_EVENTS:
-        raise Unavailable("source_budget_exceeded")
-    wait_rows = _merge_wait_rows([], wait_rows)
     incoming = _merge_event_batches(batch for batch in batches if not batch.get("replay"))
     if recovery is not None:
         recovery["events"] = _merge_event_batches(
             {"events": [row for row in batch["events"] if row["event_key"] in recovery["event_keys"]]}
             for batch in batches if batch.get("replay"))
-        recovery["waits"] = _merge_wait_rows([], replay_waits)
     if len(incoming) > MAX_RUN_EVENTS + MAX_NORMALIZED_EVENTS:
         raise Unavailable
     return (incoming, sorted(cursors.values(), key=lambda item: item["file_key"]),
-            reasons, verified_forks, fork_conflicts, wait_rows,
+            reasons, verified_forks, fork_conflicts,
             [{"source_alias": alias, "started_at": start_rows[alias]}
              for alias in sorted(start_rows)])
 
 
-def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incoming_stages,
+def _new_ledger(prior, config, incoming_events, cursors, incoming_stages,
                 project_remotes, capture_status, scan_reasons, verified_forks,
                 fork_conflicts, starts=None, now=None, agent_runs=None,
                 models_config=None, stage_skipped_lines=None, models_builtin=False):
@@ -4478,7 +4225,6 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             "unclassified": agent_runs["unclassified"]}
     runs = _merge_agent_runs(prior["agent_runs"], incoming_runs)
     events = _merge_events(prior["events"], incoming_events)
-    waits = _merge_wait_rows(prior["waits"], incoming_waits)
     old_remotes = {item["alias"]: item["remote"] for item in prior["project_remotes"]}
     current_remotes = {item["alias"]: item["remote"] for item in project_remotes}
     valid_aliases = set(current_remotes)
@@ -4500,20 +4246,6 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             event["project_association"] = "unknown"
             event["reasons"] = sorted(set(event["reasons"])
                                       | {"project_remote_mismatch"})
-    for wait in waits:
-        alias = wait["project_alias"]
-        if alias is None or wait["project_association"] != "current_local_verified":
-            continue
-        if alias not in current_remotes:
-            wait["project_alias"] = None
-            wait["project_association"] = "unknown"
-            wait["reasons"] = sorted(set(wait["reasons"])
-                                     | {"project_path_unapproved"})
-        elif alias in changed_aliases:
-            wait["project_alias"] = None
-            wait["project_association"] = "unknown"
-            wait["reasons"] = sorted(set(wait["reasons"])
-                                     | {"project_remote_mismatch"})
     daily = []
     for item in prior["daily"]:
         alias = item["project_alias"]
@@ -4558,28 +4290,12 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
             event["reasons"] = sorted(set(event["reasons"]) | {"conflicting_binding"})
     for event in events:
         _merge_retained_event(event, _copy_event(event))
-    conflicting_lineage_keys = {item["lineage_key"] for item in lineages
-                                if item["state"] == "conflicting"}
-    for wait in waits:
-        if wait["lineage_key"] in conflicting_lineage_keys or (
-                wait["thread_key"] in conflicting_children):
-            for field in ("thread_key", "session_key", "session_digest", "turn_key",
-                          "root_turn_key", "project_alias", "model"):
-                wait[field] = None
-            wait["run_key"] = None
-            wait["run_scope"] = None
-            wait["delegation"] = None
-            wait["run_kind"] = "unknown"
-            wait["project_association"] = "unknown"
-            wait["ownership"] = "unknown"
-            wait["model_provenance"] = "unknown"
-            wait["reasons"] = sorted(set(wait["reasons"]) | {"conflicting_binding"})
     events, daily, fold_horizon = _fold_events(
         events, daily, config, prior["fold_horizon"], now, "catching_up" in scan_reasons,
         models_config=models_config, stages=stages)
     if len(events) > MAX_RETAINED_EVENTS:
         raise Unavailable("source_budget_exceeded")
-    lineages = _drop_folded_lineages(lineages, events, waits)
+    lineages = _drop_folded_lineages(lineages, events)
     aggregates = sorted([*_recompute_aggregates(events, config, models_config, stages=stages), *daily],
                         key=_aggregate_sort_key)
     reasons = set(scan_reasons)
@@ -4602,7 +4318,9 @@ def _new_ledger(prior, config, incoming_events, incoming_waits, cursors, incomin
     return {
         "schema": LEDGER_SCHEMA, "reader_version": READER_VERSION,
         "ratio_version": current_ratio_version, "ratio_index": ratio_index,
-        "events": events, "waits": waits, "stages": stages,
+        # The old ledger field stays readable. New refreshes keep no provider
+        # command timing; usage checkpoints move with the atomic replacement.
+        "events": events, "waits": [], "stages": stages,
         "stage_skipped_lines": skipped_lines, "cursors": cursors,
         "project_remotes": sorted(project_remotes, key=lambda item: item["alias"]),
         "aggregates": aggregates,
@@ -4626,48 +4344,43 @@ def _recover_retained(prior, recovery, stages, changed_projects):
                          "run_scope", "delegation", "account")
     partial = any(row["tie_status"] != "tied" for row in prior["daily"])
     result = {**prior}
-    for name in ("events", "waits"):
-        key = "event_key" if name == "events" else "wait_key"
-        counts = (("kinds", "cache_write_ttl", "observed_at", "time_coverage")
-                  if name == "events" else ("classification", "started_at_ms", "completed_at_ms"))
-        available = {row[key]: row for row in recovery[name]}
-        retained = []
-        for saved in prior[name]:
-            retained.append(saved)
-            observed = (saved["observed_at"] if name == "events"
-                        else _wait_datetime(saved["started_at_ms"]).isoformat()
-                        if saved["started_at_ms"] is not None else None)
-            instant = _parse_utc_instant(_utc_stamp(observed)) if observed is not None else None
-            before = _tie_record(saved["project_alias"], saved, instant, stage_index)
-            if before[0] == "tied" and saved["model"] is not None:
-                continue
-            if instant is None:
-                partial = True
-                continue
-            found = available.get(saved[key])
-            if (found is None or found["ownership"] != "proven"
-                    or found["project_alias"] is None or found["run_scope"] is None
-                    or found["project_alias"] in changed_projects
-                    or saved["source_aliases"] != found["source_aliases"]
-                    or blocking.intersection(saved["reasons"] + found["reasons"])
-                    or any(saved[f] != found[f] for f in counts)
-                    or any(saved.get(f) is not None and found.get(f) is not None
-                           and saved[f] != found[f] for f in known_attribution)):
-                partial = True
-                continue
-            revised = {**saved, **{f: found[f] for f in fields if found[f] is not None}}
-            if saved["model"] is None and found["model"] is not None:
-                revised["model"] = found["model"]
-                revised["model_provenance"] = found["model_provenance"]
-                if name == "events" and saved["effective_model"] is None:
-                    revised["effective_model"] = found["effective_model"]
-            after = _tie_record(revised["project_alias"], revised, instant, stage_index)
-            if before[0] == "tied" and after != before:
-                partial = True
-                continue
-            partial |= after[0] != "tied" or revised["model"] is None
-            retained[-1] = revised
-        result[name] = retained
+    counts = ("kinds", "cache_write_ttl", "observed_at", "time_coverage")
+    available = {row["event_key"]: row for row in recovery["events"]}
+    retained = []
+    for saved in prior[name]:
+        retained.append(saved)
+        observed = saved["observed_at"]
+        instant = _parse_utc_instant(_utc_stamp(observed)) if observed is not None else None
+        before = _tie_record(saved["project_alias"], saved, instant, stage_index)
+        if before[0] == "tied" and saved["model"] is not None:
+            continue
+        if instant is None:
+            partial = True
+            continue
+        found = available.get(saved["event_key"])
+        if (found is None or found["ownership"] != "proven"
+                or found["project_alias"] is None or found["run_scope"] is None
+                or found["project_alias"] in changed_projects
+                or saved["source_aliases"] != found["source_aliases"]
+                or blocking.intersection(saved["reasons"] + found["reasons"])
+                or any(saved[f] != found[f] for f in counts)
+                or any(saved.get(f) is not None and found.get(f) is not None
+                       and saved[f] != found[f] for f in known_attribution)):
+            partial = True
+            continue
+        revised = {**saved, **{f: found[f] for f in fields if found[f] is not None}}
+        if saved["model"] is None and found["model"] is not None:
+            revised["model"] = found["model"]
+            revised["model_provenance"] = found["model_provenance"]
+            if saved["effective_model"] is None:
+                revised["effective_model"] = found["effective_model"]
+        after = _tie_record(revised["project_alias"], revised, instant, stage_index)
+        if before[0] == "tied" and after != before:
+            partial = True
+            continue
+        partial |= after[0] != "tied" or revised["model"] is None
+        retained[-1] = revised
+    result["events"] = retained
     return result, partial
 
 
@@ -4698,15 +4411,10 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
         scan_stages = _merge_stage_history(prior["stages"], incoming_stages, set(new_remotes), changed_remotes)
         recovery = None
         if recover_recent:
-            recovery = {
-                "event_keys": {row["event_key"] for row in prior["events"]},
-                "wait_keys": {row["wait_key"] for row in prior["waits"]},
-                "wait_files": {(item["file_key"], item["generation"])
-                               for row in prior["waits"] for item in row["occurrences"]},
-            }
+            recovery = {"event_keys": {row["event_key"] for row in prior["events"]}}
         runs = {"transcripts": set(), "summaries": set(), "unclassified": 0}
         (incoming_events, cursors, scan_reasons, verified_forks, fork_conflicts,
-         incoming_waits, starts) = _scan_approved_sources(
+         starts) = _scan_approved_sources(
             config, prior["cursors"], starts=prior["starts"], now=now,
             fold_horizon=prior["fold_horizon"], agent_runs=runs,
             models_config=models_config, stages=scan_stages, recovery=recovery)
@@ -4716,7 +4424,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
                 scan_reasons.add("retained_recovery_partial")
         elif "retained_recovery_partial" in prior["coverage"]["reasons"]:
             scan_reasons.add("retained_recovery_partial")
-        candidate = _new_ledger(prior, config, incoming_events, incoming_waits, cursors,
+        candidate = _new_ledger(prior, config, incoming_events, cursors,
                                 incoming_stages, project_remotes,
                                 capture_status, scan_reasons, verified_forks,
                                 fork_conflicts, starts=starts, now=now, agent_runs=runs,
@@ -4828,56 +4536,6 @@ def reconcile_checkpoints(checkpoints, *, baseline):
     except ValueError:
         return None
     return {"deltas": deltas, "total": sum(deltas), "last_checkpoint": previous}
-
-
-def classify_pytest_command(command):
-    """Recognize a direct pytest invocation without retaining its arguments."""
-    if not isinstance(command, list) or not command:
-        return None
-    try:
-        for part in command:
-            _text(part)
-    except ValueError:
-        return None
-    if command[0] == "pytest":
-        return "pytest"
-    if (len(command) >= 3 and re.fullmatch(r"python(?:3(?:\.[0-9]+)?)?", command[0])
-            and command[1:3] == ["-m", "pytest"]):
-        return "pytest"
-    return None
-
-
-def union_test_intervals(intervals):
-    """Sum execution and union wall time for independently identified repeats.
-
-    Values are milliseconds. The caller must establish identity, completeness
-    and classification; unknown inputs return no partial total.
-    """
-    if not isinstance(intervals, (list, tuple)) or not intervals:
-        return None
-    checked = []
-    try:
-        for interval in intervals:
-            if not isinstance(interval, (list, tuple)) or len(interval) != 2:
-                return None
-            start, end = (_counter(value) for value in interval)
-            if end < start:
-                return None
-            checked.append((start, end))
-        total = _counter(sum(end - start for start, end in checked))
-    except ValueError:
-        return None
-    checked.sort()
-    start, end = checked[0]
-    wall = 0
-    for next_start, next_end in checked[1:]:
-        if next_start > end:
-            wall += end - start
-            start, end = next_start, next_end
-        else:
-            end = max(end, next_end)
-    wall += end - start
-    return {"executions": len(checked), "execution_ms": total, "wall_wait_ms": wall}
 
 
 def _codex_usage(data):  # vendor-ok: normalize the supported input protocol
@@ -5548,7 +5206,7 @@ def _attach_delegations(batches):
             candidates.setdefault((batch["source_alias"], child), set()).add((parent, project, started))
     for batch in batches:
         children = batch.get("native_parents", {})
-        for row in (*batch.get("events", ()), *batch.get("wait_candidates", ())):
+        for row in batch.get("events", ()):
             child = row.get("run_scope")
             found = candidates.get((batch["source_alias"], child), ())
             if child not in children or len(found) != 1 or row["ownership"] != "proven":
@@ -5575,8 +5233,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
     if tool not in TOOLS:
         raise ValueError("unsupported source")
     issues, contexts, candidates = set(), {}, []
-    timing_observations = []
-    timing_candidates = []
     agent_transcripts, agent_summaries, agent_unclassified = set(), set(), 0
     native_spawns, native_parents, claude_requests = set(), {}, {}
     codex_spawns, claude_results = set(), {}
@@ -5619,13 +5275,11 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             issues.add("invalid_record")
     if config_supplied and config is None:
         return {"schema": READER_VERSION, "tool": tool, "events": [],
-                "timing_observations": [], "timing_coverage": "unknown",
                 "coverage": "unknown", "identity_coverage": "unknown",
                 "ownership_coverage": "unknown", "issues": ["invalid_record"],
                 "agent_runs": _empty_agent_runs()}
     if isinstance(config, dict) and not config["enabled"]:
         return {"schema": READER_VERSION, "tool": tool, "events": [],
-                "timing_observations": [], "timing_coverage": "unknown",
                 "coverage": "unknown", "identity_coverage": "unknown",
                 "ownership_coverage": "unknown", "issues": ["disabled"],
                 "agent_runs": _empty_agent_runs()}
@@ -6102,78 +5756,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     })
             elif kind == "event_msg" and payload.get("type") == "token_count":
                 issues.add("legacy_checkpoint_unreconciled")
-            elif kind == "event_msg" and payload.get("type") == "item_completed":
-                item = payload.get("item")
-                if not isinstance(item, dict):
-                    raise ValueError
-                if item.get("type") != "CommandExecution":
-                    continue
-                classification = classify_pytest_command(item.get("command"))
-                reasons = set()
-                if classification is None:
-                    issues.add("test_command_classification_unknown")
-                    reasons.add("test_command_classification_unknown")
-                try:
-                    thread = _codex_uuid(payload["thread_id"])
-                    turn = _text(payload["turn_id"])
-                    item_id = _text(item["id"])
-                except (ValueError, TypeError, KeyError):
-                    issues.add("timing_identity_unknown")
-                    continue
-                try:
-                    start = _counter(payload["started_at_ms"])
-                    end = _counter(payload["completed_at_ms"])
-                    if not 0 < start < end:
-                        raise ValueError
-                    _wait_datetime(start)
-                    _wait_datetime(end)
-                except (ValueError, TypeError, KeyError, OverflowError):
-                    start = end = None
-                    reasons.add("ambiguous_time")
-                    issues.add("invalid_record")
-                if classification is not None and start is not None:
-                    timing_observations.append({
-                        "classification": classification,
-                        "started_at_ms": start,
-                        "completed_at_ms": end,
-                    })
-                active_pair = active_owner
-                context_entry = contexts.get((active_pair, turn))
-                context = None if context_entry is None else context_entry[1]
-                wait = {
-                    "wait_key": _digest("codex-wait", tool, thread, turn, item_id),
-                    "source_aliases": list(aliases), "occurrences": [],
-                    "thread_key": _digest(tool, thread),
-                    "session_key": _digest(tool, active_pair[1]) if active_pair else None,
-                    "session_digest": _short_session_digest(thread),
-                    "turn_key": _digest(tool, thread, turn),
-                    "root_turn_key": (_digest(tool, active_pair[1], context["root"])
-                                       if context is not None else None),
-                    "run_key": _run_key_from_raw(thread),
-                    "run_kind": ("session" if _run_key_from_raw(thread) is not None else "unknown"),
-                    "run_scope": None,
-                    "delegation": None,
-                    "lineage_key": (_digest("codex-lineage",
-                                             _digest(tool, fork_metadata["child"]))
-                                    if fork_metadata is not None and fork_marker is not None
-                                    and thread == fork_metadata["child"]
-                                    and turn == fork_marker["turn"] else None),
-                    "project_alias": None, "project_association": "unknown",
-                    "ownership": "unknown", "classification": classification or "unknown",
-                    "started_at_ms": start, "completed_at_ms": end,
-                    "model": context.get("model") if context is not None else None,
-                    "model_provenance": ("selected_context" if context is not None
-                                         and context.get("model") is not None else "unknown"),
-                    "reasons": sorted(reasons), "_line_ordinal": line_ordinal,
-                    "_thread": thread, "_session": active_pair[1] if active_pair else None,
-                    "_turn": turn, "_candidate_run_key": _run_key_from_raw(thread),
-                    "_fork_child": bool(fork_metadata is not None
-                        and fork_marker is not None and thread == fork_metadata["child"]
-                        and turn == fork_marker["turn"]),
-                    "_fork_parent_copy": bool(fork_metadata is not None
-                        and fork_marker is None and thread == fork_metadata["parent"]),
-                }
-                timing_candidates.append(wait)
             elif kind not in {"response_item", "event_msg", "compacted", "world_state"}:
                 issues.add("unsupported_record")
         except (ValueError, TypeError, KeyError, AttributeError, UnicodeError,
@@ -6185,8 +5767,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
 
     if isinstance(lines, _ApprovedLineStream) and lines.terminal_reason is not None:
         candidates.clear()
-        timing_observations.clear()
-        timing_candidates.clear()
         agent_transcripts.clear()
         agent_summaries.clear()
         native_spawns.clear()
@@ -6197,7 +5777,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         issues.add(lines.terminal_reason)
     if len(candidates) > MAX_NORMALIZED_EVENTS:
         candidates.clear()
-        timing_candidates.clear()
         agent_transcripts.clear()
         agent_summaries.clear()
         native_spawns.clear()
@@ -6206,76 +5785,6 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         claude_results.clear()
         agent_unclassified = 0
         issues.add("source_budget_exceeded")
-
-    normalized_waits = []
-    for wait in timing_candidates:
-        thread, session, turn = wait["_thread"], wait["_session"], wait["_turn"]
-        context_entry = contexts.get(((thread, session), turn)) if session is not None else None
-        context = None if context_entry is None else context_entry[1]
-        reasons = set(wait["reasons"])
-        binding_proven = bool(
-            context is not None and context.get("owner") == (thread, session)
-            and context.get("turn") == turn
-            and (context.get("root") == turn or wait["_fork_child"] or native_parent is not None)
-            and not owner_conflict and header_eligible
-            and ((fork_metadata is None and owner == (thread, session))
-                 or wait["_fork_child"])
-            and not wait["_fork_parent_copy"])
-        if not binding_proven:
-            reasons.add("conflicting_binding")
-            wait["session_key"] = None
-            wait["session_digest"] = None
-            wait["turn_key"] = None
-            wait["root_turn_key"] = None
-            wait["run_key"] = None
-            wait["run_scope"] = None
-            wait["delegation"] = None
-            wait["run_kind"] = "unknown"
-            wait["model"] = None
-            wait["model_provenance"] = "unknown"
-        else:
-            wait["root_turn_key"] = _digest(tool, session, context["root"])
-            if not wait["_fork_child"]:
-                wait["run_scope"] = _scoped_run_key("codex", "thread", thread)
-                if native_parent is not None:
-                    wait["run_kind"] = "subagent"
-            if wait["_fork_child"]:
-                wait["run_key"] = None
-                wait["run_scope"] = None
-                wait["delegation"] = None
-                wait["run_kind"] = "unknown"
-                reasons.add("conflicting_binding")  # scanner clears only after verified lineage
-            if source_root_approved and context.get("cwd") is not None:
-                mapped_project = _codex_project_for(context["cwd"], source_alias,
-                                                    projects, workdir_maps)
-                if mapped_project is not None and not account_filter_requested:
-                    project = mapped_project
-                    cache_key = (project.get("alias"), project.get("path"))
-                    if cache_key not in verified_projects:
-                        verified_projects[cache_key] = verify_project(project, excluded_roots)
-                    current_remote, remote_reason = verified_projects[cache_key]
-                    if remote_reason is None and not creation_remote_conflict and (
-                            creation_remote is None or creation_remote == current_remote):
-                        if wait["_fork_child"]:
-                            wait["_candidate_project_alias"] = project.get("alias")
-                            wait["project_alias"] = None
-                            wait["project_association"] = "unknown"
-                        else:
-                            wait["project_alias"] = project.get("alias")
-                            wait["project_association"] = "current_local_verified"
-                    else:
-                        reasons.add(remote_reason or "project_remote_mismatch")
-                elif account_filter_requested:
-                    reasons.add("account_filter_unproven")
-                else:
-                    reasons.add("project_path_unapproved")
-            else:
-                reasons.add("project_path_unapproved")
-        wait["ownership"] = "proven" if binding_proven and not wait["_fork_child"] else "unknown"
-        wait["reasons"] = sorted(reasons)
-        for private_field in ("_thread", "_session", "_turn"):
-            wait.pop(private_field, None)
-        normalized_waits.append(wait)
 
     merged = {}
     merge_signatures = {}
@@ -6449,10 +5958,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
             "source_header_key": source_header_key,
             "source_header_valid": bool(owner is not None and header_eligible
                                         and not owner_conflict),
-            "timing_observations": timing_observations,
             "native_spawns": sorted(native_spawns),
             "native_parents": native_parents,
-            "wait_candidates": normalized_waits, "timing_coverage": "unknown",
             "coverage": "unknown", "identity_coverage": "unknown",
             "ownership_coverage": "unknown", "issues": sorted(issues),
             "agent_runs": {
@@ -6468,7 +5975,8 @@ _REFRESH_REASONS = frozenset({
     "config_invalid", "git_changed", "git_output_limit", "git_parser_failed",
     "git_timeout", "git_unavailable", "git_untrusted", "ledger_busy",
     "ledger_durability_uncertain", "ledger_invalid", "ledger_old_schema",
-    "ledger_unavailable", "ledger_write_failed", "project_export_uncertain", "project_layout_unsupported",
+    "ledger_unavailable", "ledger_write_failed", "ledger_budget_exceeded",
+    "project_export_uncertain", "project_layout_unsupported",
     "project_path_unapproved", "project_remote_ambiguous", "project_remote_mismatch",
     "project_remote_unavailable", "project_export_unavailable",
     "job_unavailable",

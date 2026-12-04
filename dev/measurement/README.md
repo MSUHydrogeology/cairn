@@ -106,8 +106,8 @@ them.
   configuration is disabled or unavailable; it does not collect.
   `python tools/meter.py refresh --json` reads only configured source roots
   (skipping links), updates the ledger at
-  `~/.cairn/meter/ledger.json`, and writes a `meter.json` summary of counts,
-  times, model names and plan names into each project's existing
+  `~/.cairn/meter/ledger.json`, and writes a `meter.json` summary of usage counts,
+  usage dates, model names and plan names into each project's existing
   `dev/measurement/` folder. It never creates that folder or `dev`, and never
   writes through a link. Where the system has file modes only you can read the
   ledger and summary; on Windows the summary takes the project folder's access,
@@ -118,10 +118,14 @@ them.
   and counts nothing before that, and `rebuild` does not back-fill. Later runs
   read only what a log has gained, except Codex logs, which are read again from
   their first line when they grow. Use `refresh --recover-recent --report --json`
-  to recheck attribution of recent replies and waits already in the ledger.
+  to recheck attribution of recent replies already in the ledger.
   This uses the same consent and read limits. It preserves direct counts,
   established assignments, and folded totals. The report marks partial
   recovery when retained evidence cannot be verified or assigned.
+  Agent and test durations use measurements linked to intent stages. Meter
+  refresh removes old provider command timing from its ledger when it saves
+  usage. Pulse reads Meter's sanitized usage and displays provider timing as
+  unknown, including for older saved Meter reports.
   Usage events older than 14 days (or beyond
   50,000) are folded into daily totals keeping `(plan, step, tie_status)`
   attribution instead of per-artifact splits. A run
@@ -189,7 +193,7 @@ them.
   extracts top-level `model` and the configured `cache_read_field`
   (`cache_read_tokens`), and weights matching models accordingly. The pulse
   prints `tier=` and `weighted=` (or `weighted=unknown`) per usage row plus
-  `gauge: usage by tier ...`, `by plan_step`, `by plan`, and `wait` summaries.
+  `gauge: usage by tier ...`, `by plan_step`, and `by plan` summaries.
   Older `v3`–`v5` ledgers are refused with `ledger_old_schema`, while
   `cairn-meter-ledger/6` and `cairn-meter-ledger/7` migrate in place to
   `cairn-meter-ledger/8`.

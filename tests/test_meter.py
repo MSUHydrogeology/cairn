@@ -33,6 +33,7 @@ from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
 METER = ROOT / "dev/tools/meter.py"
+PULSE = ROOT / "dev/tools/pulse.py"
 MODELS = ROOT / "dev/.cairn/meter-models.json"
 
 START = datetime(2026, 11, 4, 0, 0, tzinfo=timezone.utc)   # the first refresh
@@ -494,9 +495,8 @@ def _delegation_logs(setup, parent_cwd, child_cwd):
     (root / "child.jsonl").write_bytes(child)
 
 
-def _child_steps(tmp_path, monkeypatch, capsys, parent_cwd):
+def _child_steps(setup, monkeypatch, capsys, parent_cwd):
     """Steps that the child's reply is tied to, after the parent staged step C1 before the spawn."""
-    setup = Setup(tmp_path)
     _config_with_maps(setup, [MAP])
     setup.stage(run_key("codex", "thread", CODEX_THREAD), "C1")
     run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
@@ -509,19 +509,90 @@ def _child_steps(tmp_path, monkeypatch, capsys, parent_cwd):
 
 def test_a_child_reply_is_tied_to_the_parent_step_when_both_carry_the_mapped_label(
         tmp_path, monkeypatch, capsys):
-    steps, _export = _child_steps(tmp_path, monkeypatch, capsys, LABEL)
+    steps, _export = _child_steps(Setup(tmp_path), monkeypatch, capsys, LABEL)
     assert steps == ["C1"]
 
 
 def test_a_child_reply_is_not_tied_when_the_parent_label_is_not_mapped(
         tmp_path, monkeypatch, capsys):
-    steps, _export = _child_steps(tmp_path, monkeypatch, capsys, OTHER_LABEL)
+    steps, _export = _child_steps(Setup(tmp_path), monkeypatch, capsys, OTHER_LABEL)
     assert "C1" not in steps
 
 
-@pytest.mark.parametrize("cwd, executions", [(LABEL, 1), (OTHER_LABEL, 0)])
-def test_a_test_command_wait_counts_only_under_a_mapped_label(
-        tmp_path, monkeypatch, capsys, cwd, executions):
-    _steps, export = _child_steps(tmp_path, monkeypatch, capsys, cwd)
-    observed = (export.get("wait") or {}).get("observed") or {}
-    assert observed.get("executions", 0) == executions
+def test_refresh_retires_provider_timing_and_preserves_usage(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    steps, export = _child_steps(setup, monkeypatch, capsys, LABEL)
+    assert steps == ["C1"]
+    assert export["wait"]["observed"] is None
+
+    ledger_path = setup.home / ".cairn/meter/ledger.json"
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    assert ledger["waits"] == []
+
+    # A valid pre-retirement ledger and aggregate with a measured command.
+    ledger["waits"] = [{
+        "wait_key": "1" * 64, "source_aliases": ["codex-source"],
+        "occurrences": [{"file_key": "2" * 64, "generation": 1, "line": 1}],
+        "thread_key": "3" * 64, "session_key": "4" * 64,
+        "session_digest": "5" * 8, "turn_key": "6" * 64,
+        "root_turn_key": "6" * 64, "lineage_key": None,
+        "project_alias": "sample", "project_association": "current_local_verified",
+        "ownership": "proven", "classification": "pytest",
+        "started_at_ms": 1793880000000, "completed_at_ms": 1793880001000,
+        "model": None, "model_provenance": "unknown", "reasons": [],
+        "run_key": None, "run_kind": "unknown", "run_scope": None, "delegation": None,
+    }]
+    Setup.write_private(ledger_path, json.dumps(ledger).encode())
+    observed = {"executions": 1, "execution_ms": 1000, "wall_wait_ms": 1000}
+    prior_report = tmp_path / "older-meter.json"
+    prior_report.write_text(json.dumps({**export, "wait": {
+        "coverage": "unknown", "observed": observed,
+        "by_day": [{"day": "2026-11-05", **observed}], "by_plan_step": [],
+    }}), encoding="utf-8")
+
+    pulse_main = runpy.run_path(str(PULSE), run_name="pulse_cli_test")["main"]
+    assert pulse_main(["--meter-aggregate", str(prior_report), "--json"]) == 0
+    older = json.loads(capsys.readouterr().out)["project_usage"]
+    assert older["by_plan_step"] == export["by_plan_step"]
+    assert older["wait"]["observed"] is None
+    assert pulse_main(["--meter-aggregate", str(prior_report)]) == 0
+    assert "test waits observed=unknown" in capsys.readouterr().out
+
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--report", "--json")
+    assert code == 0, out
+    refreshed = json.loads(out)["project_usage"]
+    assert refreshed["by_plan_step"] == export["by_plan_step"]
+    assert refreshed["wait"]["observed"] is None
+    updated = json.loads(ledger_path.read_text(encoding="utf-8"))
+    assert updated["waits"] == []
+    for key in ("events", "cursors", "stages", "daily"):
+        assert updated[key] == ledger[key]
+
+
+def test_refresh_refuses_an_invalid_saved_cursor_before_reading_sources(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    refresh_after_work(setup, monkeypatch, capsys, "codex")
+    ledger_path = setup.home / ".cairn/meter/ledger.json"
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    ledger["cursors"][0]["offset"] = -1
+    invalid = json.dumps(ledger).encode()
+    existing_export = setup.export().read_bytes()
+    Setup.write_private(ledger_path, invalid)
+    with (setup.roots["codex"] / "session.jsonl").open("ab") as stream:
+        stream.write(b'{}\n')
+
+    browsed = []
+    scandir = os.scandir
+
+    def observe(path):
+        if str(path) in {str(root) for root in setup.roots.values()}:
+            browsed.append(path)
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", observe)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 5 and json.loads(out)["reason"] == "ledger_invalid"
+    assert browsed == []
+    assert ledger_path.read_bytes() == invalid
+    assert setup.export().read_bytes() == existing_export
