@@ -1,7 +1,7 @@
 # Plan: Ship the scientific Operator module
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-scientific-operator-module.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -12,7 +12,7 @@ Give scientific Operators a starter for running supported workflows, keeping a p
 
 ## What exists
 
-The shipped `OPERATOR.md` sets stops and authority. Project run rules live in `RULES.md`; optional guidance uses the existing module installer, orientation offer and answer record. The [Operator strategy](../strategy/2026-12-02-claude-operator-role.md) describes the command and notebook patterns from two scientific adopters. The [water-budget example](../../examples/scientific-minimal/README.md) has a public command with balanced and wrong-result fixtures.
+The shipped `OPERATOR.md` sets stops and authority. Project run rules live in `RULES.md`; optional guidance uses the existing module installer, orientation offer and answer record. The [Operator strategy](../../strategy/2026-12-02-claude-operator-role.md) describes the command and notebook patterns from two scientific adopters. The [water-budget example](../../../examples/scientific-minimal/README.md) has a public command with balanced and wrong-result fixtures.
 
 ## The work
 
@@ -118,3 +118,13 @@ The independent review found no remaining issue. Include the affected
 Operator files from `6c9416a3` in the next related installer and session-skill
 graph batch. The broader [scientific-governance issue](https://github.com/MSUHydrogeology/cairn/issues/19)
 remains open.
+
+## Plan costs
+
+Saved Meter report age 116 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
