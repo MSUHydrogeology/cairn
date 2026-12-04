@@ -1,7 +1,7 @@
 # Plan: Pilot agent turnaround
 
 **Source proposal**: [Agent turnaround](../proposals/archive/2026-12-04-codex-pilot-agent-turnaround.md)
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: `dev/rules/protected-surfaces.md`, `dev/rules/testing.md`
