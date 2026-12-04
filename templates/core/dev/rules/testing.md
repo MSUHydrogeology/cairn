@@ -1,6 +1,6 @@
 # Testing rules
 
-<!-- promises: Routes a starter change to its reproducible result check and gives full installs the test-graph rules for checking promises. -->
+<!-- promises: Routes work to a focused reproducible check and gives projects using the test graph its rules for checking and recording promises. -->
 
 Testing is a good, functional check on the code, not a proof of it. Where a
 rule or a review asks for more testing than shows a change is right, take the
@@ -17,20 +17,24 @@ Derive the expected answer independently and verify the check rejects the
 known wrong result.
 <!-- cairn:endif -->
 <!-- cairn:if lifecycle in full -->
-Check a change with the test graph (`dev/modules/test-graph.md`):
+Use the project's existing test or result check for the public promise the
+change affects. Run the fewest checks that show it works, once. If the project
+does not have a test graph, record the outcome in the normal change record.
+The [measured offer](README.md#when-tests-take-longer-than-their-budget) explains
+when it may be worth adding a graph.
+
+If the project uses the test graph (`dev/modules/test-graph.md`),
 `python dev/tools/test_graph.py select` names the tests a change can affect, and
 `python dev/tools/test_graph_run.py run --files <paths>` runs them and keeps the
-result. Only a graph run records a result; plain `pytest` records nothing. Run
-the fewest checks that show a change is right, once.
+result. Only a graph run records a result in that graph.
 
 More than ten test files on one host, or a whole-graph run, needs the
 Maintainer's approval of the host, the file list and the expected time; then
 pass `--maintainer-approved <count>`. An approval covers that run only.
 
-Plain `pytest` is for a check you will delete before the plan archives and while
-writing a test. Each plan closes with a graph run of the tests the selector picks
-for its edits (`python dev/tools/test_graph.py select BASE HEAD`) on the hosts
-available then.
+In graph projects, keep direct checks for temporary development or writing a
+test. Refresh the graph files affected by the change on applicable hosts. Group
+refreshes when several related plans finish.
 
 Use `python dev/tools/test_graph.py coverage --current` to inspect missing
 file and public symbol promises, private symbols with promises, shared module

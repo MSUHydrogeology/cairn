@@ -20,6 +20,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Minor changes
 
+- **Added** — Session start can suggest the test graph after an ordinary Python test run exceeds its budget. It uses elapsed time the adopter already has and remembers their answer.
+
 - **Added** — The `scientific-starter` profile gives a notebook or script a short development guide, a reproducible result check and a supported upgrade to the full lifecycle.
 
 - **Added** — `test_graph.py coverage --current` reports missing file and public-symbol promises, private declarations, and gaps in test guards. The new findings are advisory.
