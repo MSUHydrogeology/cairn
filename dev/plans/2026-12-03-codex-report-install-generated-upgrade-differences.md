@@ -25,7 +25,7 @@ Preserves the accepted proposal and its review response.
 
 ## Shown working
 
-Update the public report cases in `tests/test_upgrade.py`. Prove an untouched stock install actually contains the default module's filled AGENTS.md slot, then check the first report avoids false attribution. Check a real adopter edit and a matching file with the existing fixture. Use the nearest existing public stage/apply case to show the adopter edit survives. Keep one relevant ancestor refusal check. Do not restore the retired test that asserted the wrong label.
+Update the public report cases in `tests/test_upgrade.py` and the existing report assertion in `tests/test_upgrade_added_slots.py`. Prove an untouched stock install actually contains the default module's filled AGENTS.md slot, then check the first report avoids false attribution. Check a real adopter edit and a matching file with the existing fixture. Use the nearest existing public stage/apply case to show the adopter edit survives. Keep one relevant ancestor refusal check. Replace the retired characterization with a check of the corrected public report.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-03
 
