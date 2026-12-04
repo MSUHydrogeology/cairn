@@ -1,7 +1,7 @@
 # Plan: Compare architecture tools and try action cards
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-architecture-review-to-improvements.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md
@@ -59,3 +59,9 @@ The comparison and cards are present; the named prose-check outcomes need to be 
 1. **What already exists?** The strategy note uses the four existing tools, a bounded layout trial and the graph plan's recorded acquisition evidence.
 2. **Is the arc complete?** The note compares the shared questions, names two decisions and routes the proposed move through existing work. The required check results above remain unrecorded.
 3. **Is there a simpler set of changes?** Keep the comparison and cards in the single strategy note; no new tool or shipped rubric step is needed on the evidence recorded.
+
+## Delivery review response
+
+`claim_check.py` passed on the plan and strategy note. The scoped
+`tests/check_cairn.py` run on those same two files passed the Markdown link,
+anchor and content checks. No pytest run was needed for the comparison.
