@@ -1,7 +1,7 @@
 # Plan: Report missing promises and guards
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-report-missing-promises-and-guards.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/testing.md, dev/rules/conventions.md
@@ -69,3 +69,13 @@ I resolved both findings.
 ## Implementation closeout -- Codex -- 2026-12-03
 
 The selected files passed on macOS and Linux with Python 3.13.13 and Windows with Python 3.13.17. The corrected fixture and comparison verified the private-symbol findings and unchanged selection. The Cairn sample included the private Meter entry helper, the intent command's possible shared contract, and a tracked saved-template copy among the file findings. Those findings aid review of the configured roots and supply examples to evaluate before adopting a gate.
+
+## Plan costs
+
+Saved Meter report age 1480 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 10 before the archive commit (changed the plan or name it).
