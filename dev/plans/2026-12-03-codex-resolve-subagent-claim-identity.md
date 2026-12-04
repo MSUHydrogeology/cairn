@@ -41,3 +41,15 @@ The plan needs three corrections before implementation. I read the committed pla
 1. **What already exists?** `dev/tools/_intent/identity.py` resolves identity and session tokens; `tests/test_intents.py` exercises claims and hooks in a disposable repository.
 2. **Is the arc complete?** The plan includes both hooks and the shipped twin, but needs the token, reported route and recovery corrections above.
 3. **Is there a simpler set of changes?** Reuse the current resolver and fixture as planned; the trace may show that documentation and a supported override are the only safe outcome for an unsupported route.
+
+## Plan Security Review -- Codex (Security Review) -- 2026-12-03
+
+The plan needs one clarification before implementation. I read the committed plan, accepted proposal, identity resolver and both hook paths. I did not run a live harness trace or execute hook tests. The plan changes how the hooks recognize ownership, and the implementation must show that an identity from the wrong parent context leaves the other writer's claim protected.
+
+**Finding — child ownership and the overlap policy need separate evidence.** In `dev/tools/_intent/conflict.py`, `_precommit_check_impl` uses the token both to recognize an own claim and to decide whether an opted-in block can be enforced. In `dev/tools/_intent/cli.py`, `_cmd_auto_release` compares the resolved owner with the held claim. If an ambiguous child loses a token that the current policy uses to enforce an independently established overlap, a commit that previously blocked could proceed with a warning. If the child instead inherits the parent's owner identity, the release hook could clear the parent's claim. Specify that the child ownership decision grants neither own-claim suppression nor release without matching caller and parent evidence, while the existing overlap policy continues to use its own valid session evidence. Name one synthetic wrong-parent case through the public hooks. Show that an existing block on a separately established overlap still blocks, and that when a commit can proceed under the existing policy, the other writer's claim remains held.
+
+**Foundations**
+
+1. **What already exists?** The intent resolver derives a session identity and token, and the public Git hook fixture can check the warning, enforcement decision and live claims.
+2. **Is the arc complete?** Both hooks and the shipped copies are in scope. The plan needs an explicit distinction between evidence of child ownership and evidence used by the current overlap policy.
+3. **Is there a simpler set of changes?** If the trace finds no stable child identity bound to the caller and parent, preserve the existing policy and use the planned diagnostic and isolated-worktree recovery for that route.
