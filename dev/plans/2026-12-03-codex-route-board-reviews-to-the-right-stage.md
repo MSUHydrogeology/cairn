@@ -1,7 +1,7 @@
 # Plan: Route review advice to the required stage
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-route-board-reviews-to-the-right-stage.md
-**Status**: ready-to-implement
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md
@@ -55,3 +55,7 @@ The implementation does not yet route accepted heavy work to plan writing. I rea
 3. **Is there a simpler set of changes?** Reuse the existing obligation parser and route; I found no separate review-routing implementation to reuse.
 
 I checked the changed tests against the previous versions: they add cases without removing existing checks. I did not independently execute the board or verify other platforms. The reported focused checks do not establish the missing accepted-proposal route.
+
+## Implementation closeout -- Codex -- 2026-12-03
+
+The code-review finding was resolved in `1c7da9b7`. Eight focused public routing cases passed on Python 3.12.9. The related joined graph files passed on macOS and Linux with Python 3.13.13 and Windows with Python 3.13.17. Both installed board copies match. The unrelated stock-upgrade fixture failure is tracked in its own plan.
