@@ -14,7 +14,7 @@ Stop the Consumer checker from treating a wrapped one-word rule fragment as a re
 
 ## Context
 
-The v0.9.1 Consumer record says the checker flagged `binary`, a one-word continuation of a removed rule line, because surviving source used the word in an unrelated context. The independent reviewer set the match aside. In `dev/tools/consumer.py`, the checker records removed nonblank lines, derives names from them and checks quoted text against those names. A one-word fragment can enter that name set, even without evidence that it labels a rule. [Consumer closeout](../release/consumer.md)
+The v0.9.1 Consumer record says the checker flagged `binary`, a one-word continuation of a removed rule line, because surviving source used the word in an unrelated context. The independent reviewer set the match aside. In `dev/tools/consumer.py`, the checker records removed nonblank lines, derives names from them and checks quoted text against those names. A one-word fragment can enter that name set, even without evidence that it labels a rule. [Consumer closeout](../../release/consumer.md)
 
 ## Proposal
 
