@@ -14,10 +14,13 @@ Notable changes to Cairn, newest first. The format follows
 
 ## 0.10.0 — 2026-12-04
 
-**Start with the science. Add structure as the project grows.** Cairn v0.10
-gives a notebook or script a way to record and repeat a result. Projects can
-add team review, operating guidance, and release practices as the work needs
-them.
+Cairn v0.10 gives researchers working in a notebook or script a simpler way
+to record how they produced and checked a result. As the work grows, teams
+can add review, use the Scientific Operator guide to turn a documented
+workflow into repeatable runs, and prepare their own releases. Cairn took
+the same approach to its own development in the first Consumer pass, which
+retired unused records and consolidated overlapping tests. The tests it
+kept still had to catch the same faults.
 
 ### Major changes
 
