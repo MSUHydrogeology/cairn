@@ -49,3 +49,15 @@ existing reflection preservation and the manual-only skill. Both session-tool
 copies match. The board's tally source is trackable and session reflections
 are still ignored. The shared rule now distinguishes the private reflection
 from the designated owner's committed handoff. Scoped prose checks passed.
+
+## Code review -- GPT-6.1 Terra -- 2026-12-04
+
+No actionable finding. I read the change at `687e088b`, including both scaffold copies, the skills, shared guidance and recurrence note, and assessed the four reported focused cases without repeating them. I did not read private reflections or harness memory.
+
+Walking the instructions: a clear end-of-day statement permits one reflection offer and waits for direction; a pause and unattended start make no such offer. An explicit reflection uses the existing reflection-only command; a full handoff remains the designated owner's requested route and guarded prune. Two agents reporting the same stale feature list cite one underlying incident, so the coordinator adds one dated evidence pointer and increments once. A later distinct repeat after a correction is recorded separately and can enter the existing proposal or defect route. Private reflection text stays local; an approved sanitized lesson may reach an issue draft for the person to file. This is an instruction walkthrough, not a separate execution of the routine.
+
+**Foundations**:
+
+1. **What already exists?** The session command, private reflection and shared review routes carry the new prompt and lesson handling.
+2. **Is the arc complete?** The reported checks cover the scaffold and manual invocation; the count and private routing are described for later use.
+3. **Is there a simpler set of changes?** The shared note and existing routes avoid adding automation or another lesson tool.
