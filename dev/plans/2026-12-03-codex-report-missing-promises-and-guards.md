@@ -39,3 +39,17 @@ The plan can reuse the existing report, but its alternate fixture needs to retai
 1. **What already exists?** `dev/tools/test_graph_coverage.py::report` inspects current declarations and resolved guard edges. The graph summary records qualified definitions and exports. `dev/tools/test_coupling.py::scan` detects missing test-module declarations, but does not inventory production symbols or resolve guards, so it is not a replacement.
 2. **Is the arc complete?** The plan names installed parity, documentation, unchanged selection and incomplete inspection. Finding 1 covers its missing verification detail. Classification accuracy across Cairn's full inventory remains to be sampled during implementation.
 3. **Is there a simpler set of changes?** Extending the current report avoids a second parser and guard resolver. I found no smaller approach that delivers the accepted inventory.
+
+## Code review -- Codex (Reviewer) -- 2026-12-03
+
+The inventory does not yet deliver the accepted private-symbol report, and the selection comparison does not establish the required before-and-after result. I read commit `ed74271f`, the accepted proposal, the graph report and the changed fixture. I did not run tests or the current inventory; I relied on the implementer's Python 3.13 test report in that commit. Its preflight check did not reach its assertion on this host.
+
+**Finding 1:** `dev/tools/test_graph_coverage.py:297-304` emits `missing-symbol-promise` for private definitions without a declaration, but emits no finding for private definitions with one. The fixture explicitly expects the former for `_Hidden.member` and only checks guard coverage for the promised `Api._private` (`tests/test_test_graph_port.py:1021-1028`). The accepted proposal instead requires a private promise finding and says not to report private helpers as needing public promises. Report private declarations separately, exclude undeclared private helpers from missing public symbols, and exercise both cases through the public command, including a promised member of a private owner and the public constructor exception.
+
+**Finding 2:** The plan requires a selection comparison before and after adding reporting features. The fixture records `selected_before` and reruns selection after the report, both using the new implementation (`tests/test_test_graph_port.py:1016-1018`). This checks that running the report does not change selection; it cannot detect a selection change introduced by the implementation. Compare the same fixture inputs with the parent and implementation versions and record the two selections, or use another check that would detect that change.
+
+**Foundations**:
+
+1. **What already exists?** The report uses the existing declaration parser and guard resolver. I searched for another private-promise report with `rg` and found none; the existing `_is_public` helper is a positive match for classification reuse.
+2. **Is the arc complete?** The implementation mirrors the coverage module and usage documentation. The commit records matching copies, focused tests and one current report, but does not record the requested sampled classifications. I did not independently check the shipped copies or other platforms.
+3. **Is there a simpler set of changes?** Extending the existing report remains appropriate. Correcting its classification and demonstrating unchanged selection preserves the accepted scope without another scanner.
