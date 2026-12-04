@@ -27,3 +27,15 @@ Uses the existing session and offer procedure. No new command or recurring measu
 ## Shown working
 
 Use one agent walkthrough against an installed project that has no graph. Exercise an above-budget and below-budget duration with an explicit budget, the 120-second default, missing or conflicting information, an unsafe record path, and an answered or already-installed project. Check that a valid answer round-trips through the existing record and that drain and unattended starts do not inspect it. Use focused prose, copy and link checks. Refresh affected graph files with the adjoining install and release changes.
+
+## Plan review -- GPT-6.1 Terra -- 2026-12-04
+
+**REVISE.** State the accepted limits on timing evidence before implementation. The decision in `dev/proposals/archive/2026-12-03-codex-offer-help-at-budgets.md` requires a bounded numeric read from a verified regular file, with the link and data-only safeguards described in its third review. The plan says “verified” and tests an unsafe path but does not say how much may be read or rule out linked parents and interpreting file text as instructions. Name those boundaries and show refusal for an oversized or linked record. The same decision reserves the 120-second fallback for an ordinary project run; say so and include a narrower run with no local budget as a no-offer case. Label two minutes as a pilot, not a measured universal threshold.
+
+I read the plan, accepted decision, and existing offer procedure in `templates/skills/session-start/SKILL.md` and `templates/core/dev/rules/README.md`. No tests or adopter measurements were run.
+
+**Foundations**:
+
+1. **What already exists?** Session start already limits module offers and records answers with explicit consent.
+2. **Is the arc complete?** The plan sequences the two later signals and leaves them unshipped without useful evidence; the timing-source boundaries above need to be explicit.
+3. **Is there a simpler set of changes?** Extend the existing offer and record as planned; no new measurement service or ledger is needed.
