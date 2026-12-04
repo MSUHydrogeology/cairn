@@ -47,3 +47,15 @@ Use a Git export of the pinned commit for the map. Record the command, declared 
 ## Implementation
 
 The [strategy note](../strategy/2026-12-04-codex-architecture-views.md) records the comparison, the limited Cairn layout trial page and both decisions. The map completed for the specified installer export. The action cards name the owner-byte and merge-base checks for the next plan and the existing graph evidence supporting the current design. The shipped rubric needed no additional step.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+The comparison and cards are present; the named prose-check outcomes need to be recorded. I read the committed plan and strategy note at `287eb53c`, the pinned command and promise owners, the cited public checks, and the graph closeout. I did not rerun the map or verification.
+
+1. **Record the link and claim checks.** Shown working requires checking the new links and claims, but the implementation record and commit do not state their results. Record the applicable commands and outcomes, including any unresolved issue, so the reviewer can assess the required evidence. Evidence: this plan's Shown working and implementation record.
+
+**Foundations**:
+
+1. **What already exists?** The strategy note uses the four existing tools, a bounded layout trial and the graph plan's recorded acquisition evidence.
+2. **Is the arc complete?** The note compares the shared questions, names two decisions and routes the proposed move through existing work. The required check results above remain unrecorded.
+3. **Is there a simpler set of changes?** Keep the comparison and cards in the single strategy note; no new tool or shipped rubric step is needed on the evidence recorded.
