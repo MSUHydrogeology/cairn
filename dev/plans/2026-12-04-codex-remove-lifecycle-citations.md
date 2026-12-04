@@ -1,7 +1,7 @@
 # Plan: Replace expired lifecycle citations
 
 **Source proposal**: [Lifecycle citation cleanup](../proposals/archive/2026-12-03-codex-remove-lifecycle-citations.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md

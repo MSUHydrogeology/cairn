@@ -47,7 +47,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 1 | ~~Report install-generated `AGENTS.md` differences accurately on first upgrade~~ | done | [plan](plans/archive/2026-12-03-codex-report-install-generated-upgrade-differences.md) |
 | 1 | ~~Pilot coordinator-observed agent turnaround in plan cost tables~~ | done | [plan](plans/archive/2026-12-04-codex-pilot-agent-turnaround.md) |
 | 1 | ~~Refresh graph results for completed Step 0 and turnaround work in batches~~ | done | [guide](plans/archive/2026-12-03-codex-shorter-install-guides.md) · [turnaround](plans/archive/2026-12-04-codex-pilot-agent-turnaround.md) · [VM checks](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md) |
-| 2 | Replace expired lifecycle citations in shipped files and tests | ready to implement | [plan](plans/2026-12-04-codex-remove-lifecycle-citations.md) |
+| 2 | Replace expired lifecycle citations in shipped files and tests | implementing | [plan](plans/2026-12-04-codex-remove-lifecycle-citations.md) |
 | 2 | Move release tools and records under `dev/release/` | reviewed; after citation cleanup | [plan](plans/2026-12-04-codex-co-locate-release-procedure.md) |
 | 2 | Extend the existing no-parent-counting check to tests, installer and release tools | reviewed; after release move | [plan](plans/2026-12-04-codex-extend-project-root-check.md) |
 | 3 | Compare four architecture tools on one Cairn revision and define what a real-project trial should show. Then move the architecture review into `dev/measurement/`. | accepted; plan after Step 2 | [comparison](proposals/2026-12-03-codex-architecture-review-to-improvements.md) · [record move](proposals/2026-12-01-claude-move-architecture-review-to-measurement.md) |
