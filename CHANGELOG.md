@@ -8,7 +8,13 @@
 Notable changes to Cairn, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-**Adding an entry.** Each change adds one entry under `## Unreleased
+**Adding an entry.** Add each notable change under `## Unreleased`.
+
+## Unreleased
+
+### Minor changes
+
+- **Changed** — Implementers run existing tests. Reviewers assess the results and use focused probes for new questions. Independent security checks retain their triggers. ([#111](https://github.com/MSUHydrogeology/cairn/issues/111))
 
 ## 0.9.1 — 2026-12-02
 

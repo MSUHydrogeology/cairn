@@ -32,7 +32,7 @@ Keep the adopter's local clarification only. That leaves the same ambiguity in C
 
 ## Documentation / doctrine surface
 
-Make the focused clarification in `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`, where each already explains review evidence. This applies the existing test-once rule to the review role. The issue documents one observed incident. If review finds a new doctrine obligation here, apply [the existing evidence gate](../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence) before adoption.
+Make the focused clarification in `dev/agent_collaboration.md` and `templates/core/dev/agent_collaboration.md`, where each already explains review evidence. This applies the existing test-once rule to the review role. The issue documents one observed incident. If review finds a new doctrine obligation here, apply [the existing evidence gate](../../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence) before adoption.
 
 ## Evidence / verification plan
 
