@@ -1,7 +1,7 @@
 # Plan: Make adoption levels real install choices
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-profiles-as-adoption-levels.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -52,3 +52,25 @@ Scope the new default to fresh selection and preserve the authority boundaries i
 1. **What already exists?** Bootstrap has a pre-install acceptance step, upgrade has a saved-profile fallback, and the published manifest already supplies independent consumers.
 2. **Is the arc complete?** Verify that a defaulted fresh install stays a starter on upgrade and that both advice routes retain the existing trust questions and approval step.
 3. **Is there a simpler set of changes?** Resolve the fresh choice once in the existing catalog and keep placement in the existing read-only advice and acceptance flow.
+
+## Plan review response
+
+- Resolve the new default after fresh config validation. Record the resolved
+  starter identity in the existing lock and preserve it on upgrade. A blank
+  or unsupported explicit preset or an incompatible selection is a refusal.
+  An explicit empty module list stays literal. Missing or partial old records
+  retain the old fallback. Both bootstrap routes show the exact resolved
+  roster for approval before writes. The unselected manifest stays complete.
+- Check the public upgrade path for all three compatibility presets against
+  their existing resolved rosters. Include representative axis and module
+  overrides, absent or partial records, and a newly defaulted starter
+  that stays a starter. Reuse upgrade fixtures and include one unsupported
+  selection that leaves the target unchanged.
+- Keep legacy advice in the existing bootstrap exchange. Use declared facts
+  and bounded local path metadata under checked, unlinked parents. Stop when
+  the inventory bound is reached or evidence is missing. Do not copy sensitive
+  values into the profile. Keep untrusted local input in the trust questions,
+  including deserialization, subprocess and file or path input. Walk through
+  a small offline case with that risk and a linked or ambiguous legacy case.
+  Maintainer roster approval, optional module selection and Meter consent
+  remain separate actions.
