@@ -1,6 +1,6 @@
 # Upgrade a Cairn installation
 
-<!-- promises: Explains the direct upgrade routes from the previous two minor releases and how to stage, review, apply and verify them. Preserves project-owned customizations, the hooks and old skills link checks, the full path list and the moved rules table. -->
+<!-- promises: Explains how adopters stage, review and apply an upgrade while preserving project-owned customizations, including their boards, model assignments, and portable sweep policies. Explains how to check and refresh existing opt-in intent hooks after the layout move. It also names the order of the hooks check, the full file list, the old skills link and the moved rules table. -->
 
 Cairn stages an upgrade for you to review before it changes your project.
 It merges upstream changes with your local edits and keeps the sections
@@ -54,6 +54,7 @@ entries in an older policy and remove any your project does not need.
 * If `--plan` or `--stage` reports a folder where a tracked file belongs, move the folder aside, restore the regular file and stage again.
 * If `--stage` stops on an occupied new destination, follow [the new-file collision instructions](#new-core-like-files-and-skills-added-upstream).
 * If `--plan` lists review-only files, merge each by hand from `dev/.cairn-upgrade/review-only/`, then run `--apply --ack-review-only`.
+* If the project still has `docs/DOCUMENTATION_PLAN.md`, follow [the documentation-plan move](#moving-the-documentation-plan-into-dev) when the report calls for it. This can apply after an earlier v0.9 upgrade too.
 * When upgrading to v0.9 or later, [update your development board](#updating-your-development-board) as part of reviewing the upgrade.
 * If you edited a tracked file in place, record it with `upgrade --finalize <path>`; see "Recording an edit you made".
 
