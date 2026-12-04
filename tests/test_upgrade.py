@@ -982,7 +982,9 @@ class TestUpgradeModes:
         """The installed security-verification slot can differ from its template."""
         assert _install(tmp_path) == 0
         agents = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
-        assert "**Security verification.**" in agents
+        _, start, after_start = agents.partition("<!-- cairn:slot security-verification -->")
+        slot, end, _ = after_start.partition("<!-- cairn:end security-verification -->")
+        assert start and end and "dev/tools/run_security_verification.py" in slot
 
         rc = s.main(["upgrade", "--target", str(tmp_path), "--plan",
                      "--cairn-root", str(CAIRN_ROOT)])
