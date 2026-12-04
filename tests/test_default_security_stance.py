@@ -151,7 +151,8 @@ def test_the_profile_summary_names_the_token_gated_addition(
         in summary
     )
 
-    cfg = _write_profile(tmp_path / "summary.yml", "python_package: mypkg\n")
+    cfg = _write_profile(tmp_path / "summary.yml",
+                         "preset: solo-greenfield\npython_package: mypkg\n")
     assert main(["--summary", "--config", str(cfg)]) == 0
     summary = capsys.readouterr().out
     assert "python-security" in _summary_roster(summary)
@@ -199,18 +200,24 @@ def test_a_new_default_on_module_stays_opt_in_for_an_existing_adopter(
     assert not (target / "dev" / "tools" / "content_scan.py").exists()
 
 
-def test_the_summary_and_the_install_agree_on_the_roster_for_a_no_preset_profile(
+def test_a_python_security_token_requires_an_explicit_install_choice(
         tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     cfg = _write_profile(tmp_path / "profile.yml", "python_package: mypkg\n")
-    assert main(["--summary", "--config", str(cfg)]) == 0
-    summary_modules = _summary_roster(capsys.readouterr().out)
-
     target = tmp_path / "target"
     target.mkdir()
-    assert main([
-        "--config", str(cfg), "--target", str(target),
-        "--cairn-root", str(CAIRN_ROOT), "--allow-dev",
-    ]) == 0
+    install = ["--config", str(cfg), "--target", str(target),
+               "--cairn-root", str(CAIRN_ROOT), "--allow-dev"]
+    assert main(["--summary", "--config", str(cfg)]) == 1
+    assert main(install) == 1
+    assert not list(target.iterdir())
+    result = capsys.readouterr()
+    assert not result.out and "choose a preset or an explicit module list" in result.err
+
+    _write_profile(cfg, "python_package: mypkg\nmodules:\n  - python-security\n")
+    assert main(["--summary", "--config", str(cfg)]) == 0
+    summary_modules = _summary_roster(capsys.readouterr().out)
+    assert summary_modules == {"python-security"}
+    assert main(install) == 0
     installed_modules = {
         module for module, sentinel in NO_PRESET_MODULE_SENTINELS.items()
         if (target / sentinel).is_file()

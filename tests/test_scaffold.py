@@ -501,7 +501,8 @@ class TestModelSelectionWired:
         config.write_text(
             "project_name: Demo\ntest_command: pytest\nmodules:\n"
             "  - 'unknown-\u202e'\n", encoding="utf-8")
-        assert scaffold.main(["--config", str(config), "--target", str(target)]) == 0
+        assert scaffold.main(["--config", str(config), "--target", str(target)]) == 1
+        assert not list(target.iterdir())
         captured = capsys.readouterr()
         output = captured.out + captured.err
         assert "unknown-\u202e" not in output
