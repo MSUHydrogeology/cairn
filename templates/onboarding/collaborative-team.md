@@ -36,16 +36,13 @@ candidates upstream early, rather than letting the practice lapse.
   `.agents/skills/`; the canonical doctrine is `docs/methodology/session-routines.md`.
 
 * [seed; id: read-lifecycle-doctrine]
-  Read `docs/methodology/lifecycle.md` together as a team -- the
-  proposal -> review -> decision -> archive shape is the load-
-  bearing convention every later coordination behavior assumes.
+  Read **Development lifecycle** in `dev/agent_collaboration.md`
+  together so the team follows the same review, decision and archive steps.
 
 <!-- cairn:if agent_team in concurrent-multi-type,concurrent-single-type -->
 * [seed; id: read-coordination-doctrine]
-  Read `docs/methodology/coordination.md`. The work-intent mechanism is
-  what prevents collision between concurrent agents in the same
-  tree; multi-agent teams need this from day one, not as a
-  later upgrade.
+  Read **Coordination** in `dev/agent_collaboration.md`. It explains
+  how to claim files before editing when agents share a working tree.
 
 * [seed; id: install-work-intent-hooks]
   Install the work-intent git hooks, or record that you are skipping
@@ -69,8 +66,8 @@ candidates upstream early, rather than letting the practice lapse.
 
 * [seed; id: walk-dev-tour]
   Walk the `dev/`-tree tour at `dev/modules/onboarding/dev-tour.md`
-  together. It carries one paragraph per `dev/` subdirectory plus a
-  worked example showing one change through the full lifecycle.
+  together. It explains where work records live and shows how to handle
+  a trivial edit directly.
   Reflections are gitignored by default; track them only if agents hand
   work to each other through them.
 

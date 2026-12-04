@@ -43,3 +43,64 @@ Revise the plan before implementation. I found two omissions against the accepte
 3. **Is there a simpler set of changes?** Keep the assessments in this plan and use the existing guides and mappings; I found no smaller route that also records the accepted checks.
 
 I read the committed plan at `3e54b0b0d`, the accepted proposal and its review and Response, the plan template, the documentation plan and relevant guide references. I did not walk the install or upgrade commands, inspect every assessed file, or run tests; those are implementation checks.
+
+## Install and onboarding file assessment -- 2026-12-04
+
+Checked each tracked file against its command, installed destination or reader. The table records its current job and placement. All three profile examples resolve, the installer Python files parse, and the container scripts pass their shell syntax check.
+
+| File | Current use and placement |
+|---|---|
+| `install/BOOTSTRAP.md` | The on-ramp routes adopters here for the full procedure. The opening and setup checks now name the actions in order. |
+| `install/DEPENDENCY_BUDGET.md` | Release review's reference for the interpreter floor and dependency exceptions, grouped by tool. |
+| `install/PROVENANCE.md` | Both guides route source selection here. The ordinary and signature-verified routes have separate sequences. |
+| `install/SAFETY.md` | Bootstrap's reference for containment, source trust and protection of adopter data, organized by operation. |
+| `install/UPGRADE.md` | V0.8 and v0.9 go straight to the workflow. Older routes point to tagged guides. Recovery follows the procedure. |
+| `install/_scaffold/SECURITY_MUTATIONS.md` | Gives engine reviewers a per-operation inventory of writes and their checks. |
+| `install/_scaffold/__init__.py` | Assembles the engine's entry points and shared helpers for the launcher. |
+| `install/_scaffold/_guard.py` | Keeps code imports inside the expected source. The boundary stays separate from application logic. |
+| `install/_scaffold/cli.py` | Owns scaffold arguments and command routing. The installer CLI owner should correct the old root-path and module examples in the next reviewed engine edit. |
+| `install/_scaffold/config.py` | Resolves tokens and profiles and shares the template catalog between install and upgrade. |
+| `install/_scaffold/install.py` | Writes initial installed files and preset onboarding tasks, separately from upgrade staging. |
+| `install/_scaffold/layout_catalog.py` | Supplies old and current destinations to install and migration code. The data stays separate from the operations. |
+| `install/_scaffold/layout_migration.py` | Upgrade calls it to stage a historical layout move or reconcile its receipt before the ordinary merge. |
+| `install/_scaffold/lockfile.py` | Common installed-file and digest records for the installer, upgrader and verifier. |
+| `install/_scaffold/merge.py` | Classifies and constructs the merge result separately from the code that stages or writes it. |
+| `install/_scaffold/security.py` | Centralizes contained filesystem operations. Engine reviewers can trace the write boundary here. |
+| `install/_scaffold/skill_copy_receipts.py` | Keeps skill-copy evidence separate from general lockfile records for install and verification. |
+| `install/_scaffold/slotmerge.py` | The merge imports this parser for project-fillable sections. |
+| `install/_scaffold/upgrade.py` | Owns the plan, stage, apply and recovery commands used by the guide. The entry points distinguish the phases and their checks. |
+| `install/check_module_body_coverage.py` | Developers use its inspection report to check whether moved module guidance still has an installed home. |
+| `install/codebase-readiness-report.md` | Legacy onboarding routes adopters here before changing routines. Its checklist groups code, data and assumptions. |
+| `install/container/Dockerfile` | The container recipe calls this image build. Build inputs stay separate from the adopter procedure. |
+| `install/container/acceptance.sh` | The recipe routes maintainers to this contained two-version install and upgrade check. |
+| `install/container/floor-gate.sh` | The runtime contract names it for syntax and runtime checks at the interpreter floor. |
+| `install/container/recipe.md` | Entry point for contained installation. It gives source verification before build and execution. |
+| `install/container/verify-ref.sh` | The recipe and provenance guide use it to verify the source reference before building. |
+| `install/dimensions/README.md` | Bootstrap opens this index before profile selection. It relates the six axes to the module layers. |
+| `install/dimensions/age.md` | The profile assessment uses its greenfield and legacy choices and their adoption consequences. |
+| `install/dimensions/agent-team.md` | The team assessment uses its single-agent and concurrent team shapes to select coordination support. |
+| `install/dimensions/complexity.md` | The assessor uses its ordered complexity levels and associated module choices. |
+| `install/dimensions/human-team.md` | The team profile uses its team-size choices and coordination needs before selecting a preset. |
+| `install/dimensions/language.md` | The assessor uses its single- and multi-language choices before selecting testing guidance. |
+| `install/dimensions/size.md` | The assessor uses its size levels alongside the other axes to set the amount of process. |
+| `install/fidelity-check.md` | Bootstrap's reference for checking installed files, filled slots and deliberate deferrals. |
+| `install/on-ramp/README.md` | Entry point for light and full adoption, followed by profiles and recovery for hand-placed installs. |
+| `install/phase-0/README.md` | Explains when project and team assessments supply the profile for the Maintainer to decide. |
+| `install/phase-0/project-profile-greenfield.md` | Bootstrap Step I-2 uses it to capture decisions for a new project before installation. |
+| `install/phase-0/project-profile-legacy.md` | Bootstrap Step I-2 uses it to inventory inherited state before installation. |
+| `install/phase-0/team-profile.md` | Bootstrap Step I-3 uses it to capture people, agent types and team needs before module selection. |
+| `install/profiles/collaborative-team.yml` | Runnable example for the collaborative route, with adopter inputs separated from preset selection. |
+| `install/profiles/high-rigor-legacy.yml` | Runnable legacy example that selects the readiness tasks through its preset. |
+| `install/profiles/solo-greenfield.yml` | Runnable solo example used in Quickstart, with adopter inputs beside its preset name. |
+| `install/prompts/bootstrap-lite.md` | The on-ramp sends agents here for a short assessment and profile decision before the same installer command. |
+| `install/scaffold.py` | Both guides use this entry point. It loads the engine from the selected Cairn source. |
+| `install/verify_integrity.py` | Both guides call it after writes to check recorded bytes and report slot observations separately. |
+| `templates/onboarding/agent-team-onboarding.md` | The installer maps it to the preset adopter's team tour, which introduces optional hooks after the roster. |
+| `templates/onboarding/collaborative-team.md` | Seeds the collaborative preset's board. The tour and coordination tasks now route to installed guidance. |
+| `templates/onboarding/dev-tour.md` | The installer maps it to the preset adopter's tour. It now points to the installed lifecycle for procedure. |
+| `templates/onboarding/high-rigor-legacy.md` | Seeds the legacy preset's readiness and coordination tasks ahead of the first substantive proposal. |
+| `templates/onboarding/solo-greenfield.md` | Seeds the solo preset's first tasks. It distinguishes the direct typo example from the first change that needs a proposal. |
+
+## Implementation verification -- Codex -- 2026-12-04
+
+On macOS with Python 3.13.13, a fresh collaborative install and representative v0.8.0 and v0.9.1 upgrades passed integrity verification. The v0.8.0 route exercised the documentation-plan move. The v0.9.1 route preserved a folder at a tracked file path, then staged and applied after I moved the folder aside and restored the regular file. I checked the four supported tags' guide paths in local Git. The existing release procedure owns the full per-tag check.

@@ -2,32 +2,23 @@
 
 <!-- promises: Gives adopters the install commands, prerequisites, selection and integrity checks. -->
 
-**Audience**: a capable reasoning agent running alongside a Human
-Maintainer who is adopting Cairn for a repository.
+Use this procedure with a Maintainer and an agent when adopting Cairn
+in a repository. Follow the three sections in order:
 
-**What this document is**: the authoritative procedure for the
-**full bootstrap** — the most-assisted way to install Cairn, for any
-profile (see `install/on-ramp/README.md`). It has three acts that must run
-in order. Act I produces a profile the
-Maintainer accepts before anything is installed. Act II installs
-and customizes the methodology. Act III is the operating posture
-the team takes after installation.
+1. [Understand](#act-i--understand). Assess the project and get the
+   Maintainer's acceptance of its profile before installing anything.
+2. [Install](#act-ii--install). Run the installer, fill the project-specific
+   sections and verify the result.
+3. [Operate and improve](#act-iii--operate-and-improve). Use the installed
+   routines as you develop the project.
 
-**Vendor-neutral hard constraint (R-G)**: this procedure names no
-specific AI model or vendor. Every instruction speaks to "the
-agent" — any capable reasoning agent. The installed files inherit
-the same constraint; run the vendor-neutrality lint (Step II-5)
-before declaring the installation complete.
+If you want the agent to propose a profile for one person and one agent,
+start with [Bootstrap Lite](prompts/bootstrap-lite.md). It covers the
+assessment and acceptance in Act I, then returns you to Act II.
+See [Choose an adoption path](on-ramp/README.md) for the available routes.
 
-> **If you want a smaller first step** — one human, one agent, one
-> repo, and you would rather have the agent score the six axes and
-> propose a profile than fill the Act I templates by hand — start at
-> [`prompts/bootstrap-lite.md`](prompts/bootstrap-lite.md) instead.
-> bootstrap-lite collapses Act I's assessment + profile-acceptance
-> loop into a one-shot agent prompt and hands off to the same
-> `scaffold.py` install command this document drives. It replaces
-> Act I only: Act II's steps after the install apply to every real
-> adoption, and Act III once the apparatus is running.
+Write shared instructions so any capable agent can follow them. Before
+finishing the installation, run the vendor-neutrality check in Step II-5.
 
 ---
 
@@ -122,7 +113,7 @@ From the six-axis profile, select the module set:
    filled; `python_package` selects `python-security`. An explicit `modules:`
    list is exact and is never widened by a default-on module or token trigger.
 
-   **Module-merge mechanics (Proposal B / audit gap #3).** Modules
+   **How the installer merges module guidance.** Modules
    ship `<!-- cairn:merge-target: <dst> > <slot> -->` directives
    paired with `<!-- cairn:merge-content-start -->` /
    `<!-- cairn:merge-content-end -->` block delimiters that drive
@@ -492,8 +483,7 @@ finding.
 
 **Several kernel slots are filled from installed module content, not
 authored from scratch** — every module's `Adds to:` target is
-slot-marked, so the R-F unfilled-slot check (Step II-5) *enforces* the
-merge rather than relying on this prose alone:
+slot-marked. Step II-5 checks that these sections are filled:
 
 * `role-roster-additions` in `dev/agent_collaboration.md` — the
   domain-agents / legacy-agent / security-review / issue-capture /
@@ -529,16 +519,16 @@ the review section of `dev/agent_collaboration.md`" and a "Merged
 into `dev/agent_collaboration.md`:" block whose content fills the
 `role-roster-additions` slot. A first-pass adopter who writes a
 paragraph from scratch into `role-roster-additions` ships kernel
-doctrine that does *not* reflect the installed modules — the R-F
-gate sees the slot filled but cannot see that it was filled with
-the wrong content.
+instructions that can disagree with the installed modules. The check for
+unfilled slots only shows whether a section contains text. Compare it
+with the actual module contribution.
 
 **Invariant**: no installed module should leave its declared
-`Adds to:` slot unfilled. The R-F block-slot check (Step II-5)
+`Adds to:` slot unfilled. The block-slot check in Step II-5
 confirms each slot has substantive content; this invariant
 confirms the content is the *right* content.
 
-**Slot-content fidelity check** (Proposal B / audit gap #3).
+**Check the text inserted into each slot.**
 The bootstrap's merge pass (Step I-5 step 2) sets up the
 fidelity-check inputs as a side effect: every module that
 declares `cairn:merge-target` directives lands an expected-content
@@ -590,7 +580,7 @@ Name a renamed wrapper by its original name (`--finalize VENDOR.md`) and commit
 the lockfile afterwards. `UPGRADE.md` > "Recording an edit you made" has the
 full steps and what reading can and cannot catch.
 
-### II-5 Verify (R-F acceptance gate)
+### II-5 Verify the installation
 
 All items below must pass before declaring the installation
 complete.
@@ -628,7 +618,7 @@ complete.
       Then confirm each match has substantive content between its
       open and close markers.
 
-**Vendor-neutrality lint (R-G)**
+**Check that shared instructions are vendor-neutral**
 - [ ] No specific AI model or vendor name appears in the **doctrine /
       template** files. Run, scoped to exclude the deliberation record:
       ```
@@ -978,8 +968,8 @@ files. See `scaffold.py --help` for all flags.
 
 ## Appendix C — the bootstrap safety rules
 
-See `SAFETY.md` in this directory for the full R-I safety
-constraints. The two most critical:
+See [installation safety](SAFETY.md) for all restrictions. Protect
+private project data during assessment and installation:
 
 1. The bootstrap **never** reads private content from the target
    repository into a file that will enter the Cairn repository or

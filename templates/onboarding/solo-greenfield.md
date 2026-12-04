@@ -33,27 +33,23 @@ no multi-agent coordination, no legacy-tree pre-pass.
   `.agents/skills/`; the canonical doctrine is `docs/methodology/session-routines.md`.
 
 * [seed; id: read-lifecycle-doctrine]
-  Read `docs/methodology/lifecycle.md`. It is the single load-bearing
-  read for every Cairn deployment; the rest of the apparatus
-  makes more sense after.
+  Read **Development lifecycle** in `dev/agent_collaboration.md` to see
+  when the project needs a proposal and when it can go straight to work.
 
 * [seed; id: skim-coordination-doctrine]
-  Skim `docs/methodology/coordination.md`. The work-intent mechanism
-  earns its keep when you add a second agent; for solo-greenfield
-  you can defer the deeper read until that day comes. When you add a
+  Skim **Coordination** in `dev/agent_collaboration.md`. You can defer
+  the deeper read until you need to coordinate work. When you add a
   second agent type, walk
   `dev/modules/onboarding/agent-team-onboarding.md`.
 
 * [seed; id: walk-dev-tour]
   Walk the `dev/`-tree tour at `dev/modules/onboarding/dev-tour.md`.
-  It carries one paragraph per `dev/` subdirectory plus a worked example
-  showing a single trivial change through the full
-  proposal -> review -> decision -> archive lifecycle.
+  Its worked example shows how to fix a trivial typo directly.
 
 * [seed; id: open-first-proposal]
-  Open your first proposal -- a "Hello world"-style trivial
-  accept -- following the lifecycle the dev-tour just walked.
-  This is the single best way to learn the apparatus by doing.
+  When the project needs a change that calls for a proposal, use
+  `dev/proposals/_template.md`. Follow **Development lifecycle** in
+  `dev/agent_collaboration.md` through review and decision.
 
 * [seed; id: walk-foldback-protocol]
   The fold-back practice: when you improve the method itself, not
