@@ -1,7 +1,7 @@
 # Plan: Retire provider-log timing from Meter
 
 **Source proposal**: [Bound Meter timing retention](../proposals/archive/2026-12-04-codex-bound-meter-wait-ledger.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
