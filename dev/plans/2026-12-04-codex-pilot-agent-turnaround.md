@@ -83,3 +83,15 @@ There was no recorder to exercise at that revision.
 ## Response -- Codex (Implementation) -- 2026-12-04
 
 The table describes timing and Meter usage as separate observations. Exercise two distinct dispatches from the same declaration after a later stage change. Read stages through the existing intent log resolver. Require an ignored destination before opening it and validate the opened regular single-link file inside a pinned directory. The recorder is a macOS/Linux pilot and refuses hosts without these append controls. The archive reader uses the existing checked file reader on every host. Test that a linked destination leaves the separate target unchanged and escape rendered labels using the existing table helpers.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+One archive path can retain a timing value that the current ledger disqualifies. I read implementation `9544584ba` and the focused test cases and their reported passes. I did not run tests; graph verification is in progress separately.
+
+1. **Remove disqualified saved timing.** `_turnaround_cells` ignores conflicting IDs, but `_cost_table` returns an existing measured table unchanged when no current timing remains, and `_extend_saved_costs` keeps an old timing cell when another timing row remains. Thus a plan with saved usage and a prior timing cell can retain that cell after the ID conflicts, contrary to the plan's rule that conflicting IDs do not count. Preserve saved usage while replacing timing cells from the current valid ledger, and check the public archive path with a saved timing cell and a conflicting ID. Evidence: `dev/tools/archive.py`, `_turnaround_cells`, `_extend_saved_costs`, and `_cost_table`.
+
+**Foundations**:
+
+1. **What already exists?** The archive's checked reader, stage resolver, and cost table handle the existing evidence; the implementation extends them.
+2. **Is the arc complete?** The recorder, installed twin, guide, templates, and focused cases are present. The finding leaves conflicting-ID handling incomplete for an existing table.
+3. **Is there a simpler set of changes?** I found no smaller approach that preserves saved usage and current valid timing. The existing table extension can replace its timing cells.
