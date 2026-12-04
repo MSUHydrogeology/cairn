@@ -1,7 +1,7 @@
 # Plan: Offer the test graph when ordinary tests run long
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-offer-help-at-budgets.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -83,3 +83,13 @@ I installed `scientific-project` from commit `3e18292b` into a disposable Git pr
 that have the corresponding tool. The direct route remains available on the
 project profile. The changed page passed its scoped prose check. The reviewer
 walked the consent and record cases from installed instructions.
+
+## Plan costs
+
+Saved Meter report age 90 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 6 before the archive commit (changed the plan or name it).
