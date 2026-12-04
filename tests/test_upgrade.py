@@ -1095,10 +1095,13 @@ class TestUpgradeModes:
                      "--cairn-root", str(CAIRN_ROOT)])
         assert rc == 0
         out = capsys.readouterr().out
-        # The adopter-facing label, not the internal kind:
-        assert ("clean (existing differences; may include installer-filled content)"
-                in out), (
-            f"clean-difference label missing from --plan summary; got:\n{out}"
+        # The edited destination must appear in the clean-differences row.
+        assert any(
+            "clean (existing differences; may include installer-filled content)"
+            in line and "AGENTS.md" in line
+            for line in out.splitlines()
+        ), (
+            f"edited AGENTS.md missing from the clean-differences row; got:\n{out}"
         )
         # The internal kind string must NOT leak through the label layer.
         assert "clean-locally-modified " not in out, (
