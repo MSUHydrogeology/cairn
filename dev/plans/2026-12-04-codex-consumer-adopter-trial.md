@@ -1,7 +1,7 @@
 # Plan: Try the Consumer on a scientific example
 
 **Source proposal**: [Consumer adopter trial](../proposals/archive/2026-12-03-codex-consumer-adopter-trial.md)
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/modules/consumer.md
