@@ -20,6 +20,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Minor changes
 
+- **Added** — An optional adopter release module gives software publishers a release guide and starter keep list. Attended session start can offer it after a local release signal.
+
 - **Added** — Session start can suggest the test graph after an ordinary Python test run exceeds its budget. It uses elapsed time the adopter already has and remembers their answer.
 
 - **Added** — The `scientific-starter` profile gives a notebook or script a short development guide, a reproducible result check and a supported upgrade to the full lifecycle.

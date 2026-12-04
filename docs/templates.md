@@ -173,6 +173,7 @@ registry. Documentation-plan installs `dev/tools/token_budget.py`.
 | team-gated | `model-selection` | complexity is moderate or complex; instruments the capability-floor-by-role-and-risk discipline with a tier rubric and a per-role mapping template |
 | team-gated | `doc-drift-prevention` | size is medium or large, or language is multi; docs proliferate and drift from code and examples |
 | team-gated | `examples-gallery` | the project publishes a user-facing example gallery or is adopted by others |
+| opt-in | `adopter-release` | the project publishes versioned releases; includes a release guide and starter keep list |
 
 The kernel's own review — a fresh reviewer who did not write the work —
 runs without the `dual-review` module; the module *adds* guidance for a

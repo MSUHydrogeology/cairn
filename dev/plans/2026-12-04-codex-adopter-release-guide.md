@@ -1,7 +1,7 @@
 # Plan: Give adopters a release guide and starter keep list
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-adopter-release-module.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -20,9 +20,8 @@ LHM's releases rule and the modflow_tools release guide and plan-reconciliation 
 - Guide the adopter through the shared release practices and a small archive exercise. Name the candidate, approved contents, actual archive check, references to excluded paths, notices, existing citation metadata and scoped release checks. Reconcile easy plan and board leftovers without waiving unfinished duties. Give a short agent entry sentence for the shipped README and first user guide page, and have the adopter identify which sections of its rules ship. Keep signing, tagging, pushing and publication with the Maintainer.
 - Add a release offer to the attended session-start procedure and existing answer record. Use only bounded reachable local tag names or a dated released version in a checked regular changelog. Read the installed inventory, governing rules and linked or conventional local release guides within the same boundary. Skip linked paths, ambiguous or missing evidence, existing procedures, and prior answers. Count it toward the single module-offer limit and require approval before an answer is written or the module adopted.
 
-Proposed paths:
-- templates/modules/team-gated/adopter-release.md
-- templates/modules/team-gated/adopter-release-keep.example.json
+The source files are `templates/modules/team-gated/adopter-release.md` and
+`templates/modules/team-gated/adopter-release-keep.example.json`.
 
 ## Scope check
 
@@ -75,3 +74,18 @@ Use the existing offline Git read boundary, keep the offer separate from approva
   Compare safe unique archive names and bytes exactly and reject a byte change
   at a valid member path. Verify the downloaded artifact's digest separately
   after publication. Exercise both local outcomes without a real release.
+
+## Implementation checks
+
+A fresh unselected project omitted both assets and the generic offer. Explicit
+installation and adoption recorded both assets and passed installed integrity.
+The existing project-owned keep list stayed byte-for-byte unchanged. The
+installed Git reader returned the version tag and unrelated tag in a disposable
+repository, and only the version tag matched. The example archive contained
+exactly the three approved regular files from the chosen candidate, excluded
+the development file and rejected changed bytes at an approved path.
+
+The module covers readiness and reconciliation for #82 and third-party
+notices for #83. It supplies the #75 agent entry sentence and the kept-file
+check. Applying that entry to a project's own README and user guide remains
+part of adopting the guide. The test did not publish an artifact.

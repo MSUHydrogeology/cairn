@@ -1406,6 +1406,11 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/portable_security_policy.json",
                     "dev/tools/portable_security_policy.json", verbatim=True),
     ],
+    "adopter-release": [
+        InstallSpec("team-gated/adopter-release.md", "dev/modules/adopter-release.md"),
+        InstallSpec("team-gated/adopter-release-keep.example.json",
+                    "dev/modules/adopter-release-keep.example.json", verbatim=True),
+    ],
     # api-web-security-modules (2026-08-10): two narrow, independently
     # selectable network-security capabilities.  Team-gated and reachable only
     # through an explicit modules_add or an exact modules: list -- deliberately
@@ -1628,6 +1633,7 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "test-graph": ("Cairn's test graph runs only the tests a change can affect, and remembers what passed (for the agent; Python projects).", "dev/tools/test_graph.py", "Run `python dev/tools/test_graph.py init`, then preview the first selection. That first run covers every test, so show the person its file count and expected time, and run it on their yes.", "A [tool.test_graph] table and a first green run."),
     "doc-drift-prevention": ("Check links and synchronized documentation snippets.", "dev/tools/link_check.py", "Run the installed link checker according to its help.", "A link report for the installed documentation."),
     "examples-gallery": ("Track useful examples and their source of truth.", "dev/modules/examples-gallery.md", "Identify one example and its owning source.", "A candidate gallery entry."),
+    "adopter-release": ("Prepare a release that ships only the files its audience needs.", "dev/modules/adopter-release.md", "Review the release guide and choose a project-owned keep list.", "A list the Maintainer can review before any archive is built."),
     "content-security": ("Inspect chosen local content for prompt-injection patterns.", "dev/tools/content_scan.py", "Read the module and scanner usage, then scan a chosen local input.", "A scan report for human review."),
     "python-security": ("Audit a declared Python package with configured tools.", "dev/tools/run_security_audit.py", "Configure the required package value before running the audit.", "A configured audit input; network access remains opt-in."),
     "portable-security-sweeps": ("Run configured offline secret-exposure checks.", "dev/tools/run_portable_security_sweeps.py", "Configure the policy and required local adapter before a sweep.", "A configured offline sweep."),
