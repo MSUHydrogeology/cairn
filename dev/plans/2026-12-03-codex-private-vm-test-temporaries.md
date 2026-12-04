@@ -56,3 +56,16 @@ Two boundaries need explicit acceptance checks before implementation. I read the
 2. **Important — the effective pytest value alone cannot establish refusal of conflicts.** Lines 2036–2044 of `dev/tools/test_graph_run.py` specify that the runner strips inherited `PYTEST_ADDOPTS`. Pytest also accepts options from configuration and the command line. A final parsed `basetemp` equal to the injected value can therefore hide a conflicting earlier setting. Require the managed launches to reject conflicts before scrubbing or overriding those sources, and require the pre-collection check to run or the launch to fail closed. The existing conflict check should include one case where the conflicting value would otherwise be hidden and use a collection marker to prove pytest setup never ran.
 
 The read-only check's selected fields and omission of raw process arguments fit the shared-account boundary. Reusing the existing command and graph launch paths keeps the change focused if the two conditions above are met.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+The graph launch has a cleanup path that bypasses the invocation root's identity check. I read implementation `688b2a28`, the plan and its reviews, and the changed tests. I did not run tests or connect to either VM; the coordinator is running the native checks.
+
+1. **Bind graph-child cleanup to the created directory.** `start_pytest` creates `pathTemp` inside the managed VM root but its `finally` calls `shutil.rmtree(pathTemp, ignore_errors=True)` by pathname before `vm.py` checks the invocation root. A test or overlapping process can rename that child and put a different real directory at the same name; the runner then removes the replacement even though the outer root retains its identity. This bypasses the plan's requirement to clean only owned directories and report unsafe cleanup. Apply an identity-bound cleanup to this child or leave it for the verified outer cleanup, and exercise replacement of the graph child with a sentinel. Evidence: `dev/tools/test_graph_run.py`, `start_pytest` and `dev/tools/vm.py`, `_remove_run_folder`.
+2. **Record the named native checks.** The plan requires Linux and Windows checks for managed and indirect routes, conflicting options, concurrent runs, cleanup redirects, read-only reporting and shipped parity. No results are recorded for this implementation yet. Record the commands, interpreter, platform and outcomes, including any unrun cases, before closeout. Evidence: this plan's Shown working and commit `688b2a28`.
+
+**Foundations**:
+
+1. **What already exists?** The VM helper owns the invocation root; the graph plugin already checks launch arguments before collection, and the changed tests exercise direct commands and worker bases.
+2. **Is the arc complete?** The local helper, shipped graph twins and usage rule are changed. The graph child cleanup and native evidence above remain open.
+3. **Is there a simpler set of changes?** The outer invocation cleanup can own the graph child as well, provided it preserves the required identity and redirect checks. No separate persistent registry is needed.
