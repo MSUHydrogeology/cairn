@@ -31,3 +31,15 @@ Preserves the accepted proposal and keeps the separately parked adopter layout t
 ## Shown working
 
 Compare the four sources with the same questions and check answers against the committed command, state and evidence owners. Record what each card changed and the evidence for acting or keeping the design. Check the new links and claims, and keep the architecture-record move's verification in its own plan.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+The comparison needs an explicit way to give the map the pinned revision. I read the accepted proposal, plan, architecture record, layout-page method and code-map entry at `6de5e55b0`. I did not run the map, prepare a layout page or inspect adopter data.
+
+1. **Bind the map to the comparison revision.** The plan says to map the committed installer subtree, but `dev/tools/code_map.py` reads a filesystem and explicitly does not select Git revisions. A scan of the active checkout can therefore describe later or uncommitted bytes while the other tools use the named commit. Run it on a separate verified checkout or export of that exact commit, record the revision and command, and treat an incomplete map as a gap rather than a four-tool conclusion. Evidence: the plan's first work item and the code-map module's opening contract.
+
+**Foundations**:
+
+1. **What already exists?** The architecture record, read-only map, source promises and three-list layout method provide the four inputs without a new tool.
+2. **Is the arc complete?** The plan names a shared workflow, two public action-card cases and a strategy home. The map's connection to the selected bytes needs the check above.
+3. **Is there a simpler set of changes?** Use the existing map on a verified disposable snapshot and keep the layout trial within the strategy note.
