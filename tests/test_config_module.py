@@ -1,4 +1,4 @@
-"""Stage 4 — the extracted config / token / profile module (`_scaffold/config.py`).
+"""Configuration, token and profile module contracts.
 
 Contracts:
 

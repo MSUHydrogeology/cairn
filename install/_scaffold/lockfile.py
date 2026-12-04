@@ -1,12 +1,12 @@
-"""Scaffold engine -- lockfile data / read / emit / classify core (scaffold-split Stage 5).
+"""Scaffold engine -- lockfile data / read / emit / classify core.
 
 The install lockfile is the second trust anchor: ``install/verify_integrity.py``
 attests the shipped Cairn apparatus against the recorded hashes. This module owns
 that surface -- the lockfile path/cache/profile constants, the living-state
 exclusion set, the secret-token guard, the deterministic JSON-as-YAML emit, the
 stdlib-only ``read_lockfile`` parse, the Cairn version/commit/behind-by provenance
-helpers, and the verbatim-script hash policy (``classify_verbatim``, deferred from
-Stage 3 because it couples to ``_sha256_hex`` here).
+helpers, and the verbatim-script hash policy (``classify_verbatim``, which uses
+``_sha256_hex`` here).
 
 A near-leaf: it imports only the stdlib plus the ``config`` leaf (for
 ``PresetError``, raised by the secret-token guard) and the ``security`` leaf
@@ -14,8 +14,7 @@ A near-leaf: it imports only the stdlib plus the ``config`` leaf (for
 through) -- downward dependencies, no cycle. It reads/serializes lockfile data
 and computes hashes but performs no
 adopter-tree writes (the install-time WRITER ``write_install_lockfile`` stays in
-the engine -- it couples to onboarding/install symbols -- and joins install.py at
-Stage 6; ``_lock_file_list`` likewise couples to the manifest). **This module**
+``install.py``, with the onboarding and manifest writers). **This module**
 owns no writes and no CLI/upgrade execution; importing it defines names only
 (import-purity). That is an *ownership* property, not a runtime-loading
 boundary: importing ``bootstrap._scaffold.lockfile`` runs the eager package facade
@@ -23,10 +22,8 @@ first, which loads the whole engine (see the
 ``test_trust_anchor_imports_are_owner_specific_not_runtime_isolated`` regression).
 install / upgrade / verify_integrity depend on it, never the reverse.
 
-Pure motion from the pre-split monolith (Stage 5): the symbols are unchanged; only
-their home moved. ``read_lockfile`` + the lock constants migrate here as their
-owning module (plan 0B.3); ``verify_integrity`` imports them from this narrow
-owner. Loaded via the engine's verifying finder, so this file's real path is
+``verify_integrity`` imports ``read_lockfile`` and the lock constants from this
+module. Loaded via the engine's verifying finder, so this file's real path is
 confirmed within the Cairn root before it executes.
 
 Promises:

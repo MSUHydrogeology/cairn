@@ -1,5 +1,4 @@
-"""Tests for the local security-verification dispatcher (Chunk A of plan
-``security-verification-activation``).
+"""Tests for the local security-verification dispatcher.
 
 The dispatcher (``templates/modules/default-on/run_security_verification.py``)
 ships verbatim to an adopter's ``dev/tools/`` directory and never imports
@@ -605,7 +604,7 @@ class TestUnrecognizedKeyRefusal:
 
 
 # ===========================================================================
-# Chunk B -- universality.
+# universality.
 #
 # Everything below drives the REAL scaffold into a tmp_path target through
 # `install.scaffold.main`, never a stub of it.  The subject is what an
@@ -1015,7 +1014,7 @@ class TestTheHighRiskDesignationChannels:
 
 
 # ===========================================================================
-# Chunk C -- the non-silent install.
+# the non-silent install.
 # ===========================================================================
 
 class TestTheNonSilentInstall:

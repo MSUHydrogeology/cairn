@@ -1,4 +1,4 @@
-"""Scaffold engine -- configuration / tokens / profile resolution (scaffold-split Stage 4).
+"""Scaffold engine -- configuration / tokens / profile resolution.
 
 The static install schema and configuration-resolution surface: the profile
 **recognizer** (the sole runtime YAML reader), the inline-token vocabulary, the
@@ -17,10 +17,8 @@ Note this is an *ownership* property, not a runtime-loading boundary: importing
 owner_specific_not_runtime_isolated`` regression. install / upgrade depend on it,
 never the reverse.
 
-Pure motion from the pre-split monolith (Stage 4): the symbols are unchanged;
-only their home moved. ``_MODULE_MAPPINGS`` migrates here as its owning module
-(plan 0B.3); ``release/security_check.py`` imports the trust anchor from this
-narrow owner. Loaded via the engine's verifying finder, so this file's real path
+``release/security_check.py`` imports the trust anchor ``_MODULE_MAPPINGS``
+from this module. Loaded via the engine's verifying finder, so this file's real path
 is confirmed within the Cairn root before it executes.
 
 Promises:
@@ -96,26 +94,8 @@ _DEFAULT_ON_MODULES: tuple[str, ...] = (
     # Measured-zero install cost, with a loud modules_remove opt-out for an
     # adopter whose agents ingest only operator-attached content.
     "content-security",
-    # security-verification-activation Chunk B: the local security-evidence
-    # dispatcher becomes universal.  Its shipped registry admitted no entry
-    # at activation-v1, so no evidence was gathered until a capability's own
-    # proposal was accepted and its registry entry admitted; default-on is
-    # what makes the *route* standard, not the evidence.
-    #
-    # RESOLVED (api-web-security-modules Chunk G, 2026-08-11): a stock
-    # install's first `dev/tools/run_security_verification.py local` used to
-    # exit 5 (INCOMPLETE) instead of the plan's intended 0 (NOT APPLICABLE),
-    # because the dispatcher selected capabilities by the `-security` NAME
-    # SUFFIX and `content-security` -- default-on since the sibling
-    # default-security-stance scope -- matched it while having no admitted
-    # registry entry. Chunk G replaced that heuristic with a source-owned
-    # declared-capability set (`_DECLARED_CAPABILITY_MODULES` in
-    # `run_security_verification.py`) that does not include
-    # `content-security`, so a stock install now exits 0 with the NOT
-    # APPLICABLE line, matching the plan's original intent.  Re-measured, not
-    # carried forward: see `test_security_verification.py`'s
-    # `test_the_dispatcher_runs_from_a_real_fresh_scaffold` (formerly the
-    # characterization node) and `TestTheDeclaredCapabilitySetReplacesTheNameSuffixHeuristic`.
+    # The dispatcher checks explicitly declared security capabilities. A stock
+    # install has none, so its local run reports NOT APPLICABLE.
     "security-verification",
     # 2026-12-01 (ship-graph-meter-intents): claims and `stage` for every
     # team, and the test graph for every project (its tools need Python and
@@ -1362,7 +1342,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/modules/content-security.md"),
         InstallSpec("team-gated/content_scan.py",
                     "dev/tools/content_scan.py", verbatim=True),
-        # Security-apparatus-enrichment Chunk B: the decomposed stdlib-only
+        # The stdlib-only
         # advisory runner + its policy inputs (audited-roots manifest,
         # reviewed-residual baseline, URL allowlist).  All verbatim -- code +
         # policy data, not token-substituted templates.  The runner resolves
@@ -1387,10 +1367,9 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     # installed for a non-Python adopter.  v1 self-audit scope only (a
     # drift / content-injection tripwire on the adopter's *own trusted
     # tree*), explicitly NOT a reviewer for untrusted PRs that can modify
-    # the apparatus itself.  This lands the module doctrine stub + its
-    # required-token registration (``python_package``, below); Chunk C adds
-    # the orchestrator (``run_security_audit.py``), the templated bandit
-    # gate, and the adopted-executable source gate.  ``python_package`` has
+    # the apparatus itself. The module includes the audit runner, the
+    # templated Bandit gate, and the adopted-executable source gate.
+    # ``python_package`` has
     # no safe default, so it is a required token (the selected-module
     # required-token preflight refuses a fresh install / adopt / upgrade
     # that selects this module without a filled value -- fail closed before
@@ -1398,7 +1377,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
     "python-security": [
         InstallSpec("team-gated/python-security.md",
                     "dev/modules/python-security.md"),
-        # The standalone orchestrator (Chunk C): SR-1 integrity preflight +
+        # The standalone orchestrator: SR-1 integrity preflight +
         # content-scan (when content-security installed) + bandit over
         # {{python_package}} + the adopted-executable source gate + pip-audit
         # (egress opt-in).  Verbatim -- code, no token substitution; it reads
@@ -1510,15 +1489,8 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/code_map.py",
                     "dev/tools/code_map.py", verbatim=True),
     ],
-    # security-verification-activation Chunk A: the default-on local
-    # security-verification dispatcher.  Registered here (opt-in, via this
-    # mapping only) BEFORE it becomes universal -- Chunk B appends the module
-    # name to _DEFAULT_ON_MODULES separately, so every property is pinned
-    # while the module is still selectable-not-automatic.  The shipped
-    # registry inside the dispatcher itself is EMPTY at v1 (no capability is
-    # admitted yet); this entry only wires the doctrine + the verbatim,
-    # hash-pinned executable into the install/lockfile/manifest/Bandit
-    # authorities -- it grants no runtime capability by itself.
+    # The default-on dispatcher installs the module guide and verbatim
+    # executable. The registry controls which capabilities it can run.
     "security-verification": [
         InstallSpec("default-on/security-verification.md",
                     "dev/modules/security-verification.md"),

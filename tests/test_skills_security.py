@@ -1,5 +1,4 @@
-"""Security-gate tests for the lifecycle skills (Chunk 5 of the executing plan
-`2026-06-01-claude-cairn-vendor-neutral-skills`).
+"""Security-gate tests for the lifecycle skills.
 
 The skills widen Cairn's agent-instruction supply chain (an executable CLI + a
 trusted activation `description`), so security is a first-class acceptance gate:

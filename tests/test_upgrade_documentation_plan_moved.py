@@ -1,4 +1,4 @@
-"""`upgrade --documentation-plan-moved` (defect arc E, chunk C2).
+"""`upgrade --documentation-plan-moved`.
 
 The documentation plan moved from docs/ to dev/ in 0.8.1. An installed project
 (0.8) makes the owner's `git mv`; this command then records the new place in the

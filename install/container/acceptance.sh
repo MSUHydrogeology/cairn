@@ -60,7 +60,7 @@ note "OCI runtime: $OCI ($($OCI --version 2>&1 | head -1))"
 # an INTEGRITY pin (exit 3), no signature checked, and the word "release" nowhere
 # in the output. The provenance path is therefore NEVER exercised here — it is
 # exercised by tests/test_verify_ref.py, which builds its own signed
-# tag and roster (plan `release-authenticity`, Chunk D5 and its stated limit).
+# tag and roster.
 #
 # --- BEGIN PIN-HELPERS ---
 # Run verify-ref.sh capturing BOTH its output and its exit code, without tripping

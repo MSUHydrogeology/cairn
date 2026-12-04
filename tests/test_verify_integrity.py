@@ -1,5 +1,4 @@
-"""Tests for the lockfile-backed install-integrity check (security-hardening
-Chunk 12).
+"""Tests for the lockfile-backed install integrity check.
 
 ``install/verify_integrity.py`` recomputes each lockfile-recorded file's
 SHA-256 against the on-disk tree and **fails closed** on any mismatch /

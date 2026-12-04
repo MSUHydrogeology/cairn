@@ -518,7 +518,7 @@ def test_release_mode_reports_skips_alongside_a_real_failure(tmp_path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Chunk D -- the self-retiring allowlist
+# the self-retiring allowlist
 #
 # The plan cell put these in ``test_security_lint.py``; that file carried
 # another session's uncommitted edit at implementation time, and a path-scoped

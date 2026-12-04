@@ -1195,9 +1195,8 @@ def test_d7_absent_randomness_is_degraded_before_the_first_request(
 # `render_details`, it reaches the dispatcher's aggregate report for the
 # first time, through `_safe_render` -- which the dispatcher's own
 # `_CONTROL_KEEP` comment names as "the ONLY channel a child's text ever
-# reaches the report through". That makes the dispatcher's own stdout a NEW
-# sink this file's Chunk D scope never swept (nothing above this section
-# drives the dispatcher at all).
+# reaches the report through". The dispatcher checks below cover that
+# additional stdout sink.
 #
 # **Why the reachable leg is the unfilled-policy-stub INCOMPLETE result,
 # never a live FINDINGS run.** Measured directly against the dispatcher's

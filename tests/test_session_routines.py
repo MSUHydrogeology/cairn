@@ -1,7 +1,6 @@
 """Tests for the Cairn lifecycle CLI (session-routine skills backend).
 
-Covers Chunk 1 of the executing plan
-(`2026-06-01-claude-cairn-vendor-neutral-skills`):
+Covers:
 
 * session-start: gather of commits / tree-state / in-flight threads, plus
   the one idempotent write it always performs (the skills fan-out

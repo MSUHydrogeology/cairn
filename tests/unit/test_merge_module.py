@@ -1,4 +1,4 @@
-"""Stage 3 — the extracted 3-way merge engine (`bootstrap/_scaffold/merge.py`).
+"""Three-way merge engine contracts.
 
 Checks:
 

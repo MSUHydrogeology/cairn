@@ -243,7 +243,7 @@ class TestUpgradePreflight:
 
 
 # ---------------------------------------------------------------------------
-# Chunk A -- security-review doctrine: generalized injection-review procedure
+# security-review doctrine: generalized injection-review procedure
 # plus the v1 self-audit trust-model statement.  A doctrine-presence
 # contract so the load-bearing wording cannot silently regress, and a
 # generalization guard so the modflow_tools-specific tool names do not leak up.
@@ -251,7 +251,7 @@ class TestUpgradePreflight:
 
 
 # ---------------------------------------------------------------------------
-# Chunk B -- content-security: the atomic stdlib-only injection apparatus.
+# content-security: the atomic stdlib-only injection apparatus.
 # The content_scan_runner contract: audited-roots manifest, per-file
 # symlink/special-file containment (Imp #3), resource budgets (Imp #4), the
 # 0/1/2/3 exit contract, multiset NEW/STALE, sentinel/version validation,
@@ -811,7 +811,7 @@ class TestRunnerUrlRoleBoundary:
 
 
 # ---------------------------------------------------------------------------
-# Chunk C -- python-security: the orchestrator (run_security_audit.py).
+# python-security: the orchestrator (run_security_audit.py).
 # Integrity preflight, authoritative installed-state,
 # single-package validation, the trusted subprocess boundary,
 # egress-off-by-default, the distinct-space exit table.
@@ -1213,7 +1213,7 @@ class TestOrchestrator:
         r = subprocess.run(
             [sys.executable, "dev/tools/run_security_audit.py"],
             cwd=str(root), capture_output=True, text=True, env=env)
-        # A default both-modules run reports EVERY blocking reason (Chunk C).
+        # A default both-modules run reports EVERY blocking reason.
         # With bandit AND pip-audit present it is INCOMPLETE (5): egress is off,
         # so the lookup is unavailable. With either tool ABSENT it is DEGRADED
         # (20) -- the shipped exit table already assigns "a required tool was
@@ -1331,7 +1331,7 @@ def _child_env_view(orch) -> dict:
     return _json.loads(run.stdout)
 
 
-# --- Chunk A: the shared runner boundary -----------------------------------
+# --- the shared runner boundary -----------------------------------
 
 _AMBIENT_STEERING = {
     "PIPAPI_PYTHON_LOCATION": "/some/other/python",
@@ -1473,7 +1473,7 @@ def test_a_t6_descendants_do_not_outlive_the_timeout(orchb, tmp_path,
     assert not sentinel.exists(), "grandchild outlived the timeout"
 
 
-# --- Chunk B: the closed allowlist, the fixed argv, the trust root ---------
+# --- the closed allowlist, the fixed argv, the trust root ---------
 
 def test_b_t1_known_steering_variables_do_not_reach_the_child(orchb, monkeypatch):
     # B-t1. Interpreter selection, vulnerability service, endpoint, proxy and
@@ -1545,7 +1545,7 @@ def test_b_t5_no_local_env_trust_root_is_read(orchb, monkeypatch, tmp_path):
     assert "local-env" not in _ORCH_SRC.read_text(encoding="utf-8")
 
 
-# --- Chunk C: every blocking reason, and the worst-applicable tier ---------
+# --- every blocking reason, and the worst-applicable tier ---------
 
 def _force_tool_absent(orch, monkeypatch):
     monkeypatch.setattr(orch.shutil, "which", lambda _n: None)
@@ -1590,7 +1590,7 @@ def test_c_t4_aggregate_space_and_precedence_are_unchanged(orchb):
     assert orchb.aggregate_tier([0, 5, 10, 20]) == 20      # not min
 
 
-# --- Chunk D: the denominator, the dispositions, and the CLEAN gate --------
+# --- the denominator, the dispositions, and the CLEAN gate --------
 
 # --- pip-audit report fixtures: WHAT SUPPLIES THE MATERIAL --------------------
 #
@@ -1676,7 +1676,7 @@ def test_d_t6_the_denominator_is_the_childs_not_the_parents(orchb):
     # cannot coincidentally agree.
     #
     # HONEST LIMIT, restated from the plan: this is only *worth* having because
-    # Chunk B pins the child to this interpreter (B-t1/B-t2). Remove that pin
+    # The runner pins the child to this interpreter. Remove that pin
     # and a child-reported denominator silently describes another environment.
     coverage = orchb.classify_pip_audit_output(_PA_ABSENT_NAMES)
     assert coverage.established is True

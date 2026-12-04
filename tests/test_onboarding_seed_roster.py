@@ -8,8 +8,7 @@
   `single` drops both) -- asserted as two distinct sets, not one flat list
   so the test cannot pass by over-stripping.
 * The live (non-dry-run) install writes a clean lockfile for both override
-  scenarios -- the regression below and this plan's Chunk B
-  fixes (`write_install_lockfile`'s onboarding-overlay precompute must use
+  scenarios (`write_install_lockfile`'s onboarding-overlay precompute must use
   the same roster-gated rendering `install_onboarding` does, or the
   lockfile's expected-clean-install `would` diverges from the actual
   stripped install and the fail-closed divergence guard refuses to write).

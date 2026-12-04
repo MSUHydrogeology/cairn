@@ -761,7 +761,7 @@ def main(argv: list[str] | None = None) -> int:
     # Capability install notice (call site 2 of 2): the
     # capability install notice, printed post-install beside the
     # model-selection notice just above -- same "adoption must not be
-    # silent" principle Chunk C established for security-verification.
+    # silent" rule for security-verification.
     for line in capability_install_notice_lines(modules):
         print(line)
 
@@ -796,7 +796,7 @@ def main(argv: list[str] | None = None) -> int:
             "--uninstall. Your onboarding tasks include this step."
         )
 
-    # security-verification-activation Chunk C: the non-silent install.
+    # Report the security-verification setup after installation.
     # Adoption must not be silent, and it must not overclaim -- the whole
     # point of the note is that installing a ROUTE is not gathering
     # evidence.  Runs no host tool, on the `work-intents` precedent

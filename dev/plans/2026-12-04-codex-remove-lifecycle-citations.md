@@ -28,6 +28,10 @@ Preserves the accepted proposal. This cleanup clears the dependency for the rele
 
 Show the search finds a known old plan link and a Stage label. Re-run the search after editing and classify any remaining active references. Compare Python ASTs across touched files, and inspect any changed docstring reader before treating it as prose. Run the standing claim, link, snippet and neutrality checks for changed prose. Verify mirror parity. Run a named test only if its executable expectation changes.
 
+The release and install inventories plus the test tree covered 479 tracked files. Known positives included the skills fixture's dated plan citation and the profile grammar's Chunk headings. The edits preserve executable syntax in all 46 touched Python files, including their declared Promises and Guards. The two edited source mirrors remain byte-identical. No changed docstring supplies command help. Claim, link, snippet and neutrality checks passed. No test expectation changed, so no pytest run was needed.
+
+Remaining lifecycle references in fixtures exercise the parser. Changelog, case-study and published provenance references remain as evidence. Current installation and upgrade stages, active workflow headings, test names and typed path declarations retain their meaning.
+
 ## Plan review -- Codex (Reviewer) -- 2026-12-04
 
 Add the standing neutrality check to the verification plan. I read the accepted proposal, plan, conventions, verification rules, installer catalog and release keep-list reader at `09f0cfd66`. I checked that `tests/test_profile_grammar.py` supplies a known-positive Chunk label. I did not inventory all shipped sources or run checks.

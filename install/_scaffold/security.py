@@ -8,8 +8,7 @@ upgrade / fan-out depend on it, never the reverse. Every adopter-tree write in
 the engine routes its destination through one of these guards before touching
 disk (see the SR6 mutation inventory, ``SECURITY_MUTATIONS.md``).
 
-Pure motion from the pre-split monolith (Stage 1): the symbols are unchanged;
-only their home moved. Loaded via the engine's verifying finder, so this file's
+Loaded via the engine's verifying finder, so this file's
 real path is confirmed within the Cairn root before it executes.
 
 Promises:

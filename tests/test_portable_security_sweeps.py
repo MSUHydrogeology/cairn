@@ -5,7 +5,7 @@ module-level skip marker would register every node here as skipped-by-default,
 which is the defect ``profile-parse-fail-open`` measured elsewhere in this
 suite.  Every node below runs unconditionally.
 
-Chunk A's matrices: the install / manifest / group / collision matrix, the
+Covers the install / manifest / group / collision matrix, the
 strict-policy matrix, and the version-mode classification matrix.
 
 Guards:
@@ -1134,8 +1134,7 @@ def test_the_adapter_config_flag_is_sent_and_a_candidate_toml_is_never_read(
 ) -> None:
     """An argv/environment claim, which is what a fake executable can carry: the
     runner-owned ``--config`` is sent and points **off-tree**, so a candidate
-    ``.gitleaks.toml`` is never the config in force.  What the real adapter then
-    does with it is Chunk I's, not this node's."""
+    ``.gitleaks.toml`` is never the config in force."""
     (sweep_target / ".gitleaks.toml").write_text("# hostile\n", encoding="utf-8")
     _rc, summary, out, log = _sweep(tmp_path, sweep_target)
     argv = scan_argv(log)
@@ -1251,7 +1250,7 @@ def test_hostile_repo_local_config_loses_to_the_counted_keys(
     What this establishes: the environment *the runner constructs* neutralizes a
     hostile repository-local config on the keys it names.  What it does **not**
     establish: that the real adapter propagates that environment faithfully to
-    its own Git child.  That stays Chunk I's.
+    its own Git child.
 
     It calls ``child_env`` directly because the sweep's own screen now *refuses*
     these keys before execution -- the counted keys are defence in depth behind
@@ -2290,8 +2289,7 @@ def test_a_non_git_export_runs_the_current_tree_leg_and_reports_history_incomple
 def test_reduced_mode_never_emits_clean(
     tmp_path: Path, sweep_target: Path, tool: dict, expected: int
 ) -> None:
-    """The single most important node in Chunk D.  Every reduced-mode outcome,
-    and none of them is 0."""
+    """Every reduced-mode outcome is nonzero."""
     rc, summary, out, _log = _run_with_tool(tmp_path, sweep_target, **tool)
     assert summary["mode"] == "reduced", out
     assert rc == expected, out
@@ -2303,10 +2301,7 @@ def test_reduced_mode_never_emits_clean(
 def test_the_child_document_matches_the_registry_contract_exactly(
     tmp_path: Path, sweep_target: Path
 ) -> None:
-    """Pinned against **literals typed in this test**, which is the weaker
-    pre-Chunk-G form: the activation dispatcher does not exist in the tree, so
-    there is no registry row to pin against.  Named as weaker rather than left
-    to look equivalent."""
+    """The sweep emits the documented result shape and fields."""
     bd = tmp_path / "bin"
     bd.mkdir()
     fake_tool(bd / "gitleaks")

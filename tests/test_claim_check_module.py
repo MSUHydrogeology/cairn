@@ -1,10 +1,7 @@
 """Direct unit coverage for the ``claim_check.py`` module's
 document-scoped exemption directives.
 
-Ported from modflow_tools' ``tests/unit/test_claim_check.py`` (the
-reference implementation's adopter-side coverage) into Cairn at chunk 1
-of the ``cairn-0.2.x-sweep-and-ledger-followups`` plan, where the
-allow-directive family was ported into Cairn (commit pending).
+Originally ported from the adopter-side tests in modflow_tools.
 
 Covers:
 
@@ -479,11 +476,10 @@ def test_bare_directory_path_is_still_accepted(cc, tmp_path):
 # mechanism itself (exact same-family fallback, direct-path priority, the
 # archived-file line-bounds check, and claim-check's own defense-in-depth
 # duplicate-identity refusal).  Typed-declaration registry exactness and
-# unused-glob / archive-redundant-glob liveness classification are
-# (Opus tier, not implemented here) -- see the plan's Chunk D table.
+# unused-glob and archive-redundant-glob classification are separate checks.
 #
 # `_make_lifecycle_repo` is deliberately self-contained rather than an
-# extension of `_make_repo` above, to avoid coupling this chunk's fixture
+# extension of `_make_repo` above, to avoid coupling the archive fixture
 # needs to whatever shape the registry/liveness tests end up wanting
 # from the shared helper.
 # ---------------------------------------------------------------------------

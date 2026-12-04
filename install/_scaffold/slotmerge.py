@@ -1,4 +1,4 @@
-"""Scaffold engine -- token / slot / module-merge templating leaf (scaffold-split Stage 2).
+"""Scaffold engine -- token / slot / module-merge templating leaf.
 
 The pure templating mechanics: ``{{token}}`` substitution, ``cairn:slot`` block
 parsing, and the module-into-slot merge helpers (Proposal B: scaffold-merge UX).
@@ -6,14 +6,8 @@ A near-leaf -- it imports only the stdlib plus the ``security`` containment leaf
 (``_assert_safe_write``, used by ``merge_module_into_slot`` to refuse a write that
 escapes the adopter root); a downward edge, no
 cycle. install / upgrade / the 3-way merge engine depend on it, never the reverse.
-The templating symbols are pure motion from the pre-split monolith (Stage 2);
-``merge_module_into_slot`` gained its containment guards as an explicit post-motion
-security hardening (its AST baseline entry was deliberately re-pinned for that one
-change; the other 163 symbols remain unchanged).
-
-The install-time orchestrator ``run_module_merge_pass`` is *not* here -- it stays
-in the engine because it walks ``_MODULE_MAPPINGS`` / ``InstallSpec`` (config
-trust-anchors migrating at Stage 4); it joins ``install.py`` at Stage 6. This
+The install-time orchestrator ``run_module_merge_pass`` lives in ``install.py``,
+which handles the module registry and install configuration. This
 leaf provides the helpers it calls (``parse_module_merge_directives``,
 ``merge_module_into_slot``, ``check_slot_fidelity``).
 

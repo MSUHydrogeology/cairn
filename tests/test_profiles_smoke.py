@@ -2,9 +2,7 @@
 Smoke tests for the copyable governance-preset profile YAMLs at
 ``bootstrap/profiles/``.
 
-These YAMLs are the adopter-friction package's item 2 (per the
-``2026-05-28-claude-cairn-adopter-friction-package`` plan in
-modflow_tools, Chunk 1).  Each is a thin profile YAML that names
+Each example profile names
 its dimensional axes in a comment header and references a
 named governance preset via the ``preset:`` key.
 

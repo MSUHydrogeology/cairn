@@ -836,7 +836,7 @@ class TestSnippetSync:
 
 
 # ---------------------------------------------------------------------------
-# link_check --check-external SSRF guard (security-hardening Chunk 1)
+# link_check --check-external SSRF guard
 # ---------------------------------------------------------------------------
 
 @pytest.fixture

@@ -48,7 +48,7 @@ from pathlib import Path
 CAIRN_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CAIRN_ROOT))
 
-from install._scaffold.lockfile import (  # noqa: E402  (trust anchor: narrowest owner, plan 0B.3 / Stage 5)
+from install._scaffold.lockfile import (  # noqa: E402  (trust anchor: narrowest owner)
     _LIVING_STATE_DSTS,
     _LOCKFILE_REL,
     format_forked_facade_warning,

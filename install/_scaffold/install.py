@@ -1,4 +1,4 @@
-"""Scaffold engine -- fresh-install subsystem (scaffold-split Stage 6).
+"""Scaffold engine -- fresh-install subsystem.
 
 The install path: the dev/ tree creation, the core/skills/optional template
 installs with token substitution + slot fan-out, the receipt-owned skills copy fan-out,
@@ -12,10 +12,7 @@ and lockfile (constants, emit, hashing, secret-token guard) -- and never upward 
 upgrade / cli. The shared root helpers (``_cairn_root`` / ``_find_cairn_root``) and
 the upgrade-time ``_MANIFEST_SEARCH_DIRS`` stay in the engine.
 
-Pure motion from the pre-split monolith (Stage 6): the symbols are unchanged; only
-their home moved (``run_module_merge_pass`` / ``write_install_lockfile`` /
-``_lock_file_list`` / ``create_dev_tree`` / ``seed_gitignore`` land here as
-foretold by Stages 2/4/5). Loaded via the engine's verifying finder, so this
+Loaded via the engine's verifying finder, so this
 file's real path is confirmed within the Cairn root before it executes.
 
 Promises:
@@ -731,7 +728,7 @@ def render_compatibility_matrix(templates_root: Path) -> str:
 
     Generated, never hand-authored: the published level for
     each target is the table's, and the table's levels are claimed-pending-
-    fixture until Chunk 7's harness proves a target into ``native-tested``.  The
+    fixture until the harness verifies a target as ``native-tested``. The
     ``auto_suppress`` column makes the gap visible per target rather than
     buried in prose.  Deterministic (sorted by target) so the drift gate is
     stable."""
@@ -1070,10 +1067,7 @@ def capture_model_selection_mapping(
 # selection only (SAFETY.md Rule 11) -- no preset selects them and they are
 # not default-on -- so a silent install would leave the adopter unaware that
 # two network-egress-capable runners just landed, one of which sends
-# mutation methods on its `local` leg. `security-verification`'s Chunk-C
-# notice above is the precedent for "adoption must not be silent"; this is
-# the same principle for the two capabilities themselves, not the
-# dispatcher that may later admit them (Chunk G, not yet landed).
+# mutation methods on its `local` leg. The confirmation notice names the capabilities being installed.
 #
 # Pure rendering only -- no I/O, no policy read, no network -- so both the
 # `--summary` (pre-install) and post-install call sites in cli.py can share

@@ -1,10 +1,10 @@
 # Skills compatibility fixture harness
 
 This directory anchors the **per-release fixture harness** for the lifecycle
-skills (plan `2026-06-01-claude-cairn-vendor-neutral-skills`, Chunk 7). The
+skills. The
 compatibility matrix (`docs/skills-compatibility.md`) is **generated** from the
 vendor-targets table (`templates/skills/_data/vendor_targets.yml`) by
-`bootstrap.scaffold.render_compatibility_matrix`, and `test_skills_matrix.py`
+`install.scaffold.render_compatibility_matrix`, and `test_skills_matrix.py`
 fails the build if the committed matrix drifts from the generator output.
 
 ## What "fixture-backed" means, honestly (II3 / II4b)

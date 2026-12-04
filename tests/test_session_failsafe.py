@@ -1,5 +1,4 @@
-"""Tests for the lifecycle CLI's safety layer (Chunk 2 of the executing plan
-`2026-06-01-claude-cairn-vendor-neutral-skills`).
+"""Tests for the lifecycle CLI's safety layer.
 
 Covers the load-bearing safety properties:
 

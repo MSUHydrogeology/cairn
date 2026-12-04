@@ -1,4 +1,4 @@
-"""Stage 1 — the extracted containment leaf (`bootstrap/_scaffold/security.py`).
+"""Adopter-tree write containment contracts.
 
 Two contracts:
 

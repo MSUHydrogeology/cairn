@@ -1,5 +1,4 @@
-"""Onboarding-integration tests for the lifecycle skills (Chunk 8 of the
-executing plan `2026-06-01-claude-cairn-vendor-neutral-skills`).
+"""Onboarding integration tests for the lifecycle skills.
 
 Decision 7: the scaffolder reports the installed skill count, and a single
 **passive** ``onboarding-tasks`` pointer ("try `session-start`") is seeded into

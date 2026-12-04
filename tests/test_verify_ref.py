@@ -470,7 +470,7 @@ def test_signature_failure_still_names_the_roster(lab: Lab):
     assert "COULD NOT BE PERFORMED" not in r.stderr
 
 
-# ================================================================== Chunk B
+# ================================================================== cross-platform signature runner
 def test_provenance_mode_requires_a_roster(lab: Lab):
     """No ``--signers`` and no ``CAIRN_ALLOWED_SIGNERS`` must refuse, not
     fall back to anything."""
@@ -626,7 +626,7 @@ def test_missing_git_refuses_naming_git_not_the_repository(lab: Lab, tmp_path: P
         "a missing toolchain was misdiagnosed as a bad argument"
 
 
-# ================================================================== Chunk C
+# ================================================================== trusted source selection
 def test_bare_invocation_is_provenance_mode_and_refuses_head(lab: Lab):
     """``verify-ref.sh <repo>`` used to mean "HEAD, and call it approved".
     It now means "provenance mode, and HEAD is not a signed release tag"."""
@@ -1057,7 +1057,7 @@ def test_mutation_moving_the_git_check_back_misdiagnoses_a_missing_git(
     assert "not a git repository" in r.stderr, r.stderr
 
 
-# ============================================ Chunk D — the shell-harness pins
+# ============================================ the shell-harness pins
 def _extract_marked(text: str, marker: str) -> str:
     m = re.search(
         rf"^# --- BEGIN {re.escape(marker)} ---\n(.*?)^# --- END {re.escape(marker)} ---$",
@@ -1226,7 +1226,7 @@ def test_provenance_path_is_exercised_without_acceptance_sh(lab: Lab):
     assert r.returncode == PROVENANCED, f"{r.stdout}{r.stderr}"
 
 
-# ================== Chunk E — the document's own block, extracted and executed
+# ================== the document's own block, extracted and executed
 BOOTSTRAP_BLOCK_RE = re.compile(
     r"<!-- cairn:bootstrap-block start -->\s*```sh\n(.*?)```\s*<!-- cairn:bootstrap-block end -->",
     re.S,
@@ -1433,7 +1433,7 @@ def test_backdated_tag_from_a_retired_key_still_verifies(lab: Lab, rotation, tmp
     )
 
 
-# ============================================ Chunk G — the Cairn-side tripwire
+# ============================================ the Cairn-side tripwire
 def _count_principals(roster_text: str) -> int:
     """Count principals in an ``allowed_signers`` file, splitting the first field
     on commas — the parsing defect found at ``0c6d9de``."""

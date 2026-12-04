@@ -336,7 +336,7 @@ class TestProfileSummary:
 # The solo-legacy adopter recipe (docs/solo-legacy-recipe.md) -- pins the
 # recipe's central claim (copy-pasteability, not just resolver math) and
 # documents the finding-2 behavior it routes around, per the
-# solo-legacy-adopter-path plan's Chunk B.
+# Solo legacy adopter preset.
 # ---------------------------------------------------------------------------
 
 _SOLO_LEGACY_RECIPE = (

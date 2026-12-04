@@ -1,4 +1,4 @@
-"""Scaffold engine -- upgrade subsystem (scaffold-split Stage 7).
+"""Scaffold engine -- upgrade subsystem.
 
 The ``scaffold.py upgrade`` capability: plan, stage, and apply the token- + slot-
 aware 3-way merge of a Cairn template change into an adopter's customized tree, the
@@ -12,8 +12,7 @@ A layer-7 subsystem: it depends DOWNWARD on the leaves and the install subsystem
 cli (``main`` / ``build_arg_parser``); ``main`` dispatches to ``cmd_upgrade`` and
 reads ``_cairn_root`` from here.
 
-Pure motion from the pre-split monolith (Stage 7): the symbols are unchanged; only
-their home moved. Loaded via the engine's verifying finder, so this file's real
+Loaded via the engine's verifying finder, so this file's real
 path is confirmed within the Cairn root before it executes.
 
 Promises:
@@ -175,7 +174,7 @@ _MANIFEST_SEARCH_DIRS = ("dev/.cairn", "dev/strategy")
 
 
 # ---------------------------------------------------------------------------
-# The `upgrade` subcommand (Chunk 5/6): --plan / --stage / --apply / --init-lock
+# The `upgrade` subcommand: --plan / --stage / --apply / --init-lock
 # ---------------------------------------------------------------------------
 
 _STAGING_REL = "dev/.cairn-upgrade"          # ephemeral, gitignored
@@ -727,7 +726,7 @@ def _resolve_current_profile(
         block, tokens, missing, invalid = _resolve_lock_profile_fields(cfg)
     except Exception as exc:  # noqa: BLE001 -- a malformed profile.yml falls back
         # The fallback DISPOSITION is unchanged; only its silence is
-        # (profile-parse-fail-open Chunk A).  A stricter ``load_config``
+        # during profile recognition. A stricter ``load_config``
         # feeds this handler more exceptions, so a swallow that says nothing
         # would trade a loud install-time refusal for a quiet upgrade-time
         # one -- the same fail-open hazard, moved rather than removed.
@@ -5645,7 +5644,7 @@ def cmd_upgrade(argv: list[str] | None = None) -> int:
 
 
 def _cmd_upgrade(argv: list[str] | None = None) -> int:
-    """`scaffold.py upgrade` -- the adopter upgrade path (Chunk 5/6).
+    """`scaffold.py upgrade` -- the adopter upgrade path.
 
     Promises:
     - dispatches only the selected operation; apply and finalize retain

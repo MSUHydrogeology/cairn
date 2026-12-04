@@ -1,4 +1,4 @@
-"""Session-start orientation fixes for a first session (defect arc C, chunk C1).
+"""Session-start orientation for a first session.
 
 Driven through ``session.py``'s ``main(["session-start"])`` on a disposable git
 repository:

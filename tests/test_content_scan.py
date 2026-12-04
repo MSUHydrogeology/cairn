@@ -51,7 +51,7 @@ sys.path.insert(0, str(CAIRN_ROOT))
 
 # content_scan is single-sourced as the shipped content-security module
 # script (templates/modules/team-gated/content_scan.py); load it from there
-# (security-hardening Chunk 11). check_cairn.py composes the same file.
+#. check_cairn.py composes the same file.
 CONTENT_SCAN_SRC = (
     CAIRN_ROOT / "templates" / "modules" / "team-gated" / "content_scan.py"
 )
@@ -148,7 +148,7 @@ class TestSourceCarriesNoRawInvisibles:
 
 class TestHomoglyphExpandedScripts:
     """The homoglyph check flags Latin mixed with the expanded confusable
-    scripts, not only Cyrillic / Greek (security-hardening Chunk 10).
+    scripts beyond Cyrillic and Greek.
     Escape forms keep the confusables visible in the source."""
 
     def test_expanded_confusable_scripts_flagged(self) -> None:
@@ -596,7 +596,7 @@ class TestUnicodeIgnorableMessage:
 
 
 class TestUnicodeTableCoverage:
-    """Chunk C -- independent sentinels for all three table families.
+    """Independent sentinels for all three table families.
 
     The range tables do not read either oracle used here: the running UCD's
     category data and a reviewed list of non-Cf default ignorables.

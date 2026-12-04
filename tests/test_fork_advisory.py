@@ -575,14 +575,12 @@ def upgrade_stderr(target: Path, capsys, *extra: str) -> tuple[int, str]:
 
 
 # ===========================================================================
-# Chunk B node -- the remediation string (MAINTAINER-GATED; unfenced by the
-# identity-not-name Decision amendment of 2026-08-10, which routed it here as
-# scope 3 rather than a standalone trivial-class commit)
+# Remediation text.
 # ===========================================================================
 
 
 # ===========================================================================
-# Chunk C nodes -- the engine core
+# Fork advisory engine.
 # ===========================================================================
 
 
@@ -625,7 +623,7 @@ def test_node11_recorded_hash_never_decides_the_verdict(tmp_path, capsys) -> Non
 ])
 def test_node13_unsafe_destination_shapes_refuse_and_retain(
         tmp_path, monkeypatch, shape, refusal) -> None:
-    """Node 13 -- FLIPS AT Chunk C. Four unsafe **destination** shapes: the
+    """Four unsafe destination shapes: the
     destination-side read is **refused before a byte is read**, so no bytes from
     outside the two roots reach the comparison, and the finding is **retained**
     as ``unconfirmed``.
@@ -725,13 +723,13 @@ def test_node13_unsafe_destination_shapes_refuse_and_retain(
 
 
 # ===========================================================================
-# Chunk D nodes -- trusted_upstream and the two callers
+# Trusted upstream resolution and its callers.
 # ===========================================================================
 
 
 def test_node10_the_two_callers_differ_on_the_opt_out_and_on_to_ref(
         tmp_path, capsys) -> None:
-    """Node 10 -- FLIPS AT Chunk D. ``verify_integrity`` honours
+    """``verify_integrity`` honours
     ``fork_acknowledged``; ``cmd_upgrade`` does **not** (upgrade is the active
     decision point, so the tree gets no suppression lever there); and
     ``--to <ref>`` yields ``unconfirmed`` because the templates for

@@ -1,4 +1,4 @@
-# SR6 — adopter-tree mutation inventory (scaffold-split Stage 1)
+# SR6 — adopter-tree mutation inventory
 
 <!-- promises: Names the adopter-tree writers and the containment checks each uses. -->
 

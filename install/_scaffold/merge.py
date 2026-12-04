@@ -1,4 +1,4 @@
-"""Scaffold engine -- token- + slot-aware 3-way merge engine (scaffold-split Stage 3).
+"""Scaffold engine -- token- + slot-aware 3-way merge engine.
 
 The upgrade-time text merge: strict (fail-closed) ``cairn:slot`` parsing, the
 slot-transplant that holds adopter-owned bodies identical across the three inputs,
@@ -8,11 +8,9 @@ slots and unfilled new-upstream tokens fail-closed. Depends only on the
 install / upgrade depend on it, never the reverse.
 
 The verbatim-script hash policy (``classify_verbatim``) is *not* here: it is a
-hash check, never a text merge, and couples to ``_sha256_hex`` (the lockfile/hash
-cluster migrating at Stage 5); it stays in the engine for now.
+hash check owned by the lockfile module with ``_sha256_hex``.
 
-Pure motion from the pre-split monolith (Stage 3): the symbols are unchanged; only
-their home moved. Loaded via the engine's verifying finder, so this file's real
+Loaded via the engine's verifying finder, so this file's real
 path is confirmed within the Cairn root before it executes.
 
 Promises:

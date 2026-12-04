@@ -1,5 +1,4 @@
-"""`upgrade --retire-wrapper NAME` and its side in `verify_integrity` (defect arc
-B, chunk C5).
+"""`upgrade --retire-wrapper NAME` and the corresponding integrity check.
 
 A vendor wrapper such as `CLAUDE.md` is a file the adopter may delete on purpose.
 Retiring it records that choice on the wrapper's lockfile record

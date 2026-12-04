@@ -96,7 +96,7 @@ from .security import (  # noqa: E402
 # -----------------------------------------------------------------------
 # Configuration / tokens / profile resolution -> _scaffold/config.py
 # -----------------------------------------------------------------------
-# Extracted to the config leaf (scaffold-split Stage 4); pure stdlib. Re-exported
+# Extracted to the config leaf; pure stdlib. Re-exported
 # here so the engine's internal references and the ``install.scaffold`` facade
 # are unchanged. The trust anchor ``_MODULE_MAPPINGS`` is owned here now (plan
 # 0B.3); security_check.py imports it from this narrow owner. The dev-tree /
@@ -138,11 +138,10 @@ from .config import (  # noqa: F401  (re-exported for the facade)
 # ---------------------------------------------------------------------------
 # Token / slot / module-merge templating helpers -> _scaffold/slotmerge.py
 # ---------------------------------------------------------------------------
-# Extracted to the slotmerge leaf (scaffold-split Stage 2). Re-exported here so
+# Extracted to the slotmerge leaf. Re-exported here so
 # the engine's internal references and the ``install.scaffold`` facade are
-# unchanged. ``run_module_merge_pass`` stays in the engine below (install-time
-# orchestrator coupling to ``_MODULE_MAPPINGS`` / ``InstallSpec``; it joins
-# install.py at Stage 6).
+# unchanged. ``run_module_merge_pass`` lives in install.py, which owns the
+# install-time orchestration.
 from .slotmerge import (  # noqa: F401  (re-exported for the facade)
     _CUSTOMIZED_MARKER_RE,
     _DOC_AUTHOR_TOKENS,
@@ -173,7 +172,7 @@ from .slotmerge import (  # noqa: F401  (re-exported for the facade)
 # -----------------------------------------------------------------------
 # Fresh-install subsystem -> _scaffold/install.py
 # -----------------------------------------------------------------------
-# Extracted to the install module (scaffold-split Stage 6); layer-6 subsystem
+# Extracted to the install module; layer-6 subsystem
 # depending downward on config/security/slotmerge/lockfile. Re-exported here so
 # the engine's internal references (upgrade/cli call sites) and the
 # ``install.scaffold`` facade are unchanged. The shared _cairn_root/
@@ -213,7 +212,7 @@ from .install import (  # noqa: F401  (re-exported for the facade)
 # -----------------------------------------------------------------------
 # Upgrade subsystem -> _scaffold/upgrade.py
 # -----------------------------------------------------------------------
-# Extracted to the upgrade module (scaffold-split Stage 7); layer-7, depends
+# Extracted to the upgrade module; layer-7, depends
 # downward on config/security/merge/slotmerge/lockfile/install. Re-exported here
 # so the engine's internal references (the cli's main/dispatch) and the
 # ``install.scaffold`` facade are unchanged. The canonical root resolver
@@ -280,12 +279,12 @@ from .upgrade import (  # noqa: F401  (re-exported for the facade)
 # -----------------------------------------------------------------------
 # Lockfile data / read / emit / classify core -> _scaffold/lockfile.py
 # -----------------------------------------------------------------------
-# Extracted to the lockfile leaf (scaffold-split Stage 5); pure stdlib. Re-exported
+# Extracted to the lockfile leaf; pure stdlib. Re-exported
 # here so the engine's internal references and the ``install.scaffold`` facade
 # are unchanged. The trust anchor (read_lockfile + lock constants + _LIVING_STATE_DSTS)
 # is owned here now (plan 0B.3); verify_integrity.py imports it from this narrow
 # owner. The install-time WRITER write_install_lockfile + _lock_file_list stay in
-# the engine below (onboarding/manifest coupling; they join install.py at Stage 6).
+# install module with the onboarding and manifest writers.
 from .lockfile import (  # noqa: F401  (re-exported for the facade)
     _BASE_CACHE_REL,
     _LIVING_STATE_DSTS,
@@ -308,12 +307,12 @@ from .lockfile import (  # noqa: F401  (re-exported for the facade)
 # ---------------------------------------------------------------------------
 # Token- + slot-aware 3-way merge engine -> _scaffold/merge.py
 # ---------------------------------------------------------------------------
-# Extracted to the merge module (scaffold-split Stage 3); depends on the
+# Extracted to the merge module; depends on the
 # slotmerge leaf. Re-exported here so the engine's internal references (the
 # upgrade machinery's merge_file / SlotError call sites) and the
 # ``install.scaffold`` facade are unchanged. classify_verbatim (the verbatim
 # hash policy) stays below -- it is never a text merge and couples to
-# _sha256_hex (the lockfile cluster migrating at Stage 5).
+# _sha256_hex in the lockfile module.
 from .merge import (  # noqa: F401  (re-exported for the facade)
     MergeResult,
     Slot,
@@ -328,7 +327,7 @@ from .merge import (  # noqa: F401  (re-exported for the facade)
 # -----------------------------------------------------------------------
 # CLI entry points -> _scaffold/cli.py
 # -----------------------------------------------------------------------
-# Extracted to the cli module (scaffold-split Stage 8); the top layer -- imports
+# Extracted to the cli module; the top layer -- imports
 # downward from every subsystem. Re-exported here so the launcher
 # (install/scaffold.py -> _engine.main()) and the install.scaffold facade are
 # unchanged. cli.py carries a copy of this module docstring so build_arg_parser's

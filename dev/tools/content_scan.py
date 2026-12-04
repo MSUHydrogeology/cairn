@@ -307,9 +307,7 @@ _ASCII_GUARD = "\u00ad"  # SOFT HYPHEN -- the lowest covered code point
 # Script ranges for the per-token homoglyph check. Mixing any two of these
 # (or any of them with Latin) inside one token is a classic homoglyph
 # vector. Curated, **not** exhaustive -- the scanner is a witness, not a
-# proof; a hit is cleared with a `cairn-accept` marker. Expanded beyond the
-# original Latin/Cyrillic/Greek per security-hardening Chunk 10 to cover the
-# other common Latin-confusable scripts.
+# proof; a hit is cleared with a `cairn-accept` marker. The ranges include common Latin-confusable scripts.
 _SCRIPT_RANGES: tuple[tuple[str, int, int], ...] = (
     ("cyrillic", 0x0400, 0x052F),     # Cyrillic + Cyrillic Supplement
     ("greek", 0x0370, 0x03FF),        # Greek and Coptic block

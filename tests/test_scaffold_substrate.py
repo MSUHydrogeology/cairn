@@ -219,10 +219,8 @@ def test_trust_anchor_imports_are_owner_specific_not_runtime_isolated(tmp_path):
 
 # --- substrate Security Review regressions ----------------------------------
 #
-# Two of these exercise the launcher's submodule finder + failed-load cleanup, which the
-# real engine cannot trigger yet (it has no submodules until Stage 1). They run a
-# COPY of the production launcher over a synthetic engine tree, so the contract
-# is pinned BEFORE security.py is extracted.
+# The submodule finder and failed-load cleanup checks run a copy of the
+# production launcher over a synthetic engine tree to control the load failure.
 
 # The guard-installing prologue the REAL engine __init__ runs as its first action
 # A fake engine must replicate it, else its submodule imports are

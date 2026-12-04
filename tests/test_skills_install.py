@@ -1,5 +1,4 @@
-"""Install-path tests for the lifecycle-routine skills (Chunk 4 of the
-executing plan `2026-06-01-claude-cairn-vendor-neutral-skills`).
+"""Install-path tests for the lifecycle-routine skills.
 
 A real scaffold of a scratch adopter repo must:
 

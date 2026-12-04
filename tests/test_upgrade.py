@@ -1112,7 +1112,7 @@ class TestUpgradeModes:
 
     def test_to_ref_requires_git_source(self, tmp_path: Path, monkeypatch) -> None:
         assert _install(tmp_path) == 0
-        # _cairn_is_git is owned by the upgrade submodule (scaffold-split Stage 7);
+        # _cairn_is_git is owned by the upgrade submodule;
         # cmd_upgrade reads it from there, so patch it at its owning module object --
         # the facade re-export is a separate binding that the internal caller no
         # longer observes once the symbol has been extracted out of the engine

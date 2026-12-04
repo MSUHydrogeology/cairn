@@ -1,5 +1,4 @@
-"""Contract tests for the canonical SKILL.md sources (Chunk 3 of the executing
-plan `2026-06-01-claude-cairn-vendor-neutral-skills`).
+"""Contract tests for the canonical SKILL.md sources.
 
 Every lifecycle SKILL.md must:
 

@@ -1,9 +1,7 @@
 """The profile loader's closed line grammar (`profile-parse-fail-open`).
 
-Every NEW node this plan adds lives here, in a module carrying **no
-module-level marker** — the gate manifest records a module-level ``pytestmark``
-skipif against every node in the file, so a node added to a marked module reads
-as ``SKIP-XFAIL-NEW`` (plan *Gate accounting* item (ii)).
+The module has no module-level marker, so a skip condition cannot hide all
+of its checks.
 
 Guards:
 - install._scaffold.config.load_config
@@ -42,18 +40,18 @@ install/profiles/solo-greenfield.yml — the parity sweep reads the whole shippe
 
 Four properties are under test:
 
-* **Chunk A** — ``upgrade --plan``'s lockfile fallback is *audible*:
+* **Reported fallback** — ``upgrade --plan`` reports its fallback:
   it names what it swallowed on stderr and still plans under the lockfile
   profile.
-* **Chunk B** — the profile reader is a **recognizer**: every non-blank
+* **Closed grammar** — the profile reader is a **recognizer**: every non-blank
   line matches one of the eight accepted forms or the profile is refused with
   ``<path>:<line>: <reason>`` and a rewrite.  Totality is asserted through
   ``--summary`` and a real install (every refused profile exits non-zero and
-  leaves the target empty); soundness against PyYAML is Chunk D.
-* **Chunk C** — an unrecognized profile key **refuses before any write**; the
+  leaves the target empty); the parity check covers agreement with PyYAML.
+* **Unknown keys** — an unrecognized profile key **refuses before any write**; the
   recognized set is *derived*, never hand-maintained; a reserved ``schema`` key
   is read first so a future engine can say "this profile declares schema N".
-* **Chunk D** — a drift gate over a **marker-defined corpus** of everything
+* **Reader parity** — a drift gate over a **marker-defined corpus** of everything
   Cairn ships, writes or documents, read through ``load_config`` with LF, CRLF
   and CR line endings and asserted equal to ``yaml.safe_load``, with an
   oracle-identity canary and a divergence canary so the gate cannot pass
@@ -105,7 +103,7 @@ import re
 
 
 # ---------------------------------------------------------------------------
-# Chunk A -- the upgrade-path fallback stops swallowing
+# the upgrade-path fallback stops swallowing
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(scope="module")
@@ -217,7 +215,7 @@ def _oracle():
 
 
 # ---------------------------------------------------------------------------
-# Chunk B -- grammar soundness (against the oracle) and totality (structural)
+# grammar soundness (against the oracle) and totality (structural)
 # ---------------------------------------------------------------------------
 
 #: Seeds: the proposal's twelve-row divergence table plus the Internal
@@ -443,7 +441,7 @@ def test_a_profile_that_cannot_be_read_or_honoured_is_refused_before_any_write(
 
 
 # ---------------------------------------------------------------------------
-# Chunk C -- the closed key set, the derived whitelist, the reserved `schema`
+# the closed key set, the derived whitelist, the reserved `schema`
 # ---------------------------------------------------------------------------
 
 
@@ -761,7 +759,7 @@ class TestReservedSchemaKey:
 
 
 # ---------------------------------------------------------------------------
-# Chunk D -- the drift gate: a marked corpus, both writers, and two canaries
+# the drift gate: a marked corpus, both writers, and two canaries
 # ---------------------------------------------------------------------------
 
 _BOOTSTRAP_MD = CAIRN_ROOT / "install" / "BOOTSTRAP.md"

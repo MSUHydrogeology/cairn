@@ -1,15 +1,11 @@
 """
 2-layer regression test for ``docs/quickstart.md``.
 
-The quickstart is the adopter-friction package's load-bearing
-first-contact surface (modflow_tools plan stem:
-``2026-05-28-claude-cairn-adopter-friction-package``, Chunk 3).
 A page that prescribes shell commands and lifecycle steps drifts
 silently across releases unless tested.  This module is the
 regression gate.
 
-**Two layers, separately named** (per accepted Plan-review
-finding):
+**Two layers:**
 
 * **Layer A (deterministic shell coverage)**: drives the literal
   shell commands in Steps 1-3 of the quickstart against a temp
@@ -28,9 +24,7 @@ finding):
   ``LAYER_B_IS_LIFECYCLE_SHAPE_ONLY = True`` documents the
   boundary: passing Layer B proves the lifecycle's *shape* is
   achievable on the installed tree, not that an agent reading
-  the quickstart prose will produce the same shape.  The
-  literal-pilot evidence (modflow_tools plan Chunk 4) is the
-  only evidence the prompt-mediated path works for an adopter.
+  the quickstart prose will produce the same shape.
 
 Guards:
 - install._scaffold.config._CORE_MAPPINGS

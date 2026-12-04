@@ -322,31 +322,15 @@ class RegistryEntry:
 # cannot be added here without this comment (and the review it names) moving
 # with it.
 #
-# The registry was EMPTY at activation v1 (Decision, api-web-security-modules
-# / security-verification-activation, 2026-08-03): a dormant entry for an
-# unaccepted or uninstalled capability is not permitted. Admission requires
-# an accepted capability proposal, a reviewed plan with execution evidence
-# for the exact evidence mode, a complete lockfile mapping group, schema and
-# precedence tests, a Security Review of the registry change, and -- for a
-# ``living_state`` policy binding -- execution evidence for the compensating
-# controls that replace the digest (additionally gated on Maintainer
-# ratification of the living-state narrowing). No entry met that bar until
-# now. The 2026-10-29 dispatcher-content-scan plan admits the offline
-# content-security tripwire after binding its runner, scanner, roots,
-# residual baseline, and allowlist to installed lock records. That entry has
-# no adopter-controlled path or policy field.
-#
-# Three entries admitted:
-# ``api-access-security`` and ``web-hosting-security``, the two capabilities
-# this plan pair ships. Both clear every gate above: the accepted proposal,
-# this reviewed plan (with both declared review rounds landed), the complete
-# lockfile mapping group (Chunk F), this module's own schema and precedence
-# tests (below), the Security Review of this registry change, and -- because
-# both declare ``policy_binding_mode: living_state`` -- the Maintainer's
-# ratification of the living-state narrowing plus execution evidence for
-# its compensating controls (``_LIVING_STATE_DSTS`` above carries both policy
-# destinations, added in this SAME commit). Together with content-security,
-# the registry admits exactly these three.
+# A dormant entry for an unaccepted or uninstalled capability is not
+# permitted. Admission requires an accepted capability proposal, a reviewed
+# plan with execution evidence for the exact evidence mode, a complete
+# lockfile mapping group, schema and precedence tests, and a Security
+# Review of the registry change. A living-state policy binding also needs
+# execution evidence for compensating controls and Maintainer ratification.
+# The offline content-security entry has no adopter-controlled path or
+# policy field. The API and web entries bind their policy paths as living
+# state in the lockfile.
 # ---------------------------------------------------------------------------
 _TOOL_PREFIX = "dev/tools/" if _HERE.name == "tools" and _HERE.parent.name == "dev" else "scripts/"
 _REGISTRY: dict[str, RegistryEntry] = {
@@ -447,8 +431,7 @@ def _load_lockfile(path: Path | None = None) -> dict[str, Any] | None:
 
 
 #: The declared, source-owned set of module IDs this dispatcher treats as a
-#: security capability (api-web-security-modules / Chunk G, replacing the
-#: prior ``-security`` NAME-SUFFIX heuristic. Explicit declaration keeps
+#: security capability. Explicit declaration keeps
 #: selection independent of module naming; content-security is admitted only
 #: after its reviewed offline leg and apparatus bindings landed.
 #:

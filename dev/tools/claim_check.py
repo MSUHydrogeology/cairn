@@ -314,14 +314,10 @@ _PLACEHOLDER_CHARS = ('<', '>', '*', '{', '}')
 #     not carry.
 #   * ``External-repo path:`` cites a path that resolves in a sibling
 #     repository (e.g., a path in another repo checked out alongside
-#     this one).  Added 2026-05-21 per the accepted cairn-doctrine-sync-
-#     may-19-21 plan's Chunk 0 (plan-design choice resolving the
-#     residual claim_check problem).
+#     this one).
 # Any keyword -- singular or plural, any case, optionally as a list
 # item -- exempts the line's path / line-bounds tokens from the hard
-# checks.  This is a requirement of the work-
-# intents proposal (``2026-05-19-codex-local-claim-system``) plus the
-# 2026-05-21 External-repo paths extension.
+# checks.
 _MARKER_LINE_RE = re.compile(
     r'^\s*(?:(?:[-*+]|\d+[.)])\s+)?'
     r'(?P<kind>proposed|untracked|external-repo)\s+paths?:',

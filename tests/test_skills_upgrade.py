@@ -1,5 +1,4 @@
-"""Upgrade round-trip for the lifecycle-routine skills (Chunk 4.5 of the
-executing plan `2026-06-01-claude-cairn-vendor-neutral-skills`).
+"""Upgrade round-trip for the lifecycle-routine skills.
 
 The canonical skill artifacts participate in the shipped
 upgrade machinery exactly like a ``core/`` file --
