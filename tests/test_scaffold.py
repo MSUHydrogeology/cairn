@@ -703,6 +703,18 @@ class TestCLI:
         assert read_lockfile(tmp_path)["profile"]["preset"] == "scientific-starter"
         assert not (tmp_path / "dev/tools/meter.py").exists()
 
+    def test_unknown_explicit_module_refuses_before_preview_or_install(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        from install.scaffold import main
+        cfg = tmp_path / "profile.yml"
+        cfg.write_text("project_name: Unknown module\nmodules:\n  - no-such-module\n")
+        root = repository_root(Path(__file__))
+        for route in (["--summary"], ["--manifest"], ["--target", str(tmp_path), "--cairn-root", str(root)]):
+            assert main(["--config", str(cfg), *route]) != 0
+            assert "unknown module(s): no-such-module" in capsys.readouterr().err
+        assert list(tmp_path.iterdir()) == [cfg]
+
     def test_rerun_skips_existing_files_by_default(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:

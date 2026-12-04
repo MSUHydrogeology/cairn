@@ -212,9 +212,7 @@ Module selection
   Kernel (always):       lifecycle, Maintainer authority, append-only
                          deliberation, dev/ tree, baseline coordination,
                          session routines
-  Default-on (selected): reflections, claim-check, incident-trackers,
-                         documentation-plan, content-security,
-                         security-verification, work-intents, test-graph
+  Modules (selected):   <the roster from --summary for this profile>
   Token-gated:           <modules selected by filled declared tokens, or "none">
   Team-gated (selected): <list, or "none">
   Team-gated (deferred): <list with reason, or "none">
@@ -226,10 +224,10 @@ Module selection
 Does this profile look right before I install anything?
 ```
 
-When a `preset:` is used, this summary is generated **before installation**
-by `python install/scaffold.py --summary --config <profile>` (it resolves
-the preset + overrides + axes and prints this block without writing any
-files) — the durable pre-install acceptance artifact.
+Use `python install/scaffold.py --summary --config <profile>` **before
+installation** to resolve the preset, exact list, or fresh default and show
+the actual module roster. Use that output in the acceptance record and add
+the reasons for the placement. It writes no files.
 
 **Do not proceed to Act II until the Maintainer has accepted the
 profile.** If corrections are needed, revise and re-present.

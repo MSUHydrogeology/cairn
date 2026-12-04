@@ -46,7 +46,7 @@ modules_add:
 Run `python install/scaffold.py --summary --config profile.yml` from
 a Cairn checkout — a release tag you have verified, per
 `install/PROVENANCE.md` — against a copy of this YAML. It should
-report a **9-module roster** — the eight default-on modules
+report a **9-module roster** — the eight modules kept by `solo-greenfield`
 (`reflections`, `claim-check`, `incident-trackers`,
 `documentation-plan`, `content-security`, `security-verification`,
 `work-intents`, `test-graph`) plus `legacy-agent` — with **zero staffability

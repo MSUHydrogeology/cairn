@@ -71,6 +71,7 @@ from .config import (
     PresetError,
     _AXES,
     _GITIGNORE_SEEDS,
+    _MODULE_MAPPINGS,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
     _as_str_list,
@@ -212,6 +213,9 @@ def _fresh_selection(
             raise PresetError("a profile may not set both `preset:` and `modules:`; "
                               "use a literal list or tune a preset with modules_add/modules_remove.")
         modules = succeed_retired_modules(_as_str_list(cfg["modules"], "modules"))
+        unknown = [name for name in modules if name not in _MODULE_MAPPINGS]
+        if unknown:
+            raise PresetError("unknown module(s): " + ", ".join(map(_display_name, unknown)))
         return cfg, modules, cfg, None
     if "preset" not in cfg:
         if token_gated_modules(cfg) or cfg.get("modules_add") or cfg.get("modules_remove"):
@@ -230,6 +234,8 @@ def main(argv: list[str] | None = None) -> int:
     - A fresh profile without a module selection uses the scientific starter.
       The same roster is visible through summary and its selected manifest.
       The unrestricted manifest still lists every installable file.
+    - An unsupported explicit selection fails before reporting a selected
+      roster or changing the target.
     """
     raw = sys.argv[1:] if argv is None else argv
     # `scaffold.py upgrade ...` routes to the adopter upgrade path, which has

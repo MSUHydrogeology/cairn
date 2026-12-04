@@ -1,7 +1,7 @@
 # Plan: Make adoption levels real install choices
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-profiles-as-adoption-levels.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -90,7 +90,7 @@ from each of the new level profiles. Scoped prose checks passed.
 
 **REVISE.** Two paths can present a roster that is not the one installed:
 
-1. `install/_scaffold/cli.py:_fresh_selection` accepts any name in a literal `modules:` list. The summary shows that name, but `install/_scaffold/install.py:install_modules` warns and skips an unknown module. A misspelled safeguard can therefore appear in the approved selection and be absent from the installed files. The blank-preset check does not cover this path. Refuse an unsupported literal selection before writing and show that refusal through the public selection and install routes.
+1. `_fresh_selection` in `install/_scaffold/cli.py` accepts any name in a literal `modules:` list. The summary shows that name, but `install_modules` in `install/_scaffold/install.py` warns and skips an unknown module. A misspelled safeguard can therefore appear in the approved selection and be absent from the installed files. The blank-preset check does not cover this path. Refuse an unsupported literal selection before writing and show that refusal through the public selection and install routes.
 2. `install/BOOTSTRAP.md` I-6 still instructs the agent to present a fixed eight-module default-on list, including the test graph and work intents, although the default starter selects only content security. Replace that fixed example with the actual resolved selection and preserve the stop for Maintainer approval.
 
 I inspected the implementation at `0ac89f20`, the plan and reported focused checks. The checks cover the default's saved identity and next upgrade, each old preset, representative overrides, and selected manifest comparisons; I did not repeat them. Walking the legacy guidance for a small offline project accepting untrusted local files leads to a security-review recommendation independent of size. A linked path is skipped, and missing facts leave placement open; the guidance keeps the roster approval and Meter consent separate. This is a reading of the instructions, not an executed agent assessment.
@@ -100,3 +100,12 @@ I inspected the implementation at `0ac89f20`, the plan and reported focused chec
 1. **What already exists?** Preset resolution, the manifest and the lock's embedded profile support a shared selection and upgrade fallback.
 2. **Is the arc complete?** The compatibility and default-upgrade checks are reported; the two roster discrepancies above remain.
 3. **Is there a simpler set of changes?** Validate the literal selection in the shared selection path and derive the approval example from the existing summary.
+
+## Code review response
+
+1. **Guard.** Summary, selected manifest and install now refuse an unknown
+   module in a literal selection. The focused refusal check confirmed the
+   target was untouched.
+2. **Accept.** Bootstrap now uses the actual preview for the approval roster.
+   The template inventory and the legacy recipe distinguish the older presets
+   from the new default. The three changed pages passed the scoped prose check.

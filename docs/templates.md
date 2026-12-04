@@ -154,14 +154,14 @@ registry. Documentation-plan installs `dev/tools/token_budget.py`.
 
 | Set | Module | Selected when |
 |-----|--------|---------------|
-| default-on | `claim-check` | default |
-| default-on | `reflections` | multi-agent adoptions; a solo, single-agent project may omit (the cross-agent handoff function disappears) |
-| default-on | `content-security` | default; explicit `modules_remove` opt-out for operator-attached-only workflows |
-| default-on | `security-verification` | default; installs the local evidence *route* — the dispatcher plus its source-owned registry, which ships **empty**, so an adopter with no admitted security capability gathers nothing and is told so |
-| default-on | `work-intents` | default; file claims and plan-step `stage` records; its commit hooks are opt-in |
-| default-on | `test-graph` | default; the test graph's tools, for a Python project with `tests/` (`test_graph.py init` refuses otherwise) |
-| default-on | `incident-trackers` | default |
-| default-on | `documentation-plan` | default; installs `dev/tools/token_budget.py` |
+| default-on | `claim-check` | project, team and compatibility presets |
+| default-on | `reflections` | project, team and compatibility presets |
+| default-on | `content-security` | starter, project, team and compatibility presets; adjustable in a full preset |
+| default-on | `security-verification` | compatibility presets or explicit choice; the evidence dispatcher gathers nothing until a capability is admitted |
+| default-on | `work-intents` | team and compatibility presets; its commit hooks are opt-in |
+| default-on | `test-graph` | compatibility presets or explicit choice for Python projects with `tests/` |
+| default-on | `incident-trackers` | compatibility presets or explicit choice |
+| default-on | `documentation-plan` | project, team and compatibility presets; installs `dev/tools/token_budget.py` |
 | token-gated | `python-security` | selected when `python_package` is declared and filled; never for a non-Python adopter |
 | team-gated | `dual-review` | the team has two agent types, or multiple humans |
 | team-gated | `domain-agents` | the codebase is large *and* the agent team is multiple |
