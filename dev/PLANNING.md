@@ -6,7 +6,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Where Cairn stands
 
-- Released: [0.9.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.1) on 2026-12-03, DOI [10.5281/zenodo.24783828](https://doi.org/10.5281/zenodo.24783828), with its installable ZIP; before it [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0), DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513). Next is v0.10, opening with step 0 and the Consumer's post-tag pass.
+- Released: [0.9.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.1) on 2026-12-03, DOI [10.5281/zenodo.24783828](https://doi.org/10.5281/zenodo.24783828), with its installable ZIP; before it [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0), DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513). v0.10 development is complete through Step 7. The [release procedure](release/RELEASE_PROCESS.md) is next.
 - Standing directions, in short: science projects first; ship good code, not perfect; Windows is an equal partner; run the fewest tests, once; v0.9 is a tightening release, defects first. Full text: [`rules/planning-board.md`](rules/planning-board.md) > Standing directions.
 
 **Push order (Maintainer, 2026-12-03, question dialog: "Merge and push").** Actor: the coordinating Claude session. Source: the commit that records this order, on `0.10-dev`. Remote: origin (github.com/MSUHydrogeology/cairn). Destination: `refs/heads/0.10-dev`, fast-forward. Limits: no force, no tag, no other ref.
@@ -59,7 +59,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 4 | ~~Align presets and offers with adoption levels~~ | done | [plan](plans/archive/2026-12-04-codex-adoption-steps.md) |
 | 4 | ~~Evaluate budget offers and add the measured test-time offer~~ | done | [plan](plans/archive/2026-12-04-codex-offer-test-graph-at-budget.md) |
 | 4 | ~~Offer adopters a release guide and starter keep list~~ | done; #82 and #83 closed | [plan](plans/archive/2026-12-04-codex-adopter-release-guide.md) · [#75](https://github.com/MSUHydrogeology/cairn/issues/75) (starter templates and automatic check still open) |
-| 5 | ~~Give scientific Operators run rules, private records and result checks~~ | done; graph refresh in the next related batch | [plan](plans/archive/2026-12-04-codex-scientific-operator.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) (wider scientific governance remains open) |
+| 5 | ~~Give scientific Operators run rules, private records and result checks~~ | done | [plan](plans/archive/2026-12-04-codex-scientific-operator.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) (wider scientific governance remains open) |
 | 7 | ~~Encourage a reflection at the close of each work day~~ | done | [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
 | 7 | ~~Count confirmed repeats of the five watched lifecycle problems~~ | done | [count](measurement/lifecycle-recurrences.md) · [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
 | 7 | ~~Route lasting lessons and Maintainer corrections into shared records~~ | done | [plan](plans/archive/2026-12-04-codex-session-end-lessons.md) |
