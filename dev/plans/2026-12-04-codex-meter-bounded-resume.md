@@ -1,7 +1,7 @@
 # Plan: Resume Meter from checked log bookmarks
 
 **Source proposal**: [Read new Meter replies from their saved positions](../proposals/archive/2026-12-04-codex-meter-bounded-resume.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -53,3 +53,12 @@ The resumed reader needs to keep each batch tied to one checked source and prese
 1. **What already exists?** The stream verifies bookmarks, the ledger commits complete rows with their cursor, and the fork verifier already has a bounded full-parent lookup.
 2. **Is the arc complete?** The plan preserves the right boundaries in principle. The source check must govern publication, and both fork paths must distinguish a suffix from full evidence.
 3. **Is there a simpler set of changes?** Keep the final source check in the shared stream and use one eligibility condition for complete fork history at both call sites.
+
+
+## Plan review response
+
+Verify the same open file and its named entry through the context and suffix
+read. Discard the batch and keep the old cursor if it changes. Add public
+negative cases for conflicting turn evidence and for a changed source.
+Only whole batches qualify as copied-fork parent evidence in both paths. A
+suffix cannot keep the existing bounded parent re-read from being considered.
