@@ -1,7 +1,7 @@
 # Plan: Match delegated claims to the Git hooks
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-resolve-subagent-claim-identity.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/working-agreements.md
@@ -17,7 +17,7 @@ Claim creation and both hooks use the current work-intent identity resolver. The
 ## The work
 
 - Trace issue #110's Claude Code child claim and Git commit across separate invocations in a disposable repo. Record the identity sources and whether the claim owner, pre-commit identity and session token, and post-commit release identity all derive from the same child. Keep native identifiers, transcript content and credentials out of the record. If the reported route cannot supply verified child identity consistently, record the unsupported route and keep existing overlap and release behavior there.
-- In `dev/tools/_intent/identity.py`, reuse the existing identity/token derivation for a stable child identity only when it is supported and bound to the same parent context. Use the verified child consistently in `cli.py` and `conflict.py` if a caller needs a change. Avoid widening the transcript reader or treating a parent session, display name or a guessed child as a confirmed claimant. Keep current configuration, stored IDs and hook policy. A recognized but ambiguous delegated route cannot silently gain own-claim suppression or release another agent's claim.
+- In `dev/tools/_intent/identity.py`, reuse the existing identity and token derivation for a stable child identity only when it is supported and bound to the same parent context. Use the verified child consistently in `cli.py` and `conflict.py` if a caller needs a change. Keep the existing overlap policy's independent session evidence even if child ownership cannot be proven. In that case grant neither own-claim suppression nor automatic release of another claim. Avoid widening the transcript reader or treating a parent session, display name or a guessed child as a confirmed claimant. Keep current configuration and stored IDs.
 - Keep matching copies in `templates/modules/team-gated/_intent/`. For unresolved or ambiguous ownership, tell the caller that the child cannot be verified and point to the existing isolated-worktree recovery. Record the same guidance in the existing intent documentation. Keep stage metering and governing instructions as they are.
 
 ## Scope check
@@ -26,7 +26,7 @@ Preserves the accepted proposal and its review response.
 
 ## Shown working
 
-Use the existing public intent-hook fixture in `tests/test_intents.py`. Test a delegated claim and explicit Git commit in separate shell processes, release of only the matching claim, ordinary non-delegated commit, and sibling overlap. Check a claimed identity with no matching child token. Ambiguity must preserve the overlap response and another writer's claim and give the recovery diagnostic. Verify the reported route before claiming #110 closed. Use synthetic identity data in fixtures and compare the installed copies.
+Use the existing public intent-hook fixture in `tests/test_intents.py`. Test a delegated claim and explicit Git commit in separate shell processes, release of only the matching claim, ordinary non-delegated commit, and sibling overlap. Exercise a child identity with no matching token or with the wrong parent through Git. Verify that a separately established overlap still blocks when required, and that a commit under the existing warning policy leaves the other writer's claim held. Check the unresolved identity diagnostic. Verify the reported route before claiming #110 closed. Use synthetic identity data in fixtures and compare the installed copies.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-03
 
