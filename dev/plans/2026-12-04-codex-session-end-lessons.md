@@ -30,3 +30,15 @@ Changes the wording and the default reflection body. Session triggers and author
 ## Shown working
 
 Use the existing session-render and manual-invocation checks. Exercise the real reflection command in scratch and verify its new section appears on the private path without touching additional files. A fresh reader walks a clear stop, ordinary pause, explicitly requested reflection, full handoff and unattended orientation. Use one non-private hypothetical recurrence reported twice to verify the one-count rule and durable lesson routing. Group graph refresh with the overlapping Operator install and skill guards after archival.
+
+## Plan review -- GPT-6.1 Terra -- 2026-12-04
+
+No actionable finding. The plan matches the accepted standard scope: one conversational offer at a clear end of day, explicit direction before execution, a prompt in both identical session-tool copies, and a Cairn-only recurrence count with dated evidence and duplicate incidents counted once. Private reflections stay local; durable corrections and sanitized adopter observations follow existing shared-rule or issue-draft routes. The bounded scratch and reader walkthroughs cover the changed scaffold and manual-only boundary without changing routine enforcement.
+
+I read the plan, accepted proposal, learning strategy, session-end skill and published method at `b2b5cb76`. I did not run tests, inspect private reflections or audit harness memory.
+
+**Foundations**:
+
+1. **What already exists?** The manual session-end routine, reflection scaffold and existing review and proposal routes carry the work.
+2. **Is the arc complete?** The plan covers both shipped and local copies, the tracked count, later recurrence checks and the separate Dashboard home.
+3. **Is there a simpler set of changes?** The small prompt and shared note reuse existing workflows without a new tracker or automation.
