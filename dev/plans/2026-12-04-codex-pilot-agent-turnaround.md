@@ -40,3 +40,42 @@ The plan needs two corrections before implementation. I read the committed plan 
 1. **What already exists?** The archive already reads saved Meter usage and renders a cost table; `intent stage --json` supplies a declaration. The plan reuses both.
 2. **Is the arc complete?** The plan names the shipped archive and template, the guide, and the public recording path. The two findings above leave the evidence explanation and attribution check incomplete.
 3. **Is there a simpler set of changes?** I found no smaller change that preserves the accepted pilot. I searched the archive, templates and archive tests for existing turnaround and cost-table handling; the existing table can be extended.
+
+## Plan review -- Codex (Security Review) -- 2026-12-04
+
+The plan needs to define a safe append and keep the ledger local in adopter
+checkouts. I traced the archive, stage, and installer paths at `53767c5eb`.
+There was no recorder to exercise at that revision.
+
+1. **Validate the destination before writing.** The archive's existing
+   `git_read._checked_bytes` checks the opened file and its path for reads.
+   It does not secure a later append. The recorder must check the file it
+   actually opens, require one link, and bind creation and append to the
+   verified measurement directory. Refuse links and Windows reparse points
+   in that path. Use the planted bad input already planned to show that a
+   linked destination leaves a separate target's bytes unchanged.
+2. **Keep the raw ledger out of Git in adopter checkouts.** Cairn's root
+   ignore covers the file, but the installed ignore entries in
+   `install/_scaffold/config.py` include only `meter.json` under the
+   measurement directory. Close this with a verified ignore entry in the
+   adopter checkout, or require the recorder to confirm the destination is
+   ignored and untracked before creating or appending. The latter keeps
+   this pilot out of the installer.
+3. **Treat both inputs as local evidence.** Use the intent tool's resolved log
+   so a linked worktree can find the stage its coordinator declared.
+   `dev/tools/_intent/shared.py` already validates that binding. Keep only
+   the proposed fields in the turnaround ledger. Validate saved rows again
+   at archive time, and render caller-supplied labels through the existing
+   Markdown escaping in `dev/tools/archive.py`. A matched stage establishes
+   attribution to that declaration. The reported duration remains a
+   coordinator observation.
+
+**Foundations**
+
+1. **What already exists?** The checked read, intent stage resolver, and
+   archive table escaping cover the read and render sides.
+2. **Is the arc complete?** The shipped command needs the same checked
+   destination and ledger-locality behavior as the self-hosted command.
+3. **Is there a simpler set of changes?** Reuse the current readers and
+   escaping and keep the new write to one bounded record. I found no need
+   for a new trust or lifecycle mechanism.
