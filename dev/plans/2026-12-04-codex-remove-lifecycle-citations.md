@@ -43,3 +43,15 @@ Add the standing neutrality check to the verification plan. I read the accepted 
 1. **What already exists?** The installer catalog and release keep list identify shipped sources; the existing conventions identify the live rule for replacing lifecycle citations.
 2. **Is the arc complete?** The plan covers the source inventory, mirrors, active exceptions and syntax comparison. The standing neutrality check above remains to be named.
 3. **Is there a simpler set of changes?** Reuse the existing inventory readers and prose gates; no new scanner or permanent test is needed.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+The recorded checks cover the syntax and prose gates, but the residual audit missed expired labels. I read the committed changes at `1bb236b9` against `192e8fea` and the recorded verification. I did not repeat the checks or run tests.
+
+1. **Finish the residual citation audit.** `install/_scaffold/__init__.py` still names plan 0B.3 in two ownership comments, one split across lines, and `tests/test_security_check.py` still cites “Chunks 1-3.” These are within the shipped and test inventory and the record does not classify them as active exceptions. Replace the expired labels with the current ownership or behavior, or record a concrete reason each remains. Recheck residual patterns against these known positives. Evidence: `install/_scaffold/__init__.py` near the config and lockfile imports and `tests/test_security_check.py::test_run_bandit_clean_with_bandit_present`.
+
+**Foundations**:
+
+1. **What already exists?** The recorded installer and release inventory, AST comparison and prose gates cover the intended surfaces and protect executable behavior.
+2. **Is the arc complete?** The changed mirrors and documented checks are accounted for; the residual citations above remain open.
+3. **Is there a simpler set of changes?** Exact patches and a targeted residual search complete the existing approach; no new scanner is needed.
