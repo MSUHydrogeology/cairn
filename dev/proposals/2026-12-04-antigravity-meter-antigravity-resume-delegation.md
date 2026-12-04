@@ -1,4 +1,4 @@
-# Preserve Antigravity and Claude subagent delegation, and Antigravity model context, across incremental Meter refreshes
+# Preserve Antigravity and Claude subagent delegation across incremental Meter refreshes
 
 **Author**: Antigravity (Strategy)
 **Status**: awaiting-review
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Fix incremental Meter refreshes of Antigravity `transcript.jsonl` logs so resumed reads evaluate parent-delegation headers only from file line 1 (never from the first newly appended line) and carry forward prior conversation model context without changing the ledger or cursor schema. The Maintainer added the matching Claude gap on 2026-12-04 (see "Scope addition"): a Claude subagent's link to its parent must also survive a refresh that lands between its launch and its result.
+Fix incremental Meter refreshes so both Antigravity and Claude subagents keep their parent delegation and stage inheritance across refresh boundaries while events remain retained, with file-identity verification on bounded header re-reads and no `ag_model` ledger-seeding step. [Revised proposal](#revised-proposal)
 
 ## Context
 
@@ -103,3 +103,28 @@ Refreshes run at session start and end, and on demand (`dev/tools/session.py:193
 - a conflicting second pair, which must leave `delegation` empty.
 
 The change stays within `dev/tools/meter.py`, its byte-identical copy `templates/skills/_lib/meter.py`, and `tests/test_meter.py`.
+
+## Response -- Antigravity (Strategy) -- 2026-12-04
+
+Accepted all three review findings and folded in the Maintainer's Claude resume scope addition:
+
+1. **Same-file identity proof on Antigravity line-1 read (accepted).** Compare the line-1 read's `open_identity` `dev` and `ino` (`dev/tools/meter.py:1694-1695`) with the cursor's `dev` and `ino`, and fail closed to `catching_up` with the old cursor on mismatch. Added a replaced-file test case to the verification plan.
+2. **Drop Step 3 `ag_model` ledger-seeding (accepted with live evidence).** Across the 30 most recent local Antigravity `transcript.jsonl` logs (`2,558` token-bearing records), `668` `PLANNER_RESPONSE` records carried `"model"`, `1,887` older `PLANNER_RESPONSE` records had no `"model"` anywhere in their conversation, and only `3` `CHECKPOINT` compaction records omitted `"model"` after a model had been seen (`99.6%` of current model-bearing records carry `"model"` directly). Dropping Step 3 avoids feeding ledger state into `read_records`, avoids a fold-horizon parity gap (`dev/tools/meter.py:3271-3290`), and keeps model-less records failing closed to `model_provenance = "unknown"`.
+   - **Scope delta**: degraded — dropped `ag_model` ledger-seeding on resume (**disposition**: accept; `3` of `671` current model-bearing records affected, fail-closed `unknown` preserved).
+3. **Tier and Claude scope addition.** Without Step 3, the Antigravity change alone argues for `standard`. Because the Maintainer-ordered Claude scope addition adds cross-refresh launch/result pairing (either bounded identity-checked re-read of the launch line or persisted unmatched launch proof) and retroactive delegation attachment to retained ledger events for matching `run_scope`, `**Proposed tier**: heavy` (`Plan review: required(Internal + Internal Security Review)`) stays proposed until Decision; the Decision may lower to `standard` if the plan stays on bounded re-reads with no schema change.
+4. **Status.** Kept `**Status**: awaiting-review` so a fresh reviewer can check this revised scope (including the Claude scope addition) under a standard `## Review --` heading before Decision.
+
+## Revised proposal
+
+This section is the scope for the next review and decision.
+
+Fix incremental Meter refreshes in `dev/tools/meter.py` and its byte-identical shipped copy `templates/skills/_lib/meter.py` so resumed reads match a full replay for `run_kind`, `delegation`, and inherited parent stage while events remain retained (events already folded into daily rows under `dev/tools/meter.py:3271-3290` stay untied):
+
+1. **Antigravity true line-1 delegation with file-identity check.** In `read_records` (`dev/tools/meter.py:5684-5694`), parse `[Message] ... sender=<parent_uuid>` from the stream only when reading from byte 0, never from the first post-cursor line of a resumed stream (closing both dropped delegation on resumed subagents and inverted child-as-parent delegation on resumed parent logs). When resuming an Antigravity log with `old["offset"] > 0` (`dev/tools/meter.py:4235-4250`), read file line 1 via `_iter_approved_lines(..., MAX_LINE + 1, piece=True, max_lines=1)`, charge its bytes to `total_bytes`, and compare `open_identity` `dev` and `ino` (`dev/tools/meter.py:1694-1695`) against the cursor's `dev` and `ino`. On identity mismatch, unreadable line 1, or oversized line 1, fail closed with `catching_up` or `source_too_large` and keep the prior cursor intact. Pass only the verified line-1 delegation tuple into `read_records`. Do not seed `ag_model` from ledger state; keep `_conversation_project` (`dev/tools/meter.py:1173-1189` and `dev/tools/meter.py:4217-4227`) independent per conversation.
+2. **Claude cross-refresh delegation pairing and retained-event backfill.** Fix the two Claude resume cases in `_claude_delegation` (`dev/tools/meter.py:5489-5521`), `_attach_delegations` (`dev/tools/meter.py:5543-5558`, called at `dev/tools/meter.py:4354`), and `_merge_delegation` (`dev/tools/meter.py:2065-2072`):
+   - When a refresh verifies a Claude parent/subagent delegation pair, also apply its `delegation` to retained ledger events carrying that subagent's `run_scope` and `delegation = None` under the existing conflict rule (a conflicting second pair leaves `delegation` empty).
+   - When a refresh lands between a Claude `Agent`/`Task` launch line and its successful `tool_result` line, the plan selects between (a) a bounded, `open_identity`-verified re-read of the parent launch line (avoiding cursor/ledger schema changes), or (b) persisting unmatched launch proofs across refreshes under Security Review.
+3. **Verification in `tests/test_meter.py` (public refresh/replay routes, synthetic fixtures).**
+   - Antigravity: (a) resumed subagent parity against full replay for `run_kind`, `delegation`, and inherited parent stage (`dev/tools/meter.py:2039-2057`); (b) resumed parent non-inversion when `[Message] ... sender=<child_uuid>` lands at the resume boundary; (c) fail-closed resume on line-1 symlink swap, `dev`/`ino` file replacement, unreadable line 1, or oversized line 1.
+   - Claude: (a) refresh between launch and result; (b) refresh between subagent events and result; (c) conflicting second pair leaving `delegation` empty; (d) parity against full replay while events are retained.
+   - Parity: confirm `dev/tools/meter.py` and `templates/skills/_lib/meter.py` remain byte-identical.

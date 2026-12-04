@@ -39,7 +39,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 0 | ~~Keep existing test runs with the implementer~~ | done; #111 closed | [proposal](proposals/archive/2026-12-03-codex-keep-test-runs-with-implementers.md) · [#111](https://github.com/MSUHydrogeology/cairn/issues/111) |
 | 0 | ~~Run a focused Windows diagnosis of the retired-module upgrade test~~ | passed on Windows; capture Git outcome if it recurs | [VM plan](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md#windows-diagnosis) |
 | 0 | ~~Route board review advice to the right stage and fix the architecture move's legacy review heading~~ | done | [plan](plans/archive/2026-12-03-codex-route-board-reviews-to-the-right-stage.md) |
-| 0 | Preserve Antigravity subagent delegation and model context across incremental Meter refreshes | proposal review | [proposal](proposals/2026-12-04-antigravity-meter-antigravity-resume-delegation.md) |
+| 0 | Preserve Antigravity and Claude subagent delegation across incremental Meter refreshes | proposal review | [proposal](proposals/2026-12-04-antigravity-meter-antigravity-resume-delegation.md) |
 | 1 | ~~Complete the Consumer's v0.9.1 post-tag pass~~ | done | [proposal](proposals/archive/2026-12-03-codex-consumer-post-tag-091.md) · [record](release/consumer.md) |
 | 1 | ~~Check all live references before retiring archived plans and protect features, tests and rules added in the last two minor release lines~~ | done | [plan](plans/archive/2026-12-03-codex-protect-consumer-retirement-candidates.md) · [v0.9.1 pass](release/consumer.md) |
 | 1 | ~~Match complete rule references in the Consumer checker~~ | done | [proposal](proposals/archive/2026-12-03-codex-match-complete-consumer-rule-references.md) |
