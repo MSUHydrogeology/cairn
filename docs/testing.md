@@ -16,7 +16,7 @@ including what is refused. It lives with the code that keeps it:
 
 * in Python, a `Promises:` list in the docstring of a public function, class or
   module;
-* in Markdown, a `<!-- promises: ... -->` comment at the top of the page.
+* in Markdown, a `promises:` HTML comment at the top of the page.
 
 ```python
 def route_flow(network, inflow):
