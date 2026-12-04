@@ -1,7 +1,7 @@
 # Plan: Give each VM test run a private temporary folder
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-private-vm-test-temporaries.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/development-environment.md, dev/rules/testing.md
