@@ -28,6 +28,10 @@ Preserves the accepted proposal. This is a check for the three documented forms 
 
 Reuse the existing root-count fixture and `tests/test_repo_root.py` to exercise all three forms and one valid lookup. In a disposable fixture, put a counted-parent example in each new scope and verify the public layout check reports all three paths. Apply one path-specific exception and verify that the other paths still fail. Run the layout check on the actual tree. Exercise one changed installer entry, one changed release entry, and the test helper from another working directory. Check corresponding standalone, staged or packaged paths when affected. Run only the named checks that prove a changed public behavior.
 
+The real layout check passed. Seven focused cases passed, covering the three counted forms, the added scopes and exact exception, the audit's archive parent resolution, the board's archived-plan fixture, and the release membership command. The standalone installer body-coverage check used its own source by default and honored a supplied source when run elsewhere. The conventions passed claim, link and snippet checks.
+
+Regular test lookups now use the existing test root helper or a known fixture path. Removed redundant import-path setup and kept ten exact exceptions for existing standalone fallbacks, independent trust proofs, and the intentional fixture. The guarded installer engine and pinned Git reader were not changed by this plan.
+
 ## Plan review -- Codex (Reviewer) -- 2026-12-04
 
 The plan needs a check that each newly covered folder reaches the scanner. I read the accepted proposal, plan, conventions, existing scanner, its allowlist and `tests/test_repo_root.py` at `09f0cfd66`. I did not run tests or audit all callers; the release move is still pending.

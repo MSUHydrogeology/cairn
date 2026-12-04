@@ -585,7 +585,7 @@ class TestRulesMdStarter:
 
     def test_full_install_seeds_rules_md_within_word_budget(self, tmp_path: Path) -> None:
         """A full install seeds rules and stays within the combined cap."""
-        cairn_root = Path(__file__).resolve().parent.parent
+        cairn_root = repository_root(Path(__file__))
         templates_root = cairn_root / "templates"
         assert templates_root.is_dir(), "Cairn templates not available"
         tokens = {"project_name": "RulesDemo", "test_command": "pytest"}

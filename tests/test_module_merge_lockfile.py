@@ -83,12 +83,9 @@ from __future__ import annotations
 
 import ast
 import shutil
-import sys
 from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from install.scaffold import main  # noqa: E402
 from install._scaffold import install as INS  # noqa: E402

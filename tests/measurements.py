@@ -53,8 +53,12 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-#: The Cairn repo root (this file lives in ``<cairn>/scripts/``).
-_CAIRN_ROOT = Path(__file__).resolve().parents[1]
+try:
+    from _repo_root import repository_root
+except ModuleNotFoundError:
+    from tests._repo_root import repository_root
+
+_CAIRN_ROOT = repository_root(Path(__file__))
 _REPO_ROOT = _CAIRN_ROOT
 
 

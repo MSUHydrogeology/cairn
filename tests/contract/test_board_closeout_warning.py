@@ -74,9 +74,7 @@ def test_home_placeholder_and_fenced_items(tmp_path, capsys):
 
 def test_non_ready_and_archived_plans_are_silent(tmp_path, capsys):
     _plan(tmp_path, status="implementing", body="Not run: one check.\n")
-    archived = tmp_path / "dev/plans/archive"
-    archived.mkdir(parents=True)
-    _plan(archived.parent.parent, body="Not run: archived check.\n",
+    _plan(tmp_path, body="Not run: archived check.\n",
           name="archive/2026-01-02-archived.md")
     assert _run(tmp_path, capsys=capsys)[2] == ""
     assert _run(tmp_path, "--archive", capsys=capsys)[2] == ""

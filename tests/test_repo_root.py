@@ -13,6 +13,7 @@ Guards:
 - templates/modules/team-gated/test_coupling.py
 - templates/modules/default-on/claim_check.py
 - dev/.cairn/root-count-allow.json
+- tests.check_cairn.root_count_errors
 
 Whole-file guard reasons:
 dev/tools/repo_root.py — the tests run the helper itself from each place it knows.
@@ -25,8 +26,11 @@ dev/.cairn/root-count-allow.json — the parent-counting check reads the allowli
 from __future__ import annotations
 
 import importlib.util
+import json
 import runpy
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -117,8 +121,6 @@ def test_template_folder_copy_finds_the_checkout_root(copy: str) -> None:
 
 
 def test_known_positive_shows_all_three_parent_counting_shapes(tmp_path: Path) -> None:
-    import sys
-
     sys.path.insert(0, str(REPO / "tests"))
     try:
         import check_cairn
@@ -131,3 +133,26 @@ def test_known_positive_shows_all_three_parent_counting_shapes(tmp_path: Path) -
     tool.parent.mkdir(parents=True)
     shutil.copy(fixture, tool)
     assert len(check_cairn.root_count_errors(tmp_path)) == 3
+
+
+def test_layout_command_checks_new_scopes_and_honors_an_exact_exception(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    paths = ["tests/counted.py", "install/counted.py", "dev/release/counted.py"]
+    for rel in paths:
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True)
+        path.write_text("root = here.parents[1]\n", encoding="utf-8")
+
+    command = [sys.executable, "-B", str(REPO / "tests/check_cairn.py"),
+               "--layout-only", "--root", str(tmp_path)]
+    refused = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, timeout=20)
+    assert refused.returncode == 1, refused.stderr
+    assert all(f"parent counting at {rel}:" in refused.stderr for rel in paths)
+
+    allowed = tmp_path / "dev/.cairn/root-count-allow.json"
+    allowed.parent.mkdir()
+    allowed.write_text(json.dumps({"allow": [{"path": paths[1], "reason": "fixture"}]}), encoding="utf-8")
+    narrowed = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, timeout=20)
+    assert narrowed.returncode == 1, narrowed.stderr
+    assert f"parent counting at {paths[1]}:" not in narrowed.stderr
+    assert all(f"parent counting at {rel}:" in narrowed.stderr for rel in (paths[0], paths[2]))

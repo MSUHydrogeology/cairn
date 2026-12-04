@@ -18,6 +18,11 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+if __package__:
+    from ._repo_root import repository_root
+else:
+    from _repo_root import repository_root
+
 
 def main() -> int:
     """Promises:
@@ -28,7 +33,7 @@ def main() -> int:
     if os.name != "nt" or sys.version_info[:2] != (3, 13):
         print("Native Windows and Python 3.13 are required.", file=sys.stderr)
         return 2
-    root = Path(__file__).resolve().parents[1]
+    root = repository_root(Path(__file__))
     status = subprocess.run(
         ["git", "status", "--porcelain", "--untracked-files=no"],
         cwd=root, check=True, capture_output=True, text=True,

@@ -47,12 +47,9 @@ templates/onboarding/high-rigor-legacy.md — the test counts the day-one tasks 
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from tests._repo_root import repository_root
 

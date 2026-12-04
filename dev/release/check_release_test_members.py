@@ -356,12 +356,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("report", type=Path)
     parser.add_argument("--started-ns", type=int, required=True,
                         help="time.time_ns() recorded before the pytest run")
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--root", type=Path,
+                        help="root to check (defaults to the checkout containing this script)")
     parser.add_argument("--required-files", type=Path,
                         help="adopter-owned JSON list instead of Cairn's security family")
     args = parser.parse_args(argv)
     try:
-        root = args.root.resolve(strict=True)
+        root = args.root.resolve(strict=True) if args.root is not None else Path(__file__).resolve().parents[2]
         required = required_files(root, args.required_files)
         native = (other_platform_skips(root, _host_tag())
                   if args.required_files is None else None)

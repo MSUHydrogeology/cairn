@@ -24,8 +24,11 @@ from install._scaffold import install
 from install._scaffold.cli import main as scaffold_main
 
 
-SESSION_PATH = Path(__file__).resolve().parents[2] / "dev" / "tools" / "session.py"
-SHIPPED_SESSION_PATH = Path(__file__).resolve().parents[2] / "templates" / "skills" / "_lib" / "session.py"
+from tests._repo_root import repository_root
+
+ROOT = repository_root(Path(__file__))
+SESSION_PATH = ROOT / "dev" / "tools" / "session.py"
+SHIPPED_SESSION_PATH = ROOT / "templates" / "skills" / "_lib" / "session.py"
 
 
 def _git(root: Path, *args: str, env=None) -> str:
@@ -349,7 +352,7 @@ def test_posix_links_and_wrong_types_refuse_binding_access(tmp_path, location, s
         config.write_text("project_name: Test\ntest_command: pytest\nmodules: []\n",
                           encoding="utf-8")
         assert scaffold_main(["--config", str(config), "--target", str(root),
-                              "--cairn-root", str(SESSION_PATH.parents[1]),
+                              "--cairn-root", str(ROOT),
                               "--allow-dev", "--force"]) != 0
         assert sentinel.read_text(encoding="utf-8") == "keep"
     finally:
@@ -398,6 +401,6 @@ def test_windows_reparse_points_refuse_binding_access(tmp_path, location, sessio
     config = tmp_path / "profile.yml"
     config.write_text("project_name: Test\ntest_command: pytest\nmodules: []\n", encoding="utf-8")
     assert scaffold_main(["--config", str(config), "--target", str(root),
-                          "--cairn-root", str(SESSION_PATH.parents[1]),
+                          "--cairn-root", str(ROOT),
                           "--allow-dev", "--force"]) != 0
     assert sentinel.read_text(encoding="utf-8") == "keep"

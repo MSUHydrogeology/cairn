@@ -129,11 +129,12 @@ def write_logs(setup, *providers):
     if "claude" in providers:
         (setup.roots["claude"] / "session.jsonl").write_bytes(claude_log(setup.project))
     if "antigravity" in providers:
-        logs = setup.roots["antigravity"] / "brain" / AG_CONVERSATION / ".system_generated/logs"
+        conversation = setup.roots["antigravity"] / "brain" / AG_CONVERSATION
+        logs = conversation / ".system_generated/logs"
         logs.mkdir(parents=True)
         (logs / "transcript.jsonl").write_bytes(antigravity_log())
         # The tool names the project in the conversation's saved notes; that is how it is attributed.
-        (logs.parent.parent / "notes.md").write_text("worked in %s today\n" % setup.project,
+        (conversation / "notes.md").write_text("worked in %s today\n" % setup.project,
                                                      encoding="utf-8")
 
 

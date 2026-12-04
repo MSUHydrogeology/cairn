@@ -67,8 +67,6 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
 from install.scaffold import main  # noqa: E402
 from install._scaffold.config import _MODULE_DISCOVERY, _MODULE_MAPPINGS  # noqa: E402
 from install._scaffold.lockfile import read_lockfile  # noqa: E402

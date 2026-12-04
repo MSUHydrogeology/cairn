@@ -33,12 +33,9 @@ Run from the cairn repo root:
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from install.scaffold import install_manifest, main  # noqa: E402
 from install._scaffold.lockfile import read_lockfile  # noqa: E402

@@ -45,8 +45,6 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
 from install import scaffold as s  # noqa: E402
 from install._scaffold import install as _install_mod  # noqa: E402
 from install._scaffold.install import (  # noqa: E402

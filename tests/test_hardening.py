@@ -21,12 +21,9 @@ install/_scaffold/install.py — the symlink and containment refusals the test a
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from install.scaffold import (  # noqa: E402
     ScaffoldSecurityError,

@@ -83,6 +83,46 @@
     {
       "path": "templates/modules/default-on/prune_reflections.py",
       "reason": "runs standalone; tests copy it alone"
+    },
+    {
+      "path": "dev/release/build_release_zip.py",
+      "reason": "standalone entry point locates its sibling release and validation modules before they can be imported"
+    },
+    {
+      "path": "dev/release/check_release_publication.py",
+      "reason": "standalone archive verification locates its companion builder before importing it"
+    },
+    {
+      "path": "dev/release/check_release_test_members.py",
+      "reason": "standalone default root when callers supply no explicit root; fixture copies exercise this path"
+    },
+    {
+      "path": "dev/release/security_check.py",
+      "reason": "standalone and isolated child entry derives the checkout root before importing installer code"
+    },
+    {
+      "path": "install/_scaffold/__init__.py",
+      "reason": "bootstrap binds the engine import guard to its own checkout before importing child code"
+    },
+    {
+      "path": "install/_scaffold/upgrade.py",
+      "reason": "owns the engine root and compatibility entry; renderer proofs use the running engine's independent source location"
+    },
+    {
+      "path": "install/check_module_body_coverage.py",
+      "reason": "standalone tool locates the methodology beside its installer checkout"
+    },
+    {
+      "path": "install/verify_integrity.py",
+      "reason": "standalone trust reader binds its source before importing the lockfile reader"
+    },
+    {
+      "path": "tests/fixtures/root_count_shapes.py",
+      "reason": "intentional known positives for the three syntax checks"
+    },
+    {
+      "path": "tests/gen_legacy_code_review_passes.py",
+      "reason": "standalone tool locates its pinned Git reader before importing it"
     }
   ]
 }

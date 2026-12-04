@@ -48,6 +48,13 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+if __name__ == "__main__" and not __package__:
+    from _repo_root import repository_root
+else:
+    from tests._repo_root import repository_root
+
+_CAIRN_ROOT = repository_root(Path(__file__))
+
 #: Review headings are evidence records; their names do not prove identity.
 _REVIEW_RE = re.compile(r"^##\s+(?:Plan review|Code review|Security review)\b.*$",
                         re.M)
@@ -67,7 +74,7 @@ _PARENT_RE = re.compile(
 
 def _load_shared_pulse():
     """Load the shared pulse from the fixed repository tool directory."""
-    path = Path(__file__).resolve().parent.parent / "dev" / "tools" / "pulse.py"
+    path = _CAIRN_ROOT / "dev" / "tools" / "pulse.py"
     spec = importlib.util.spec_from_file_location("_cairn_shared_pulse", path)
     if spec is None or spec.loader is None:
         raise RuntimeError("pulse-module-unavailable")
@@ -94,7 +101,8 @@ def _review_sidefiles(archive: Path) -> List[Path]:
                    and path.name.lower().endswith(_REVIEW_SUFFIXES))
 
 
-def _sidefile_parent(path: Path, archive: Path, plans: List[Path]) -> Optional[Path]:
+def _sidefile_parent(path: Path, root: Path, archive: Path,
+                     plans: List[Path]) -> Optional[Path]:
     """Return a parent only for a unique explicit or same-stem file match."""
     try:
         text = path.read_text(encoding="utf-8")
@@ -114,7 +122,7 @@ def _sidefile_parent(path: Path, archive: Path, plans: List[Path]) -> Optional[P
         elif candidate.suffix.lower() != ".md":
             return None
         if raw.startswith("dev/plans/archive/"):
-            candidate = archive.parents[2] / candidate
+            candidate = root / candidate
         else:
             candidate = archive / candidate
         matches = [plan for plan in plans
@@ -349,8 +357,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             or args.always_loaded or args.deliberation or args.model_tier
             or args.commit_label is not None):
         parser.error("pulse-input options require --pulse-input")
-    tool_dir = Path(__file__).resolve().parent
-    root = Path(args.root).resolve() if args.root else (tool_dir.parent.parent if tool_dir.name == "tools" and tool_dir.parent.name == "dev" else tool_dir.parent)
+    root = Path(args.root).resolve() if args.root else _CAIRN_ROOT
 
     archive = root / "dev" / "plans" / "archive"
     if not archive.is_dir():
@@ -364,7 +371,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     attachments: Dict[Path, List[Path]] = {}
     unresolved: List[Path] = []
     for sidefile in sidefiles:
-        parent = _sidefile_parent(sidefile, archive, paths)
+        parent = _sidefile_parent(sidefile, root, archive, paths)
         if parent is None:
             unresolved.append(sidefile)
         else:

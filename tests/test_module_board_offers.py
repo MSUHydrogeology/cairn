@@ -4,12 +4,9 @@ Covers the pure board helpers and the apply-side writer (`_apply_board_offers`)
 with a temporary board. A full upgrade run is not needed to pin these rules.
 """
 
-import sys
 from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from install._scaffold.install import (  # noqa: E402
     METER_TASK_MARKER,

@@ -36,8 +36,8 @@ import pytest
 from install import scaffold
 from install._scaffold import layout_migration as migration
 from install._scaffold import upgrade
+from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
-
 
 LOCK = "dev/.cairn/cairn-lock.yml"
 RECEIPT = "dev/.cairn-upgrade/layout/receipt.json"
@@ -274,7 +274,7 @@ GIT_READ_OTHER = (
 
 
 def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_path):
-    helper = Path(__file__).resolve().parents[1] / "templates/skills/_lib/git_read.py"
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
     raw = helper.read_bytes().replace(b"\n", b"\r\n")
     copy = tmp_path / "git_read.py"
     copy.write_bytes(raw)
@@ -290,7 +290,7 @@ def test_unbound_git_reader_names_its_cause(layout, capsys, monkeypatch, tmp_pat
 
 
 def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_path):
-    helper = Path(__file__).resolve().parents[1] / "templates/skills/_lib/git_read.py"
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
     copy = tmp_path / "git_read.py"
     copy.write_bytes(helper.read_bytes())
 
@@ -308,7 +308,7 @@ def test_exact_copy_is_not_called_line_endings(layout, capsys, monkeypatch, tmp_
 @pytest.mark.parametrize("case", ("oversize", "missing", "linked"))
 def test_a_helper_that_cannot_be_read_safely_is_not_called_line_endings(
         layout, capsys, monkeypatch, tmp_path, case):
-    helper = Path(__file__).resolve().parents[1] / "templates/skills/_lib/git_read.py"
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
     crlf = helper.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
     copy = tmp_path / "git_read.py"
     if case == "oversize":
@@ -333,7 +333,7 @@ def test_a_helper_that_cannot_be_read_safely_is_not_called_line_endings(
 
 
 def test_unbound_git_reader_names_its_cause_for_a_to_upgrade(layout, capsys, monkeypatch, tmp_path):
-    helper = Path(__file__).resolve().parents[1] / "templates/skills/_lib/git_read.py"
+    helper = repository_root(Path(__file__)) / "templates/skills/_lib/git_read.py"
     copy = tmp_path / "git_read.py"
     copy.write_bytes(helper.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
 

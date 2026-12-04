@@ -22,7 +22,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
+from tests._repo_root import repository_root
+
+_ROOT = repository_root(Path(__file__))
 _TEMPLATES = _ROOT / "templates"
 _ROSTER = _ROOT / "docs" / "templates.md"
 

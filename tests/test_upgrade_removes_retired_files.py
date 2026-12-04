@@ -39,8 +39,6 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
 from install import scaffold as s  # noqa: E402
 from install._scaffold import config as C  # noqa: E402
 
@@ -396,7 +394,7 @@ def test_an_unchanged_file_is_removed_and_its_emptied_folder_with_it(
     assert _removal(path, target) == "removed"
     assert not os.path.lexists(path)
     assert not path.parent.exists(), "the file's own folder was left empty"
-    assert path.parent.parent.is_dir(), "the folder above the file's own is never removed"
+    assert (target / "a").is_dir(), "the folder above the file's own is never removed"
     assert target.is_dir()
 
 

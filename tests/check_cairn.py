@@ -80,6 +80,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+if __package__:
+    from ._repo_root import repository_root
+else:
+    from _repo_root import repository_root
+
+_CAIRN_SOURCE = repository_root(Path(__file__))
+
 # --------------------------------------------------------------------------
 # Compose the *shipped* generic claim-checker (the dogfood: Cairn runs the
 # exact claim-path tool it installs into adopters).  Imported from the
@@ -89,14 +96,14 @@ from pathlib import Path
 # definitions fail their cls.__module__ lookup.
 
 _CLAIM_CHECK_SRC = (
-    Path(__file__).resolve().parents[1]
+    _CAIRN_SOURCE
     / 'templates' / 'modules' / 'default-on' / 'claim_check.py'
 )
 
 
 #: The content-integrity scanner (Layer 2/3), a sibling Cairn dev tool.
 _CONTENT_SCAN_SRC = (
-    Path(__file__).resolve().parents[1]
+    _CAIRN_SOURCE
     / 'templates' / 'modules' / 'team-gated' / 'content_scan.py'
 )
 
@@ -105,7 +112,7 @@ _CONTENT_SCAN_SRC = (
 #: the same dogfood discipline used for claim_check below -- so Cairn runs
 #: the exact link-checker it hands an adopter and there is no second copy.
 _LINK_CHECK_SRC = (
-    Path(__file__).resolve().parents[1]
+    _CAIRN_SOURCE
     / 'templates' / 'modules' / 'team-gated' / 'link_check.py'
 )
 
@@ -183,10 +190,7 @@ def repo_root() -> Path:
                 return Path(value)
     except (RuntimeError, OSError):
         pass
-    try:
-        return Path(__file__).resolve().parents[1]
-    except OSError:
-        return Path.cwd()
+    return _CAIRN_SOURCE
 
 
 # --------------------------------------------------------------------------
@@ -844,10 +848,13 @@ def _tracked_link_errors(root: Path) -> list[str]:
             for mode, stage in stages if mode == b"120000"]
 
 
-# Parent-counting shapes in installed tools and their template copies. Only the
+# Parent-counting shapes in tools, tests and their template copies. Only the
 # allowlist in dev/.cairn/root-count-allow.json may keep one.
 ROOT_COUNT_ALLOW = Path("dev/.cairn/root-count-allow.json")
-ROOT_COUNT_SCOPE = ("dev/tools", "templates/modules", "templates/skills/_lib")
+ROOT_COUNT_SCOPE = (
+    "dev/tools", "templates/modules", "templates/skills/_lib",
+    "tests", "install", "dev/release",
+)
 
 
 def _callee(call: ast.Call) -> str:
@@ -892,7 +899,13 @@ def _root_count_allow(root: Path) -> set[str]:
 
 
 def root_count_errors(root: Path) -> list[str]:
-    """Name each installed tool or template copy that counts parents outside the allowlist."""
+    """Promises:
+
+    - Report literal `parents[N]`, chained `.parent.parent` and nested
+      `dirname` calls in installed tools and templates, tests, the installer,
+      and live release tools.
+    - Apply each reviewed exception only to its listed repository path.
+    """
     allowed = _root_count_allow(root)
     errors: list[str] = []
     for scope in ROOT_COUNT_SCOPE:
@@ -903,11 +916,11 @@ def root_count_errors(root: Path) -> list[str]:
             if "__pycache__" in path.parts:
                 continue
             rel = path.relative_to(root).as_posix()
-            if rel in allowed:
+            if rel in allowed or rel.startswith("dev/release/evidence/"):
                 continue
             for line, shape in root_count_shapes(path.read_text(encoding="utf-8")):
                 errors.append(f"parent counting at {rel}:{line} ({shape}); "
-                              "ask dev/tools/repo_root.py for the root")
+                              "use the existing root resolver or pass a known root")
     return errors
 
 
@@ -925,7 +938,7 @@ def check_layout(root: Path) -> list[str]:
     if errors:
         return errors
     import importlib.util
-    launcher = Path(__file__).resolve().parents[1] / "install" / "scaffold.py"
+    launcher = _CAIRN_SOURCE / "install" / "scaffold.py"
     spec = importlib.util.spec_from_file_location("_cairn_layout_scaffold", launcher)
     if spec is None or spec.loader is None:
         raise RuntimeError("layout installer unavailable")

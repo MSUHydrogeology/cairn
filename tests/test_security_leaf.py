@@ -29,13 +29,14 @@ from __future__ import annotations
 import ast
 import os
 import stat
-import sys
 from pathlib import Path
 
 import pytest
+
+from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
-_PKG = Path(__file__).resolve().parents[1] / "install" / "_scaffold"
+_PKG = repository_root(Path(__file__)) / "install" / "_scaffold"
 _GUARD_CALLS = {
     "_assert_safe_write", "_assert_fanout_contained", "_assert_git_binding_path",
     "assert_path",  # Reconciler callback bound to the caller’s guarded path check.

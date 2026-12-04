@@ -29,10 +29,6 @@ Guards:
 from __future__ import annotations
 
 import ast
-from pathlib import Path
-
-_PKG = Path(__file__).resolve().parents[1] / "install" / "_scaffold"
-_SECURITY_CHECK = Path(__file__).resolve().parents[1] / "security_check.py"
 
 _MOVED = (
     "_yaml_load", "_minimal_yaml_parse", "load_config", "KNOWN_TOKENS",

@@ -75,14 +75,6 @@ import sys
 from pathlib import Path
 
 # ----------------------------------------------------------------------
-# Configuration / defaults
-# ----------------------------------------------------------------------
-
-#: The Cairn checkout this script ships in (install/ -> repo root).
-#: Its docs/methodology/ holds the upstream bodies to compare against.
-DEFAULT_CAIRN_ROOT = Path(__file__).resolve().parent.parent
-
-# ----------------------------------------------------------------------
 # Parsing helpers (stdlib only)
 # ----------------------------------------------------------------------
 
@@ -205,10 +197,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--cairn-root",
         type=Path,
-        default=DEFAULT_CAIRN_ROOT,
         help=(
-            f"Path to the Cairn checkout holding docs/methodology/*.md "
-            f"(default: the repo this script ships in, {DEFAULT_CAIRN_ROOT})."
+            "Path to the Cairn checkout holding docs/methodology/*.md "
+            "(defaults to the checkout containing this script)."
         ),
     )
     parser.add_argument(
@@ -238,20 +229,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    cairn_root = args.cairn_root if args.cairn_root is not None else Path(__file__).resolve().parent.parent
     modules_dir = args.modules_dir or (args.target / "dev" / "modules")
     fold_target = args.fold_target or (
         args.target / "dev" / "agent_collaboration.md"
     )
 
     # Graceful-failure gate: cairn-root must exist and contain docs/methodology/.
-    if not args.cairn_root.is_dir():
+    if not cairn_root.is_dir():
         warn(
-            f"--cairn-root not found at {args.cairn_root}; cannot run "
+            f"--cairn-root not found at {cairn_root}; cannot run "
             f"body-coverage check. Pass --cairn-root <path> pointing at a "
             f"Cairn checkout."
         )
         return 2
-    methodology_dir = args.cairn_root / "docs" / "methodology"
+    methodology_dir = cairn_root / "docs" / "methodology"
     if not methodology_dir.is_dir():
         warn(
             f"--cairn-root exists but has no docs/methodology/ subdir at "
@@ -265,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    info(f"cairn-root:  {args.cairn_root.resolve()}")
+    info(f"cairn-root:  {cairn_root.resolve()}")
     info(f"modules:     {modules_dir}")
     info(f"fold-target: {fold_target}")
 
@@ -283,7 +275,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for module_path in module_files:
         stem = module_path.stem
-        upstream = find_upstream_doctrine(args.cairn_root, stem)
+        upstream = find_upstream_doctrine(cairn_root, stem)
         if upstream is None:
             print(f"  {stem}: skipped (no upstream docs/methodology/{stem}.md)")
             skipped += 1
@@ -292,7 +284,7 @@ def main(argv: list[str] | None = None) -> int:
         matched += 1
         missing = coverage_for_module(module_path, upstream, live_surfaces)
         if not missing:
-            print(f"  {stem}: OK ({upstream.relative_to(args.cairn_root)})")
+            print(f"  {stem}: OK ({upstream.relative_to(cairn_root)})")
             continue
 
         print(f"  {stem}: {len(missing)} missing topic(s)")

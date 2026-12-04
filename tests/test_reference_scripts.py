@@ -115,8 +115,6 @@ from types import ModuleType
 import pytest
 
 # Allow tests to import scaffold without installing a package.
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
 from install.scaffold import (  # noqa: E402
     _MODULE_MAPPINGS,
     _emit_lock_yaml,

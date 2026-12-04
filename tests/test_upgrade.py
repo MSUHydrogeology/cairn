@@ -82,8 +82,6 @@ from pathlib import Path, PureWindowsPath
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
 from install import scaffold as s  # noqa: E402
 from install import verify_integrity  # noqa: E402
 

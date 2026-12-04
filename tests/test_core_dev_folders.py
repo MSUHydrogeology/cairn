@@ -27,12 +27,9 @@ Run from the Cairn repo root:
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from install import scaffold as s  # noqa: E402
 from install import verify_integrity  # noqa: E402

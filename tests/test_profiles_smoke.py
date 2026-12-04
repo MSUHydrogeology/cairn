@@ -36,8 +36,6 @@ from pathlib import Path
 import pytest
 
 # Allow tests to import scaffold without installing a package.
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
 from install.scaffold import (  # noqa: E402
     _DEFAULT_ON_MODULES,
     _PRESETS,

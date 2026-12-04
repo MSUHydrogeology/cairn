@@ -58,8 +58,6 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
 from install._scaffold import upgrade as U  # noqa: E402
 
 _LS = shutil.which("ls")
