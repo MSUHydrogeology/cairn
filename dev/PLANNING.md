@@ -35,7 +35,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 0 | ~~Give VM test runs their own temporary folder~~ | done | [plan](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md) |
 | 0 | ~~Read the VM checkout, test process count, and last graph run with `vm.py check`~~ | done | [plan](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md) |
 | 0 | ~~Report missing file and public-symbol promises, private declarations, and missing guards~~ | done | [plan](plans/archive/2026-12-03-codex-report-missing-promises-and-guards.md) |
-| 0 | Match a subagent's claim to its later commit | needs native Claude Code trace | [plan](plans/2026-12-03-codex-resolve-subagent-claim-identity.md) · [#110](https://github.com/MSUHydrogeology/cairn/issues/110) |
+| 0 | Match a subagent's claim to its later commit | native trace complete; reported mismatch still unresolved | [plan](plans/2026-12-03-codex-resolve-subagent-claim-identity.md#native-claude-code-trace----claude-opus-55-coordinator----2026-12-04) · [#110](https://github.com/MSUHydrogeology/cairn/issues/110) |
 | 0 | ~~Keep existing test runs with the implementer~~ | done; #111 closed | [proposal](proposals/archive/2026-12-03-codex-keep-test-runs-with-implementers.md) · [#111](https://github.com/MSUHydrogeology/cairn/issues/111) |
 | 0 | ~~Run a focused Windows diagnosis of the retired-module upgrade test~~ | passed on Windows; capture Git outcome if it recurs | [VM plan](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md#windows-diagnosis) |
 | 0 | ~~Route board review advice to the right stage and fix the architecture move's legacy review heading~~ | done | [plan](plans/archive/2026-12-03-codex-route-board-reviews-to-the-right-stage.md) |
@@ -53,7 +53,6 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 2 | ~~Extend the existing no-parent-counting check to tests, installer and release tools~~ | done | [plan](plans/archive/2026-12-04-codex-extend-project-root-check.md) |
 | 3 | ~~Compare four architecture tools on one Cairn revision and define what a real-project trial should show~~ | done | [plan](plans/archive/2026-12-04-codex-compare-architecture-tools.md) |
 | 3 | ~~Move the architecture review into `dev/measurement/`~~ | done | [plan](plans/archive/2026-12-04-codex-move-architecture-review.md) |
-| 3 | A layout page for each project's code, built after its trial, which also tests whether it is the cheap form of architecture review for smaller code | trial parked 2026-12-01; needs a new draft (the old draft, tasks and key are not on the Mac) | [proposal](proposals/archive/2026-11-20-claude-code-layout-page.md), [trial](plans/2026-11-20-layout-page-trial.md) |
 | 3 | ~~Turn architecture findings into verified improvements~~ | done | [plan](plans/archive/2026-12-04-codex-compare-architecture-tools.md) |
 | 4 | ~~Give prospective adopters one clear starting guide~~ | done | [guide](../install/on-ramp/README.md) · [proposal](proposals/archive/2026-12-03-codex-adopter-starting-guide.md) |
 | 4 | Build the smallest scientific install | plan review | [plan](plans/2026-12-04-codex-smallest-scientific-install.md) |
@@ -80,6 +79,7 @@ Moved from v0.10 by the Maintainer, 2026-12-02.
 
 Not scheduled; each returns when its trigger fires. Detail and records: long board, "Deferred follow-ups".
 
+- Adopter layout-page trial: parked until a new draft and matched trial tasks can be prepared in the approved workspace. [Trial](plans/2026-11-20-layout-page-trial.md).
 - Look up known vulnerabilities in conda-forge packages (Basilisk): parked 2026-12-02 until Basilisk matures; returns when it offers a batch request, smaller responses, or a complete result for a named artifact in one request (one sample took 12.9 s and 2 MB and came back incomplete). [Plan](plans/2026-12-02-basilisk-conda-forge-audit.md).
 - Evaluate Cairn Plain Language: late January 2027.
 - Remove two dead functions found by the v0.9.1 redundancy sweep: `_apply_module_discovery` in `install/_scaffold/upgrade.py` and `_checked_file` in `dev/tools/prose_diff.py` (and its template copy). The first is an installer engine change, which needs a proposal and a Security Review; returns with the next change to either file.
