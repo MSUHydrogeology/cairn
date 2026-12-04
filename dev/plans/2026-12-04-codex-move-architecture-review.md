@@ -1,7 +1,7 @@
 # Plan: Move the architecture review into measurements
 
 **Source proposal**: dev/proposals/archive/2026-12-01-claude-move-architecture-review-to-measurement.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -52,3 +52,24 @@ The plan needs to state what authorizes copying a saved merge base and which com
 1. **What already exists?** The recorder guards both rubric paths, and the shared writer can publish a cache before replacing the lock.
 2. **Is the arc complete?** The plan describes the desired separation. It needs explicit cache preflight and guards at the historical planner and new command entry.
 3. **Is there a simpler set of changes?** Reuse the existing path guards and lock-last writer, with a narrow cache preflight and an owner-move distinction in catalog consumers.
+
+## Plan Security Review response
+
+Authorize the saved ancestor only at its fixed old cache path or the existing
+recovery namespace keyed to the old destination, and only if its regular bytes
+match the recorded digest. Refuse a conflicting new cache or other record's
+cache. An identical unreferenced copy is safe to reuse on retry. Preserve the
+old cache until the guarded lock replacement. Check these conditions through
+the recorder with the same public command and confirm refusal leaves the
+installed file, lock and caches intact.
+
+Exclude the owner-moved architecture pair from historical layout planning
+and pending-state checks. Keep the ordinary preview and stage duplicate
+check. Put the new action under the existing mutual-exclusion and no-`--to`
+rules. Verify preview and stage leave the old rubric owner-managed.
+
+Cairn's self-host profile opts into architecture review and its lock records
+the rubric under its exact template source, but the lock's module list omits
+the module. Accept that combination as evidence of selection for the fixed
+row. Keep existing installed-module selection and require a real matching
+install record in either case.
