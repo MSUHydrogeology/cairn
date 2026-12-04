@@ -1,7 +1,7 @@
 # Plan: Match delegated claims to the Git hooks
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-resolve-subagent-claim-identity.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/working-agreements.md
@@ -68,3 +68,9 @@ Run in a throwaway clone of `0.10-dev` with both intent hooks installed, by a re
 - The claim's `agent` equals the parent session's `whoami`: in this harness a subagent resolves to its parent's identity, consistently, so claim and commit agree.
 
 So issue #110 does not reproduce on this route. Its report records the claimant as a display name (`agent='Claude Sonnet 5.5'`), which these session variables do not produce, so the reported route differs (another harness or version, or an agent name configured outside them). On this route sibling subagents share one identity, so claims cannot separate them; that is the existing overlap limit, not a new defect.
+
+## Maintainer disposition, 2026-12-04
+
+“Just retire #110 and call it done.” The native trace is the final evidence
+for this item. Retire the remaining implementation and verification and
+close the issue as not planned.
