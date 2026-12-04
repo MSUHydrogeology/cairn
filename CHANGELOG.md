@@ -21,7 +21,9 @@ them.
 
 - **Added: A smaller first install.** The `scientific-starter` profile is the default for fresh installs without a preset or module list. It gives a notebook or script a short development guide and a reproducible result check, with an upgrade path to the full lifecycle. The [starting guide](install/on-ramp/README.md) helps new and existing projects choose a profile and try a worked example.
 
-- **Added: Guidance for routine runs and releases.** The optional Scientific Operator module covers running supported commands and notebooks, keeping private records, and comparing results with a reference. The optional Adopter Release module gives software publishers a release guide and starter list of files to keep. Attended session start can offer the release module after a local release signal.
+- **Added: Scientific Operator.** This optional module helps teams turn workflow documentation into a supported command or notebook procedure and then into instructions an Operator can follow. The guide covers preserving inputs, keeping private run records, and comparing new results with an agreed reference. The install and example checks passed. A trial in a real adopter workflow is still ahead.
+
+- **Added: Release guidance for adopters.** The optional Adopter Release module gives software publishers a release guide and starter list of files to keep. Attended session start can offer it after a local release signal.
 
 - **Added: Cairn's first Consumer pass.** Cairn used the Consumer to review what it could remove. It retired 278 archived plans with no live references and reduced the number of test functions by 53 in the reviewed test consolidation. The Maintainer decided what to remove, and the retained tests had to catch the same faults. The Consumer remains a tool for Cairn's own development while we try it on scientific workflows. [Consumer release record](dev/release/consumer.md)
 
