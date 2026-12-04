@@ -62,3 +62,15 @@ The release move needs two explicit checks. I read the accepted proposal, the pl
 1. **What already exists?** The builder and publication reader share the tagged ZIP input check. The Consumer already distinguishes live rules, live references and records.
 2. **Is the arc complete?** The proposed exact checkout checks and updated scan mappings cover the moved release tools if the implementation preserves their existing coverage. The two omissions above need to be closed before implementation.
 3. **Is there a simpler set of changes?** Extend the bounded tagged-tree lookup and the existing Consumer path classification. Both can reuse their current public checks.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+A fresh checkout cannot load the graph configuration. I read the committed move at `66e5ac17`, its recorded checks, the tagged-list selection, release entry points, Consumer mapping and native release reader. I did not repeat the checks, run certification or reproduce an attack.
+
+1. **Make the graph's configured roots exist in a clean checkout.** `pyproject.toml` retains `release` as a graph root, but the commit has no tracked top-level release directory. `dev/tools/test_graph.py::load_config` calls `_exact_entry` for every configured root and requires a directory. A fresh clone or the ordinary runner's private checkout therefore refuses graph configuration, even though the current working tree can retain an untracked directory. Reconcile the root and evidence fingerprint without losing applicable results, and exercise a public graph command from a clean checkout. Evidence: the configured roots, `git ls-tree 66e5ac17 release`, and `load_config`'s root validation.
+
+**Foundations**:
+
+1. **What already exists?** The builder checks one tagged keep-list entry before reading its bytes; the existing fixtures cover old and new lists and ambiguous or absent paths.
+2. **Is the arc complete?** The relocated release tools, Consumer mapping and evidence links are present, and the recorded focused checks passed. The missing graph root above blocks clean-checkout operation and remains open.
+3. **Is there a simpler set of changes?** Preserve the existing graph and release readers while reconciling the root configuration; no new release route is needed.
