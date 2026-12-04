@@ -42,7 +42,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 1 | ~~Complete the Consumer's v0.9.1 post-tag pass~~ | done | [proposal](proposals/2026-12-03-codex-consumer-post-tag-091.md) · [record](release/consumer.md) |
 | 1 | ~~Check all live references before retiring archived plans and protect features, tests and rules added in the last two minor release lines~~ | done | [plan](plans/archive/2026-12-03-codex-protect-consumer-retirement-candidates.md) · [v0.9.1 pass](release/consumer.md) |
 | 1 | ~~Match complete rule references in the Consumer checker~~ | done | [proposal](proposals/archive/2026-12-03-codex-match-complete-consumer-rule-references.md) |
-| 1 | Compare the Consumer on a scientific example across two model tiers before deciding whether to offer it | ready to implement | [plan](plans/2026-12-04-codex-consumer-adopter-trial.md) |
+| 1 | Compare the Consumer on a scientific example across two model tiers before deciding whether to offer it | trial in progress | [plan](plans/2026-12-04-codex-consumer-adopter-trial.md) |
 | 1 | ~~Report install-generated `AGENTS.md` differences accurately on first upgrade~~ | done | [plan](plans/archive/2026-12-03-codex-report-install-generated-upgrade-differences.md) |
 | 1 | ~~Pilot coordinator-observed agent turnaround in plan cost tables~~ | done | [plan](plans/archive/2026-12-04-codex-pilot-agent-turnaround.md) |
 | 1 | Refresh graph results for completed Step 0 and turnaround work in batches | five Mac files green; remaining batches queued | [guide](plans/archive/2026-12-03-codex-shorter-install-guides.md) · [turnaround](plans/archive/2026-12-04-codex-pilot-agent-turnaround.md) · [VM checks](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md) |
