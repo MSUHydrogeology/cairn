@@ -1,7 +1,7 @@
 # Plan: Keep applicable results when a checkout changes during graph runs
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-retain-graph-results-during-edits.md
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/testing.md, dev/rules/certifying-runs.md
@@ -74,3 +74,15 @@ The implementation needs an authorized scope decision and recorded verification 
 1. **What already exists?** The implementation reuses the selector, writer lock, failure cutoff and shared Git store; the fixture exercises private acquisition across several caller edits.
 2. **Is the arc complete?** The runner and installed twin are changed together. The rule scope and required evidence above remain open; I did not independently establish cross-platform behavior.
 3. **Is there a simpler set of changes?** Reusing the existing selector and writer keeps the change within the chosen design. I found no smaller way to prove an edit and revert did not alter the worker's inputs.
+
+## Closeout -- Codex -- 2026-12-04
+
+**Scope delta authorized by the Maintainer:**
+
+> Do not wait to archive plans based on test graph runs. Their own tests indicate the tests are complete. Test graph runs should still happen in logical batches.
+
+Cairn's local collaboration and testing rules now follow that direction. This addresses the first review finding.
+
+Focused `python -B -m pytest -q tests/test_test_graph_port.py -k …` runs covered 25 cases on macOS Python 3.13.13. Two fixture corrections passed their focused retries. The checks exercised caller edits and reverts, a private input change, dirty-input and environment refusals, a newer failure, worker loss, resume, and named approval. The lasting-edit case passed natively on Linux and Windows. The installed runner matches the local one byte for byte. Native release admission was outside this change.
+
+On Mac the private checkout took 0.75 seconds to set up and verify on a real named run. The graph had recorded 9.05 seconds for the archive file alone, so preserving even that one result avoids more time than this setup adds. This addresses the second review finding.
