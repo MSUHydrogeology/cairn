@@ -34,6 +34,8 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Fixed** — Old provider command timing can no longer fill Meter’s ledger and block usage refresh. Plan timing uses measurements linked to intent stages. Pulse reads usage from Meter’s report.
 
+- **Fixed** — Meter resumes ordinary Codex transcripts from their saved position even when the whole transcript exceeds the replay limit. All three provider readers recover nearby or opening context within the existing read limits.
+
 - **Fixed** — Cairn’s VM helper gives test runs their own temporary folder and leaves other projects’ folders alone. `vm.py check` reports VM test activity without starting tests or cleaning files.
 
 ## 0.9.1 — 2026-12-02

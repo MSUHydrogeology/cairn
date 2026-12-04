@@ -1,7 +1,7 @@
 # Plan: Resume Meter from checked log bookmarks
 
 **Source proposal**: [Read new Meter replies from their saved positions](../proposals/archive/2026-12-04-codex-meter-bounded-resume.md)
-**Status**: implementing
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -87,3 +87,17 @@ Two required boundary cases are not established by the recorded checks. I read i
 1. **What already exists?** The approved stream, bounded parent re-read and ledger merge supply the existing proof and publication paths. The changed reader distinguishes incremental parent batches.
 2. **Is the arc complete?** The reported cases cover ordinary appends, conflict, a changing source and delegation. The two boundary checks above and the planned live report remain open.
 3. **Is there a simpler set of changes?** Keep the existing full-parent proof and bookmark checks; add focused public evidence for the new resume path rather than another reader.
+
+## Code review response
+
+1. **Guard.** A public refresh preserves an already verified copied fork when
+   its parent was read incrementally and the remaining budget cannot cover the
+   whole-parent read. A later refresh reads that same parent's full history,
+   despite another append, and verifies the new child reply.
+2. **Guard.** A changed last complete line invalidates the saved bookmark.
+   When full replay exceeds the budget, Meter keeps the cursor and publishes
+   no unsupported reply.
+
+Both focused cases passed on macOS. The live refresh completed and produced
+implementation usage for all three Step 2 plans. The report still labels
+overall coverage unknown. No full suite ran.

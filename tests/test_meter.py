@@ -665,6 +665,20 @@ def test_codex_defers_an_append_that_changes_during_the_read(tmp_path, monkeypat
     assert json.loads(setup.export().read_text())["by_plan"] == []
 
 
+def test_codex_preserves_the_bookmark_if_its_last_line_changed(tmp_path, monkeypatch, capsys):
+    setup, transcript, context, reply = _bookmarked_codex_log(tmp_path, monkeypatch, capsys)
+    ledger_path = setup.home / ".cairn/meter/ledger.json"
+    cursors = json.loads(ledger_path.read_text())["cursors"]
+    with transcript.open("r+b") as stream:
+        stream.seek(-len(context), os.SEEK_END)
+        stream.write(context.replace(b"turn-a", b"turn-b") + reply)
+    limits = {"MAX_REREAD_BYTES": 8192, "MAX_LINE": 1024, "MAX_BATCH_BYTES": 4096}
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", limits=limits)
+    assert code == 5 and json.loads(out)["reason"] == "source_too_large"
+    assert json.loads(ledger_path.read_text())["cursors"] == cursors
+    assert json.loads(setup.export().read_text())["by_plan"] == []
+
+
 def test_an_oversized_copied_codex_fork_preserves_its_bookmark(tmp_path, monkeypatch, capsys):
     setup = Setup(tmp_path)
     _delegation_logs(setup, LABEL, LABEL)
@@ -687,6 +701,66 @@ def test_an_oversized_copied_codex_fork_preserves_its_bookmark(tmp_path, monkeyp
     assert code == 5 and json.loads(out)["reason"] == "source_too_large"
     assert json.loads(ledger_path.read_text())["cursors"] == cursors
     assert json.loads(setup.export().read_text())["by_plan"] == []
+
+
+def test_copied_codex_fork_still_needs_the_whole_parent_after_a_parent_append(
+        tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    assert run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)[0] == 0
+    parent_bytes = codex_log(setup.project)
+    parent_header, _, parent_usage = map(json.loads, parent_bytes.splitlines())
+    child_header = {**parent_header, "payload": {
+        "id": CHILD_THREAD, "session_id": CODEX_THREAD, "parent_thread_id": CODEX_THREAD,
+        "forked_from_id": CODEX_THREAD, "thread_source": "subagent", "history_mode": "legacy",
+        "source": {"subagent": {"thread_spawn": {"parent_thread_id": CODEX_THREAD, "depth": 1}}},
+    }}
+    boundary = {**parent_header, "type": "event_msg",
+                "payload": {"type": "turn_started", "turn_id": "turn-b"}}
+    child_context = {**parent_header, "type": "turn_context", "payload": {
+        "turn_id": "turn-b", "root_turn_id": "turn-a", "cwd": str(setup.project),
+    }}
+    payload = parent_usage["payload"]
+    usage = payload["usage"]
+    child_reply = {**parent_usage, "payload": {
+        **payload, "thread_id": CHILD_THREAD, "turn_id": "turn-b", "response_id": "response-b",
+        "thread_token_usage": {key: 2 * value for key, value in usage.items()},
+    }}
+    padding = lines({"type": "response_item", "payload": {"unused": "x" * 500}})
+    parent = setup.roots["codex"] / "a-parent.jsonl"
+    child = setup.roots["codex"] / "b-child.jsonl"
+    parent.write_bytes(parent_bytes + padding * 12)
+    child.write_bytes(lines(child_header) + parent_bytes + lines(boundary, child_context, child_reply))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    ledger_path = setup.home / ".cairn/meter/ledger.json"
+    prior = json.loads(ledger_path.read_text())
+    assert len(prior["lineages"]) == 1
+    with parent.open("ab") as stream:
+        stream.write(padding)
+    with child.open("ab") as stream:
+        stream.write(lines({**child_reply, "payload": {
+            **child_reply["payload"], "response_id": "response-c",
+            "turn_token_usage": {key: 2 * value for key, value in usage.items()},
+            "thread_token_usage": {key: 3 * value for key, value in usage.items()},
+        }}))
+    limits = {"MAX_LINE": 1024, "MAX_BATCH_BYTES": 4096,
+              "MAX_RUN_READ_BYTES": child.stat().st_size * 2 + 4096}
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", limits=limits)
+    assert code == 5 and json.loads(out)["reason"] == "catching_up"
+    partial = json.loads(ledger_path.read_text())
+    assert partial["lineages"] == prior["lineages"]
+    assert any(cursor["offset"] == parent.stat().st_size for cursor in partial["cursors"])
+    assert not any(cursor["offset"] == child.stat().st_size for cursor in partial["cursors"])
+    # Another parent append still requires its complete history for the child.
+    with parent.open("ab") as stream:
+        stream.write(padding)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    refreshed = json.loads(ledger_path.read_text())
+    lineage, = refreshed["lineages"]
+    assert lineage["state"] == "verified"
+    proof, = lineage["proofs"]
+    assert len(proof["child_event_keys"]) == 2
 
 
 def test_antigravity_append_uses_parent_from_the_checked_header(tmp_path, monkeypatch, capsys):
