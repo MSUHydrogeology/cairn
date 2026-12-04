@@ -63,6 +63,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 7 | Encourage a reflection at the close of each work day | plan review | [plan](plans/2026-12-04-codex-session-end-lessons.md) |
 | 7 | Count confirmed repeats of the five watched lifecycle problems | plan review | [plan](plans/2026-12-04-codex-session-end-lessons.md) |
 | 7 | Route lasting lessons and Maintainer corrections into shared records | plan review | [plan](plans/2026-12-04-codex-session-end-lessons.md) |
+| 7 | Remove two unused installer and prose helpers | proposal review | [proposal](proposals/2026-12-04-codex-remove-unused-helpers.md) |
 
 ## v0.11
 
@@ -83,4 +84,3 @@ Not scheduled; each returns when its trigger fires. Detail and records: long boa
 
 - Look up known vulnerabilities in conda-forge packages (Basilisk): parked 2026-12-02 until Basilisk matures; returns when it offers a batch request, smaller responses, or a complete result for a named artifact in one request (one sample took 12.9 s and 2 MB and came back incomplete). [Plan](plans/2026-12-02-basilisk-conda-forge-audit.md).
 - Evaluate Cairn Plain Language: late January 2027.
-- Remove two dead functions found by the v0.9.1 redundancy sweep: `_apply_module_discovery` in `install/_scaffold/upgrade.py` and `_checked_file` in `dev/tools/prose_diff.py` (and its template copy). The first is an installer engine change, which needs a proposal and a Security Review; returns with the next change to either file.
