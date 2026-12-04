@@ -169,7 +169,7 @@ registry. Documentation-plan installs `dev/tools/token_budget.py`.
 | team-gated | `dual-language-tests` | the codebase is multi-language |
 | team-gated | `security-review` | the project has a non-trivial trust boundary (untrusted input meets the system); trust-boundary-first, complexity tunes cadence/depth |
 | team-gated | `issue-capture` | the team uses an issue tracker for gap / friction capture (the User Agent surface) |
-| team-gated | `architecture-review` | the codebase's architecture *accreted rather than was deliberately designed* (inherited legacy, merged prototypes, vibe-coded growth); not gated on team shape — a solo maintainer with an inherited legacy codebase qualifies |
+| team-gated | `architecture-review` | the codebase's architecture *accreted rather than was deliberately designed* (inherited legacy, merged prototypes, vibe-coded growth); not gated on team shape — a solo maintainer with an inherited legacy codebase qualifies. The installed rubric is `dev/measurement/architecture_review.md`. |
 | team-gated | `model-selection` | complexity is moderate or complex; instruments the capability-floor-by-role-and-risk discipline with a tier rubric and a per-role mapping template |
 | team-gated | `doc-drift-prevention` | size is medium or large, or language is multi; docs proliferate and drift from code and examples |
 | team-gated | `examples-gallery` | the project publishes a user-facing example gallery or is adopted by others |

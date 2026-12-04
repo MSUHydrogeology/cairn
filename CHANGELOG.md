@@ -28,6 +28,8 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Changed** — Cairn’s release guide, tools, and evidence live under `dev/release/`. The ZIP builder supports tags from both release layouts. The layout check now also flags directory-depth guesses in tests, installer files, and release tools.
 
+- **Changed** — New architecture reviews live in `dev/measurement/`. The upgrade guide shows how to move and record an existing edited review while keeping its saved merge base.
+
 - **Fixed** — `board.py --next` sends accepted work to plan writing when Security Review is required on the plan.
 
 - **Fixed** — Upgrade reports distinguish matching files from clean merges with existing differences, including content Cairn fills in during installation.

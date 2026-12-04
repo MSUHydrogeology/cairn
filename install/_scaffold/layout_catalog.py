@@ -11,6 +11,10 @@ Promises:
 - Needs no Python newer than 3.11.
 """
 
+ARCHITECTURE_REVIEW_OLD = "dev/architecture_review.md"
+ARCHITECTURE_REVIEW_NEW = "dev/measurement/architecture_review.md"
+
+
 LAYOUT_INSTALLS = (
     ('skills', 'templates/skills/_data/vendor_targets.yml', '.agents/skills/_data/vendor_targets.yml', True, 'templates/skills/_data/vendor_targets.yml', '.agents/skills/_data/vendor_targets.yml'),
     ('skills', 'templates/skills/session-end/SKILL.md', '.agents/skills/session-end/SKILL.md', False, 'templates/skills/session-end/SKILL.md', '.agents/skills/session-end/SKILL.md'),
@@ -30,7 +34,7 @@ LAYOUT_INSTALLS = (
     ('core', 'templates/core/dev/PLANNING.md', 'dev/PLANNING.md', False, 'templates/core/dev/PLANNING.md', 'dev/PLANNING.md'),
     ('core', 'templates/core/dev/README.md', 'dev/README.md', False, 'templates/core/dev/README.md', 'dev/README.md'),
     ('core', 'templates/core/dev/agent_collaboration.md', 'dev/agent_collaboration.md', False, 'templates/core/dev/agent_collaboration.md', 'dev/agent_collaboration.md'),
-    ('module:architecture-review', 'templates/modules/team-gated/architecture_review_template.md', 'dev/architecture_review.md', False, 'templates/modules/team-gated/architecture_review_template.md', 'dev/architecture_review.md'),
+    ('module:architecture-review', 'templates/modules/team-gated/architecture_review_template.md', ARCHITECTURE_REVIEW_OLD, False, 'templates/modules/team-gated/architecture_review_template.md', ARCHITECTURE_REVIEW_NEW),
     ('core', 'templates/core/dev/measurement/README.md', 'dev/measurement/README.md', False, 'templates/core/dev/measurement/README.md', 'dev/measurement/README.md'),
     ('module:incident-trackers', 'templates/modules/default-on/measurement-archive/.gitkeep', 'dev/measurement/archive/.gitkeep', True, 'templates/modules/default-on/measurement-archive/.gitkeep', 'dev/measurement/archive/.gitkeep'),
     ('core', 'templates/core/dev/method-background.md', 'dev/method-background.md', False, 'templates/core/dev/method-background.md', 'dev/method-background.md'),

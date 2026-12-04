@@ -7,7 +7,7 @@ how that structure is changing. This can be inherited code, a new design or
 a mixture of old and new components. A small, coherent project may need no
 architecture change; the rubric must allow that result. Selection is not
 determined by team size.
-**Adds to:** a new `dev/architecture_review.md` (a forkable rubric
+**Adds to:** a new `dev/measurement/architecture_review.md` (a forkable rubric
 frame, installed alongside this doctrine).
 
 This module provides a review when an adopter needs one; it does not add a
@@ -19,7 +19,7 @@ provides that system-wide review when an adopter needs it.
 
 ## What it ships
 
-* **`dev/architecture_review.md`** — a forkable rubric frame carrying
+* **`dev/measurement/architecture_review.md`** — a forkable rubric frame carrying
   five review lenses (Workflow Coherence, Data Contracts, Correctness /
   Provenance Trust, Extensibility, Operational Maturity), a "Biases to
   Challenge" meta-section, and program governance. The adopter fills the

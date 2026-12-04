@@ -2428,14 +2428,14 @@ class TestAdoptModule:
     ) -> None:
         """A kept (already-on-disk) destination that differs from what this
         spec would install gets an advisory -- never blocks, never
-        overwrites. `dev/architecture_review.md` is ALSO a declared
+        overwrites. `dev/measurement/architecture_review.md` is ALSO a declared
         superseded surface for this same module (`config.py:1144-1145` vs.
         `:1209`), so this also pins the D2/`_superseded_surface_note`
         must-not-both-fire edge case: only the more precise D2 advisory
         fires, not the coarser 'reconcile or retire' note."""
         target = tmp_path.resolve()
         _install(target)
-        dst = target / "dev" / "architecture_review.md"
+        dst = target / "dev" / "measurement" / "architecture_review.md"
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text("ADOPTER-CUSTOM-CONTENT\n", encoding="utf-8")
 
@@ -2444,7 +2444,7 @@ class TestAdoptModule:
                      str(CAIRN_ROOT), "--adopt-module", self.NAME])
         assert rc == 0
         err = capsys.readouterr().err
-        assert "dev/architecture_review.md" in err
+        assert "dev/measurement/architecture_review.md" in err
         assert "differs from what module" in err
         assert "reconcile or retire" not in err  # D2 covers it; the note must not also fire
         # advisory only: the customized content survives untouched
@@ -2516,7 +2516,7 @@ class TestAdoptModule:
         assert "recorded 2 file(s)" in out.out
         assert "1 already tracked under another roster entry" in out.out
         lock2 = s.read_lockfile(target)
-        assert "dev/architecture_review.md" in {r["dst"] for r in lock2["files"]}
+        assert "dev/measurement/architecture_review.md" in {r["dst"] for r in lock2["files"]}
         assert "dev/tools/code_map.py" in {r["dst"] for r in lock2["files"]}
         assert (target / "dev/tools/code_map.py").read_bytes() == (
             CAIRN_ROOT / "templates/modules/team-gated/code_map.py").read_bytes()

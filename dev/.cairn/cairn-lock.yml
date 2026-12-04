@@ -106,8 +106,8 @@
       "verbatim": false
     },
     {
-      "dst": "dev/architecture_review.md",
-      "hash": "sha256:a3c5e0a16fcb804a1d242e79d37407cd7198529cb63927e70298f5fe21907b4c",
+      "dst": "dev/measurement/architecture_review.md",
+      "hash": "sha256:035fe50b38a6d7064e0e7dfc6e982a03a10469bb1e5fc3c0c356938c496cc804",
       "src": "modules/team-gated/architecture_review_template.md",
       "unrecoverable_base": true,
       "verbatim": false

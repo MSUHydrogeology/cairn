@@ -41,7 +41,7 @@ report to one findings list for the Maintainer to triage before the release.
 | D | Test & verification health | Does the suite actually prove what shipped: coverage, skips, determinism? |
 | E | Vendor / project neutrality | Do the shipped templates and doctrine leak any vendor or project name? |
 | F | Release-mechanics & provenance | Can the cut itself proceed cleanly: version files, changelog, tag posture? |
-| G | Redundancy / consolidation | Is there duplicate or unnecessary functionality anywhere in the tree? Start from the latest [architecture assessment](../architecture_review.md#release-assessment), check what changed between its recorded commit and the release candidate, and update the assessment with what is worth combining or keeping separate. |
+| G | Redundancy / consolidation | Is there duplicate or unnecessary functionality anywhere in the tree? Start from the latest [architecture assessment](../measurement/architecture_review.md#release-assessment), check what changed between its recorded commit and the release candidate, and update the assessment with what is worth combining or keeping separate. |
 
 The lenses overlap slightly by design, but each **owns** a distinct question so
 a finding has exactly one home. If the roster is too granular for a given cut,

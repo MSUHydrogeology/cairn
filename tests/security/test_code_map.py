@@ -382,7 +382,7 @@ def test_installed_copy_is_identical_and_runs(tmp_path: Path) -> None:
     install_modules(ROOT / "templates", tmp_path, {}, ["architecture-review"])
     installed = tmp_path / "dev" / "tools" / "code_map.py"
     assert installed.read_bytes() == TEMPLATE_SCRIPT.read_bytes()
-    rubric = tmp_path / "dev" / "architecture_review.md"
+    rubric = tmp_path / "dev" / "measurement" / "architecture_review.md"
     frame = rubric.read_bytes()
     template_rubric = (
         ROOT / "templates" / "modules" / "team-gated"

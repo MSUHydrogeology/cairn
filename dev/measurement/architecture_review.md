@@ -1,5 +1,7 @@
 # Cairn Architecture Review
 
+<!-- promises: Records Cairn's architecture, helper ownership and preserving checks. -->
+
 This is Cairn's current architecture record, using the selected module's five
 lenses. It is not approval to change a trust boundary or a release verdict.
 
@@ -16,7 +18,7 @@ explains the method; adopter templates carry its operative instructions.
 |---|---|---|
 | Session regular-file reads | `dev/tools/session.py::_read_regular_bytes`, with its installed twin | Leaf identity/regular-file checks, not a byte cap or universal ancestor guard; `tests/test_session_writes_contained.py`. |
 | Engine reads and destination writes | `install/_scaffold/security.py` | Engine-specific regular reads and guarded replacement; `tests/test_security_leaf.py` and `install/_scaffold/SECURITY_MUTATIONS.md`. |
-| Bounded descriptor-relative source reads | `dev/tools/code_map.py::_read_at`, with its installed twin | Specialized caps and descriptor traversal; the Windows-native handle walk has passed ordinary and Security Reviews; the [archived architecture plan](plans/archive/2026-11-05-architecture-and-reuse.md) records verification for the delivered filesystem and rubric work. See `tests/security/test_code_map.py`. |
+| Bounded descriptor-relative source reads | `dev/tools/code_map.py::_read_at`, with its installed twin | Specialized caps and descriptor traversal; the Windows-native handle walk has passed ordinary and Security Reviews; the [archived architecture plan](../plans/archive/2026-11-05-architecture-and-reuse.md) records verification for the delivered filesystem and rubric work. See `tests/security/test_code_map.py`. |
 | Terminal text | `dev/tools/session.py::encode_display`, with its installed twin | One escape policy; wrappers may elide after encoding. `tests/test_session_kernel.py` and the real board output checks own this contract. |
 | General untrusted-repository Git reads | Board item 2d: implemented; capped Security obligation closed by Maintainer acceptance (`f1d1ab73`) | Final verification and Python 3.12 evidence remain open in `dev/plans/2026-11-06-safe-git-reads.md`. Existing gauge/session Git calls are not a safe replacement. |
 
@@ -65,8 +67,8 @@ not human-trial evidence or measurements of an adopter.
 
 **What changed shape?** Getting Cairn into a science project and checking a
 release are now visibly separate jobs. The old bootstrap tree held the
-installer and its tests together. At `309612f6`, [installation](../install/BOOTSTRAP.md)
-starts in `install/`; [release certification](release/RELEASE_PROCESS.md)
+installer and its tests together. At `309612f6`, [installation](../../install/BOOTSTRAP.md)
+starts in `install/`; [release certification](../release/RELEASE_PROCESS.md)
 uses the test graph; the tests live under `tests/`. A folder move is not a
 new capability. The biggest source of net file growth was the project's own
 decision history, not new tools for adopters.
@@ -81,7 +83,7 @@ decision history, not new tools for adopters.
 Rows overlap. Git tree counts describe the two endpoints, not editing
 activity. The definitions include test helpers and shipped copies; they are
 not a count of features. A concrete simplification during this growth: the
-[API and web checks](plans/archive/2026-11-26-share-network-security-helpers.md)
+[API and web checks](../plans/archive/2026-11-26-share-network-security-helpers.md)
 kept their two commands but moved shared reporting and the local-only rule
 into their existing package. The implementation record reports 56 fewer
 lines across four files and names the behavior checks it ran.
@@ -90,16 +92,16 @@ lines across four files and names the behavior checks it ran.
 usefully do, not by the score:
 
 1. **Unused setup removed after the snapshot.** At the measured commit, the
-   [redundancy tests](../tests/integration/test_quality_gate_redundancy.py)
-   defined the same `qg` fixture as the [neutrality tests](../tests/test_quality_gate_neutrality.py)
+   [redundancy tests](../../tests/integration/test_quality_gate_redundancy.py)
+   defined the same `qg` fixture as the [neutrality tests](../../tests/test_quality_gate_neutrality.py)
    (similarity 1.0). But all four redundancy tests called the public command
    instead. Pytest's per-test fixture listing showed no `qg` in those four
    and did show it for neutrality. The cleanup removed only the redundancy
    fixture, its loader and their imports. All four CLI cases and the working
    neutrality fixture remain.
 2. **Keep the two upgrade setups distinct.** The map also scored the
-   [skills-upgrade](../tests/test_skills_upgrade.py) and
-   [upgrade-parity](../tests/test_upgrade_side_door_parity.py) install
+   [skills-upgrade](../../tests/test_skills_upgrade.py) and
+   [upgrade-parity](../../tests/test_upgrade_side_door_parity.py) install
    helpers 1.0. Reading their inputs shows why that is not equivalence:
    one writes an explicit empty module list, the other selects the solo
    preset. Keep those preconditions visible; one common default could make

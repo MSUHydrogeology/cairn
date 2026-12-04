@@ -383,6 +383,31 @@ If you applied Cairn 0.9.0 before you moved the file, your next `--stage` and `-
 
 **A project upgraded with `--init-lock`** (it had no lockfile before) keeps its old file at `docs/DOCUMENTATION_PLAN.md` and gets the new template written beside it at `dev/DOCUMENTATION_PLAN.md`: two files. Keep one: compare them, delete the one you do not want, and make sure the one you keep is at `dev/DOCUMENTATION_PLAN.md`. Then do the steps above, leaving out step 1 if the file is already at the new place.
 
+## Moving the architecture review into measurements
+
+Starting in v0.10, the optional architecture review lives at
+`dev/measurement/architecture_review.md`. Preview the upgrade first. If it
+reports a recorded review at the old path, move your file with Git, update
+your own links, and record the move:
+
+```text
+git mv dev/architecture_review.md dev/measurement/architecture_review.md
+python install/scaffold.py upgrade --target <repo> --record-move architecture-review
+python install/verify_integrity.py --target <repo>
+```
+
+The recorder updates the install record and preserves its saved merge base
+when present. Your review stays byte-for-byte as you moved it. If the
+verifier reports edits you recognize, use `--finalize` with the new path to
+record them. Check your links and commit the move and lockfile before
+continuing. If both files exist, compare them and keep the review you want at
+the new path before retrying.
+
+If you wrote an unregistered review at the old path, move your own file first
+and then use the [module adoption procedure](#adopting-a-hand-placed-module)
+if you want Cairn to manage it. A project without the module or an existing
+review has no move to make.
+
 ## Files Cairn stopped shipping
 
 `--plan` lists retired files such as the old collaboration agreement,

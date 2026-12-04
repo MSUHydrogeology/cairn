@@ -301,7 +301,7 @@
     },
     "templates/modules/team-gated/architecture-review.md": {
       "paths": [
-        "dev/architecture_review.md"
+        "dev/measurement/architecture_review.md"
       ]
     },
     "templates/modules/team-gated/web-hosting-security.md": {

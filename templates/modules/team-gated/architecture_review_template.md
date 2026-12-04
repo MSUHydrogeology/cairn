@@ -1,7 +1,7 @@
 # Architecture Review Frame — {{project_name}}
 Written in Cairn Plain Language 1.1
 
-<!-- promises: Installs unchanged as the project's architecture rubric. Keeps an adopter's edits when the module is installed again. -->
+<!-- promises: Installs as the project's rubric at dev/measurement/architecture_review.md. Keeps an adopter's edits when the module is installed again. -->
 
 This document is the **rubric** for top-down architecture review — the
 lenses an architecture reviewer applies, plus the starting biases the

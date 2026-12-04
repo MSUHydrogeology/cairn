@@ -24,6 +24,8 @@ Promises:
   traceback.
 - Refuses to record a moved documentation plan while the file is still at
   its old place.
+- Records a reviewed owner move without writing the owner's rubric, and keeps
+  its verified merge base for later upgrades.
 - Needs no Python newer than 3.11.
 """
 from __future__ import annotations
@@ -91,6 +93,8 @@ from .layout_migration import (
     resolve_revision as _resolve_layout_revision,
 )
 from .layout_catalog import (
+    ARCHITECTURE_REVIEW_NEW,
+    ARCHITECTURE_REVIEW_OLD,
     CODE_MAP_V070_BLOB,
     CODE_MAP_V070_COMMIT,
     LAYOUT_INSTALLS,
@@ -1292,6 +1296,9 @@ def _compute_upgrade(
             if canonical_src in lock_srcs:
                 continue  # already tracked -> not a new-upstream addition
             dst_rel = spec.dst
+            if (dst_rel == ARCHITECTURE_REVIEW_NEW
+                    and os.path.lexists(target / ARCHITECTURE_REVIEW_OLD)):
+                continue  # the owner must reconcile the hand-created rubric first
             theirs_b = _theirs_bytes(
                 cairn_root, templates_root, canonical_src, to_ref)
             if theirs_b is None:
@@ -2926,6 +2933,15 @@ def _cmd_adopt_module(
               f"{', '.join(_display_name(n) for n in sorted(_MODULE_MAPPINGS))}.",
               file=sys.stderr)
         return 1
+    if name == "architecture-review" and os.path.lexists(target / ARCHITECTURE_REVIEW_OLD):
+        note = _superseded_surface_note(target, name)
+        if note:
+            print(note, file=sys.stderr)
+        print(f"Keep one architecture review at {ARCHITECTURE_REVIEW_NEW}. "
+              "If the old copy is recorded in the lockfile, record the move; "
+              "otherwise move it with Git before retrying --adopt-module.",
+              file=sys.stderr)
+        return 2
     if name in lock.get("modules", []):
         try:
             updates = _prepare_module_discovery(
@@ -4771,7 +4787,10 @@ def _self_heal_profile_config(target: Path, lock: dict[str, Any]) -> bool:
     return True
 
 
-_LAYOUT_MOVES = tuple(row for row in LAYOUT_INSTALLS if row[1:3] != row[4:6])
+_LAYOUT_MOVES = tuple(
+    row for row in LAYOUT_INSTALLS
+    if row[1:3] != row[4:6] and row[2] != ARCHITECTURE_REVIEW_OLD
+)
 # Keys the layout move used to leave on moved records; the security verification
 # refuses them, so the final stage no longer writes them.
 _LAYOUT_LOCK_KEYS = ("layout_ancestry", "layout_base_commit", "layout_fork")
@@ -4798,6 +4817,23 @@ _DOCPLAN_STEPS = (
 )
 _DOCPLAN_NOTE = ("If a check in step 4 names a file Cairn installed, do not edit it: the "
                  "ordinary upgrade (upgrade --plan, then --stage and --apply) corrects it.")
+
+
+class _OwnerMove(NamedTuple):
+    title: str
+    source: str
+    old: str
+    new: str
+    module: str | None = None
+
+
+# Remove an entry once all supported source releases already use its new path.
+_OWNER_MOVES = {
+    "documentation-plan": _OwnerMove("documentation plan", _DOCPLAN_SRC, _DOCPLAN_OLD, _DOCPLAN_NEW),
+    "architecture-review": _OwnerMove(
+        "architecture review", "modules/team-gated/architecture_review_template.md",
+        ARCHITECTURE_REVIEW_OLD, ARCHITECTURE_REVIEW_NEW, "architecture-review"),
+}
 
 
 def _layout_config_path(cairn_root: Path) -> Path | None:
@@ -5358,95 +5394,146 @@ def _cmd_retire_wrapper(target: Path, lock: dict[str, Any], name: str, force: bo
     return 0
 
 
-def _cmd_documentation_plan_moved(target: Path, templates_root: Path,
-                                  lock: dict[str, Any], force: bool) -> int:
-    """`upgrade --documentation-plan-moved`: record that the owner moved
-    docs/DOCUMENTATION_PLAN.md to dev/DOCUMENTATION_PLAN.md with git mv. Reads
-    both places and rewrites only the `dst` of the one documentation-plan record;
-    it creates, moves and deletes no file, and the lockfile is its only write."""
+def _move_is_selected(target: Path, lock: dict[str, Any], move: _OwnerMove) -> bool:
+    if move.module is None or move.module in lock.get("modules", ()):
+        return True
+    # The self-host lock can have the exact record but omit its selected module.
+    path = target / _PROFILE_REL
+    _assert_safe_write(path, target)
+    if not path.is_file():
+        return False
+    config = load_config(path)
+    return (move.module in config.get("modules_add", ())
+            and move.module not in config.get("modules_remove", ()))
+
+
+def _owner_move_steps(move: _OwnerMove) -> tuple[str, ...]:
+    if move.module is None:
+        return _DOCPLAN_STEPS
+    return (
+        f"  1. git mv {move.old} {move.new}",
+        "  2. Update your project's links to the review.",
+        "  3. python install/scaffold.py upgrade --target <repo> --record-move architecture-review",
+        "  4. python install/verify_integrity.py --target <repo>, then check your links.",
+        "  5. Commit the move and dev/.cairn/cairn-lock.yml.",
+    )
+
+
+def _owner_move_cache(target: Path, move: _OwnerMove, rec: dict[str, Any],
+                      records: list[dict[str, Any]]) -> list[tuple[Path, bytes]]:
+    """Preserve the verified ancestor using the fixed move's cache names."""
+    old = rec.get("base_cache")
+    if old is None:
+        return []
+    recovered_prefix = _recovered_base_cache_path(move.old, "")[:-3]
+    recovered = re.escape(recovered_prefix) + r"[0-9a-f]{32}\.md"
+    belongs = old == f"{_BASE_CACHE_REL}/{move.old}" or re.fullmatch(recovered, old)
+    if not belongs or any(r is not rec and r.get("base_cache") == old for r in records):
+        raise ScaffoldSecurityError("the saved ancestor does not belong to the old architecture review")
+    old_path = _contained_lockfile_path(target, old, "base_cache", "the project")
+    _assert_safe_write(old_path, target)
+    raw = _read_regular_bytes(old_path)
+    if raw is None or rec.get("base_hash") != "sha256:" + _sha256_hex(raw):
+        raise ScaffoldSecurityError("the old architecture review ancestor could not be verified")
+    new = f"{_BASE_CACHE_REL}/{move.new}"
+    if any(r is not rec and r.get("base_cache") == new for r in records):
+        raise ScaffoldSecurityError("the new architecture review cache belongs to another record")
+    new_path = target / new
+    _assert_safe_write(new_path, target)
+    present = _read_regular_bytes(new_path)
+    if present is not None and present != raw:
+        raise ScaffoldSecurityError("the new architecture review cache already holds different bytes")
+    rec["base_cache"] = new
+    return [(new_path, raw)] if present is None else []
+
+
+def _cmd_record_move(target: Path, templates_root: Path, lock: dict[str, Any],
+                     force: bool, move: _OwnerMove, flag: str) -> int:
+    """Record the owner's move; the editable document is never written here."""
     files = lock.get("files") if isinstance(lock.get("files"), list) else []
-    recs = [r for r in files if isinstance(r, dict) and r.get("src") == _DOCPLAN_SRC]
-    if not recs:
-        print("Nothing to record: the lockfile has no record of the documentation plan.")
+    records = [r for r in files if isinstance(r, dict)]
+    recs = [r for r in records if r.get("src") == move.source]
+    if not recs or not _move_is_selected(target, lock, move):
+        print(f"Nothing to record: the lockfile has no record of the {move.title}.")
         return 0
+    refusal = f"error: upgrade {flag} refused"
+    steps = _owner_move_steps(move)
     if len(recs) > 1:
-        print("error: upgrade --documentation-plan-moved refused: the lockfile records "
-              "the documentation plan more than once. Nothing was changed.",
+        print(f"{refusal}: the lockfile records the {move.title} more than once. Nothing was changed.",
               file=sys.stderr)
         return 1
     rec = recs[0]
-    if (rec.get("dst") not in (_DOCPLAN_OLD, _DOCPLAN_NEW) or rec.get("verbatim")
-            or any(isinstance(r, dict) and r is not rec and r.get("dst") == _DOCPLAN_NEW
-                   for r in files)):
-        print("error: upgrade --documentation-plan-moved refused: the lockfile's record "
-              "of the documentation plan is not one this command records (it names "
+    if (rec.get("dst") not in (move.old, move.new) or rec.get("verbatim")
+            or any(r is not rec and r.get("dst") in (move.old, move.new) for r in records)):
+        print(f"{refusal}: the lockfile's record "
+              f"of the {move.title} is not one this command records (it names "
               "another place, or is marked verbatim). Nothing was changed.",
               file=sys.stderr)
         return 1
-    if rec["dst"] == _DOCPLAN_OLD:
+    if rec["dst"] == move.old:
         ahead = _legacy_layout_paths(target, templates_root)
         if ahead:
-            print("error: upgrade --documentation-plan-moved refused: this project still "
+            print(f"{refusal}: this project still "
                   "has the 0.8 layout migration ahead of it "
                   f"({len(ahead)} file(s) at their old paths). Finish it first (run "
                   "upgrade --plan and follow it), then run the steps. Nothing was "
                   "changed.", file=sys.stderr)
             return 1
     contents: list[bytes | None] = []
-    for rel in (_DOCPLAN_NEW, _DOCPLAN_OLD):
+    for rel in (move.new, move.old):
         path = target / rel
         _assert_safe_write(path, target)
         contents.append(_read_regular_bytes(path))
     new, old = contents
-    if rec["dst"] == _DOCPLAN_NEW:
-        note = (" A file is also at docs/DOCUMENTATION_PLAN.md and was left alone."
+    if rec["dst"] == move.new:
+        note = (f" A file is also at {move.old} and was left alone."
                 if old is not None else "")
-        print("Nothing to record: the lockfile already records dev/DOCUMENTATION_PLAN.md."
+        print(f"Nothing to record: the lockfile already records {move.new}."
               + note)
         return 0
     if new is None and old is None:
-        print("error: upgrade --documentation-plan-moved refused: the documentation plan "
-              "is at neither docs/DOCUMENTATION_PLAN.md nor dev/DOCUMENTATION_PLAN.md. "
+        print(f"{refusal}: the {move.title} "
+              f"is at neither {move.old} nor {move.new}. "
               "Nothing was changed. Restore it with Git, then run these steps in order:",
               file=sys.stderr)
-        print("\n".join(_DOCPLAN_STEPS), file=sys.stderr)
+        print("\n".join(steps), file=sys.stderr)
         return 1
     if new is None:
-        print("error: upgrade --documentation-plan-moved refused: the file is still at "
-              "docs/DOCUMENTATION_PLAN.md. This command records a move you make with "
+        print(f"{refusal}: the file is still at "
+              f"{move.old}. This command records a move you make with "
               "Git; it does not make it. Nothing was changed. Run these steps in order:",
               file=sys.stderr)
-        print("\n".join(_DOCPLAN_STEPS), file=sys.stderr)
+        print("\n".join(steps), file=sys.stderr)
         return 1
     if old is not None:
-        print("error: upgrade --documentation-plan-moved refused: a file is at both "
-              "docs/DOCUMENTATION_PLAN.md and dev/DOCUMENTATION_PLAN.md. Nothing was "
+        print(f"{refusal}: a file is at both {move.old} and {move.new}. Nothing was "
               "changed. Keep one: compare them, delete the one you do not want (git rm "
               "-f <that path>), and make sure the one you keep is at "
-              "dev/DOCUMENTATION_PLAN.md. Then run step 3 again.", file=sys.stderr)
+              f"{move.new}. Then run step 3 again.", file=sys.stderr)
         return 1
     if not force:
         try:
             dirty = _writeset_dirty_collisions(target, [_LOCKFILE_REL])
         except _EditCheckCannotTell as exc:
-            print(_cannot_tell_refusal("--documentation-plan-moved", exc.reason),
+            print(_cannot_tell_refusal(flag, exc.reason),
                   file=sys.stderr)
             return 1
         if dirty:
-            print("error: refusing --documentation-plan-moved: the lockfile has unsaved "
+            print(f"error: refusing {flag}: the lockfile has unsaved "
                   "edits; commit them or pass --force", file=sys.stderr)
             return 1
     matches = ("sha256:" + _sha256_hex(new) == rec.get("hash"))
-    rec["dst"] = _DOCPLAN_NEW
-    _commit_lock_and_caches(target, lock, [])
-    first = ("Recorded dev/DOCUMENTATION_PLAN.md as the documentation plan. Now do "
+    caches = _owner_move_cache(target, move, rec, records) if move.module else []
+    rec["dst"] = move.new
+    _commit_lock_and_caches(target, lock, caches)
+    first = (f"Recorded {move.new} as the {move.title}. Now do "
              "steps 4 and 5: run the two checks, then commit.")
     if matches:
         print(first)
     else:
         print(first + " The file differs from the version the lockfile recorded. If the "
               "changes are yours, run python install/scaffold.py upgrade --target <repo> "
-              "--finalize dev/DOCUMENTATION_PLAN.md, then do steps 4 and 5; if not, restore the "
+              f"--finalize {move.new}, then do steps 4 and 5; if not, restore the "
               "file from a copy you trust.")
     print(_DOCPLAN_NOTE)
     return 0
@@ -5543,6 +5630,22 @@ def _documentation_plan_move_lines(target: Path) -> list[str]:
             *_old_plan_path_lines(target, lock)]
 
 
+def _architecture_review_move_lines(target: Path, lock: dict[str, Any]) -> list[str]:
+    move = _OWNER_MOVES["architecture-review"]
+    records = [r for r in lock["files"] if r.get("src") == move.source]
+    try:
+        if len(records) == 1 and records[0].get("dst") == move.old:
+            if _move_is_selected(target, lock, move):
+                return [f"The architecture review moves to {move.new}. To move it, run these steps:",
+                        *_owner_move_steps(move)]
+        if not records and move.module in lock.get("modules", ()) and os.path.lexists(target / move.old):
+            return [f"An unrecorded architecture review remains at {move.old}. "
+                    f"Move it to {move.new} and resolve any collision before the next upgrade."]
+    except (OSError, ScaffoldSecurityError, ValueError):
+        pass  # advisory only; the recorder reports a path or profile refusal
+    return []
+
+
 def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
     """Dispatch the receipt before ordinary cleanup, apply or profile self-heal."""
     pending = _layout_pending(target)
@@ -5551,7 +5654,7 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
               "Resume with --apply --migration-receipt and the digest printed at stage time.")
         mutable = any((args.apply, args.init_lock, args.finalize, args.adopt_collisions,
                        args.adopt_module, args.remove_retired, args.heal_layout,
-                       args.retire_wrapper, args.documentation_plan_moved))
+                       args.retire_wrapper, args.documentation_plan_moved, args.record_move))
         return 2 if mutable else 0
     if args.migration_receipt:
         raw, saved = _load_layout_receipt(target, args.migration_receipt)
@@ -5589,7 +5692,7 @@ def _layout_command(args, target: Path, cairn_root: Path) -> int | None:
         print(message)
         return 0
     if any((args.init_lock, args.finalize, args.adopt_collisions, args.adopt_module, args.remove_retired,
-            args.heal_layout, args.retire_wrapper, args.documentation_plan_moved)):
+            args.heal_layout, args.retire_wrapper, args.documentation_plan_moved, args.record_move)):
         return None
     if args.reconcile_layout is not None:
         source = SourceRevision(cairn_root, _resolve_layout_revision(cairn_root, "HEAD"))
@@ -5715,6 +5818,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     p.add_argument("--documentation-plan-moved", action="store_true",
                    help="Record that you moved docs/DOCUMENTATION_PLAN.md to "
                         "dev/DOCUMENTATION_PLAN.md with git mv. Changes only the lockfile.")
+    p.add_argument("--record-move", choices=tuple(_OWNER_MOVES),
+                   help="Record a reviewed file move you made with Git.")
     p.add_argument("--retire-wrapper", default=None, metavar="NAME",
                    help="Record that you deleted the vendor wrapper NAME (such as "
                         "CLAUDE.md) on purpose, so Cairn treats its absence as "
@@ -5738,7 +5843,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     if args.full_list and any((args.apply, args.init_lock, args.finalize,
                                args.adopt_collisions, args.adopt_module,
                                args.remove_retired, args.heal_layout,
-                               args.retire_wrapper, args.documentation_plan_moved)):
+                               args.retire_wrapper, args.documentation_plan_moved, args.record_move)):
         p.error("--full-list is accepted by --plan and --stage only")
     if (args.reconcile_layout is not None and (not args.stage or args.to is not None)
             or args.migration_receipt is not None and not args.apply):
@@ -5761,6 +5866,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         ("--remove-retired", args.remove_retired),
         ("--heal-layout", args.heal_layout),
         ("--documentation-plan-moved", args.documentation_plan_moved),
+        ("--record-move", args.record_move),
     ) if on]
     if args.adopt_module:
         actions.append("--adopt-module")
@@ -5817,7 +5923,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
     # above it is refused before either reads, as on `--plan`, `--stage`,
     # `--apply` and `--init-lock`.
     if (args.adopt_module or args.adopt_collisions or args.remove_retired or args.heal_layout
-            or args.retire_wrapper or args.documentation_plan_moved):
+            or args.retire_wrapper or args.documentation_plan_moved or args.record_move):
         refused = _refuse_if_linked(
             target, _PROFILE_REL, f"the profile {_PROFILE_REL}")
         if refused is not None:
@@ -5906,17 +6012,18 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                   f"{exc}", file=sys.stderr)
             return 2
 
-    if args.documentation_plan_moved:
+    if args.documentation_plan_moved or args.record_move:
+        flag = "--documentation-plan-moved" if args.documentation_plan_moved else "--record-move"
         if args.to is not None:
-            print("error: --documentation-plan-moved runs against the running target "
+            print(f"error: {flag} runs against the running target "
                   "tree; --to is not supported (run scaffold from the target tree).",
                   file=sys.stderr)
             return 2
         try:
-            return _cmd_documentation_plan_moved(
-                target, templates_root, lock, args.force)
+            move = _OWNER_MOVES[args.record_move or "documentation-plan"]
+            return _cmd_record_move(target, templates_root, lock, args.force, move, flag)
         except (ScaffoldSecurityError, OSError, ValueError) as exc:
-            print("error: upgrade --documentation-plan-moved refused (containment): "
+            print(f"error: upgrade {flag} refused (containment): "
                   f"{exc}", file=sys.stderr)
             return 2
 
@@ -6023,6 +6130,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
                 print(line)
             for line in _documentation_plan_move_lines(target):
                 print(line)
+            for line in _architecture_review_move_lines(target, lock):
+                print(line)
         return result
 
     # What is left is the report and `--stage`.  Both size the upgrade under the
@@ -6114,6 +6223,8 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
               "`upgrade --apply --target <repo>`.")
         for line in model_selection_notice_lines(target):
             print(line)
+        for line in _architecture_review_move_lines(target, lock):
+            print(line)
         return 0
 
     # Default: --plan (strictly read-only).
@@ -6138,5 +6249,7 @@ def _cmd_upgrade(argv: list[str] | None = None) -> int:
         print("Run python install/scaffold.py upgrade --target <repo> --heal-layout "
               "to remove lock keys the security verification refuses.")
     for line in _documentation_plan_move_lines(target):
+        print(line)
+    for line in _architecture_review_move_lines(target, lock):
         print(line)
     return 0

@@ -1,7 +1,7 @@
 # Plan: Move the architecture review into measurements
 
 **Source proposal**: dev/proposals/archive/2026-12-01-claude-move-architecture-review-to-measurement.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -73,3 +73,19 @@ the rubric under its exact template source, but the lock's module list omits
 the module. Accept that combination as evidence of selection for the fixed
 row. Keep existing installed-module selection and require a real matching
 install record in either case.
+
+## Implementation checks
+
+On macOS Python 3.13, the focused move file passed its 30 unaffected cases.
+Seven architecture cases were blocked by a fixture that did not select the
+module. With an explicit module selection, all seven passed. The separate
+adoption, scaffold and installed-code-map checks passed. These cover the
+legacy alias, old-path preview and staging, recovery cache ownership, a
+conflicting and an identical cache, collisions, and the next upgrade preview.
+
+Cairn's owner move matched the original file bytes, and the recorder advanced
+only its lock record. After fixing depth-dependent links, scoped finalize
+recorded the review's new hash. The integrity verifier reports no violation
+for that record and 18 unrelated recorded files still differ from their
+installed hashes. The moved and updated prose passed the scoped integrity
+check once the historical changelog citation was retained in its allowance.

@@ -1485,7 +1485,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         InstallSpec("team-gated/architecture-review.md",
                     "dev/modules/architecture-review.md"),
         InstallSpec("team-gated/architecture_review_template.md",
-                    "dev/architecture_review.md"),
+                    "dev/measurement/architecture_review.md"),
         InstallSpec("team-gated/code_map.py",
                     "dev/tools/code_map.py", verbatim=True),
     ],
@@ -1535,7 +1535,7 @@ _GITIGNORE_SEEDS: dict[str, tuple[str, ...]] = {
 _MODULE_SUPERSEDES: dict[str, tuple[str, ...]] = {
     "security-review": ("dev/security_review_protocols.md",),
     "model-selection": ("dev/model_tier_mapping.md",),
-    "architecture-review": ("dev/architecture_review.md",),
+    "architecture-review": ("dev/architecture_review.md", "dev/measurement/architecture_review.md"),
 }
 
 
@@ -1637,7 +1637,7 @@ _MODULE_DISCOVERY: dict[str, tuple[str, str, str, str]] = {
     "portable-security-sweeps": ("Run configured offline secret-exposure checks.", "dev/tools/run_portable_security_sweeps.py", "Configure the policy and required local adapter before a sweep.", "A configured offline sweep."),
     "api-access-security": ("Check authorized cross-principal API access.", "dev/.cairn/api-access-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
     "web-hosting-security": ("Check authorized web-hosting configuration.", "dev/.cairn/web-hosting-policy.json", "Fill the policy for an authorized target before running its check.", "An authorized policy; no automatic network access."),
-    "architecture-review": ("Choose a review approach for inherited, new, or mixed architecture.", "dev/architecture_review.md", "Use the installed rubric to choose an approach.", "An adapted rubric; no expanded architecture obligation."),
+    "architecture-review": ("Choose a review approach for inherited, new, or mixed architecture.", "dev/measurement/architecture_review.md", "Use the installed rubric to choose an approach.", "An adapted rubric; no expanded architecture obligation."),
     "security-verification": ("Find out what the selected security checks report.", "dev/tools/run_security_verification.py", "When your role and existing permissions allow, run `python dev/tools/run_security_verification.py local`.", "Read which checks ran and their verdicts. A listing or exit zero alone does not mean a check passed."),
 }
 

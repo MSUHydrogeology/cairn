@@ -463,7 +463,7 @@ class TestArchitectureReviewModule:
         )
         installed_files = [r[0] for r in results]
         for rel in ("dev/modules/architecture-review.md",
-                    "dev/architecture_review.md", "dev/tools/code_map.py"):
+                    "dev/measurement/architecture_review.md", "dev/tools/code_map.py"):
             expected = tmp_path / rel
             assert expected in installed_files, f"{rel} not installed"
             assert expected.exists()
