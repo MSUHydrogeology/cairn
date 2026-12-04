@@ -1,7 +1,7 @@
 # Plan: Give each VM test run a private temporary folder
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-private-vm-test-temporaries.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/development-environment.md, dev/rules/testing.md
@@ -75,3 +75,15 @@ The graph launch has a cleanup path that bypasses the invocation root's identity
 The VM wrapper owns cleanup. Its graph runner leaves managed pytest scratch for the wrapper, and checks that the private Git checkout is still the one it created before removing it. The replacement regression leaves the substitute directory alone at the graph launch boundary.
 
 The focused pytest selection in `tests/test_vm_tool.py` and `tests/test_test_graph_port.py` passed on Mac (20 cases) and natively on Linux and Windows (19 each) with Python 3.13. The two affected graph cases passed on all three hosts after the review correction. A temporary indirect pytest case passed on both VMs. Checks covered two overlapping scratch allocations, cleanup on success and failure, symlink and junction neighbors, a replaced root, conflicting settings before setup, two-worker graph recording, and read-only status with active tests, missing data and saved fields. Both installed graph files match their local copies.
+
+## Plan costs
+
+Saved Meter report age 2131 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| code-review | gpt-6.1-terra | medium | unknown | unknown | unknown | 81.584 s (1 run) |
+
+Commits: 9 before the archive commit (changed the plan or name it).

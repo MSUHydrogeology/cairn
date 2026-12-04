@@ -13,7 +13,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- Nothing waiting in this section.
+- **Waiting on Maintainer** — Decide the disposition of the separate Consumer test-cut candidate on `consumer-091-tests`. [Consumer record](release/consumer.md)
 
 ## v0.9: shipped
 
@@ -32,14 +32,14 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 0 | ~~Shorten the upgrade and bootstrap guides and point older projects to tagged instructions~~ | done | [plan](plans/archive/2026-12-03-codex-shorter-install-guides.md) |
 | 0 | ~~Check every install and onboarding file for accuracy, structure and purpose~~ | done | [plan](plans/archive/2026-12-03-codex-shorter-install-guides.md) |
 | 0 | ~~Keep applicable graph results when the editing checkout changes during a run~~ | done | [plan](plans/archive/2026-12-03-codex-retain-graph-results-during-edits.md) |
-| 0 | Cairn's VM runs use a private pytest temp folder and clean only that, so they never delete another project's temp files on the shared VM account | implementing | [plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) · modflow_tools, 2026-12-03 |
-| 0 | Read the VM checkout, test process count, and last graph run with `vm.py check` | implemented; native check pending | [VM plan](plans/2026-12-03-codex-private-vm-test-temporaries.md) |
+| 0 | ~~Give VM test runs their own temporary folder~~ | done | [plan](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md) |
+| 0 | ~~Read the VM checkout, test process count, and last graph run with `vm.py check`~~ | done | [plan](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md) |
 | 0 | ~~Report missing file and public-symbol promises, private declarations, and missing guards~~ | done | [plan](plans/archive/2026-12-03-codex-report-missing-promises-and-guards.md) |
 | 0 | Match a subagent's claim to its later commit | needs native Claude Code trace | [plan](plans/2026-12-03-codex-resolve-subagent-claim-identity.md) · [#110](https://github.com/MSUHydrogeology/cairn/issues/110) |
 | 0 | ~~Keep existing test runs with the implementer~~ | done; #111 closed | [proposal](proposals/archive/2026-12-03-codex-keep-test-runs-with-implementers.md) · [#111](https://github.com/MSUHydrogeology/cairn/issues/111) |
-| 0 | Diagnose the intermittent Windows failure in the retired-module upgrade test | focused check passed. Capture the historical Git command outcome if it recurs | [VM plan](plans/2026-12-03-codex-private-vm-test-temporaries.md#windows-diagnosis) |
+| 0 | ~~Run a focused Windows diagnosis of the retired-module upgrade test~~ | passed on Windows; capture Git outcome if it recurs | [VM plan](plans/archive/2026-12-03-codex-private-vm-test-temporaries.md#windows-diagnosis) |
 | 0 | ~~Route board review advice to the right stage and fix the architecture move's legacy review heading~~ | done | [plan](plans/archive/2026-12-03-codex-route-board-reviews-to-the-right-stage.md) |
-| 1 | The Consumer's post-tag pass, which now also removes archived plans no live document names | accepted; post-tag preflight | [proposal](proposals/2026-12-03-codex-consumer-post-tag-091.md) · [module](modules/consumer.md) |
+| 1 | The Consumer's v0.9.1 post-tag pass | archive and rule cuts landed; test cuts on separate branch | [proposal](proposals/2026-12-03-codex-consumer-post-tag-091.md) · [record](release/consumer.md) |
 | 1 | ~~Check all live references before retiring archived plans and protect features, tests and rules added in the last two minor release lines~~ | done | [plan](plans/archive/2026-12-03-codex-protect-consumer-retirement-candidates.md) · [v0.9.1 pass](release/consumer.md) |
 | 1 | ~~Match complete rule references in the Consumer checker~~ | done | [proposal](proposals/archive/2026-12-03-codex-match-complete-consumer-rule-references.md) |
 | 1 | Test the Consumer end to end on rule and test removals across current models (adherence, retained promises, outcome quality, effort), then decide whether to ship it as an optional adopter module | accepted; after post-tag pass | [proposal](proposals/2026-12-03-codex-consumer-adopter-trial.md) |
