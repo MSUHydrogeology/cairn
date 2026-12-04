@@ -89,3 +89,15 @@ recorded the review's new hash. The integrity verifier reports no violation
 for that record and 18 unrelated recorded files still differ from their
 installed hashes. The moved and updated prose passed the scoped integrity
 check once the historical changelog citation was retained in its allowance.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+I found no additional actionable ordinary issue in `fd074667`. I read the committed installer, catalog, recorder and focused tests against the accepted plan and assessed the reported macOS Python 3.13 results. I did not repeat tests or inspect adopter projects.
+
+The recorded checks cover the existing alias, owner-managed staging, edited rubric and ancestor preservation, unregistered paths, conflicts and the next preview. The recorder keeps the old ancestor and writes the lock last; the architecture row is excluded from the automatic historical move. Cairn's moved record passed its own integrity check after its link correction and finalize. The verifier still reports 18 unrelated hash differences, so this is not a clean whole-install integrity result.
+
+**Foundations**:
+
+1. **What already exists?** The shared recorder, catalog and lock-last cache writer reuse the existing documentation-plan route and its path checks.
+2. **Is the arc complete?** Fresh and existing selected paths, opt-out, adoption, collision and self-host recording have focused evidence. The unrelated integrity differences remain outside this review's demonstrated result.
+3. **Is there a simpler set of changes?** The fixed two-entry table reuses the existing recorder without creating another independent move mechanism.
