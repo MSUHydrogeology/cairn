@@ -1,7 +1,7 @@
 # Plan: Retire provider-log timing from Meter
 
 **Source proposal**: [Bound Meter timing retention](../proposals/archive/2026-12-04-codex-bound-meter-wait-ledger.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -99,3 +99,22 @@ fresh project summaries with no provider timing. It recovered attributed
 usage for all three Step 2 plans. Coverage remains partial with
 `source_too_large`: the active Codex transcript measured 526.8 MiB against
 the existing 512 MiB per-log limit.
+
+## Plan costs
+
+Saved Meter report age 14 min. Overall coverage is unknown. Recent attribution recovery was partial. 8533 project replies have no plan assignment.
+
+Agent turnaround sums the observed dispatches and shows their count. Timing uses the requested model. Meter usage comes from separate observations.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| security-plan-review | gpt-6.2-sol | high | 30 | 580794.8 | none | unknown |
+| code-review | gpt-6.1-terra | medium | 10 | 341257.8 | none | 87.105 s (1 run) |
+| archive | gpt-6.2-sol | high | 17 | 1693884.6 | none | unknown |
+| verification | gpt-6.2-sol | high | 6 | 523514.2 | none | unknown |
+| code-review | gpt-6.2-sol | high | 9 | 759815.6 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 18 | 326194.8 | none | unknown |
+| implement | gpt-6.2-sol | high | 11 | 951712 | none | unknown |
+| plan | gpt-6.2-sol | high | 20 | 1614113.4 | none | unknown |
+
+Commits: 9 before the archive commit (changed the plan or name it).
