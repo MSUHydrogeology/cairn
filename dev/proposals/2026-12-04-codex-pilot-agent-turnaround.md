@@ -49,3 +49,12 @@ A run is charged to a step declared after dispatch, a repeat doubles the time, o
 ## Maintainer addition -- 2026-12-04
 
 > Okay. So either way all wait time from reading logs is bad. Let’s pilot this new approach. We’ll also need that column back in the plan template.
+
+## Reviewer — Codex, 2026-12-04
+
+Coordinator-observed turnaround is measurable for the proposed pilot. The plan should make the dispatch attribution reproducible and keep the cost table from implying that its timing and usage came from the same runs.
+
+1. **Bind the dispatch before launching.** A stage declaration identifies a run, plan and step, and a delegated agent may have no usable run ID of its own. Name who captures the coordinator's active declaration and a fresh dispatch identifier, and which completion signal stops the clock. Use a clock that measures elapsed time despite wall-clock adjustments. Show that two dispatches under one declaration remain distinct, and that changing the coordinator's stage before either returns cannot reassign either completion. Specify whether a returned failure contributes turnaround, since it has an observable return. Evidence is `dev/tools/_intent/cli.py:144` and `dev/agent_collaboration.md` under Development lifecycle.
+2. **Keep timing and usage distinguishable.** A model requested by a coordinator can differ from the model in Meter's report. Even matching plan, step, model and tier values group records without proving they describe the same runs. State this beside the table, show the timing sample count even when it is one, and retain unmatched timing and usage rows. The current archive recognizes existing closeout tables and preserves a measured table when saved Meter usage is unavailable. Check that adding timing to such a table preserves its measured usage and produces one table, including when the requested model label differs. Evidence is `dev/tools/archive.py:56`, `dev/tools/archive.py:234` and `dev/tools/meter.py:3590`.
+
+I traced the archive, Meter and stage-declaration readers at `dc88abf5`. I did not launch a timed agent, write a measurement or run archive tests.
