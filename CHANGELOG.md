@@ -16,6 +16,8 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Changed** — Implementers run existing tests. Reviewers assess the results and use focused probes for new questions. Independent security checks retain their triggers. ([#111](https://github.com/MSUHydrogeology/cairn/issues/111))
 
+- **Fixed** — `board.py --next` sends accepted work to plan writing when Security Review is required on the plan.
+
 ## 0.9.1 — 2026-12-02
 
 ### Major changes

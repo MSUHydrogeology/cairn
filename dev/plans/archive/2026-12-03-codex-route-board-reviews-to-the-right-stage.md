@@ -1,7 +1,7 @@
 # Plan: Route review advice to the required stage
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-route-board-reviews-to-the-right-stage.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/planning-board.md, dev/rules/working-agreements.md
@@ -59,3 +59,13 @@ I checked the changed tests against the previous versions: they add cases withou
 ## Implementation closeout -- Codex -- 2026-12-03
 
 The code-review finding was resolved in `1c7da9b7`. Eight focused public routing cases passed on Python 3.12.9. The related joined graph files passed on macOS and Linux with Python 3.13.13 and Windows with Python 3.13.17. Both installed board copies match. The unrelated stock-upgrade fixture failure is tracked in its own plan.
+
+## Plan costs
+
+Saved Meter report age 1466 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).
