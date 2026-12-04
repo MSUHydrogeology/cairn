@@ -27,3 +27,15 @@ Preserves the accepted proposal. This cleanup clears the dependency for the rele
 ## Shown working
 
 Show the search finds a known old plan link and a Stage label. Re-run the search after editing and classify any remaining active references. Compare Python ASTs across touched files, and inspect any changed docstring reader before treating it as prose. Run claim and link checks on changed prose and snippet checks for touched source-backed snippets. Verify mirror parity. Run a named test only if its executable expectation changes.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+Add the standing neutrality check to the verification plan. I read the accepted proposal, plan, conventions, verification rules, installer catalog and release keep-list reader at `09f0cfd66`. I checked that `tests/test_profile_grammar.py` supplies a known-positive Chunk label. I did not inventory all shipped sources or run checks.
+
+1. **Include the neutrality gate.** The plan names claim, link and snippet checks for prose but omits neutrality. `dev/agent_collaboration.md` under Verification requires all four for prose-only work. Add the neutrality gate to Shown working and record its result with the other applicable checks.
+
+**Foundations**:
+
+1. **What already exists?** The installer catalog and release keep list identify shipped sources; the existing conventions identify the live rule for replacing lifecycle citations.
+2. **Is the arc complete?** The plan covers the source inventory, mirrors, active exceptions and syntax comparison. The standing neutrality check above remains to be named.
+3. **Is there a simpler set of changes?** Reuse the existing inventory readers and prose gates; no new scanner or permanent test is needed.
