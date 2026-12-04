@@ -1,0 +1,29 @@
+# Plan: Offer the test graph when ordinary tests run long
+
+**Source proposal**: dev/proposals/archive/2026-12-03-codex-offer-help-at-budgets.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal)
+**Opened**: 2026-12-04
+**Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md, dev/rules/planning-board.md
+
+## Build summary
+
+Offer a test graph when an ordinary Python test run takes longer than the project's budget and remember the adopter's answer.
+
+## What exists
+
+Session-start already has a module offer, a stop in drain mode and an answer record. The adoption levels now start without the graph. Installed projects can add it through the existing module route.
+
+## The work
+
+- Extend the shipped session-start instructions and their Cairn copy. Consult the normal applicable dry rules and a stated scope, and use an ordinary duration already observed in-session or an explicitly named, verified local numeric record for that same scope. The record is a single whole number of elapsed seconds. Give a local budget priority; use 120 seconds when the project states none. Skip incomparable, conflicting, experimental or missing evidence. Do not start a test, scan logs or fetch anything for the offer.
+- Fold the prompt into the single module-offer limit, leaving drain and unattended starts quiet. Skip when the graph is selected, installed or answered already. State the scope, time and budget and what adopting would cost. Use the existing answer shape in the shipped rules guide, adding a seconds field for this offer. Ask before recording an answer or adding the module. Keep the current word-count records readable.
+- After walking the test-time cases, evaluate rule text read by one kind of task, then review commits on one plan. Add another offer only if available evidence gives useful advice without starting a recurring report. Record the finding briefly here and point the published offer guidance at the adopted practice.
+
+## Scope check
+
+Uses the existing session and offer procedure. No new command or recurring measurement. Doctrine surface: the session-start procedure and the shipped offer and testing guidance.
+
+## Shown working
+
+Use one agent walkthrough against an installed project that has no graph. Exercise an above-budget and below-budget duration with an explicit budget, the 120-second default, missing or conflicting information, an unsafe record path, and an answered or already-installed project. Check that a valid answer round-trips through the existing record and that drain and unattended starts do not inspect it. Use focused prose, copy and link checks. Refresh affected graph files with the adjoining install and release changes.
