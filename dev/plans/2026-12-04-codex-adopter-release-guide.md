@@ -1,7 +1,7 @@
 # Plan: Give adopters a release guide and starter keep list
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-adopter-release-module.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -101,3 +101,10 @@ Walking the offer instructions: a reachable `v1.2.3` or dated released-version h
 1. **What already exists?** The module mapping, bounded Git reader and shared offer record carry the new guidance.
 2. **Is the arc complete?** The reported checks cover opt-in installation, preservation of a project list and candidate archive membership and bytes; real adopters still make and verify their own releases.
 3. **Is there a simpler set of changes?** The guide and example reuse existing adoption and release tools without adding a publisher.
+
+## Closeout
+
+Closed #82 and #83 on the approved guidance. #75 stays open for separate
+README and user-guide starter placeholders and an automatic adopter archive
+check. The shipped module already supplies the entry sentence and the
+manual instructions for comparing kept files with the candidate.
