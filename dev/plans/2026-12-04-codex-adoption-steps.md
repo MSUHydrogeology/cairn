@@ -1,0 +1,29 @@
+# Plan: Make adoption levels real install choices
+
+**Source proposal**: dev/proposals/archive/2026-12-03-codex-profiles-as-adoption-levels.md
+**Status**: awaiting-plan-review
+**Plan review**: required(Internal + Internal Security Review)
+**Opened**: 2026-12-04
+**Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
+
+## Build summary
+
+Start fresh scientific projects with the small install and give growing projects a clear path to more tools while preserving existing installations.
+
+## What exists
+
+The starter already supplies Level 1, an exact file roster and a route to the full process. The scaffold has one preset catalog and a before-install summary. Upgrades use the selected profile, recorded modules and existing merge rules. The [adoption strategy](../strategy/2026-12-02-claude-adoption-levels.md#the-levels) describes the responsibilities of each level. The separately accepted budget-offer work owns the test-time trigger.
+
+## The work
+
+- Use the preset catalog for fresh starts. A fresh config with neither a preset nor a literal module list selects the existing starter, preserving its project settings. Keep the three older named presets and their resolved rosters as compatibility choices. Preserve literal selections and existing upgrades, including empty or partial old profile records. Keep the file manifest without a selected config complete for its existing consumers. Reuse the same selected roster in the before-install summary, selected manifest output and installation.
+- Put the notebook, project and team choices in that catalog. Project adds the full lifecycle, reference and claim checks, and the documentation plan. Team adds work intents and model selection and offers Meter through its existing consent routine. Offer the test graph through the accepted budget rule that follows this work. Keep large-code, trust-boundary and hosted-service choices available through their existing modules. Keep scientific result checks and risk-based review at every level. Changes between levels use the existing profile, lock and upgrade routes. Keep installed modules and user edits until the adopter explicitly chooses a removal.
+- In the existing bootstrap assessment routes, ask about credentials, private data and network exposure separately from size. For legacy projects use a bounded list of local, regular paths and declared practices. Skip links, do not read data, credentials or logs, and leave placement undecided when the visible facts are incomplete. Show the stated basis, roster and choice before install. Preserve the adopter's code and directory layout. Point the on-ramp and bootstrap to the same catalog and selected-roster output instead of maintaining a second roster.
+
+## Scope check
+
+The trigger's measurement and remembered offer belong to the following accepted proposal. The upgrade's existing security and approval checks stay in place. Doctrine surface: installer and bootstrap profile choice and placement guidance.
+
+## Shown working
+
+Compare the displayed and installed roster for one fresh default, explicit team and literal choice, and compare older named presets against their current public behavior. Apply an upgrade with the graph and work intents already recorded and with an edited guide. Verify the tools and edits survive. Use a small sensitive-data scenario to show the separate safeguard recommendation before writes, and a legacy project with links or ambiguous evidence to show bounded placement and abstention. Exercise the graph offer with the next plan's named evidence. Check public promises and their guards, and refresh affected graph files in a batch.
