@@ -1,7 +1,7 @@
 # AGENTS.md — {{project_name}}
 Written in [Cairn Plain Language 1.1](dev/agent_collaboration.md).
 
-<!-- promises: Installs byte for byte as shipped, with only the project name filled in. Keeps the section heading that the status-vocabulary advisory points readers to. Is present at the project root after the quickstart's install step. Holds no one-word placeholder that the installer cannot fill. -->
+<!-- promises: Installs the operational entry at the project root, selecting starter or full lifecycle instructions for the installed preset. Keeps the section heading that the status-vocabulary advisory points readers to. Holds no one-word placeholder that the installer cannot fill. -->
 
 > **The operational reference for AI agents working on this repository.**
 > Read it before work. The deeper *why* lives in
@@ -31,7 +31,15 @@ format and how to handle an existing history.
 
 Developers follow `dev/agent_collaboration.md` > "Development lifecycle"
 for statuses, review limits and archive steps.
+<!-- cairn:if lifecycle in starter -->
+Use the recorded result check for ordinary scientific edits. Open a light
+proposal for a substantive change within starter scope. Use the guide to
+reach the full review process before editing a scientific assumption, an
+acted-on result, or a trust boundary.
+<!-- cairn:endif -->
+<!-- cairn:if lifecycle in full -->
 Before you edit for a plan, declare your step (`python dev/tools/intent.py stage --plan <plan> --step <step>`) and claim your files (`python dev/tools/intent.py claim`); then commit your own work, an implementer its changes and a reviewer its review appended to the artifact.
+<!-- cairn:endif -->
 
 ## Review
 

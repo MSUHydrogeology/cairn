@@ -1,6 +1,6 @@
 # Testing rules
 
-<!-- promises: States where test promises and guards are declared, how a change and current coverage inventory are checked with the test graph, and which runs need the Maintainer's approval. -->
+<!-- promises: Routes a starter change to its reproducible result check and gives full installs the test-graph rules for checking promises. -->
 
 Testing is a good, functional check on the code, not a proof of it. Where a
 rule or a review asks for more testing than shows a change is right, take the
@@ -8,6 +8,15 @@ lighter course and say so.
 
 ## Check a change
 
+<!-- cairn:if lifecycle in starter -->
+Run the named reference check with the project's own reader or command.
+Compare its output with the recorded answer in the stated units and
+tolerance. When a change alters a scientific assumption or a result people
+act on, use the full review route in the development guide before editing.
+Derive the expected answer independently and verify the check rejects the
+known wrong result.
+<!-- cairn:endif -->
+<!-- cairn:if lifecycle in full -->
 Check a change with the test graph (`dev/modules/test-graph.md`):
 `python dev/tools/test_graph.py select` names the tests a change can affect, and
 `python dev/tools/test_graph_run.py run --files <paths>` runs them and keeps the
@@ -74,3 +83,4 @@ file also carries its own promise block saying what the guarding tests check.
   file names to tiers), never from a label someone remembers to apply.
 - `python dev/tools/test_coupling.py` lists tests that reach into private names
   or lack a promise list, worst first. It is a review prompt, not a deletion list.
+<!-- cairn:endif -->

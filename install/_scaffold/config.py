@@ -1799,7 +1799,41 @@ def _can_staff_module(name: str, axes: dict[str, str]) -> bool:
 #: they are added at expand time iff the *resolved* agent-team axis staffs
 #: them, so an adopter's real team is ground truth.  ``_DEFAULT_ON_MODULES``
 #: is always the floor.  Derivation is documented row-by-row in BOOTSTRAP.md.
+SCIENTIFIC_STARTER = "scientific-starter"
+
+
+def prose_axes(preset: object, axes: dict[str, object] | None) -> dict[str, object]:
+    """Resolve the fields the conditional prose renderer uses.
+
+    Promises:
+    - Select starter text only for the named starter, overriding any extra
+      lifecycle axis in the supplied map.
+    """
+    return {**(axes or {}), "lifecycle": "starter" if preset == SCIENTIFIC_STARTER else "full"}
+
+
+def installed_skills(preset: object = None) -> tuple[tuple[str, str, bool], ...]:
+    """Return the lifecycle payload for one profile.
+
+    Promises:
+    - Keep both session skills in all profiles and exclude the usage tools
+      from the starter.
+    """
+    if preset != SCIENTIFIC_STARTER:
+        return _SKILLS_MAPPINGS
+    return tuple(row for row in _SKILLS_MAPPINGS
+                 if row[1] not in {"dev/tools/meter.py", "dev/tools/pulse.py"})
+
+
 _PRESETS: dict[str, dict[str, object]] = {
+    SCIENTIFIC_STARTER: {
+        "axes": {
+            "age": "greenfield", "size": "small", "complexity": "simple",
+            "language": "single", "human_team": "solo",
+            "agent_team": "single",
+        },
+        "baseline": ("content-security",),
+    },
     "solo-greenfield": {
         "axes": {
             "age": "greenfield", "size": "small", "complexity": "simple",
@@ -2042,6 +2076,20 @@ def expand_preset(cfg: dict[str, object]) -> tuple[list[str], dict[str, object]]
         )
 
     resolved_axes = resolve_axes(preset_name, cfg)
+    if preset_name == SCIENTIFIC_STARTER:
+        if (cfg.get("modules_add") or cfg.get("modules_remove")
+                or resolved_axes != _PRESETS[preset_name]["axes"]):
+            raise PresetError(
+                "the scientific-starter roster is fixed. Choose an existing full "
+                "profile for other modules or project dimensions."
+            )
+        modules = list(_PRESETS[preset_name]["baseline"])
+        return modules, {
+            "preset": preset_name, "axes": resolved_axes, "modules": modules,
+            "modules_add": [], "modules_remove": [],
+            "removed_default_on": [name for name in _DEFAULT_ON_MODULES if name not in modules],
+            "token_gated": [], "staffability_warnings": [],
+        }
 
     # Step 2: baseline.
     baseline: set[str] = set(_DEFAULT_ON_MODULES)
@@ -2129,8 +2177,10 @@ def format_profile_summary(cfg: dict[str, object]) -> str:
     if s["modules_remove"]:
         lines.append(f"Explicit remove: {', '.join(s['modules_remove'])}")  # type: ignore[arg-type]
     if s["removed_default_on"]:
+        label = ("Omitted from this starter" if s["preset"] == SCIENTIFIC_STARTER
+                 else "Default-on opted out")
         lines.append(
-            f"Default-on opted out: {', '.join(s['removed_default_on'])}"  # type: ignore[arg-type]
+            f"{label}: {', '.join(s['removed_default_on'])}"  # type: ignore[arg-type]
         )
     if s["token_gated"]:
         lines.append(

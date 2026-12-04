@@ -1,7 +1,7 @@
 # Plan: Make a small scientific starter install
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-smallest-scientific-install.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -20,11 +20,6 @@ The `solo-greenfield` trial installed eight modules and recorded 89 matching fil
 - Use the existing conditional prose markers at the existing paths for the short agent entry, development guide and result-check guidance. Materialize the short version from the starter preset and the full version from the other presets. The same raw sources, destinations and verified cache digests enter the lockfile. Let the existing merge reconstruct the starter base from its recorded preset and render the selected full profile as the incoming source. Keep a shared editable slot so owner text can survive that change. Add no lock schema or separate migration command.
 - Keep the existing session entry points, secrets rule and one-time adoption history check under the existing offline sweep authority. Use the current starter onboarding route to record a reference result with the project's reader and route consequential changes to the full lifecycle before editing. Preserve independent scientific error checks and their planted wrong-result control, and independent Security Review at existing triggers. Give concise instructions for switching profile, previewing the upgrade and deliberately adopting the existing work-intent module when required by the fuller guide. Keep the board from offering Meter or the full optional-module inventory on a fresh starter install.
 - Use the same scoped manifest mapping for installing and recording the starter, including ordinary upgrades that keep the starter profile. A regular project-owned notebook, code, data or rules file survives. Use existing path guards and refuse a starter collision at an occupied Cairn-owned destination before writing any starter files. Document the opt-in profile in the adopter guide and name the quickstart's unchanged `solo-greenfield` preset.
-
-Proposed paths:
-
-- install/profiles/scientific-starter.yml
-- templates/onboarding/scientific-starter.md
 
 ## Scope check
 
@@ -80,3 +75,20 @@ copy receipts and optional skill destinations before writing. Apply the same
 existing policy for vendor locations that are preserved. Verify a redirected
 or occupied late path leaves the project intact. Keep the unfiltered published
 catalog for independent verification and security.
+
+## Implementation checks
+
+The clean starter recorded 47 files. The clean and owner-edited projects
+promoted through preview, stage and apply with the same dimensions, intact
+project files and valid locks. A damaged base left the guide review-only
+and apply refused the profile change. The late-path refusal kept the tree
+intact. A synthetic repository reached the installed offline sweep and got
+an incomplete result with no adapter available.
+
+The notebook fixture's recorded result matched the independently calculated
+7. The water-budget command accepted the hand-balanced fixture at 0 mm and
+rejected the wrong fixture at 10 mm against the 0.5 mm tolerance. Session start
+and end succeeded in a disposable starter after its initial Git commit.
+The starter uses the existing reflection ignore rules for the personal file
+session end creates. The unchanged-profile, preset summary, onboarding and
+scoped prose checks passed after the fixture and roster corrections.

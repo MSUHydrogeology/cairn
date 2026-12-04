@@ -66,6 +66,7 @@ from typing import Any
 from .security import ScaffoldSecurityError
 from .slotmerge import DuplicateSlotError
 from .config import (
+    SCIENTIFIC_STARTER,
     KNOWN_TOKENS,
     PresetError,
     _AXES,
@@ -107,6 +108,7 @@ from .install import (
     load_vendor_targets,
     model_selection_notice_lines,
     print_report,
+    preflight_scientific_starter,
     run_module_merge_pass,
     seed_gitignore,
     write_install_lockfile,
@@ -508,6 +510,19 @@ def main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 2
 
+    preset_name = str(cfg.get("preset") or "").strip() or None
+    if preset_name == SCIENTIFIC_STARTER:
+        if args.force:
+            print("error: scientific-starter preserves existing files; use the upgrade route for an existing Cairn install.",
+                  file=sys.stderr)
+            return 2
+        try:
+            preflight_scientific_starter(target, templates_root, modules, optional)
+        except (OSError, ScaffoldSecurityError) as exc:
+            print(f"error: scientific-starter install refused: {exc}. No starter files were written.",
+                  file=sys.stderr)
+            return 2
+
     if args.dry_run:
         print("[dry-run] Would install to:", target)
         print("[dry-run] Tokens:          ", tokens)
@@ -557,7 +572,8 @@ def main(argv: list[str] | None = None) -> int:
     # Install core templates
     print("Installing core templates ...")
     core_results = install_core(
-        templates_root, target, tokens, axes=embedded_axes, force=args.force
+        templates_root, target, tokens, axes=embedded_axes, force=args.force,
+        preset=preset_name,
     )
 
     # Install lifecycle-routine skills (unconditional, like core) + write the
@@ -565,7 +581,7 @@ def main(argv: list[str] | None = None) -> int:
     print("Installing lifecycle skills ...")
     try:
         skills_results = install_skills(
-            templates_root, target, tokens, force=args.force
+            templates_root, target, tokens, force=args.force, preset=preset_name
         )
     except ScaffoldSecurityError as exc:
         print(f"error: lifecycle skills install refused (containment): {exc}\n"
@@ -595,7 +611,10 @@ def main(argv: list[str] | None = None) -> int:
         )
     # Seed ignores before creating local copy state or vendor skill copies.
     try:
-        skills_ignored = seed_gitignore(target, _SKILLS_GITIGNORE)
+        session_ignores = _SKILLS_GITIGNORE
+        if preset_name == SCIENTIFIC_STARTER:
+            session_ignores += _GITIGNORE_SEEDS["reflections"]
+        skills_ignored = seed_gitignore(target, session_ignores)
         fanout = fan_out_skills(templates_root, target, force=args.force)
     except ScaffoldSecurityError as exc:
         print(f"error: skills fan-out refused (containment): {exc}",
@@ -625,7 +644,6 @@ def main(argv: list[str] | None = None) -> int:
 
     # Seed first-use tasks only when this invocation installed a fresh board.
     # Existing boards belong to the adopter, including on normal reinstall.
-    preset_name = str(cfg.get("preset") or "").strip() or None
     label = (
         f"onboarding ({preset_name})"
         if preset_name
@@ -823,6 +841,8 @@ def main(argv: list[str] | None = None) -> int:
     # user at `upgrade --init-lock`, or at `upgrade --plan` when a readable
     # lockfile is already there, and the install still succeeds.
     lock_profile: dict[str, Any] = {"preset": cfg.get("preset")}
+    if preset_name == SCIENTIFIC_STARTER:
+        lock_profile["preset"] = preset_name
     lock_profile["axes"] = embedded_axes
     planning = target / "dev" / "PLANNING.md"
     board_written = any(path == planning and status == "installed"
@@ -833,7 +853,7 @@ def main(argv: list[str] | None = None) -> int:
             tokens=tokens, modules=modules, optional=optional,
             profile=lock_profile,
             onboarding_preset=preset_name,
-            board_offers=install_board_tokens(modules) if board_written else None,
+            board_offers=install_board_tokens(modules, preset=preset_name) if board_written else None,
         )
     except PresetError as exc:
         print(f"error: {exc}", file=sys.stderr)

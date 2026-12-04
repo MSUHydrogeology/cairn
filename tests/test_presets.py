@@ -210,7 +210,7 @@ def test_a_preset_with_overrides_resolves_the_module_set(
     tmp_path: Path, capsys, case: dict,
 ) -> None:
     """A preset, its team axis and its add/remove lists resolve to one module
-    set; default-on modules are always in it; every module it names ships."""
+    set; full presets include default-on modules and every named module ships."""
     assert main(["--manifest"]) == 0
     shipped = {
         dest[len("dev/modules/"):-len(".md")]
@@ -221,9 +221,11 @@ def test_a_preset_with_overrides_resolves_the_module_set(
     _rc, base, _w, _o = _run_summary(tmp_path / "base", capsys, "solo-greenfield")
     _rc, bare, _w, _o = _run_summary(tmp_path / "bare", capsys, case["preset"])
     add, drop = set(case["add"]), set(case["drop"])
-    # Preconditions on the case itself: default-on is in every preset, and
-    # the override really changes something.
-    assert "reflections" in base and base <= bare
+    # Preconditions on the case itself: existing full presets retain their floor.
+    if case["preset"] == "scientific-starter":
+        assert bare == {"content-security"}
+    else:
+        assert "reflections" in base and base <= bare
     assert drop <= bare and not add & bare
 
     rc, roster, warnings, other = _run_summary(

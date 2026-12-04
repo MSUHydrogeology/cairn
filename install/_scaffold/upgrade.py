@@ -46,6 +46,7 @@ from collections.abc import Iterable
 from typing import Any, NamedTuple
 
 from .config import (
+    SCIENTIFIC_STARTER,
     KNOWN_TOKENS,
     PresetError,
     _AXES,
@@ -62,7 +63,9 @@ from .config import (
     _minimal_yaml_parse,
     duplicate_destinations,
     load_config,
+    installed_skills,
     missing_required_tokens,
+    prose_axes,
     reference_script_token_defaults,
     resolve_axes,
     strip_conditional_regions,
@@ -691,8 +694,9 @@ def _has_forbidden_path_character(value: str) -> bool:
 
 
 def _embedded_axes(profile: dict[str, Any] | None) -> dict[str, str]:
-    """The six-axis strip key from a lockfile/profile block (string values)."""
-    return {k: str(v) for k, v in ((profile or {}).get("axes") or {}).items()}
+    """Render from recorded axes and preset; earlier records use the full guide."""
+    profile = profile or {}
+    return {k: str(v) for k, v in prose_axes(profile.get("preset"), profile.get("axes")).items()}
 
 
 def _resolve_current_profile(
@@ -949,6 +953,8 @@ def _compute_upgrade(
     # sized and is left untouched.
     old_axes = _embedded_axes(lock.get("profile"))
     _new_profile, new_axes, _new_tokens = _resolve_current_profile(target, lock)
+    if new_axes["lifecycle"] == "starter" and old_axes["lifecycle"] != "starter":
+        raise ScaffoldSecurityError("scientific-starter is for a fresh install. Keep your existing profile to upgrade.")
     # Retired records are judged against the running tree and the project's own
     # files, before anything else reads the project's copy, whatever `to_ref` is.
     retired = {id(r["rec"]): r for r in _classify_retired_records(
@@ -1204,11 +1210,14 @@ def _compute_upgrade(
     lock_srcs = {rec.get("src") for rec in lock.get("files", [])}
     lock_dsts = {rec["dst"] for rec in lock.get("files", [])}
     core_like = ([(s, d, False) for s, d in _CORE_MAPPINGS]
-                 + list(_SKILLS_MAPPINGS))
+                 + list(installed_skills(_new_profile.get("preset"))))
     seen_new: set[str] = set()
     for src_rel, dst_rel, verbatim in core_like:
         if src_rel in lock_srcs or dst_rel in seen_new:
             continue
+        if (old_axes["lifecycle"] == "starter" and dst_rel == "RULES.md"
+                and os.path.lexists(target / dst_rel)):
+            continue  # project-owned rules that the starter deliberately left unrecorded
         theirs_b = _theirs_bytes(cairn_root, templates_root, src_rel, to_ref)
         if theirs_b is None:
             continue
@@ -4185,6 +4194,25 @@ def _apply_upgrade(
         return 1
     files_dir = stage / "files"
     staged_meta = sorted(meta.get("staged_files", []))
+
+    installed_profile = lock.get("profile") or {}
+    staged_profile = meta.get("new_profile")
+    from_starter = installed_profile.get("preset") == SCIENTIFIC_STARTER
+    to_starter = (isinstance(staged_profile, dict)
+                  and staged_profile.get("preset") == SCIENTIFIC_STARTER)
+    if from_starter or to_starter:
+        _assert_safe_write(target / _PROFILE_REL, target)
+        current_profile, _, _ = _resolve_current_profile(target, lock)
+        if staged_profile != current_profile or (to_starter and not from_starter):
+            print("error: the staged scientific starter profile does not match "
+                  "the current upgrade. Run `upgrade --stage` again.", file=sys.stderr)
+            return 1
+        lifecycle_files = {"AGENTS.md", "dev/agent_collaboration.md", "dev/rules/testing.md"}
+        if not to_starter and not lifecycle_files.issubset(staged_meta):
+            print("error: finish merging the full lifecycle guidance before "
+                  "applying this profile change. Restore any damaged merge base "
+                  "from a trusted copy and run `upgrade --stage` again.", file=sys.stderr)
+            return 1
 
     # (a) the stage was produced from the current lockfile + tokens + roster.
     if meta.get("lock_commit") != lock.get("cairn_commit") or \

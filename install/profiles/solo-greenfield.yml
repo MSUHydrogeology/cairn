@@ -15,11 +15,13 @@
 # install/_scaffold/config.py's _PRESETS):
 #
 #   Default-on (always): reflections, claim-check, incident-trackers,
-#     documentation-plan, content-security, security-verification.
+#     documentation-plan, content-security, security-verification,
+#     work-intents, and test-graph.
 #   Team-gated baseline: (none -- no axis fires a team-gated module).
 #
 # Who this is for: one Maintainer starting a new project -- the
-# smallest install Cairn ships.  Add modules as the work earns them.
+# full workflow used by the quickstart. For a smaller notebook or script
+# setup, see scientific-starter.yml.
 # See install/on-ramp/README.md.
 #
 # Quickstart adopters: copy this file as `profile.yml` in your target

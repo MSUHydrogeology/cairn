@@ -1,0 +1,4 @@
+# One scientist, one small codebase, and a reproducible result check.
+project_name: "Scientific starter"
+test_command: "Use the project's recorded result check"
+preset: scientific-starter

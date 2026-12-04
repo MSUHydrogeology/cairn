@@ -59,7 +59,7 @@ practice project with:
 
 At the end you delete the folder.  You are *not* installing Cairn into a
 real project, though the install is real: Steps 2 and 3 are what you
-would run on a real project, with the smallest profile Cairn ships.
+would run on a real project using the `solo-greenfield` preset.
 
 ## Your three jobs
 

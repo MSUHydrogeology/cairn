@@ -36,12 +36,15 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Callable
 
 from .config import (
+    SCIENTIFIC_STARTER,
     _CORE_MAPPINGS,
     _MODULE_MAPPINGS,
     _MODULE_DISCOVERY,
     _SKILLS_GITIGNORE,
     _SKILLS_MAPPINGS,
     duplicate_destinations,
+    installed_skills,
+    prose_axes,
     strip_conditional_regions,
     succeed_retired_modules,
 )
@@ -401,6 +404,7 @@ def install_core(
     dry_run: bool = False,
     force: bool = False,
     axes: dict[str, object] | None = None,
+    preset: object = None,
 ) -> list[InstallResult]:
     """Copy core templates into *target*, substituting tokens.
 
@@ -409,6 +413,7 @@ def install_core(
     each existing source; missing sources are reported and skipped.
     """
     results: list[InstallResult] = []
+    render_axes = prose_axes(preset, axes)
     for src_rel, dst_rel in _CORE_MAPPINGS:
         src = templates_root / src_rel
         if not src.exists():
@@ -418,7 +423,7 @@ def install_core(
         results.append(
             _install_one(
                 src, dst, tokens, target,
-                dry_run=dry_run, force=force, axes=axes,
+                dry_run=dry_run, force=force, axes=render_axes,
             )
         )
     return results
@@ -431,6 +436,7 @@ def install_skills(
     *,
     dry_run: bool = False,
     force: bool = False,
+    preset: object = None,
 ) -> list[InstallResult]:
     """Install the lifecycle-routine skills **unconditionally** (like core).
 
@@ -448,7 +454,7 @@ def install_skills(
     mapping's verbatim or substituted handling and returns their results.
     """
     results: list[InstallResult] = []
-    for src_rel, dst_rel, verbatim in _SKILLS_MAPPINGS:
+    for src_rel, dst_rel, verbatim in installed_skills(preset):
         src = templates_root / src_rel
         if not src.exists():
             print(f"  [warn] skill template missing: {src_rel}", file=sys.stderr)
@@ -1149,7 +1155,7 @@ def capability_install_notice_lines(module_names: "list[str]") -> "list[str]":
 #: seed tasks into ``dev/PLANNING.md``'s ``onboarding-tasks`` slot; the
 #: file itself is not copied into the adopter.
 _ONBOARDING_PRESETS: frozenset[str] = frozenset(
-    {"solo-greenfield", "collaborative-team", "high-rigor-legacy"}
+    {SCIENTIFIC_STARTER, "solo-greenfield", "collaborative-team", "high-rigor-legacy"}
 )
 
 #: Matches ``* [seed; id: <name>]`` task lines in a preset onboarding
@@ -1245,7 +1251,8 @@ def _rendered_onboarding_overlay(
         for block in seed_blocks
     ]
     seed_blocks.extend(_module_task_blocks(modules or [], skip=represented))
-    seed_blocks.extend(install_board_extras(modules or []))
+    if preset_name != SCIENTIFIC_STARTER:
+        seed_blocks.extend(install_board_extras(modules or []))
     return _render_onboarding_slot(preset_name, seed_blocks)
 
 
@@ -1308,11 +1315,13 @@ def install_board_extras(modules: list[str]) -> list[str]:
     return blocks
 
 
-def install_board_tokens(modules: list[str]) -> list[str]:
+def install_board_tokens(modules: list[str], *, preset: object = None) -> list[str]:
     """Ledger tokens for what :func:`install_board_extras` plus the module tasks write."""
     selected = set(modules)
     unselected = [name for name in _MODULE_DISCOVERY if name not in selected]
     tokens = [f"task:{name}" for name in modules if name in _MODULE_DISCOVERY]
+    if preset == SCIENTIFIC_STARTER:
+        return tokens
     tokens.append("meter")
     tokens.extend(f"offered:{name}" for name in unselected)
     return tokens
@@ -1665,7 +1674,7 @@ def install_onboarding(
     # Write E: ship the shared onboarding reference docs into the
     # installed-source dir so the presets' "walk this doc" refs resolve.
     # Leave project copies intact on reinstall.
-    if valid_preset:
+    if valid_preset and preset_name != SCIENTIFIC_STARTER:
         cairn_root = templates_root.parent
         for old_src, new_src, dst in ONBOARDING_GUIDES:
             doc_dst = target / dst
@@ -2012,6 +2021,8 @@ def print_report(
 
 def install_manifest(
     modules: list[str] | None = None,
+    *,
+    preset: object = None,
 ) -> list[tuple[str, str, bool]]:
     """The ``(source, destination, verbatim)`` set the scaffold installs.
 
@@ -2032,7 +2043,7 @@ def install_manifest(
         (src_rel, dst_rel, False) for src_rel, dst_rel in _CORE_MAPPINGS
     ]
     # Skills install unconditionally (like core); always in the manifest.
-    entries.extend(_SKILLS_MAPPINGS)
+    entries.extend(installed_skills(preset))
     names = sorted(_MODULE_MAPPINGS) if modules is None else modules
     for name in names:
         for spec in _MODULE_MAPPINGS.get(name, []):
@@ -2234,12 +2245,12 @@ def git_provenance_warning(cairn_root: Path) -> str | None:
 
 
 def _lock_file_list(
-    modules: list[str], optional: list[tuple[str, str]],
+    modules: list[str], optional: list[tuple[str, str]], *, preset: object = None,
 ) -> list[tuple[str, str, bool]]:
     """The ``(src-rel-to-templates/, dst, verbatim)`` set a lockfile tracks:
     core + selected modules (via :func:`install_manifest`) + optional
     templates.  De-duplicated by destination, stable order."""
-    entries = list(install_manifest(modules))
+    entries = list(install_manifest(modules, preset=preset))
     for src_rel, dst_rel in optional:
         entries.append((src_rel, dst_rel, False))
     seen: set[str] = set()
@@ -2250,6 +2261,55 @@ def _lock_file_list(
         seen.add(dst)
         out.append((src, dst, verbatim))
     return out
+
+
+def preflight_scientific_starter(
+    target: Path, templates_root: Path, modules: list[str], optional: list[tuple[str, str]],
+) -> None:
+    """Check destination paths for the starter's first install.
+
+    Promises:
+    - Refuse an occupied or redirected starter destination before creating
+      its first directory. Keep ordinary local rules and Git attributes.
+    """
+    def check(path: Path, *, directory: bool = False, keep: bool = False) -> None:
+        _assert_safe_write(path, target)
+        for parent in path.parents:
+            if parent == target:
+                break
+            try:
+                info = parent.lstat()
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISDIR(info.st_mode) or _is_link_or_reparse(parent):
+                raise ScaffoldSecurityError(f"starter needs an ordinary parent directory: {parent.relative_to(target)}")
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return
+        if not _is_link_or_reparse(path) and (
+            (directory and stat.S_ISDIR(info.st_mode))
+            or (keep and stat.S_ISREG(info.st_mode))
+        ):
+            return
+        raise ScaffoldSecurityError(f"starter destination already exists: {path.relative_to(target)}")
+
+    for relative in _DEV_DIRS:
+        check(target / relative, directory=True)
+    entries = _lock_file_list(modules, optional, preset=SCIENTIFIC_STARTER)
+    for _, destination, _ in entries:
+        check(target / destination, keep=destination in _KEPT_EXISTING_DSTS | {"RULES.md"})
+    for relative in (_LOCKFILE_REL, _BASE_CACHE_REL,
+                     "dev/.cairn/skill-copy.lock", "dev/.cairn/skill-copy-receipt.json"):
+        check(target / relative)
+    check(target / ".gitignore", keep=True)
+    vendor = target / ".claude"
+    if not _is_link_or_reparse(vendor) and vendor.is_dir():
+        check(vendor / "skills", directory=True)
+        for skill in ("session-start", "session-end"):
+            check(vendor / "skills" / skill, directory=True)
+            check(vendor / "skills" / skill / "SKILL.md", keep=True)
+    fan_out_skills(templates_root, target, dry_run=True)
 
 
 def write_install_lockfile(
@@ -2361,7 +2421,9 @@ def write_install_lockfile(
             (merge_slot, merge_content)
         )
 
-    for src_rel, dst_rel, verbatim in _lock_file_list(modules, optional):
+    preset = profile.get("preset")
+    render_axes = prose_axes(preset, profile.get("axes"))
+    for src_rel, dst_rel, verbatim in _lock_file_list(modules, optional, preset=preset):
         src = templates_root / src_rel
         if not src.exists():
             continue
@@ -2378,7 +2440,7 @@ def write_install_lockfile(
             # every profile.  No-op on a template carrying no directive (the
             # common case) and on an empty axes map (keep-on-missing-axis).
             substituted = strip_conditional_regions(
-                substituted, profile.get("axes") or {}
+                substituted, render_axes
             )
             if (
                 dst_rel == "dev/PLANNING.md"
@@ -2402,7 +2464,8 @@ def write_install_lockfile(
             would = substituted.encode("utf-8")
         dst_abs = target / dst_rel
         on_disk = dst_abs.read_bytes() if dst_abs.exists() else None
-        if (dst_rel in _KEPT_EXISTING_DSTS
+        if ((dst_rel in _KEPT_EXISTING_DSTS
+             or (preset == SCIENTIFIC_STARTER and dst_rel == "RULES.md"))
                 and on_disk is not None and on_disk != would):
             continue
         if on_disk is None or on_disk != would:

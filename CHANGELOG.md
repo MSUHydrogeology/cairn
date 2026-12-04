@@ -18,6 +18,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ### Minor changes
 
+- **Added** — The opt-in `scientific-starter` profile gives a notebook or script a short development guide, a reproducible result check and a supported upgrade to the full lifecycle.
+
 - **Added** — `test_graph.py coverage --current` reports missing file and public-symbol promises, private declarations, and gaps in test guards. The new findings are advisory.
 
 - **Added** — Plan cost tables include **Agent turnaround** for runs timed by the coordinator. The pilot recorder runs on macOS and Linux, and archives can show turnaround when Meter usage is unavailable.
