@@ -210,13 +210,14 @@ def _removed_rules(root, before, after):
         removed.links.update((path, anchor) for anchor in file_anchors(original) - file_anchors(current))
         if path not in remaining:
             removed.links.add((path, ""))
-        for number, line in enumerate(original.splitlines(), 1):
+        original_lines = original.splitlines()
+        for number, line in enumerate(original_lines, 1):
             if kept[line]:
                 kept[line] -= 1
             elif line.strip():
                 removed.lines.add(f"{path}:{number}")
                 removed.links.add((path, f"L{number}"))
-                name = _rule_name(line)
+                name = _complete_rule_name(line, original_lines, number - 1)
                 if name and name not in current.casefold():
                     removed.names.add(name)
     return removed
@@ -224,6 +225,24 @@ def _removed_rules(root, before, after):
 
 def _rule_name(text):
     return " ".join(text.strip().lstrip("#>-*").strip(" `*").rstrip(".").casefold().split())
+
+
+def _complete_rule_name(line, lines, index):
+    """Return a heading or complete standalone rule line, not a fragment."""
+    stripped = line.strip()
+    heading = re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$", stripped)
+    if heading:
+        name = _rule_name(heading[1])
+        return name if len(name.split()) > 1 else None
+    bullet = re.match(r"^[-*+]\s+(.+)$", stripped)
+    candidate = bullet[1] if bullet else stripped
+    if (not candidate or len(candidate.split()) < 2
+            or not re.search(r"[.!?][`\"']?$", candidate)):
+        return None
+    if not bullet and ((index and lines[index - 1].strip())
+                       or (index + 1 < len(lines) and lines[index + 1].strip())):
+        return None
+    return _rule_name(candidate)
 
 
 def _recorded_removals(text, base):
@@ -305,8 +324,8 @@ def _rule_reference(path, line, rules):
         return True
     if not _GUARD_TEXT.search(line):
         return False
-    normalized = _rule_name(line)
-    return any(name in normalized for name in rules.names if len(name) >= 8)
+    return any(re.search(r"(?<!\w)" + r"\s+".join(map(re.escape, name.split()))
+                         + r"(?!\w)", line, re.I) for name in rules.names)
 
 
 def _check_references(root, after, collections, rules):

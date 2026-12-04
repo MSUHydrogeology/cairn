@@ -66,14 +66,14 @@ def sweep(tmp_path):
         "pyproject.toml": TIERS,
         "tests/test_sample.py": "def test_legacy_behavior(): pass\ndef test_kept(): pass\n",
         "tests/test_retired.py": "def test_retired(): pass\n",
-        "dev/rules/example.md": "## Example\n\n### Retired guard\n",
+        "dev/rules/example.md": "## Example\n\n### Retired guard\nThis rule has complete wording.\nbinary\nrelease binary\n\nIndependent guard must keep the data.\n",
     }
     for path, text in files.items():
         _put(tmp_path, path, text)
     base = _commit(tmp_path)
     _put(tmp_path, "tests/test_sample.py", "def test_kept(): pass\n")
     (tmp_path / "tests/test_retired.py").unlink()
-    _put(tmp_path, "dev/rules/example.md", "## Example\n")
+    _put(tmp_path, "dev/rules/example.md", "## Example\nThis rule has complete wording.\nbinary\nrelease binary\n\nIndependent guard must keep the data.\n")
     return tmp_path, base
 
 
@@ -86,6 +86,10 @@ def sweep(tmp_path):
     ("host-family", "removed guard on windows: install/_scaffold/SECURITY_MUTATIONS.md"),
     ("rule-link", "removed rule: install/SAFETY.md"),
     ("rule-name", "removed rule: install/SAFETY.md"),
+    ("quoted-rule-name", "removed rule: install/SAFETY.md"),
+    ("rule-word-fragment", None),
+    ("rule-phrase-fragment", None),
+    ("complete-rule-line", "removed rule: install/SAFETY.md"),
     ("safety-rule", "2 unrecorded"),
     ("control", "protected control changed"),
     ("bad-tier", "protected tier configuration is not valid TOML"),
@@ -111,6 +115,20 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
         _put(root, "install/SAFETY.md", "See [the safeguard](../dev/rules/example.md#retired-guard).\n")
     if case == "rule-name":
         _put(root, "install/SAFETY.md", "The safeguard here is Retired guard.\n")
+    if case == "quoted-rule-name":
+        _put(root, "install/SAFETY.md", "Use the `Retired guard`.\n")
+    if case == "rule-word-fragment":
+        _put(root, "dev/rules/example.md", "## Example\nThis rule has complete wording.\nrelease binary\n\nIndependent guard must keep the data.\n")
+        _put(root, "install/SAFETY.md", 'An unrelated quoted word is `binary`.\n')
+        entries.append("dev/rules/example.md:5")
+    if case == "rule-phrase-fragment":
+        _put(root, "dev/rules/example.md", "## Example\nThis rule has complete wording.\nbinary\n\nIndependent guard must keep the data.\n")
+        _put(root, "install/SAFETY.md", 'An unrelated phrase is "release binary".\n')
+        entries.append("dev/rules/example.md:6")
+    if case == "complete-rule-line":
+        _put(root, "dev/rules/example.md", "## Example\nThis rule has complete wording.\nbinary\nrelease binary\n")
+        _put(root, "install/SAFETY.md", "The safeguard here is Independent guard must keep the data.\n")
+        entries.append("dev/rules/example.md:8")
     if case == "valid":
         _put(root, "tests/README.md", "Keep [the guard](test_sample.py::test_kept).\n")
         _put(root, "dev/tools/helper.py", "# Guard: test_kept\n")
@@ -151,5 +169,6 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
     assert run.returncode == 0, run.stderr
     assert json.loads(run.stdout) == {
         "base": base, "head": head, "checks_passed": [2, 3], "independent_review_required": True,
-        "removed_rule_lines": 1, "removed_test_ids": 2, "removed_test_ids_by_host": {"mac": [REMOVED_FILE, AGED]},
+        "removed_rule_lines": 2 if case in ("rule-word-fragment", "rule-phrase-fragment") else 1,
+        "removed_test_ids": 2, "removed_test_ids_by_host": {"mac": [REMOVED_FILE, AGED]},
     }
