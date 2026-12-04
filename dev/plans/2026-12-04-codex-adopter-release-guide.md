@@ -31,3 +31,15 @@ Issues [#82](https://github.com/MSUHydrogeology/cairn/issues/82) and [#83](https
 ## Shown working
 
 Use a positive release tag or dated entry, an unrelated tag, an existing release rule in a different documented home and a linked or ambiguous path. Show that each can be assessed without writing or publishing. Exercise explicit module install and adoption via the public routes. Check the manifest and lock, keep an existing project list byte-for-byte, and make a disposable archive using the example to prove it contains the named release files and excludes deliberation and other unlisted files. Name the issues addressed and any remaining scope at closeout. Batch the focused graph checks with the earlier Step 4 work.
+
+## Plan review -- GPT-6.1 Terra -- 2026-12-04
+
+**REVISE.** The offer's tag recognition is underspecified. The accepted decision in `dev/proposals/archive/2026-12-03-codex-adopter-release-module.md` requires a reachable tag matching the project's stated version pattern, or a stable three-part version with optional lowercase `v` when none is stated. The plan says only “bounded reachable local tag names”; an unrelated-tag example does not define which names count. Carry the accepted rule into the work and verify both a matching version and an unrelated or ambiguous tag.
+
+I compared the plan with LHM's releases rule, modflow_tools' releasing guide and release reconciliation rule, and the accepted proposal. Both adopters use a milestone, release checks, plan reconciliation and versioned notes; notices are common, while citation metadata is project-specific. The proposed guide covers those distinctions and the #75 entry and archive slice. I ran no tests or release operations. The separate Security Review covers the install and detection boundaries.
+
+**Foundations**:
+
+1. **What already exists?** Both projects have release practices; the module and offer routes and Cairn's keep-list exercise are reusable.
+2. **Is the arc complete?** The plan includes #82 and #83 guidance and the #75 entry and archive work; tag recognition needs the accepted definition.
+3. **Is there a simpler set of changes?** Ship the shared guide and editable example through the existing optional module, leaving each adopter's release tools and decisions in place.
