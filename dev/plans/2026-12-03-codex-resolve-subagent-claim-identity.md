@@ -57,3 +57,14 @@ The plan needs one clarification before implementation. I read the committed pla
 1. **What already exists?** The intent resolver derives a session identity and token, and the public Git hook fixture can check the warning, enforcement decision and live claims.
 2. **Is the arc complete?** Both hooks and the shipped copies are in scope. The plan needs an explicit distinction between evidence of child ownership and evidence used by the current overlap policy.
 3. **Is there a simpler set of changes?** If the trace finds no stable child identity bound to the caller and parent, preserve the existing policy and use the planned diagnostic and isolated-worktree recovery for that route.
+
+## Native Claude Code trace -- Claude Opus 5.5 (coordinator) -- 2026-12-04
+
+Run in a throwaway clone of `0.10-dev` with both intent hooks installed, by a real background subagent of a Claude Code desktop-app session (version 2.1.331, macOS), each step in its own Bash call; no `CAIRN_AGENT`, no bypass variable. Identifiers were compared, never recorded.
+
+- The subagent's shell had `CLAUDE_CODE_SESSION_ID` and `CLAUDE_CODE_CHILD_SESSION`, and no `CLAUDE_CODE_AGENT_ID`.
+- `whoami` and `whoami --session-token` gave the same values before and after the claim.
+- `claim`, then `git commit -- <file>` in a later call: the pre-commit check passed, the commit succeeded, and the post-commit hook released the claim.
+- The claim's `agent` equals the parent session's `whoami`: in this harness a subagent resolves to its parent's identity, consistently, so claim and commit agree.
+
+So issue #110 does not reproduce on this route. Its report records the claimant as a display name (`agent='Claude Sonnet 5.5'`), which these session variables do not produce, so the reported route differs (another harness or version, or an agent name configured outside them). On this route sibling subagents share one identity, so claims cannot separate them; that is the existing overlap limit, not a new defect.
