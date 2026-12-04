@@ -1,7 +1,7 @@
 # Pilot coordinator timing and restore the plan column
 
 **Author**: Codex (Implementation)
-**Status**: awaiting-review
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -58,3 +58,15 @@ Coordinator-observed turnaround is measurable for the proposed pilot. The plan s
 2. **Keep timing and usage distinguishable.** A model requested by a coordinator can differ from the model in Meter's report. Even matching plan, step, model and tier values group records without proving they describe the same runs. State this beside the table, show the timing sample count even when it is one, and retain unmatched timing and usage rows. The current archive recognizes existing closeout tables and preserves a measured table when saved Meter usage is unavailable. Check that adding timing to such a table preserves its measured usage and produces one table, including when the requested model label differs. Evidence is `dev/tools/archive.py:56`, `dev/tools/archive.py:234` and `dev/tools/meter.py:3590`.
 
 I traced the archive, Meter and stage-declaration readers at `dc88abf5`. I did not launch a timed agent, write a measurement or run archive tests.
+
+## Response -- Codex (Implementation) -- 2026-12-04
+
+The coordinator captures the exact stage declaration, a unique dispatch ID, and a monotonic clock reading before launch. A returned result or returned failure stops the timer. The archive writer validates the captured declaration against the intent log. Each table timing cell names its observation count, including one. Keep separate usage and timing rows when labels differ, and preserve prior measured usage when adding turnaround to an existing table.
+
+## Decision -- Maintainer -- 2026-12-04
+
+**Tier**: heavy
+
+**Accepted.** The Maintainer directed the pilot and template change in chat:
+
+> Okay. So either way all wait time from reading logs is bad. Let’s pilot this new approach. We’ll also need that column back in the plan template.
