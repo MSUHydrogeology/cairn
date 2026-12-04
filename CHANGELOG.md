@@ -12,27 +12,32 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+**Start with the science. Add structure as the project grows.** Cairn v0.10
+gives a notebook or script a way to record and repeat a result. Projects can
+add team review, operating guidance, and release practices as the work needs
+them.
+
 ### Major changes
 
-- **Changed: Start with the scientific starter.** A fresh install without a preset or module list uses the notebook-level setup. Choose a project or team profile as work grows. Existing presets and installed tools keep their meaning.
+- **Added: A smaller first install.** The `scientific-starter` profile is the default for fresh installs without a preset or module list. It gives a notebook or script a short development guide and a reproducible result check, with an upgrade path to the full lifecycle. The [starting guide](install/on-ramp/README.md) helps new and existing projects choose a profile and try a worked example.
 
-- **Changed: Test results survive edits during a run.** Ordinary graph runs test committed inputs in a private checkout and keep results that still apply when the editing checkout changes. Commit edits before recording graph results.
+- **Added: Guidance for routine runs and releases.** The optional Scientific Operator module covers running supported commands and notebooks, keeping private records, and comparing results with a reference. The optional Adopter Release module gives software publishers a release guide and starter list of files to keep. Attended session start can offer the release module after a local release signal.
+
+- **Added: Cairn's first Consumer pass.** Cairn used the Consumer to review what it could remove. It retired 278 archived plans with no live references and reduced the number of test functions by 53 in the reviewed test consolidation. The Maintainer decided what to remove, and the retained tests had to catch the same faults. The Consumer remains a tool for Cairn's own development while we try it on scientific workflows. [Consumer release record](dev/release/consumer.md)
+
+- **Changed: Turn architecture findings into decisions.** Cairn compared four ways to understand existing code and used the comparison to decide what to consolidate and what to keep. Architecture reviews now live in `dev/measurement/`. The upgrade guide shows how to move an edited review and preserve the saved version Cairn uses to merge future edits.
+
+- **Changed: Keep working while tests run.** Ordinary graph runs test committed inputs in a private checkout. When you edit the main checkout during a run, the graph keeps results whose test inputs still apply. Commit edits before recording graph results.
+
+- **Fixed: Keep plan costs usable as logs grow.** Meter resumes usage collection from saved positions and keeps Antigravity and Claude subagent usage with the right plan when the link can be verified. Plan timing comes from recorded work stages. Plan cost tables can show coordinator-measured agent turnaround even when usage is unavailable. The turnaround pilot runs on macOS and Linux. Pulse reads usage from Meter's report.
 
 ### Minor changes
 
-- **Changed** — Reflection-only session end can be offered when a work day ends. The reflection asks how Cairn worked and explains how lasting lessons reach shared rules.
-
-- **Added** — The optional scientific Operator module helps adopters run supported commands and notebooks, keep private records, and compare results with a reference.
-
-- **Added** — An optional adopter release module gives software publishers a release guide and starter keep list. Attended session start can offer it after a local release signal.
-
 - **Added** — Session start can suggest the test graph after an ordinary Python test run exceeds its budget. It uses elapsed time the adopter already has and remembers their answer.
-
-- **Added** — The `scientific-starter` profile gives a notebook or script a short development guide, a reproducible result check and a supported upgrade to the full lifecycle.
 
 - **Added** — `test_graph.py coverage --current` reports missing file and public-symbol promises, private declarations, and gaps in test guards. The new findings are advisory.
 
-- **Added** — Plan cost tables include **Agent turnaround** for runs timed by the coordinator. The pilot recorder runs on macOS and Linux, and archives can show turnaround when Meter usage is unavailable.
+- **Changed** — Reflection-only session end can be offered when a work day ends. The reflection asks how Cairn worked and explains how lasting lessons reach shared rules.
 
 - **Changed** — Implementers run existing tests. Reviewers assess the results and use focused probes for new questions. Independent security checks retain their triggers. ([#111](https://github.com/MSUHydrogeology/cairn/issues/111))
 
@@ -40,15 +45,11 @@ Notable changes to Cairn, newest first. The format follows
 
 - **Changed** — Cairn’s release guide, tools, and evidence live under `dev/release/`. The ZIP builder supports tags from both release layouts. The layout check now also flags directory-depth guesses in tests, installer files, and release tools.
 
-- **Changed** — New architecture reviews live in `dev/measurement/`. The upgrade guide shows how to move and record an existing edited review while keeping its saved merge base.
-
 - **Fixed** — `board.py --next` sends accepted work to plan writing when Security Review is required on the plan.
 
+- **Fixed** — The scaffold help example now lists only modules the installer accepts.
+
 - **Fixed** — Upgrade reports distinguish matching files from clean merges with existing differences, including content Cairn fills in during installation.
-
-- **Fixed** — Old provider command timing can no longer fill Meter’s ledger and block usage refresh. Plan timing uses measurements linked to intent stages. Pulse reads usage from Meter’s report.
-
-- **Fixed** — Meter resumes ordinary Codex transcripts from their saved position even when the whole transcript exceeds the replay limit. All three provider readers recover nearby or opening context within the existing read limits. Antigravity and Claude subagent replies keep verified parent-stage attribution across refreshes.
 
 - **Fixed** — Cairn’s VM helper gives test runs their own temporary folder and leaves other projects’ folders alone. `vm.py check` reports VM test activity without starting tests or cleaning files.
 
