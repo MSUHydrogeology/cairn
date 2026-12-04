@@ -28,3 +28,15 @@ Repairs bounded source reads and relevant attribution in all three consumers. Ex
 ## Shown working
 
 Drive the public refresh against fixtures. Exercise a Codex append when the whole file exceeds its configured read limit, context-dependent attribution, an invalid bookmark, the unsupported copied-fork boundary, and a repeat refresh with stable totals. Exercise Claude and Antigravity appends across refreshes with attribution where proof is available. Run the live refresh, isolate the three Step 2 plan rows, and identify any coverage limits. Use only the named checks.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+The plan needs a negative attribution check for bounded context. I read the accepted proposal, plan, approved stream, provider readers and existing Meter fixtures at `85738aac`. I did not open the live ledger or run tests.
+
+1. **Show that unproved context cannot assign a reply.** The plan promises that evidence outside the bounded window cannot create a link and that Claude proof must be unambiguous, but its named checks cover successful attribution and an invalid bookmark, not missing or conflicting metadata at a valid bookmark. Add a public refresh case where earlier context is outside the window or conflicts with a later reply, and assert that the reply is not assigned to an unsupported run or plan while its usage and cursor are handled according to the stated partial-coverage rule. Apply the check to the provider-specific path that uses that context, including a delegation mismatch where relevant. Evidence: this plan's Work and `dev/tools/meter.py::read_records` and `_scan_sources`.
+
+**Foundations**:
+
+1. **What already exists?** The approved-file stream validates bookmarks and budgets reads; the provider readers and ledger already own identity, attribution and deduplication.
+2. **Is the arc complete?** The plan covers all three providers, copied forks, the shipped twin and the live report. The negative context case above needs an explicit check.
+3. **Is there a simpler set of changes?** Reuse the checked stream and existing provider evidence rules; context outside the bounded read can remain unknown.
