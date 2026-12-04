@@ -1,7 +1,7 @@
 # Plan: Check live references and protect recent work during Consumer passes
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-protect-consumer-retirement-candidates.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
@@ -61,3 +61,13 @@ The reference search can silently omit required source, so this implementation n
 ## Implementation closeout -- Codex -- 2026-12-03
 
 The procedure checks tracked references before retirement and again at independent closeout. Both reviewed search and age controls passed on disposable history, including the binary-classified reference and recent archived plan. The selector chose zero tests for the two procedure commits. No plans were retired by this work.
+
+## Plan costs
+
+Saved Meter report age 1447 min. Overall coverage is unknown. Recent attribution recovery was partial. 7952 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time |
+|---|---|---|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 8 before the archive commit (changed the plan or name it).
