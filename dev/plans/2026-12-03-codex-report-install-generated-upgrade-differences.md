@@ -1,7 +1,7 @@
 # Plan: Report existing differences in clean upgrade merges
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-report-install-generated-upgrade-differences.md
-**Status**: revising-code
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -77,3 +77,9 @@ I reviewed implementation commit `05aeafbd1`, the accepted proposal, the classif
 1. **What already exists?** The display map and shared report serve both plan and stage; the existing fixture supplies a real edit and a stage/apply check.
 2. **Is the arc complete?** The report assertion needs to bind the edited destination to the category, and the planned checks need results.
 3. **Is there a simpler set of changes?** The existing display map and tests are sufficient once the assertion identifies the edited file.
+
+## Implementation closeout -- Codex -- 2026-12-03
+
+The report distinguishes matching files from clean merges with differences and preserves existing upgrade decisions. The revised test checks the classification of an edited `AGENTS.md`. The stock install test checks for the installed security verification command in its expected slot.
+
+The corrected upgrade test file passed on macOS and Linux with Python 3.13.13 and on Windows with Python 3.13.17. The combined follow-up ran only that file and the promise inventory's selected files. Earlier green results remained in the graph.
