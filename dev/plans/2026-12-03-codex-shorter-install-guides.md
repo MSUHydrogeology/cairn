@@ -104,3 +104,15 @@ Checked each tracked file against its command, installed destination or reader. 
 ## Implementation verification -- Codex -- 2026-12-04
 
 On macOS with Python 3.13.13, a fresh collaborative install and representative v0.8.0 and v0.9.1 upgrades passed integrity verification. The v0.8.0 route exercised the documentation-plan move. The v0.9.1 route preserved a folder at a tracked file path, then staged and applied after I moved the folder aside and restored the regular file. I checked the four supported tags' guide paths in local Git. The existing release procedure owns the full per-tag check.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+The v0.9 route needs to surface one still-applicable migration. I read the committed guide changes and the implementation's recorded macOS install and upgrade checks at `88d974070`. I did not repeat those runs or check Windows.
+
+1. **Route a v0.9 project with the old documentation-plan path.** The version table sends v0.9.0 and v0.9.1 directly to the workflow, while the only pointer to the move is under checks for v0.8. Yet `install/UPGRADE.md` under “Moving the documentation plan into dev/” explicitly permits a project to have applied v0.9.0 before moving that file. The workflow does not direct that project to act on the move report, and the v0.9.1 rehearsal did not cover that state. Link the migration from the common workflow when the report names it, and verify that this v0.9 starting state can find the steps. This preserves the accepted outcome that every supported starting state has a complete route.
+
+**Foundations**:
+
+1. **What already exists?** The guide retains the detailed documentation-plan move and the upgrade report names it.
+2. **Is the arc complete?** The new common route, recovery reference, installed onboarding pointers and recorded rehearsals cover the main paths; the finding leaves an older-path v0.9 state without a clear route.
+3. **Is there a simpler set of changes?** A conditional link in the common workflow reuses the existing move instructions and report; no new procedure is needed.
