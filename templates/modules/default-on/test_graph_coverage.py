@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
-"""Read-only test discovery and explicit guard comparison for test_graph."""
+"""Read-only test discovery and explicit guard comparison for test_graph.
+
+Promises:
+- Current coverage inventories missing file and symbol promises, resolved guard claims and input classes it cannot classify.
+- Coverage reports start no tests and write no graph state.
+"""
 
 from collections import defaultdict
 
@@ -106,7 +111,7 @@ def _resolve(index, names, token):
     return owners, opaque
 
 
-def _index_guards(index, paths, names):
+def _index_guards(index, paths, names, *, tokenOwners=None):
     """Resolve each explicit token once and count only its valid edges."""
     config = index['config']
     tokens = defaultdict(set)
@@ -133,6 +138,8 @@ def _index_guards(index, paths, names):
                 issues.update((kind, path, token) for path in tests)
                 continue
             resolutions[token] = owners
+        if tokenOwners is not None:
+            tokenOwners[token] = owners
         if not owners and config['kinds'].get(token) not in ('listed', 'declared'):
             issues.update(('unresolved-guard', path, token) for path in tests)
         for key in owners:
@@ -250,6 +257,82 @@ def _describe(key):
     return graph._safe(f'{path}:{name}' if name else path)
 
 
+def _deliberation(path):
+    """Keep planning and reflection records out of the maintained inventory."""
+    parts = path.split('/')
+    return any(part in {'plans', 'proposals', 'strategy', 'reflections', 'upstream'}
+               for part in parts[:-1])
+
+
+def _inventory(index, listing, declarations, edges, out, tokens, tokenOwners):
+    """Report missing declarations and how each declared contract is guarded."""
+    config = index['config']
+    for path, raw in listing.items():
+        if _deliberation(path) or path.startswith(config['testsPrefix']):
+            continue
+        kind = graph._kind(path, config)
+        if graph._is_code_path(path, config):
+            summary = index['modules'].get(graph._dotted_name(path, config))
+            if summary is None:
+                print(f'unclassified-input\t{graph._safe(path)}\tunreadable Python', file=out)
+                continue
+            # Empty package markers carry no behavior to declare.
+            if path.endswith('/__init__.py') and not summary['kinds'] and not summary['topNames'] and not summary['imports']:
+                continue
+            if (path, '') not in declarations:
+                print(f'missing-file-promise\t{graph._safe(path)}', file=out)
+            for name, definitionKind in sorted(summary['kinds'].items()):
+                parents = name.split('.')[:-1]
+                if any(summary['kinds'].get('.'.join(parents[:i])) != 'class'
+                       for i in range(1, len(parents) + 1)):
+                    continue
+                # Definitions nested in functions are implementation details;
+                # members beneath class-only paths remain callable contracts.
+                if len(parents) > 1 and not graph._nests_outside_functions(summary, parents[0], name):
+                    continue
+                if len(parents) == 1 and summary['kinds'].get(parents[0]) != 'class':
+                    continue
+                if len(parents) == 0 and definitionKind not in ('function', 'class'):
+                    continue
+                public = graph._is_public(name) or ('.' not in name and name in summary['exports'])
+                key = (path, name)
+                if key not in declarations:
+                    if public and (path, '') in declarations:
+                        print(f'shared-contract-review\t{_describe(key)}', file=out)
+                    else:
+                        print(f'missing-symbol-promise\t{_describe(key)}', file=out)
+                print(f'guard-coverage\t{_describe(key)}\t{_guard_class(index, edges, key, tokens, tokenOwners)}', file=out)
+        elif path.lower().endswith('.ipynb'):
+            print(f'unclassified-input\t{graph._safe(path)}\tnotebook behavior', file=out)
+        elif path.lower().endswith('.md') and graph._is_declaration_document(path, config):
+            if (path, '') not in declarations:
+                print(f'missing-file-promise\t{graph._safe(path)}', file=out)
+            print(f'guard-coverage\t{graph._safe(path)}\t{_guard_class(index, edges, (path, ''), tokens, tokenOwners)}',
+                  file=out)
+        elif kind is not None and graph._is_data(path, config):
+            print(f'unclassified-input\t{graph._safe(path)}\t{path.rsplit(".", 1)[-1]} data', file=out)
+
+
+def _guard_class(index, edges, key, tokens, tokenOwners):
+    """Describe explicit coverage, including broad guards and import-only claims."""
+    direct = _explicit(edges, key)
+    path, name = key
+    inferred = graph._guards(index, path, name, promises=False) if name else graph._module_guards(index, path)
+    if direct:
+        matching = {
+            token for token, owners in tokenOwners.items()
+            if (key in owners or name and (path, '') in owners) and tokens[token] & direct
+        }
+        if any(token.endswith('/') for token in matching):
+            label = 'broader-folder-guard'
+        elif key[1] and key[0] in matching:
+            label = 'broader-file-guard'
+        else:
+            label = 'explicit-guard'
+        return f'{label}+import-only' if inferred - direct else label
+    return 'import-only' if inferred else 'no-guard'
+
+
 def _changed_owners(oldTree, newTree, config):
     """Find edited definitions without treating their edits as promise changes."""
     code = [{path: raw for path, raw in tree.items() if graph._is_code_path(path, config)}
@@ -295,7 +378,12 @@ def _previous_candidates(candidates, index, previous, edges, owners, renamed):
 
 
 def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, current, owner):
-    """Print discovery and guard comparison over current or verified source."""
+    """Print discovery and guard comparison over current or verified source.
+
+    Promises:
+    - Current coverage reports declaration and guard inventory without launching tests or writing graph state.
+    - Incomplete inspection retains the existing nonzero exit result.
+    """
     cache, documents = {}, {}
 
     def inspect_side(codeTree, entries, infer):
@@ -310,11 +398,15 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
         declarations, incomplete = _read_declarations(entries, index, documents)
         names = _owner_names(index)
         paths = {path for path in entries if graph._kind(path, config) is not None}
-        return index, declarations, incomplete, names, _index_guards(index, paths, names)
+        tokenOwners = {}
+        guards = _index_guards(index, paths, names, tokenOwners=tokenOwners)
+        return index, declarations, incomplete, names, guards, tokenOwners
 
-    index, declarations, incomplete, names, guards = inspect_side(
-        tree, listing, infer=not current or owner is not None)
+    index, declarations, incomplete, names, guards, tokenOwners = inspect_side(
+        tree, listing, infer=True)
     edges, bound, tokens, issues = guards
+    if current and owner is None:
+        _inventory(index, listing, declarations, edges, out, tokens, tokenOwners)
     if owner is not None:
         module = index['modules'].get(owner)
         pathOwner = module['path'] if module is not None else owner
@@ -341,7 +433,8 @@ def report(config, shas, oldListings, listing, oldTree, tree, out, err, *, curre
     gaps = {key for key in declarations if not _explicit(edges, key)}
     new = set()
     if not current:
-        oldIndex, oldDeclarations, oldIncomplete, _, oldGuards = inspect_side(oldTree, oldListings, infer=False)
+        oldIndex, oldDeclarations, oldIncomplete, _, oldGuards, _ = inspect_side(
+            oldTree, oldListings, infer=False)
         oldEdges, oldBound, oldTokens, oldIssues = oldGuards
         renamed = _renames(config['root'], shas, oldListings, listing)
         pairs, new = _correspondence(oldDeclarations, declarations, renamed,

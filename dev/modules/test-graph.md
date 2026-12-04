@@ -1,6 +1,6 @@
 # Module: test-graph
 
-<!-- promises: Lists the test graph's installed tools, what they need, the first steps, and which commands are Cairn's own. -->
+<!-- promises: Lists the test graph's installed tools, what they need, the first steps, its read-only coverage report, and which commands are Cairn's own. -->
 
 **Selected when:** default-on.
 **Adds to:** seven tools in `dev/tools/` (`test_graph.py` and its
@@ -14,6 +14,13 @@ guard the changed definition, its file or a folder holding it; a test that only
 imports the file is not rerun. A change to a module's promise block also reruns
 the tests that import that module, unless their `Guards:` list names other
 things and not that module.
+
+`python dev/tools/test_graph.py coverage --current` prints a read-only inventory
+of missing file and symbol promises, public declarations grouped under a
+module contract, and resolved guard coverage. Its `unclassified-input` rows
+name input types the report cannot confidently interpret. The report starts no
+tests and writes no graph state. These findings do not change test selection or
+certification.
 
 ## What it needs
 

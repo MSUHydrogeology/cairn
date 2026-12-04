@@ -965,9 +965,20 @@ def test_named_runs_reuse_passes_and_leave_uncertified_gaps(graph_root):
 def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph_root):
     candidate = graph_root / NEIGHBOR
     candidate.write_text(
-        "from dev.component import result\n\ndef test_value():\n    assert result() == 1\n",
+        "from dev.component import result\nfrom dev.imported import api\n\n"
+        "from dev.facade import exposed\n\n"
+        "def test_value():\n    assert result() == api() == exposed() == 1\n",
         encoding="utf-8",
     )
+    (graph_root / "dev/imported.py").write_text("def api():\n    return 1\n", encoding="utf-8")
+    (graph_root / "dev/facade.py").write_text(
+        "from dev.imported import api as exposed\n__all__ = ['exposed']\n", encoding="utf-8")
+    (graph_root / "docs/maintained.md").write_text(
+        "<!-- promises: first -->\n<!-- promises: second -->\n", encoding="utf-8")
+    (graph_root / "docs/plans").mkdir()
+    (graph_root / "docs/plans/record.md").write_text("A deliberation record.\n", encoding="utf-8")
+    (graph_root / "docs/unknown.ipynb").write_text('{"cells": [], "metadata": {}, "nbformat": 4}\n',
+                                                    encoding="utf-8")
     component = graph_root / "dev/component.py"
     component.write_text(
         'def result():\n    """Promises:\n    - Return the fixture value.\n    """\n    return 1\n',
@@ -978,7 +989,46 @@ def test_coverage_inspection_separates_guards_from_imports_without_a_store(graph
     assert "guard" in listing[TARGET].split(",")
     assert "import" in listing[NEIGHBOR].split(",")
     assert "guard" not in listing[NEIGHBOR].split(",")
-    _graph(graph_root, "coverage", "--current")
+    inventory = graph_root / "dev/inventory.py"
+    inventory.write_text(
+        '"""Promises:\n- Shared inventory contract.\n"""\n'
+        'def first():\n    return 1\n\n'
+        'def second():\n    return 2\n\n'
+        'class Api:\n'
+        '    def __init__(self):\n'
+        '        """Promises:\n        - Construct an API instance.\n        """\n'
+        '    def _private(self):\n'
+        '        """Promises:\n        - Return the private fixture value.\n        """\n'
+        'class _Hidden:\n'
+        '    def member(self):\n        return 3\n', encoding="utf-8")
+    broad = graph_root / "tests/test_broad_guard.py"
+    broad.write_text(
+        '"""Broad guard fixture.\n\nGuards:\n- dev/tools/\n"""\n'
+        'def test_broad_guard():\n    pass\n', encoding="utf-8")
+    (graph_root / TARGET).write_text(
+        '"""Explicit guard fixture.\n\nGuards:\n- dev.component.result\n"""\n'
+        'from dev.component import result\n\ndef test_result():\n    assert result() == 1\n',
+        encoding="utf-8")
+    _git(graph_root, "add", "dev/inventory.py", "dev/imported.py", "dev/facade.py",
+         "docs/maintained.md", "docs/plans/record.md", "docs/unknown.ipynb", "tests/test_broad_guard.py")
+    _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
+         "commit", "-qm", "Add inventory fixture")
+    selected_before = _graph(graph_root, "select").stdout
+    report = _graph(graph_root, "coverage", "--current", status=2)
+    assert _graph(graph_root, "select").stdout == selected_before
+    assert "shared-contract-review\tdev/inventory.py:first" in report.stdout
+    assert "shared-contract-review\tdev/inventory.py:second" in report.stdout
+    assert "missing-symbol-promise\tdev/inventory.py:_Hidden.member" in report.stdout
+    assert "missing-file-promise\tdocs/maintained.md" in report.stdout
+    assert "unclassified-input\tdocs/unknown.ipynb\tnotebook behavior" in report.stdout
+    assert "docs/plans/record.md" not in report.stdout
+    assert "dev/facade.py:exposed" not in report.stdout
+    assert "guard-coverage\tdev/inventory.py:Api.__init__\tno-guard" in report.stdout
+    assert "guard-coverage\tdev/inventory.py:Api._private\tno-guard" in report.stdout
+    assert "guard-coverage\tdev/component.py:result\tbroader-file-guard" in report.stdout
+    assert "guard-coverage\tdev/imported.py:api\timport-only" in report.stdout
+    assert "incomplete\tdocs/maintained.md" in report.stderr
+    assert "guard-coverage\tdev/tools/test_graph.py:_kind\tbroader-folder-guard" in report.stdout
     assert not (graph_root / ".git/test-graph").exists()
     assert not (graph_root / "target-ran").exists()
 
@@ -2141,7 +2191,6 @@ _WHOLE_GUARDS_AWAITING_BLOCKS = frozenset({
     "dev/tools/git_read.py",
     "dev/tools/prose_diff.py",
     "dev/tools/test_graph_certify.py",
-    "dev/tools/test_graph_coverage.py",
     "dev/tools/test_graph_environment.py",
     "templates/core/CHANGELOG.md",
     "templates/core/dev/README.md",

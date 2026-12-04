@@ -1,6 +1,6 @@
 # Testing rules
 
-<!-- promises: States where test promises and guards are declared, how a change is checked with the test graph, and which runs need the Maintainer's approval. -->
+<!-- promises: States where test promises and guards are declared, how a change and current coverage inventory are checked with the test graph, and which runs need the Maintainer's approval. -->
 
 Testing is a good, functional check on the code, not a proof of it. Where a
 rule or a review asks for more testing than shows a change is right, take the
@@ -22,6 +22,11 @@ Plain `pytest` is for a check you will delete before the plan archives and while
 writing a test. Each plan closes with a graph run of the tests the selector picks
 for its edits (`python dev/tools/test_graph.py select BASE HEAD`) on the hosts
 available then.
+
+Use `python dev/tools/test_graph.py coverage --current` to inspect missing
+file and symbol promises, shared module contracts, guard coverage and input
+classes the report cannot classify. It starts no tests and changes no graph
+state. Its findings are advisory and do not affect selection or certification.
 
 ## Where promises live
 

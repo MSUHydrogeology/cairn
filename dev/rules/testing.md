@@ -1,6 +1,6 @@
 # Testing promises in Cairn
 
-<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. Gives the implementing agent a read-only coverage check and a scoped graph refresh before archive. -->
+<!-- promises: Gives Cairn authors a source for promise ownership and test guard declarations. Gives the implementing agent a read-only promise and guard inventory, incomplete-comparison check, and scoped graph refresh before archive. -->
 
 **What testing is for.** The Maintainer, 2026-11-30: "Cairn isn't some high-availability, high-assurance system. It's software designed to help scientists code." Testing here is "a good, functional mechanism"; it is not water-tight, "nor should it ever be so", and "the goal is less work on testing (or its machinery) and more work on the actual code itself." Where a rule or a review asks for more testing than shows a change is right, take the lighter course and say so.
 
@@ -11,6 +11,8 @@ More than ten distinct files on one host, or a whole-graph run, needs the Mainta
 Plain `pytest` is for a check you will delete before the plan archives and while writing a test. The runner's own test files, `dev/tools/test_graph*.py`, also run with plain `pytest`, because the runner cannot check itself; the plan records the command and result. Each plan closes with a graph run of the tests the selector picks for its edits (`python -B dev/tools/test_graph.py select BASE HEAD`) on the hosts available at that time. `-n 2` before `--files` uses two xdist workers; a run with workers records results like any other. If a worker is lost during such a run, the files whose tests all passed are recorded, and each file left out is named with the reason. A comment-only or blank-line-only edit to a Python file changes no result key and reruns nothing.
 
 The selector picks an edited file's own guarding tests. A test that only names a path in its text does not guard it, and the graph does not read planning folders. A saved pass stays current while the declared promises and test inputs stay the same. At implementation handoff, run `python -B dev/tools/test_graph.py coverage BASE HEAD` once for the committed change and resolve incomplete comparisons.
+
+Use `python -B dev/tools/test_graph.py coverage --current` as a read-only inventory of missing file and symbol promises, shared module contracts, guard coverage and input classes it cannot classify. It starts no tests and writes no graph state. `missing-file-promise` names an owner without a promise; `missing-symbol-promise` names an uncovered declaration; `shared-contract-review` groups public declarations under a module contract. `guard-coverage` distinguishes explicit, import-only and broader file or folder guards. `unclassified-input` identifies files whose behavior the report cannot confidently identify. These rows are advisory; they do not affect selection, result keys or release certification.
 
 ## Refresh graph evidence before archive
 
