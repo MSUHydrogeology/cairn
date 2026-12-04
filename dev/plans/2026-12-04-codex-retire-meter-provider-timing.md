@@ -1,7 +1,7 @@
 # Plan: Retire provider-log timing from Meter
 
 **Source proposal**: [Bound Meter timing retention](../proposals/archive/2026-12-04-codex-bound-meter-wait-ledger.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -52,3 +52,15 @@ Keep the existing ledger refusal and apply the timing-source decision when Pulse
 1. **What already exists?** Meter already has a bounded ledger loader and an atomic writer. Both Pulse output forms use the same report reader.
 2. **Is the arc complete?** Cover the malformed-ledger refusal and standalone reads of saved aggregates alongside the ordinary review's fresh migration check.
 3. **Is there a simpler set of changes?** Reuse the existing ledger validation order and normalize the retired fields at Pulse's shared read boundary.
+
+
+## Plan review response
+
+Validate saved usage, cursors and legacy waits before reading provider
+sources. Exercise a valid legacy ledger containing a measured wait and a
+malformed ledger with pending provider input. On refusal, check that no
+provider source is opened and both saved files preserve their bytes.
+Normalize saved provider timing at Pulse's shared aggregate reader. Verify
+unknown timing and preserved usage through standalone Pulse in JSON and text,
+and verify fresh Pulse after the ledger migration. Replace the mapped-command
+test's retired expectation.
