@@ -1,7 +1,7 @@
 # Plan: Preserve Meter delegation across refreshes
 
 **Source proposal**: dev/proposals/archive/2026-12-04-antigravity-meter-antigravity-resume-delegation.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/planning-board.md, dev/rules/testing.md
@@ -76,3 +76,16 @@ The changed checks cover Antigravity parity and parent non-inversion, an unnamed
 The live Meter refresh completed and still reports overall coverage unknown.
 The focused cases and ordinary review are complete. Graph results can refresh
 with the next batch.
+
+## Plan costs
+
+Saved Meter report age 0 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| implement | gpt-6.2-sol | high | 10 | 230874.4 | none | unknown |
+| code-review | gpt-6.1-terra | medium | 2 | 98541.2 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 9 | 345053.7 | none | unknown |
+| plan | gpt-6.2-sol | high | 7 | 126331.6 | none | unknown |
+
+Commits: 6 before the archive commit (changed the plan or name it).
