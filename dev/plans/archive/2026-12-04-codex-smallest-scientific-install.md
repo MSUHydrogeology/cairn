@@ -1,7 +1,7 @@
 # Plan: Make a small scientific starter install
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-smallest-scientific-install.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -117,3 +117,13 @@ For a proposed change to the runoff sign, the starter guide directs an agent to 
    command accepted 0 mm and a temporary wrong-sign copy rejected 40 mm at a
    tolerance of 0.5 mm. The example's six balanced rows also passed. No
    scientific change was made to the shipped example.
+
+## Plan costs
+
+Saved Meter report age 68 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
