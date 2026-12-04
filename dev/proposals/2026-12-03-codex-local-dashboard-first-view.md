@@ -135,3 +135,9 @@ Untracked paths: `dev/measurement/dashboard.html`
 > I accept all ten proposals as revised.
 
 Scribed by Codex.
+
+## Schedule update, 2026-12-04
+
+The Maintainer moved the local release-board reader to v0.11: “I'd like to
+postpone this reader to v0.11.” The accepted visual pilot follows the reader
+in that release. [Roadmap](../PLANNING.md#v011)

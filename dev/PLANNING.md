@@ -60,7 +60,6 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 | 4 | ~~Evaluate budget offers and add the measured test-time offer~~ | done | [plan](plans/archive/2026-12-04-codex-offer-test-graph-at-budget.md) |
 | 4 | ~~Offer adopters a release guide and starter keep list~~ | done; #82 and #83 closed | [plan](plans/archive/2026-12-04-codex-adopter-release-guide.md) · [#75](https://github.com/MSUHydrogeology/cairn/issues/75) (starter templates and automatic check still open) |
 | 5 | ~~Give scientific Operators run rules, private records and result checks~~ | done; graph refresh in the next related batch | [plan](plans/archive/2026-12-04-codex-scientific-operator.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) (wider scientific governance remains open) |
-| 6 | The Cairn Dashboard: local release board first, then its four-view visual pilot | accepted; queued | [proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md) |
 | 7 | Encourage a session end at the close of each real work day (Cairn's last handoff was 2026-11-22; LHM's and modflow_tools' 2026-11-13) | accepted; queued | [proposal](proposals/2026-12-03-codex-promote-lessons-at-session-end.md) |
 | 7 | Count five problems seen once each in August 2026 if they recur: stale feature lists on entry pages, withdrawal records losing their reasoning, pre-reviewing a revision cutting accepted scope, revisions silently dropping sections, review dispositions going stale between commits | accepted; tally with session-end work | [proposal](proposals/2026-12-03-codex-promote-lessons-at-session-end.md) |
 | 7 | Lessons from reflections and the Maintainer's corrections reach shared rules, not only one agent's private memory | accepted; queued | [proposal](proposals/2026-12-03-codex-promote-lessons-at-session-end.md) |
@@ -70,6 +69,7 @@ Focus: code architecture and scientist use, not testing (Maintainer, 2026-12-01)
 Moved from v0.10 by the Maintainer, 2026-12-02.
 
 - A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
+- Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. [Accepted proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
 - How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
