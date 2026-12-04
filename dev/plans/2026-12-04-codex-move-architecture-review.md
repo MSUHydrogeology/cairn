@@ -1,7 +1,7 @@
 # Plan: Move the architecture review into measurements
 
 **Source proposal**: dev/proposals/archive/2026-12-01-claude-move-architecture-review-to-measurement.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
