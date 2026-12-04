@@ -80,12 +80,9 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-if __package__:
-    from ._repo_root import repository_root
-else:
-    from _repo_root import repository_root
-
-_CAIRN_SOURCE = repository_root(Path(__file__))
+# The isolated delivery check copies this script and its checker inputs to
+# the same layout without the source checkout's repository marker.
+_CAIRN_SOURCE = Path(__file__).resolve().parents[1]
 
 # --------------------------------------------------------------------------
 # Compose the *shipped* generic claim-checker (the dogfood: Cairn runs the

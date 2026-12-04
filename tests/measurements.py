@@ -53,12 +53,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-try:
-    from _repo_root import repository_root
-except ModuleNotFoundError:
-    from tests._repo_root import repository_root
-
-_CAIRN_ROOT = repository_root(Path(__file__))
+# The count verifier can load this registry from a standalone delivery.
+_CAIRN_ROOT = Path(__file__).resolve().parents[1]
 _REPO_ROOT = _CAIRN_ROOT
 
 

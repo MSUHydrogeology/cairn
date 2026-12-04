@@ -30,7 +30,7 @@ Reuse the existing root-count fixture and `tests/test_repo_root.py` to exercise 
 
 The real layout check passed. Seven focused cases passed, covering the three counted forms, the added scopes and exact exception, the audit's archive parent resolution, the board's archived-plan fixture, and the release membership command. The standalone installer body-coverage check used its own source by default and honored a supplied source when run elsewhere. The conventions passed claim, link and snippet checks.
 
-Regular test lookups now use the existing test root helper or a known fixture path. Removed redundant import-path setup and kept ten exact exceptions for existing standalone fallbacks, independent trust proofs, and the intentional fixture. The guarded installer engine and pinned Git reader were not changed by this plan.
+Regular test lookups now use the existing test root helper or a known fixture path. Removed redundant import-path setup and kept twelve exact exceptions for existing standalone fallbacks, independent trust proofs, and the intentional fixture. The guarded installer engine and pinned Git reader were not changed by this plan.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-04
 
@@ -55,3 +55,11 @@ The new helper imports break existing isolated-copy entry paths. I read commit `
 1. **What already exists?** The scanner and path-specific allowlist cover the three forms, and the new fixture checks all three added scopes.
 2. **Is the arc complete?** The reported focused checks cover the ordinary routes, but the isolated-copy paths above are not covered by that report.
 3. **Is there a simpler set of changes?** Reuse the existing root helper where its dependencies are present and retain a reasoned standalone path for the copied readers; no universal helper is needed.
+
+
+## Code review response
+
+The copied layout checker and measurement registry still run without the
+test package or the checkout marker. Each uses one local root with an exact
+exception. The isolated checker and registry fixtures and the scope check
+passed on the correction, and the actual layout remains clean.

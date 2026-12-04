@@ -121,6 +121,14 @@
       "reason": "intentional known positives for the three syntax checks"
     },
     {
+      "path": "tests/check_cairn.py",
+      "reason": "one bootstrap root shared by the checker inputs; standalone delivery has no checkout marker"
+    },
+    {
+      "path": "tests/measurements.py",
+      "reason": "the count verifier loads this registry by path without the test package or checkout marker"
+    },
+    {
       "path": "tests/gen_legacy_code_review_passes.py",
       "reason": "standalone tool locates its pinned Git reader before importing it"
     }
