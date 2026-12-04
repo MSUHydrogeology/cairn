@@ -41,3 +41,19 @@ I read the proposal, helper bodies, live call sites and protected-surface rule. 
 2. **How does it fit?** It removes unused code while preserving the active transaction and Git reader.
 3. **Best alternative.** Leave the helpers in place; that avoids change but retains unused code.
 4. **What would show it wrong?** A real caller or test seam needs either helper, or either live path changes after removal.
+
+## Security Review -- Codex Sol -- 2026-12-04
+
+**Tier**: Security Review
+
+**ACCEPT.** The three definitions are unreachable from the tracked adoption and prose entry points at `52c46d5a`. I searched the committed tree for both names, then read the facade, loader, dynamic report binding and test seams. The names occur in the declarations and two work records. The scaffold facade loads the engine package, whose explicit upgrade import list excludes `_apply_module_discovery`. The prose tracker and its exact-replace caller use the report entry points, and the tests load or exercise those entry points. The two prose files have the same Git blob, and `stat` is used only inside the function proposed for removal. I did not run tests or inspect code outside the committed project.
+
+- **Adoption write boundary.** `install/_scaffold/upgrade.py` routes first and repeated adoption through `_record_discovery_outputs` and `_commit_lock_and_caches`. Those paths still record discovery bytes, check write destinations and replace the lock last. The removed function only contains its own direct write loop. Keep the existing linked-destination refusal in `tests/test_upgrade_module_additions.py` and the stated focused adoption check.
+- **Prose reader boundary.** In `dev/tools/prose_diff.py`, `_load_git` loads the Git helper from the fixed delivery path and `_git` delegates bounded reads to `run_git`. The exact-replace caller binds `report_text_change` separately in `dev/tools/exact_replace.py`. Clarify “verified Git reader” in the implementation record if it would imply a per-import digest check. `install/SAFETY.md` assigns helper-byte integrity to the installed integrity record, while the helper verifies its selected host executable. Those checks and `tests/security/test_prose_tools.py` remain in place.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. The deletions remove no reachable check, file write or reader decision.
+2. **How does it fit the project?** The protected installer and the byte-identical prose copies keep their existing entry points and guards.
+3. **Best alternative.** Keeping the definitions preserves an undocumented private surface without a known consumer.
+4. **What would show it wrong.** A supported caller needs one of the deleted names, or a focused check shows a changed adoption or prose-report result.
