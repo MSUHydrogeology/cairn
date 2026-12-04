@@ -1,7 +1,7 @@
 # Plan: Report existing differences in clean upgrade merges
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-report-install-generated-upgrade-differences.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
