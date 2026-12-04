@@ -1,7 +1,7 @@
 # Plan: Move the architecture review into measurements
 
 **Source proposal**: dev/proposals/archive/2026-12-01-claude-move-architecture-review-to-measurement.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -101,3 +101,13 @@ The recorded checks cover the existing alias, owner-managed staging, edited rubr
 1. **What already exists?** The shared recorder, catalog and lock-last cache writer reuse the existing documentation-plan route and its path checks.
 2. **Is the arc complete?** Fresh and existing selected paths, opt-out, adoption, collision and self-host recording have focused evidence. The unrelated integrity differences remain outside this review's demonstrated result.
 3. **Is there a simpler set of changes?** The fixed two-entry table reuses the existing recorder without creating another independent move mechanism.
+
+## Plan costs
+
+Saved Meter report age 37 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
