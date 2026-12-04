@@ -1,7 +1,7 @@
 # Plan: Make adoption levels real install choices
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-profiles-as-adoption-levels.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -109,3 +109,13 @@ I inspected the implementation at `0ac89f20`, the plan and reported focused chec
 2. **Accept.** Bootstrap now uses the actual preview for the approval roster.
    The template inventory and the legacy recipe distinguish the older presets
    from the new default. The three changed pages passed the scoped prose check.
+
+## Plan costs
+
+Saved Meter report age 85 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment. No measured rows match this plan.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
