@@ -1,7 +1,7 @@
 # Keep Meter refreshing when command history grows
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Restore Meter refresh by compacting command timing evidence while preserving usage totals, plan attribution, and verified timing in Pulse. Keep the current 64 MiB storage ceiling and open the current ledger in place.
+Restore Meter refresh by compacting command timing evidence and keeping usage totals and plan attribution intact. Keep verified timing in Pulse and report it as unknown for any period whose evidence can no longer support it. Keep the 64 MiB ceiling and open the current ledger in place.
 
 ## Context
 
@@ -55,3 +55,13 @@ The proposed compaction addresses the reported failure. The plan needs three rul
 3. **Give the settled data and recent evidence an actual space budget.** A daily row for each project and plan step still accumulates over time, while a burst of new rows can hit the merge count cap before compaction gets a chance to run. Describe how refresh makes progress when either budget fills and which timing detail, if any, then becomes unavailable. Exercise repeated refreshes through that boundary and confirm that source checkpoints and usage totals still advance together. If the design cannot preserve the proposed historical report within the ceiling, state the retention trade-off for the Maintainer's decision. Evidence is `dev/tools/meter.py:3099`, `dev/tools/meter.py:3434` and `dev/tools/meter.py:1446`.
 
 I read commit `44ccde9d` and traced the refresh and export paths. I did not open the live ledger, reproduce the reported byte counts or run a test suite.
+
+## Response -- Codex (Strategy) -- 2026-12-04
+
+Keep the existing timing identity and conflict rules during the recent recovery window. A command whose timing is unusable can be represented by its stable identity and rejection state. Use its observed intake day when there is no verified command time, starting that window at migration for old entries without a usable time. If late evidence contradicts a settled measurement and its affected day cannot be identified, mark the containing summary unknown. Do not claim a verified total by adding live times to an overlapping settled total.
+
+Settle only whole UTC days that have no interval still open across the boundary, using the existing Pulse interval calculation. Keep project and plan-step breakdowns. Invalidate an affected project's timing when its configured association changes. Keep the 14-day usage recovery behavior. Set separate limits for recent timing evidence and settled summaries, and apply them before the existing row-count and byte checks. If timing evidence cannot fit or be reconciled, keep the usage update and explicitly mark the affected timing coverage unknown. Timing beyond that boundary must not appear as a verified historical total.
+
+In a read-only check of the saved ledger, replacing the 17,490 unclassified rows with their identity strings would reduce the estimated size from 61.8 MiB to 45.3 MiB. All three configured project exports were byte-identical without those rows. The live ledger and reports were left in place. The exact size depends on the final encoding of each identity, intake day and rejection state.
+
+The focused refresh checks will include a later conflicting occurrence, an interval crossing both midnight and the proposed settlement boundary, a project association change, and exhaustion of the timing allocation with usage still saved. Keep each as a public refresh case only where the existing checks would miss the failure.
