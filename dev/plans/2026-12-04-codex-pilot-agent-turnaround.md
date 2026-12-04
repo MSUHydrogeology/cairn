@@ -27,3 +27,16 @@ The pilot covers coordinator-observed dispatches, preserves the existing timing 
 ## Shown working
 
 Time a real independent review in this plan. In `tests/test_archive.py`, exercise a completed dispatch using a stage captured before a later declaration, one identical retry, one refused unsafe input and the archive of a plan with saved usage and a different timing model. Also show a timing-only archive when Meter data is absent. Run the affected archive file and scoped prose gates. Skip a full tree run.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+The plan needs two corrections before implementation. I read the committed plan and accepted proposal, the archive and intent entry points, the measurement guide, and the archive tests at `53767c5eb`. I did not run tests or a timed dispatch.
+
+1. **Explain the table's evidence.** The accepted proposal's review requires a note beside the table that matching labels group timing and usage without proving they came from the same runs. The plan requires a join but omits that note, so readers could infer a run-level match. Add the note and check it in the archive output. Evidence: the proposal's Reviewer and Response sections and `dev/tools/archive.py`'s `_cost_table`.
+2. **Check distinct concurrent dispatches.** The accepted proposal's review calls for two dispatches under one declaration to remain distinct when the stage changes before either returns. The plan checks one dispatch and an identical retry, which cannot detect collapsing separate dispatches or misattributing the second completion. Add that case to the named archive checks. Evidence: the proposal's Reviewer and Response sections and `dev/tools/_intent/cli.py`'s `_cmd_stage`.
+
+**Foundations**:
+
+1. **What already exists?** The archive already reads saved Meter usage and renders a cost table; `intent stage --json` supplies a declaration. The plan reuses both.
+2. **Is the arc complete?** The plan names the shipped archive and template, the guide, and the public recording path. The two findings above leave the evidence explanation and attribution check incomplete.
+3. **Is there a simpler set of changes?** I found no smaller change that preserves the accepted pilot. I searched the archive, templates and archive tests for existing turnaround and cost-table handling; the existing table can be extended.
