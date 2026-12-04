@@ -44,3 +44,16 @@ The evidence move needs a link correction and the new refusal needs a negative c
 1. **What already exists?** The ZIP builder already reads and validates the list in the tagged tree; the native release adapter checks committed tool paths before importing them.
 2. **Is the arc complete?** The move map identifies active records, evidence and both tagged list locations. The moved index and negative selection case above need explicit handling.
 3. **Is there a simpler set of changes?** Reuse the existing builder and release fixtures with two fixed list paths; I found no smaller way to keep old tags buildable while refusing ambiguity.
+
+## Plan Security Review -- Codex (Security Reviewer) -- 2026-12-04
+
+The release move needs two explicit checks. I read the accepted proposal, the plan at `999cb497b`, the archive builder and publication reader, the release graph reader, the Bandit target list and the Consumer checker. I ran a disposable Git tree listing check. I did not run project tests, release certification, signing or publication.
+
+1. **Count both keep-list paths before checking their types.** The builder's recursive Git listing omits directories (`release/build_release_zip.py`, lines 93–108). I staged an ordinary file at the old path and a directory at the new path in a disposable repository, then ran `git ls-tree -r --full-tree` on the tree. Only `git ls-tree -r -t --full-tree` showed the directory entry itself. A selection that only counts keys in the existing listing could accept the old list even when both paths exist. Make the plan require an exact lookup of both Git tree entries, including directories, before applying the existing regular-file check. Use the public ZIP entry to show that a tagged tree containing one valid list and a directory at the other path refuses before creating an archive. Keep evidence for the two-regular-list and missing-list refusals already in the plan.
+2. **Keep the live release files within the Consumer checks.** The active guide is currently in the Consumer's rule-reading scope, and the executable release files are in its guard-reference scope. `dev/tools/consumer.py` lines 183–200 excludes all of `dev/release/` and recognizes the old root for both checks. Moving the files alone would let a future Consumer pass miss a surviving release reference to a retired guard and omit rule removals from the live guide. Name this mapping in the plan. Preserve both checks for their moved inputs and keep reports and other inactive records out. Use the existing `tests/test_consumer.py` public-command cases to show that a surviving reference in a relocated release source still blocks Consumer closeout, and that edits to rules in the relocated guide are still counted.
+
+**Foundations**
+
+1. **What already exists?** The builder and publication reader share the tagged ZIP input check. The Consumer already distinguishes live rules, live references and records.
+2. **Is the arc complete?** The proposed exact checkout checks and updated scan mappings cover the moved release tools if the implementation preserves their existing coverage. The two omissions above need to be closed before implementation.
+3. **Is there a simpler set of changes?** Extend the bounded tagged-tree lookup and the existing Consumer path classification. Both can reuse their current public checks.
