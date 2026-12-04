@@ -343,6 +343,7 @@ def test_serial_graph_refuses_configured_workers_before_running_cases(graph_root
     path.write_text(text, encoding="utf-8")
     (graph_root / "tests/conftest.py").write_text(
         'from pathlib import Path\nPath("setup-ran").touch()\n', encoding="utf-8")
+    _commit_fixture(graph_root, "pyproject.toml", "tests/conftest.py")
     result = _graph(graph_root, "run", "--files", CANARY, TARGET, status=4)
     assert "pytest worker mode did not match the graph request" in result.stderr
     assert not (graph_root / "setup-ran").exists()

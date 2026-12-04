@@ -392,7 +392,7 @@ class TestTemplateGatingSafety:
         """The human-team axis selects the optional file, not core rules."""
         from install._scaffold.config import select_optional_templates  # noqa: PLC0415,E501
         text = self._template()
-        assert "cairn:if" not in text and "cairn:endif" not in text
+        assert "cairn:if human_team" not in text
         assert select_optional_templates({"human_team": "solo"}) == []
         expected = [("optional/CONTRIBUTING.md", "CONTRIBUTING.md")]
         assert select_optional_templates({"human_team": "small-multi"}) == expected
@@ -3643,7 +3643,11 @@ def test_the_moved_documentation_plan_keeps_its_new_merge_base(tmp_path: Path) -
     old_base = "dev/.cairn/base/docs/DOCUMENTATION_PLAN.md"
     subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
     cfg = tmp_path / "profile.yml"
-    cfg.write_text("project_name: Moved\ntest_command: pytest\n", encoding="utf-8")
+    cfg.write_text(
+        "project_name: Moved\ntest_command: pytest\n"
+        "modules:\n  - documentation-plan\n",
+        encoding="utf-8",
+    )
     assert s.main(["--config", str(cfg), "--target", str(tmp_path),
                    "--cairn-root", str(CAIRN_ROOT), "--non-interactive"]) == 0
     lock = _lock_payload(tmp_path)
