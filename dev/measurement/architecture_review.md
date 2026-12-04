@@ -8,9 +8,10 @@ lenses. It is not approval to change a trust boundary or a release verdict.
 ## Current Shape
 
 The scaffold engine installs and upgrades the template tree. Installed tools
-coordinate work through project records. Gate and oracle code control trust
-ceremonies separately from ordinary lifecycle work. Published documentation
-explains the method; adopter templates carry its operative instructions.
+coordinate work through project records. The test graph records which checks
+apply to the current code. Release-only checks live under `dev/release/`.
+Published documentation explains the method, and adopter templates carry its
+operative instructions.
 
 ## Critical Helper Homes
 
@@ -20,7 +21,7 @@ explains the method; adopter templates carry its operative instructions.
 | Engine reads and destination writes | `install/_scaffold/security.py` | Engine-specific regular reads and guarded replacement; `tests/test_security_leaf.py` and `install/_scaffold/SECURITY_MUTATIONS.md`. |
 | Bounded descriptor-relative source reads | `dev/tools/code_map.py::_read_at`, with its installed twin | Specialized caps and descriptor traversal; the Windows-native handle walk has passed ordinary and Security Reviews; the [archived architecture plan](../plans/archive/2026-11-05-architecture-and-reuse.md) records verification for the delivered filesystem and rubric work. See `tests/security/test_code_map.py`. |
 | Terminal text | `dev/tools/session.py::encode_display`, with its installed twin | One escape policy; wrappers may elide after encoding. `tests/test_session_kernel.py` and the real board output checks own this contract. |
-| General untrusted-repository Git reads | Board item 2d: implemented; capped Security obligation closed by Maintainer acceptance (`f1d1ab73`) | Final verification and Python 3.12 evidence remain open in `dev/plans/2026-11-06-safe-git-reads.md`. Existing gauge/session Git calls are not a safe replacement. |
+| General untrusted-repository Git reads | `dev/tools/git_read.py`, with its installed twin | The shared reader keeps its own executable, environment and output checks. See `tests/security/test_git_read.py` and `tests/security/test_git_read_routes.py`. |
 
 The engine leaf, session kernel and standalone collector have different import
 and resource constraints. Do not merge their readers on name similarity.
@@ -44,9 +45,9 @@ unsafe body changes within an allowed home.
 3. **Correctness / provenance trust.** A map is investigation evidence. Local-NTFS Windows
    traversal is implemented and reviewed. The shared Git reader passed its
    capped Security Review by Maintainer acceptance, and its final verification
-   and Python 3.12 evidence were completed before 0.7.0. The four-view
-   comparison is queued for v0.8 and the interface for v0.9. No complete
-   capability assessment is claimed.
+   and Python 3.12 evidence were completed before 0.7.0. The [four-view
+   comparison](../strategy/2026-12-04-codex-architecture-views.md) tested the
+   methods on Cairn's upgrade code. A trial on an adopter project is queued.
 4. **Extensibility.** Reuse the existing module mapping and selected-module
    delivery. A new registry or orchestration layer needs a present consumer.
 5. **Operational maturity.** Use the existing test-selection and timing records;
@@ -158,6 +159,22 @@ Review owns.
 3.13): 0 failures, 3 informational hits, above. Every same-name file pair under
 `dev/tools` and `templates` is byte-identical. Not run: the code-map similarity
 pass, any test file, the graph.
+
+### v0.10.0 release assessment — 2026-12-04
+
+Compared `v0.9.1` with `54b304319`. Cairn's release tools and evidence now share
+`dev/release/`. The new scientific profiles and the optional Operator and
+Adopter Release guides use the existing scaffold registry. The test graph
+runs committed inputs in a private checkout and keeps saved passes when
+their inputs still apply. Meter reads provider usage incrementally and takes
+plan timing from recorded work stages.
+
+The architecture review and documentation plan now use one move recorder.
+The existing documentation-plan command remains available for the v0.8
+upgrade window. The two unused helpers flagged in v0.9.1 were removed.
+The Git reader and Meter each match their shipped twin byte for byte. The
+redundancy check passed with two informational hits. The full code similarity
+analysis remains the earlier snapshot.
 
 ### Filesystem assessment — 2026-11-06
 
