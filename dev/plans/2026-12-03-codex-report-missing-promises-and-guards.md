@@ -1,7 +1,7 @@
 # Plan: Report missing promises and guards
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-report-missing-promises-and-guards.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/testing.md, dev/rules/conventions.md
