@@ -116,8 +116,10 @@ them.
   after 15 minutes, so a run killed mid-way can make the next say `ledger_busy` until then. `rebuild --json` takes the same path; neither is scheduled.
   Counting starts at a source's first run: the Meter records where each log ends
   and counts nothing before that, and `rebuild` does not back-fill. Later runs
-  read only what a log has gained, except Codex logs, which are read again from
-  their first line when they grow. Use `refresh --recover-recent --report --json`
+  resume from the last verified complete line and read limited earlier context
+  where attribution needs it. Meter checks the file through the end of the
+  read before recording new replies. Copied Codex forks still need the bounded
+  whole-history proof. Use `refresh --recover-recent --report --json`
   to recheck attribution of recent replies already in the ledger.
   This uses the same consent and read limits. It preserves direct counts,
   established assignments, and folded totals. The report marks partial
@@ -131,8 +133,9 @@ them.
   attribution instead of per-artifact splits. A run
   that stopped at its limit or could not open a log prints `meter partial:
   catching_up` and exits 5; run `refresh` again until it prints `ok`. A Codex
-  log over 512 MiB is skipped each run (`meter partial: source_too_large`), and
-  so is an Antigravity log with a line over 8 MiB.
+  log that needs a whole-history proof can still exceed the 512 MiB limit
+  (`meter partial: source_too_large`). An Antigravity log with a line over
+  8 MiB is also skipped.
   While the receipt is not `ok` or `disabled`, `python tools/session.py
   session-end --handoff` skips both prunes and exits 5. The summary lists
   `incomplete` among its coverage reasons and the pulse report prints

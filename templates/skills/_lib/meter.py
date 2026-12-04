@@ -13,6 +13,8 @@ Promises:
 - Refuses a configuration with unknown policy, wrong types or bad bindings.
 - Counts usage that appears in two copies of a transcript once, and marks
   conflicting copies unknown.
+- Resumes ordinary transcripts from a checked bookmark using bounded context
+  and counts only appended usage.
 - Refreshes usage from a valid ledger with older provider timing, drops that
   timing, and preserves usage and its attribution.
 - Installs byte for byte as shipped, creating no consent file and no usage
@@ -24,6 +26,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+from itertools import chain
 import os
 import re
 import stat
@@ -1550,7 +1553,7 @@ class _ApprovedLineStream:
     """
 
     def __init__(self, root, relative, budget, *, piece=False, max_lines=None,
-                 tail=False, resume=None, reread=False):
+                 tail=False, resume=None, reread=False, context=None):
         self.root = root
         self.relative = relative
         self.budget = budget
@@ -1559,6 +1562,9 @@ class _ApprovedLineStream:
         self.tail = tail
         self.resume = resume
         self.reread = reread
+        self.context = context
+        self.resume_header = None
+        self.resume_window = b""
         self.resume_failure = None
         self.checkpoint_line = None
         self.terminal_reason = "source_read_unavailable"
@@ -1591,6 +1597,9 @@ class _ApprovedLineStream:
                 or not 0 < self.max_lines <= MAX_REREAD_LINES):
             return "source_budget_exceeded"
         if type(self.reread) is not bool or (self.reread and self.resume is None):
+            return "source_read_unavailable"
+        if self.context is not None and (self.context not in TOOLS or self.resume is None
+                                         or self.reread or not self.piece or self.tail):
             return "source_read_unavailable"
         if self.resume is not None:
             resume = self.resume
@@ -1667,6 +1676,25 @@ class _ApprovedLineStream:
             return None, None, "source_budget_exceeded"
         return newline + 1, hashlib.sha256(line).hexdigest(), None
 
+    def _remember_context(self, descriptor, window, offset, remaining):
+        """Keep metadata within the same checked file and the existing read budget."""
+        self.resume_window = window if offset == len(window) else window.partition(b"\n")[2]
+        if self.context == "claude" or offset == 0:
+            return 0
+        os.lseek(descriptor, 0, os.SEEK_SET)
+        cap = min(offset, remaining, MAX_LINE + 1)
+        prefix = bytearray()
+        while len(prefix) < cap:
+            part = os.read(descriptor, min(64 * 1024, cap - len(prefix)))
+            if not part:
+                break
+            prefix.extend(part)
+            end = prefix.find(b"\n")
+            if end >= 0:
+                self.resume_header = bytes(prefix[:end + 1])
+                break
+        return len(prefix)
+
     def __iter__(self):
         if self._started:
             self.terminal_reason = "source_read_unavailable"
@@ -1692,6 +1720,11 @@ class _ApprovedLineStream:
             # The identity is read by name, as the folder walk reads it: on Windows a
             # handle and a name can report different change times for one file.
             named = os.lstat(full)
+            if self.context and (not stat.S_ISREG(named.st_mode)
+                                 or not os.path.samestat(named, opened)
+                                 or named.st_size != opened.st_size):
+                reason = "source_changed"
+                return
             self.open_identity = {
                 "dev": named.st_dev, "ino": named.st_ino,
                 "size": opened.st_size, "mtime_ns": named.st_mtime_ns,
@@ -1737,6 +1770,12 @@ class _ApprovedLineStream:
                             self.bytes_read = total
                             self.resume_failure = _resume_window_verdict(
                                 window, resume["offset"], resume["digest"])
+                            if self.context and self.resume_failure is None:
+                                total += self._remember_context(file_fd, window, resume["offset"],
+                                                                self.budget - total)
+                                self.bytes_read = total
+                                if self.context != "claude" and self.resume_header is None:
+                                    self.resume_failure = "context_unavailable"
                     if (self.resume_failure is None and not stopped
                             and not self.reread):
                         os.lseek(file_fd, resume["offset"], os.SEEK_SET)
@@ -1789,6 +1828,16 @@ class _ApprovedLineStream:
                 self.tail_offset = self.end_offset
                 if last_line is not None:
                     self.tail_digest = hashlib.sha256(last_line).hexdigest()
+            if self.context:
+                final = os.fstat(file_fd)
+                named_after = os.lstat(full)
+                if (not os.path.samestat(opened, final) or not os.path.samestat(opened, named_after)
+                        or (final.st_size, final.st_mtime_ns, final.st_ctime_ns)
+                        != (opened.st_size, opened.st_mtime_ns, opened.st_ctime_ns)
+                        or (named_after.st_size, named_after.st_mtime_ns, named_after.st_ctime_ns)
+                        != (named.st_size, named.st_mtime_ns, named.st_ctime_ns)):
+                    reason = "source_changed"
+                    return
             if self.piece:
                 reason = None
                 return
@@ -1838,11 +1887,11 @@ def _windows_absolute_parts(value):
 
 def _iter_approved_lines(root, relative, budget=MAX_BATCH_BYTES, *,
                          piece=False, max_lines=None, tail=False, resume=None,
-                         reread=False):
+                         reread=False, context=None):
     """Stream complete lines from one explicitly approved synthetic/source path."""
     return _ApprovedLineStream(root, relative, budget, piece=piece,
                                max_lines=max_lines, tail=tail, resume=resume,
-                               reread=reread)
+                               reread=reread, context=context)
 
 
 def _valid_relative(value):
@@ -3585,13 +3634,7 @@ def _verify_copied_forks(batches):
         lineage_key = _digest("codex-lineage", fork["child_key"])
         parent_batches = [
             batch for batch in batches
-            if batch is not child_batch
-            and batch.get("source_alias") in fork["source_aliases"]
-            and batch.get("fork_evidence") is None
-            and batch.get("source_header_valid")
-            and batch.get("source_owner_key") == fork["parent_key"]
-            and batch.get("source_session_key") == fork["session_key"]
-            and batch.get("source_header_key") == fork["parent_header_key"]
+            if batch is not child_batch and _is_fork_parent(batch, fork)
         ]
         prefix_raw = fork["parent_prefix"]
         prefix = _dedupe_checkpoint_sequence(prefix_raw)
@@ -3780,15 +3823,12 @@ def _piece_cursor(source, file_key, stream, old, resumed, *, whole_log=False,
     }
 
 
-def _read_codex_log(source, relative, config, budget, *, resume=None):
-    """Read one whole-log source from byte 0, or do not count it (plan D6, D12).
-
-    With `resume` the stream checks the saved bookmark on the way through.
-    Returns the stream and the batch.
-    """
+def _read_codex_log(source, relative, config, budget, *, resume=None, append=False):
+    """Read a checked append or a whole-log history needed for fork proof."""
     stream = _iter_approved_lines(
         source["root"], relative, budget, piece=True, max_lines=MAX_REREAD_LINES,
-        resume=resume, reread=resume is not None)
+        resume=resume, reread=resume is not None and not append,
+        context="codex" if append else None)
     batch = read_records("codex", stream, config=config,
                          source_aliases=[source["alias"]], source_root=source["root"])
     return stream, batch
@@ -3814,7 +3854,8 @@ def _kept_events(batch):
 
 def _is_fork_parent(batch, fork):
     """The parent test of `_verify_copied_forks`, for one batch and one child."""
-    return (batch.get("source_alias") in fork["source_aliases"]
+    return (not batch.get("incremental")
+            and batch.get("source_alias") in fork["source_aliases"]
             and batch.get("fork_evidence") is None
             and bool(batch.get("source_header_valid"))
             and batch.get("source_owner_key") == fork["parent_key"]
@@ -3833,7 +3874,7 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
     """
     located = {_digest("cursor", source["alias"], relative): (relative, enumerated)
                for relative, enumerated in files}
-    read_keys = {batch["file_key"] for batch in source_batches}
+    read_keys = {batch["file_key"] for batch in source_batches if not batch.get("incremental")}
     contexts, dropped, used = [], set(), 0
     for child in sorted((batch for batch in source_batches
                          if batch.get("fork_evidence") is not None),
@@ -3882,7 +3923,8 @@ def _read_fork_parents(source, config, files, previous, source_batches, spent):
 
 
 def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=None,
-                           agent_runs=None, models_config=None, stages=(), recovery=None):
+                           agent_runs=None, models_config=None, stages=(), recovery=None,
+                           retained=()):
     ag_cfg = ((models_config or {}).get("tools", {}).get("antigravity", {})  # vendor-ok: source adapter settings
               if isinstance(models_config, dict) else {})
     ag_log_filename = ag_cfg.get("log_filename", "transcript.jsonl")
@@ -3979,61 +4021,85 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 total_bytes += used
                 continue
             if source["tool"] == "codex":
-                # Whole or not at all: a log over a limit is skipped for good
-                # (source_too_large); one the rest of the run cannot pay for waits.
-                if enumerated["size"] > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES):
-                    reasons.add("source_too_large")
-                    if old is not None:
-                        cursors[file_key] = dict(old)
-                    continue
-                if enumerated["size"] > remaining:
-                    reasons.add("catching_up")
-                    if old is not None:
-                        cursors[file_key] = dict(old)
-                    continue
-                resumed = old is not None and not replay
-                resume = None if not resumed else {
-                    "dev": old["dev"], "ino": old["ino"],
-                    "offset": old["offset"], "digest": old["digest"]}
-                while True:
-                    budget = min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES - total_bytes)
+                appended = False
+                if old is not None and not replay and old["offset"] and old["owner_key"]:
+                    resume = {name: old[name] for name in ("dev", "ino", "offset", "digest")}
                     stream, batch = _read_codex_log(
-                        source, relative, config, budget, resume=resume)
+                        source, relative, config, min(MAX_BATCH_BYTES, remaining),
+                        resume=resume, append=True)
                     total_bytes += stream.bytes_read
-                    if stream.terminal_reason == "source_read_unavailable":
+                    remaining = MAX_RUN_READ_BYTES - total_bytes
+                    if stream.terminal_reason is not None:
+                        reasons.add("catching_up")
+                        cursors[file_key] = dict(old)
+                        continue
+                    if (stream.resume_failure is None and batch["source_header_valid"]
+                            and batch["source_owner_key"] == old["owner_key"]
+                            and batch["fork_evidence"] is None
+                            and "source_budget_exceeded" not in batch["issues"]):
+                        appended = resumed = True
+                        batch["incremental"] = True
+                        cursors[file_key] = _piece_cursor(
+                            source, file_key, stream, old, resumed,
+                            owner_key=batch["source_owner_key"])
+                        if stream.limit_stop:
+                            reasons.add("catching_up")
+                if not appended:
+                    # An unavailable append context or copied history can still
+                    # use the bounded whole-log proof.
+                    if enumerated["size"] > min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES):
+                        reasons.add("source_too_large")
+                        if old is not None:
+                            cursors[file_key] = dict(old)
+                        continue
+                    if enumerated["size"] > remaining:
+                        reasons.add("catching_up")
+                        if old is not None:
+                            cursors[file_key] = dict(old)
+                        continue
+                    resumed = old is not None and not replay
+                    resume = None if not resumed else {
+                        "dev": old["dev"], "ino": old["ino"],
+                        "offset": old["offset"], "digest": old["digest"]}
+                    while True:
+                        budget = min(MAX_REREAD_BYTES, MAX_RUN_READ_BYTES - total_bytes)
+                        stream, batch = _read_codex_log(
+                            source, relative, config, budget, resume=resume)
+                        total_bytes += stream.bytes_read
+                        if stream.terminal_reason == "source_read_unavailable":
+                            break
+                        if stream.terminal_reason is not None:
+                            raise Unavailable(stream.terminal_reason)
+                        if stream.resume_failure in {"file_replaced", "cursor_past_end"}:
+                            # Decided before any line was read: read the log afresh.
+                            reasons.add("resume_failed_" + stream.resume_failure)
+                            resumed, resume = False, None
+                            continue
                         break
                     if stream.terminal_reason is not None:
-                        raise Unavailable(stream.terminal_reason)
-                    if stream.resume_failure in {"file_replaced", "cursor_past_end"}:
-                        # Decided before any line was read: read the log afresh.
-                        reasons.add("resume_failed_" + stream.resume_failure)
-                        resumed, resume = False, None
+                        reasons.add("catching_up")       # unreadable: left for the next run
+                        if old is not None:
+                            cursors[file_key] = dict(old)
                         continue
-                    break
-                if stream.terminal_reason is not None:
-                    reasons.add("catching_up")       # unreadable: left for the next run
-                    if old is not None:
-                        cursors[file_key] = dict(old)
-                    continue
-                skipped = None
-                if stream.limit_stop:
-                    skipped = _codex_limit_reason(stream, budget)
-                elif "source_budget_exceeded" in batch["issues"]:
-                    skipped = "source_too_large"
-                if skipped is not None:
-                    reasons.add(skipped)
-                    if old is not None:
-                        cursors[file_key] = dict(old)
-                    continue
-                if stream.resume_failure is not None:
-                    # The batch just read is a fresh read of the whole log.
-                    reasons.add("resume_failed_" + stream.resume_failure)
-                    resumed = False
-                if resumed:
-                    batch["first_counted"] = stream.checkpoint_line + 1
-                cursors[file_key] = _piece_cursor(
-                    source, file_key, stream, old, resumed, whole_log=True,
-                    owner_key=batch["source_owner_key"])
+                    skipped = None
+                    if stream.limit_stop:
+                        skipped = _codex_limit_reason(stream, budget)
+                    elif "source_budget_exceeded" in batch["issues"]:
+                        skipped = "source_too_large"
+                    if skipped is not None:
+                        reasons.add(skipped)
+                        if old is not None:
+                            cursors[file_key] = dict(old)
+                        continue
+                    if stream.resume_failure is not None:
+                        # The batch just read is a fresh read of the whole log.
+                        reasons.add("resume_failed_" + stream.resume_failure)
+                        resumed = False
+                    if resumed:
+                        batch["first_counted"] = stream.checkpoint_line + 1
+                    cursors[file_key] = _piece_cursor(
+                        source, file_key, stream, old, resumed, whole_log=True,
+                        owner_key=batch["source_owner_key"])
             else:
                 attribution = None
                 if source["tool"] == "antigravity":  # vendor-ok: one search per conversation
@@ -4072,7 +4138,8 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     stream = _iter_approved_lines(
                         source["root"], relative,
                         min(MAX_BATCH_BYTES, MAX_RUN_READ_BYTES - total_bytes),
-                        piece=True, resume=resume)
+                        piece=True, resume=resume,
+                        context=source["tool"] if resume is not None and resume["offset"] else None)
                     batch = read_records(
                         source["tool"], stream, config=config,
                         source_aliases=[source["alias"]],
@@ -4081,13 +4148,13 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                         cache_read_field=(ag_cache_read_field
                                           if source["tool"] == "antigravity" else None))  # vendor-ok: source adapter settings
                     total_bytes += stream.bytes_read
-                    if stream.terminal_reason == "source_read_unavailable":
+                    if stream.terminal_reason in {"source_read_unavailable", "source_changed"}:
                         break
                     if stream.terminal_reason is not None:
                         if source["tool"] == "antigravity":  # vendor-ok: one long line skips one log
                             break                    # skipped below, never raised
                         raise Unavailable(stream.terminal_reason)
-                    if stream.resume_failure is None:
+                    if stream.resume_failure in {None, "context_unavailable"}:
                         break
                     reasons.add("resume_failed_" + stream.resume_failure)
                     resumed, resume = False, None
@@ -4098,7 +4165,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                     # over MAX_LINE is skipped, keeping its old position, so one long
                     # line there never stops the refresh for another tool.
                     reasons.add("catching_up" if stream.terminal_reason
-                                == "source_read_unavailable" else "source_too_large")
+                                in {"source_read_unavailable", "source_changed"} else "source_too_large")
                     if old is not None:
                         cursors[file_key] = dict(old)
                     continue
@@ -4183,7 +4250,7 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
                 event["run_kind"] = "unknown"
                 event["reasons"] = sorted(set(event["reasons"])
                                           | {"conflicting_binding"})
-    _attach_delegations(batches + context_batches)
+    retained_delegations = _attach_delegations(batches + context_batches, retained)
     for batch in batches:
         # Counting is decided only now, after every fork was verified on whole batches.
         kept = _kept_events(batch)
@@ -4195,7 +4262,9 @@ def _scan_approved_sources(config, prior_cursors, *, starts, now, fold_horizon=N
             key = max(kept, key=lambda row: row["observed_at"] or "")["event_key"]
             cursors[batch["file_key"]]["event_anchor"] = key
         batch["events"] = kept
-    incoming = _merge_event_batches(batch for batch in batches if not batch.get("replay"))
+    incoming = _merge_event_batches(chain(
+        (batch for batch in batches if not batch.get("replay")),
+        ({"events": retained_delegations},)))
     if recovery is not None:
         recovery["events"] = _merge_event_batches(
             {"events": [row for row in batch["events"] if row["event_key"] in recovery["event_keys"]]}
@@ -4417,7 +4486,7 @@ def _refresh_ledger(home, *, report_current_directory=None, recover_recent=False
          starts) = _scan_approved_sources(
             config, prior["cursors"], starts=prior["starts"], now=now,
             fold_horizon=prior["fold_horizon"], agent_runs=runs,
-            models_config=models_config, stages=scan_stages, recovery=recovery)
+            models_config=models_config, stages=scan_stages, recovery=recovery, retained=prior["events"])
         if recovery is not None:
             prior, incomplete = _recover_retained(prior, recovery, scan_stages, changed_remotes)
             if incomplete:
@@ -5198,12 +5267,17 @@ def _codex_delegation(record, owner, contexts, projects, creation_remote,
     return None
 
 
-def _attach_delegations(batches):
+def _attach_delegations(batches, retained):
     """Join agreeing native parent and child records in the same approved source."""
     candidates = {}
+    claude_proofs = {}
     for batch in batches:
         for child, parent, project, started in batch.get("native_spawns", ()):
-            candidates.setdefault((batch["source_alias"], child), set()).add((parent, project, started))
+            key = (batch["source_alias"], child)
+            proof = (parent, project, started)
+            candidates.setdefault(key, set()).add(proof)
+            if batch["tool"] == "claude":
+                claude_proofs.setdefault(key, set()).add(proof)
     for batch in batches:
         children = batch.get("native_parents", {})
         for row in batch.get("events", ()):
@@ -5214,6 +5288,47 @@ def _attach_delegations(batches):
             (parent, project, started), = found
             if children[child] == parent and row["project_alias"] == project:
                 row["delegation"] = {"parent_scope": parent, "started_at": started}
+    revisions = []
+    for row in retained:
+        if row["ownership"] != "proven" or row["run_kind"] != "subagent":
+            continue
+        proofs = set().union(*(claude_proofs.get((alias, row["run_scope"]), ())
+                               for alias in row["source_aliases"]))
+        if len(proofs) == 1:
+            (parent, project, started), = proofs
+            observed = row["observed_at"]
+            if (row["project_alias"] == project and observed is not None
+                    and _parse_utc_instant(observed) >= _parse_utc_instant(started)):
+                revisions.append({**row, "delegation": {"parent_scope": parent, "started_at": started}})
+        elif proofs:
+            revisions.append({**row, "delegation": None,
+                              "reasons": sorted(set(row["reasons"]) | {"delegation_conflict"})})
+    return revisions
+
+
+def _resumed_metadata(tool, stream):
+    """Replay bounded provider metadata in memory, without counting its usage."""
+    header = [stream.resume_header] if stream.resume_header else []
+    if tool == "antigravity":
+        return header
+    kinds = {"session_meta", "turn_context", "event_msg"} if tool == "codex" else {"assistant", "user"}
+    for raw in stream.resume_window.splitlines(keepends=True):
+        if not any(f'"{kind}"'.encode("ascii") in raw for kind in kinds):
+            continue
+        try:
+            record = json.loads(raw.decode("utf-8"), object_pairs_hook=_object,
+                                parse_constant=_constant)
+        except (ValueError, UnicodeError, RecursionError):
+            continue
+        if not isinstance(record, dict) or record.get("type") not in kinds:
+            continue
+        if tool == "codex" and record.get("type") == "event_msg":
+            payload = record.get("payload")
+            if not isinstance(payload, dict) or payload.get("type") != "collab_agent_spawn_end":
+                continue
+        if raw.endswith(b"\n"):
+            header.append(raw)
+    return header
 
 
 def read_records(tool, lines, *, config=None, source_aliases=(), source_root=None,
@@ -5319,6 +5434,14 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                       if tool == "antigravity" else None)  # vendor-ok: one id per log
     kind = None
     ag_parent = ag_started = ag_model = None  # vendor-ok: a delegated run names its parent in its first message
+    stream = lines if isinstance(lines, _ApprovedLineStream) else None
+    prefix_size = 0
+    if stream is not None and stream.context:
+        body = iter(stream)
+        first = next(body, None)
+        prefix = _resumed_metadata(tool, stream) if stream.resume_failure is None else []
+        prefix_size = len(prefix)
+        lines = chain(prefix, () if first is None else (first,), body)
     for line in lines:
         kind = None
         line_ordinal += 1
@@ -5335,6 +5458,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                     _claude_delegation(record, projects, claude_requests, claude_results)
                 except (KeyError, TypeError, ValueError, OverflowError):
                     issues.add("delegation_proof_unavailable")
+            if line_ordinal <= prefix_size and tool == "claude":
+                continue
             if tool == "antigravity":  # vendor-ok: producer token-record shape
                 if line_ordinal == 1 and antigravity_id is not None:
                     found = re.search(r"\[Message\][^\n]*? sender=([0-9A-Fa-f-]{36})",
@@ -5346,6 +5471,8 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                         parent = None
                     ag_parent = _scoped_run_key("antigravity", "conversation", parent) \
                         if parent not in (None, antigravity_id) else None
+                if line_ordinal <= prefix_size:
+                    continue
                 # A reply is a complete token record with a zone-aware time; a
                 # line with neither token field is skipped (a `usage` key shows
                 # a changed format); anything half-formed is closed and uncounted.
@@ -5765,7 +5892,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
                 fork_invalid = True
                 issues.add("unsupported_fork_boundary")
 
-    if isinstance(lines, _ApprovedLineStream) and lines.terminal_reason is not None:
+    if stream is not None and stream.terminal_reason is not None:
         candidates.clear()
         agent_transcripts.clear()
         agent_summaries.clear()
@@ -5774,7 +5901,7 @@ def read_records(tool, lines, *, config=None, source_aliases=(), source_root=Non
         codex_spawns.clear()
         claude_results.clear()
         agent_unclassified = 0
-        issues.add(lines.terminal_reason)
+        issues.add(stream.terminal_reason)
     if len(candidates) > MAX_NORMALIZED_EVENTS:
         candidates.clear()
         agent_transcripts.clear()

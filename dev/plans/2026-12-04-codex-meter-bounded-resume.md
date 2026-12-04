@@ -1,7 +1,7 @@
 # Plan: Resume Meter from checked log bookmarks
 
 **Source proposal**: [Read new Meter replies from their saved positions](../proposals/archive/2026-12-04-codex-meter-bounded-resume.md)
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -62,3 +62,15 @@ read. Discard the batch and keep the old cursor if it changes. Add public
 negative cases for conflicting turn evidence and for a changed source.
 Only whole batches qualify as copied-fork parent evidence in both paths. A
 suffix cannot keep the existing bounded parent re-read from being considered.
+
+## Implementation
+
+The shared stream checks the saved position, reads bounded provider context
+through the same handle, and checks again before Meter advances the cursor.
+Codex appends bypass the whole-log limit. Copied forks still need bounded
+whole-history evidence. Claude and Antigravity use checked earlier context
+to keep delegation attribution across refreshes.
+
+Seven focused Meter cases passed on macOS, including repeat refresh,
+conflicting context, an in-flight file change, an oversized copied fork,
+and delegation across refreshes. The shipped reader matches the local copy.

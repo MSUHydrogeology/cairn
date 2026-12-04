@@ -139,12 +139,14 @@ def write_logs(setup, *providers):
                                                      encoding="utf-8")
 
 
-def run_meter(setup, monkeypatch, capsys, *arguments, now=LATER):
+def run_meter(setup, monkeypatch, capsys, *arguments, now=LATER, limits=None):
     """Run `meter.py <arguments>` as the command line does; the account home is the sandbox."""
     namespace = runpy.run_path(str(METER), run_name="meter_cli_test")
     main = namespace["main"]
     main.__globals__["_fixed_user_home"] = lambda: setup.home
     main.__globals__["_now_utc"] = lambda: now
+    if limits is not None:
+        main.__globals__.update(limits)
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
     monkeypatch.setattr(sys, "argv", [str(METER), *arguments])
     monkeypatch.chdir(setup.project)
@@ -600,3 +602,138 @@ def test_refresh_refuses_an_invalid_saved_cursor_before_reading_sources(
     assert browsed == []
     assert ledger_path.read_bytes() == invalid
     assert setup.export().read_bytes() == existing_export
+
+
+def _bookmarked_codex_log(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("codex", "thread", CODEX_THREAD), "implement")
+    header, context, reply = codex_log(setup.project).splitlines(keepends=True)
+    padding = lines({"type": "response_item", "payload": {"unused": "x" * 500}})
+    transcript = setup.roots["codex"] / "session.jsonl"
+    transcript.write_bytes(header + padding * 20 + context)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    return setup, transcript, context, reply
+
+
+@pytest.mark.parametrize("conflicting_context", [False, True])
+def test_codex_resumes_an_oversized_log_without_counting_the_prefix(
+        tmp_path, monkeypatch, capsys, conflicting_context):
+    setup, transcript, context, reply = _bookmarked_codex_log(tmp_path, monkeypatch, capsys)
+    with transcript.open("ab") as stream:
+        if conflicting_context:
+            row = json.loads(context)
+            row["payload"]["model"] = "different-model"
+            stream.write(lines(row))
+        stream.write(reply)
+    limits = {"MAX_REREAD_BYTES": 8192, "MAX_LINE": 1024, "MAX_BATCH_BYTES": 4096}
+    assert transcript.stat().st_size > limits["MAX_REREAD_BYTES"]
+    for _ in range(2):
+        code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", limits=limits)
+        assert code == 0, out
+        report = json.loads(setup.export().read_text())
+        if conflicting_context:
+            assert report["by_plan_step"] == []
+        else:
+            assert [(row["plan"], row["step"], row["events"])
+                    for row in report["by_plan_step"]] == [(PLAN, "implement", 1)]
+
+
+def test_codex_defers_an_append_that_changes_during_the_read(tmp_path, monkeypatch, capsys):
+    setup, transcript, _, reply = _bookmarked_codex_log(tmp_path, monkeypatch, capsys)
+    ledger_path = setup.home / ".cairn/meter/ledger.json"
+    old_cursors = json.loads(ledger_path.read_text())["cursors"]
+    with transcript.open("ab") as stream:
+        stream.write(reply)
+    source = transcript.stat()
+    real_read = os.read
+    changed = False
+
+    def read_then_append(fd, size):
+        nonlocal changed
+        result = real_read(fd, size)
+        if not changed and os.path.samestat(os.fstat(fd), source):
+            changed = True
+            with transcript.open("ab") as stream:
+                stream.write(lines({"type": "response_item"}))
+        return result
+
+    monkeypatch.setattr(os, "read", read_then_append)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert changed and code == 5 and json.loads(out)["reason"] == "catching_up"
+    assert json.loads(ledger_path.read_text())["cursors"] == old_cursors
+    assert json.loads(setup.export().read_text())["by_plan"] == []
+
+
+def test_an_oversized_copied_codex_fork_preserves_its_bookmark(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    _delegation_logs(setup, LABEL, LABEL)
+    transcript = setup.roots["codex"] / "child.jsonl"
+    header, context, reply = transcript.read_bytes().splitlines(keepends=True)
+    row = json.loads(header)
+    row["payload"].update(history_mode="legacy", forked_from_id=CODEX_THREAD)
+    padding = lines({"type": "response_item", "payload": {"unused": "x" * 500}})
+    transcript.write_bytes(lines(row) + padding * 20 + context)
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    ledger_path = setup.home / ".cairn/meter/ledger.json"
+    cursors = json.loads(ledger_path.read_text())["cursors"]
+    assert any(cursor["offset"] == transcript.stat().st_size and cursor["owner_key"]
+               for cursor in cursors)
+    with transcript.open("ab") as stream:
+        stream.write(reply)
+    limits = {"MAX_REREAD_BYTES": 8192, "MAX_LINE": 1024, "MAX_BATCH_BYTES": 4096}
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", limits=limits)
+    assert code == 5 and json.loads(out)["reason"] == "source_too_large"
+    assert json.loads(ledger_path.read_text())["cursors"] == cursors
+    assert json.loads(setup.export().read_text())["by_plan"] == []
+
+
+def test_antigravity_append_uses_parent_from_the_checked_header(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    parent = "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5e"
+    setup.stage(run_key("antigravity", "conversation", parent), "implement")
+    conversation = setup.roots["antigravity"] / "brain" / AG_CONVERSATION
+    log = conversation / ".system_generated/logs/transcript.jsonl"
+    log.parent.mkdir(parents=True)
+    (conversation / "notes.md").write_text(str(setup.project), encoding="utf-8")
+    log.write_bytes(lines({"created_at": WHEN, "content": f"[Message] sender={parent}"}))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    with log.open("ab") as stream:
+        stream.write(antigravity_log())
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    report = json.loads(setup.export().read_text())
+    assert [(row["plan"], row["step"], row["events"])
+            for row in report["by_plan_step"]] == [(PLAN, "implement", 1)]
+
+
+def test_claude_append_links_a_retained_child_after_the_parent_result(tmp_path, monkeypatch, capsys):
+    setup = Setup(tmp_path)
+    setup.stage(run_key("claude", "session", CLAUDE_SESSION), "implement")
+    cwd = str(setup.project)
+    launch = {"type": "assistant", "sessionId": CLAUDE_SESSION, "uuid": "launch",
+              "timestamp": WHEN, "cwd": cwd, "message": {"content": [
+                  {"type": "tool_use", "name": "Agent", "id": "tool-1"}]}}
+    parent = setup.roots["claude"] / "parent.jsonl"
+    parent.write_bytes(lines(launch))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json", now=START)
+    assert code == 0, out
+    reply = json.loads(claude_log(setup.project).splitlines()[-1])
+    reply.update(isSidechain=True, agentId="agent-a")
+    (setup.roots["claude"] / "child.jsonl").write_bytes(lines(reply))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    assert json.loads(setup.export().read_text())["by_plan"] == []
+
+    result = {"type": "user", "sessionId": CLAUDE_SESSION, "timestamp": WHEN, "cwd": cwd,
+              "sourceToolAssistantUUID": "launch", "toolUseResult": {"agentId": "agent-a"},
+              "message": {"content": [{"type": "tool_result", "tool_use_id": "tool-1"}]}}
+    with parent.open("ab") as stream:
+        stream.write(lines(result))
+    code, out = run_meter(setup, monkeypatch, capsys, "refresh", "--json")
+    assert code == 0, out
+    report = json.loads(setup.export().read_text())
+    assert [(row["plan"], row["step"], row["events"])
+            for row in report["by_plan_step"]] == [(PLAN, "implement", 1)]
