@@ -13,7 +13,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- **Waiting on Maintainer** — Decide the disposition of the separate Consumer test-cut candidate on `consumer-091-tests`. [Consumer record](release/consumer.md)
+- **Waiting on Maintainer**: Decide the disposition of the separate Consumer test-cut candidate on `consumer-091-tests`. [Consumer record](release/consumer.md)
 
 ## v0.9: shipped
 
