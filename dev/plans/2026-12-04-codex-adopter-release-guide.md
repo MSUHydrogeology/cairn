@@ -1,7 +1,7 @@
 # Plan: Give adopters a release guide and starter keep list
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-adopter-release-module.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/protected-surfaces.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -57,3 +57,21 @@ Use the existing offline Git read boundary, keep the offer separate from approva
 1. **What already exists?** The installed Git reader, offer record, module mapping and ZIP example supply the necessary boundaries.
 2. **Is the arc complete?** A local signal can reach the offer, explicit adoption and a verifiable example once the plan specifies these checks. The proposal grants no release authority.
 3. **Is there a simpler set of changes?** Reuse the existing bounded reader and offer flow, and explain the archive checks without shipping a new release command.
+
+## Plan review response
+
+- Read reachable tags with fixed `for-each-ref` arguments through the installed
+  Git reader. Read at most 50 names under a byte and time limit. A stable
+  three-part version with optional lowercase `v` qualifies unless the project
+  declares a different clear version convention. A dated released-version
+  heading can also qualify. Read at most eight relevant regular files and
+  at most 64 KiB each, with link-free parents. Treat input as data and stop
+  when a required inspection is unavailable, capped or ambiguous.
+- Offer only in attended orientation, never in drain. Respect the shared
+  one-offer limit and require separate approvals for recording and adopting.
+  Fresh unselected installs omit both assets. An adopter's working keep list
+  is distinct from the two module assets.
+- Read the approved list and regular members from the named candidate commit.
+  Compare safe unique archive names and bytes exactly and reject a byte change
+  at a valid member path. Verify the downloaded artifact's digest separately
+  after publication. Exercise both local outcomes without a real release.
