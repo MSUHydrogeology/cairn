@@ -25,7 +25,7 @@ Guards:
 - install._scaffold.upgrade._commit_lock_and_caches
 - install._scaffold.upgrade._write_stage
 - install._scaffold.upgrade._apply_upgrade
-- release/security_check.py
+- dev/release/security_check.py
 - templates/modules/default-on/claim_check.py
 - templates/modules/default-on/verify_stems.py
 - templates/modules/team-gated/intent.py
@@ -83,7 +83,7 @@ templates/modules/team-gated/issue-capture/bootstrap_gitlab_labels.py — the te
 templates/modules/team-gated/issue-capture/bootstrap_github_labels.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/code_map.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
 templates/modules/team-gated/test_coupling.py — the test installs this script byte for byte and checks its lock record and scan-set entry.
-release/security_check.py — the test asserts every expected source is in the scan set this file builds.
+dev/release/security_check.py — the test asserts every expected source is in the scan set this file builds.
 templates/modules/default-on/scanner-check-allow.json — three tests compare the installed seed with this whole file.
 
 Covers, per the executing plan (cairn-v0.2-p1-reference-scripts):
@@ -125,7 +125,7 @@ from install.scaffold import (  # noqa: E402
     read_lockfile,
     reference_script_token_defaults,
 )
-from release.security_check import scan_targets  # noqa: E402
+from dev.release.security_check import scan_targets  # noqa: E402
 
 from tests._repo_root import repository_root
 

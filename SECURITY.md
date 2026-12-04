@@ -77,14 +77,14 @@ or upgrading Cairn. The verification steps for an adopter are in
 steps are in [`install/BOOTSTRAP.md`](install/BOOTSTRAP.md) and
 [`install/UPGRADE.md`](install/UPGRADE.md).*
 
-The [release process](https://github.com/MSUHydrogeology/cairn/blob/v0.9.0/release/RELEASE_PROCESS.md#checks-to-run) requires
+The [release process](https://github.com/MSUHydrogeology/cairn/blob/master/dev/release/RELEASE_PROCESS.md#checks-to-run) requires
 green test graphs on Mac, Linux and Windows. Each host also runs a shuffled
 spot check for quality control. The independent documentation and quality
 checks and two scans from the clean Mac release clone are also required:
 
 ```bash
-python -B release/security_check.py --bandit <full-candidate-commit>
-python -B release/security_check.py --cut-sweep <full-candidate-commit>
+python -B dev/release/security_check.py --bandit <full-candidate-commit>
+python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>
 ```
 
 Use Python 3.13. Bandit checks shipped Python in a detached checkout whose
@@ -105,7 +105,7 @@ checks and records their results. Three limits apply:
 * **Omission is possible.** The Maintainer triggers the checks before the tag.
   Cairn has no CI, mandatory hook or tag wrapper for this step.
 * **No self-authentication.** The command does not verify its own bytes or its
-  own process. A modified `release/security_check.py` reports whatever it
+  own process. A modified `dev/release/security_check.py` reports whatever it
   was modified to report.
 * **No cryptographic binding to the tag.** The Maintainer matches the commit
   printed by the checks to the one in the signed tag and records it in the

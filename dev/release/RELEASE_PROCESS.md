@@ -41,7 +41,7 @@ report to one findings list for the Maintainer to triage before the release.
 | D | Test & verification health | Does the suite actually prove what shipped: coverage, skips, determinism? |
 | E | Vendor / project neutrality | Do the shipped templates and doctrine leak any vendor or project name? |
 | F | Release-mechanics & provenance | Can the cut itself proceed cleanly: version files, changelog, tag posture? |
-| G | Redundancy / consolidation | Is there duplicate or unnecessary functionality anywhere in the tree? Start from the latest [architecture assessment](../dev/architecture_review.md#release-assessment), check what changed between its recorded commit and the release candidate, and update the assessment with what is worth combining or keeping separate. |
+| G | Redundancy / consolidation | Is there duplicate or unnecessary functionality anywhere in the tree? Start from the latest [architecture assessment](../architecture_review.md#release-assessment), check what changed between its recorded commit and the release candidate, and update the assessment with what is worth combining or keeping separate. |
 
 The lenses overlap slightly by design, but each **owns** a distinct question so
 a finding has exactly one home. If the roster is too granular for a given cut,
@@ -152,7 +152,7 @@ automatic release gate. Scanner silence is not proof of safety.
 These are the mechanical gates; a sweep is judgement on top of them, not a
 substitute for them.
 
-**A green graph certifies.** On each required host (Mac, Linux and Windows), in a clean checkout of the candidate with Python 3.13, every applicable test file is green and `python -B dev/tools/test_graph_run.py certify` exits 0. The [certifying-run procedure](../dev/rules/certifying-runs.md) says what to do when a file is not green. Keep each host's verdict for the release notes.
+**A green graph certifies.** On each required host (Mac, Linux and Windows), in a clean checkout of the candidate with Python 3.13, every applicable test file is green and `python -B dev/tools/test_graph_run.py certify` exits 0. The [certifying-run procedure](../rules/certifying-runs.md) says what to do when a file is not green. Keep each host's verdict for the release notes.
 
 On the Mac, after the verdict succeeds, run the independent gates:
 
@@ -253,10 +253,10 @@ and publication stay with the Maintainer.
    On the Mac, make a fresh `git clone` of the Mac's repository at
    `/private/tmp/cairn-cut` (remove an earlier one first) and check out the
    candidate without fetching more refs. Run
-   `python -B release/security_check.py --bandit <full-candidate-commit>`.
+   `python -B dev/release/security_check.py --bandit <full-candidate-commit>`.
    Record its exit and summary. Any nonzero exit stops the cut, including
    missing Bandit or an incomplete scan. In the same clone, run
-   `python -B release/security_check.py --cut-sweep <full-candidate-commit>`.
+   `python -B dev/release/security_check.py --cut-sweep <full-candidate-commit>`.
    The command checks that HEAD and the exact runner and release policy bytes
    match the candidate before running the sweep.
    It scans the tree and every branch and tag in the clone. Only exit 0
@@ -268,7 +268,7 @@ and publication stay with the Maintainer.
    clone's `git rev-parse HEAD` and the summary in the release notes. The
    reviewed false positives in `dev/release/portable_security_policy.json` name
    that clone path and the history's commit ids and line numbers
-   (`dev/release/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
+   (`dev/release/evidence/secrets-scan-review-2026-11-23.md`): a clone elsewhere, a
    rewritten commit or an edit to an archived file
    gives exit 10, so repeat the scan on the final commit and, for a new hit,
    review it the same way and commit the entry before the tag. Before pushing,
@@ -281,8 +281,8 @@ and publication stay with the Maintainer.
    and the commands then print nothing):
 
    ```text
-   git diff --no-renames --name-status --diff-filter=AD "$T"..HEAD -- tests/ release/ install/ templates/ dev/tools/ pyproject.toml
-   git diff --no-renames --diff-filter=M -U0 "$T"..HEAD -- tests/ release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |[-+][^-+].*(assert|skip|xfail|ignore|allow))'
+   git diff --no-renames --name-status --diff-filter=AD "$T"..HEAD -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml
+   git diff --no-renames --diff-filter=M -U0 "$T"..HEAD -- tests/ release/ dev/release/ install/ templates/ dev/tools/ pyproject.toml | grep -E '^(\+\+\+ |[-+][^-+].*(assert|skip|xfail|ignore|allow))'
    ```
 
    The first lists added and deleted files. The second prints each modified
@@ -331,7 +331,7 @@ and publication stay with the Maintainer.
   the tagged commit and verifies the archive against it.
 
   ```bash
-  python release/build_release_zip.py \
+  python dev/release/build_release_zip.py \
     --tag <tag> --expected-commit <full-gate-commit> \
     --output <output-dir>/cairn-<tag>.zip
   ```
@@ -348,7 +348,7 @@ and publication stay with the Maintainer.
   independently recorded gate commit:
 
   ```bash
-  python release/check_release_publication.py \
+  python dev/release/check_release_publication.py \
     --repository OWNER/REPO \
     --tag <tag> \
     --expected-commit <full-gate-commit> \
@@ -373,7 +373,7 @@ triaged: in-scope items fixed, deferrals homed. Sweep F is the final pre-flight.
 
 ## After the tag
 
-An Implementation agent runs the [Consumer module](../dev/modules/consumer.md)
+An Implementation agent runs the [Consumer module](../modules/consumer.md)
 first after each release tag, outside the release gate. The module owns the
 start conditions, safeguards, checks, and release record. Keep the pre-cut
 sweep in effect while the Consumer is unavailable and preserve the sweep's

@@ -29,7 +29,7 @@ these opens a proposal regardless of size:
   surface). The deliberation record may name reviewers; shipped
   doctrine may not.
 * **Bootstrap safety / security stack** — `install/SAFETY.md` (R-I),
-  `release/security_check.py`, or the content scanner; a change here
+  `dev/release/security_check.py`, or the content scanner; a change here
   is also a Security Review trigger.
 * **Licensing / provenance** — the by-file license split or
   `install/PROVENANCE.md`.

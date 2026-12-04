@@ -19,7 +19,7 @@ proprietary external harness (Claude Code, Cursor, ...), so: <!-- vendor-ok: fix
   read-path), symlink + copy-fallback fan-out, install + lockfile provenance.
   "Suite-proven" names an exact trigger — these are test nodes inside `python
   -m pytest`, which a person or an agent runs. Cairn uses the
-  [release procedure](../../../release/RELEASE_PROCESS.md#checks-to-run)
+  [release procedure](../../../dev/release/RELEASE_PROCESS.md#checks-to-run)
   to check the saved test results for a cut.
 * A **per-target native invocation** fixture (does this harness actually load
   and run the skill?) is a maintainer / release-time step. As each lands, flip

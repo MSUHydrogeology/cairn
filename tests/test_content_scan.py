@@ -128,7 +128,7 @@ class TestSourceCarriesNoRawInvisibles:
         # the shipped or installed Python. tests/ is left out on
         # purpose: this module holds such characters as fixtures.
         hits = []
-        for top in ("dev/tools", "install", "release", "templates"):
+        for top in ("dev/tools", "install", "dev/release", "templates"):
             for path in sorted((CAIRN_ROOT / top).rglob("*.py")):
                 text = path.read_text(encoding="utf-8", errors="replace")
                 for number, line in enumerate(text.split("\n"), 1):

@@ -11,7 +11,7 @@ for the right reason.
 Guards:
 - tests/security_manifest.py
 - tests/conftest.py
-- release/check_release_test_members.py
+- dev/release/check_release_test_members.py
 
 Checks:
 - In a per-change run, the security marker selects exactly the reviewed manifest members.

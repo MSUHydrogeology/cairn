@@ -27,10 +27,10 @@ from contextlib import contextmanager
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
-CAIRN_ROOT = Path(__file__).resolve().parent.parent
+CAIRN_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CAIRN_ROOT))
 
-from install._scaffold.config import (  # noqa: E402  (trust anchor: narrowest owner, plan 0B.3 / Stage 4)
+from install._scaffold.config import (  # noqa: E402  (trust anchor: narrowest owner)
     _MODULE_MAPPINGS,
 )
 from install._scaffold.install import install_manifest  # noqa: E402
@@ -681,7 +681,7 @@ def scan_targets() -> list[str]:
                 targets.add(f"templates/modules/{spec.src}")
     # Cairn's executable sources and the installed copies that used to live
     # under scripts/. Include the latter at either known path during migration.
-    for sub in ("install", "release"):
+    for sub in ("install", "dev/release"):
         targets.update(
             p.relative_to(CAIRN_ROOT).as_posix()
             for p in (CAIRN_ROOT / sub).glob("*.py")
@@ -947,7 +947,7 @@ def _load_portable_sweeps_runner(root: Path = CAIRN_ROOT, *,
     if verified_source is not None:
         loader = _VerifiedSweepLoader(name, str(runner_path), verified_source)
     elif not runner_path.is_file():
-        runner_path = Path(__file__).resolve().parent.parent / _SWEEP_RUNNER_PATH
+        runner_path = CAIRN_ROOT / _SWEEP_RUNNER_PATH
     spec = importlib.util.spec_from_file_location(name, runner_path, loader=loader)
     if spec is None or spec.loader is None:
         raise ValueError(f"cannot load portable sweeps runner at {runner_path}")
@@ -1051,7 +1051,7 @@ def _run_release_bandit(expected_head: str) -> int:
         _verify_committed_checkout(CAIRN_ROOT, head)
         with _detached_checkout(head) as checkout:
             result = subprocess.run(
-                [sys.executable, "-I", "-B", str(checkout / "release" / "security_check.py"),
+                [sys.executable, "-I", "-B", str(checkout / "dev/release/security_check.py"),
                  _BANDIT_CHILD, head],
                 cwd=checkout, env=_sterile_git_env(), stdin=subprocess.DEVNULL, check=False)
         if repo_state_postflight(head) != 0:

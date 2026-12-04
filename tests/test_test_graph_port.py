@@ -616,7 +616,7 @@ def test_a_green_survives_more_runs_than_the_old_snapshot_cap(graph_root):
 
 def test_documented_release_verdict_keeps_only_complete_named_receipts(graph_root, monkeypatch):
     from dev.tools import graph_release, test_graph_run
-    from release import security_check
+    from dev.release import security_check
 
     root = graph_root
     # The independent roster and byte verifier are exercised separately.
@@ -976,7 +976,8 @@ def test_release_preflight_refuses_untracked_code_before_imports(graph_root):
     _git(graph_root, "add", tool)
     _git(graph_root, "-c", "user.name=Graph Fixture", "-c", "user.email=graph@example.test",
          "commit", "-qm", "Install production release entry point")
-    extra = graph_root / "release/__init__.py"
+    extra = graph_root / "dev/release/__init__.py"
+    extra.parent.mkdir()
     extra.write_text('raise RuntimeError("untracked initialization ran")\n', encoding="utf-8")
     result = subprocess.run([sys.executable, "-B", "dev/tools/test_graph_run.py", "certify", "--release"],
                             cwd=graph_root, capture_output=True, text=True, timeout=15, check=False)

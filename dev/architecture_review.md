@@ -66,7 +66,7 @@ not human-trial evidence or measurements of an adopter.
 **What changed shape?** Getting Cairn into a science project and checking a
 release are now visibly separate jobs. The old bootstrap tree held the
 installer and its tests together. At `309612f6`, [installation](../install/BOOTSTRAP.md)
-starts in `install/`; [release certification](../release/RELEASE_PROCESS.md)
+starts in `install/`; [release certification](release/RELEASE_PROCESS.md)
 uses the test graph; the tests live under `tests/`. A folder move is not a
 new capability. The biggest source of net file growth was the project's own
 decision history, not new tools for adopters.

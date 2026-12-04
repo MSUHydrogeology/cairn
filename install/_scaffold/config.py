@@ -17,7 +17,7 @@ Note this is an *ownership* property, not a runtime-loading boundary: importing
 owner_specific_not_runtime_isolated`` regression. install / upgrade depend on it,
 never the reverse.
 
-``release/security_check.py`` imports the trust anchor ``_MODULE_MAPPINGS``
+``dev/release/security_check.py`` imports the trust anchor ``_MODULE_MAPPINGS``
 from this module. Loaded via the engine's verifying finder, so this file's real path
 is confirmed within the Cairn root before it executes.
 

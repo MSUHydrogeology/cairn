@@ -85,13 +85,14 @@ def _verify_readers(root: Path, head: str) -> None:
         actual.update((folder / name).relative_to(root).as_posix() for name in [*names, *junctions])
     if actual != set(entries):
         raise ValueError('the checkout has missing or extra paths before release imports')
-    required = {'release/security_check.py', 'release/check_release_test_members.py',
+    required = {'dev/release/security_check.py', 'dev/release/check_release_test_members.py',
                 'install/_scaffold/install.py', 'dev/tools/test_graph_roster.py', 'tests/security_manifest.py',
                 'dev/tools/test_graph_certify.py'}
     if not required <= entries.keys():
         raise ValueError('the committed release readers are incomplete')
     for name, (mode, kind, oid) in entries.items():
-        if not name.endswith('.py') or not name.startswith(('release/', 'install/', 'tests/', 'dev/tools/')):
+        release_source = name == 'dev/__init__.py' or name.rpartition('/')[0] == 'dev/release'
+        if not name.endswith('.py') or not (release_source or name.startswith(('install/', 'tests/', 'dev/tools/'))):
             continue
         path = root / name
         if (mode not in (b'100644', b'100755') or kind != b'blob' or not path.is_file()
@@ -319,15 +320,15 @@ def open_candidate(root: Path) -> Candidate:
         if package is not None and hasattr(package, 'test_graph_certify'):
             delattr(package, 'test_graph_certify')
     try:
-        from release import check_release_test_members, security_check
+        from dev.release import check_release_test_members, security_check
         test_graph_certify = importlib.import_module(core_name)
     except ImportError as error:
         raise ValueError('the independent Cairn release readers are unavailable') from error
     finally:
         sys.path[:] = old_path
     for module, relative in (
-        (security_check, 'release/security_check.py'),
-        (check_release_test_members, 'release/check_release_test_members.py'),
+        (security_check, 'dev/release/security_check.py'),
+        (check_release_test_members, 'dev/release/check_release_test_members.py'),
         (test_graph_certify, 'dev/tools/test_graph_certify.py'),
     ):
         _module_at(root, module, relative)
@@ -509,7 +510,7 @@ def _origin_tests(root: Path, head: str) -> dict[str, str]:
 def verified_acquisition_tests(candidate: Candidate, receipts: dict, paths) -> dict:
     """Return test blob IDs only for exact, raw-Git verified acquisition commits."""
     try:
-        from release import security_check
+        from dev.release import security_check
     except ImportError:
         return {}
     grouped = {}

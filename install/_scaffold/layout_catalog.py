@@ -140,7 +140,7 @@ SELF_HOST_UNLISTED = (("module:architecture-review", "tools/code_map.py"),)
 # expand against a trusted
 # revision's tracked paths, not an adopter's lock or filesystem.
 SOURCE_FILE_MOVES = (
-    ('bootstrap/security_check.py', 'release/security_check.py'),
+    ('bootstrap/security_check.py', 'dev/release/security_check.py'),
     ('bootstrap/requirements-dev.txt', 'tests/requirements-dev.txt'),
     ('bootstrap/AST_BASELINE_RUNBOOK.md', 'release/AST_BASELINE_RUNBOOK.md'),
     ('bootstrap/REANCHOR_RUNBOOK.md', 'release/REANCHOR_RUNBOOK.md'),
@@ -149,8 +149,8 @@ SOURCE_FILE_MOVES = (
     ('bootstrap/reanchor-values.example', 'release/reanchor-values.example'),
     ('scripts/repin.py', 'release/repin.py'),
     ('scripts/reanchor_ceremony.py', 'release/reanchor_ceremony.py'),
-    ('scripts/check_release_publication.py', 'release/check_release_publication.py'),
-    ('scripts/check_release_test_members.py', 'release/check_release_test_members.py'),
+    ('scripts/check_release_publication.py', 'dev/release/check_release_publication.py'),
+    ('scripts/check_release_test_members.py', 'dev/release/check_release_test_members.py'),
     ('tools/test_tiers.py', 'tests/tier_inventory.py'),
     ('templates/codebase-readiness-report.md', 'install/codebase-readiness-report.md'),
     ('docs/agent-team-onboarding.md', 'templates/onboarding/agent-team-onboarding.md'),

@@ -3,7 +3,7 @@
 templates
 install/dimensions
 install
-release
+dev/release/RELEASE_PROCESS.md
 tests
 bootstrap
 README.md

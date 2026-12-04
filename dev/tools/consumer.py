@@ -180,6 +180,13 @@ def _collections(evidence, base, head, before, after):
     return result
 
 
+_RELEASE_GUIDE = "dev/release/RELEASE_PROCESS.md"
+
+
+def _release_tool(path):
+    return path.rpartition("/")[0] == "dev/release" and path.endswith((".py", ".ps1", ".sh"))
+
+
 def _live(path):
     parts = PurePosixPath(path).parts
     return (path != _RECORD and "archive" not in parts
@@ -189,15 +196,16 @@ def _live(path):
 
 def _policy(path):
     root_guides = {"AGENTS.md", "RULES.md", "OPERATOR.md", "SECURITY.md", "VENDOR.md"}
-    return _live(path) and (path in root_guides or path == "dev/agent_collaboration.md"
+    return path == _RELEASE_GUIDE or (_live(path) and (path in root_guides or path == "dev/agent_collaboration.md"
                             or (path.endswith((".md", ".txt")) and path.startswith((
-                                "dev/rules/", "dev/modules/", "docs/", "install/", "release/", "templates/", "tests/"))))
+                                "dev/rules/", "dev/modules/", "docs/", "install/", "templates/", "tests/")))))
 
 
 def _guard_source(path):
-    return _live(path) and (path.endswith((".md", ".txt")) or (
-        path.startswith(("dev/tools/", "install/", "release/", "templates/", "tests/"))
-        and path.endswith((".py", ".ps1", ".sh"))))
+    return path == _RELEASE_GUIDE or _release_tool(path) or (
+        _live(path) and (path.endswith((".md", ".txt")) or (
+            path.startswith(("dev/tools/", "install/", "templates/", "tests/"))
+            and path.endswith((".py", ".ps1", ".sh")))))
 
 
 def _removed_rules(root, before, after):

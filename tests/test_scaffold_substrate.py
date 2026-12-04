@@ -34,7 +34,7 @@ Guards:
 - install/_scaffold/slotmerge.py
 - install/_scaffold/upgrade.py
 - install/verify_integrity.py
-- release/security_check.py
+- dev/release/security_check.py
 
 Whole-file guard reasons:
 install/scaffold.py — the test runs this launcher as a script from another folder and asserts its identity, patch-through and refusal of a hijacked or polluted engine (protected: loader refusals stay whole).
@@ -52,7 +52,7 @@ install/_scaffold/skill_copy_receipts.py — the launcher imports this file when
 install/_scaffold/slotmerge.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
 install/_scaffold/upgrade.py — the launcher imports this file when it loads the engine; the test asserts the load, its refusals and import purity over the whole package (protected: loader refusals stay whole).
 install/verify_integrity.py — the test imports this trust anchor and asserts the import writes nothing and runs no command.
-release/security_check.py — the test asserts the launcher and engine files are in the release scan set this file builds.
+dev/release/security_check.py — the test asserts the launcher and engine files are in the release scan set this file builds.
 
 Stdlib only.
 """
@@ -96,7 +96,7 @@ def _run(args, *, cwd, env_extra=None):
 # --- scan completeness (0A.1 activated on the real package) -------------------
 
 def test_release_scan_now_covers_launcher_and_engine():
-    from release.security_check import scan_targets  # noqa: PLC0415
+    from dev.release.security_check import scan_targets  # noqa: PLC0415
     targets = set(scan_targets())
     assert "install/scaffold.py" in targets, "the launcher must be scanned"
     assert "install/_scaffold/__init__.py" in targets, "the engine must be scanned (recursive)"
@@ -167,7 +167,7 @@ def test_importing_trust_anchors_writes_nothing(tmp_path):
     probe = textwrap.dedent(f"""
         import sys
         sys.path.insert(0, {str(CAIRN_ROOT)!r})
-        import release.security_check
+        import dev.release.security_check
         import install.verify_integrity
         print("IMPORTED")
     """)
@@ -198,7 +198,7 @@ def test_trust_anchor_imports_are_owner_specific_not_runtime_isolated(tmp_path):
     probe = textwrap.dedent(f"""
         import sys
         sys.path.insert(0, {str(CAIRN_ROOT)!r})
-        import release.security_check  # imports from install._scaffold.config
+        import dev.release.security_check  # imports from install._scaffold.config
         loaded = sorted(
             n.split(".")[-1] for n in sys.modules
             if n.startswith("install._scaffold.")

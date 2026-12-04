@@ -1,22 +1,23 @@
-# Cairn release evidence
+# Cairn release procedure and evidence
 
-<!-- promises: Indexes Cairn's retained release evidence, its Consumer results and release scan policy, and the exact Git snapshot for historical measurement records. -->
+<!-- promises: Points to Cairn's release procedure and indexes retained release evidence, its Consumer results and release scan policy, and the exact Git snapshot for historical measurement records. -->
 
-This directory holds the release evidence and active records that a release
-reader still needs. Keep their bytes unchanged when moving them.
+Use the [release procedure](RELEASE_PROCESS.md) to cut a release. Its tools
+live beside it. The [evidence index](evidence/certification-evidence/README.md)
+points to retained certification records.
 
 ## Retained records
 
 - [Consumer release record](consumer.md) keeps the post-tag decisions and progress across releases.
-- `certification-evidence/` contains the platform run reports and index used
+- `evidence/certification-evidence/` contains the platform run reports and index used
   by release certification.
-- `certification-run-2026-11-12-per-file.csv` and its note, plus
-  `certification-run-2026-11-19.md`, preserve earlier certification results
+- `evidence/certification-run-2026-11-12-per-file.csv` and its note, plus
+  `evidence/certification-run-2026-11-19.md`, preserve earlier certification results
   cited by current deliberation.
 - `gitleaks-version-support.md` is the verbatim evidence ledger that Cairn's
   version-support test reads. Its historical review cites the original path.
-- `secrets-scan-trial-2026-11-22.md` and
-  `secrets-scan-review-2026-11-23.md` preserve the scan evidence and review
+- `evidence/secrets-scan-trial-2026-11-22.md` and
+  `evidence/secrets-scan-review-2026-11-23.md` preserve the scan evidence and review
   used by the release procedure.
 - `portable_security_policy.json` contains Cairn's reviewed exceptions for
   its release scans. The optional adopter module ships its own empty default.

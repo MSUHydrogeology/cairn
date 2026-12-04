@@ -78,7 +78,7 @@ how something is built or organized**.  The layer has two ranges:
     contract; lives in `install/`.
   * `cairn/install/PROVENANCE.md` and `cairn/install/SAFETY.md`
     govern release provenance and the install safety threat model.
-  * `cairn/release/RELEASE_PROCESS.md` governs Cairn release procedures
+  * `cairn/dev/release/RELEASE_PROCESS.md` governs Cairn release procedures
     and lives beside the release machinery.
   * **This file** (`cairn/dev/DOCUMENTATION_PLAN.md`) governs
     documentation placement and lives in `dev/`.  The Maintainer

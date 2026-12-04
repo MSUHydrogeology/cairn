@@ -1,7 +1,7 @@
 """Release Bandit, exact checkout, native markers and portable sweep tests.
 
 Guards:
-- release/security_check.py
+- dev/release/security_check.py
 - dev/release/portable_security_policy.json
 - tests/conftest.py
 - tests/security_manifest.py
@@ -22,7 +22,7 @@ from tests._repo_root import repository_root
 CAIRN_ROOT = repository_root(Path(__file__))
 sys.path.insert(0, str(CAIRN_ROOT))
 
-from release import security_check  # noqa: E402
+from dev.release import security_check  # noqa: E402
 
 
 def _bandit_available() -> bool:
@@ -260,7 +260,7 @@ def test_scan_targets_are_explicit_files_and_name_the_expected_executables() -> 
     targets = set(security_check.scan_targets())
     assert "install/scaffold.py" in targets
     # Cairn's own bootstrap security tooling is itself scanned.
-    assert "release/security_check.py" in targets
+    assert "dev/release/security_check.py" in targets
     assert "install/verify_integrity.py" in targets
     assert "templates/modules/team-gated/link_check.py" in targets
     # content_scan is single-sourced as the content-security module script.
@@ -815,8 +815,8 @@ def test_candidate_config_filters_ignored_files_and_environment_cannot_steer_ban
         encoding="utf-8")
     hostile_command = f"{sys.executable} {hostile}"
 
-    (repo / "release").mkdir()
-    (repo / "release" / "security_check.py").write_text(
+    (repo / "dev/release").mkdir(parents=True)
+    (repo / "dev/release/security_check.py").write_text(
         _CHILD_STUB, encoding="utf-8")
     if setup == "smudge-filter":
         (repo / ".gitattributes").write_text(

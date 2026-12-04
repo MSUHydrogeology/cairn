@@ -22,7 +22,7 @@
 # graph requires a passing result.
 vermin>=1.8.0
 
-# bandit: static analysis, run by release/security_check.py as
+# bandit: static analysis, run by dev/release/security_check.py as
 # `sys.executable -m bandit`.  That gate FAILS CLOSED without it, so a clone
 # following this file alone had a release gate that could not pass.  Already
 # sanctioned as DEPENDENCY_BUDGET.md Exception 1; listed here because Cairn's

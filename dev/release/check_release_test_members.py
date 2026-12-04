@@ -356,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("report", type=Path)
     parser.add_argument("--started-ns", type=int, required=True,
                         help="time.time_ns() recorded before the pytest run")
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--required-files", type=Path,
                         help="adopter-owned JSON list instead of Cairn's security family")
     args = parser.parse_args(argv)

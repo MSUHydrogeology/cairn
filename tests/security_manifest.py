@@ -55,7 +55,7 @@ SECURITY_FAMILY: dict[str, tuple[str, str]] = {
     ),
     "test_security_check.py": (
         "release gate entry point",
-        "release/security_check.py itself -- the command the release ceremony "
+        "dev/release/security_check.py itself -- the command the release ceremony "
         "runs. Unchanged by the split, and the reason the split is safe.",
     ),
     "test_security_finding_confidentiality.py": (
@@ -98,8 +98,8 @@ SECURITY_FAMILY: dict[str, tuple[str, str]] = {
 #: Maintainer-only tests certified on the Mac, the native roster authority for these files.
 #: Keep rows rather than a mapping so duplicate paths remain detectable.
 RELEASE_EXCLUDED_TESTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
-    ("tests/security/test_check_release_publication.py", ("release/check_release_publication.py",),
-     "Tests release/check_release_publication.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
+    ("tests/security/test_check_release_publication.py", ("dev/release/check_release_publication.py",),
+     "Tests dev/release/check_release_publication.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
     ("tests/test_quality_gate_cli.py", ("tests/quality_gate.py",),
      "Tests tests/quality_gate.py, which only Cairn's Maintainer runs; none of it is in the install manifest."),
     ("tests/test_quality_gate_order_independence.py", ("tests/quality_gate.py",),

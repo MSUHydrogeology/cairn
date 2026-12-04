@@ -510,7 +510,7 @@ _R1_SCAN_ROOTS = ("install/dimensions", "install/on-ramp", "docs")
 #: false-positive class, add to ``_UNUSED_DEF_WHITELIST`` rather than
 #: expanding this list.
 _R6_SCAN_ROOTS = (
-    "install", "release", "tests", "templates/modules",
+    "install", "dev/release", "tests", "templates/modules",
 )
 _R6_EXCLUDE_DIRS = ()
 

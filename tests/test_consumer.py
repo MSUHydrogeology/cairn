@@ -31,6 +31,7 @@ KEPT = "tests/test_sample.py::test_kept"
 REMOVED_FILE = "tests/test_retired.py::test_retired"
 RULE = "dev/rules/example.md:3"
 RECORD = "dev/release/consumer.md"
+RELEASE_GUIDE = "dev/release/RELEASE_PROCESS.md"
 TIERS = '[[tool.test_graph_roster.tiers]]\nname = "security"\npatterns = ["test_gate"]\n'
 
 
@@ -60,6 +61,7 @@ def sweep(tmp_path):
     files = {
         "SECURITY.md": "# Safety\n\nKeep the root safeguard.\n",
         RECORD: "# Consumer record\n",
+        RELEASE_GUIDE: "# Release procedure\n\nKeep the release checks.\n",
         "dev/modules/consumer.md": "# Protected module\n",
         "dev/tools/consumer.py": TOOL.read_text(encoding="utf-8"),
         "tests/security_manifest.py": "# Protected manifest\n",
@@ -82,6 +84,8 @@ def sweep(tmp_path):
     ("unrecorded-test", "1 unrecorded"),
     ("unrecorded-rule", "1 unrecorded"),
     ("source-guard", "removed guard on mac: dev/tools/helper.py"),
+    ("release-source-guard", "removed guard on mac: dev/release/security_check.py"),
+    ("release-guide-rule", "1 unrecorded"),
     ("bare-guard", "removed guard on mac: dev/tools/helper.py"),
     ("host-family", "removed guard on windows: install/_scaffold/SECURITY_MUTATIONS.md"),
     ("rule-link", "removed rule: install/SAFETY.md"),
@@ -106,6 +110,10 @@ def test_consumer_checks_committed_cuts(sweep, case, message):
         entries.remove(RULE)
     if case == "source-guard":
         _put(root, "dev/tools/helper.py", "# Drift guard: `tests/test_retired.py`\n")
+    if case == "release-source-guard":
+        _put(root, "dev/release/security_check.py", "# Drift guard: `tests/test_retired.py`\n")
+    if case == "release-guide-rule":
+        _put(root, RELEASE_GUIDE, "# Release procedure\n")
     if case == "bare-guard":
         _put(root, "dev/tools/helper.py", "# Guard: test_retired\n")
     if case == "host-family":

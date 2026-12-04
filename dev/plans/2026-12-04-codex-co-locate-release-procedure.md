@@ -33,6 +33,10 @@ Preserves the accepted proposal. The follow-on root counting audit uses the sett
 
 Run the relocated public ZIP entry on pre-move and post-move tag fixtures. Check refusal before archive creation for neither entry, two regular lists, and a valid list with a directory at the other path. Compare archive membership and entry points, including the exclusion of Cairn's development tree. Use the native graph fixture for controlled tool imports and wrong-path refusal. In the existing Consumer public checks, verify that a live reference in a moved source blocks closeout and a removed rule line in the moved guide still counts. Trace entry points from another working directory and check moved links and the roster. Keep release certification separate.
 
+Thirteen named cases passed on macOS across the ZIP and publication commands, the Consumer, release reader preflight, the membership checker, Bandit target discovery, and the quality gate. The new ZIP fixture caught a temporary old-versus-moved object-selection error; the corrected ZIP selection cases passed. The three argparse entry points showed help from another working directory, and the security tool returned its documented usage response there. The layout and roster checks passed, as did the changed guide's prose checks. The 48 retained evidence payloads kept their bytes and mode. The evidence index link was rebased.
+
+The graph's old source root stays in the configuration until an intentional graph reset. The `dev` root reads the live tools now. Removing the obsolete entry immediately would change the fingerprint of existing evidence. No release certification, signing or upload ran.
+
 ## Plan review -- Codex (Reviewer) -- 2026-12-04
 
 The evidence move needs a link correction and the new refusal needs a negative check. I read the accepted proposal, plan, release tree and index, ZIP builder and native release reader at `09f0cfd66`. I did not run a release or tests.

@@ -3,6 +3,8 @@ roots = [
     {path = "tests", kind = "tests"},
     {path = "dev", kind = "code"},
     {path = "install", kind = "code"},
+    # Keep this root until the next intentional graph reset so existing results
+    # keep their configuration fingerprint. Live release tools are under dev.
     {path = "release", kind = "code"},
     {path = "bootstrap", kind = "code"},
     {path = "examples", kind = "code"},
@@ -228,7 +230,7 @@ patterns = [
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac"]
-reason = "Tests of the release's own checks: release/check_release_publication.py (the read-only check of a published release) and release/check_release_test_members.py (every required test file ran and passed)."
+reason = "Tests of the release's own checks: dev/release/check_release_publication.py (the read-only check of a published release) and dev/release/check_release_test_members.py (every required test file ran and passed)."
 patterns = [
     "test_check_release_publication",
     "test_release_members_contract",
@@ -243,7 +245,7 @@ patterns = [
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac", "windows"]
-reason = "Tests of release/security_check.py, the strict native-evidence check. It records one half of its evidence on the Mac and one on Windows, so both run these tests; Linux has nothing to check and skips them by design."
+reason = "Tests of dev/release/security_check.py, the strict native-evidence check. It records one half of its evidence on the Mac and one on Windows, so both run these tests; Linux has nothing to check and skips them by design."
 patterns = [
     "test_security_check",
 ]

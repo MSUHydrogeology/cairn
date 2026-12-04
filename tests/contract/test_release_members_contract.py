@@ -1,11 +1,11 @@
 """File-level release evidence through real pytest XML and the public comparator.
 
 Guards:
-- release/check_release_test_members.py
+- dev/release/check_release_test_members.py
 - tests/security_manifest.py
 
 Whole-file guard reasons:
-release/check_release_test_members.py -- every test copies and runs this checker, or loads it by path, and asserts its verdicts.
+dev/release/check_release_test_members.py -- every test copies and runs this checker, or loads it by path, and asserts its verdicts.
 tests/security_manifest.py -- copied into each scratch project as the policy the checker reads; the expected family, required files and the count of 14 come from it.
 
 
@@ -35,7 +35,7 @@ from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
 
 ROOT = repository_root(Path(__file__))
-SCRIPT = ROOT / "release/check_release_test_members.py"
+SCRIPT = ROOT / "dev/release/check_release_test_members.py"
 MANIFEST = ROOT / "tests/security_manifest.py"
 VICTIM = "tests/test_security_lint.py"
 
@@ -44,8 +44,8 @@ VICTIM = "tests/test_security_lint.py"
 def project(tmp_path: Path) -> Path:
     tests = tmp_path / "tests"
     tests.mkdir(parents=True)
-    scripts = tmp_path / "release"
-    scripts.mkdir()
+    scripts = tmp_path / "dev/release"
+    scripts.mkdir(parents=True)
     shutil.copyfile(SCRIPT, scripts / SCRIPT.name)
     shutil.copyfile(MANIFEST, tests / MANIFEST.name)
     tree = ast.parse(MANIFEST.read_text(encoding="utf-8"))
@@ -84,7 +84,7 @@ def _sequence(root: Path, *, omit: str | None = None, adopter: bool = False,
                    "-o", f"junit_family={family}", "--junitxml", str(report)]
     if omit:
         pytest_argv.extend(["--ignore", omit])
-    args = [sys.executable, f"release/{SCRIPT.name}", str(report), "--started-ns", str(start)]
+    args = [sys.executable, f"dev/release/{SCRIPT.name}", str(report), "--started-ns", str(start)]
     if adopter:
         args.extend(["--required-files", "required.json"])
     if preexisting:
@@ -148,7 +148,7 @@ def _xml(*, classname: str = "tests.test_security_lint",
 
 
 def _check(root: Path, report: Path, start: int, *, configured: bool = True):
-    args = [sys.executable, str(root / "release" / SCRIPT.name), str(report),
+    args = [sys.executable, str(root / "dev/release" / SCRIPT.name), str(report),
             "--started-ns", str(start)]
     if configured:
         args += ["--required-files", str(root / "required.json")]
@@ -396,8 +396,8 @@ def _manifest_text(rows=POLICY_ROWS, *, rows_source: str | None = None,
 
 def _native_project(tmp_path: Path, manifest: str | None = None) -> Path:
     (tmp_path / "tests").mkdir(parents=True)
-    (tmp_path / "release").mkdir()
-    shutil.copyfile(SCRIPT, tmp_path / "release" / SCRIPT.name)
+    (tmp_path / "dev/release").mkdir(parents=True)
+    shutil.copyfile(SCRIPT, tmp_path / "dev/release" / SCRIPT.name)
     for path in REQUIRED:
         (tmp_path / path).write_text("def test_pass():\n    assert True\n", encoding="utf-8")
     (tmp_path / "tests/security_manifest.py").write_text(
@@ -463,7 +463,7 @@ class Verdict(NamedTuple):
 
 def _load_checker(root: Path):
     spec = importlib.util.spec_from_file_location(
-        "cairn_release_members_under_test", root / "release" / SCRIPT.name)
+        "cairn_release_members_under_test", root / "dev/release" / SCRIPT.name)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

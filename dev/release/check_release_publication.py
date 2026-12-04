@@ -329,8 +329,8 @@ def _query_remote_tag(git: Path, remote: str, tag: str,
 
 def _archive_proof(tag: str, expected_commit: str, archive: Path) -> tuple[str, str]:
     if not __package__:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from release import build_release_zip
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from dev.release import build_release_zip
 
     try:
         digest = build_release_zip.verified_digest(Path.cwd().resolve(), tag, expected_commit.lower(), archive)

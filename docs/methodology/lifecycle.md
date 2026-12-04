@@ -377,7 +377,7 @@ faithful at all three checkpoints of the loop:
    transplanted into the install set nor marked a deliberate citation — a
    reference that resolves in the Cairn source but **dangles once installed**.
    When run: `python tests/check_cairn.py` — at review time, and in the
-   **maintainer-run** release checklist (`release/security_check.py` invokes
+   **maintainer-run** release checklist (`dev/release/security_check.py` invokes
    it, when a maintainer runs that). This is the automatable flagship; its
    mechanics live in
    [`../../install/fidelity-check.md`](../../install/fidelity-check.md) >

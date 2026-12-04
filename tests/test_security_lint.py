@@ -11,7 +11,7 @@ lifecycle_metrics.py) hold.
 Environment behavior: a missing ``bandit`` ``pytest.skip``s with install
 guidance, so a contributor without dev-deps is not blocked.  **Cairn has no
 CI**, so the unskippable trigger is not an environment variable -- it is
-``python release/security_check.py --bandit <full candidate>``, which fails closed on a missing
+``python dev/release/security_check.py --bandit <full candidate>``, which fails closed on a missing
 ``bandit`` unconditionally and refuses this skip outright in release mode.
 The ``CI`` / ``GITHUB_ACTIONS`` branch below is dormant provisioning for a CI
 that does not exist; see :func:`_in_ci`.  A scanner *error* (rc not in {0,1})
@@ -21,7 +21,7 @@ Run from the cairn repo root:
     python -m pytest bootstrap/tests/
 
 Guards:
-- release/security_check.py
+- dev/release/security_check.py
 - install/_scaffold/install.py
 - tests/check_cairn.py
 - templates/
@@ -51,9 +51,9 @@ sys.path.insert(0, str(CAIRN_ROOT))
 
 from install._scaffold.install import install_manifest  # noqa: E402
 # The derived scan-target set and the Bandit allowlist are single-sourced in
-# the release command (release/security_check.py); the dev gate imports
+# the release command (dev/release/security_check.py); the dev gate imports
 # them so the two never drift.
-from release.security_check import (  # noqa: E402
+from dev.release.security_check import (  # noqa: E402
     ALLOWLIST as _ALLOWLIST,
     _rel as _rel,
     finding_key as _finding_key,
@@ -121,7 +121,7 @@ def _in_ci() -> bool:
     already correct if one is ever added -- it is not a trigger today.
 
     Today's fail-closed trigger for the Bandit gate is
-    ``python release/security_check.py --bandit <full candidate>``
+    ``python dev/release/security_check.py --bandit <full candidate>``
     (``run_bandit``), a Maintainer-run release command: a missing Bandit is a
     non-zero exit there, unconditionally,
     with no environment variable involved. The local skip below is deliberate
@@ -165,7 +165,7 @@ def test_no_blocking_security_findings() -> None:
         pytest.skip(
             "bandit not installed locally; install it to run the security "
             "gate (pip install bandit). The unskippable trigger is "
-            "`python release/security_check.py --bandit <full candidate>`, "
+            "`python dev/release/security_check.py --bandit <full candidate>`, "
             "which fails closed on a "
             "missing bandit and refuses this skip in release mode."
         )
@@ -186,7 +186,7 @@ def test_no_blocking_security_findings() -> None:
 
     # A file Bandit could not READ is not a file Bandit found clean: it lands
     # in the JSON `errors` array and the run still exits 0. The release command
-    # (release/security_check.py) fails closed on it; the dev gate consumes
+    # (dev/release/security_check.py) fails closed on it; the dev gate consumes
     # the same report and had the same hole, so it applies the same rule here
     # -- fixing one and not the other is how the two drift (scan-coverage
     # plan).
@@ -269,7 +269,7 @@ def test_every_templates_py_on_disk_is_release_scanned() -> None:
 
     ``scan_targets()`` performs no filesystem read under ``templates/`` -- it
     joins strings from registry data and globs only ``tests/``,
-    ``install/``, ``release/`` and ``install/_scaffold/``. So the working tree under
+    ``install/``, ``dev/release/`` and ``install/_scaffold/``. So the working tree under
     ``templates/`` is a channel the subject never consumes, which is what makes
     this an ANTI-DRIFT check where its manifest-derived sibling above is only a
     conformance one. Under a real perturbation (a delivery registry stops
@@ -326,7 +326,7 @@ def test_scan_targets_recurses_the_scaffold_engine_package(tmp_path, monkeypatch
     guts can't fall out of the release Bandit gate), while test files
     containing intentional attack fixtures stay excluded. This exercises the
     capability against a throwaway tree."""
-    import release.security_check as sc
+    import dev.release.security_check as sc
 
     (tmp_path / "tests").mkdir()
     (tmp_path / "install" / "_scaffold" / "sub").mkdir(parents=True)

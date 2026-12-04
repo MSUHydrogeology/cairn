@@ -1,14 +1,14 @@
 """Public-command and transport tests for the read-only Release check.
 
 Guards:
-- release.build_release_zip.main
-- release.build_release_zip.verified_digest
-- release/check_release_publication.py
-- release/security_check.py
+- dev.release.build_release_zip.main
+- dev.release.build_release_zip.verified_digest
+- dev/release/check_release_publication.py
+- dev/release/security_check.py
 
 Whole-file guard reasons:
-release/check_release_publication.py — the external command, process handling, and network response checks share this entry point.
-release/security_check.py — the publication check uses the release scanner to validate the release tag.
+dev/release/check_release_publication.py — the external command, process handling, and network response checks share this entry point.
+dev/release/security_check.py — the publication check uses the release scanner to validate the release tag.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ import pytest
 from tests._repo_root import repository_root
 
 ROOT = repository_root(Path(__file__))
-SCRIPT = ROOT / "release" / "check_release_publication.py"
+SCRIPT = ROOT / "dev/release/check_release_publication.py"
 sys.path.insert(0, str(ROOT))
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -581,7 +581,7 @@ def test_public_command_ignores_hostile_git_configuration_and_proxy(
 
 def test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    from release import build_release_zip
+    from dev.release import build_release_zip
 
     repo, _, _ = _local_repo(tmp_path)
     repo = repo.resolve()
@@ -653,6 +653,40 @@ def test_release_zip_uses_exact_tagged_members_and_checks_uploaded_asset(
     assert build_release_zip.main(["--tag", TAG, "--expected-commit", metadata,
                                    "--output", str(refused)]) == 1
     assert "keep list includes a development path" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("layout", ("moved", "missing", "both", "old-and-moved-directory"))
+def test_public_zip_command_requires_one_tagged_keep_list(
+        tmp_path: Path, layout: str) -> None:
+    repo, _, _ = _local_repo(tmp_path)
+    old = repo / "release/keep.json"
+    moved = repo / "dev/release/keep.json"
+    selectors = '["README.md"]'
+    for path in {
+        "moved": (moved,), "missing": (), "both": (old, moved),
+        "old-and-moved-directory": (old, moved / "member.txt"),
+    }[layout]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(selectors, encoding="utf-8")
+    (repo / "notes.txt").write_text("excluded\n", encoding="utf-8")
+    _git(["add", "."], cwd=repo)
+    _git(["-c", "commit.gpgsign=false", "commit", "-qm", "Keep-list fixture"], cwd=repo)
+    _git(["-c", "tag.gpgsign=false", "tag", "-fa", TAG, "-m", "Fixture tag"], cwd=repo)
+    commit = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+    archive = tmp_path / "cairn.zip"
+    result = subprocess.run(
+        [sys.executable, "-B", str(ROOT / "dev/release/build_release_zip.py"),
+         "--tag", TAG, "--expected-commit", commit, "--output", str(archive)],
+        cwd=repo, capture_output=True, text=True, timeout=30,
+    )
+    if layout == "moved":
+        assert result.returncode == 0, result.stderr
+        with zipfile.ZipFile(archive) as zipped:
+            assert [entry.filename for entry in zipped.infolist() if not entry.is_dir()] == [f"cairn-{TAG}/README.md"]
+    else:
+        assert result.returncode == 1, result.stderr
+        assert "exactly one keep list" in result.stderr
+        assert not archive.exists()
 
 
 @pytest.mark.parametrize("case", ["missing", "malformed", "duplicate", "different"])

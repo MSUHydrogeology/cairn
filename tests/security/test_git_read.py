@@ -5,7 +5,7 @@ Guards:
 - templates/modules/team-gated/exact_replace.py
 - templates/modules/team-gated/prose_diff.py
 - dev/tools/git_read.py
-- release/security_check.py
+- dev/release/security_check.py
 - tests/fixtures/native_git_fixture.cs
 - tests/security_manifest.py
 """

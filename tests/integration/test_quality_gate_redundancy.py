@@ -120,8 +120,8 @@ class TestR1Shingles:
 
 class TestR6UnusedDef:
     def test_cli_whitelists_unreferenced_argparse_callback(self, tmp_path):
-        release = tmp_path / "release"
-        release.mkdir()
+        release = tmp_path / "dev/release"
+        release.mkdir(parents=True)
         callback = release / "claim_cli.py"
         callback.write_text(
             "import sys\n"
@@ -155,8 +155,8 @@ class TestR6UnusedDef:
         ), report.stdout
 
     def test_cli_counts_cross_file_helper_reference(self, tmp_path):
-        release = tmp_path / "release"
-        release.mkdir()
+        release = tmp_path / "dev/release"
+        release.mkdir(parents=True)
         (release / "a_consumer.py").write_text(
             "import x\n\n\ndef consume():\n    return x.helper()\n"
         )

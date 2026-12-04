@@ -2,7 +2,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 
-"""Build the installable Cairn ZIP from the exact annotated release tag."""
+"""Build the installable Cairn ZIP from the exact annotated release tag.
+
+Promises:
+- Uses the one regular keep list from the tag, with support for both layouts.
+- Refuses a tag with missing or ambiguous keep-list paths before writing an archive.
+"""
 from __future__ import annotations
 
 import argparse
@@ -24,11 +29,11 @@ from urllib.parse import unquote, urlsplit
 import zipfile
 
 if not __package__:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from release.check_release_publication import CheckError, _git_child_env, _resolve_git
+from dev.release.check_release_publication import CheckError, _git_child_env, _resolve_git
 
-_KEEP = "release/keep.json"
+_KEEP_PATHS = ("release/keep.json", "dev/release/keep.json")
 _ZIP_LIMIT = 64 << 20
 _FILE_LIMIT = 4096
 _HEX = re.compile(r"[0-9a-f]{40}\Z")
@@ -90,6 +95,21 @@ def _release_inputs(root: Path, tag: str, expected: str) -> tuple[list[str], dic
             or _git(root, ["rev-parse", "--verify", f"{tagged}^{{commit}}"], 128).strip() != expected.encode("ascii")):
         raise CheckError("local annotated tag does not identify the expected gate commit")
 
+    # Exact lookup includes a directory at either path. The recursive member
+    # listing below sees only its contents.
+    keep = _git(root, ["ls-tree", "-l", "-z", "--full-tree", expected, "--", *_KEEP_PATHS], 4096)
+    if not keep.endswith(b"\0") or keep.count(b"\0") != 1:
+        raise CheckError("the committed release tree must contain exactly one keep list")
+    try:
+        metadata, raw_keep_path = keep[:-1].split(b"\t", 1)
+        mode, kind, keep_oid, size = metadata.decode("ascii").split()
+        keep_path = raw_keep_path.decode("utf-8")
+    except ValueError as exc:
+        raise CheckError("could not read the committed keep-list entry") from exc
+    if (keep_path not in _KEEP_PATHS or mode not in {"100644", "100755"} or kind != "blob"
+            or not _HEX.fullmatch(keep_oid) or not size.isdecimal() or int(size) > 65536):
+        raise CheckError("the committed keep list is not a bounded regular file")
+
     tree = {}
     listing = _git(root, ["ls-tree", "-r", "-l", "-z", "--full-tree", expected], 8 << 20)
     if not listing.endswith(b"\0"):
@@ -102,10 +122,7 @@ def _release_inputs(root: Path, tag: str, expected: str) -> tuple[list[str], dic
             if path in tree:
                 raise CheckError(f"duplicate committed path {path!r}")
             tree[path] = (mode, kind, oid, size)
-        mode, kind, oid, size = tree[_KEEP]
-        if mode not in {"100644", "100755"} or kind != "blob" or not _HEX.fullmatch(oid) or int(size) > 65536:
-            raise CheckError("the committed keep list is not a bounded regular file")
-        selectors = json.loads(_git(root, ["cat-file", "blob", oid], 65536))
+        selectors = json.loads(_git(root, ["cat-file", "blob", keep_oid], 65536))
     except (ValueError, KeyError, UnicodeError) as exc:
         raise CheckError("could not read the committed release tree and keep list") from exc
     if not isinstance(selectors, list) or not 1 <= len(selectors) <= 100 or not all(

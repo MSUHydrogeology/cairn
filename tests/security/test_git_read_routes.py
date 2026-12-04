@@ -23,7 +23,7 @@ Guards:
 - install/_scaffold/install.py
 - install/_scaffold/upgrade.py
 - dev/tools/intent.py
-- release/security_check.py
+- dev/release/security_check.py
 """
 from __future__ import annotations
 
