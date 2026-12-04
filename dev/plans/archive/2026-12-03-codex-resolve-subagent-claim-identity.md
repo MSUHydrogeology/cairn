@@ -1,7 +1,7 @@
 # Plan: Match delegated claims to the Git hooks
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-resolve-subagent-claim-identity.md
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/working-agreements.md
@@ -74,3 +74,16 @@ So issue #110 does not reproduce on this route. Its report records the claimant 
 “Just retire #110 and call it done.” The native trace is the final evidence
 for this item. Retire the remaining implementation and verification and
 close the issue as not planned.
+
+## Plan costs
+
+Saved Meter report age 212 min. Overall coverage is unknown. Recent attribution recovery was partial. 8294 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| trace | gpt-6.2-sol | high | 13 | 945739.2 | 3225.9 s | unknown |
+| revise-plan | gpt-6.2-sol | high | 4 | 260062.4 | none | unknown |
+| security-plan-review | gpt-6.2-sol | high | 15 | 900764.8 | none | unknown |
+| plan-review | gpt-6.2-sol | high | 13 | 818587.2 | none | unknown |
+
+Commits: 9 before the archive commit (changed the plan or name it).
