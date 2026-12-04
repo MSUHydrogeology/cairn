@@ -14,9 +14,9 @@ Compare Consumer results on a bounded test removal and matched rule trials befor
 
 ## Context
 
-Cairn has a local Consumer prototype, an earlier pilot and a post-tag pass. Those records do not yet show whether a current model can apply the same safeguards to a different project with acceptable effort. [v0.10 roadmap](../PLANNING.md#v010)
+Cairn has a local Consumer prototype, an earlier pilot and a post-tag pass. Those records do not yet show whether a current model can apply the same safeguards to a different project with acceptable effort. [v0.10 roadmap](../../PLANNING.md#v010)
 
-[Consumer prototype decision](archive/2026-11-27-codex-consumer-prototype.md), [rule-trial pilot](../plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
+[Consumer prototype decision](2026-11-27-codex-consumer-prototype.md), [rule-trial pilot](../../plans/archive/2026-11-25-consumer-rule-trial-pilot.md).
 
 ## Proposal
 
