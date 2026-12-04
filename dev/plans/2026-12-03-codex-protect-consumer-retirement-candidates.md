@@ -27,3 +27,15 @@ Preserves the accepted proposal and its review response.
 ## Shown working
 
 Run the proposed search on disposable committed inputs with a known positive in an allow list or maintained source, an unreferenced eligible unit, an archive-only pointer, and a live reference introduced after the start. Exercise the cutoff with a recent item, an older item, an uncertain item, and a recent archived plan. Use scoped claim, link and snippet checks, with no actual retirements in this plan.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-03
+
+The plan needs a check for incomplete reference evidence before implementation. I read the committed plan, accepted proposal and review response, Consumer module, applicable rules and plan template. I did not run a retirement or test the proposed procedure.
+
+**Finding:** The work keeps a candidate when a reference is unclassified, required source is unreadable, or a usable pointer is missing, but “Shown working” exercises none of those conditions. The existing search in `dev/modules/consumer.md` uses `git grep -q`, which distinguishes a hit, no hit and an error; it does not establish classification or pointer usability. Add disposable cases that demonstrate each of these conditions retains the unit, through the actual documented procedure. This closes the gap between the stated refusals and the evidence for them.
+
+**Foundations**:
+
+1. **What already exists?** The Consumer module has the fixed-name Git search, tag eligibility, pointer edits and independent closeout. The plan extends those rather than adding a deletion tool.
+2. **Is the arc complete?** The accepted proposal confines this change to the local Consumer procedure. The plan covers the initial and final searches and the age boundary; the incomplete-evidence cases above remain unverified.
+3. **Is there a simpler set of changes?** I found no smaller change that preserves the accepted scope. The existing search and records are the appropriate starting points.
