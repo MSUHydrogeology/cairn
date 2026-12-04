@@ -1,7 +1,7 @@
 # Plan: Shorten the install guides and check the onboarding materials
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-shorter-install-guides.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-03
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md
