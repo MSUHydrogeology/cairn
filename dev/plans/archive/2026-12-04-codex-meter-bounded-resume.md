@@ -1,7 +1,7 @@
 # Plan: Resume Meter from checked log bookmarks
 
 **Source proposal**: [Read new Meter replies from their saved positions](../proposals/archive/2026-12-04-codex-meter-bounded-resume.md)
-**Status**: ready-to-archive
+**Status**: archived
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/testing.md
@@ -101,3 +101,17 @@ Two required boundary cases are not established by the recorded checks. I read i
 Both focused cases passed on macOS. The live refresh completed and produced
 implementation usage for all three Step 2 plans. The report still labels
 overall coverage unknown. No full suite ran.
+
+## Plan costs
+
+Saved Meter report age 2 min. Overall coverage is unknown. Recent attribution recovery was partial. 8533 project replies have no plan assignment.
+
+| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
+|---|---|---|---:|---:|---:|---:|
+| code-review | gpt-6.1-terra | medium | 1 | 50612.7 | none | unknown |
+| plan-review | gpt-6.1-terra | medium | 11 | 375208.3 | none | unknown |
+| implement | gpt-6.2-sol | high | 18 | 747818.6 | none | unknown |
+| plan | gpt-6.2-sol | high | 10 | 1025632.6 | none | unknown |
+| security-plan-review | gpt-6.2-sol | high | 6 | 113697.2 | none | unknown |
+
+Commits: 7 before the archive commit (changed the plan or name it).
