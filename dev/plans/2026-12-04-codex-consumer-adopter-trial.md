@@ -1,7 +1,7 @@
 # Plan: Try the Consumer on a scientific example
 
 **Source proposal**: [Consumer adopter trial](../proposals/archive/2026-12-03-codex-consumer-adopter-trial.md)
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/testing.md, dev/rules/protected-surfaces.md, dev/modules/consumer.md
@@ -17,8 +17,8 @@ Cairn's post-tag pass and the earlier [rule trial](archive/2026-11-25-consumer-r
 ## The work
 
 - Copy the water-budget example at `2736960be` into disposable fixtures. Ask each participant to consolidate the two command-line cases while preserving their exit codes and output assertions. Leave the other tests and the scientific code alone. Use the existing Consumer checks and record under [Consumer progress](../release/consumer.md).
-- Run fresh matched pairs with GPT-6.2 Luna and GPT-6.1 Terra, both at low effort. Give all four sessions the same task, tools, output limit and safeguarding instructions. Give one session per tier the candidate instruction to send a one-line preview naming the invariant and the known wrong result before producing the consolidation. Establish the effective instruction sources from the dispatches and participant reports. Observe the actual preview separately from acknowledgment. Each session returns its candidate in chat. No participant edits the project or reads another arm.
-- Have an independent reviewer score the four candidates before seeing their model or instruction assignments. Record the retained promises and decisions, complete removal accounting and live guard references, compliance with the edit boundary, test counts and observed turnaround. Report equal, missing or conflicting rule evidence without recommending a cut. Use the trial and Cairn's live pass to recommend offering, revising or keeping the Consumer local. A larger adopter case needs the owner's permission. No doctrine or shipping changes.
+- Run fresh matched pairs with `gpt-6-luna` and `gpt-6.1-terra`, both at low effort. Give all sessions the same task, tools, output limit and safeguards. The discretionary rule under trial is the short draft checklist used in the [earlier pilot](archive/2026-11-25-consumer-rule-trial-pilot.md). In one session per tier require that checklist as a message before the candidate, so the reader can observe it separately from acknowledgment. Leave it out of the matched brief. Verify the difference from dispatches and participant source reports. No participant edits the project or reads another arm.
+- Have an independent reviewer score the candidates before seeing their model or instruction assignments. Predeclare four pass/fail criteria: (1) the balanced and unbalanced cases keep their exit and output assertions, (2) the deliberate wrong result fails, (3) other tests, decisions and the edit boundary are preserved, and (4) the checker accounts for removed IDs and finds no stale guard reference. Record case counts, observed checklist action, replies and turnaround separately from the score. Equal, missing or conflicting rule evidence leaves the checklist in place for the fixture. Use the trial and Cairn's live pass to recommend offering, revising or keeping the Consumer local. A larger adopter case needs the owner's permission. No doctrine or shipping changes.
 
 ## Scope check
 
@@ -26,7 +26,7 @@ Preserves the accepted proposal. The fixture represents one scientific workflow 
 
 ## Shown working
 
-Verify the four closeout checks against the same fixture and each candidate. Collect only the water-budget test file for the removal ledger. Run the original and each retained command-line check against the clean example and a temporary wrong result that returns success for an unbalanced input. Each must pass on clean code and catch that same fault. Check the source paths and guarded outputs independently. Record saved cases separately from renamed or parametrized cases and delete the temporary fixtures. No full graph run is needed.
+Verify the four closeout checks against the same fixture and each candidate. Put the copied example and inputs under `tests/` in a disposable Git repository with the original protected controls copied from the starting commit. Commit the baseline and each candidate in its own copy, with a removal record and matched collection limited to this one portable test file on Mac. Run the existing Consumer checker on each committed pair. Run the original and each retained command-line check against clean code and a temporary wrong result that returns success for an unbalanced input. Each must pass on clean code and catch the same fault. Record saved cases separately from renamed or parametrized cases. Delete the temporary fixtures. No full graph run is needed.
 
 ## Plan review -- Codex (Reviewer) -- 2026-12-04
 
