@@ -27,3 +27,15 @@ Preserves the accepted relocation, the documentation-plan alias and existing pat
 ## Shown working
 
 Check the actual install and upgrade entry points for fresh opt-in, opt-out, edited old review with its saved ancestor, both unregistered paths, and an occupied destination. Verify owner relocation, byte and cache preservation, no duplicate before or after recording, a valid next preview, and the existing alias. Reuse the established malformed and non-regular path cases for the shared recorder. Keep checks focused before archive and include affected graph files with Meter in one logical batch.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+I found no additional ordinary plan issue at `6be4e06f4`. I read the accepted revised proposal, plan, documentation-plan recorder and cache handling, current install references, and the architecture action card. I did not run tests or inspect adopter projects. The separate Security Review assesses the recorder's changed write boundary.
+
+The plan distinguishes selected and opted-out projects, hand-created files at either path, the owner's move and the lock recorder. It retains the existing documentation command and names edited-byte, saved-ancestor, collision and next-preview checks. Its two-entry table has a stated retirement trigger. The proposed recorder and its exact refusal behavior remain unverified until implementation.
+
+**Foundations**:
+
+1. **What already exists?** The documentation-plan recorder and two-path layout catalog provide the existing route; the current upgrade owns lock and ancestor handling.
+2. **Is the arc complete?** The plan names install, upgrade, live readers, Cairn's own record and applicable checks. Security and implementation evidence remain outstanding.
+3. **Is there a simpler set of changes?** Reuse the existing recorder with a fixed two-entry table rather than adding a second independent move command.
