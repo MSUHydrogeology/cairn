@@ -27,3 +27,15 @@ Preserves the accepted proposal and its review response.
 ## Shown working
 
 Extend `test_coverage_inspection_separates_guards_from_imports_without_a_store` or a single adjacent public case in `tests/test_test_graph_port.py`. Show missing declarations, shared module ownership, an uncovered callable, a promised constructor and a private method, explicit and import-only guard claims, a broad guard, a re-export, maintained Markdown, ignored deliberation and incomplete inspection. Compare a small selection before and after adding the reporting features using the same fixture inputs. Run the current report once on Cairn and sample classifications. Check installed parity. Run graph self-checks once.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-03
+
+The plan can reuse the existing report, but its alternate fixture needs to retain two checks from the accepted proposal. I read the committed plan and proposal, the report, the graph's summary and public-name handling, the existing fixture, and `dev/tools/test_coupling.py`. I did not run tests or measure the inventory.
+
+**Finding 1:** The proposal's verification requires checking that the advisory starts no tests and writes nothing. The existing fixture checks for a test marker and graph store, but the plan also permits an adjacent case without naming either check (`tests/test_test_graph_port.py::test_coverage_inspection_separates_guards_from_imports_without_a_store`). The proposal's review response also calls for two public callables sharing a module contract; the plan says only "shared module ownership." Require both callables in the fixture and retain the no-launch and no-write assertions for the new report behavior, including if the adjacent case is used.
+
+**Foundations**:
+
+1. **What already exists?** `dev/tools/test_graph_coverage.py::report` inspects current declarations and resolved guard edges. The graph summary records qualified definitions and exports. `dev/tools/test_coupling.py::scan` detects missing test-module declarations, but does not inventory production symbols or resolve guards, so it is not a replacement.
+2. **Is the arc complete?** The plan names installed parity, documentation, unchanged selection and incomplete inspection. Finding 1 covers its missing verification detail. Classification accuracy across Cairn's full inventory remains to be sampled during implementation.
+3. **Is there a simpler set of changes?** Extending the current report avoids a second parser and guard resolver. I found no smaller approach that delivers the accepted inventory.
