@@ -27,3 +27,15 @@ Preserves the accepted proposal. This is a check for the three documented forms 
 ## Shown working
 
 Use the existing root-count fixture and `tests/test_repo_root.py` to demonstrate each detected form, one valid lookup, and the path-specific exception behavior. Run the layout check on the actual tree. Exercise one changed installer entry, one changed release entry, and the test helper from another working directory. Check corresponding standalone, staged or packaged paths when affected. Run only the named checks that prove a changed public behavior.
+
+## Plan review -- Codex (Reviewer) -- 2026-12-04
+
+The plan needs a check that each newly covered folder reaches the scanner. I read the accepted proposal, plan, conventions, existing scanner, its allowlist and `tests/test_repo_root.py` at `09f0cfd66`. I did not run tests or audit all callers; the release move is still pending.
+
+1. **Prove the extended scope through the layout check.** The named known-positive test copies the three-shape fixture only into `dev/tools/`, which is already scanned. It can pass even if tests, installer or relocated release code are omitted from the extended scope; a clean-tree layout check would also pass in that case. Add a focused check that puts a counted-parent example in each new scope and observes the public layout check reject it, then shows the applicable path-specific exception is honored. Evidence: `tests/test_repo_root.py::test_known_positive_shows_all_three_parent_counting_shapes` and `tests/check_cairn.py::root_count_errors`.
+
+**Foundations**:
+
+1. **What already exists?** The AST scanner recognizes the three named forms, the allowlist records exceptions, and tests have a marker-based root helper.
+2. **Is the arc complete?** The plan preserves the separate trust proofs and names cross-directory and staged entry checks. The new-scope check above remains to be specified.
+3. **Is there a simpler set of changes?** Extend the existing scanner and fixture rather than adding another root detector or universal helper.
