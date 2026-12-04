@@ -205,8 +205,8 @@ choosing a configuration.
 
 ## Status and limits
 
-Cairn is in active development. This checkout is version **0.9.1**
-(2026-12-02); see [the changelog](CHANGELOG.md) for its changes.
+Cairn is in active development. This checkout is version **0.10.0**
+(2026-12-04); see [the changelog](CHANGELOG.md) for its changes.
 
 Cairn was developed by Anthony Kendall through work on
 [modflow_tools](docs/case-studies/modflow_tools.md) and [LHM](docs/case-studies/lhm.md),

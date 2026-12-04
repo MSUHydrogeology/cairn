@@ -3,7 +3,7 @@
 # source_repository/source_licenses are declared, not attested -- see "Adding a lockfile field without bumping the schema" in install/UPGRADE.md (a reference in the Cairn source repository, not a file installed into this tree).
 {
   "cairn_commit": "unknown",
-  "cairn_version": "0.9.1",
+  "cairn_version": "0.10.0",
   "files": [
     {
       "dst": ".agents/skills/_data/vendor_targets.yml",
@@ -13,14 +13,14 @@
     },
     {
       "dst": ".agents/skills/session-end/SKILL.md",
-      "hash": "sha256:ae4d09b90b558995366c7106becb5d9b69755002418902b0f0ea8dcefa7b8a83",
+      "hash": "sha256:779420cb12abeb9d095d2483818198684014dde57154d41385d9abddf3b894b8",
       "src": "skills/session-end/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": ".agents/skills/session-start/SKILL.md",
-      "hash": "sha256:ae46edef431b5a7ffaa236b1adaa6dc190ce24277ee3bc539711d26b9a46f944",
+      "hash": "sha256:c42dd28b23d28c002eb7157e739432d8f90764a6f401382b05289f8628c1813c",
       "src": "skills/session-start/SKILL.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -41,7 +41,7 @@
     },
     {
       "dst": "CHANGELOG.md",
-      "hash": "sha256:fcc21cd7f7338231b1d5b8f984263800e59737b95984be4b29e5a61d1d8acd49",
+      "hash": "sha256:7440d82a07aaa5d93594cc31f6aa6d6f2c0834ef0a59af19aee0f313a965f740",
       "living_state": true,
       "src": "core/CHANGELOG.md",
       "unrecoverable_base": true,
@@ -56,7 +56,7 @@
     },
     {
       "dst": "OPERATOR.md",
-      "hash": "sha256:40fab053530a3c2562abc515922424e0bfb38805724ed095b6d0dd6103312b76",
+      "hash": "sha256:20ac62f6dc5f8824e0652d0fc344b8c8f9da3961e6b38688f24d493337647524",
       "src": "core/OPERATOR.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -78,14 +78,14 @@
     },
     {
       "dst": "dev/DOCUMENTATION_PLAN.md",
-      "hash": "sha256:e139a0b4ebc82db05c028202fec721849998c9299485516450fefab52ca85981",
+      "hash": "sha256:fc848379ccdc3fcc65da1c4cee842c95d0dc63f963ef2553a97d52586ccb3562",
       "src": "modules/default-on/documentation_plan_template.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/PLANNING.md",
-      "hash": "sha256:1021af3a022e53d7857e8a1114eb2864580c2abf11740ce8c8c2406b8431fad3",
+      "hash": "sha256:3449c4061b95f45cbb3af4eb653c06209b5453b82259a365564c9dc0e37f36b9",
       "living_state": true,
       "src": "core/dev/PLANNING.md",
       "unrecoverable_base": true,
@@ -100,8 +100,15 @@
     },
     {
       "dst": "dev/agent_collaboration.md",
-      "hash": "sha256:9970deb047a01c4b34aae79f36230852f5dd93747c0a6f8007f8b1addd932655",
+      "hash": "sha256:1cbd4e19118e931b0fa94454a8b4dd3d304a8f8d437ad43aecfc30b098165eb8",
       "src": "core/dev/agent_collaboration.md",
+      "unrecoverable_base": true,
+      "verbatim": false
+    },
+    {
+      "dst": "dev/measurement/README.md",
+      "hash": "sha256:98c7e403b3b3e8b33f0a82b66426374e8327dc758808263083a7e96d065f083e",
+      "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
@@ -109,13 +116,6 @@
       "dst": "dev/measurement/architecture_review.md",
       "hash": "sha256:035fe50b38a6d7064e0e7dfc6e982a03a10469bb1e5fc3c0c356938c496cc804",
       "src": "modules/team-gated/architecture_review_template.md",
-      "unrecoverable_base": true,
-      "verbatim": false
-    },
-    {
-      "dst": "dev/measurement/README.md",
-      "hash": "sha256:65855dd5b9c65e5c4ee9d0002cb8379ff5ab27483f59ae4123fe72563d8b7a69",
-      "src": "core/dev/measurement/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
@@ -219,7 +219,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:3e1d503493feb9b712a5bbf68d375d69d633f345210fef0385688421a924a2db",
+      "hash": "sha256:4beb0e12c192cea5125773b2f45e4409432b042681abfb9fb80ffd6a971ecb93",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -233,21 +233,21 @@
     },
     {
       "dst": "dev/plans/_template.md",
-      "hash": "sha256:bfd0b998d2a18eb0d47774479893f47ec8634422ec5791aa0619b62d5ba34c46",
+      "hash": "sha256:bc560735643511f08b996e4f8ad9baab56528506cd42cd3b480bc4fb2b121f1b",
       "src": "core/dev/plans/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/plans/archive/README.md",
-      "hash": "sha256:0b2617030f67611335dbf54032008c8caffe0c0b48a02d1142a1886ea082f97c",
+      "hash": "sha256:b2d3d6f582afe096fc559e4a4597d62b57a506ed54b9c1a6798d0b24e0d83a3a",
       "src": "core/dev/plans/archive/README.md",
       "unrecoverable_base": true,
       "verbatim": false
     },
     {
       "dst": "dev/proposals/_template.md",
-      "hash": "sha256:8a994678060d9c70c0085a942a8a19832db1435f1cae33e3fa9c1244f2736ed7",
+      "hash": "sha256:ddf7d551777101be0c3b6bfd8ea5ea8fa0eaf775c7dc24bcd4b8735740d641b8",
       "src": "core/dev/proposals/_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -267,7 +267,7 @@
     },
     {
       "dst": "dev/rules/testing.md",
-      "hash": "sha256:fdbb0e79b7ebd75b2be5336abe1834345472ee708b71979452c2a266029576af",
+      "hash": "sha256:2142d52cbf74b52e3dc0b35971dc1a6c6b98a9be63898077ae450e08cfccd3db",
       "src": "core/dev/rules/testing.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -344,13 +344,13 @@
     },
     {
       "dst": "dev/tools/archive.py",
-      "hash": "sha256:8f8086b300a272b7297be07fbd5504160fe7aa72891b2adfcc14da232fe6cabe",
+      "hash": "sha256:dcd38bd7b955d7b08a8cf1d96b27d6163a66ec5b6f2c2c2889e2267a579dc194",
       "src": "modules/default-on/archive.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/board.py",
-      "hash": "sha256:600296e7699593f7c39234774db0d81b4d8b56fa742600762a9df8e2b7cb7c3c",
+      "hash": "sha256:5892216f017534dd4058cd2b4f66c097e72d99fd0600dd829193f89463cd1f68",
       "src": "skills/_lib/board.py",
       "verbatim": true
     },
@@ -374,7 +374,7 @@
     },
     {
       "dst": "dev/tools/claim_check.py",
-      "hash": "sha256:7ba2498278306e73b1b4d210eb86bfbfb5718eb6fce000eb309186182f72835c",
+      "hash": "sha256:1766cfcff92fb96adfd8b482116417859965e3d0380b3a0f5f16422bdf129b95",
       "src": "modules/default-on/claim_check.py",
       "verbatim": true
     },
@@ -386,7 +386,7 @@
     },
     {
       "dst": "dev/tools/content_scan.py",
-      "hash": "sha256:65ea2477ed77d5f185e1c587c3b680804aa790ff4e8ce4216e529705ca89582a",
+      "hash": "sha256:bed65dc33a213595e4390119222d0219eb931f7c5ab52d25a4e7882023f9fe58",
       "src": "modules/team-gated/content_scan.py",
       "verbatim": true
     },
@@ -446,7 +446,7 @@
     },
     {
       "dst": "dev/tools/meter.py",
-      "hash": "sha256:72df70fb0245b95a765aedc05ee620e7b7fdcad78ce75cae1a761ff114bab18c",
+      "hash": "sha256:ff0b72ffab274437d241e1d9c6925675119bc7d4439b8cabdb0b2659cfee5d5f",
       "src": "skills/_lib/meter.py",
       "verbatim": true
     },
@@ -458,13 +458,13 @@
     },
     {
       "dst": "dev/tools/prose_diff.py",
-      "hash": "sha256:11be792398e439b4ac87b5b391a999ba39780d269e842c49ed1b5698c8032591",
+      "hash": "sha256:e5f0df77a6954a115d931e225f7a8d37c5fe53c0c20b775f4ca30af61349d425",
       "src": "modules/team-gated/prose_diff.py",
       "verbatim": true
     },
     {
       "dst": "dev/tools/prose_roots.txt",
-      "hash": "sha256:25167b53bfb6b3495e3a53706b4ac9b54f97e135a29fd5d9999acf6a1f8274e8",
+      "hash": "sha256:aa9cf883ce04e5deeb3b66151acab45f77f9f9ef1179d4f0344ce1464219ea3a",
       "src": "modules/team-gated/prose_roots.txt",
       "verbatim": true
     },
@@ -482,7 +482,7 @@
     },
     {
       "dst": "dev/tools/pulse.py",
-      "hash": "sha256:9fabe4eaf009a9f181017e3fc3cfddbf09e426d68c96bfbfab0c77bdf904418a",
+      "hash": "sha256:42766b08c030cf6a6894eaf5d0b596f31a67377dc765a5aa863d24cfcbdac4b8",
       "src": "skills/_lib/pulse.py",
       "verbatim": true
     },
@@ -500,7 +500,7 @@
     },
     {
       "dst": "dev/tools/session.py",
-      "hash": "sha256:a06b1f86d7ff2871d38f6f5ad6f83646040466437dcf45a824f5b3e1d53a74bb",
+      "hash": "sha256:a9b3bcf0f65ff3c8683b3fa345761d48e3a9e59b0cd817241f896de46b0606ce",
       "src": "skills/_lib/session.py",
       "verbatim": true
     },
@@ -536,7 +536,7 @@
     },
     {
       "dst": "dev/tools/test_graph_coverage.py",
-      "hash": "sha256:d3803e8d3ed2d296bb574b070e025968ad33a6d72a3e57338fc8a2123a6ce017",
+      "hash": "sha256:1430c1fcc543ba368a6c8a4c36ebf83823c2f0f4e40dba81fa8a2e12a9d31808",
       "src": "modules/default-on/test_graph_coverage.py",
       "verbatim": true
     },
@@ -548,7 +548,7 @@
     },
     {
       "dst": "dev/tools/test_graph_plugin.py",
-      "hash": "sha256:251f2f2ce9e415a147c4caaa166f5c20a1de66f993b5839358ead7b5948e997a",
+      "hash": "sha256:b15a5af910f20a3e6ea953ac5d425510a92b09f8db0285bb0be4cdee8b1b0251",
       "src": "modules/default-on/test_graph_plugin.py",
       "verbatim": true
     },
@@ -560,7 +560,7 @@
     },
     {
       "dst": "dev/tools/test_graph_run.py",
-      "hash": "sha256:643725ddce5a6e5cda21af79c1d845665fe59559b9999d9efe30264c45f2dbdb",
+      "hash": "sha256:a8ffc580fe6d683cf67285b93de21f800522c89268c53079901bd6257e9cc27f",
       "src": "modules/default-on/test_graph_run.py",
       "verbatim": true
     },

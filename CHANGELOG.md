@@ -12,6 +12,8 @@ Notable changes to Cairn, newest first. The format follows
 
 ## Unreleased
 
+## 0.10.0 — 2026-12-04
+
 **Start with the science. Add structure as the project grows.** Cairn v0.10
 gives a notebook or script a way to record and repeat a result. Projects can
 add team review, operating guidance, and release practices as the work needs
