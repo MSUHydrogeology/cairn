@@ -36,7 +36,7 @@ In graph projects, keep direct checks for temporary development or writing a
 test. Refresh the graph files affected by the change on applicable hosts. Group
 refreshes when several related plans finish.
 
-Use `python dev/tools/test_graph.py coverage --current` to inspect missing
+If the graph is installed, `python dev/tools/test_graph.py coverage --current` inspects missing
 file and public symbol promises, private symbols with promises, shared module
 contracts, guard coverage and input classes the report cannot classify. Private
 helpers without promises are not reported as missing public symbols. The command
@@ -85,6 +85,6 @@ file also carries its own promise block saying what the guarding tests check.
   convergence benchmarks.
 - A test's tier comes from where it lives (its folder, or a roster that maps
   file names to tiers), never from a label someone remembers to apply.
-- `python dev/tools/test_coupling.py` lists tests that reach into private names
+- When installed, `python dev/tools/test_coupling.py` lists tests that reach into private names
   or lack a promise list, worst first. It is a review prompt, not a deletion list.
 <!-- cairn:endif -->

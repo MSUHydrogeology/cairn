@@ -1,7 +1,7 @@
 # Plan: Offer the test graph when ordinary tests run long
 
 **Source proposal**: dev/proposals/archive/2026-12-03-codex-offer-help-at-budgets.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-04
 **Rules that apply**: dev/rules/conventions.md, dev/rules/testing.md, dev/rules/planning-board.md
@@ -76,3 +76,10 @@ I installed `scientific-project` from commit `3e18292b` into a disposable Git pr
 1. **What already exists?** The shared offer procedure, record and explicit consent carry the new decision without another ledger.
 2. **Is the arc complete?** Evidence and answer handling are described; the no-graph testing guide still references absent tools.
 3. **Is there a simpler set of changes?** Keep the existing direct-check route and condition the tool-specific instructions on their availability.
+
+## Code review response
+
+**Accept.** The installed testing rules now scope both diagnostics to projects
+that have the corresponding tool. The direct route remains available on the
+project profile. The changed page passed its scoped prose check. The reviewer
+walked the consent and record cases from installed instructions.
