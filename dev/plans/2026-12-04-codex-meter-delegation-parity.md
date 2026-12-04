@@ -58,3 +58,15 @@ Ten focused macOS cases passed with Python 3.13. They cover incremental and
 full-read parity, independent project evidence, a child message in its parent
 log, invalid opening lines and file identity, later Claude replies, and
 contradictory links. The shipped reader matches the local reader.
+
+## Code review -- Codex (Reviewer) -- 2026-12-04
+
+I found no actionable issue in `83bed9f4`. I read the committed Meter and test changes against the accepted plan and assessed the ten reported focused macOS cases. I did not rerun them or read live provider logs.
+
+The changed checks cover Antigravity parity and parent non-inversion, an unnamed child that cannot inherit the parent's project or stage, and replaced, linked, unreadable or oversized source refusals. The Claude check covers a retained reply, a later reply, comparison with a full read and a contradictory link. The implementation keeps the existing ledger fields and reports that the shipped reader matches the local reader. The checks establish these synthetic cases; they do not establish provider formats beyond the fixtures or behavior of folded events, which remain outside scope.
+
+**Foundations**:
+
+1. **What already exists?** The checked stream, bounded metadata reread and retained delegation fields provide the existing proof and merge path.
+2. **Is the arc complete?** The implementation covers both providers, the independent child-project boundary and the accepted no-schema-change scope. The reported checks are focused, not a live-provider verification.
+3. **Is there a simpler set of changes?** Reusing the current reader and delegation merge keeps the fix within the accepted route without a new ledger field.
