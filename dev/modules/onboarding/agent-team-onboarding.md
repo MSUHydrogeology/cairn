@@ -1,6 +1,6 @@
 # Adding a second (or third) agent type to your deployment
 
-<!-- promises: Is installed unchanged in the adopter's onboarding folder whenever a preset is chosen. Is left out of the install when no preset is chosen. -->
+<!-- promises: Is installed unchanged in the adopter's onboarding folder when a preset other than scientific-starter is chosen. Is left out when no preset or scientific-starter is chosen. -->
 
 This doc walks the steps for adding another AI agent type to your
 Cairn deployment. A second type is useful when the Maintainer wants
