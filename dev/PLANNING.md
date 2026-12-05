@@ -6,7 +6,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Where Cairn stands
 
-- Released: [0.9.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.1) on 2026-12-03, DOI [10.5281/zenodo.24783828](https://doi.org/10.5281/zenodo.24783828), with its installable ZIP; before it [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0), DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513). v0.10 development is complete through Step 7. The [release procedure](release/RELEASE_PROCESS.md) is next.
+- Released: [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) on 2026-12-05 with GitHub source archives, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases: [0.9.1](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.1) on 2026-12-03, DOI [10.5281/zenodo.24783828](https://doi.org/10.5281/zenodo.24783828), with its installable ZIP; before it [0.9.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.9.0), DOI [10.5281/zenodo.24734513](https://doi.org/10.5281/zenodo.24734513).
 - Standing directions, in short: science projects first; ship good code, not perfect; Windows is an equal partner; run the fewest tests, once; v0.9 is a tightening release, defects first. Full text: [`rules/planning-board.md`](rules/planning-board.md) > Standing directions.
 
 **Push order (Maintainer, 2026-12-03, question dialog: "Merge and push").** Actor: the coordinating Claude session. Source: the commit that records this order, on `0.10-dev`. Remote: origin (github.com/MSUHydrogeology/cairn). Destination: `refs/heads/0.10-dev`, fast-forward. Limits: no force, no tag, no other ref.
