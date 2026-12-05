@@ -77,6 +77,7 @@ Moved from v0.10 by the Maintainer, 2026-12-02.
 - How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
 - Revisit whether to offer the Consumer after trying it on a larger adopter workflow. [v0.10 trial](release/consumer.md#scientific-fixture-trial)
 - Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps. [#112](https://github.com/MSUHydrogeology/cairn/issues/112)
+- Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components. `dev/tools/meter.py` is 6,309 lines and `dev/tools/pulse.py` 1,878 (`wc -l` at `22ec4c4fc`): "near unmaintainable, even by AI" (Maintainer, 2026-12-05).
 
 ## Deferred follow-ups
 
