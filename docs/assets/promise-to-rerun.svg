@@ -9,7 +9,7 @@
   (test_route.py guards flow.route_flow; test_report.py guards
   flow.write_report; test_pipeline.py guards pipeline.run, and run
   calls route_flow). Bottom, two cases side by side. A: an edit to the body
-  of route_flow reruns only test_route.py. B: an edit to the promise text
+  of route_flow keeps all three saved results. B: an edit to the promise text
   of route_flow reruns test_route.py and test_pipeline.py (the test of a
   direct caller). In both cases test_report.py keeps its green result.
   Legend: green is a kept result, amber is a rerun.
@@ -24,8 +24,8 @@
 -->
 <svg viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg"
      role="img" aria-labelledby="fig-title fig-desc">
-  <title id="fig-title">From promise to rerun: an edit to a function's body reruns only its own test; an edit to its promise also reruns the test of a direct caller.</title>
-  <desc id="fig-desc">The code file flow.py holds two functions, each with a promise block: route_flow promises to return a flow for every reach, and write_report promises one row per reach. Three test files each name what they guard: test_route.py guards flow.route_flow, test_report.py guards flow.write_report, and test_pipeline.py guards pipeline.run, where run calls route_flow. Case A: an edit to the body of route_flow reruns only test_route.py; test_report.py and test_pipeline.py keep their green results. Case B: an edit to the promise text of route_flow reruns test_route.py and test_pipeline.py, the test of a direct caller; test_report.py keeps its green result. Green marks a kept result and amber marks a rerun.</desc>
+  <title id="fig-title">From promise to rerun: a body edit keeps saved results; a promise edit selects its guard and a direct caller's test.</title>
+  <desc id="fig-desc">The code file flow.py holds two functions, each with a promise block: route_flow promises to return a flow for every reach, and write_report promises one row per reach. Three test files each name what they guard: test_route.py guards flow.route_flow, test_report.py guards flow.write_report, and test_pipeline.py guards pipeline.run, where run calls route_flow. Case A: an edit to the body of route_flow leaves the promises and test inputs unchanged, so all three results stay green. Case B: an edit to the promise text of route_flow selects test_route.py and test_pipeline.py, the test of a direct caller; test_report.py keeps its green result. Green marks a kept result and amber marks a rerun.</desc>
   <style>
     svg { --ink: #1f2328; }
     .code  { fill: #dbeafe; stroke: #3b82f6; stroke-width: 1.4; }
@@ -88,9 +88,9 @@
   <rect x="16" y="214" width="358" height="190" rx="9" class="panel"/>
   <text x="30" y="238" class="t head">A. Edit the body of route_flow</text>
   <text x="30" y="256" class="t note">The promise text is unchanged.</text>
-  <rect x="30" y="268" width="330" height="36" rx="6" class="rerun"/>
+  <rect x="30" y="268" width="330" height="36" rx="6" class="kept"/>
   <text x="42" y="291" class="m mono">test_route.py</text>
-  <text x="348" y="291" text-anchor="end" class="t tag">rerun</text>
+  <text x="348" y="291" text-anchor="end" class="t tag">kept green</text>
   <rect x="30" y="312" width="330" height="36" rx="6" class="kept"/>
   <text x="42" y="335" class="m mono">test_report.py</text>
   <text x="348" y="335" text-anchor="end" class="t tag">kept green</text>

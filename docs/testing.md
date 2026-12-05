@@ -48,29 +48,25 @@ public entry point.
 
 ## The test graph: run only what a change can affect
 
-Promises and guards together form a map from what the code does to the tests
-that check it. Cairn's test graph reads that map, and after a change it reruns only the tests that the
-change can affect:
+Promises and guards map what the code does to the tests that check it.
+Cairn's test graph uses that map to decide which results to keep:
 
-* **An edit to a function's body** reruns the tests that guard that function.
-  The promise may still hold, so the guarding tests check it.
-* **An edit to the promise itself** also reruns the tests of the code that calls
-  it directly, one level out, because callers relied on the old promise.
-* **An edit to a test file, a fixture or a helper** reruns the tests that use it.
+* **An implementation edit with unchanged promises** keeps saved results
+  when the test inputs stay the same. Choose focused checks to verify the edit.
+* **A changed or removed promise** selects its guards and the tests of known
+  direct callers, because callers relied on the old promise.
+* **An edit to a test, fixture or other tracked test input** can select the
+  tests that depend on it. An explicit folder guard watches that whole folder.
 
-Everything else keeps its result.
+![Two edits to the same function. A body edit keeps all three saved results. A promise edit selects the function's guard and a direct caller's test.](assets/promise-to-rerun.svg)
 
-![Two edits to the same function. A body edit reruns only the test that guards that function; an edit to the promise text also reruns the test of a direct caller. The test guarding the other function stays green in both cases.](assets/promise-to-rerun.svg)
+Each saved result records the declarations and test inputs it covers. It
+continues to apply while those inputs still match. A run that stops partway
+keeps the results it already recorded.
 
-Each passing result keeps a key: the hashes of the promise blocks its test
-guards, the bodies that own them, and the test's own inputs, with the commit it
-ran at. The result stays green until one of those changes, however much else in
-the project moves. A run that is stopped partway keeps every test file that had
-already passed.
-
-The narrower the guard, the narrower the rerun. A test that guards one function
-reruns when that function changes; a test that guards a whole file reruns on any
-edit to that file. Name the narrowest thing the test checks.
+Name the narrowest promise owner the test checks. A function guard follows
+that function's promises. A whole-file guard can also pick up promise changes
+unrelated to the test.
 
 ## Day to day
 

@@ -61,20 +61,20 @@ document, not a subtlety you are missing.
   for-each-ref refs/heads` shows the branch, never its protection). A
   control an adopter cannot run is not a control.
 
-* **A published install manifest.** The exact set of files the scaffold
-  installs is *emitted from the scaffold's own mappings*, not
-  hand-maintained — run:
+* **A published catalog of mapped install files.** See the installer’s
+  source and destination mappings by running:
 
   ```
   python install/scaffold.py --manifest
   ```
 
-  The manifest lists each `(source → destination)` pair (and whether the
-  file is copied verbatim). It cannot drift from what the scaffold
-  actually writes, because it is derived from the same `_CORE_MAPPINGS` +
-  `_MODULE_MAPPINGS` the install uses. An adopter (or a reviewer) diffs
-  the manifest against what landed in their tree to confirm nothing
-  unexpected was written.
+  Add `--config <profile>` to see the mappings selected for that profile,
+  including its optional contributor file when applicable. The install can
+  also write onboarding guides for eligible presets, issue-capture references
+  and generated local state. Review the install report and use
+  `git status --short --untracked-files=all` to see changes visible to Git.
+  Use the integrity verifier to compare the installed files covered by its
+  hash-checking policy with the lockfile.
 
 * **Scaffold from releases, not arbitrary branches.** Adopters should
   bootstrap from a tagged release checkout, not from a feature branch or
@@ -479,8 +479,11 @@ git -C "$CAIRN_WS/verify" -c core.hooksPath=/dev/null worktree add --detach \
 git -C "$CAIRN_WS/checkout" diff --quiet "$CAIRN_COMMIT" -- || {
   echo "REFUSED: checkout tracked bytes differ from the verified commit" >&2
   rm -rf "$CAIRN_WS"; exit 1; }
-[ -z "$(git -C "$CAIRN_WS/checkout" status --porcelain \
-                    --untracked-files=all --ignored=matching)" ] || {
+CAIRN_STATUS="$(git -C "$CAIRN_WS/checkout" status --porcelain \
+                    --untracked-files=all --ignored=matching)" || {
+  echo "REFUSED: could not check for untracked or ignored files" >&2
+  rm -rf "$CAIRN_WS"; exit 1; }
+[ -z "$CAIRN_STATUS" ] || {
   echo "REFUSED: checkout has untracked or ignored files" >&2
   rm -rf "$CAIRN_WS"; exit 1; }
 

@@ -262,10 +262,10 @@
   every piece of code and functional Markdown declares what it does, as
   promises: the behaviour a caller can rely on, written beside the code that
   keeps it. Each test names the promises it guards, and the test graph pairs the
-  two: after a change it reruns only the tests whose promises, or the code
-  keeping them, changed. Every other result stays green.</p>
+  two. It keeps saved passes when the promises and test inputs still apply,
+  and selects guards and direct callers when a source promise changes.</p>
   <figure>
-    <img src="assets/promise-to-rerun.svg" alt="Two edits to the same function. A body edit reruns only the test that guards that function; an edit to the promise text also reruns the test of a direct caller. The test guarding the other function stays green in both cases.">
+    <img src="assets/promise-to-rerun.svg" alt="Two edits to the same function. A body edit keeps all three saved results. A promise edit selects the function's guard and a direct caller's test.">
   </figure>
   <p><a href="https://github.com/MSUHydrogeology/cairn/blob/master/docs/testing.md">Testing that scales</a> explains promises, guards and the test graph.</p>
 </section>

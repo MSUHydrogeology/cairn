@@ -37,8 +37,8 @@ the repository, so work can continue across sessions, tools, and collaborators.
   checked.
 - A testing design that scales with agent-written code: every piece of code
   and functional Markdown declares what it does, as promises; each test names
-  the promises it guards; and the test graph pairs the two to rerun only the
-  tests a change can affect. [Testing that scales](docs/testing.md)
+  the promises it guards. The test graph uses those promises and the tests'
+  own inputs to decide which results still apply. [Testing that scales](docs/testing.md)
 - A measure of what agentic work costs: with your consent, each plan records
   the AI usage and test time of every step, so you can see what drives the
   cost. [Measuring what agentic work costs](docs/measuring-costs.md)

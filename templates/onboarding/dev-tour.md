@@ -1,6 +1,6 @@
 # A short tour of `dev/` -- the deliberation tree
 
-<!-- promises: Is installed unchanged in the adopter's onboarding folder whenever a preset is chosen. Is left out of the install when no preset is chosen. -->
+<!-- promises: Is installed unchanged in the adopter's onboarding folder when a preset other than scientific-starter is chosen. Is left out when no preset or scientific-starter is chosen. -->
 
 The `dev/` folder is where your project writes down what it decided
 and why. Trivial repairs can go straight to implementation. Other

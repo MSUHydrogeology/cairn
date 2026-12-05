@@ -68,8 +68,8 @@ candidates upstream early, rather than letting the practice lapse.
   Walk the `dev/`-tree tour at `dev/modules/onboarding/dev-tour.md`
   together. It explains where work records live and shows how to handle
   a trivial edit directly.
-  Reflections are gitignored by default; track them only if agents hand
-  work to each other through them.
+  Keep reflections local. Follow “Session reflections and handoff” in
+  `dev/agent_collaboration.md` to share work with the next agent.
 
 <!-- cairn:if agent_team in concurrent-multi-type -->
 * [seed; id: agent-team-onboarding]

@@ -59,8 +59,9 @@ or `http` for `https` all refuse.
 process cannot prove who invoked it. An agent with the Maintainer's terminal and
 credentials could perform that act. The control is that the deployed leg is
 **not reachable from the standing agent-facing command at all** — the activation
-dispatcher's fixed registry admits only the `local` argv — and that the deployed
-leg is `GET`/`HEAD` in code, so even a mistaken or malicious caller cannot write.
+dispatcher's fixed registry admits only the `local` argv. The deployed leg
+sends only `GET` and `HEAD`. The server determines what those requests do;
+authorize only endpoints you have checked for safe use with those methods.
 
 ## The fixture requirement, and when local evidence is invalid
 

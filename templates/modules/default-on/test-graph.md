@@ -7,13 +7,12 @@
 `test_graph_*.py` helpers) and the advisory report `dev/tools/test_coupling.py`.
 The rules for using them are in `dev/rules/testing.md`.
 
-The test graph runs only the Python tests a change can affect, and keeps each
-result until a test's declared inputs change. A test names what it guards in a
-`Guards:` list in its module docstring. A code edit reruns the tests that
-guard the changed definition, its file or a folder holding it; a test that only
-imports the file is not rerun. A change to a module's promise block also reruns
-the tests that import that module, unless their `Guards:` list names other
-things and not that module.
+Each test names its promise owners in a `Guards:` list in its module
+docstring. A changed or lost source promise selects the tests that guard it
+and tests of known direct callers. An implementation edit that leaves the
+promise intact keeps saved results current unless another test input changed.
+Choose focused checks for that edit. Changes to test code, fixtures, tracked
+data and explicitly guarded folders can also select tests.
 
 `python dev/tools/test_graph.py coverage --current` prints a read-only inventory
 of missing file and public symbol promises, private symbols with promises,

@@ -87,10 +87,12 @@ workspace).  Then paste:
 > `README.md` containing `# quickstart`.  Commit it in `quickstart`
 > with the message `init`.  Tell me what you did.
 
-This clone is for a throwaway trial only. For a real project, do not clone the
-default branch. Choose a stable release and build a verified checkout first, as
-[the provenance guide](../install/PROVENANCE.md#choosing-an-adopter-verification-route) describes, and use that
-checkout in place of this clone.
+This clone is for a throwaway trial only. The practice folder keeps the project
+separate, but code you run can still access other files under your account.
+For a real project, choose a stable release and build a verified checkout first,
+as [the provenance guide](../install/PROVENANCE.md#choosing-an-adopter-verification-route)
+describes. You can also use that verified checkout in `cairn-try/cairn` for this
+exercise, skipping the clone step below.
 
 A development checkout can contain template prose that has not yet received
 the release security read. The cut's release evidence identifies the candidate
@@ -488,7 +490,7 @@ review, but the mechanics are the same.
 ## Step 7 -- clean up
 
 Close the agent's chats, then delete the `cairn-try` folder in your file
-manager.  Nothing outside it was touched.
+manager.
 
 <details>
 <summary>Or delete it in a terminal</summary>

@@ -114,7 +114,7 @@
     },
     {
       "dst": "dev/measurement/architecture_review.md",
-      "hash": "sha256:035fe50b38a6d7064e0e7dfc6e982a03a10469bb1e5fc3c0c356938c496cc804",
+      "hash": "sha256:59e04469ef64b56d2b653dcd28445189efac893cd8f10c55cc37a413ac11d460",
       "src": "modules/team-gated/architecture_review_template.md",
       "unrecoverable_base": true,
       "verbatim": false
@@ -219,7 +219,7 @@
     },
     {
       "dst": "dev/modules/test-graph.md",
-      "hash": "sha256:4beb0e12c192cea5125773b2f45e4409432b042681abfb9fb80ffd6a971ecb93",
+      "hash": "sha256:f88a8557de5686ffa68f0e7280ab7b1f13a2dd7e1a3e1cdd13fd3f8ceed6acbb",
       "src": "modules/default-on/test-graph.md",
       "unrecoverable_base": true,
       "verbatim": false

@@ -55,9 +55,10 @@ a downstream adopter's agents. Include a reproducer where possible.
   environment. After pulling or upgrading, confirm the installed tree still
   matches its recorded install: **from a trusted Cairn checkout / release,
   run `python <cairn>/install/verify_integrity.py --target <your-repo>`** —
-  a fail-closed SHA-256 check of every file in your tree against the hashes
-  **your own `dev/.cairn/cairn-lock.yml` records**, flagging any file that has
-  changed since that lockfile was written. It detects *unilateral* modification;
+  a fail-closed SHA-256 comparison with **your own `dev/.cairn/cairn-lock.yml`**
+  for installed files that the integrity policy hash-checks. For example,
+  Cairn records your [project changelog](install/UPGRADE.md#if-a-new-changelogmd-meets-your-existing-history)
+  without hash-checking its content. The check detects changes to the files it covers;
   it is **not** tamper evidence, because the lockfile lives inside the tree being
   checked — an actor who rewrites a file and regenerates the lockfile over it
   verifies as `OK`. (Integrity

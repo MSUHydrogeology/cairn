@@ -39,9 +39,10 @@ profile.
 
 ## Paste the block below into your AI agent
 
-(Verbatim is fine. The agent reads `AGENTS.md` and the six-axis
-dimension docs in this same Cairn clone for the doctrine; the
-prompt itself stays small.)
+First choose a stable release and prepare a trusted checkout using the
+[provenance guide](../PROVENANCE.md#choosing-an-adopter-verification-route).
+The agent reads instructions and runs the profile preview from that checkout.
+Replace `cairn/` in the prompt if your checkout is at a different path.
 
 ````text
 You are helping me bring Cairn into this repository. Before you
@@ -130,9 +131,7 @@ in cairn/docs/quickstart.md.
 
 ## What the prompt assumes you have already done
 
-* You have cloned Cairn next to your target repo
-  <!-- cairn-accept: suspicious-url reason="Literal Cairn clone URL the adopter needs to copy" reviewer="Claude" date=2026-05-28 -->
-  (`git clone https://github.com/MSUHydrogeology/cairn.git cairn`).
+* You have a trusted release checkout available to the agent as described above.
 * You have a working Python 3.11+ environment for
   `install/scaffold.py`.
 * You have one AI coding agent connected to your target repo

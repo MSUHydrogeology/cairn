@@ -24,8 +24,10 @@ want to try individual practices with your existing tools.
 
 ## Install it
 
-Run the scaffold with a profile. For existing code, start with the readiness
-report below to inform your choice.
+Choose a stable release and prepare a trusted checkout using the
+[provenance guide](../PROVENANCE.md#choosing-an-adopter-verification-route)
+before running the scaffold, including a profile preview. For existing code,
+start with the readiness report below to inform your profile choice.
 
 1. **Choose a profile** (below).
 2. **Run the scaffold** against your repository.

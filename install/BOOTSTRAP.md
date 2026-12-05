@@ -26,6 +26,10 @@ finishing the installation, run the vendor-neutrality check in Step II-5.
 
 *Run before touching the target repository.*
 
+Choose the Cairn release and verify the checkout using the
+[provenance guide](PROVENANCE.md#choosing-an-adopter-verification-route)
+before giving its instructions to an agent or running the profile preview.
+
 The goal of Act I is a **dimension profile** and a **module
 selection** that the Maintainer has accepted. Installing the
 apparatus before the Maintainer has accepted the profile is a

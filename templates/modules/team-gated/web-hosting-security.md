@@ -60,8 +60,9 @@ The deployed leg is **unauthenticated in v1**, sends only declared `GET` and
 **This is structural command separation, not actor authentication.** A shell
 process cannot prove who invoked it; an agent with the Maintainer's terminal could
 type that argument. What the boundary buys is that the standing agent-facing
-command cannot reach the deployed leg at all, and that the deployed leg is
-read-only in code.
+command cannot reach the deployed leg at all. The deployed leg sends only
+`GET` and `HEAD`. Authorize only endpoints you have checked for safe use with
+those methods, since the server determines what the requests do.
 
 ## What is checked
 
