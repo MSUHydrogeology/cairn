@@ -10,6 +10,7 @@
 # - Requires an interactive terminal, a local master ref at the supplied
 #   full commit, and the official Cairn push destination. Selects the push
 #   objects and signer roster from the supplied commit and tag arguments.
+# - Refuses malformed or placeholder tagger emails before either push.
 # - Pushes only the named master commit, then creates or reuses a signed
 #   annotated tag for that commit. Verifies its signature and signed name
 #   before pushing only that tag object. Never forces a ref update.
@@ -79,9 +80,19 @@ tag_object=
 check_origin
 if git show-ref --verify --quiet "$tag_ref"; then
     verify_release_tag
+    identity=$(git cat-file tag "$tag_object^{tag}" | sed -n '4p')
+    email_error='The signed tag has a placeholder email. Check the existing tag before retrying.'
 else
     git config --get user.signingKey >/dev/null || stop 'Configure your Git release signing key first.'
+    identity=$(git var GIT_COMMITTER_IDENT)
+    email_error='Git would sign the tag with a placeholder email. Use your GitHub-verified committer email.'
 fi
+email_pattern='<([^<>[:space:]@]+@[[:alnum:]-]+(\.[[:alnum:]-]+)+)>[[:space:]]-?[0-9]+[[:space:]][+-][0-9]{4}$'
+[[ "$identity" =~ $email_pattern ]] || stop "$email_error"
+tagger_email=${BASH_REMATCH[1]}
+case "$(printf '%s' "${tagger_email##*@}" | tr '[:upper:]' '[:lower:]')" in
+    example.com|example.net|example.org|*.example|*.invalid|*.localhost|*.test) stop "$email_error" ;;
+esac
 
 push_ref "$commit^{commit}" refs/heads/master
 
@@ -90,7 +101,8 @@ if [[ -z "$tag_object" ]]; then
         export SSH_ASKPASS=/opt/homebrew/bin/ssh-askpass
         export SSH_ASKPASS_REQUIRE=force
     fi
-    git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen tag -s "$tag" "$commit^{commit}" -m "Cairn $tag"
+    GIT_COMMITTER_EMAIL="$tagger_email" git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
+        tag -s "$tag" "$commit^{commit}" -m "Cairn $tag"
     verify_release_tag
 fi
 
