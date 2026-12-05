@@ -41,6 +41,7 @@ Moved from v0.10 by the Maintainer, 2026-12-02.
 - Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps. [#112](https://github.com/MSUHydrogeology/cairn/issues/112)
 - Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components. `dev/tools/meter.py` is 6,309 lines and `dev/tools/pulse.py` 1,878 (`wc -l` at `22ec4c4fc`): "near unmaintainable, even by AI" (Maintainer, 2026-12-05).
 - Assess every tool in `dev/tools/` for its usefulness: whether it is used, whether it works, and whether it needs further investment. Size is one part of that, not the main question (43 Python files, 45,618 lines by `wc -l` at `fe78dc8a8`) (Maintainer, 2026-12-05). The Meter and Pulse row above is part of this.
+- Make `session-end --prepare-handoff` name the reflections written since the last handoff and have the owner read them before writing its own. Today only `dev/reflections/README.md` says to, and the prune deletes them unopened. Maintainer, 2026-12-05: "the reflections are supposed to be read by the --prepare-handoff agent prior to them writing their own".
 - Fix the changelog’s link to the Consumer release record so the v0.11 release ZIP can be built. [Changelog](../CHANGELOG.md)
 
 ## Deferred follow-ups
