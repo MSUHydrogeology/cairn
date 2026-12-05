@@ -73,6 +73,7 @@ Moved from v0.10 by the Maintainer, 2026-12-02.
 - Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. [Accepted proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
 - Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace. [Trial](plans/2026-11-20-layout-page-trial.md)
 - Remove `upgrade --documentation-plan-moved` once v0.8 leaves the two-release upgrade window.
+- Host security tools as a second layer, never a replacement: turn them on for Cairn (Maintainer's settings), tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers (Maintainer, 2026-12-04). [Strategy note](strategy/2026-12-04-claude-host-security-tools.md)
 - How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
 - Outside adopter interview and testimonial: [strategy note](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
 - Independent adopter feedback and the outside correctness trial: long board, "Outside correctness trial".
