@@ -1,7 +1,8 @@
 # Plan: Look up known vulnerabilities in conda-forge packages (Basilisk)
 
-**Source proposal**: [accepted proposal](../proposals/archive/2026-11-28-codex-basilisk-conda-forge-audit.md)
-**Status**: parked (Maintainer, 2026-12-02: deferred until Basilisk matures)
+**Source proposal**: [accepted proposal](../../proposals/archive/2026-11-28-codex-basilisk-conda-forge-audit.md)
+**Status**: archived
+**Disposition**: deferred until Basilisk matures. See the return conditions below.
 **Maintainer, 2026-12-02**: credential route allowed, tier heavy (question dialog: "Allow, heavy (Recommended)"); one plan-stage Security Review next
 **Plan review**: required(Internal + Internal Security Review) (Maintainer, 2026-12-02)
 **Opened**: 2026-12-02
