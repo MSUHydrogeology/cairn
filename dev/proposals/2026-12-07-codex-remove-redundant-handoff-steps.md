@@ -1,7 +1,7 @@
 # Remove the generic upstream-filing question from handoff
 
 **Author**: Codex, Strategy (GPT-6.2-Astra)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -64,3 +64,13 @@ The owner can choose to look for portable improvements as part of a project's Go
 For the plan, align the public `--prepare-handoff` help and reflection-only completion message, which still promise prompts, along with the matching docstrings and skill description. In the disposable command check, install a tracker with a known recurrence and observe its result in both modes. The [current real-command test](../../tests/test_session_failsafe.py) checks the section heading without installing the checker. That headline can still appear if the launch is lost. Use the [existing recurrence fixture](../../tests/integration/test_evolution_infer.py) as evidence for input that produces a visible result. Preserve the existing lock, Meter and prune checks, and leave the two named native refusal checks in the same failsafe test file intact.
 
 I reviewed commit `47fc5489`, compared the Git blobs of both shipped and installed pairs, and read the callers, relevant test assertions and security manifest. I used the tracked assessment for the reported handoff history. I ran no behavioral tests or live handoff and read no private evidence. How often adopters act on the cue remains unknown.
+
+## Decision -- Maintainer -- 2026-12-07
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer directed removal of steps that are unnecessary:
+
+> If we don't need them then let's eliminate them
+
+The accepted scope is the independently reviewed removal of the generic questions. The tracker and both of its launches remain in scope for the separate assessment of tracking, with no tracker implementation change in this proposal.
