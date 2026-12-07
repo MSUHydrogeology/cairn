@@ -18,7 +18,7 @@ Proposed paths: `templates/skills/_lib/_session/` (new package, one file per com
 
 The Maintainer asked (2026-12-07, in the [one-prune-path Decision](2026-12-07-claude-one-prune-path.md)) that `session.py` go on the list of candidates to split, and then, "Go ahead with the proposal on session.py". On the first draft they said "I like this logical breakdown." and "We're working on this consolidation gradually. But session.py is shipped to everyone, so we can use its tools as shared helpers, right?"
 
-Measured with `grep` on `def` lines, nothing run: about 90 top-level definitions, in ten groups (approximate lines): terminal encoder 128-350 (`encode_display`); shared helpers 350-583 (warnings, git wrappers, identity); contained file work 583-850 (`_write_replacing`, `_read_regular_bytes`); interpreter binding 849-1200 (`_resolve_interpreter`, git pointer reads); git state 1205-1340; skill-copy refresh 1340-1526; session start 1526-1614; handoff lock 1614-1806 (`HandoffLock`); handoff steps 1806-2229; session end and parser 2229-2496.
+Measured with `grep` on `def` lines, nothing run: `session.py` has about 90 top-level definitions in ten groups, listed with their line ranges in the table under Proposal.
 
 Dependents (same method, `cmp` for copies): `board.py` loads it by path (line 584); the Meter proposal's step 4 wants `_write_replacing` and `HandoffLock`; 29 test files name it (name search, not `ast`); the template and `dev/tools/` copies are byte-identical. Its docstring calls it a trust root "and that is why it is separate", so the split must not weaken that.
 
@@ -33,6 +33,24 @@ On the look-alikes: "I would like for these to be fixed all at once." and "The c
 On order, the Maintainer decided, 2026-12-07: "Also, the session.py split should happen before the meter work--because we can then identify shared helpers to re-use from this split"
 
 ## Proposal
+
+The package, with proposed file names. The names are proposed; the Maintainer can change any at the Decision. The Maintainer on the breakdown: "I like this logical breakdown." and on the names: "You proposed a names table before, add that now". Line ranges are from the `def` positions in `templates/skills/_lib/session.py` (2,496 lines) and sizes are approximate; the skill-copy row follows "They should absolutely not be two different files".
+
+| File | From `session.py` lines | What it holds |
+|---|---|---|
+| `session.py` (launcher) | `build_parser` and `main`, 2403-2496, plus re-exports; about 150 lines | loads the package, re-exports every name other files read, refuses a `_session/` that is a link or outside the tool folder |
+| `_session/encoder.py` | 128-350 | `encode_display`: the one place outside text is made safe for the terminal (trust part) |
+| `_session/shared.py` | 350-583 | warnings, `LifecycleError`, the git wrappers, agent and session identity, `_state_dir` |
+| `_session/contained.py` | 583-850 | link refusal and the read and write helpers that keep file work inside the project (trust part) |
+| `_session/interpreter.py` | 849-1200 | picks which Python Cairn runs, and reads git's pointer files (trust part) |
+| `_session/git_state.py` | 1205-1340 | working-tree status and the advisory text about work in flight |
+| `_session/skill_copies.py` | 1340-1526, plus all of `skill_copy_receipts.py` | refreshes the skill copies each vendor tool reads, and the receipts that own them |
+| `_session/start.py` | 1526-1614 | the `session-start` command |
+| `_session/lock.py` | 1614-1806 | the handoff lock, its process-alive checks and the designation-marker check |
+| `_session/handoff.py` | 1806-2229 | the handoff steps: reflections prune, Meter refresh, intents prune, evolution infer, thread survey |
+| `_session/end.py` | 2229-2402 | the `session-end` command and the full handoff |
+
+Correction to the earlier description: the argument parser and `main` (2403-2496) stay in the launcher, not in the session-end file.
 
 1. **Measure first, no seam step.** The tests mostly run the file as a script or load it by path. The plan produces, with `ast`, the tests that import private names and a call graph of the ten groups, and adds a seam only where a test would stop reaching moved code.
 2. **Package and launcher.** `session.py` becomes a launcher (argument parsing and `main`, about 150 lines). `board.py` loads it as a loose module (`spec_from_file_location`, no `sys.modules` entry), so the launcher re-exports every name `board.py` and the tests read (`encode_display`, the status vocabulary) and loads `_session/` relative to its own path under any module name; a test loads it the way `board.py` does. The package registers once in `sys.modules` under a private name derived from the launcher's resolved path, so components can import each other, two loads of the same launcher (`board.py` plus a test or another tool) share one package and one `HandoffLock` state, and loads from different paths do not clash; a test loads the launcher twice and checks both. Like `intent.py`, it never executes a `_session/` that is a link or outside the tool folder, and if the folder is missing or refused it prints a plain message and exits non-zero. Installed and template copies stay byte-identical. Not yet read: how the installer and the upgrader copy a package folder into every profile; the plan checks this against how `_intent/` is installed, and adds the folder to the always-installed list.
