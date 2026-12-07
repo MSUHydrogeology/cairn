@@ -123,10 +123,20 @@ The installed plugins and native receipt behavior are ready for release preparat
 
 ## Plan costs
 
-checkout is not configured for Meter
+The worktree had no Meter binding at archive. Backfilled from this repository's verified main-checkout Meter evidence through archive commit `06c4c2d51`. Meter reported partial coverage. Test time and agent turnaround are unknown.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| open-plan | gpt-6.2-sol | high | 23 | 1384634 | unknown | unknown |
+| resolve-plan-reviews | gpt-6.2-sol | high | 7 | 485179 | unknown | unknown |
+| implement-parity | gpt-6.2-sol | high | 12 | 788537 | unknown | unknown |
+| release-and-reference | gpt-6.2-sol | high | 57 | 4654063.2 | unknown | unknown |
+| verify-reference | gpt-6.2-sol | high | 44 | 3839760.4 | unknown | unknown |
+| verify-and-document | gpt-6.2-sol | high | 4 | 369697.6 | unknown | unknown |
+| code-review-handoff | gpt-6.2-sol | high | 16 | 1417189.6 | unknown | unknown |
+| resolve-coverage | gpt-6.2-sol | high | 12 | 1095084.2 | unknown | unknown |
+| declare-bridge-guard | gpt-6.2-sol | high | 8 | 766912.4 | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 3 | 285707.4 | unknown | unknown |
+| archive | gpt-6.2-sol | high | 4 | 391471.8 | unknown | unknown |
 
 Commits: 11 before the archive commit (changed the plan or name it).

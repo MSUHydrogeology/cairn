@@ -32,11 +32,19 @@ The [decision](../../proposals/archive/2026-12-07-codex-retire-work-intent-confi
 
 ## Plan costs
 
-checkout is not configured for Meter
+The worktree had no Meter binding at archive. Backfilled from this repository's verified main-checkout Meter evidence through archive commit `89a1d23b8`. Meter reported partial coverage. Test time and agent turnaround are unknown.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| planning | gpt-6.2-sol | high | 26 | 689041.6 | unknown | unknown |
+| internal-plan-review | gpt-6.2-sol | high | 12 | 124451.6 | unknown | unknown |
+| Internal Security Review | gpt-6.2-astra | frontier | 6 | 209606.4 | unknown | unknown |
+| plan-disposition | gpt-6.2-sol | high | 21 | 564516.8 | unknown | unknown |
+| implementation | gpt-6.2-sol | high | 11 | 179410 | unknown | unknown |
+| implementation-handoff | gpt-6.2-sol | high | 15 | 407125.6 | unknown | unknown |
+| code-review | gpt-6.2-sol | high | 6 | 55318.4 | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 4 | 112216.8 | unknown | unknown |
+| archive | gpt-6.2-sol | high | 6 | 168415.2 | unknown | unknown |
 
 Commits: 8 before the archive commit (changed the plan or name it).
 

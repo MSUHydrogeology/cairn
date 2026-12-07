@@ -96,10 +96,13 @@ Dispositions: R1 addressed by the scope correction and verified with the focused
 
 ## Plan costs
 
-Saved Meter report age 2 min. Overall coverage is unknown. Recent attribution recovery was partial. No measured rows match this plan.
+The worktree report had no matching rows at archive. Backfilled from this repository's verified main-checkout Meter evidence through archive commit `4231ce3a2`. Meter reported partial coverage. Test time and agent turnaround are unknown.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| open-plan | gpt-6.2-sol | high | 8 | 322858.4 | unknown | unknown |
+| internal-plan-review | gpt-6.2-sol | high | 12 | 103500.4 | unknown | unknown |
+| resolve-plan-review | gpt-6.2-sol | high | 9 | 113954 | unknown | unknown |
+| archive | gpt-6.2-sol | high | 5 | 134951.6 | unknown | unknown |
 
 Commits: 8 before the archive commit (changed the plan or name it).

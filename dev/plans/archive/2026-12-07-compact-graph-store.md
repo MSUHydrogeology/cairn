@@ -78,10 +78,17 @@ The review covered `df2e0593b` and `46c0376f`. This revision resolves its only f
 
 ## Plan costs
 
-Saved Meter report age 4 min. Overall coverage is unknown. Recent attribution recovery was partial. No measured rows match this plan.
+The worktree report had no matching rows at archive. Backfilled from this repository's verified main-checkout Meter evidence through archive commit `b58d7ca8f`. Meter reported partial coverage. Test time and agent turnaround are unknown.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| open-plan | gpt-6.2-sol | high | 7 | 109626 | unknown | unknown |
+| internal-plan-review | gpt-6.2-sol | high | 14 | 236141.2 | unknown | unknown |
+| resolve-plan-review | gpt-6.2-sol | high | 4 | 65237.6 | unknown | unknown |
+| implement-compact-store | gpt-6.2-sol | high | 73 | 1766352 | unknown | unknown |
+| handoff-code-review | gpt-6.2-sol | high | 18 | 492259.6 | unknown | unknown |
+| internal-code-review | gpt-6.2-sol | high | 6 | 171940 | unknown | unknown |
+| resolve-code-review | gpt-6.2-sol | high | 3 | 90596 | unknown | unknown |
+| archive | gpt-6.2-sol | high | 5 | 140657.6 | unknown | unknown |
 
 Commits: 8 before the archive commit (changed the plan or name it).

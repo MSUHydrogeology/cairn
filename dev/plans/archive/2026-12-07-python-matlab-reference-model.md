@@ -36,11 +36,28 @@ The [accepted proposal](../../proposals/archive/2026-12-07-codex-python-matlab-r
 
 ## Plan costs
 
-checkout is not configured for Meter
+The worktree had no Meter binding at archive. Backfilled from this repository's verified main-checkout Meter evidence through archive commit `d6f1973f9`. Meter reported partial coverage. Test time and agent turnaround are unknown.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| decision | gpt-6.2-sol | high | 7 | 552069.8 | unknown | unknown |
+| planning | gpt-6.2-sol | high | 23 | 1897214.2 | unknown | unknown |
+| plan-review | gpt-6.2-sol | high | 14 | 204418 | unknown | unknown |
+| plan-response | gpt-6.2-sol | high | 10 | 862717.8 | unknown | unknown |
+| 1. Scientific contract | gpt-6.2-astra | frontier | 11 | 459870.4 | unknown | unknown |
+| standalone-integration | gpt-6.2-sol | high | 26 | 2392694.4 | unknown | unknown |
+| scientific-gate | gpt-6.2-sol | high | 37 | 3379253 | unknown | unknown |
+| implementation-python | gpt-6.2-sol | high | 23 | 400534.8 | unknown | unknown |
+| implementation-matlab | gpt-6.2-sol | high | 32 | 379371.2 | unknown | unknown |
+| implementation-python-review | gpt-6.2-sol | high | 14 | 174459.6 | unknown | unknown |
+| well-face-clarification | gpt-6.2-sol | high | 20 | 1828373.2 | unknown | unknown |
+| implementation-matlab-review | gpt-6.2-sol | high | 15 | 165251.2 | unknown | unknown |
+| export-scope | gpt-6.2-sol | high | 10 | 786661.2 | unknown | unknown |
+| plot-export | gpt-6.2-sol | high | 8 | 68252.8 | unknown | unknown |
+| implementation-handoff | gpt-6.2-sol | high | 16 | 147682.8 | unknown | unknown |
+| code-review | gpt-6.2-sol | high | 7 | 110578 | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 3 | 27463.6 | unknown | unknown |
+| archive | gpt-6.2-sol | high | 3 | 31548 | unknown | unknown |
 
 Commits: 13 before the archive commit (changed the plan or name it).
 

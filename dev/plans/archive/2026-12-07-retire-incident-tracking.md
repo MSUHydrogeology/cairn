@@ -87,11 +87,23 @@ Step 1 completes the prompt change on its own commit while the checker remains f
 
 <!-- The archive command fills this table from saved measurements. -->
 
-checkout is not configured for Meter
+The worktree had no Meter binding at archive. Backfilled from this repository's verified main-checkout Meter evidence through archive commit `3d44b5b9d`. Meter reported partial coverage. Test time and agent turnaround are unknown.
 
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
-| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+| plan-open | gpt-6.2-astra | frontier | 29 | 2057888 | unknown | unknown |
+| plan-review | gpt-6.2-sol | high | 10 | 116065.6 | unknown | unknown |
+| plan-revision | gpt-6.2-astra | frontier | 7 | 555284.8 | unknown | unknown |
+| implementation-prompt | gpt-6.2-astra | frontier | 5 | 478732.8 | unknown | unknown |
+| implementation-prompt | gpt-6.2-sol | high | 9 | 227475.2 | unknown | unknown |
+| implementation-runtime | gpt-6.2-sol | high | 78 | 1635306 | unknown | unknown |
+| 3 | gpt-6.2-astra | frontier | 68 | 5792454.4 | unknown | unknown |
+| 4 | gpt-6.2-astra | frontier | 34 | 3296896 | unknown | unknown |
+| implementation-handoff | gpt-6.2-sol | high | 15 | 316659.6 | unknown | unknown |
+| code-review | gpt-6.2-sol | high | 15 | 313922 | unknown | unknown |
+| implementation-claim-check | gpt-6.2-sol | high | 7 | 163601.6 | unknown | unknown |
+| closeout | gpt-6.2-sol | high | 10 | 230048.4 | unknown | unknown |
+| archive | gpt-6.2-sol | high | 7 | 171341.6 | unknown | unknown |
 
 Commits: 9 before the archive commit (changed the plan or name it).
 
