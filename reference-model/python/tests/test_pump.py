@@ -46,10 +46,21 @@ def test_mirrored_pump(load_case):
         assert mirror.budget[step - 1] == pytest.approx((right, left, *rates), abs=scale, rel=0)
 
 
-def test_well_face(load_case):
+@pytest.mark.parametrize(
+    ("length", "cells", "interface", "face_x", "center_x", "left_x"),
+    [
+        (4, 8, 1, 1, 1.25, 0.99),
+        (0.2, 10, 0.1, 0.06, 0.07, 0.059),
+        (1, 10, 0.5, 0.3, 0.35, 0.299),
+    ],
+    ids=["dyadic", "decimal-short-domain", "decimal-unit-domain"],
+)
+def test_well_face(load_case, length, cells, interface, face_x, center_x, left_x):
     case = load_case("verification/mixed-pump.json")
+    case.update(length_m=length, cells=cells, interface_m=interface)
+    case["well"]["x_m"] = center_x
     center = solve(case)
-    case["well"]["x_m"] = 1
+    case["well"]["x_m"] = face_x
     face = solve(case)
     assert center.x_m == face.x_m
     assert center.heads.keys() == face.heads.keys()
@@ -57,3 +68,6 @@ def test_well_face(load_case):
         assert center.heads[step] == pytest.approx(face.heads[step], abs=1e-9, rel=0)
     for before, after in zip(center.budget, face.budget, strict=True):
         assert before == pytest.approx(after, abs=1e-8, rel=0)
+    case["well"]["x_m"] = left_x
+    left = solve(case)
+    assert left.heads[case["steps"]] != pytest.approx(face.heads[case["steps"]], abs=1e-9, rel=0)

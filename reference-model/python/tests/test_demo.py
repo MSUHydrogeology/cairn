@@ -14,6 +14,7 @@ cases/demo.json — supplies both complete demo runs and the rejected input vari
 """
 
 import csv
+import json
 from math import exp, fsum, isfinite, pi, sin
 import subprocess
 import sys
@@ -24,12 +25,12 @@ import pytest
 from groundwater import solve
 
 
-def _command(config, monkeypatch, case_dir, action, path):
+def _command(config, monkeypatch, action, case, path, *, check=True):
     root = config.rootpath
     monkeypatch.setenv("PYTHONPATH", str(root / "src"))
-    subprocess.run(
-        [sys.executable, "-B", "-m", "groundwater", action, str(case_dir / "demo.json"), str(path)],
-        cwd=root, check=True, capture_output=True, text=True,
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "groundwater", action, str(case), str(path)],
+        cwd=root, check=check, capture_output=True, text=True,
     )
 
 
@@ -45,7 +46,7 @@ def _numbers(file, expected_header):
 
 
 def test_demo(pytestconfig, monkeypatch, case_dir, tmp_path):
-    _command(pytestconfig, monkeypatch, case_dir, "run", tmp_path)
+    _command(pytestconfig, monkeypatch, "run", case_dir / "demo.json", tmp_path)
     heads = _numbers(tmp_path / "heads.csv", "step,time_day,x_m,head_m")
     budget = _numbers(
         tmp_path / "budget.csv",
@@ -73,7 +74,7 @@ def test_demo(pytestconfig, monkeypatch, case_dir, tmp_path):
 
 def test_demo_plot(pytestconfig, monkeypatch, case_dir, load_case, tmp_path):
     path = tmp_path / "heads.svg"
-    _command(pytestconfig, monkeypatch, case_dir, "plot", path)
+    _command(pytestconfig, monkeypatch, "plot", case_dir / "demo.json", path)
     svg = ElementTree.parse(path).getroot()
     ns = {"svg": "http://www.w3.org/2000/svg"}
     labels = {node.text for node in svg.findall("svg:text", ns)}
@@ -115,3 +116,16 @@ def test_invalid_case(load_case, field, value):
     case[field] = value
     with pytest.raises(ValueError):
         solve(case)
+
+
+def test_overflowing_final_time(pytestconfig, monkeypatch, load_case, tmp_path):
+    case = load_case("demo.json")
+    case.update(dt_day=1e308, steps=2, output_steps=[0, 2])
+    case["left"]["value"] = 0
+    path = tmp_path / "overflow.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    destination = tmp_path / "outputs"
+    completed = _command(pytestconfig, monkeypatch, "run", path, destination, check=False)
+    assert completed.returncode != 0
+    assert "final time" in completed.stderr
+    assert not destination.exists()

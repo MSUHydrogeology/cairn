@@ -2,9 +2,8 @@
 # Copyright (c) 2026 Anthony Kendall and the Cairn contributors
 """Cell-centered, one-dimensional confined groundwater flow."""
 
-from bisect import bisect_right
 from dataclasses import dataclass
-from math import fsum, isfinite
+from math import floor, fsum, isfinite
 from sys import float_info
 
 
@@ -66,7 +65,10 @@ def solve(case):
       resistance at interfaces, inward-signed end rates and one cell extraction.
     - Output heads include exactly the requested steps in order. Each budget
       tuple has left, right, recharge, well, storage and residual rates in order.
-    - Reject invalid case fields and raise ArithmeticError on a failed balance.
+    - Assign a well on a cell face to the right-hand cell using the SPEC.md
+      floating-point tie rule. The right end belongs to the final cell.
+    - Reject invalid case fields, including overflow at the final time, and
+      raise ArithmeticError on a failed balance.
     """
     if not isinstance(case, dict) or not isinstance(case.get("id"), str) or not case["id"]:
         raise ValueError("id must be a nonempty string")
@@ -83,6 +85,8 @@ def solve(case):
     length = _number(case["length_m"], "length_m", positive=True)
     width = length / count
     dt = _number(case["dt_day"], "dt_day", positive=True)
+    if not isfinite(steps * dt):
+        raise ValueError("final time (steps times dt_day) must be finite")
     storage_per_m = _number(case["storativity"], "storativity", positive=True) * width
     storage = storage_per_m / dt
     initial = _number(case["initial_head_m"], "initial_head_m")
@@ -102,7 +106,11 @@ def solve(case):
     pumping = _number(well["extraction_m2_day"], "well.extraction_m2_day")
     if not 0 <= location <= length or pumping < 0:
         raise ValueError("well requires x_m within the domain and nonnegative extraction")
-    pumped_cell = bisect_right([i * length / count for i in range(1, count)], location)
+    coordinate = (location / length) * count
+    nearest = round(coordinate)
+    if 0 < nearest < count and abs(coordinate - nearest) <= 8 * float_info.epsilon * max(1, abs(coordinate)):
+        coordinate = nearest
+    pumped_cell = min(count - 1, floor(coordinate))
 
     transmissivity = [left_t] * split + [right_t] * (count - split)
     faces = [
