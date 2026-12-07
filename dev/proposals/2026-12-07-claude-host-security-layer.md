@@ -2,15 +2,15 @@
 
 **Author**: Claude Sonnet 5.5 (Strategy)
 **Status**: awaiting-review
-**Review**: usual + Security Review
+**Review**: usual
 **Proposed tier**: standard
-**Plan review**: required(Internal + Internal Security Review)
+**Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: dev/rules/protected-surfaces.md
 
 ## Decision summary
 
-Cairn turns on the free security scanning its host offers, tells adopters to do the same in each security module, measures what the host layer and Cairn's own checks each miss on real history, and then audits the weight of Cairn's scanner wrappers. Cairn's checks stay; host tools are added, never substituted.
+Cairn turns on the free security scanning its host offers, tells adopters to do the same in each security module, measures what the host layer and Cairn's own checks each miss on real history, and then audits the weight of Cairn's scanner wrappers. Cairn's checks stay; host tools are added, never substituted. Each removal from Cairn's checks is a separate proposal with its own Security Review.
 
 ## Context
 
@@ -27,12 +27,12 @@ The Maintainer, 2026-12-04, against retiring duplicated checks: "If we all rely 
 
 Four steps, in the note's order. Each is its own unit of work.
 
-1. **Turn on the host layer for Cairn.** Secret scanning, push protection, CodeQL default setup and private vulnerability reporting. These are repository settings, which only the Maintainer changes; this step is the Maintainer's, and an agent does not make it. Say who reads the alerts when it is done.
-2. **Tell adopters.** One short paragraph in each security module: turn on what your host provides as well, with the GitHub and GitLab names. In the adoption levels, "turn on your host's secret scanning" becomes the level 1 security step. Text only.
-3. **Measure overlap.** Run both layers over the same commits of Cairn and one adopter. Record what each finds that the other misses, for secrets and Python patterns. For dependencies, check whether the two advisory sources differ in practice. A run over many files needs the Maintainer's yes (host, count, time) first.
+1. **Turn on the host layer for Cairn.** Secret scanning, push protection, Dependabot security updates, CodeQL default setup, private vulnerability reporting, and branch protection on `master` (the last two settings the note found off; the Maintainer may leave branch protection off and say why). These are repository settings, which only the Maintainer changes; this step is the Maintainer's, and an agent does not make it. Say who reads the alerts when it is done.
+2. **Tell adopters.** One short paragraph in each security module: turn on what your host provides as well, with the GitHub and GitLab names. In the adoption levels, "turn on your host's secret scanning" becomes the level 1 security step. Text only. The GitHub half can be written now; the GitLab half waits on decision 2.
+3. **Measure overlap.** Run both layers over the same commits of Cairn and one adopter. On Cairn the host side is GitHub's tools; on the adopter, GitHub's tools do not run, so the host side there is GitLab's equivalents if the tier has them (decision 2), and otherwise the adopter is left out and a second Cairn-side offline scanner is the comparison. Before step 4 reads the result, step 3 states its sample: how many commits and which secret types, set by the plan; a zero miss rate on a small sample does not count as evidence. Record what each finds that the other misses, for secrets and Python patterns. For dependencies, check whether the two advisory sources differ in practice. A run over many files needs the Maintainer's yes (host, count, time) first.
 4. **Audit the wrapping.** For each refusal and guard in the wrappers, ask what attack it stops and whether a scientific project faces it. A Cairn check is simplified only when it finds nothing the host layer misses, rests on the same source, and is not the only layer for a GitLab or offline project. Each removal goes through a Security Review, with the guard's reason recorded first.
 
-Steps 1 and 2 can happen now. Steps 3 and 4 are v0.11 work, and 3 feeds 4. Step 4's removals are separate changes with their own proposals; this proposal does not authorize any.
+Step 1 and the GitHub half of step 2 can happen now. Steps 3 and 4 are v0.11 work, and 3 feeds 4. Step 4's removals are separate changes with their own proposals; this proposal does not authorize any.
 
 **What could go wrong.** Alerts nobody reads protect nothing. A private adopter repository should check its data rules before a host tool reads its code. The audit could cut a guard that mattered; the Security Review is the control. The wrappers are protected surfaces (`run_portable_security_sweeps.py`, the security stack), so step 4 changes carry heavy-tier obligations even though this proposal's own scope is settings, text and measurement.
 
@@ -52,7 +52,7 @@ Step 2 edits the security modules in `templates/modules/` and the adoption-level
 
 ## Evidence / verification plan
 
-Measured so far: only the note's figures (repository settings read through the GitHub API, line counts with `wc -l`), which I did not recheck. Step 1 is verified by reading the settings back. Step 2 by the prose gates. Step 3 is the evidence: a table of findings per layer on named commits, each miss traceable to a commit. No scientific result is touched, so no expected-value check applies.
+Measured so far: only the note's figures, dated 2026-12-04 and not refreshed (the plan re-measures them) (repository settings read through the GitHub API, line counts with `wc -l`), which I did not recheck. Step 1 is verified by reading the settings back. Step 2 by the prose gates. Step 3 is the evidence: a table of findings per layer on named commits, each miss traceable to a commit. No scientific result is touched, so no expected-value check applies.
 
 ## Signals the change is wrong
 
@@ -83,3 +83,7 @@ I read the proposal, the review rules and `dev/rules/protected-surfaces.md`. I r
 6. **Dated figures.** "231 commits ahead on 2026-11-16" and the 10,000-line count are from the note and unrefreshed. Satisfier: re-measure at the plan, or mark as dated.
 
 The "alerts nobody reads" risk is named and tied to Decision 1; good. **Not checked:** the line counts, the repository settings, and which of the six module pages step 2 would edit.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All six accepted. 1: I dropped the Security Review lines and the heavy-tier claim; steps 1 to 3 change no protected surface, and each step-4 removal carries its own proposal and Security Review. 2: step 3 says what runs on the adopter. 3: step 2 is split into a GitHub half now and a GitLab half later. 4: Dependabot security updates and branch protection added to step 1. 5: step 3 states its sample before step 4 reads it. 6: figures marked dated, re-measured at the plan.
