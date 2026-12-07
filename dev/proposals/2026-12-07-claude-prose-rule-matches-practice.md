@@ -10,11 +10,11 @@
 
 ## Decision summary
 
-Cairn changes its functional-prose rule so that it describes what agents do. Today the rule names `dev/tools/exact_replace.py` and asks for `dev/tools/prose_diff.py` output in trivial-lane commit bodies; agents edit with their harness's exact-replacement tool, and the assessment found 3 of 4,824 commit messages since 2026-11-07 carrying prose-diff output. The proposal offers two directions and asks the Maintainer to pick one.
+Cairn changes its functional-prose rule so that it describes what agents do. Today the rule names `dev/tools/exact_replace.py` and asks for `dev/tools/prose_diff.py` output in trivial-lane commit bodies; agents edit with their harness's exact-replacement tool, and I recounted: of 4,842 commits since 2026-11-07, 3 bodies carry actual prose-diff output (the "Prose diff:" label; 22ec4c4fc shows the output form), 33 mention the tool by name, mostly in commits that maintain it, and 79 mention `exact_replace`. The proposal offers two directions and asks the Maintainer to pick one.
 
 ## Context
 
-The [tools assessment](../strategy/2026-12-07-claude-dev-tools-assessment.md), measured 2026-12-07: `agent_collaboration.md` line 313 says edits to functional prose are "by exact replacement or patch (`dev/tools/exact_replace.py` makes the exact replacement)" and lines 314 to 315 require `prose_diff.py` output in trivial-lane commit bodies. Both tools load, print help and have tests (6 files for `exact_replace.py`). The commit-message count is the note's; a commit body may hold the output without it being counted, and I did not recount.
+The [tools assessment](../strategy/2026-12-07-claude-dev-tools-assessment.md), measured 2026-12-07: `agent_collaboration.md` line 313 says edits to functional prose are "by exact replacement or patch (`dev/tools/exact_replace.py` makes the exact replacement)" and lines 314 to 315 require `prose_diff.py` output in trivial-lane commit bodies. Both tools load, print help and have tests (6 files for `exact_replace.py`). The recount used a Python search of `git log --since=2026-11-07` full messages with the case-insensitive pattern `prose diff\s*:` for output, tested against 22ec4c4fc (a known body with output) before use; `prose[_-]diff` for mentions. What it cannot do: identify trivial-lane prose commits, since only 6 messages say "trivial lane" (none with output) and the lane is not recorded in a field. So the share among trivial-lane commits is unmeasured; the 3 is a count of output, and the proper denominator is unknown. No test file pins the rule's wording (a `git grep` of tests for its phrases found none); the template copy at `templates/core/dev/agent_collaboration.md` line 411 carries the same sentence.
 
 The rule matters because the "never regenerate or rewrap" half protects against agents silently rewriting rule text, and a trivial-lane commit with no review needs some evidence the edit did not change a rule.
 
@@ -22,11 +22,11 @@ The rule matters because the "never regenerate or rewrap" half protects against 
 
 Two options. Option 1 is recommended.
 
-**Option 1: describe the tools as available, keep the duties.**
+**Option 1 (recommended, in the narrower form): describe the tools as available, keep the duties, and keep the tool output where a rule file is touched.**
 - Keep: edit by exact replacement or patch, never regenerate or rewrap, list deliberate rule changes in the commit body, a removed or changed rule makes the edit non-trivial.
-- Change: "`exact_replace.py` makes the exact replacement" becomes "a harness's exact-replacement tool, or `exact_replace.py`, does". "Include `prose_diff.py` output in trivial-lane commit bodies" becomes a duty to show, in the body, that no rule was removed or changed, by `prose_diff.py` output or by one sentence naming the lines edited.
+- Change: "`exact_replace.py` makes the exact replacement" becomes "a harness's exact-replacement tool, or `exact_replace.py`, does". "Include `prose_diff.py` output in trivial-lane commit bodies" becomes a duty to show, in the body, that no rule was removed or changed, by `prose_diff.py` output where the edit touches `AGENTS.md` or a rule file, and by one sentence naming the lines edited elsewhere.
 
-**Option 2: make the tools part of the routine.** The commit check runs `prose_diff.py` and refuses a trivial-lane prose commit without its output. That keeps the rule as written but adds behavior to a guarded path, so it would carry the heavier tier and a Security Review of the check, and costs every prose commit a step.
+**Option 2: make the tools part of the routine.** The commit check (the intent pre-commit check, `dev/tools/_intent/`, or a new hook; the plan would name the file) runs `prose_diff.py` and refuses a trivial-lane prose commit without its output. That keeps the rule as written but adds a gate on a guarded path, so it would be heavy with a Security Review of the check, and costs every prose commit a step.
 
 **What could go wrong.** Option 1 loosens an evidence requirement: a body sentence is easier to fake than tool output. The rule's own safeguard is that any removed or changed rule makes the edit non-trivial; Option 1 keeps that. The rule file is agent-directed, so the plan must keep the agent duties and their home, not delete them.
 
@@ -44,7 +44,7 @@ A rule that names a tool nobody uses teaches agents to ignore the rule's other c
 
 ## Documentation / doctrine surface
 
-`dev/agent_collaboration.md` lines 313 to 315, the template copy in `templates/core/dev/agent_collaboration.md` if it carries the same sentence (the plan checks), the `AGENTS.md` pointer if its wording changes, and the two tools' help text if it repeats the rule. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md). This edits functional prose, so it goes by exact replacement.
+`dev/agent_collaboration.md` lines 313 to 315, the template copy in `templates/core/dev/agent_collaboration.md` if it carries the same sentence (line 411, same sentence), the `AGENTS.md` pointer if its wording changes, and the two tools' help text if it repeats the rule. Routing per [`dev/DOCUMENTATION_PLAN.md`](../DOCUMENTATION_PLAN.md). This edits functional prose, so it goes by exact replacement.
 
 ## Evidence / verification plan
 
@@ -58,7 +58,7 @@ Measured so far: the note's counts; I read the rule lines but did not run either
 ## Decisions the Maintainer must make
 
 1. **Option 1 or Option 2** (recommended: Option 1).
-2. **Evidence form** under Option 1: tool output or a sentence, or require the tool output only for edits to `AGENTS.md` and rule files.
+2. **Evidence form** under Option 1: the proposal recommends tool output for edits to `AGENTS.md` and rule files and a sentence elsewhere; say if you want a sentence everywhere or output everywhere.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
 
@@ -73,3 +73,7 @@ Reviewed commit: `0d3b24bc5`
 5. **Mirror and tool help.** The proposal says the plan checks the template copy and tool help; it should say which tests pin the rule text (the edit is functional prose and could break one).
 
 **Not checked:** the 3-of-4,824 count itself, the template copy, and the six `exact_replace.py` test files.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All five accepted. 1: recounted with a tested pattern; 3 of 4,842 commits since 2026-11-07 carry output, 33 mention the tool. 2: the trivial-lane denominator cannot be measured from commit messages, and the proposal now says so instead of implying a rate. 3: the narrower form is now the recommendation. 4: Option 2 names where its check would live. 5: no test pins the wording; the template copy is named.
