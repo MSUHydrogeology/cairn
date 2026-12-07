@@ -1,7 +1,7 @@
 # Plan: Build the Python and MATLAB groundwater reference projects
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-python-matlab-reference-model.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [conventions](../rules/conventions.md), and [scientific verification](../agent_collaboration.md#verification).
@@ -250,3 +250,11 @@ cases. It does not establish solver accuracy for arbitrary inputs.
 **Briefing for the Maintainer.** The native delivery and Python graph evidence
 support closing this plan. The MATLAB graph is the second accepted outcome and
 still needs the pinned adapter evidence from #114.
+
+## Implementation closeout
+
+The first accepted outcome is complete. The independent code review at
+`865851529` closed all five findings with the solver, public tests and
+documentation cited above. Both standalone native projects and the scoped
+Python graph run passed on the Mac. The release board tracks the required
+MATLAB graph run as a separate outcome after the pinned adapter in #114.
