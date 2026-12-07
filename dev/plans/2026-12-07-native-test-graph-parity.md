@@ -1,7 +1,7 @@
 # Plan: Connect pytest and MATLAB to the existing promise graph
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-native-test-graph-adapters.md
-**Status**: awaiting-plan-review
+**Status**: ready-to-implement
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md) and [certifying runs](../rules/certifying-runs.md)
@@ -20,6 +20,14 @@ The selector already owns tracked input reads, dependency selection and result k
 2. **Native execution.** Demultiplex the already validated selection by plugin. Keep the existing combined file count, approval, private checkout, resume, preview, retry, seeded spot checks and evidence admission. Wrap the present pytest launcher and reporting path. The MATLAB bridge invokes a fixed native helper in the private checkout, reads a tracked setup entry, verifies declared MATLAB file binding and collects each selected file with `testsuite`. Compare the exact native case inventory and results. Match the build observed at launch with the local runtime identity used for canary admission. Route `-n` to pytest; MATLAB batches may run serially. Named adapter canaries use the present admission rules. A refused attempt produces no new pass and preserves earlier records under the current applicability rule.
 3. **Certification and installation.** Feed native tracked file membership and normalized collection facts to the existing independent release reader. Bind the driver to the exact committed candidate, verify eligibility and identity on the host, and admit only complete per-file receipts to the current release projection. Keep Cairn-only release commands and required security groups at their current boundary. Put the registry and MATLAB driver twins in the existing `test-graph` install map and document opt-in activation in both module guides. Preserve installer ownership and byte-for-byte copies. Project settings are bounded data naming registered plugins, scopes and tracked inputs. They supply no arbitrary launcher. Keep all project tests outside the adopter install.
 4. **Reusable reference framework.** Use one unshipped driver to export each committed reference translation and its shared cases, install the graph from the named Cairn candidate, initialize independent temporary Git checkouts and invoke the public graph. Keep language-specific setup, runtime and test selections in each translation’s fixture or small configuration. A later direct translation can add those inputs without duplicating the verification code. Use two unrelated guarded files, change and revert one committed case and check selection, stale/current state and restored applicability. Add only reference behaviors needed to exercise a plugin promise. A Mac release guard invokes this framework on both translations. Keep the runtime-free malformed-result guard with the existing graph tests.
+
+### Plugin boundary and execution paths
+
+Reuse the ordinary launch, certification execution, independent collection and release spot check entrances. One graph selection feeds all four paths. Only the plugins needed for eligible files and canaries participate in runtime admission. Bind the relevant runtime identities to the current resume checks. Update graph-port fixtures that copy named tool files.
+
+Use a fixed per-invocation request and response at the native subprocess boundary. Exchange bounded JSON for the committed acquisition, requested paths and mode, case identities and outcomes. Reuse pytest’s existing reporter behind its plugin. Git retains the committed tree. The graph retains the tested commit and applicable input key per file. Existing status projection, record retention and receipt rules apply.
+
+Resolve the MATLAB launcher from host settings outside the checkout. Start the fixed committed driver with a bounded request, controlled startup and search paths, and an exact tracked setup entry. Verify helper, setup, callable and observed runtime identity against the parent’s inputs, including before publication. Keep license settings out of reports. Validate the report in runner-owned scratch space against the approved batch. The verified file owner selects report and receipt validators, including during replay. Use one foreign-origin refusal and the malformed-report guard to exercise those boundaries.
 
 Proposed paths:
 - `dev/tools/test_graph_plugins.py`
@@ -42,7 +50,8 @@ Follow the [accepted Decision](../proposals/archive/2026-12-07-codex-native-test
 
 - Run the focused existing Python graph port promises affected by the wiring. Demonstrate a pre-existing Python pass through the new reader. In a bounded mixed workspace, exercise the public commands and their existing branches through both plugins. Reuse existing tests for unchanged graph policy. Show the combined run-limit refusal and report absent runtime or rejected evidence without inventing a verdict.
 - Run the permanent verifier from an authorized Mac candidate. Record pinned source, runtime, setup and file counts for both translations. Open the same committed reference inputs on the launch side and refuse a missing tracked or shadowed input. Show malformed collection, missing, duplicate and incomplete results yield no admitted pass. Use one deliberately invalid driver or runtime report to show the independent provenance check refuses it.
-- Register the native verification guard in the existing Mac release roster without altering the other hosts’ eligibility. Prove a real native file, from the translated groundwater suite, is independently collected and receives an eligible Mac certification receipt in a clean committed Cairn acceptance checkout. Show loss of that receipt leaves the expected gap. Use authorized scopes under the existing certification rule. The release cut still uses its own required candidate and approvals.
+- Register the native verification guard in the existing Mac roster. For receipt evidence, make a temporary clean committed Cairn acceptance candidate with the direct MATLAB translation and demo inputs under a distinct tracked scope and its `testPublic.m` in the independent Mac roster. Derive membership from the tracked configuration before collection. Run `--collect-roster --files` and `--certification --files` for the named file and its required canary within the existing approval rule. Confirm the exact native receipt and the file-specific gap when omitted, including when collection omits the file. Leave the existing Python host groups, protected nodes, other checks and accepted skip policy in force. The release cut uses its own candidate and approvals.
+- In the mixed checkout with MATLAB unavailable, record a named Python pass and show the selected MATLAB file cannot supply a new pass. Start from a valid result when checking rejected evidence and verify existing applicable receipts still project through the current rules.
 - Check fresh install and upgrade under the current map, with a Python-only configuration and a native opt-in. Check shipped-byte parity, the marker and membership guards, and exclusion of the reference model and tests from adopter packages. Use the claim, link, snippet and neutrality gates and the committed affected coverage comparison.
 
 ## Plan review -- Codex (Independent Internal Plan Reviewer) -- 2026-12-07
@@ -80,3 +89,14 @@ I traced the ordinary launcher and binding checks, the release candidate byte ve
 **[S3] Verify required native Mac membership independently of the plugin report.** The release path already compares a separately tracked test set with discovery. Extend that comparison for the committed MATLAB scope. A driver reporting fewer files must leave the omitted required file visible to the release verdict. Keep the existing Python host groups, protected nodes and exact skip rules. A missing MATLAB runtime leaves a required native file without a receipt. The planned native file and missing-receipt check can prove this without a whole-roster launch. [Tracked candidate membership](../tools/graph_release.py#L304) · [Roster comparison](../tools/test_graph_roster.py#L347) · [Independent protected membership](../../tests/security_manifest.py#L98)
 
 **Briefing for the Maintainer.** These are launch and evidence checks at the plugin boundary. The graph’s selection, verdict and release rules can stay in place.
+
+## Response to plan reviews -- Codex (Implementation) -- 2026-12-07
+
+- I1 binds the same plugin boundary to all four launch paths and keeps the Python port fixtures working.
+- I2 specifies a committed Cairn acceptance candidate with an actual MATLAB roster file, its independently acquired receipt and the file-specific gap check.
+- I3 scopes runtime admission and the absent-runtime check to the eligible selection and canaries.
+- S1 binds the host launcher, committed driver and setup to the launch and publication checks, with one foreign-origin refusal.
+- S2 validates bounded reports and uses the same backend identity for acquisition and receipt replay.
+- S3 derives Mac membership from the committed scope and independently checks it against collection while preserving the existing roster and skip policies.
+
+The Maintainer confirmed that the work changes how languages plug in. A launch has fixed committed inputs. The store keeps per-file keys and commits under its existing rules. JSON carries native requests and results across the process boundary.
