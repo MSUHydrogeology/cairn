@@ -6,11 +6,11 @@
 **Proposed tier**: standard
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
-**Rules that apply**: bright lines only
+**Rules that apply**: `dev/rules/protected-surfaces.md` (the install and fidelity manifests change; it stays standard because it adds one file and changes no behavior of those surfaces)
 
 ## Decision summary
 
-Cairn adds one short shipped guide for benchmarking (measuring speed and memory against the code's own earlier numbers), offered to a project when a benchmark folder exists or a change claims a speed or memory effect. It is text only: no tool, no new check, and nothing in the test graph.
+Cairn adds one short shipped guide for benchmarking (measuring speed and memory against the code's own earlier numbers), offered to a project when a benchmark folder exists or a change claims a speed or memory effect. It is text only: no tool, no new check, and nothing in the test graph. It covers code components and, for whole-model runs too long to repeat, records one sample with the spread of its internal step times.
 
 Proposed paths: `templates/modules/team-gated/benchmarking.md` (the module and its install wiring are the plan's to name).
 
@@ -23,12 +23,12 @@ The Maintainer, 2026-12-07: "'unit testing' 'benchmarking' and 'validation' are 
 One guide, about 400 words, with these parts:
 
 1. **What it answers.** Benchmarking compares the code with its own earlier numbers, on the same machine and environment. It is not unit testing (does a piece behave) and not validation (is the science right); it is a measurement, and a measurement is noisy.
-2. **Method.** Fixed cases at two or three sizes, so scaling shows; each repeated; the noise measured before any threshold is set; machine and environment recorded; overlapping runs never timed.
-3. **Where things live.** Raw outputs stay outside Git and outside every test folder. Headline numbers, commit and machine go in a tracked baselines page. The run record is the one the scientific-operator guide already ships.
-4. **Who judges a slowdown.** The developer reports it; the Maintainer weighs the trade-off. A threshold flags a change, it never blocks one.
+2. **Method.** Fixed cases at two or three sizes, so scaling shows; each repeated, with the noise measured before any threshold is set (for a run too long to repeat, such as a whole-model run, record the spread of the per-step times inside the one run and say the number is one sample); machine and environment recorded; overlapping runs never timed.
+3. **Where things live.** Raw outputs stay outside Git and outside every test folder. Headline numbers, commit and machine go in a tracked baselines page. The guide carries its own two-line record shape (commit, environment, inputs, command, numbers), the same fields as the scientific-operator guide's private run record, so it does not need that guide installed.
+4. **Who judges a slowdown.** The developer reports it; the Maintainer weighs the trade-off. A threshold flags a change, it never blocks one. modflow_tools' 25% is that project's figure, quoted as an example, not a default.
 5. **Left to each project:** its cases, sizes, thresholds, tools and reference machine.
 
-**Offer trigger.** The guide is offered when a benchmark folder or marker exists, or a proposal claims a speed or memory change.
+**Offer trigger.** The guide is offered when a benchmark folder or marker exists, or a change or plan states a speed or memory effect.
 
 **Not in the test graph.** The graph picks the few tests a promise edit touches and stores pass or fail. A benchmark is a noisy number whose reference goes stale when the machine changes, which no promise hash sees. Putting it there would also put its outputs in a folder the graph walks, which is the #113 failure.
 
@@ -61,9 +61,9 @@ Measured so far: nothing by me. Every number above comes from the strategy note,
 
 ## Decisions the Maintainer must make
 
-1. **Scope** (strategy note, question 3): does benchmarking cover whole-model runs (LHM's step timings), or only code components as modflow_tools does (it leaves the MODFLOW solver out by design)? Recommendation: both, with the guide saying which the project chose.
+1. **Scope** (strategy note, question 3): does benchmarking cover whole-model runs (LHM's step timings) as well as code components (modflow_tools leaves the MODFLOW solver out by design)? Recommendation: both, with whole-model runs recorded as one sample and the guide saying which the project chose; answer "components only" to drop the whole-model sentence.
 2. **Reference machine** (question 5): which machine holds a project's baseline when agents work on several? Recommendation: the project names one and the baselines page records it.
-3. **Order**: this guide second, after validation, as the note recommends. Say so if you want it first.
+3. **Order**: this guide second, after validation, as the note recommends. The board numbers benchmarking step 2 and validation step 3, so the board rows would need re-ordering if you agree; say so if you want benchmarking first.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
 
@@ -81,3 +81,7 @@ I read the proposal, the strategy note, `dev/PLANNING.md` rows 2 to 3, `template
 6. **Order.** The board numbers benchmarking step 2 and validation step 3; this proposal and the note put validation first. Decision 3 asks, which is right; note the board row will need re-ordering if the Maintainer agrees.
 
 **Not checked:** word count (about 400), the baselines-page claim against modflow_tools itself, and the module-list wiring (the plan's job).
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All six findings accepted. 1: the Method now says what repeating and noise mean for a run too long to repeat, and Decision 1 offers "components only". 2: the trigger now reads "a change or plan states a speed or memory effect". 3: the guide carries its own two-line record shape. 4: the 25% is labelled that project's example. 5: the header lists `dev/rules/protected-surfaces.md` and the reason for standard. 6: Decision 3 notes the board re-order.
