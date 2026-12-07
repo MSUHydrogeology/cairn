@@ -1,6 +1,6 @@
 # Module: test-graph
 
-<!-- promises: Lists the test graph's installed tools, what they need, the first steps, its read-only coverage report, and which commands are Cairn's own. -->
+<!-- promises: Lists the test graph's installed tools, first steps, coverage report, graph store recovery and which commands are Cairn's own. -->
 
 **Selected when:** default-on.
 **Adds to:** seven tools in `dev/tools/` (`test_graph.py` and its
@@ -57,6 +57,27 @@ settings activate the native runners a project uses.
 
 Results live in the repository's Git folder, shared by its worktrees; nothing
 is committed.
+
+## Upgrading saved results
+
+Run `git rev-parse --git-common-dir` to find the shared Git directory.
+Cairn v0.10.1 reads format 12 from `test-graph/graph-<platform>.json`.
+If the runner reports older evidence, move the reported file to a backup
+location before recording new results. Rebuild with `run --files` for the
+tests you need, including any named canaries. Keep any old snapshot blobs
+with your backup if you need them. A short format-99 pointer file can stay
+in place.
+
+To translate format 11 yourself, back up the file and work on a copy.
+Set `format` to 12 and add a top-level `keyTable` array. For every
+`files[path][outcome]` result record and every `certification[path]`
+receipt with a `key` object, put each distinct `[input name, digest]`
+pair in the table once. Replace each `key` object with the array of its
+zero-based table indices. Keep missing or null receipt keys and all other
+fields as they are. Each result key still names every original input exactly
+once. The file limit is 16 MiB. The table and the total number of references
+each have a limit of one million entries. Place the translated file at the
+current name and use `status` to check it before recording new results.
 
 ## MATLAB tests
 

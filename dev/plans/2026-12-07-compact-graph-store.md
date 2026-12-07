@@ -1,7 +1,7 @@
 # Plan: Compact the test graph store
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-compact-graph-store.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [certifying runs](../rules/certifying-runs.md) and [working agreements](../rules/working-agreements.md)

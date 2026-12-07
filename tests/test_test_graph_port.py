@@ -249,21 +249,22 @@ def test_an_empty_board_says_why_with_fixed_text(tmp_path):
     config = test_graph.load_config(ROOT / "dev/tools")
     name = test_graph_run._GRAPH_NAME
     empty = test_graph_run._empty_board("0" * 64)
+    stored = empty | {"keyTable": []}
     secret = "SECRET-NAME"
     cases = {
         "no graph file is stored for this host": None,
         "cannot be read": "{not json",
         "newer tool code (format 99)": json.dumps(empty | {"format": 99}),
-        "fails a shape rule: the top-level keys": json.dumps(empty | {secret: 1}),
-        "fails a shape rule: the format number": json.dumps(empty | {"format": 4}),
-        "": json.dumps(empty),
+        "fails a shape rule: the top-level keys": json.dumps(stored | {secret: 1}),
+        "earlier graph": json.dumps(empty | {"format": 4}),
+        "": json.dumps(stored),
     }
     for expected, text in cases.items():
         (tmp_path / name).unlink(missing_ok=True)
         if text is not None:
             (tmp_path / name).write_text(text, encoding="utf-8")
         reason = test_graph_run._board_file_reason(tmp_path, config=config)
-        assert bool(reason) == bool(expected)
+        assert expected in reason if expected else not reason
         assert secret not in reason
     assert test_graph_run._board_refusal(empty, config=config) == ""
     assert test_graph_run._valid_board(empty, config=config)
@@ -508,86 +509,6 @@ def test_strict_release_refuses_parallel_start_before_collection(mode):
         cwd=ROOT, env=env, capture_output=True, text=True, check=False, timeout=30)
     assert result.returncode == 4
     assert "strict release/native evidence does not support xdist workers" in result.stderr
-
-
-def _format_9_board(root, tests, config):
-    """Write a format 9 board of the kind an earlier runner left: one snapshot, one pass per test file."""
-    from dev.tools import test_graph, test_graph_run
-
-    tree, ids = test_graph.read_worktree(root, config)
-    pytest_hash = test_graph_run.pytest_hash(root, config=config)
-    store = test_graph_run.find_store(root, create=True)
-    for path, identity in ids.items():
-        blob = test_graph._source_blob_id(path, identity, config)
-        if blob is not None:
-            assert _blob_of(tree[path]) == blob
-            (store / "blobs" / blob).write_bytes(tree[path])
-    snapshot = hashlib.sha256(json.dumps(sorted(ids.items())).encode()).hexdigest()
-    board = test_graph_run._empty_board(pytest_hash)
-    del board["generation"]  # a format 9 board has no token
-    board.update(format=9, seq=1, snapshots={snapshot: {"used": 1, "paths": ids}},
-                 files={path: {"pass": [{"snapshot": snapshot, "seq": 1, "skipped": 0,
-                                         "seconds": 0.1, "worktree": "earlier"}]} for path in tests})
-    (store / test_graph_run._GRAPH_NAME).write_text(json.dumps(board), encoding="utf-8")
-    return store, pytest_hash
-
-
-def test_a_format_9_board_reads_as_format_11_with_its_greens_kept_or_stale(graph_root):
-    """The Maintainer, 2026-12-01: "Go ahead and pre-populate that store from the last green runs"."""
-    from dev.tools import test_graph, test_graph_run
-
-    root = graph_root
-    config = test_graph.load_config(root)
-    store, pytest_hash = _format_9_board(root, (TARGET, NEIGHBOR), config)
-    before = (store / test_graph_run._GRAPH_NAME).read_bytes()
-    board = test_graph_run.read_board(store, pytest_hash, config=config)
-    record = board["files"][TARGET]["pass"][0]
-    assert record["key"]["test:" + TARGET]
-    assert (store / test_graph_run._GRAPH_NAME).read_bytes() == before  # a read changes nothing on disk
-
-    def states():
-        tree, ids = test_graph.read_worktree(root, config)
-        report = test_graph_run.board_report(board, tree, ids, config=config)
-        return {path: report["files"][path]["state"] for path in (TARGET, NEIGHBOR, FAILURE)}
-
-    assert states() == {TARGET: "green", NEIGHBOR: "green", FAILURE: "stale"}
-    (root / FAILURE).write_text(_test_body("failure-ran", 3), encoding="utf-8")  # a file no record depends on
-    (root / "README.md").write_text("unrelated\n", encoding="utf-8")
-    assert states() == {TARGET: "green", NEIGHBOR: "green", FAILURE: "stale"}
-    (root / "dev/component.py").write_text("def result():\n    return 2\n", encoding="utf-8")  # a guarded file
-    assert states() == {TARGET: "stale", NEIGHBOR: "stale", FAILURE: "stale"}
-    # `status` shows the same on the command line.
-    status = _graph(root, "status").stdout
-    assert "test_target.py: stale" in status
-
-    # A record whose snapshot is gone is dropped on conversion and reads as no record.
-    store, pytest_hash = _format_9_board(root, (TARGET,), config)
-    for blob in (store / "blobs").iterdir():
-        blob.unlink()
-    board = test_graph_run.read_board(store, pytest_hash, config=config)
-    assert TARGET not in board["files"]
-
-
-def test_a_format_10_board_keeps_its_records_and_gains_one_token(graph_root):
-    from dev.tools import test_graph, test_graph_run
-
-    root = graph_root
-    config = test_graph.load_config(root)
-    store, pytest_hash = _format_9_board(root, (TARGET, NEIGHBOR), config)
-    board = test_graph_run.read_board(store, pytest_hash, config=config)
-    assert board["generation"]
-    tenPath = store / test_graph_run._GRAPH_NAME
-    ten = {key: value for key, value in board.items() if key != "generation"} | {"format": 10}
-    tenPath.write_text(json.dumps(ten), encoding="utf-8")
-    converted = test_graph_run.read_board(store, pytest_hash, config=config)
-    assert converted["files"] == ten["files"] and converted["seq"] == ten["seq"]
-    again = test_graph_run.read_board(store, pytest_hash, config=config)
-    assert again["generation"] == converted["generation"]  # every read of the unwritten board agrees
-    assert test_graph_run.write_board(store, pytest_hash, lambda fresh: None, config=config)
-    written = json.loads(tenPath.read_text(encoding="utf-8"))
-    assert written["generation"] == converted["generation"]
-    assert written["files"] == ten["files"]
-    assert test_graph_run._empty_board(pytest_hash)["generation"] != test_graph_run._empty_board(pytest_hash)["generation"]
 
 
 def test_save_run_refuses_a_replaced_graph_whose_sequence_has_climbed(graph_root):
@@ -1912,7 +1833,7 @@ def test_newer_graph_store_is_left_intact_at_both_boundaries(graph_root):
     blobs = store / "blobs"
     blobs.mkdir(parents=True)
     (blobs / ("1" * 40)).write_bytes(b"retain")
-    path = store / f"board-{sys.platform}.json"
+    path = store / f"graph-{sys.platform}.json"
     newer = json.dumps({"format": 1000}).encode()
     path.write_bytes(newer)
     preview = _graph(root, "run", "--preview", "--files", CANARY, TARGET, status=4)
@@ -1955,13 +1876,14 @@ def _put_blob(blobs, raw):
 
 @pytest.mark.parametrize(
     "case", ["replace-refused", "change-raises-valueerror", "prepare-raises", "release-record"])
-def test_a_failed_write_records_nothing_and_deletes_no_blob(graph_root, monkeypatch, case):
+def test_a_failed_write_preserves_saved_evidence(graph_root, monkeypatch, case):
     from dev.tools import test_graph, test_graph_run as runner
 
     config = test_graph.load_config(graph_root / "dev/tools")
     store = runner.find_store(graph_root, create=True)
     blobs = store / "blobs"
     pytest_hash = runner.pytest_hash(graph_root, config=config)
+    blobs.mkdir()
     kept = b"kept = 1\n"
     (blobs / _blob_of(kept)).write_bytes(kept)  # present before the write: never ours to delete
 
@@ -2015,6 +1937,7 @@ def _lock_fixture(graph_root):
 
     config = test_graph.load_config(graph_root / "dev/tools")
     store = runner.find_store(graph_root, create=True)
+    (store / "blobs").mkdir()  # some probes include legacy snapshot data
     return runner, config, store, runner.pytest_hash(graph_root, config=config)
 
 
@@ -2162,14 +2085,8 @@ def _fixture_key(path):
     return {path: {"test:" + path: "1" * 64}}
 
 
-def _legacy_board(pytest_hash, *snapshots, format=9):
-    """A board of the kind an earlier runner wrote for another platform: snapshots that name blobs."""
-    return {"format": format, "pytestIni": pytest_hash, "seq": 0, "fingerprints": [], "files": {},
-            "snapshots": {f"{index:064x}": {"used": 0, "paths": paths} for index, paths in enumerate(snapshots)}}
-
-
 @pytest.mark.parametrize("scenario", ["same-board", "separate-boards", "rollback"])
-def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph_root, monkeypatch, scenario):
+def test_overlapping_writers_serialize_publication(graph_root, monkeypatch, scenario):
     import concurrent.futures
     import threading
 
@@ -2200,9 +2117,6 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
     seed = b"x = 1\n"
     first = b"x = 2\n"
     last = first if scenario == "rollback" else b"x = 3\n"
-    # Another platform's earlier board still names the seed blob, so pruning keeps it and nothing else.
-    (store / "board-legacy_platform.json").write_text(
-        json.dumps(_legacy_board(pytest_hash, {"dev/m.py": _blob_of(seed)})), encoding="utf-8")
     assert write(initial, seed)
     before = (store / first_board).read_bytes()
     if scenario == "rollback":
@@ -2220,7 +2134,6 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
         one = pool.submit(write, previous, first, first_inside)
         assert first_inside.wait(5)
         monkeypatch.setattr(runner, "_GRAPH_NAME", other_board)
-        monkeypatch.setattr(runner, "_BOARD_NAME", other_board.replace("graph-", "board-", 1))
         other = pool.submit(write, second, last, second_inside, second_started)
         try:
             assert second_started.wait(5) and not second_inside.wait(0.05)
@@ -2238,142 +2151,13 @@ def test_overlapping_writers_serialize_publication_and_shared_blob_cleanup(graph
             assert first_data == before
         else:
             assert set(json.loads(first_data)["files"]) == {initial, previous}
-    assert {path.name for path in blobs.iterdir()} == {_blob_of(seed)}
-
-
-@pytest.mark.parametrize("case", ["unreadable-board", "seventeen-boards", "bad-id", "newer-format", "nine-snapshots", "many-paths"])
-def test_pruning_is_declined_with_one_stderr_line(graph_root, monkeypatch, case):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
-    blobs = store / "blobs"
-    own, stray = b"own = 1\n", b"stray = 1\n"
-
-    def record(raw):
-        def change(board):
-            runner.merge_run(board, _fixture_key("tests/unit/test_one.py"), "",
-                             {"tests/unit/test_one.py": _pass_result()}, "wt")
-
-        def prepare():
-            _put_blob(blobs, raw)
-
-        err = io.StringIO()
-        assert runner.write_board(store, pytest_hash, change, err, config=config, prepare=prepare)
-        return err.getvalue()
-
-    # Another platform's earlier board names the own blob; it is the only reference to it.
-    good = json.dumps(_legacy_board(pytest_hash, {"dev/m.py": _blob_of(own)})).encode()
-    (store / "board-legacy_platform.json").write_bytes(good)
-    assert record(own) == ""
-    if case == "unreadable-board":
-        extra = {"board-bad_platform.json": b"{not json"}
-    elif case == "seventeen-boards":
-        extra = {f"board-p{index:02d}.json": good for index in range(16)}
-    else:
-        bad = json.loads(good)
-        snap = next(iter(bad["snapshots"].values()))
-        if case == "bad-id":
-            bad["snapshots"] = {name: dict(item, paths={"dev/m.py": "zz" * 20})
-                                for name, item in bad["snapshots"].items()}
-        elif case == "newer-format":
-            bad["format"] = runner.FORMAT + 1
-        elif case == "nine-snapshots":
-            bad["snapshots"] = {f"{index:064x}": snap for index in range(runner._MAX_SNAPSHOTS + 1)}
-        else:
-            blob = _blob_of(own)
-            bad["snapshots"] = {"0" * 64: dict(snap, paths={f"dev/m{index}.py": blob
-                                                             for index in range(runner._MAX_PATHS + 1)})}
-        extra = {"board-bad_platform.json": json.dumps(bad).encode()}
-    for name, data in extra.items():
-        (store / name).write_bytes(data)
-    (blobs / _blob_of(stray)).write_bytes(stray)  # named by no board: pruned only when every board was read
-    lines = [line for line in record(own).splitlines() if line.strip()]
-    assert any("not pruned" in line for line in lines)
-    assert (blobs / _blob_of(stray)).is_file()
-    for name in extra:
-        (store / name).unlink()
-    assert record(own) == ""
-    assert [path.name for path in blobs.iterdir()] == [_blob_of(own)]
-
-
-def test_pruning_never_follows_a_link_in_the_blob_folder(graph_root):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
-    blobs = store / "blobs"
-    own = b"own = 1\n"
-    target = graph_root / "link-target.txt"
-    target.write_bytes(b"target")
-    stray = blobs / ("2" * 40)  # 40 hex, named by no board
-    try:
-        os.symlink(target, stray)
-    except (OSError, NotImplementedError, AttributeError):
-        pytest.skip("symbolic links are not available here")
-
-    def change(board):
-        runner.merge_run(board, _fixture_key("tests/unit/test_one.py"), "",
-                         {"tests/unit/test_one.py": _pass_result()}, "wt")
-
-    assert runner.write_board(store, pytest_hash, change, io.StringIO(), config=config,
-                              prepare=lambda: _put_blob(blobs, own))
-    assert stray.is_symlink() and target.read_bytes() == b"target"
-
-
-def _old_store_after_a_run(root):
-    """Run once, then rename the store to its earlier name; return that folder and its board bytes."""
-    _graph(root, "run", "--files", CANARY, TARGET)
-    old = root / ".git/promise-board-4"
-    (root / ".git/test-graph").rename(old)
-    return old, (old / f"graph-{sys.platform}.json").read_bytes()
-
-
-def test_earlier_store_is_moved_once_and_its_records_stay_usable(graph_root):
-    old, before = _old_store_after_a_run(graph_root)
-    (graph_root / "target-ran").unlink()
-    again = _graph(graph_root, "run", "--files", CANARY, TARGET)
-    assert "moved the graph store promise-board-4/ to test-graph/" in again.stderr
-    assert not os.path.lexists(old)
-    assert "ran 0 test file(s)" in again.stdout and not (graph_root / "target-ran").exists()
-    assert (graph_root / ".git/test-graph" / f"graph-{sys.platform}.json").is_file()
-    assert (graph_root / ".git/test-graph/blobs").is_dir()
-    assert before
-
-
-def test_both_stores_use_the_new_one_and_leave_the_old_one_alone(graph_root):
-    old, before = _old_store_after_a_run(graph_root)
-    (graph_root / ".git/test-graph/blobs").mkdir(parents=True)  # a new, empty store beside the old one
-    names = sorted(path.name for path in old.iterdir())
-    again = _graph(graph_root, "run", "--files", CANARY, TARGET)
-    assert "moved the graph store" not in again.stderr
-    assert (graph_root / "target-ran").is_file()  # the empty new store has no record, so the file ran
-    assert (graph_root / ".git/test-graph" / f"graph-{sys.platform}.json").is_file()
-    assert (old / f"graph-{sys.platform}.json").read_bytes() == before
-    assert sorted(path.name for path in old.iterdir()) == names
-
-
-@pytest.mark.skipif(not hasattr(os, "symlink"), reason="symbolic links are not available")
-@pytest.mark.parametrize("where", ["folder", "inside"])
-def test_earlier_store_with_a_link_is_refused_and_left_in_place(graph_root, where, tmp_path_factory, capsys):
-    from dev.tools import test_graph_run as runner
-
-    old, before = _old_store_after_a_run(graph_root)
-    outside = tmp_path_factory.mktemp("outside-store")
-    (outside / "marker").write_text("outside", encoding="utf-8")
-    if where == "folder":
-        real = graph_root / ".git/real-store"
-        old.rename(real)
-        make_symlink(old, real, target_is_directory=True)
-    else:
-        make_symlink(old / "extra-link", outside, target_is_directory=True)
-    store = runner.find_store(graph_root, create=True)
-    assert "graph store not moved: promise-board-4/ is a link" in capsys.readouterr().err
-    assert store == graph_root / ".git/test-graph" and store.is_dir()
-    assert [path.name for path in store.iterdir()] == ["blobs"]  # a new, empty store; nothing came across
-    assert os.path.lexists(old)
-    assert (old / f"graph-{sys.platform}.json").read_bytes() == before
-    assert (old / "extra-link").is_symlink() == (where == "inside")
-    assert (outside / "marker").read_text(encoding="utf-8") == "outside"
+    assert {path.name for path in blobs.iterdir()} == {_blob_of(raw) for raw in (seed, first, last)}
 
 
 def test_fresh_repository_creates_only_the_new_store(graph_root):
     _graph(graph_root, "run", "--files", CANARY, TARGET)
-    assert (graph_root / ".git/test-graph/blobs").is_dir()
+    assert (graph_root / f".git/test-graph/graph-{sys.platform}.json").is_file()
+    assert not (graph_root / ".git/test-graph/blobs").exists()
     assert not (graph_root / ".git/promise-board-4").exists()
 
 
@@ -3139,74 +2923,6 @@ def open_candidate(root):
     assert "no sampled test call passed" in refusal.stderr
 
 
-def _stub_bytes(runner):
-    return json.dumps({"format": 99, "movedTo": runner._GRAPH_NAME}).encode()
-
-
-def test_a_bad_graph_file_beside_a_stub_reads_as_an_empty_graph(graph_root):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
-    (store / runner._BOARD_NAME).write_bytes(_stub_bytes(runner))
-    for bad in (b"{not json", json.dumps({"format": 11}).encode()):
-        (store / runner._GRAPH_NAME).write_bytes(bad)
-        board = runner.read_board(store, pytest_hash, config=config, refuse_newer=True)
-        assert board["seq"] == 0
-        assert "newer tool code" not in runner._board_file_reason(store, config=config)
-
-
-def test_status_text_on_old_name_only_graph_plus_stub_and_bad_graph_plus_stub_stores(graph_root):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
-    good = json.dumps(runner._empty_board(pytest_hash) | {"seq": 1}).encode()
-    assert "no graph file" in runner._board_file_reason(store, config=config)
-    (store / runner._BOARD_NAME).write_bytes(good)
-    assert runner._board_file_reason(store, config=config) == ""  # the old name is read when it is all there is
-    (store / runner._GRAPH_NAME).write_bytes(good)
-    (store / runner._BOARD_NAME).write_bytes(_stub_bytes(runner))
-    assert runner._board_file_reason(store, config=config) == ""
-    (store / runner._GRAPH_NAME).write_bytes(b"{not json")
-    assert "cannot be read" in runner._board_file_reason(store, config=config)
-    (store / runner._GRAPH_NAME).unlink()
-    assert "no graph file" in runner._board_file_reason(store, config=config)  # a stub alone is not a graph
-    (store / runner._BOARD_NAME).write_bytes(json.dumps({"format": 1000}).encode())
-    assert "newer tool code (format 1000)" in runner._board_file_reason(store, config=config)
-
-
-def test_a_write_on_an_old_name_only_store_keeps_the_token_and_leaves_a_stub(graph_root):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
-    old = runner._empty_board(pytest_hash) | {"seq": 1}
-    (store / runner._BOARD_NAME).write_text(json.dumps(old), encoding="utf-8")
-    assert runner._results_exist(store)  # either name counts as a store with a graph
-    launched = runner._launch_generation(runner.read_board(store, pytest_hash, config=config))
-    assert launched == old["generation"]
-
-    def change(board):
-        assert runner._generation_refusal(launched, board) == ""  # not "replaced after launch"
-        board["seq"] += 1
-
-    assert runner.write_board(store, pytest_hash, change, io.StringIO(), config=config)
-    written = json.loads((store / runner._GRAPH_NAME).read_text(encoding="utf-8"))
-    assert written["generation"] == launched and written["seq"] == 2
-    stub = json.loads((store / runner._BOARD_NAME).read_text(encoding="utf-8"))
-    assert stub == {"format": 99, "movedTo": runner._GRAPH_NAME}
-    assert stub["format"] > max(runner._READ_FORMATS) and stub["format"] > runner.FORMAT
-    assert runner.read_board(store, pytest_hash, config=config, refuse_newer=True)["seq"] == 2
-    assert runner.write_board(store, pytest_hash, lambda board: board.update(seq=3), io.StringIO(), config=config)
-    assert (store / runner._BOARD_NAME).read_bytes() == _stub_bytes(runner)  # a later write keeps the stub
-
-
-def test_a_platform_with_both_names_counts_once_against_the_file_limit(graph_root):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
-    empty = json.dumps(_legacy_board(pytest_hash)).encode()
-    own = runner._empty_board(pytest_hash)
-    (store / runner._GRAPH_NAME).write_bytes(json.dumps(own).encode())
-    for index in range(runner._MAX_PLATFORM_BOARDS - 1):
-        (store / f"graph-p{index:02d}.json").write_bytes(empty)
-        (store / f"board-p{index:02d}.json").write_bytes(
-            json.dumps({"format": 99, "movedTo": f"graph-p{index:02d}.json"}).encode())
-    assert runner._store_blob_references(store, store / runner._GRAPH_NAME, own) == set()
-    (store / "board-extra.json").write_bytes(empty)  # one more platform, old name only: 17 in all
-    assert runner._store_blob_references(store, store / runner._GRAPH_NAME, own) is None
-
-
 def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):
     from dev.tools import test_graph, test_graph_run as runner
 
@@ -3228,15 +2944,3 @@ def test_the_accepted_files_list_reads_either_name_and_refuses_both(graph_root):
     new.write_text("* nowhere/test_x.py reason\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 1"):  # the same checks on the new name
         runner._read_accepted(graph_root, config=config, err=io.StringIO())
-
-
-def test_a_stub_alone_is_skipped_by_pruning_and_is_not_a_store_and_a_fresh_store_gets_none(graph_root):
-    runner, config, store, pytest_hash = _lock_fixture(graph_root)
-    own = runner._empty_board(pytest_hash)
-    (store / "board-gone.json").write_bytes(json.dumps({"format": 99, "movedTo": "graph-gone.json"}).encode())
-    assert runner._store_blob_references(store, store / runner._GRAPH_NAME, own) == set()  # not None: no pruning refusal
-    (store / runner._BOARD_NAME).write_bytes(_stub_bytes(runner))
-    assert not runner._results_exist(store)  # a leftover stub lets the old-folder import run
-    (store / runner._BOARD_NAME).unlink()
-    assert runner.write_board(store, pytest_hash, lambda board: board.update(seq=1), io.StringIO(), config=config)
-    assert not (store / runner._BOARD_NAME).exists()  # a fresh store gets no stub
