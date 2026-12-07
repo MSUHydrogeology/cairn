@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn removes the `upgrade --documentation-plan-moved` command, its steps text and its tests, once no supported source release can have the documentation plan at its old path; a project that still does first upgrades to the last release that carries the command. Today that is not true: `install/UPGRADE.md` lists v0.8 and v0.9 as supported starting versions and says the move "can apply after an earlier v0.9 upgrade too". The tier is heavy because the installer is a high-risk surface.
+Cairn removes the `upgrade --documentation-plan-moved` command, its steps text and its tests in v0.11, when the supported starting versions become v0.9 and v0.10. A project still on v0.8, or one whose documentation plan is still at `docs/`, does the move through the tagged v0.10 guide first, where the command still exists; v0.11's guide and its upgrade report say so, as v0.7 is sent to the tagged v0.9.1 guide today. The tier is heavy because the installer is a high-risk surface.
 
 ## Context
 
@@ -85,3 +85,13 @@ I read the proposal, `install/UPGRADE.md`, the flag's code in `install/_scaffold
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 Finding 1: the premise does not hold. I read `install/UPGRADE.md` and the `--init-lock` paragraph: v0.9 starting versions are supported and can still need the command, so the proposal now says removal waits for neither v0.8 nor v0.9 being supported, and the board row's wording is the coordinator's to fix. Finding 2 accepted: the `_OWNER_MOVES` comment is cited and Decision 1 replaced. Finding 3 accepted: `--record-move`, the table and the architecture-review entry stay and the plan traces callers first. Finding 4 accepted: a purpose-written message and its test. Finding 5 accepted: the tag must exist.
+
+## Maintainer correction -- 2026-12-07
+
+The Maintainer, verbatim: "Read the upgrade guide: the last two versions are supported--therefore v0.8 will no longer be a direct upgrade path as of v0.11". Evidence: the table at the top of `install/UPGRADE.md` supports v0.8.x and v0.9.x directly to v0.10 and sends v0.7.x through the tagged v0.9.1 guide. So at v0.11 the supported starting versions are v0.9 and v0.10, and a v0.8 project goes through the tagged v0.10 guide first, where the flag still exists.
+
+**Answered, no longer open:** the two decisions above ("which release stops supporting v0.8 and v0.9" and "which existing tag older projects upgrade through") are settled by this: removal is in v0.11, and the bridge is the tagged v0.10 guide (the last v0.10 tag that exists when v0.11 is cut; the plan names it).
+
+**The v0.9 and `--init-lock` case.** A v0.9 project that deferred the move, or one made with `--init-lock`, can still have `docs/DOCUMENTATION_PLAN.md` when it upgrades to v0.11, so the reviewer's point stands on its merits. The proposal handles it as it handles v0.7 and v0.8: the v0.11 guide has a row telling any project whose documentation plan is still at `docs/` to do the move under the tagged v0.10 guide first, and the v0.11 `upgrade --plan` report detects the old path and prints that same instruction instead of the five steps, with a test of that message. This keeps the command out of v0.11 and strands no one. It is not a Maintainer decision; it follows the rule already stated in `upgrade.py` ("remove an entry once all supported source releases already use its new path"), met by sending the stragglers to the release where the path is still handled.
+
+**Decisions still asked of the Maintainer:** only to accept the proposal as amended: removal in v0.11 with the tagged-v0.10 bridge for any project whose file is at the old path. The Security Review at the plan stage still checks adopters' lockfiles for that case.
