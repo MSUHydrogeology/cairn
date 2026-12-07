@@ -1,7 +1,7 @@
 # Reference model in eight more languages, each with a graph plugin
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn writes the one-dimensional groundwater reference model again in R, C++, Fortran, C, Julia, Java, Rust and JavaScript, each in its own folder under `reference-model/`, and gives each language a graph plugin that runs that copy's native tests through the existing test graph, on the Mac only. The plugins share one launcher factored out of the MATLAB plugin, so a language adds a small description, not a new copy of the launch code. The work follows the [strategy note](../strategy/2026-12-07-claude-reference-model-in-many-languages.md) and the Maintainer's words in its Settled section. Not shipped to adopters: the model copies. Shipped, as opt-in module files like MATLAB's: the plugins.
+Cairn writes the one-dimensional groundwater reference model again in R, C++, Fortran, C, Julia, Java, Rust and JavaScript, each in its own folder under `reference-model/`, and gives each language a graph plugin that runs that copy's native tests through the existing test graph, on the Mac only. The plugins share one launcher factored out of the MATLAB plugin, so a language adds a small description, not a new copy of the launch code. The work follows the [strategy note](../strategy/2026-12-07-claude-reference-model-in-many-languages.md) and the Maintainer's words in its Settled section. As revised in the Response below: builds run offline from tracked files, every language gets its own origin check, a blocked language returns to the Maintainer, and the heavy tier is asked for because compilers run tracked project code on the host. Not shipped to adopters: the model copies. Shipped, as opt-in module files like MATLAB's: the plugins.
 
 Proposed paths: `reference-model/r/`, `reference-model/cpp/`, `reference-model/fortran/`, `reference-model/c/`, `reference-model/julia/`, `reference-model/java/`, `reference-model/rust/`, `reference-model/javascript/`, `dev/tools/test_graph_native.py` and one `test_graph_<language>.py` per language, with twins under `templates/modules/default-on/`. The plan names the rest.
 
@@ -80,3 +80,17 @@ I read the proposal; the strategy note's title only; `AGENTS.md`; and, through `
 9. **Small.** "Mac only" is not tied to behaviour. The MATLAB launcher already handles Linux and Windows, and the plugins ship to adopters. Say whether the new plugins refuse other hosts with a clear message or are untested there. The verifier's "setting block per language" is in practice a `[tool.cairn_reference]` block in each copy's own `pyproject.toml` plus its plugin settings; say so, so the plan scopes that file.
 
 **Not checked:** whether any toolchain, test library or compiler is installed on the Mac (the proposal says it does not know either); the strategy note's Settled section; certification and the `install` map wiring; the plan-stage details.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+The reviewer is right on all nine points; they change Part 2, 3, 5 and 6 and are written here, not as a rewrite of the body. Where the two disagree, this Response governs.
+
+1. **Origin check.** Accepted. Part 2 now lists, for each language, a driver and an origin check as its own work, beside toolchain lookup, build and report reading. The MATLAB driver (89 lines) and its identity code are the size guide. The signal "a few dozen lines" is replaced by: a language whose launcher plus driver exceeds the MATLAB pair (463 lines) comes back to the plan reviewer with the cause. Each driver checks that the test file and each guarded function resolved from the tracked checkout, and refuses a foreign one, by that language's own route (module path, Node resolution, load path, library path, classpath, link order).
+2. **Evidence identity.** Accepted. The shared module's hash joins every language's identity, as the MATLAB bridge and driver hashes do today. Moving MATLAB onto it changes its hash, so its evidence is re-run, not reused. That re-run needs the licence on the Maintainer's host and goes to the Maintainer first with host, file list and time if it is over ten files.
+3. **Builds.** Accepted, and it is the reason for the heavy tier. Builds run offline, in the private checkout, from tracked files only, with each toolchain's identity hashed as MATLAB's is. A build or package fetch that needs a download stops and asks the Maintainer with filename, source and size, as a test library does. Part 4 says the same for Julia, R and Node packages. Heavy stands for this reason, not for the surface rule.
+4. **Same edit, same test.** Accepted in the second form. The check is: an edit to the `series` case selects the file that holds the `series` control, whatever its name. Each language's probe in its own settings names that file. The finished Python and MATLAB copies stay as they are.
+5. **A blocked language.** Accepted. It returns to the Maintainer with the cause; the other languages go on by default. The Scope delta stays "none" because no removal happens without the Maintainer.
+6. **Cross-language outputs.** In scope, one comparison. After the copies pass their own tests, one Mac check compares each copy's run tables with the Python copy's under the specification's limits (same rows and header, integer steps exactly, heads within 1e-9 m). It lives in the verifier, so the specification's rule is checked, not only stated. Part 1's "never byte for byte" means within those limits.
+7. **Headers.** Accepted. Part 3 sets, per language, that the header is the first comment block after any package, import, shebang or module line, and a test file with no readable header is refused, as MATLAB refuses a malformed one. The plan states each language's position and tests a missing header for each.
+8. **Plan size.** Accepted. Plan (b) splits: JavaScript and Julia, then Rust and R, then (c) as before, so four plans after the launcher plan. Each plan states a source-size estimate per language from the Python (about 350 lines) and MATLAB (216) copies before it opens.
+9. **Hosts and settings.** The new plugins refuse a host other than the Mac with a clear message, since they are tested nowhere else; the plan says so in each module guide. The verifier's per-language block is a `[tool.cairn_reference]` section in each copy's own settings file, plus its plugin settings, and the plan scopes those files.
