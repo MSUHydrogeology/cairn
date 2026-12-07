@@ -1,7 +1,7 @@
 # Plan: Retire incident tracking and remove the generic upstream question
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-retire-incident-tracking.md
-**Status**: awaiting-plan-review
+**Status**: revising-plan
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [protected surfaces](../rules/protected-surfaces.md), [testing](../rules/testing.md), [working agreements](../rules/working-agreements.md), [certifying runs](../rules/certifying-runs.md).
@@ -77,3 +77,19 @@ The plan preserves both Decisions. Step 1 completes the prompt change on its own
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (GPT-6.2 Sol, Internal) -- 2026-12-07
+
+**Revise step 3.** The four steps cover both accepted Decisions in the required order. The current installer needs two explicit compatibility rules to carry out that plan.
+
+**F1. Keep old module names where they are evidence.** Apply already rewrites names with successors in the adopter's profile. Its two replacement callbacks index the first result of normalizing a one-name list. Dropping a name with no successor would leave these callbacks with an empty result. Layout planning also normalizes the lock roster before checking whether the module owns an old file. A selected historical release that still ships the checker needs the old owner to complete the move. Specify that current roster consumers drop `incident-trackers`, the profile rewrite stays limited to names with successors, and historical layout uses the owner recognized by the selected release. Extend the planned stage and apply check to compare the old profile bytes and confirm the new lock roster. Carry the historical checker check through apply. [Profile rewrite](../../install/_scaffold/upgrade.py#L4030) · [Layout ownership](../../install/_scaffold/upgrade.py#L5034)
+
+**F2. Reuse the existing retirement rule for the generated inventory.** The reconciler refuses unknown module IDs. Removing the tracker from discovery can therefore stop staging an older inventory that still names it. The existing retirement path matches a block against released renderings, drops a match and preserves an edited block byte for byte with a note. Name that path in step 3 and distinguish those two outcomes in the public stage and apply exercise. [Inventory staging](../../install/_scaffold/upgrade.py#L2628) · [Existing upgrade checks](../../tests/test_upgrade.py#L3800)
+
+**Foundations**
+
+1. **What already exists?** Current plan, stage and apply share the installed-file upgrade route. Explicit removal already requires shipped-byte evidence and a recoverable project copy. The plan can reuse both procedures. [Retired-file classifier](../../install/_scaffold/upgrade.py#L804)
+2. **Is the arc complete?** Step 1 still checks a real recurrence in both public handoff modes. Later steps remove the writers and readers, keep the private reflection and strategy note, and retain the adopter's cleanup choice. F1 and F2 cover the old data that reaches the currently selected installer.
+3. **Is there a simpler set of changes?** Reuse the current layout, inventory and retired-file procedures. Keep the project-owned cleanup as an instruction during plan review and hand off removal when the existing operations cannot identify the approved file at removal.
+
+I read the committed plan and both Decisions at `9df95a8df`, inspected the installer and session paths and checked tagged installer mappings from v0.3.0 to v0.10.0 for the two checker destinations. I used the existing profile rename and the current tracker module as positive controls for those source searches. I ran no behavioral tests or live upgrade and read no private reflections or adopter records.
