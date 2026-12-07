@@ -1,7 +1,7 @@
 # Remove the generic upstream-filing question from handoff
 
 **Author**: Codex, Strategy (GPT-6.2-Astra)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -45,3 +45,22 @@ A one-chunk heavy plan gets Internal and Internal Security Review at the plan st
 ## Signals the change is wrong
 
 A supported command still asks the generic question, a project loses its configured capture or approval route, or the edit changes tracker execution or a pruning safeguard.
+
+## Review -- Codex (GPT-6.2 Sol) -- 2026-12-07
+
+**Tier**: usual
+
+The owner can choose to look for portable improvements as part of a project's Goodnight routine. The generic question appears twice and creates no draft. This revision removes the duplicate cue and preserves the route for a problem someone finds. No blocking finding. The protected Python template changes what a command emits, so the proposed heavy tier and plan-stage Security Review fit [the protected-surface rule](../rules/protected-surfaces.md).
+
+**Foundations**
+
+1. **Should this happen as framed?** The two emits can be removed independently of the tracker and pruning work. I traced both from `cmd_session_end` in [the shipped command](../../templates/skills/_lib/session.py). Preparation runs the tracker after its preview. The successful guarded prune runs it after pruning and under the lock.
+2. **How does it fit the project?** The [published method](../../docs/methodology/session-routines.md#goodnight-foldback-capture) gives the project a place to set its own reminder. The [session skill](../../templates/skills/session-end/SKILL.md) directs the owner there. The [outward-report duty](../agent_collaboration.md#outward-reports) and [publication protocol](../upstream/foldback.md#publication-protocol) cover drafting and approval.
+3. **Best alternative.** Keep one cue in preparation, when the owner can still act before committing the handoff. That helps an unconfigured project remember to look for improvements. Removing both gives that choice to the project.
+4. **What would show it wrong.** A project loses its configured capture route, a command still prints the generic question, or the tracker or prune changes behavior. A documented filing attributable to the generic cue would give the Maintainer evidence to revisit the trade-off.
+
+**Does any rule weaken or disappear?** The generic output promise goes away. The project can still configure capture, and the existing drafting, screening, approval and private-reflection duties still apply.
+
+For the plan, align the public `--prepare-handoff` help and reflection-only completion message, which still promise prompts, along with the matching docstrings and skill description. In the disposable command check, install a tracker with a known recurrence and observe its result in both modes. The [current real-command test](../../tests/test_session_failsafe.py) checks the section heading without installing the checker. That headline can still appear if the launch is lost. Use the [existing recurrence fixture](../../tests/integration/test_evolution_infer.py) as evidence for input that produces a visible result. Preserve the existing lock, Meter and prune checks, and leave the two named native refusal checks in the same failsafe test file intact.
+
+I reviewed commit `47fc5489`, compared the Git blobs of both shipped and installed pairs, and read the callers, relevant test assertions and security manifest. I used the tracked assessment for the reported handoff history. I ran no behavioral tests or live handoff and read no private evidence. How often adopters act on the cue remains unknown.
