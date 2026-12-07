@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Retire Cairn’s incident tables, checker and automatic recording. Agents still reflect privately on problems at session end. The handoff owner summarizes lasting lessons in the existing living strategy note.
+Retire Cairn’s incident tables, checker and automatic recording. Agents still reflect privately at session end, and the owner summarizes lasting lessons in the existing living strategy note. During an upgrade, the agent names any known obsolete incident records that exist and asks the adopter which to remove.
 
 ## Context
 
@@ -50,3 +50,15 @@ I read the tracked assessment, note, installer mappings, upgrade precedent, hook
 ## Signals the change is wrong
 
 A handoff still asks for an incident row, a surviving hook writes a tracker or loses a conflict warning or refusal, an old profile cannot upgrade, or removal touches an adopter’s own record. A documented missed recurrence that the retired checker would have caught would give the Maintainer grounds to revisit the trade-off.
+
+## Maintainer addition -- 2026-12-07
+
+> It should prompt the upgrade agent to ask if the records should be removed. Default keeping something that was unused potentially is a way to build up garbage
+
+## Revision -- Codex -- 2026-12-07
+
+During the existing upgrade-plan review, the guidance and report prompt the upgrade agent to check the known legacy incident paths and any tracker paths named in the project’s configuration or documentation. Check path existence without opening the records or following links. If records exist, list their actual paths, recommend removing records the project no longer needs, and ask the adopter which to remove and which to keep. Skip the question when there are no candidates.
+
+The adopter can authorize cleanup of individual files. Remove only the named, approved records through the existing project file-removal procedure. Keep every other file unless the adopter later chooses to remove it. This choice requires no directory scan, read of private records, new ledger or change to the proof required by `--remove-retired` for shipped copies.
+
+Verify the agent’s instructions through a disposable upgrade with two project-owned records at known or documented paths. Confirm the question names both files before any removal. Approve one and observe that the other and an unrelated file retain their original contents. Repeat the plan review with neither candidate present and check that it asks no cleanup question.
