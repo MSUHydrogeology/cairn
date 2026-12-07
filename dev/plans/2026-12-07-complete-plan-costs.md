@@ -29,3 +29,21 @@ Follow the [accepted proposal](../proposals/archive/2026-12-07-codex-complete-pl
 
 - Extend the archive fixture with exact proposal and plan rows, a same-name step, unrelated rows, and one previously measured row that survives partial refresh. Exercise a linked or unmatched checkout, and the warning when old values survive. Use a synthetic refresh and a checked report, without reading live provider data.
 - In a disposable repository show that a staged move or failed commit leaves attribution open, a successful exact archive commit closes the current run's declaration, a different run or later declaration stays active, and the next step gets its usage and graph test time. Reuse named Meter and archive Promise checks. Verify the shipped twins, prose gates, and one committed coverage comparison. Report what the historical correction could establish.
+
+## Plan review -- Codex (Internal Plan Reviewer) -- 2026-12-07
+
+The plan fits the existing archive, Meter export and work-intent records. I traced those paths at `67af49551` and read the current archive and Meter fixtures. I did not run Meter or access live usage.
+
+**Foundations**
+
+1. **What already exists?** Reuse the exact-checkout export check and the current archive fixture with synthetic Meter evidence. [Archive export read](../tools/archive.py#L118) · [Archive checks](../../tests/test_archive.py#L84)
+2. **Is the arc complete?** The explicit post-commit step works without the optional claim release hook. Meter's direct and delegated usage, and archive test time, all need the stage boundary. [Stage command](../tools/_intent/cli.py#L144) · [Meter attribution](../tools/meter.py#L2073) · [Test time](../tools/archive.py#L283)
+3. **Is there a simpler set of changes?** Keep the existing row values and add the exact source path only where a proposal row needs to be distinguished. Merge refreshed values by identity while retaining saved values for other rows and independent timing columns. [Current cost table](../tools/archive.py#L365)
+
+**[R1] Finish archive preflight before refreshing.** The saved report is currently read before archive checks each document's status and destination. Replacing that read with a refresh at the same point would write Meter outputs for a batch the archiver refuses. Check readiness and destinations for every document before the explicit refresh. A synthetic batch with an unready plan can show the refresh was never called. [Archive order](../tools/archive.py#L508)
+
+**[R2] Prove which declaration ends and stop delegated fallback.** Require the writer to distinguish the declaration for the archive commit from a later declaration for the same plan and run. Use a same-plan redeclaration in the close-out check. Meter currently tries the parent stage if direct attribution is untied. Check a delegated run with a closed direct stage and a still-active parent. An explicit end should leave that run untied until its next declaration, and the parent should retain its own stage. [Stage append](../tools/_intent/record_io.py#L339) · [Delegation fallback](../tools/meter.py#L2095)
+
+**[R3] Verify freshness for the exact checkout even after a successful receipt.** A refresh writes configured project exports in sequence. A command status alone cannot establish that the exact checkout's saved file was refreshed. Let a synthetic refresh return success while leaving that file unchanged. The archive should warn once and preserve verified saved rows, distinguishing them from current matching evidence. [Export publication](../tools/meter.py#L4515) · [Saved rows branch](../tools/archive.py#L386)
+
+**Briefing for the Maintainer.** The requested costs can be recorded with the existing data shape and a bounded post-commit action. Earlier plan rows remain usable when a refresh cannot substantiate current results.
