@@ -1,0 +1,32 @@
+{
+  "id": "demo",
+  "length_m": 1,
+  "cells": 32,
+  "thickness_m": 0.5,
+  "storativity": 0.125,
+  "interface_m": 0.5,
+  "k_left_m_day": 0.25,
+  "k_right_m_day": 0.25,
+  "initial_head_m": 0,
+  "left": {
+    "kind": "head",
+    "value": 1
+  },
+  "right": {
+    "kind": "head",
+    "value": 0
+  },
+  "recharge_m_day": 0,
+  "well": {
+    "x_m": 0,
+    "extraction_m2_day": 0
+  },
+  "dt_day": 0.00078125,
+  "steps": 128,
+  "output_steps": [
+    0,
+    32,
+    64,
+    128
+  ]
+}

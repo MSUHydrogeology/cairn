@@ -1,0 +1,180 @@
+{
+  "space": [
+    {
+      "id": "space-4",
+      "length_m": 1,
+      "cells": 4,
+      "thickness_m": 0.5,
+      "storativity": 0.125,
+      "interface_m": 0.5,
+      "k_left_m_day": 0.25,
+      "k_right_m_day": 0.25,
+      "initial_head_m": 0,
+      "left": {
+        "kind": "head",
+        "value": 1
+      },
+      "right": {
+        "kind": "head",
+        "value": 0
+      },
+      "recharge_m_day": 0,
+      "well": {
+        "x_m": 0,
+        "extraction_m2_day": 0
+      },
+      "dt_day": 0.000048828125,
+      "steps": 2048,
+      "output_steps": [
+        2048
+      ]
+    },
+    {
+      "id": "space-8",
+      "length_m": 1,
+      "cells": 8,
+      "thickness_m": 0.5,
+      "storativity": 0.125,
+      "interface_m": 0.5,
+      "k_left_m_day": 0.25,
+      "k_right_m_day": 0.25,
+      "initial_head_m": 0,
+      "left": {
+        "kind": "head",
+        "value": 1
+      },
+      "right": {
+        "kind": "head",
+        "value": 0
+      },
+      "recharge_m_day": 0,
+      "well": {
+        "x_m": 0,
+        "extraction_m2_day": 0
+      },
+      "dt_day": 0.000048828125,
+      "steps": 2048,
+      "output_steps": [
+        2048
+      ]
+    },
+    {
+      "id": "space-16",
+      "length_m": 1,
+      "cells": 16,
+      "thickness_m": 0.5,
+      "storativity": 0.125,
+      "interface_m": 0.5,
+      "k_left_m_day": 0.25,
+      "k_right_m_day": 0.25,
+      "initial_head_m": 0,
+      "left": {
+        "kind": "head",
+        "value": 1
+      },
+      "right": {
+        "kind": "head",
+        "value": 0
+      },
+      "recharge_m_day": 0,
+      "well": {
+        "x_m": 0,
+        "extraction_m2_day": 0
+      },
+      "dt_day": 0.000048828125,
+      "steps": 2048,
+      "output_steps": [
+        2048
+      ]
+    }
+  ],
+  "time": [
+    {
+      "id": "time-4",
+      "length_m": 1,
+      "cells": 64,
+      "thickness_m": 0.5,
+      "storativity": 0.125,
+      "interface_m": 0.5,
+      "k_left_m_day": 0.25,
+      "k_right_m_day": 0.25,
+      "initial_head_m": 0,
+      "left": {
+        "kind": "head",
+        "value": 1
+      },
+      "right": {
+        "kind": "head",
+        "value": 0
+      },
+      "recharge_m_day": 0,
+      "well": {
+        "x_m": 0,
+        "extraction_m2_day": 0
+      },
+      "dt_day": 0.025,
+      "steps": 4,
+      "output_steps": [
+        4
+      ]
+    },
+    {
+      "id": "time-8",
+      "length_m": 1,
+      "cells": 64,
+      "thickness_m": 0.5,
+      "storativity": 0.125,
+      "interface_m": 0.5,
+      "k_left_m_day": 0.25,
+      "k_right_m_day": 0.25,
+      "initial_head_m": 0,
+      "left": {
+        "kind": "head",
+        "value": 1
+      },
+      "right": {
+        "kind": "head",
+        "value": 0
+      },
+      "recharge_m_day": 0,
+      "well": {
+        "x_m": 0,
+        "extraction_m2_day": 0
+      },
+      "dt_day": 0.0125,
+      "steps": 8,
+      "output_steps": [
+        8
+      ]
+    },
+    {
+      "id": "time-16",
+      "length_m": 1,
+      "cells": 64,
+      "thickness_m": 0.5,
+      "storativity": 0.125,
+      "interface_m": 0.5,
+      "k_left_m_day": 0.25,
+      "k_right_m_day": 0.25,
+      "initial_head_m": 0,
+      "left": {
+        "kind": "head",
+        "value": 1
+      },
+      "right": {
+        "kind": "head",
+        "value": 0
+      },
+      "recharge_m_day": 0,
+      "well": {
+        "x_m": 0,
+        "extraction_m2_day": 0
+      },
+      "dt_day": 0.00625,
+      "steps": 16,
+      "output_steps": [
+        16
+      ]
+    }
+  ]
+}
