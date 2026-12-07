@@ -7,7 +7,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Where Cairn stands
 
 - **Latest release:** Cairn [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) came out on 2026-12-05, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
-- **Now:** v0.10.1 comes first: a testing tool LHM can use, the Meter's fixes and updates, and defect fixes. v0.11 follows. Each has its focus and its work list, in order, in its section below. Both are kept on the `0.11-dev` branch for now.
+- **Now:** v0.10.1 comes first: a testing tool LHM can use, the Meter's fixes and updates, and defect fixes. v0.11 follows. Each has its focus and its work list, in order, in its section below. Work for v0.10.1 is on `0.10.1-dev`. Work for v0.11 is on `0.11-dev`.
 - **Future:** v0.12 takes up unattended operation and the monitoring Dashboard. Work that waits on an outside event is under "Deferred follow-ups" below: an outside adopter's interview and trial, the conda-forge vulnerability lookup, and the evaluation of Cairn Plain Language in late January 2027.
 
 ## Waiting on you
@@ -23,7 +23,8 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 | 1 | ~~Fix the graph runner refusing to record results when git-ignored files sit under any root it walks, test folders included; reported on 0.10.0 by LHM (macOS `.DS_Store`) and by a second adopter (ignored benchmark output)~~ | done | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) · `4639cb629` |
 | 2 | Make the promise graph language-independent. It already reads promises from Python, Markdown and notebooks; its tests and its runner are Python and pytest only. MATLAB first, for LHM's model core | design note drafted; Maintainer's read is next | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) · [design note](strategy/2026-12-07-codex-matlab-promise-graph.md) · [starting note](strategy/2026-11-30-claude-the-promise-graph.md) |
 | 3 | ~~Have the designated handoff owner read outstanding reflections across all dates and save useful lessons in the living note before the usual prune~~ | done | [Goodnight rule](rules/custom_session_routines.md#goodnight) · [proposal](proposals/archive/2026-12-07-codex-read-reflections-before-pruning.md) |
-| 3 | ~~Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream~~ | done | [assessment](strategy/2026-12-07-codex-handoff-closing-steps.md) · run output in `a70acc9ce` |
+| 3 | ~~Review the closing steps of `session-end --handoff`, including the incident tracker check and the prompt to file improvements upstream~~ | done | [assessment](strategy/2026-12-07-codex-handoff-closing-steps.md) · run output in `a70acc9ce` |
+| 3 | ~~Remove the generic upstream question and retire incident tracking in Cairn, new installs and adopter upgrades~~ | done | [reviewed plan](plans/archive/2026-12-07-retire-incident-tracking.md) |
 | 4 | ~~Fix the changelog’s link to the Consumer release record so the release ZIP can be built~~ | done | [Changelog](../CHANGELOG.md) · `e5e707125` |
 | 4 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
 
