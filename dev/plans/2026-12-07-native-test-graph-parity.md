@@ -1,7 +1,7 @@
 # Plan: Connect pytest and MATLAB to the existing promise graph
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-native-test-graph-adapters.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [protected surfaces](../rules/protected-surfaces.md) and [certifying runs](../rules/certifying-runs.md)
@@ -29,7 +29,7 @@ Use a fixed per-invocation request and response at the native subprocess boundar
 
 Resolve the MATLAB launcher from host settings outside the checkout. Start the fixed committed driver with a bounded request, controlled startup and search paths, and an exact tracked setup entry. Verify helper, setup, callable and observed runtime identity against the parent’s inputs, including before publication. Keep license settings out of reports. Validate the report in runner-owned scratch space against the approved batch. The verified file owner selects report and receipt validators, including during replay. Use one foreign-origin refusal and the malformed-report guard to exercise those boundaries.
 
-Use `dev/tools/test_graph_plugins.py` and `templates/modules/default-on/test_graph_plugins.py` for the same registry and shared contract. Keep `dev/tools/test_graph_matlab.py` and `templates/modules/default-on/test_graph_matlab.py` identical, as well as `dev/tools/test_graph_matlab_runner.m` and `templates/modules/default-on/test_graph_matlab_runner.m`. `reference-model/verify_graph.py` serves the permanent Mac guard in `tests/test_reference_model_graph.py`. Put the MATLAB export settings in `reference-model/matlab/pyproject.toml`, alongside the existing Python graph settings in that translation.
+Use `dev/tools/test_graph_plugins.py` and `templates/modules/default-on/test_graph_plugins.py` for the same registry and shared contract. Keep `dev/tools/test_graph_matlab.py` and `templates/modules/default-on/test_graph_matlab.py` identical, as well as `dev/tools/test_graph_matlab_runner.m` and `templates/modules/default-on/test_graph_matlab_runner.m`. `tests/verify_reference_graph.py` serves the permanent Mac guard in `tests/test_reference_model_graph.py`. Put the MATLAB export settings in `reference-model/matlab/pyproject.toml`, alongside the existing Python graph settings in that translation.
 
 ## Scope check
 
@@ -114,3 +114,9 @@ Reviewed the implementation through `49516f75`, including the three runner corre
 - **Unverified native inputs.** A disposable repository with a tracked guard outside the graph's read roots produced an unresolved native key. The earlier graph status already treated it as inapplicable. The corrected ordinary publication withholds a pass and certification refuses the unresolved file before collection. My focused probe confirmed that the new classifier identifies the native file and leaves the Python path to the existing checks. [Input classification](../tools/test_graph_run.py#L2587)
 
 **Briefing for the Maintainer.** All three findings were addressed in `9b340b81`. The named Mac candidate demonstrates native collection, recording and receipt replay. A release cut requires its own complete evidence.
+
+## Implementation closeout
+
+Independent code review `a86cde201` closed the three launch and admission findings. The seeded release spot-check path was exercised in the same scratch candidate with its roster limited to the one certified MATLAB file for the probe. It collected and passed that case and left the saved graph byte-identical. The final coverage comparison reported no new blocking findings after `f71a59bb` and `d6959f2d` put the verifier and MATLAB report guards on tracked promise owners. The verifier moved byte-for-byte into the unshipped tests tree.
+
+The installed plugins and native receipt behavior are ready for release preparation. Whole-candidate certification remains a separate operation under the existing rules. The two v0.10.1 proposals on analysis reuse and store compaction have separate reviews and decisions.
