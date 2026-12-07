@@ -204,13 +204,17 @@ The Maintainer's clarification of the framework sentence, given 2026-12-07 after
 
 > "What I mean is a framework that can be adapted to test all of the language plugins. Python and MATLAB are each a plugin."
 
+A second clarification, the same day. Claude had written that a later language supplies its plugin and "a small project to run it on". The Maintainer:
+
+> "Not "a small project to run it on", a direct translation of the reference model."
+
 Context for the two numbers (Claude's questions in chat, not the Maintainer's words): point 1 was "Hold the v0.10.1 cut?", recommended as holding the cut for this work. Point 2 was "Does Cairn's own release gain a MATLAB test for good?", about which hosts run it. The Maintainer's answer: the Mac only.
 
 **What the Decision changes.**
 
 - Tier: heavy. One Security Review runs at the plan stage, as the rules require.
 - Release: this work is part of v0.10.1, and the cut is held for it.
-- Testing: multi-language testing runs on the Mac only. The proposal must add one test framework that can be adapted to test every language plugin, run on the Mac before release. Pytest and MATLAB are each a plugin.
+- Testing: multi-language testing runs on the Mac only. The proposal must add one test framework that can be adapted to test every language plugin, run on the Mac before release. Pytest and MATLAB are each a plugin. Each plugin is tested on its language's direct translation of the reference model.
 - LHM: out of scope. The LHM trial and LHM setup in the evidence and delivery text above are superseded by this Decision. This proposal uses Cairn's own MATLAB reference model. LHM adopts the work in a later 0.10.1 upgrade.
 
 **What was not changed.** The body above was appended to, not rewritten, as the rules require. Its LHM evidence item still reads as written. The plan must follow this Decision and not that item. The certification evidence stands, on the Mac. The plugin test framework is new scope and has no body text yet; the plan author must add it.
