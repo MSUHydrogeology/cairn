@@ -59,3 +59,17 @@ Measured so far: sizes and behaviors read from docstrings and `--help`, not run.
 1. **Intents:** retire `prune_intents.py` outright, or keep a wrapper for one release?
 2. **Reflections:** keep `prune_reflections.py` as the one path (recommended), or keep the session code's cutoff?
 3. **Window:** which surviving rule for intents (days under the claim time-to-live, or the old 24 hours)?
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Reviewed commit: `0d3b24bc5`
+
+**Tier**: standard is fair. I read the proposal, `dev/tools/session.py` (`_prune_intents`, `_prune_reflections`), `dev/modules/work-intents.md` and `reflections.md`, and the tool sizes (427 and 235 lines, as stated). I ran nothing.
+
+1. **The reflections premise is half right.** The handoff does prune by date in `session.py` (`_reflection_prune_candidates` at line 1806), and `reflections.md` does point adopters to `prune_reflections.py`. But the recommendation (session.py calls the tool) reverses the intents design, where `session.py` deliberately calls the owning tool as a subprocess and "never imports" it (its docstring). Satisfier: say which direction the reflections call goes (subprocess, like intents) and why session.py's root-blind sibling lookup problem (its comment) does not recur.
+2. **The intents deletion rule is not stated.** Proposal says `prune_intents.py` "has no liveness refusal" and `intent.py prune` does; `work-intents.md` line 31 says the old tool "never removes an active claim". Satisfier: the plan's fixture comparison must cover an unreleased claim, a released pair at 23 h and at 25 h, and a pair under the claim time-to-live, with hand-written expected survivors, as the evidence section says.
+3. **Decision 3 (window) is the real behavior change** and decides history loss. Satisfier: put the recommended rule in the proposal (the handoff's, since it already runs), not only a question.
+4. **Retire versus wrapper (Decision 1).** Retiring a shipped file removes it only "where unmodified"; modified copies stay and keep working with the old rule. Satisfier: say the module page stops naming it either way, and the plan names the one-release note text.
+5. **Header lists protected-surfaces.md for mappings only** but the deletion path of a git-ignored area is the risk; ensure the plan keeps the dry-run and link refusal as stated.
+
+**Not checked:** whether other shipped files or hooks call `prune_intents.py` (my search was incomplete), and the tests the plan would remove.
