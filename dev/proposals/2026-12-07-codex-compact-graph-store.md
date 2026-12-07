@@ -1,7 +1,7 @@
 # Compact the test graph store and retire old readers
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: standard
 **Plan review**: required(Internal)
@@ -15,19 +15,19 @@ Write one compact graph format. Preserve the complete input key and current verd
 
 ## Context
 
-The Mac store inspected at `f0fd47687` held 449 results for 141 test files. Its stored keys contain 74,319 entries and 2,433 distinct name-and-hash pairs. Reading the 8.7 MB file took 0.016 seconds. The reader refuses files above 16 MiB and can return an empty graph. Inspection of the writer found no matching size check before replacement. We have yet to reproduce the write boundary in a disposable store. [Writer and reader](../tools/test_graph_run.py)
+The Mac store inspected at `f0fd47687` held 449 results for 141 test files. Its stored keys contain 74,319 entries and 2,433 distinct name-and-hash pairs. Reading the 8.7 MB file took 0.016 seconds. The reader refuses files above 16 MiB. In the reviewer’s disposable store with a 4 KiB limit, the writer published 8,187 bytes, the reader treated it as empty, and the next write replaced the result file. [Writer and reader](../tools/test_graph_run.py)
 
 The local LHM and modflow_tools stores each have a format-11 Mac result file and a format-99 pointer at the earlier filename. The Maintainer confirmed there are three adopters and they can rebuild or translate their stores themselves.
 
 ## Proposal
 
-In the next format, store each exact input name and digest pair once per graph. A test result stores references to its complete input key. On read, resolve those references so the existing comparisons and changed-input explanations see the same values. Keep file commits, outcome history, runtime identities, locking and atomic publication under their current rules. Check the serialized size before replacing the last readable result. If an existing store exceeds the read limit, report the problem on the write path and preserve its bytes.
+In the next format, store each exact input name and digest pair once per graph. Ordinary results and certification receipts use the same references to their complete keys. Check table and expansion bounds before reconstructing a key. Refuse invalid indices and repeated input names, then apply the existing key validation. Preserve current comparisons, file commits, history, runtime identities, locking and publication. Check the serialized size before replacing the last readable result. If an existing store exceeds the read limit, report the problem on the write path and preserve its bytes.
 
-Ship a reader for the new format and retire formats 3–11 and the earlier folder and filename fallbacks. When the runner finds an old store, give a clear recovery message before any write. Leave the old file and pointers in the adopter’s control. Document the new fields and how to map format-11 input keys to the shared table. Adopters can set aside the old file and run their graph again, or translate it independently and feed the new file through the same strict reader. Keep the existing refusal for stores from a newer tool. Make one format change for compaction and reader retirement.
+Ship a reader for the new format and retire formats 3–11 and the earlier folder and filename fallbacks. A real legacy result gets a recovery message before any write. Exact format-99 pointers remain inert when reading the compact file or rebuilding after the old result is set aside. Leave old snapshot blobs and result files in the adopter’s control. Document the new fields and the mapping for both format-11 ordinary records and receipts. Adopters can rebuild their graph or translate the file independently and open it with the same strict reader. Keep the existing refusal for stores from a newer tool. Make one format change for compaction and reader retirement.
 
 ## Shown working
 
-Round-trip representative records and compare their exact input keys, statuses, changed-input reasons and receipt verdicts. Use one disposable over-limit probe to check that rejection preserves the old file. Check malformed references, an unsupported old file, the newer-format refusal and one example of a valid translated file. Measure written bytes on the supplied Mac case. Claude’s estimate of roughly 0.7 MB is a planning estimate. [Current release checks](../tools/graph_release.py)
+Round-trip representative keys and compare status, changed-input reasons and receipt verdicts. Use one disposable over-limit probe to check rejection preserves the old file. Check malformed references including duplicate names, an unsupported old file, a pointer-only rebuild and one valid translated file. Measure written bytes on the supplied Mac case. Claude’s estimate of roughly 0.7 MB is a planning estimate. [Current release checks](../tools/graph_release.py)
 
 ## Review -- Codex (independent Internal Proposal Reviewer, asked by the Maintainer) -- 2026-12-07
 
@@ -47,3 +47,7 @@ The proposal makes room for more evidence while keeping each file’s complete k
 **[R2] Distinguish a harmless old-name pointer from old evidence.** Both inspected adopter stores have format-99 pointers. Make the canonical compact file authoritative when the pointer is present. After an adopter sets aside the old canonical file, an exact pointer alone should permit a clean rebuild. A real legacy result file should still get the proposed recovery message before any write. Leave old snapshot blobs under adopter control too. The compact format uses per-file keys, and the current blob cleanup relies on readers for snapshot formats. One fixture can exercise the pointer during both rebuild and reopen. [Current file lookup](../tools/test_graph_run.py#L608) · [Snapshot blob cleanup](../tools/test_graph_run.py#L1092)
 
 **Rules and Maintainer briefing.** Existing test decisions and certification requirements stay in force. The format cut retires the old read paths as directed. The remaining choices are how to document the shared encoding for manual translation and how the runner reports existing files at the boundary.
+
+## Response to proposal review -- Codex (Strategy) -- 2026-12-07
+
+Accepted R1 and R2. Ordinary and certification keys share one encoding with bounded validation. A real legacy result is refused before writing. Exact pointer files remain inert and adopters retain old snapshot data for rebuild or translation.
