@@ -501,7 +501,8 @@ def _cost_table(root, text, path, report, note, problem, existing):
             step, model, tier = (_literal(row[field]) for field in COST_KEY)
             cells = rows.setdefault((prefix + step, model, tier), ["unknown"] * len(COST_COLUMNS))
             weighted = row["reference_tokens"]["total"]
-            if weighted is not None or cells[1] == "unknown":
+            can_update_usage = not problem or cells[:2] == ["unknown", "unknown"]
+            if can_update_usage and (weighted is not None or cells[1] == "unknown"):
                 cells[:2] = _literal(row["events"]), _literal(weighted)
             elapsed = _test_time_cell(seconds, row["step"])
             if elapsed is not None and (elapsed != "none" or cells[2] == "unknown"):
@@ -613,14 +614,28 @@ def _git_mv(root, source, target):
         raise ValueError(f"git mv failed for {source}: {shown}")
 
 
+def _check_destination(root, target):
+    """Require a new exact destination under plain existing directories."""
+    if os.path.lexists(root / target):
+        raise ValueError(f"archive destination already exists: {target}")
+    for parent in target.parents:
+        destination = root / parent
+        if os.path.lexists(destination):
+            info = git_read._lstat_chain(str(destination))[-1]
+            if not stat.S_ISDIR(info.st_mode):
+                raise ValueError(f"archive destination is not a directory: {parent}")
+            break
+
+
 def archive(root, names, *, refresh_meter=False):
     """Archive the named documents and return the moved pairs and repointed files.
 
     Promises:
-    - Verify the entire batch's readiness before an explicit Meter refresh.
-      Refresh a plan batch once and verify a new export for this checkout.
+    - Verify the entire batch before an explicit Meter refresh and check it
+      again before moving files. Verify a new export for this checkout.
     - Write matched plan and source-proposal costs by row. Preserve earlier
-      measured usage and independent timing where new evidence is missing.
+      measured usage if the export was not refreshed or lacks that row.
+      Keep independent timing when new measurements are unavailable.
     - Warn per plan when current matching Meter costs are unavailable and
       still archive the prepared batch with any verified saved evidence.
     """
@@ -637,15 +652,7 @@ def archive(root, names, *, refresh_meter=False):
     plan = []
     for path in paths:
         target = PurePosixPath(*path.parts[:2], "archive", *path.parts[2:])
-        if os.path.lexists(root / target):
-            raise ValueError(f"archive destination already exists: {target}")
-        for parent in target.parents:
-            destination = root / parent
-            if os.path.lexists(destination):
-                info = git_read._lstat_chain(str(destination))[-1]
-                if not stat.S_ISDIR(info.st_mode):
-                    raise ValueError(f"archive destination is not a directory: {parent}")
-                break
+        _check_destination(root, target)
         raw = text = existing = None
         if path in documents:
             raw = (root / path).read_bytes()
@@ -654,11 +661,10 @@ def archive(root, names, *, refresh_meter=False):
                 existing = _existing_costs(text, path)
         plan.append((path, target, raw, text, existing))
     report, note, problem = None, "", None
-    if any(path.parts[1] == "plans" for path in documents):
+    has_plans = any(path.parts[1] == "plans" for path in documents)
+    if has_plans:
         if refresh_meter:
             report, note, problem = _refresh_costs(root)
-            if _git(root, "status", "--porcelain=v1", "-z", "--", *map(str, paths)):
-                raise ValueError("named archive files changed during Meter refresh")
         else:
             report, note = _saved_costs(root)
             problem = "Meter refresh was not requested for this batch" if report is not None else note
@@ -668,6 +674,11 @@ def archive(root, names, *, refresh_meter=False):
             text = _cost_table(root, text, str(path), report, note, problem, existing)
         data = text.encode("utf-8") if text is not None else None
         rendered.append((path, target, data if data != raw else None))
+    if has_plans and refresh_meter:
+        if _git(root, "status", "--porcelain=v1", "-z", "--", *map(str, paths)):
+            raise ValueError("named archive files changed during Meter refresh")
+        for _path, target, _data in rendered:
+            _check_destination(root, target)
     for path, target, data in rendered:
         (root / target).parent.mkdir(parents=True, exist_ok=True)
         _git_mv(root, str(path), str(target))

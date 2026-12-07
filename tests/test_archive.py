@@ -149,6 +149,23 @@ def test_a_refused_batch_does_not_refresh_meter(repo, monkeypatch):
     assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
 
 
+def test_a_destination_created_during_refresh_refuses_the_whole_move(repo, monkeypatch):
+    other = "dev/plans/2026-01-02-other.md"
+    other_archive = repo / "dev/plans/archive/2026-01-02-other.md"
+    commit_plan(repo, "ready-to-archive", {other: "**Status**: ready-to-archive\n"})
+    archive = archive_runner(repo, monkeypatch)
+
+    def refresh(_root):
+        other_archive.mkdir(parents=True)
+        return None, "synthetic report", "no fresh rows"
+
+    monkeypatch.setitem(archive.__globals__, "_refresh_costs", refresh)
+    with pytest.raises(ValueError, match="archive destination already exists"):
+        archive(repo, [PLAN, other], refresh_meter=True)
+    assert (repo / PLAN).is_file() and not (repo / ARCHIVED).exists()
+    assert (repo / other).is_file() and not list(other_archive.iterdir())
+
+
 def synthetic_meter(archive, repo, monkeypatch, binding, refresh):
     pulse = SimpleNamespace(_PULSE_MAX_REPORT_BYTES=65536, _parse_meter_aggregate=json.loads)
     meter_namespace = runpy.run_path(str(repo / "dev/tools/meter.py"), run_name="meter_checkout_test")
@@ -213,7 +230,8 @@ def test_archive_merges_exact_rows_and_checks_the_refreshed_export(repo, monkeyp
     text = (repo / ARCHIVED).read_text(encoding="utf-8")
     warning = capsys.readouterr().err
     assert calls == [True]
-    assert f"| same | m | high | 3 | {302 if fresh else 301} | 8 s | 2 s (1 run) |" in text
+    usage = "3 | 302" if fresh else "2 | 200"
+    assert f"| same | m | high | {usage} | 8 s | 2 s (1 run) |" in text
     assert "| kept | m | high | 7 | 700 | unknown | unknown |" in text
     assert "| known pair | m | high | 4 | 500 | unknown | unknown |" in text
     assert "2026-01-01-source.md&#58; same | m | high | 3 | 401 |" in text
