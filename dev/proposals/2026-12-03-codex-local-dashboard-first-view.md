@@ -14,7 +14,7 @@ Build Cairn’s local release board first, then compare four ways to show code c
 
 ## Context
 
-The Dashboard notes describe release-board, code-change, complexity and effort views. Cairn already has a roadmap reader, code-evolution tooling and a sanitized Meter report. [v0.10 roadmap](../PLANNING.md#v010)
+The Dashboard notes describe release-board, code-change, complexity and effort views. Cairn already has a roadmap reader, code-evolution tooling and a sanitized Meter report. [v0.12 roadmap](../PLANNING.md#v012)
 
 [Local Dashboard design](../strategy/2026-11-10-claude-local-oversight-website.md), [complexity and effort views](../strategy/2026-11-10-claude-oversight-complexity-and-effort-tabs.md).
 

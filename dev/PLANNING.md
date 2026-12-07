@@ -29,7 +29,7 @@ Completed rows removed so far: 1.
 
 ## v0.11
 
-Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 comes first (the Consumer's pass), then step 1. `any` rows fit wherever there is room before the cut; the Maintainer wants the layout-page trial done in this release.
+Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 is the Consumer's pass and step 1 the tool refinements. Steps 2, 3 and 4 are benchmarking, validation and security (Maintainer, 2026-12-07). `any` rows fit wherever there is room before the cut; the Maintainer wants the layout-page trial done in this release.
 
 Completed rows removed so far: 1.
 
@@ -38,11 +38,11 @@ Completed rows removed so far: 1.
 | 0 | Run the Consumer's pass after the v0.10.1 tag; none was run after v0.10.0, and the Maintainer moved it behind v0.10.1 on 2026-12-07 | queued; an Implementation agent with an independent reviewer | [Consumer module](modules/consumer.md) · [record](release/consumer.md) · [release procedure](release/RELEASE_PROCESS.md) |
 | 1 | Assess every tool in `dev/tools/`: whether it is used, whether it works, and whether it needs further investment; size is one part of that, not the main question | queued; an assessment note first, then a proposal for each change it finds | counts in `461b10751` |
 | 1 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | queued; with the assessment above | line counts and the Maintainer's words in `f97399497` |
-| 1 | Design benchmarking, a separate idea from unit testing and from validation: how well does the code perform? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
-| 1 | Design validation, a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 1 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued; with the Meter row above | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
-| 1 | Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | queued; turning them on is the Maintainer's repository settings | [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | 1 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | queued | [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
+| 2 | Benchmarking. Design it as a separate idea from unit testing and from validation: how well does the code perform? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
+| 3 | Validation. Design it as a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | design note drafted; the Maintainer's read is next; not part of the test graph | [design note, draft](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
+| 4 | Security: is the code secure? Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | queued; turning them on is the Maintainer's repository settings | [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | any | Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace | ready to implement | [Trial](plans/2026-11-20-layout-page-trial.md) |
 | any | Remove `upgrade --documentation-plan-moved` once v0.8 leaves the two-release upgrade window | queued | none yet |
 
