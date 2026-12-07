@@ -2,13 +2,12 @@
 
 One line or row per item. Keep evidence, history, measurements and quotes in linked records. Keep completed release rows until the cut. **Keep this page under 2,000 words.**
 
-`python dev/tools/board.py` lists open proposals and plans; `--maintainer` lists the lines below that start with **Waiting on Maintainer**. How to keep this board, the Maintainer's standing directions and the working rules not stated elsewhere: [`rules/planning-board.md`](rules/planning-board.md). "Long board" below means the board before this cleanup, kept in Git: `git show fd6a4388:dev/PLANNING.md` (v0.8: `9be9474c`; v0.7: `dbb83261`).
+`python dev/tools/board.py` lists open proposals and plans; `--maintainer` lists the lines below that start with **Waiting on Maintainer**. How to keep this board, the Maintainer's standing directions and the working rules not stated elsewhere: [`rules/planning-board.md`](rules/planning-board.md).
 
 ## Where Cairn stands
 
 - **Latest release:** Cairn [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) came out on 2026-12-05, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
 - **Now:** work is on v0.11, on the `0.11-dev` branch. Its focus and its work list, in order, are in the v0.11 section below.
-- **Standing directions, in short:** science projects come first. Ship good scientific code, not perfect. Windows is an equal partner with macOS and Linux. Run the fewest tests that show a change is right, and run them once. The full list is in [`rules/planning-board.md`](rules/planning-board.md), under "The Maintainer's standing directions".
 
 ## Waiting on you
 
@@ -39,9 +38,9 @@ Completed rows removed so far: 1.
 
 ## Deferred follow-ups
 
-Not scheduled; each returns when its trigger fires. Detail and records: long board, "Deferred follow-ups".
+Not scheduled; each returns when its trigger fires.
 
 - Outside adopter interview and testimonial. Resume when an outside adopter agrees to participate. [Survey strategy](strategy/2026-10-27-antigravity-adopter-survey-instrument.md#recommendation).
-- Independent adopter feedback and the outside correctness trial. Resume when an outside science team agrees to try Cairn end to end. See "Outside correctness trial" on the long board.
+- Independent adopter feedback and the outside correctness trial. Resume when an outside science team agrees to try Cairn end to end.
 - Look up known vulnerabilities in conda-forge packages (Basilisk). Deferred until Basilisk offers batch requests, smaller responses, or a complete result for a named artifact in one request. [Archived plan](plans/archive/2026-12-02-basilisk-conda-forge-audit.md).
 - Evaluate Cairn Plain Language: late January 2027.
