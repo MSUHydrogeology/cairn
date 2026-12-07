@@ -1,10 +1,10 @@
 # Read every reflection and keep its lessons before pruning
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
-**Proposed tier**: heavy
-**Plan review**: required(Internal + Internal Security Review)
+**Proposed tier**: light
+**Plan review**: not required(no plan: light tier)
 **Opened**: 2026-12-07
 **Rules that apply**: dev/rules/protected-surfaces.md, dev/rules/custom_session_routines.md, dev/rules/working-agreements.md, dev/rules/conventions.md, dev/rules/testing.md
 
@@ -107,3 +107,11 @@ The Maintainer clarified on December 7 that losing a reflection is low risk and 
 During handoff preparation, the designated owner looks across all dates for regular, untracked reflection files in this checkout. Before writing their own reflection, they read the written sections of any outstanding files and reread a file if its status is uncertain. They skip usage attachments and treat reflections as private data. They add useful lessons in their own words to the [living takeaways note](../strategy/2026-12-05-claude-reflection-takeaways.md), updating an existing row when appropriate. If reading or saving a lesson is still pending, the owner tells the Maintainer before the usual prune.
 
 **Scope delta**: preserved for reading across dates and keeping the lessons. **Scope delta**: lost for machine verification of reading and for enforcing it at deletion. **Disposition**: accept the owner’s judgment and the occasional reread. This revision withdraws the proposed receipt, fingerprints, verification gate, loss tracking, changes to either prune command, and changes to published doctrine or adopter installations. The earlier heavy-tier recommendation covered those changes. This revision proposes only the local prose edit.
+
+## Decision -- Maintainer -- 2026-12-07
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer approved the [local Goodnight revision](#revision--use-cairns-existing-goodnight-routine) in chat:
+
+> Go ahead with it
