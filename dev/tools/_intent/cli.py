@@ -147,8 +147,25 @@ def _cmd_release(args) -> int:
     return 0
 
 
+def _committed_archive_header(root, git, object_id):
+    """Read a lifecycle header from the exact blob named by the commit diff."""
+    if not re.fullmatch(rb"[a-f0-9]{40}(?:[a-f0-9]{24})?", object_id):
+        raise ValueError("could not verify the committed archive document")
+    result = git.run_git(root, ("cat-file", "blob", object_id.decode("ascii")),
+                         output_limit=16 * 1024 * 1024)
+    if result.state != "completed" or result.returncode != 0:
+        raise ValueError("could not read the committed archive document")
+    header = re.split(r"(?m)^## ", result.stdout.decode("utf-8"), maxsplit=1)[0]
+    titles = re.findall(r"(?m)^# ([^\r\n]+)", header)
+    statuses = re.findall(r"(?m)^\*\*Status\*\*:[ \t]*([^\r\n]+)", header)
+    if len(titles) != 1 or len(statuses) != 1 or not titles[0].strip() or not statuses[0].strip():
+        raise ValueError("expected one title and one status in the committed archive document")
+    living = bool(re.search(r"(?m)^\*\*Type\*\*:[ \t]*living-reference\b", header))
+    return titles[0].strip(), statuses[0].strip(), living
+
+
 def _archive_commit(root: Path, source: str) -> tuple[str, int]:
-    """Prove that HEAD removed the active document and added its exact archive path."""
+    """Prove that HEAD moved the committed lifecycle document into its archive."""
     safe = validate_stage_name(source, field="plan")
     path = PurePosixPath(safe)
     if (len(path.parts) != 3 or path.parts[0] != "dev"
@@ -172,16 +189,28 @@ def _archive_commit(root: Path, source: str) -> tuple[str, int]:
     changes = {}
     if fields[-1] == b"" and len(fields) == 5:
         for metadata, name in zip(fields[0:4:2], fields[1:4:2]):
-            modes = metadata.split()
-            if len(modes) != 5:
+            fields_in_change = metadata.split()
+            if len(fields_in_change) != 5:
                 break
-            changes[name] = (modes[0], modes[1], modes[-1])
+            changes[name] = fields_in_change
     regular = (b"100644", b"100755")
-    old_mode, gone, delete = changes.get(safe.encode(), (None, None, None))
-    absent, new_mode, add = changes.get(target.encode(), (None, None, None))
+    old_mode, gone, old_blob, _, delete = changes.get(safe.encode(), (None,) * 5)
+    absent, new_mode, _, new_blob, add = changes.get(target.encode(), (None,) * 5)
     if (old_mode not in (b":100644", b":100755") or gone != b"000000" or delete != b"D"
             or absent != b":000000" or new_mode not in regular or add != b"A"):
         raise ValueError("the current commit does not move that document to its archive")
+    old_title, old_status, old_living = _committed_archive_header(root, git, old_blob)
+    new_title, new_status, new_living = _committed_archive_header(root, git, new_blob)
+    kind = path.parts[1]
+    if kind == "plans":
+        valid_transition = (old_status, new_status) == ("ready-to-archive", "archived")
+    else:
+        terminal = {"accepted", "rejected", "superseded"} if kind == "proposals" else {"settled", "promoted"}
+        valid_transition = old_status == new_status and old_status.split(" ", 1)[0] in terminal
+        if kind == "strategy" and (old_living or new_living):
+            valid_transition = False
+    if old_title != new_title or not valid_transition:
+        raise ValueError("the committed archive does not preserve the title and expected lifecycle status")
     stamp = git.run_git(root, ("show", "-s", "--format=%ct", head), output_limit=256)
     if stamp.state != "completed" or stamp.returncode != 0 or not stamp.stdout.strip().isdigit():
         raise ValueError("could not read the archive commit time")

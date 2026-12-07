@@ -173,6 +173,7 @@ def test_archive_close_ends_only_the_captured_run_after_the_exact_commit(repo):
     assert close(original).returncode != 0
     assert repo.records() == staged
     latest = declare("archiving-thread")
+    repo.write(archived, "# Plan\n\n**Status**: archived\n")
     repo.git("commit", "-qm", "archive plan")
     before_close = repo.records()
     assert close(original).returncode != 0
@@ -188,6 +189,30 @@ def test_archive_close_ends_only_the_captured_run_after_the_exact_commit(repo):
     assert close(latest).returncode != 0   # a retry cannot end a later stage
     following = json.loads(declare("archiving-thread", step="follow-up"))
     assert repo.records() == [*before_close, marker, following]
+
+
+@pytest.mark.parametrize("replacement", [
+    pytest.param("Unrelated replacement\n", id="no-lifecycle-header"),
+    pytest.param("# Different plan\n\n**Status**: archived\n", id="different-title"),
+    pytest.param("# Plan\n\n**Status**: ready-to-archive\n", id="wrong-terminal-status"),
+])
+def test_archive_close_refuses_a_replacement_document_and_leaves_the_stage_active(repo, replacement):
+    plan = "dev/plans/2026-12-07-sample.md"
+    archived = "dev/plans/archive/2026-12-07-sample.md"
+    repo.write(plan, "# Plan\n\n**Status**: ready-to-archive\n")
+    repo.git("commit", "-qm", "prepare plan")
+    identity = {"CODEX_THREAD_ID": "archiving-thread"}
+    captured = repo.intent("stage", "--plan", plan, "--step", "archive", "--json", **identity)
+    assert captured.returncode == 0, captured.stderr
+
+    repo.git("rm", "--", plan)
+    repo.write(archived, replacement)
+    repo.git("commit", "-qm", "replace plan at archive path")
+    saved = repo.log.read_bytes()
+    result = repo.intent("stage", "--plan", plan, "--close-archive", "--json",
+                         input_text=captured.stdout, **identity)
+    assert result.returncode != 0
+    assert repo.log.read_bytes() == saved
 
 
 def test_stage_reads_a_delegated_agent_log_only_with_meter_consent(repo):
