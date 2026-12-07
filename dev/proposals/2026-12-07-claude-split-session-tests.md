@@ -73,3 +73,15 @@ Measured above; nothing run. The plan checks: (a) the collection record matches 
 ## Scope delta
 
 **Scope delta**: preserved.
+
+## Review -- Claude Sonnet 5.5 (Internal Proposal Reviewer, Medium) -- 2026-12-07
+
+Reviewed commit: `f685534a7`. Read the whole body and checked its counts against the tree with `ls`, `grep` and a read of `dev/rules/protected-surfaces.md`; nothing was run.
+
+1. **File counts disagree with the tree and with each other.** The text says "Five files are named for it (`test_session_*.py`)"; `ls tests/test_session_*.py` shows eight. Five of them carry manifest pins (55, 37, 2, 14 and 3 ids, 111 in all, which matches the proposal's 111), so "five" is the pinned files, not the named ones. Separately, ten components plus the launcher is eleven new files, yet Size says "About 17 test files created" and the Maintainer-yes sentence says "about 17 new files". Satisfier: state one count of named files (eight), and either derive 17 from the sort table or say it is an estimate that step 1 replaces with a count.
+2. **The manifest edit is a protected-surface change with no review named.** `dev/rules/protected-surfaces.md` lists `security_manifest.py` as protected control machinery, and line 40 sends cuts to security-family files and native-only ids through a Security Review. The proposal is standard tier and says only "a protected file with its own review step" without naming it. A rename is not a cut, but the plan will rewrite about 145 ids across nine files, some of them security-family. Satisfier: add one sentence saying whether the rewrite needs a Security Review (the split it follows is heavy) or why a rename of an id, with the same test body, does not, and have the plan's step 1 table mark which moved tests are security-family.
+3. **"Moved unchanged" is not checked beyond collection.** The evidence is that test ids match before and after. A cut-and-paste can still change a body or a fixture's scope and keep the id. Satisfier: add a check that each moved function's source text (from `ast`) is equal before and after, or say that this is not checked and rely on the diff review.
+4. **The "whole-command tests" home is open ended.** The launcher file is named a real eleventh home, but the last "Signals" line says more than "a handful" unassigned means the components are wrong. A handful is not a number, and the launcher is a stated sink. Satisfier: give the threshold (for example, over 10 percent of the 535) so the signal can fire.
+5. **Wording.** "Guards ... drops `session.py`" should say the installed twins and installer guards in the current lists (for example `install/_scaffold/install.py` in `test_session_writes_contained.py`) stay where the test still exercises them; the proposal says only component files change, and the twin comparison is the one exception it names.
+
+No objection to scope, order or the tier. Items 1 and 2 should be closed before the plan is written; 3 to 5 are wording.
