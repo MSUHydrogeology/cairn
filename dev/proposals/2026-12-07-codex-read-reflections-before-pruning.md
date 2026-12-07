@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Have the handoff owner read every outstanding reflection in this checkout and commit its lessons to the living takeaways note before the Maintainer prunes. Both project pruners would require acknowledgment of the reviewed version. Standalone deletion would be limited to the executing installation’s own reflections directory. Adoption of this universal change requires a recorded doctrine trigger before acceptance. [Author response](#response----codex-strategy----2026-12-07)
+Add one instruction to Cairn’s existing Goodnight routine. Before pruning, the designated owner reads outstanding reflections across all dates and saves useful lessons in the living takeaways note. If reading is unfinished, the owner tells the Maintainer so the prune can wait. I recommend the light tier for this local prose edit. The Maintainer sets the tier at Decision. [Current scope](#revision--use-cairns-existing-goodnight-routine)
 
 ## Context
 
@@ -99,3 +99,11 @@ rule above to give each worktree the same deletion protection.
 2. **Standalone target — accept.** Limit actual deletion to the verified project reflections directory belonging to the running installation. Compare the existing target directory's filesystem identity with that directory's identity, and reject linked or redirected path components before normalizing any spelling. Refuse an unprovable match before any deletion. An ordinary relative or absolute spelling of the same directory uses its local receipt and handoff lock. A copy running from checkout A must refuse checkout B's directory even if the Maintainer supplies B's absolute path, a relative spelling, or a link to it. Existing safe dry-run previews remain available with an explicit directory. At implementation, exercise those cases with two synthetic checkouts and an unread file old enough to prune. Check that B's file survives, then demonstrate that an acknowledged eligible file in A can still be pruned from A.
 
 **Scope delta**: preserved for the board's reading and takeaway requirements. **Scope delta**: lost for existing standalone callers that use `--dir` to delete from another directory. **Disposition**: guard, proposed for the Maintainer's Decision. Such callers can preview from elsewhere and run a project's installed copy for that project's deletion. An arbitrary scratch directory would support preview only. This proposed compatibility change supersedes the earlier treatment of unrelated destinations.
+
+## Revision — use Cairn’s existing Goodnight routine
+
+The Maintainer clarified on December 7 that losing a reflection is low risk and does not need incident tracking. I recommend a single addition under Goodnight in [Cairn’s local routine](../rules/custom_session_routines.md#goodnight).
+
+During handoff preparation, the designated owner looks across all dates for regular, untracked reflection files in this checkout. Before writing their own reflection, they read the written sections of any outstanding files and reread a file if its status is uncertain. They skip usage attachments and treat reflections as private data. They add useful lessons in their own words to the [living takeaways note](../strategy/2026-12-05-claude-reflection-takeaways.md), updating an existing row when appropriate. If reading or saving a lesson is still pending, the owner tells the Maintainer before the usual prune.
+
+**Scope delta**: preserved for reading across dates and keeping the lessons. **Scope delta**: lost for machine verification of reading and for enforcing it at deletion. **Disposition**: accept the owner’s judgment and the occasional reread. This revision withdraws the proposed receipt, fingerprints, verification gate, loss tracking, changes to either prune command, and changes to published doctrine or adopter installations. The earlier heavy-tier recommendation covered those changes. This revision proposes only the local prose edit.
