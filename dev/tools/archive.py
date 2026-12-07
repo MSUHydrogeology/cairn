@@ -10,9 +10,12 @@ Promises:
   anything else, a file that is untracked or differs from HEAD, or an existing
   archive destination, and change nothing.
 - Set a plan's Status to ``archived`` and write its cost table: each step's
-  replies and tokens from the saved meter report, its graph test time from the
-  local runs log, observed agent turnaround, and a count of the commits that
-  changed or name the plan. Turnaround can be shown while Meter costs are unknown.
+  replies and tokens for the plan and its designated source proposal from a
+  verified Meter export, local graph test time and observed agent turnaround.
+  Keep previously measured rows when current evidence is incomplete.
+- On an explicit Meter refresh, check the entire archive batch first and
+  verify that the current checkout's own export changed. Warn for each plan
+  without current matching costs and continue using any verified saved rows.
 - Record one completed dispatch against its exact saved stage. The pilot
   appends only to an ignored local file in a verified directory and rejects
   unsupported append hosts. A repeated dispatch never adds another duration.
@@ -61,6 +64,7 @@ TURNAROUND_LOG = "dev/measurement/agent-turnaround.jsonl"
 TURNAROUND_NOTE = ("Agent turnaround sums the observed dispatches and shows their count. "
                    "Timing uses the requested model. Meter usage comes from separate observations.")
 COST_KEY = ("step", "model", "tier")
+COST_COLUMNS = ("Replies", "Weighted tokens", "Test time", "Agent turnaround")
 COST_HEADER = re.compile(
     r"(?m)^\| Step \| Model \| Tier \| Replies \| Weighted(?: tokens)? \|"
     r"(?: (?:Wait|Elapsed|Test time) \|)?(?: Agent turnaround \|)?\n"
@@ -115,36 +119,83 @@ def _status(text, path):
     raise ValueError(f"document is not ready to archive (Status: {value}): {path}")
 
 
-def _saved_costs(root):
-    """The saved meter report for this checkout, or None and the reason it is missing."""
+def _meter_checkout(root):
+    """Find the enabled Meter project that names this exact checkout."""
     try:
         meter = _sibling("meter")
     except Exception:
-        return None, "the meter is not installed"
+        return None, None, "the meter is not installed"
     try:
         home = meter._fixed_user_home()
         config = meter.load_config(home / ".cairn" / "meter.json")
         if not config or not config["enabled"]:
-            return None, "Meter collection is disabled"
+            return None, None, "Meter collection is disabled"
         project = meter._current_report_project(config, root)
         if project is None:
-            return None, "checkout is not configured for Meter"
+            return None, None, "checkout is not configured for Meter"
+        return meter, project, None
+    except (meter.Unavailable, ValueError, OSError):
+        return None, None, "Meter configuration could not be verified"
+
+
+def _read_costs(root, meter, project):
+    """Read the bounded export and return the verified file identity."""
+    try:
         export = root / "dev" / "measurement" / "meter.json"
         raw, info, _ = git_read._checked_bytes(str(export), meter._PULSE._PULSE_MAX_REPORT_BYTES)
         report = meter._PULSE._parse_meter_aggregate(raw)
         if report["schema"] != "cairn-meter-project/4" or report["project_alias"] != project["alias"]:
-            return None, "saved report is for a different project or format"
+            return None, "saved report is for a different project or format", info
         age = (time.time_ns() - info[4]) // 60_000_000_000
         if age < 0:
-            return None, "saved report has an invalid modification time"
+            return None, "saved report has an invalid modification time", info
         note = f"Saved Meter report age {age} min. Overall coverage is unknown."
         if "retained_recovery_partial" in report["coverage"]["reasons"]:
             note += " Recent attribution recovery was partial."
         if report["untied"]:
             note += f" {report['untied']['events']} project replies have no plan assignment."
-        return report, note
+        return report, note, info
     except (meter.Unavailable, git_read.GitReadError, ValueError, OSError):
-        return None, "saved Meter report is absent or could not be verified"
+        return None, "saved Meter report is absent or could not be verified", None
+
+
+def _saved_costs(root):
+    """The saved Meter report for this checkout, or the reason it is missing."""
+    meter, project, reason = _meter_checkout(root)
+    if meter is None:
+        return None, reason
+    report, note, _ = _read_costs(root, meter, project)
+    return report, note
+
+
+def _refresh_costs(root):
+    meter, project, reason = _meter_checkout(root)
+    if meter is None:
+        return None, reason, reason
+    saved, saved_note, before = _read_costs(root, meter, project)
+    started = time.time_ns()
+    try:
+        receipt = meter._run_explicit_refresh()
+    except Exception:
+        receipt = {"status": "unavailable", "reason": "unavailable"}
+    _, current_project, reason = _meter_checkout(root)
+    if current_project != project:
+        reason = reason or "Meter checkout configuration changed during refresh"
+        return None, reason, reason
+    report, note, after = _read_costs(root, meter, project)
+    if receipt["status"] not in {"ok", "partial"}:
+        reason = f"Meter refresh {receipt['status']} ({receipt['reason']})"
+    elif report is None:
+        reason = note
+    elif before == after or after[4] < started:
+        reason = "Meter did not write a new export for this checkout"
+    else:
+        if receipt["status"] == "partial":
+            note += f" Refresh reported partial coverage ({receipt['reason']})."
+        return report, note, None
+    if report is None and saved is not None:
+        report, note = saved, saved_note
+    return report, note, reason
 
 
 def _literal(value):
@@ -337,32 +388,8 @@ def _commit_count(root, path):
     return len(found)
 
 
-def _extend_saved_costs(table, timing):
-    lines = table.splitlines()
-    has_timing = lines[0].endswith(" Agent turnaround |")
-    if not has_timing:
-        lines[0] += " Agent turnaround |"
-        lines[1] += "---:|"
-    remaining = dict(timing)
-    for index, line in enumerate(lines[2:], 2):
-        if not line.startswith("|"):
-            break
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        value = remaining.pop(tuple(cells[:3]), None)
-        if has_timing:
-            cells[-1] = value if value is not None else cells[-1]
-        else:
-            cells.append(value if value is not None else "unknown")
-        lines[index] = "| " + " | ".join(cells) + " |"
-    else:
-        index = len(lines)
-    columns = lines[0].count("|") - 1
-    lines[index:index] = ["| " + " | ".join((*key, *(["unknown"] * (columns - 4)), value)) + " |"
-                          for key, value in sorted(remaining.items()) if value != "unknown"]
-    return "\n".join(lines) + "\n"
-
-
-def _cost_table(root, text, path, report, note):
+def _existing_costs(text, path):
+    """Read existing cost rows before a refresh can write new Meter output."""
     closeout_lines = _closeout_lines(text)
     matches = []
     for match in COST_HEADER.finditer(text):
@@ -372,49 +399,100 @@ def _cost_table(root, text, path, report, note):
             matches.append(match)
     if len(matches) > 1:
         raise ValueError(f"ambiguous cost tables in {path}")
-    timing = _turnaround_cells(root, path)
-    usage = [row for row in report["by_plan_step"] if row["plan"] == path and row["events"] > 0] if report else []
-    lines = ["| Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |",
-             "|---|---|---|---:|---:|---:|---:|"]
-    remaining = dict(timing)
-    if usage:
-        seconds = _test_times(root, path)
-        for row in usage:
-            key = tuple(_literal(row[field]) for field in COST_KEY)
-            usage_cells = (row["events"], row["reference_tokens"]["total"], _test_time_cell(seconds, row["step"]))
-            lines.append("| " + " | ".join((*key, *map(_literal, usage_cells), remaining.pop(key, "unknown"))) + " |")
-    else:
-        if matches and re.search(r"(?m)^\|[^|\n]*\|[^|\n]*\|[^|\n]*\| [1-9]\d* \|", matches[0][0]):
-            span = matches[0]
-            if not timing:
-                return text
-            table = _extend_saved_costs(span[0], timing)
-            suffix = text[span.end():]
-            if TURNAROUND_NOTE not in text:
-                suffix = "\n" + TURNAROUND_NOTE + "\n\n" + suffix
-            return text[:span.start()] + table + suffix
-        if report:
-            note += " No measured rows match this plan."
-            print(f"archive: warning: costs unknown for {path}. "
-                  "Refresh Meter and check the plan's stage declarations.", file=sys.stderr)
-        else:
-            print(f"archive: warning: costs unknown for {path}. {note}. "
-                  "To turn on the usage meter, see its Onboarding task in dev/PLANNING.md.",
-                  file=sys.stderr)
-    for key, elapsed in sorted(remaining.items()):
-        if elapsed == "unknown":
+    if not matches:
+        return None, {}
+    span = matches[0]
+    header, _, *rows = span[0].splitlines()
+    columns = [cell.strip() for cell in header.strip("|").split("|")]
+    previous = {}
+    for line in rows:
+        if not line.startswith("|"):
+            break
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) != len(columns):
+            raise ValueError(f"malformed saved cost row in {path}")
+        key = tuple(cells[:3])
+        if key == ("Plan total", "unknown", "unknown") and set(cells[3:]) == {"unknown"}:
             continue
-        lines.append("| " + " | ".join((*key, "unknown", "unknown", "unknown", elapsed)) + " |")
-    if len(lines) == 2:
+        if key in previous:
+            raise ValueError(f"ambiguous saved cost rows in {path}")
+        values = dict(zip(columns, cells))
+        values["Weighted tokens"] = values.get("Weighted tokens", values.get("Weighted", "unknown"))
+        previous[key] = [values.get(column, "unknown") for column in COST_COLUMNS]
+    return span, previous
+
+
+def _proposal_sources(text, path):
+    """Accept only the named proposal's exact active and archived paths."""
+    header = re.split(r"(?m)^## ", text, maxsplit=1)[0]
+    if re.search(r"(?m)^\*\*Proposal costs\*\*:[ \t]*omit[ \t]*$", header):
+        return ()
+    fields = re.findall(r"(?m)^\*\*Source proposal\*\*:[ \t]*([^\r\n]+)", header)
+    if len(fields) != 1:
+        return ()
+    source = fields[0].strip()
+    if link := re.fullmatch(r"\[[^\]]+\]\(([^\s()]+)\)", source):
+        source = link[1]
+    source = source.strip("`")
+    if not source.startswith("dev/"):
+        source = posixpath.normpath(posixpath.join(posixpath.dirname(path), source))
+    match = re.fullmatch(r"dev/proposals/(?:archive/)?([^/]+)", source)
+    if not match:
+        return ()
+    live = f"dev/proposals/{match[1]}"
+    try:
+        if not _paths([live])[1]:
+            return ()
+    except ValueError:
+        return ()
+    return live, f"dev/proposals/archive/{match[1]}"
+
+
+def _cost_table(root, text, path, report, note, problem, existing):
+    span, rows = existing
+    sources = (path, *_proposal_sources(text, path))
+    usage = [row for row in report["by_plan_step"] if row["plan"] in sources and row["events"] > 0] if report else []
+    if not usage:
+        problem = problem or "no measured rows match this plan"
+    if problem:
+        explanation = f"No current matching Meter costs: {problem}."
+        print(f"archive: warning: costs unknown or saved for {path}. {explanation}", file=sys.stderr)
+        note = explanation if note == problem else f"{note} {explanation}"
+    has_turnaround = False
+    for source in sources:
+        # Stage names cannot contain a colon, so a qualified proposal step
+        # cannot collide with a plan step or another proposal path.
+        prefix = "" if source == path else _literal(f"{source}: ")
+        timing = _turnaround_cells(root, source)
+        has_turnaround |= bool(timing)
+        measurements = [row for row in usage if row["plan"] == source]
+        seconds = _test_times(root, source) if measurements else None
+        for row in measurements:
+            step, model, tier = (_literal(row[field]) for field in COST_KEY)
+            cells = rows.setdefault((prefix + step, model, tier), ["unknown"] * len(COST_COLUMNS))
+            weighted = row["reference_tokens"]["total"]
+            if weighted is not None or cells[1] == "unknown":
+                cells[:2] = _literal(row["events"]), _literal(weighted)
+            elapsed = _test_time_cell(seconds, row["step"])
+            if elapsed is not None and (elapsed != "none" or cells[2] == "unknown"):
+                cells[2] = elapsed
+        for (step, model, tier), elapsed in timing.items():
+            key = (prefix + step, model, tier)
+            if elapsed != "unknown":
+                rows.setdefault(key, ["unknown"] * len(COST_COLUMNS))[3] = elapsed
+    lines = ["| Step | Model | Tier | " + " | ".join(COST_COLUMNS) + " |",
+             "|---|---|---|---:|---:|---:|---:|"]
+    for key, cells in rows.items():
+        lines.append("| " + " | ".join((*key, *cells)) + " |")
+    if not rows:
         lines.append("| Plan total | unknown | unknown | unknown | unknown | unknown | unknown |")
-    if timing:
+    if has_turnaround and TURNAROUND_NOTE not in text:
         note += "\n\n" + TURNAROUND_NOTE
     commits = _commit_count(root, path)
     commit_line = (f"Commits: {commits} before the archive commit (changed the plan or name it)."
                    if commits is not None else "Commits: unknown (Git history could not be read).")
     table = note + "\n\n" + "\n".join(lines) + "\n\n" + commit_line + "\n"
-    if matches:
-        span = matches[0]
+    if span:
         prefix = text[:span.start()]
         saved_note = re.search(r"(?m)^Saved Meter report age \d+ min\. Overall coverage is unknown\.[^\n]*\n\n\Z",
                                prefix)
@@ -505,8 +583,17 @@ def _git_mv(root, source, target):
         raise ValueError(f"git mv failed for {source}: {shown}")
 
 
-def archive(root, names):
-    """Archive the named documents under ``root``; return the moved pairs and repointed files."""
+def archive(root, names, *, refresh_meter=False):
+    """Archive the named documents and return the moved pairs and repointed files.
+
+    Promises:
+    - Verify the entire batch's readiness before an explicit Meter refresh.
+      Refresh a plan batch once and verify a new export for this checkout.
+    - Write matched plan and source-proposal costs by row. Preserve earlier
+      measured usage and independent timing where new evidence is missing.
+    - Warn per plan when current matching Meter costs are unavailable and
+      still archive the prepared batch with any verified saved evidence.
+    """
     paths, documents = _paths(names)
     if Path(os.fsdecode(_git(root, "rev-parse", "--show-toplevel")).strip()).resolve() != root:
         raise ValueError("run from the checkout root")
@@ -517,28 +604,47 @@ def archive(root, names):
             raise ValueError(f"not a tracked regular file: {path}")
     if dirty:
         raise ValueError("commit or discard changes to the named files first")
-    report, note = (_saved_costs(root) if any(p.parts[1] == "plans" for p in documents)
-                    else (None, ""))
     plan = []
     for path in paths:
         target = PurePosixPath(*path.parts[:2], "archive", *path.parts[2:])
         if os.path.lexists(root / target):
             raise ValueError(f"archive destination already exists: {target}")
-        data = None
+        for parent in target.parents:
+            destination = root / parent
+            if os.path.lexists(destination):
+                info = git_read._lstat_chain(str(destination))[-1]
+                if not stat.S_ISDIR(info.st_mode):
+                    raise ValueError(f"archive destination is not a directory: {parent}")
+                break
+        raw = text = existing = None
         if path in documents:
             raw = (root / path).read_bytes()
             text = _status(raw.decode("utf-8"), path)
             if path.parts[1] == "plans":
-                text = _cost_table(root, text, str(path), report, note)
-            data = text.encode("utf-8") if text.encode("utf-8") != raw else None
-        plan.append((path, target, data))
-    for path, target, data in plan:
+                existing = _existing_costs(text, path)
+        plan.append((path, target, raw, text, existing))
+    report, note, problem = None, "", None
+    if any(path.parts[1] == "plans" for path in documents):
+        if refresh_meter:
+            report, note, problem = _refresh_costs(root)
+            if _git(root, "status", "--porcelain=v1", "-z", "--", *map(str, paths)):
+                raise ValueError("named archive files changed during Meter refresh")
+        else:
+            report, note = _saved_costs(root)
+            problem = "Meter refresh was not requested for this batch" if report is not None else note
+    rendered = []
+    for path, target, raw, text, existing in plan:
+        if existing is not None:
+            text = _cost_table(root, text, str(path), report, note, problem, existing)
+        data = text.encode("utf-8") if text is not None else None
+        rendered.append((path, target, data if data != raw else None))
+    for path, target, data in rendered:
         (root / target).parent.mkdir(parents=True, exist_ok=True)
         _git_mv(root, str(path), str(target))
         if data is not None:
             (root / target).write_bytes(data)
         print(f"{path} -> {target}")
-    moved = [(str(path), str(target)) for path, target, _ in plan]
+    moved = [(str(path), str(target)) for path, target, _ in rendered]
     changed = _repoint(root, moved)
     for name in changed:
         print(f"repointed: {name}")
@@ -549,9 +655,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("files", nargs="*", help="exact repository-relative documents and companion files")
     parser.add_argument("--record-turnaround", action="store_true", help="record a completed dispatch from one JSON line on stdin")
+    parser.add_argument("--refresh-meter", action="store_true", help="refresh Meter once before archiving the plan batch")
     args = parser.parse_args(argv)
     if args.record_turnaround == bool(args.files):
         parser.error("supply archive files or --record-turnaround")
+    if args.record_turnaround and args.refresh_meter:
+        parser.error("--refresh-meter requires archive files")
     try:
         root = Path.cwd().resolve()
         if args.record_turnaround:
@@ -560,7 +669,7 @@ def main(argv=None):
                 raise ValueError("expected one short turnaround JSON line")
             _record_turnaround(root, json.loads(data))
         else:
-            archive(root, args.files)
+            archive(root, args.files, refresh_meter=args.refresh_meter)
         return 0
     except (OSError, ValueError, UnicodeDecodeError, RecursionError, git_read.GitReadError, subprocess.TimeoutExpired) as exc:
         print(f"archive: {exc}", file=sys.stderr)
