@@ -1,7 +1,7 @@
 # Revisit whether to offer the Consumer, after a larger adopter workflow
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light tier, no plan)
