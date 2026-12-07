@@ -29,14 +29,16 @@ The defect the note found (the Meter loads `pulse.py` outside `main`'s error han
 
 Package `_measure/`, loaded with `importlib` from beside the launcher as `intent.py` loads `_intent/`; `meter.py` and `pulse.py` remain at their paths as thin launchers. Six steps, each its own plan or plan step, in this order:
 
-1. **Seams.** One patch point for the clock, the account home and limits that reaches every module (tests now patch `main.__globals__`, which stops reaching a moved function); named public readers for `archive.py` and `audit_report.py` in place of private names.
+1. **Seams.** (Includes a named test that the Meter still gives its closed answer when `pulse.py` or `_measure/` is missing, so the v0.10.1 fix is not undone.) One patch point for the clock, the account home and limits that reaches every module (tests now patch `main.__globals__`, which stops reaching a moved function); named public readers for `archive.py` and `audit_report.py` in place of private names.
 2. **One owner for the report format:** writer and reader side by side in `report.py`.
 3. **Leaf moves:** `config.py`, `files.py`, `stages.py`, `pricing.py`.
 4. **Ledger and scan:** `ledger.py`, `scan.py`.
-5. **Provider readers:** rewrite `read_records` as one normalizer per provider, one provider per commit. This is real design, not a move.
+5. **Provider readers:** rewrite `read_records` as one normalizer per provider, one provider per commit. This is real design, not a move, and it is its own plan, so stopping after step 4 is cheap (steps 1 to 4 and 6 are one plan). Before the rewrite, the plan lists the malformed-input cases the old function handles (oversize lines, truncated records, unknown event kinds, closed receipts) and each becomes a fixture that passes on the old code first.
 6. **Pulse:** the artifact reader to `artifacts.py`; the JUnit reader stays so the B314 waiver, keyed to that path, is untouched.
 
 Unchanged for adopters: all commands and flags (`refresh`, `rebuild`, `--report`, `--recover-recent`, pulse flags), exit 0 or 5; `~/.cairn/meter.json` v1, `meter-models.json`, ledger `cairn-meter-ledger/9`, reader `cairn-source-readers/9`, `dev/measurement/meter.json` (`cairn-meter-project/4`, older readable); consent-only reads, no paths or log text in output, closed failures. A bump of the ledger or reader version would cost adopters their history (`rebuild` does not back-fill), so each move's reviewer reads the diff for it.
+
+**Where the package ships.** From `templates/skills/_lib/_measure/`, beside the launchers, as `_intent/` ships from its own folder; the plan adds a directory mapping (not only per-file rows) to the layout catalog. An adopter's upgrade adds the new directory and rewrites the launchers; an adopter who edited `meter.py` meets the usual hash conflict on the launcher, and a launcher that cannot find `_measure/` gives the closed answer, not a traceback, so a half-applied upgrade fails closed. The plan names the upgrade note text.
 
 **What it touches.** Each new file needs a verbatim `_SKILLS_MAPPINGS` row, a lockfile entry, and a place in the "Guards" lists of `tests/test_meter.py` and `tests/test_replacement_tools.py`, or the graph will not rerun them. An adopter who edited `meter.py` meets the usual hash conflict. Graph reruns over ten files each need the Maintainer's yes.
 
@@ -58,7 +60,7 @@ The measurement README (`dev/measurement/README.md`), module lists and mappings;
 
 ## Evidence / verification plan
 
-Measured so far: only the note's sizes. Each step is shown by the existing end-to-end tests run through the graph runner, plus a byte comparison of the Meter's output (receipts, report, ledger) on one synthetic log per provider before and after, which would catch a reversed field or a unit slip in cost. A moved function a patched test no longer reaches is the main hidden risk; step 1 comes first for that reason.
+Measured so far: only the note's sizes. To show a test still reaches moved code, the plan breaks the moved function on purpose and requires the test to fail (a mutation check), per moved component. Each step is shown by the existing end-to-end tests run through the graph runner, plus a byte comparison of the Meter's output (receipts, report, ledger) on one synthetic log per provider before and after (synthetic logs miss the real-log shapes that made `read_records` long, so for step 5 the Maintainer or their agent also runs the old and new reader on one real local log per provider, under the standing order that nothing read from a provider log is recorded except counts and the Meter's own sanitized output: the only result kept is match or no match plus the Meter's counts), which would catch a reversed field or a unit slip in cost. A moved function a patched test no longer reaches is the main hidden risk; step 1 comes first for that reason.
 
 ## Signals the change is wrong
 
@@ -68,11 +70,12 @@ Measured so far: only the note's sizes. Each step is shown by the existing end-t
 
 ## Decisions the Maintainer must make
 
-1. **Go or stop at step 4**: approve all six, or keep the provider rewrite (step 5) out. Recommendation: all six, with step 5 reviewed on its own.
+1. **Go or stop at step 4**: approve the plan for steps 1 to 4 and 6 now and decide step 5 (its own plan) after seeing them. Recommendation: that.
 2. **Timing**: start after the v0.10.1 cut; if #112 moves the report to version 5, that lands before step 2.
 3. **`--artifact-input`**: do adopters use it? It decides whether the artifact reader keeps shipping; the note recommends no change.
 4. **Old ledgers**: when may the in-place upgrade of schema 6 to 8 ledgers retire? An adopter-visible change; not part of this split unless you say so.
 5. **Run approvals** for graph runs over ten files, at each step.
+6. **Real logs**: which local provider logs may be run through the old and new reader for the step 5 comparison, with only match or no match and the Meter's counts recorded.
 
 ## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
 
@@ -88,3 +91,7 @@ Reviewed commit: `0d3b24bc5`
 6. **#112 and the v0.10.1 fix.** The note that step 1 must not reintroduce the missing-`pulse.py` crash needs a named test, not only a sentence.
 
 **Not checked:** the 31 end-to-end tests, which files import private names (`archive.py`, `audit_report.py`), and the B314 waiver key.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+All six accepted. 1: the package source folder, directory mapping, upgrade behavior and fail-closed launcher are stated. 2: a deliberate-break check per moved component. 3: the real-log comparison keeps to the standing order: only match or no match and the Meter's counts are recorded, never log content. 4: malformed-input fixtures come first. 5: step 5 is its own plan. 6: a named missing-file test. Decision 1 is rewritten and a real-log decision added.
