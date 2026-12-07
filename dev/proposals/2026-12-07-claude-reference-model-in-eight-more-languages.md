@@ -1,7 +1,7 @@
 # Reference model in eight more languages, each with a graph plugin
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -9,6 +9,8 @@
 **Rules that apply**: `dev/rules/testing.md`, `dev/rules/protected-surfaces.md` and `dev/rules/certifying-runs.md`
 
 ## Decision summary
+
+Maintainer Decision, 2026-12-07: "For this reference model proposal, I accept it at the heavy tier."
 
 Cairn writes the one-dimensional groundwater reference model again in R, C++, Fortran, C, Julia, Java, Rust and JavaScript, each in its own folder under `reference-model/`, and gives each language a graph plugin that runs that copy's native tests through the existing test graph, on the Mac only. The plugins share one launcher factored out of the MATLAB plugin, so a language adds a small description and its own driver, not a new copy of the launch code. Builds run offline from tracked files, and a blocked language returns to the Maintainer. The heavy tier is asked for because compilers run tracked project code on the host. The work follows the [strategy note](../strategy/2026-12-07-claude-reference-model-in-many-languages.md) and the Maintainer's words in its Settled section. Not shipped to adopters: the model copies. Shipped, as opt-in module files like MATLAB's: the plugins.
 
