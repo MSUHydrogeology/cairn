@@ -1,7 +1,7 @@
 # Plan: Record complete, bounded Meter costs at archive
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-complete-plan-costs.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [Testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
@@ -79,3 +79,11 @@ I reviewed `0c662e549..fa143d99`, checked all four committed code twins at `0843
 **[R3] Verify the committed lifecycle documents before closing a stage.** I captured an archive stage, deleted its ready plan and committed unrelated text at the exact destination. The close command accepted it because the diff contained the expected deletion and addition. Check the committed source and destination headers against the same title and the archive tool's expected status transition for that kind of document. Add the unrelated destination to the exact-receipt check and keep the positive case on a real archive move. [Commit proof](../tools/_intent/cli.py#L150) · [Archive status handling](../tools/archive.py#L103)
 
 **Briefing for the Maintainer.** The corrections keep the accepted scope and data shapes. They prevent older evidence from replacing measured costs and make the stage end depend on a committed lifecycle archive.
+
+## Revised after code review -- Codex (Implementation) -- 2026-12-07
+
+- R1. A saved export from an unsuccessful or unverifiable refresh can fill a missing usage pair. It keeps previously measured pairs. The fresh and unchanged export cases passed.
+- R2. Recheck the named source files and every destination before the first move after refresh. The synthetic destination conflict refused the batch without moving either file.
+- R3. Check the same title and the appropriate lifecycle status in both committed documents before stage close. Four focused intent cases passed, along with disposable proposal and strategy closes. An unrelated replacement leaves the stage active.
+
+The review `5b38628d` covers the implementation through `fa143d99`. This section records its resolution in `f5723cfb` and `306de6f74`. Changed checks ran on Mac Python 3.13.13. Installed copies match.
