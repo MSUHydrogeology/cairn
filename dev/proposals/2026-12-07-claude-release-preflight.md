@@ -1,0 +1,67 @@
+# Release preflight: cheap checks first, and install from the ZIP before publishing
+
+**Author**: Claude Sonnet 5.5 (Strategy)
+**Status**: awaiting-review
+**Review**: usual
+**Proposed tier**: light
+**Plan review**: none (light)
+**Opened**: 2026-12-07
+**Rules that apply**: `dev/rules/protected-surfaces.md` (the release procedure is named as a guard document; no check, scanner or script changes)
+
+## Decision summary
+
+The release procedure gains a ZIP install try-out before the GitHub Release is published, and its cheap prose and copy checks move ahead of the slow graph runs, so a packaging or copy mistake costs minutes instead of a re-run. Every existing gate stays and no code changes. Two further items from the strategy note (GitHub release immutability and the Zenodo archive check) are checks the Maintainer makes once, not procedure text, until confirmed.
+
+## Context
+
+The draft strategy note [Release preflight](../strategy/2026-12-04-codex-v011-release-preflight.md) (Codex, 2026-12-04) found:
+
+- In v0.10, two local onboarding copies missed a template edit. The platform refresh and a byte comparison caught it late.
+- The cut already builds the ZIP from the tag, verifies it against the tagged file list, and checks GitHub's uploaded digest against it (`dev/release/build_release_zip.py`, `dev/release/check_release_publication.py`).
+- Nothing installs from the ZIP. The installation rehearsals and the upgrade check start from clones at a tag, so a ZIP that matches its file list yet omits something the installer needs would reach adopters first.
+
+I read the note and `dev/release/RELEASE_PROCESS.md`, and ran nothing. I did not recheck the v0.10 account.
+
+## Proposal
+
+Change `dev/release/RELEASE_PROCESS.md` by exact replacement, in three places.
+
+1. **Cheap checks before slow ones.** In "Doc drift first", add: for each template touched since the last release, compare it with its local and shipped copies using the existing checks (`tests/check_cairn.py`, the prose gates), and finish this before any platform graph run. The note adds three further instructions to this step. I carry them here, shortened:
+   - Run one graph writer per checkout; parallel test workers inside it are fine.
+   - Reuse a result only when its inputs still apply (the existing "carry forward after byte equality" rule is the test).
+   - When the Maintainer picks the release candidate, name the development branch for later edits, and if the destination is unclear, confirm it before committing, so those edits reach the next release.
+2. **Install from the ZIP before publishing.** After the ZIP is built and verified (step 5), and before the Release is published: extract the ZIP into an empty temporary directory, run `python install/scaffold.py --config install/profiles/scientific-starter.yml --target <temp project>` from the extraction (the smallest scientific profile; one scientist, one small codebase), then `python install/verify_integrity.py --target <temp project>`. It must say OK. A failure stops the cut. Record the result in the release notes. Then attach that same ZIP to the draft Release and publish. Step 5 already attaches the ZIP and publishes; this adds only the try-out and the word "draft".
+3. **Citation after publication.** In "After Zenodo mints the version DOI", add: confirm the record names the released version, note which archive it preserves, and put the version DOI in the GitHub release notes. The concept DOI stays the general citation. The existing `.zenodo.json` consistency check stays.
+
+**Not in the procedure yet.** GitHub release immutability (locks the published tag and assets) is a repository setting; I have not confirmed it exists or is on for this repository. The Maintainer checks it once at v0.11; if it is on, one sentence goes into step 5 then. The note's closing question, whether the copy check and ZIP install catch anything at v0.11, is answered at that cut and decides whether they stay.
+
+**What it touches.** One procedure page, three paragraphs. **Cost to keep:** one extra install of about a minute per cut. **What could go wrong:** the try-out passes while the published asset differs; the existing digest check against the same local ZIP covers that.
+
+## Rationale
+
+The ZIP is what adopters receive, and nothing in the cut installs from it. The ordering change costs no new check: it runs existing cheap ones first. Both satisfy rationale anchor 17: a small addition that closes a named gap.
+
+## Alternatives considered
+
+- **Do nothing.** No cost; the ZIP's install path stays untested until an adopter finds a gap.
+- **A script for the ZIP install.** Rejected for now: three commands, run once per cut. Revisit if the check proves worth keeping.
+- **Install with every profile.** Rejected: the manifest comparison and upgrade check already cover the profiles from clones; the ZIP only needs one installable proof.
+- **Carry immutability and Zenodo as rules now.** Rejected until the facts are confirmed.
+
+## Documentation / doctrine surface
+
+`dev/release/RELEASE_PROCESS.md` only (deliberation layer). No change to `AGENTS.md`, `docs/methodology/`, templates, manifests or scripts. Moving the cheap checks earlier removes no check and weakens no rule.
+
+## Evidence / verification plan
+
+Prose edit: the prose gates (`claim_check.py`, link check) and no tests, as the Maintainer ordered. The install commands are quoted from `README.md` (lines 197-198) and `install/profiles/scientific-starter.yml` and were not run. The first real run is the v0.11 cut; it should show whether the ZIP install passes and the copy check catches a drift or saves a re-run. No scientific result is touched.
+
+## Signals the change is wrong
+
+- The ZIP install passes at v0.11 and v0.12 and never differs from the clone-based rehearsals: drop it.
+- The early copy check finds nothing the later checks would not have found, and saves no rework.
+- The extracted ZIP needs a step the procedure does not name.
+
+## Scope delta
+
+**Scope delta**: preserved. The note's immutability and Zenodo-archive items are deferred to a Maintainer confirmation, **disposition**: defer (revival: the Maintainer confirms the repository setting and the archive at v0.11).
