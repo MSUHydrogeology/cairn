@@ -26,3 +26,24 @@ Keep the cache in memory for the invocation. Preserve repository reads, result k
 ## Shown working
 
 Compare the selected files, diagnostics and saved-result states on the same representative inputs, including distinct revisions, a worktree edit and an unchanged comparison. On the same Mac and interpreter, record parse counts and elapsed times for the measured commands with cold processes. Retain existing correctness guards and add a targeted check only if they miss a cache-identity failure. The plan can set a performance target after the first implementation measurement.
+
+## Review -- Codex (Independent Internal Proposal Reviewer) -- 2026-12-07
+
+**Tier**: usual
+
+Command-local reuse addresses the measured cost in `select` and `status` while keeping the existing graph decisions. I traced the parser inputs, source summaries and saved-key comparison in the current branch and checked the cited revision exists. I read the recorded timings without running either command for a new timing.
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Keep the cache at the existing analysis boundary and use the two user-visible commands as the performance check.
+2. **How does it fit the project?** Reuse Python parsing and the current summary helpers. The graph still resolves dependencies and compares the same result keys.
+3. **Best alternative.** Start with reuse of immutable parse facts. The measured time can guide whether sharing derived summaries is worth the extra context they carry.
+4. **What would show it wrong?** An unchanged test loses its saved result, a changed input stops selecting its test, or the targeted commands show no useful speedup.
+
+**[R1] Check reuse across different analysis inputs.** `_test_hash` parses comment-stripped text, while `_source_layout` parses the normalized source. A blob identifier alone cannot distinguish those parser inputs. The summary also resolves relative imports from the path and finds data names from the current tree's list. State that parser reuse is keyed by the exact parser input and its options. In the two-tree check, use one unchanged test blob whose data-name context changes, so the check would catch a summary carried into the wrong tree. [Parser inputs](../tools/test_graph.py#L2644) · [Test hash](../tools/test_graph.py#L2744) · [Source summary](../tools/test_graph.py#L1371)
+
+**[R2] Fix the comparison before evaluating the speedup.** The timings came from a different revision than the implementation baseline. Use the immediate pre-cache implementation and the same compared commits, worktree fixture and saved graph for both measurements. Before assessing the result, name the commands, workload and improvement that would justify keeping the cache. Verify identical per-file keys or reuse the same saved graph without regenerating it when checking `status`. This keeps timing from absorbing unrelated plugin changes and verifies that existing passes continue to apply. [Shared result-key calculation](../tools/test_graph.py#L2963) · [Saved-result comparison](../tools/test_graph_run.py#L1453)
+
+**Does any rule weaken or disappear?** The proposed module-guide edit explains cost. The existing selection and result rules still apply.
+
+**Briefing for the Maintainer.** This is a focused speed change to the current graph. The review evidence should establish both saved-result compatibility and a useful gain on the same workload. Source inspection supports the proposed reuse boundary. The recorded timings leave the actual speedup to be measured.
