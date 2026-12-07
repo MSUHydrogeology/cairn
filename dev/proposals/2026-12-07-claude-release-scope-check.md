@@ -1,7 +1,7 @@
 # A release step checks that promises and guards are narrow and still useful
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -9,6 +9,8 @@
 **Rules that apply**: `dev/rules/testing.md`; `dev/rules/protected-surfaces.md` (the release procedure is a guard document); `dev/agent_collaboration.md` "Review rules"
 
 ## Decision summary
+
+Maintainer Decision, 2026-12-07: "Accept at the light tier, do changed-since-release only. I've been doing it manually up to now (or rather, manually asking an agent to)."
 
 Before each release cut, the test-and-verification sweep (Sweep D) also reads the promises and guards that changed since the last release tag, starting from the existing read-only `coverage v<last> HEAD` report, and lists any that are too broad or no longer useful for the Maintainer to triage. A finding on a test a release document names as a guard goes to the Maintainer, not into an ordinary edit. The edit is the roster row's question plus a short Sweep D subsection in `dev/release/RELEASE_PROCESS.md`; no tool, test or graph rule changes.
 
