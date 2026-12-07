@@ -29,6 +29,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 | 3 | ~~Remove the generic upstream question and retire incident tracking in Cairn, new installs and adopter upgrades~~ | done | [reviewed plan](plans/archive/2026-12-07-retire-incident-tracking.md) |
 | 3 | ~~Remove interactive work-intent commit confirmation and verify the remaining commit modes~~ | done | [reviewed plan](plans/archive/2026-12-07-retire-work-intent-confirm.md) |
 | 4 | ~~Fix the changelog’s link to the Consumer release record so the release ZIP can be built~~ | done | [Changelog](../CHANGELOG.md) · `e5e707125` |
+| 4 | Make the Meter refuse cleanly when `pulse.py` is missing | queued for reproduction and fix | [Meter startup](tools/meter.py#L79) · v0.11 Meter and Pulse decision `cc51ccdbb` |
 | 4 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
 
 ## v0.11
