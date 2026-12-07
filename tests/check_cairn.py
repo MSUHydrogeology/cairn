@@ -892,12 +892,12 @@ def check_layout(root: Path) -> list[str]:
     owned = {destination for _source, destination, _verbatim in manifest
              if destination.startswith("dev/tools/")}
     # These tools belong to Cairn's own process; the installer has no source
-    # twin to own. Keep the exception to exact paths: release certification,
-    # the Consumer and this machine's test VMs (tests/test_notice_install.py
-    # lists the same three as never shipped).
+    # twin to own. Keep the exception to exact paths
+    # (tests/test_notice_install.py lists the same tools as never shipped).
     owned.update({
         "dev/tools/consumer.py",
         "dev/tools/graph_release.py",
+        "dev/tools/push_signed_release.sh",  # Maintainer-only release signing
         "dev/tools/vm.py",  # this machine's test VMs; added 2026-12-01
     })
     for path in tracked:

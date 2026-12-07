@@ -21,6 +21,11 @@ import tarfile
 import tempfile
 import tomllib
 
+if __package__:
+    from ._repo_root import repository_root
+else:
+    from _repo_root import repository_root
+
 
 def _run(root, *args):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
@@ -124,7 +129,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("languages", nargs="+")
     arguments = parser.parse_args()
-    source = Path(__file__).resolve().parent.parent
+    source = repository_root(Path(__file__))
     for language in arguments.languages:
         if not language.isidentifier() or not (source / "reference-model" / language / "pyproject.toml").is_file():
             parser.error(f"unknown reference translation {language!r}")
