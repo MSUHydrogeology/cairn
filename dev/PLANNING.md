@@ -7,27 +7,34 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 ## Where Cairn stands
 
 - **Latest release:** Cairn [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) came out on 2026-12-05, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
-- **Now:** work is on v0.11, on the `0.11-dev` branch. Its focus and its work list, in order, are in the v0.11 section below.
+- **Now:** v0.10.1 comes first: a testing tool LHM can use, and defect fixes. v0.11 follows. Each has its focus and its work list, in order, in its section below. Both are kept on the `0.11-dev` branch for now.
 - **Future:** v0.12 takes up unattended operation and the monitoring Dashboard. Work that waits on an outside event is under "Deferred follow-ups" below: an outside adopter's interview and trial, the conda-forge vulnerability lookup, and the evaluation of Cairn Plain Language in late January 2027.
 
 ## Waiting on you
 
 - Nothing waiting in this section.
 
+## v0.10.1
+
+Focus (Maintainer, 2026-12-07): a testing tool LHM can use, and defect fixes. Any other defect found before the cut joins this table.
+
+| Step | Item | Next | Record |
+|---|---|---|---|
+| 1 | Fix the graph runner refusing to record results when git-ignored files, such as macOS `.DS_Store`, sit in a code root; reported by LHM on 0.10.0 | queued | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) |
+| 2 | Make the test graph work in any language: trace promises and run tests beyond Python and pytest; requested by the Maintainer, reported by LHM for its MATLAB model core | queued; a design note first, starting from the [promise-graph note](strategy/2026-11-30-claude-the-promise-graph.md) | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
+| 3 | Fix the changelog’s link to the Consumer release record so the release ZIP can be built | queued | [Changelog](../CHANGELOG.md) |
+
 ## v0.11
 
-Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 comes first (an adopter's graph-runner defect, the Consumer's pass after the v0.10.0 tag, and the fix that unblocks the release ZIP), then step 1. `any` rows fit wherever there is room before the cut; the Maintainer wants the layout-page trial done in this release.
+Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 comes first (the Consumer's pass), then step 1. `any` rows fit wherever there is room before the cut; the Maintainer wants the layout-page trial done in this release.
 
 Completed rows removed so far: 1.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
-| 0 | Fix the graph runner refusing to record results when git-ignored files, such as macOS `.DS_Store`, sit in a code root; reported by LHM on 0.10.0 | queued; a defect in the shipped release | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) |
-| 0 | Run the Consumer's pass after the v0.10.0 tag; the release procedure puts it first after each tag, and none is recorded for v0.10.0 | queued; an Implementation agent with an independent reviewer | [Consumer module](modules/consumer.md) · [record](release/consumer.md) · [release procedure](release/RELEASE_PROCESS.md) |
-| 0 | Fix the changelog’s link to the Consumer release record so the v0.11 release ZIP can be built | queued | [Changelog](../CHANGELOG.md) |
+| 0 | Run the Consumer's pass after the v0.10.1 tag; none was run after v0.10.0, and the Maintainer moved it behind v0.10.1 on 2026-12-07 | queued; an Implementation agent with an independent reviewer | [Consumer module](modules/consumer.md) · [record](release/consumer.md) · [release procedure](release/RELEASE_PROCESS.md) |
 | 1 | Assess every tool in `dev/tools/`: whether it is used, whether it works, and whether it needs further investment; size is one part of that, not the main question | queued; an assessment note first, then a proposal for each change it finds | counts in `461b10751` |
 | 1 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | queued; with the assessment above | line counts and the Maintainer's words in `f97399497` |
-| 1 | Make the test graph work in any language: trace promises and run tests beyond Python and pytest; requested by the Maintainer, reported by LHM for its MATLAB model core | queued; a design note first, starting from the [promise-graph note](strategy/2026-11-30-claude-the-promise-graph.md) | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
 | 1 | Design benchmarking, a separate idea from unit testing and from validation: how well does the code perform? | queued; a design note first; not part of the test graph | [Operator note](strategy/2026-12-02-claude-operator-role.md) |
 | 1 | Design validation, a separate idea from unit testing and from benchmarking: does the code accomplish its scientific objectives? | queued; a design note first; not part of the test graph | [#19](https://github.com/MSUHydrogeology/cairn/issues/19) · [Operator note](strategy/2026-12-02-claude-operator-role.md) |
 | 1 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued; with the Meter row above | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
