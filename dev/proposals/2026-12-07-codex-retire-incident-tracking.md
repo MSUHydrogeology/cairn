@@ -1,7 +1,7 @@
 # Retire incident tracking in Cairn and adopter installations
 
 **Author**: Codex, Strategy (GPT-6.2 Astra, high reasoning)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: heavy
 **Plan review**: required(Internal + Internal Security Review)
@@ -99,3 +99,11 @@ Extend the proposed two-file upgrade exercise with a configured path outside the
 - **Tests and checks.** Delete the [standalone checker tests](../../tests/integration/test_evolution_infer.py) and the tests that exist solely for the retired module or its handoff and hook paths. Move the strategy-directory check out of [the mixed tracker module test file](../../tests/test_incident_trackers_module.py) into existing scaffold coverage. Update shared installer, upgrade, session and claim-check tests only where they expect retired behavior. Remove `_check_incident_tracker_schema` and its call from [the prose checker](../../tests/check_cairn.py), along with the obsolete collision-log exception in both claim-check copies. Drop retired test roster entries. Have plan-stage Security Review account for each removed protected case and its native roster entry, then verify the surviving checks and legacy upgrade cases.
 - **Documentation and active rules.** Remove tracker defaults, setup and migration directions, schema promises, and references to automatic counts or the manual tally. Check the published methodology, the shipped and self-hosted skills and rules, the living note, the [Quickstart](../../docs/quickstart.md), [solo legacy recipe](../../docs/solo-legacy-recipe.md), [template list](../../docs/templates.md), [installer guide](../../install/BOOTSTRAP.md), [dimensions guide](../../install/dimensions/README.md), [upgrade guide](../../install/UPGRADE.md), [measurement guide](../measurement/README.md) and [release guidance](../release/README.md). Preserve evidence and attribution requirements for live coordination decisions.
 - **Closeout.** Search the active tree for the module name, checker, tracker config keys, and migration and tally rules. Resolve every live dependency and dangling link. Retain historical evidence and references needed to recognize old installs or explain the upgrade cleanup. Record the change in the changelog.
+
+## Decision -- Maintainer -- 2026-12-07
+
+**Tier**: heavy
+
+**ACCEPTED.** The Maintainer approved the proposal and directed planning and implementation:
+
+> Okay, I accept this proposal. Go ahead to planning and implementation
