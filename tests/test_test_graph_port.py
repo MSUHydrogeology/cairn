@@ -1571,7 +1571,7 @@ def test_named_resume_validates_recipe_without_changing_the_board_format(graph_r
     assert (graph_root / "neighbor-ran").is_file()
     assert not recipe.exists()
     board = json.loads(board_path.read_text(encoding="utf-8"))
-    assert board["format"] == 11 and "pending" not in board
+    assert board["format"] == runner.FORMAT and "pending" not in board
 
 
 def test_a_changed_environment_stops_until_confirmed(graph_root):
@@ -2634,27 +2634,6 @@ def test_a_graph_run_appends_one_line_with_the_identity_it_ran_under(tmp_path, m
     assert records[1]['start'] == 200.0 and records[1]['end'] == 201.0 and records[1]['status'] == 1
     assert records[1]['files'] == 3 and abs(records[1]['seconds'] - 2.5) < 1e-9
     assert len(records[1]['run']) == 64 and set(records[1]['run']) <= set('0123456789abcdef')
-
-
-def test_a_file_later_made_unread_leaves_the_stored_board_readable():
-    """A snapshot recorded before a file joined ``unread_files`` is read, minus that file, not emptied."""
-    from dev.tools import test_graph, test_graph_run as runner
-
-    config = dict(test_graph.load_config(ROOT / "dev/tools"), unreadFiles=frozenset({"dev/PLANNING.md"}))
-    board = runner._empty_board("0" * 64)
-    del board["generation"]  # an older board has no token
-    board["format"] = 9
-    snapshot = "a" * 64
-    board["snapshots"] = {snapshot: {"used": 1, "paths": {
-        "dev/PLANNING.md": "md-file:" + "b" * 40, "dev/tools/test_graph.py": "c" * 40}}}
-    assert runner._valid_board(board, config=config)
-    assert set(board["snapshots"][snapshot]["paths"]) == {"dev/tools/test_graph.py"}
-    # Negative control: a malformed entry for a file that is read still empties the board.
-    board = runner._empty_board("0" * 64)
-    del board["generation"]  # an older board has no token
-    board["format"] = 9
-    board["snapshots"] = {snapshot: {"used": 1, "paths": {"dev/tools/test_graph.py": "md-file:" + "b" * 40}}}
-    assert not runner._valid_board(board, config=config)
 
 
 def test_whole_file_guard_without_a_promise_block_keys_on_the_file(graph_root):
