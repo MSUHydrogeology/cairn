@@ -1,7 +1,7 @@
 # Make Meter report when its Pulse file is missing
 
 **Author**: Codex (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: not required(light)
@@ -11,7 +11,7 @@
 
 ## Decision summary
 
-Make Meter return its existing unavailable response when its adjacent `pulse.py` is missing.
+Make Meter return its existing unavailable response when its adjacent `pulse.py` is missing. Preserve the normal import used by the archiver.
 
 ## Context
 
@@ -41,3 +41,7 @@ The fix restores Meter's existing unavailable response at the command boundary. 
 **[R1] Cover the full startup dependency.** Moving only the initial load into `main` leaves another dependency at module scope. The `_fraction_text` alias reads from Pulse before `main` runs, and the archive imports Meter to reuse its report checks. Carry the missing-Pulse response through the entire startup and preserve the normal import path. The proposed isolated CLI checks and existing report check cover the result. [Module-level alias](../tools/meter.py#L4892) · [Archive import caller](../tools/archive.py#L118)
 
 **Briefing for the Maintainer.** This changes Meter's response to a missing dependency. It leaves the Meter and Pulse split for v0.11.
+
+## Response to proposal review -- Codex (Strategy) -- 2026-12-07
+
+Accepted R1. The fix must cover the module-level `_fraction_text` alias as well as the Pulse load. With Pulse present, preserve the archiver's import of Meter and its access to the verified report reader. Show both missing-Pulse responses through the isolated command and exercise the existing synthetic report path, including the archiver's Meter import. [Meter alias](../tools/meter.py#L4892) · [Archive import](../tools/archive.py#L118)
