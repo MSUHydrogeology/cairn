@@ -200,6 +200,10 @@ The Maintainer clarified that this changes how languages plug in. The draft now 
 
 > "I accept at heavy tier. I accept your recommendation for 1: this is part of the 0.10.1 cut. For #2, we will test the multi-language setup on the Mac only. The proposal should include a framework to test all of the language plugins on the Mac prior to release. This proposal shouldn't do anything with LHM, it should only use its own MATLAB reference model. LHM can then implement it in a 0.10.1 upgrade and we'll work from there."
 
+The Maintainer's clarification of the framework sentence, given 2026-12-07 after the first statement:
+
+> "What I mean is a framework that can be adapted to test all of the language plugins. Python and MATLAB are each a plugin."
+
 Context for the two numbers (Claude's questions in chat, not the Maintainer's words): point 1 was "Hold the v0.10.1 cut?", recommended as holding the cut for this work. Point 2 was "Does Cairn's own release gain a MATLAB test for good?", about which hosts run it. The Maintainer's answer: the Mac only.
 
 **What the Decision changes.**
