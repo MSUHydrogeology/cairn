@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn adds one short shipped guide for benchmarking (measuring speed and memory against the code's own earlier numbers), offered to a project when a benchmark folder exists or a change claims a speed or memory effect. It is text only: no tool, no new check, and nothing in the test graph. It covers code components and, for whole-model runs too long to repeat, records one sample with the spread of its internal step times.
+Cairn adds one short shipped guide that helps an adopter design its own benchmarking (measuring speed and memory against the code's own earlier numbers). What a project needs depends on many factors, so the guide sets out the questions to settle and a sound method, and makes no choice of scope, reference machine or order for the project. It is offered when a benchmark folder exists or a change or plan states a speed or memory effect. It is text only: no tool, no new check, and nothing in the test graph.
 
 Proposed paths: `templates/modules/team-gated/benchmarking.md` (the module and its install wiring are the plan's to name).
 
@@ -85,3 +85,9 @@ I read the proposal, the strategy note, `dev/PLANNING.md` rows 2 to 3, `template
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All six findings accepted. 1: the Method now says what repeating and noise mean for a run too long to repeat, and Decision 1 offers "components only". 2: the trigger now reads "a change or plan states a speed or memory effect". 3: the guide carries its own two-line record shape. 4: the 25% is labelled that project's example. 5: the header lists `dev/rules/protected-surfaces.md` and the reason for standard. 6: Decision 3 notes the board re-order.
+
+## Maintainer addition -- 2026-12-07
+
+The Maintainer, verbatim, after reading the three decisions on scope, reference machine and order: "This should help adopters design benchmarking. What they need depends on a lot of factors. None of those decisions are something to make here."
+
+Folded in: those three decisions are withdrawn from the Maintainer's list, and nothing is asked of the Maintainer here beyond accepting the proposal. The guide's purpose is to help an adopter design its benchmarking. Concretely, the guide poses each as a question for the project to answer and record, and answers none of them: whether it times whole-model runs, code components or both (with the method above for a run too long to repeat); which machine is the reference and how that is recorded; and whether it benchmarks before or after its validation work. The "recommendations" in the earlier decisions list (both scopes; one named machine; second after validation) are withdrawn and are not the guide's content. The earlier Decisions section and the board's step order are left as written history; the board needs no reorder from this proposal.
