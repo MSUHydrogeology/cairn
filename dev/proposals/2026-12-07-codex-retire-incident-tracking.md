@@ -49,7 +49,7 @@ I read the tracked assessment, note, installer mappings, upgrade precedent, hook
 
 ## Signals the change is wrong
 
-A handoff still asks for an incident row, a surviving hook writes a tracker or loses a conflict warning or refusal, an old profile cannot upgrade, or removal touches an adopter’s own record. A documented missed recurrence that the retired checker would have caught would give the Maintainer grounds to revisit the trade-off.
+A handoff still asks for an incident row, a surviving hook writes a tracker or loses a conflict warning or refusal, an old profile cannot upgrade, or a project-owned record is removed without the adopter’s explicit approval for that path. A documented missed recurrence that the retired checker would have caught would give the Maintainer grounds to revisit the trade-off.
 
 ## Maintainer addition -- 2026-12-07
 
