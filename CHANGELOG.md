@@ -14,6 +14,15 @@ Notable changes to Cairn, newest first. The format follows
 
 ## 0.10.1 — 2026-12-07
 
+This release brings MATLAB into Cairn's test graph alongside Python, so
+mixed-language scientific teams can run selective, promise-checked tests through
+the same workflow. For everyday work, the test graph is also faster, far smaller
+on disk (format 12 cuts Cairn's own store from 8.67 MB to 0.61 MB), and no
+longer tripped up by Git-ignored files sitting in the checkout. Around the
+graph, plan archives now capture complete cost records including source-proposal
+work, daily session-end reflections are lighter, retired incident tracking is
+cleaned out, and the installable release ZIP is back.
+
 ### Major changes
 
 - **Added: MATLAB promise-graph support.** The test graph ships a MATLAB runner plugin alongside pytest through the same plugin interface, backed by independent Python and MATLAB groundwater reference models ([#114](https://github.com/MSUHydrogeology/cairn/issues/114), [test-graph guide](templates/modules/default-on/test-graph.md#matlab-tests)).
