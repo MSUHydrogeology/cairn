@@ -5,7 +5,7 @@
 **Date**: 2026-12-05
 **Status**: living
 **Type**: living-reference
-**Surfaces this would feed**: the handoff rows in the v0.11 section of [`dev/PLANNING.md`](../PLANNING.md); `dev/rules/working-agreements.md`; [`dev/measurement/lifecycle-recurrences.md`](../measurement/lifecycle-recurrences.md); `dev/reflections/README.md`
+**Surfaces this would feed**: the handoff rows in the v0.10.1 section of [`dev/PLANNING.md`](../PLANNING.md); `dev/rules/working-agreements.md`; [`dev/measurement/lifecycle-recurrences.md`](../measurement/lifecycle-recurrences.md); `dev/reflections/README.md`
 
 ## Summary
 
@@ -63,7 +63,7 @@ For each home below I checked that the file or commit exists. I did not check th
 
 | Date | From | Lesson | Home |
 |---|---|---|---|
-| 2026-12-05 | Codex, Claude | The handoff tool leaves reading other sessions' reflections to the owner, and the prune deletes them unopened. | v0.11 board row (`fd7c6fe23`) |
+| 2026-12-05 | Codex, Claude | The handoff tool leaves reading other sessions' reflections to the owner, and the prune deletes them unopened. | [Cairn’s Goodnight rule](../rules/custom_session_routines.md#goodnight), done in `ee9fb6bc` |
 | 2026-12-02 | Claude | Session start did not show how long it had been since the last handoff. | [v0.10 plan](../plans/archive/2026-12-04-codex-session-end-lessons.md); not checked in the tool |
 | 2026-12-04 | Claude | Before calling a security check a duplicate, ask whether it fails independently of the other layer: a different scanner, a different source, a different place it runs. | [host-security note](2026-12-04-claude-host-security-tools.md) |
 | 2026-12-02 | Claude | When the Maintainer changes one property of a thing, do not carry the change over to a second property without asking. | none yet |
