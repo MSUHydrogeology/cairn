@@ -16,7 +16,7 @@ missed, marked new or edited. ``--junit`` adds the seconds the selected files to
 
 This module only parses source with ``ast``. It never imports or runs the
 code it reads, runs git only as an argument list (``rev-parse``, ``ls-tree``,
-``cat-file --batch``), writes no file, and uses only the standard library. Every project name it uses
+``cat-file --batch``, ``ls-files``), writes no file, and uses only the standard library. Every project name it uses
 (folders, markers, the re-export and dispatch modules) comes from the ``[tool.test_graph]`` table that
 ``load_config`` reads once per command: it opens only the ``pyproject.toml`` files from the tool's folder up to
 the folder that holds ``.git``, each only if a regular non-link file of at most 64 KiB, and parses them with
@@ -947,13 +947,22 @@ def _list_worktree(root, config, err=None, *, declarations=False):
     Under the walked roots a ``.py`` file is read; any other file (a data file)
     gets the blob id of its content and no content. The walk does not descend
     into or read any symlink or junction, the root folders themselves
-    included, skips ``__pycache__`` folders, and lists only regular files. The
-    other roots are listed from ``HEAD``'s tracked files (``_list_tracked``),
-    never mixed with the walk.
+    included, skips ``__pycache__`` folders and untracked paths ignored by Git,
+    and lists only regular files. The other roots are listed from ``HEAD``'s
+    tracked files (``_list_tracked``), never mixed with the walk.
     """
+    walked = [prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked']
+    listed = _run_git(root, ['-c', 'core.fsmonitor=false', '--literal-pathspecs', 'ls-files',
+                            '--others', '--ignored', '--exclude-standard', '--directory', '-z',
+                            '--', *walked], local=True)
+    if listed.returncode != 0:
+        raise ValueError('could not list Git-ignored paths under the walked roots')
+    ignored = set(os.fsdecode(listed.stdout).split('\0'))
     entries = {}
     checked = {}
-    for rootName in (prefix.rstrip('/') for prefix, kind in config['kinds'].items() if kind == 'walked'):
+    for rootName in walked:
+        if rootName + '/' in ignored:
+            continue
         pathTop = root
         usable = True
         for part in rootName.split('/'):
@@ -969,13 +978,15 @@ def _list_worktree(root, config, err=None, *, declarations=False):
             except OSError:
                 continue
             for pathChild in children:
+                relative = pathChild.relative_to(root).as_posix()
+                if relative in ignored or relative + '/' in ignored:
+                    continue
                 if pathChild.is_symlink() or pathChild.is_junction():
                     continue
                 if pathChild.is_dir():
                     if pathChild.name != '__pycache__':
                         stack.append(pathChild)
                 elif pathChild.is_file() and pathChild.suffix != '.py':
-                    relative = pathChild.relative_to(root).as_posix()
                     if pathChild.suffix.lower() == '.md' or declarations and pathChild.suffix == '.ipynb':
                         found = _read_tracked(root, relative, declarations, checked,
                                               reportRefusal=declarations)
@@ -994,7 +1005,7 @@ def _list_worktree(root, config, err=None, *, declarations=False):
                     # The id git would give a blob with this content.
                     digest = _blob_digest(len(data))
                     digest.update(data)
-                    entries[pathChild.relative_to(root).as_posix()] = (digest.hexdigest(), data)
+                    entries[relative] = (digest.hexdigest(), data)
     entries.update(_list_tracked(root, config, sys.stderr if err is None else err,
                                  declarations=declarations))
     return entries
