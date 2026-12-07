@@ -12,7 +12,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## Waiting on you
 
-- **Waiting on Maintainer**: Decide the [reflection pruning proposal](proposals/2026-12-07-codex-read-reflections-before-pruning.md), including whether the recorded loss qualifies under the doctrine gate.
+- **Waiting on Maintainer**: Decide the [local reflection handoff proposal](proposals/2026-12-07-codex-read-reflections-before-pruning.md).
 
 ## v0.10.1
 
@@ -22,7 +22,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, the Meter's fixes an
 |---|---|---|---|
 | 1 | ~~Fix the graph runner refusing to record results when git-ignored files sit under any root it walks, test folders included; reported on 0.10.0 by LHM (macOS `.DS_Store`) and by a second adopter (ignored benchmark output)~~ | done | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) · `4639cb629` |
 | 2 | Make the promise graph language-independent. It already reads promises from Python, Markdown and notebooks; its tests and its runner are Python and pytest only. MATLAB first, for LHM's model core | design note drafted; Maintainer's read is next | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) · [design note](strategy/2026-12-07-codex-matlab-promise-graph.md) · [starting note](strategy/2026-11-30-claude-the-promise-graph.md) |
-| 3 | Make `session-end --prepare-handoff` make sure no reflection goes unread and no takeaway is lost: it names every reflection no handoff owner has read yet, and the owner reads them and moves each takeaway to the living note before the prune | proposal reviewed; awaits Maintainer Decision | [proposal](proposals/2026-12-07-codex-read-reflections-before-pruning.md) · [living takeaways note](strategy/2026-12-05-claude-reflection-takeaways.md) · [learning-from-use note](strategy/2026-12-02-claude-learning-from-use.md) · the Maintainer's words in `fd7c6fe23` |
+| 3 | Have the designated handoff owner read outstanding reflections across all dates and save useful lessons in the living note before the usual prune | local rule proposed; awaits Maintainer Decision | [proposal](proposals/2026-12-07-codex-read-reflections-before-pruning.md) · [living takeaways note](strategy/2026-12-05-claude-reflection-takeaways.md) |
 | 3 | ~~Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream~~ | done | [assessment](strategy/2026-12-07-codex-handoff-closing-steps.md) · run output in `a70acc9ce` |
 | 4 | ~~Fix the changelog’s link to the Consumer release record so the release ZIP can be built~~ | done | [Changelog](../CHANGELOG.md) · `e5e707125` |
 | 4 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
