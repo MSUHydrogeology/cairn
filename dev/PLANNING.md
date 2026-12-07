@@ -29,21 +29,23 @@ Open follow-ups are the [scientific governance item](https://github.com/MSUHydro
 
 ## v0.11
 
-Moved from v0.10 by the Maintainer, 2026-12-02.
+Focus (Maintainer, 2026-12-07): first make sure everything Cairn has built is well built and used as it should be, then unattended operation and the monitoring Dashboard. A few tools may be retired; that is not the aim. Step 0 unblocks the release ZIP, steps 1 and 2 run in order, and `any` rows fit wherever there is room before the cut.
 
-- A cooperative budget guard and unattended loop: [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md).
-- Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. [Accepted proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
-- Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace. [Trial](plans/2026-11-20-layout-page-trial.md)
-- Remove `upgrade --documentation-plan-moved` once v0.8 leaves the two-release upgrade window.
-- Host security tools as a second layer, never a replacement: turn them on for Cairn (Maintainer's settings), tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers (Maintainer, 2026-12-04). [Strategy note](strategy/2026-12-04-claude-host-security-tools.md)
-- How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
-- Revisit whether to offer the Consumer after trying it on a larger adopter workflow. [v0.10 trial](release/consumer.md#scientific-fixture-trial)
-- Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps. [#112](https://github.com/MSUHydrogeology/cairn/issues/112)
-- Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components. `dev/tools/meter.py` is 6,309 lines and `dev/tools/pulse.py` 1,878 (`wc -l` at `22ec4c4fc`): "near unmaintainable, even by AI" (Maintainer, 2026-12-05).
-- Assess every tool in `dev/tools/` for its usefulness: whether it is used, whether it works, and whether it needs further investment. Size is one part of that, not the main question (43 Python files, 45,618 lines by `wc -l` at `fe78dc8a8`) (Maintainer, 2026-12-05). The Meter and Pulse row above is part of this.
-- Make `session-end --prepare-handoff` make sure no reflection goes unread and no takeaway is lost: it names every reflection no handoff owner has read yet, whatever its date; the owner reads them before writing its own and moves each takeaway to a permanent tracked home before the prune. Home, started 2026-12-05: the [living takeaways note](strategy/2026-12-05-claude-reflection-takeaways.md) (Maintainer: "Like maybe a living reflections takeaways strategy note?"). Today only `dev/reflections/README.md` says to read them, the prune deletes them unopened, and v0.10 gave a home only to Maintainer corrections and [five watched problems](measurement/lifecycle-recurrences.md). Maintainer, 2026-12-05: "The prepare handoff should make sure no reflections go unread"; "takes those 'takeaways' and puts them somewhere permanent". Basis: [learning-from-use note](strategy/2026-12-02-claude-learning-from-use.md).
-- Review the closing steps of `session-end --handoff`, which look little used: the tracker read by `dev/tools/evolution_infer.py` and the prompt to file improvements upstream. In the Maintainer's run of 2026-12-05, all four trackers it read showed no incident inside their windows, and it skipped six other `dev/measurement/` files as not trackers. Decide for each step whether to use it, change it or retire it (Maintainer, 2026-12-05). Part of the `dev/tools/` assessment above.
-- Fix the changelog’s link to the Consumer release record so the v0.11 release ZIP can be built. [Changelog](../CHANGELOG.md)
+| Step | Item | Next | Record |
+|---|---|---|---|
+| 0 | Fix the changelog’s link to the Consumer release record so the v0.11 release ZIP can be built | queued | [Changelog](../CHANGELOG.md) |
+| 1 | Assess every tool in `dev/tools/`: whether it is used, whether it works, and whether it needs further investment; size is one part of that, not the main question | queued; an assessment note first, then a proposal for each change it finds | counts in `461b10751` |
+| 1 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | queued; with the assessment above | line counts and the Maintainer's words in `f97399497` |
+| 1 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued; with the Meter row above | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
+| 1 | Make `session-end --prepare-handoff` make sure no reflection goes unread and no takeaway is lost: it names every reflection no handoff owner has read yet, and the owner reads them and moves each takeaway to the living note before the prune | queued; needs a proposal | [living takeaways note](strategy/2026-12-05-claude-reflection-takeaways.md) · [learning-from-use note](strategy/2026-12-02-claude-learning-from-use.md) · the Maintainer's words in `fd7c6fe23` |
+| 1 | Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream | queued; with the assessment above | run output in `a70acc9ce` |
+| 1 | Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | queued; turning them on is the Maintainer's repository settings | [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
+| 1 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | queued | [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
+| 2 | A cooperative budget guard and unattended loop | accepted; plan next, after the Meter row in step 1 | [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md) |
+| 2 | How the Maintainer delegates decisions, with the unattended work above | queued | [#84](https://github.com/MSUHydrogeology/cairn/issues/84) |
+| 2 | Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot | accepted; plan next | [Accepted proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md) |
+| any | Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace | ready to implement | [Trial](plans/2026-11-20-layout-page-trial.md) |
+| any | Remove `upgrade --documentation-plan-moved` once v0.8 leaves the two-release upgrade window | queued | none yet |
 
 ## Deferred follow-ups
 
