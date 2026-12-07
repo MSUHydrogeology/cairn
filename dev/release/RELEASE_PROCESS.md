@@ -373,11 +373,24 @@ triaged: in-scope items fixed, deferrals homed. Sweep F is the final pre-flight.
 
 ## After the tag
 
-An Implementation agent runs the [Consumer module](../modules/consumer.md)
-first after each release tag, outside the release gate. The module owns the
-start conditions, safeguards, checks, and release record. Keep the pre-cut
-sweep in effect while the Consumer is unavailable and preserve the sweep's
-other jobs. The Consumer also removes archived plans that no live document names.
+The first work of the next version is a Consumer pass. The pass is not part
+of the release gate: a release never waits for it.
+
+1. **Put the pass at the top of the next version's board.** When you reconcile
+   the release board, add "Run the Consumer's pass after the vX.Y.Z tag" as the
+   first row of the next version's table in `dev/PLANNING.md`. Its record is
+   the [Consumer module](../modules/consumer.md) and the
+   [Consumer record](consumer.md).
+2. **Run it first.** An Implementation agent runs the
+   [Consumer module](../modules/consumer.md) first after each release tag,
+   before other work in the next version. The module says when the pass may
+   start, what it must not touch, which checks it must pass and what it
+   records.
+3. **Remove unused archived plans.** The same pass also removes archived plans
+   that no live document names.
+
+Keep the pre-cut sweep in effect while the Consumer is unavailable and preserve
+the sweep's other jobs.
 
 ## Adding a sweep type
 
