@@ -114,7 +114,7 @@ Row 32 held, not cut: the moved test would sit in test_lockfile_provenance, whic
 
 ## Sweep cdef38a4ce548212d9bb441f4d1e004c4a9a351d
 
-Pass: v0.9.1 rule cuts, from dev/proposals/2026-12-03-claude-consumer-rule-cuts.md (Maintainer: accepted 14 rows, declined rows 12 and 15; those two stay as they were). Cuts are in 06ff5293b; each rule line below is given at its starting path:line in the parent. Repo and template copies of dev/agent_collaboration.md are listed separately.
+Pass: v0.9.1 rule cuts, from dev/proposals/archive/2026-12-03-claude-consumer-rule-cuts.md (Maintainer: accepted 14 rows, declined rows 12 and 15; those two stay as they were). Cuts are in 06ff5293b; each rule line below is given at its starting path:line in the parent. Repo and template copies of dev/agent_collaboration.md are listed separately.
 No test changed, so the before and after collections are the same set.
 
 - 2026-12-03 | remove | dev/rules/conventions.md:17 | Rule-cuts proposal row 1 (Maintainer: accepted 14, declined 12 and 15): override of A:288; A:288 governs after the cut | a plan or agent relies on the override, or a plan cites a limit that differs from A:288
