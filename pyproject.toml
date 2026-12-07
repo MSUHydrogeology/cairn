@@ -199,6 +199,7 @@ patterns = [
     "test_replacement_tools",
     "test_rules_folder_offer",
     "test_reference_scripts",
+    "test_reference_model_graph",
     "test_fork_advisory",
     "test_deleted_tracked_markdown",
     "test_practice_modules",
@@ -214,6 +215,11 @@ patterns = [
 # Release-only test files run on their named hosts at certification. Routine graph runs omit these
 # files. Focused work on release tooling can name the affected checks. A file of
 # RELEASE_EXCLUDED_TESTS must remain Mac-only.
+
+[[tool.test_graph_roster.release_only]]
+hosts = ["mac"]
+reason = "Run both groundwater translations through the installed test graph before release."
+patterns = ["test_reference_model_graph"]
 
 [[tool.test_graph_roster.release_only]]
 hosts = ["mac"]

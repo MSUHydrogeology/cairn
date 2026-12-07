@@ -36,6 +36,8 @@ revisions. Use `python` on one invocation and `matlab` on the other.
     dev/tools/test_graph.py dev/tools/test_graph_run.py dev/tools/test_graph_plugin.py \
     dev/tools/test_graph_certify.py dev/tools/test_graph_coverage.py \
     dev/tools/test_graph_environment.py dev/tools/test_graph_roster.py \
+    dev/tools/test_graph_plugins.py dev/tools/test_graph_matlab.py \
+    dev/tools/test_graph_matlab_runner.m \
     dev/tools/test_coupling.py dev/tools/repo_root.py |
     tar -xf - -C "$project"
   git -C "$project" add -- README.md SPEC.md cases src tests benchmarks dev/tools
@@ -70,6 +72,8 @@ The cross-language comparison helps locate translation differences.
 
 Record the source and tool revisions, runtime versions, commands and native
 case counts with a verification run. Record each benchmark against its own
-runtime's measurements. Use the Python graph from the independently
-initialized Python repository. For MATLAB, use the native test command
-until the graph supports MATLAB collection and file results.
+runtime's measurements. Both exports use the installed graph from their own
+repository. On a licensed Mac, run the reusable check from the Cairn checkout
+with `python -B reference-model/verify_graph.py python matlab`. It builds
+independent temporary repositories from the direct translations and checks
+that a tracked case edit invalidates only its guarding test file.

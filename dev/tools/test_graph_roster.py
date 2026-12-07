@@ -118,13 +118,37 @@ def load_tiers(config: Path = CONFIG) -> list[dict]:
     return tiers
 
 
+def native_test_paths(root: Path, *, tracked_paths=None) -> set[str]:
+    """Read native membership from configured scopes and Git, independently of collection."""
+    parsed = test_graph.read_pyproject(root) or {}
+    tool = parsed.get("tool", {})
+    graph = tool.get("test_graph", {}) if isinstance(tool, dict) else {}
+    if not isinstance(graph, dict) or not graph.get("plugins"):
+        return set()
+    config = test_graph.load_config(root / "dev/tools")
+    if tracked_paths is None:
+        result = test_graph._run_git(root, ["ls-files", "--stage", "-z", "--", "tests"])
+        if result.returncode:
+            raise ValueError("the tracked native test roster could not be read")
+        names = set()
+        for entry in result.stdout.split(b"\0"):
+            mode, delimiter, path = entry.partition(b"\t")
+            fields = mode.split()
+            if delimiter and len(fields) == 3 and fields[0] in (b"100644", b"100755") and fields[2] == b"0":
+                names.add(path.decode("utf-8"))
+        tracked_paths = names
+    return {path for path in tracked_paths if path.startswith("tests/") and
+            test_graph.test_plugin(path, config) not in (None, "pytest")}
+
+
 def find_test_files(test_dir: Path = TEST_DIR) -> list[Path]:
-    """Every file pytest would collect as a test module, at any depth, sorted.
+    """Discover Python test modules and independently targeted native files.
 
     pytest collects ``test_*.py`` and ``*_test.py`` in subfolders too, so a
     file the check skipped would be a test with no tier. A ``*_test.py`` name
     matches no ``test_*`` pattern, so the check stops it until one is added."""
     found = set(test_dir.rglob("test_*.py")) | set(test_dir.rglob("*_test.py"))
+    found.update(test_dir.parent / path for path in native_test_paths(test_dir.parent))
     return sorted(p for p in found if "__pycache__" not in p.parts)
 
 
@@ -400,6 +424,7 @@ def certification_files(files: list[Path], *, host: str = "linux",
         chosen = [p for p in files
                   if _repo_path(p, test_dir) not in excluded
                   and p.stem not in independent
+                  and p.suffix == ".py"
                   and (release_hosts.get(p) is None
                        or host in release_hosts[p])]
     result = sorted(_repo_path(p, test_dir) for p in chosen)
@@ -534,7 +559,8 @@ def main(argv: list[str] | None = None, *, config: Path = CONFIG,
 
     if args.verb == "check":
         for stem in unplaced:
-            print(f"UNPLACED {stem}.py: add a pattern for it to {config.name}", file=err)
+            suffix = next(path.suffix for path in files if path.stem == stem)
+            print(f"UNPLACED {stem}{suffix}: add a pattern for it to {config.name}", file=err)
         for name, pattern in unused:
             print(f"UNUSED   {name}: pattern {pattern!r} places no test file (matches none, or an earlier tier owns them)", file=err)
         try:

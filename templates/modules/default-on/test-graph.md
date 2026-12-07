@@ -31,8 +31,9 @@ These findings do not change test selection or certification.
   loads its pytest plug-in as `dev.tools.test_graph_plugin`, and such a
   package would hide it.
 
-A project without Python tests can leave the tools unused, or remove the
-module with `modules_remove: [test-graph]` in its profile.
+A project can remove the module with `modules_remove: [test-graph]` in its profile.
+The module ships the registered Python and MATLAB runners together. Graph
+settings activate the native runners a project uses.
 
 ## Start
 
@@ -56,6 +57,32 @@ module with `modules_remove: [test-graph]` in its profile.
 
 Results live in the repository's Git folder, shared by its worktrees; nothing
 is committed.
+
+## MATLAB tests
+
+A MATLAB-only project uses Cairn's Python interpreter and an installed
+MATLAB runtime. Use `init --plugin matlab --setup setup_groundwater.m
+--canary tests/testPublic.m` for a new project with `tests/` and `src/`,
+or add the plugin table to existing graph settings.
+
+```toml
+[tool.test_graph.plugins.matlab]
+tests = "tests"
+setup = "setup_groundwater.m"
+canaries = ["tests/testPublic.m"]
+```
+
+Commit the setup file and inputs. MATLAB starts in the graph's private checkout.
+It reads a `% Promises:` block from the file that owns the behavior, a
+`% Guards:` list of exact repository paths from the test, and a `% Calls:`
+list of repository-relative callees from the caller's opening comment header.
+For example, a test that reads one case can guard `src/groundwater_solve.m`
+and `cases/verification/series.json`. Point the local environment's
+`CAIRN_MATLAB` at the installed launcher when it needs an explicit path.
+
+The existing graph commands apply to MATLAB and to mixed selections. The
+approved count covers their combined scope, including applicable canaries.
+`-n` controls pytest workers. The MATLAB path has been exercised on the Mac.
 
 ## Cairn's own parts
 

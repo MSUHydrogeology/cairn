@@ -26,3 +26,9 @@ skip_marker = ""
 skip_folder = ""
 skip_plugin = ""
 guard_marker = ""
+
+[tool.cairn_reference]
+canary = "tests/canary/test_import.py"
+affected = "tests/test_series.py"
+unaffected = "tests/test_demo.py"
+case = "cases/verification/series.json"

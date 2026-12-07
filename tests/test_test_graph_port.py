@@ -7,6 +7,8 @@ Guards:
 - dev/tools/test_graph_coverage.py
 - dev/tools/test_graph_environment.py
 - dev/tools/test_graph_certify.py
+- dev/tools/test_graph_plugins.py
+- dev/tools/test_graph_matlab.py::validate_report
 - dev/tools/graph_release.py
 
 Whole-file guard reasons:
@@ -16,6 +18,7 @@ dev/tools/test_graph_plugin.py — the fixture loads the plugin for launch and w
 dev/tools/test_graph_coverage.py — the fixture copies the coverage report implementation.
 dev/tools/test_graph_environment.py — the fixture copies the environment admission code.
 dev/tools/test_graph_certify.py — the fixture copies the shared verdict code.
+dev/tools/test_graph_plugins.py — the fixture exercises the registered pytest entry.
 dev/tools/graph_release.py — the release fixtures exercise the native receipt and candidate checks together.
 """
 
@@ -38,6 +41,47 @@ import pytest
 
 from tests._repo_root import repository_root
 from tests._windows_programs import make_symlink
+
+
+@pytest.mark.parametrize("defect", ["empty", "duplicate", "missing", "incomplete"])
+def test_native_report_requires_complete_case_outcomes(defect):
+    from dev.tools import test_graph_matlab, test_graph_run as runner
+
+    path = "tests/testSteady.m"
+    bound = {"driver": "/fixture/driver.m", "setup": "/fixture/setup.m"}
+    request = {
+        **bound, "commit": "a" * 40, "collect_only": False,
+        "files": [{"path": path, "absolute": f"/fixture/{path}"}],
+    }
+    runtime = {"matlabroot": "/runtime", "version": "26.1.0.3251617",
+               "release": "R2026a", "architecture": "maca64"}
+    cases = ["testSteady/first", "testSteady/second"]
+    source = {
+        "path": path, "origin": f"/fixture/{path}", "collected": cases,
+        "outcomes": [{"name": name, "passed": True, "failed": False,
+                      "incomplete": False, "duration": 0.01} for name in cases],
+    }
+    report = {**bound, **runtime, "protocol": 1, "commit": request["commit"],
+              "collect_only": False, "files": [source]}
+    valid = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
+    rows, reason = runner._fold_plugin("matlab", None, [path], 0, valid, config={})
+    assert not reason and rows[path]["outcome"] == "pass"
+
+    if defect == "empty":
+        source.update(collected=[], outcomes=[])
+    elif defect == "duplicate":
+        source["outcomes"][1]["name"] = source["outcomes"][0]["name"]
+    elif defect == "missing":
+        source["outcomes"].pop()
+    else:
+        source["outcomes"][0].update(passed=False, incomplete=True)
+        incomplete = test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
+        rows, _reason = runner._fold_plugin("matlab", None, [path], 1, incomplete, config={})
+        assert rows[path]["outcome"] == "fail"
+        return
+
+    with pytest.raises(ValueError):
+        test_graph_matlab.validate_report(json.dumps(report).encode(), request, {}, runtime)
 
 
 ROOT = repository_root(Path(__file__))
@@ -97,7 +141,7 @@ def graph_root(tmp_path, monkeypatch):
     (tmp_path / "dev/tools").mkdir(parents=True)
     (tmp_path / "tests/unit").mkdir(parents=True)
     for name in ("test_graph", "test_graph_run", "test_graph_plugin", "test_graph_certify",
-                 "test_graph_coverage", "test_graph_environment"):
+                 "test_graph_coverage", "test_graph_environment", "test_graph_plugins"):
         path = f"dev/tools/{name}.py"
         shutil.copyfile(ROOT / path, tmp_path / path)
     config = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -135,7 +179,7 @@ def _src_project(root):
     """A small adopter-style repository: a `src/` package, flat tests, a project pyproject."""
     (root / "dev/tools").mkdir(parents=True)
     for name in ("test_graph", "test_graph_run", "test_graph_plugin", "test_graph_certify",
-                 "test_graph_coverage", "test_graph_environment"):
+                 "test_graph_coverage", "test_graph_environment", "test_graph_plugins"):
         shutil.copyfile(ROOT / f"dev/tools/{name}.py", root / f"dev/tools/{name}.py")
     (root / "src/sample").mkdir(parents=True)
     (root / "src/sample/__init__.py").write_text("def value():\n    return 1\n", encoding="utf-8")

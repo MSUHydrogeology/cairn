@@ -1353,7 +1353,7 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
         ),
     ],
     # Successor of the retired `testing-discipline` module (2026-12-01): the
-    # test graph's seven tools and the advisory coupling report (its source
+    # test graph's tools and the advisory coupling report (its source
     # keeps the team-gated path, as for `work-intents`).
     "test-graph": [
         InstallSpec("default-on/test-graph.md",
@@ -1364,6 +1364,12 @@ _MODULE_MAPPINGS: dict[str, list[InstallSpec]] = {
                     "dev/tools/test_graph_run.py", verbatim=True),
         InstallSpec("default-on/test_graph_plugin.py",
                     "dev/tools/test_graph_plugin.py", verbatim=True),
+        InstallSpec("default-on/test_graph_plugins.py",
+                    "dev/tools/test_graph_plugins.py", verbatim=True),
+        InstallSpec("default-on/test_graph_matlab.py",
+                    "dev/tools/test_graph_matlab.py", verbatim=True),
+        InstallSpec("default-on/test_graph_matlab_runner.m",
+                    "dev/tools/test_graph_matlab_runner.m", verbatim=True),
         InstallSpec("default-on/test_graph_certify.py",
                     "dev/tools/test_graph_certify.py", verbatim=True),
         InstallSpec("default-on/test_graph_coverage.py",
