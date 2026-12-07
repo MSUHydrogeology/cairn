@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Cairn adds one short shipped guide for validation: a project keeps a list of its scientific objectives, the check that judges each, and the reference for it. The guide names three checks (solved right, unchanged, right science) and ships as text, not as a tool or a pass-or-fail gate. Validation runs are not in the test graph; small known-solution cases may be ordinary tests (decision 2). The guide's vocabulary follows decision 1: with the recommended split, "verification" means solved right and "validation" means right science, and the file and title take the name the Maintainer picks.
+Cairn adds one shipped guide that helps an adopter design its own validation, driven by the science and well researched: a clear structure (objectives, the check that judges each, its reference) across three checks (solved right, unchanged, right science), centred on identifying and designing appropriate synthetic cases, meaning small made-up inputs whose correct answer is known in advance. It draws on published verification and validation practice, decides none of the project's choices, ships as text with no tool or pass-or-fail gate, and keeps validation runs out of the test graph. The one open decision for the Maintainer is the guide's vocabulary (decision 1).
 
 Proposed paths: `templates/modules/team-gated/validation.md` (the module and its install wiring are the plan's to name).
 
@@ -93,3 +93,15 @@ I read the proposal, the strategy note's validation section, `templates/modules/
 ## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
 
 All six findings accepted. 1 and 2: the summary now says which vocabulary follows decision 1 and that only small known-solution cases may be in the graph. 3: held-out data is labelled Cairn's advice, with the too-few-data case. 4: acceptance is named in the guide text and the run record; Decision 3 is narrowed to release notes. 5: header lists the protected-surfaces rule. 6: the plan's acceptance step requires an adopter to run the worked example.
+
+## Maintainer addition -- 2026-12-07
+
+The Maintainer, verbatim, asked whether the validation guide should likewise help adopters design their validation: "Yes, the validation guide should be exactly that. Both it and the benchmarking guide should be driven by the science. They should be well-researched and offer clear structures to help the adopters design their own implementations, and identify appropriate cases to develop,"
+
+Folded in, following the revised design note ([note](../strategy/2026-12-07-claude-benchmarking-and-validation.md), `c64055381`, `1bcaa7cf9`):
+
+- **Purpose.** The guide helps an adopter design its validation and identify the cases to develop. It does not choose them.
+- **Centre: solved right.** The guide helps a project pick case types whose exact answer the code did not compute and says what each catches and cannot: an analytic solution; a manufactured solution (choose the answer, derive the source term, check the code recovers it); a conservation, symmetry or bound identity; a limiting or degenerate case; a convergence test (the error falls at the method's stated order); a metamorphic relation for code with no exact answer; comparison with another code. For each case the project names the plausible error it would catch (a reversed sign, a unit slip, an off-by-one boundary), uses the smallest size that exercises it, fixes the tolerance before the run with its basis, and breaks the code on purpose once to show the case can fail.
+- **Unchanged and right science** stay short: a pointer to the shipped result check, and design questions for fit (metrics stated before the run, several thresholds, missing data, fit data kept apart from judge data, who accepts a poor fit and where it is recorded).
+- **Researched.** The guide draws on the sources the note lists: Oberkampf and Roy (2010), Roache (1998), Salari and Knupp (Sandia SAND2000-1444), Refsgaard and Henriksen (2004), Kanewala and Bieman (2014), Chen et al. (2018), Klemeš (1986) and Bennett et al. (2013). The note checked their publisher or index records and abstracts, not the full texts, so the guide's author reads each in full before the guide relies on a specific passage, and the guide cites by the record the note gives. This also answers the earlier finding that the held-out-data advice had no source.
+- **Decisions.** Decisions 2 and 3 (small cases in the test graph; release-note status) are withdrawn as the Maintainer's and are posed in the guide as questions each project answers; my earlier recommendations on them are not the guide's content. Only decision 1 (words) remains; the Maintainer's words did not address it, and the recommended LHM split stands until they say otherwise.
