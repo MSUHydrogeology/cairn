@@ -8,7 +8,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 - **Latest release:** Cairn [0.10.0](https://github.com/MSUHydrogeology/cairn/releases/tag/v0.10.0) came out on 2026-12-05, DOI [10.5281/zenodo.24866156](https://doi.org/10.5281/zenodo.24866156). Earlier releases are described in the [changelog](../CHANGELOG.md), and their DOIs are in [`CITATION.cff`](../CITATION.cff).
 - **Now:** work is on v0.11, on the `0.11-dev` branch. Its focus and its work list, in order, are in the v0.11 section below.
-- **Future:** no release after v0.11 is planned yet. Work that waits on an outside event is under "Deferred follow-ups" below: an outside adopter's interview and trial, the conda-forge vulnerability lookup, and the evaluation of Cairn Plain Language in late January 2027.
+- **Future:** v0.12 takes up unattended operation and the monitoring Dashboard. Work that waits on an outside event is under "Deferred follow-ups" below: an outside adopter's interview and trial, the conda-forge vulnerability lookup, and the evaluation of Cairn Plain Language in late January 2027.
 
 ## Waiting on you
 
@@ -16,7 +16,7 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## v0.11
 
-Focus (Maintainer, 2026-12-07): first make sure everything Cairn has built is well built and used as it should be, then unattended operation and the monitoring Dashboard. A few tools may be retired; that is not the aim. Step 0 comes first (the Consumer's pass after the v0.10.0 tag, and the fix that unblocks the release ZIP), steps 1 and 2 run in order, and `any` rows fit wherever there is room before the cut.
+Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 comes first (the Consumer's pass after the v0.10.0 tag, and the fix that unblocks the release ZIP), then step 1. `any` rows fit wherever there is room before the cut; the Maintainer wants the layout-page trial done in this release.
 
 Completed rows removed so far: 1.
 
@@ -31,11 +31,16 @@ Completed rows removed so far: 1.
 | 1 | Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream | queued; with the assessment above | run output in `a70acc9ce` |
 | 1 | Host security tools as a second layer, never a replacement: turn them on for Cairn, tell adopters to do the same, measure overlap with Cairn's checks on real history, then audit the weight of Cairn's scanner wrappers | queued; turning them on is the Maintainer's repository settings | [Strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
 | 1 | Revisit whether to offer the Consumer after trying it on a larger adopter workflow | queued | [v0.10 trial](release/consumer.md#scientific-fixture-trial) |
-| 2 | A cooperative budget guard and unattended loop | accepted; plan next, after the Meter row in step 1 | [proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md) |
-| 2 | How the Maintainer delegates decisions, with the unattended work above | queued | [#84](https://github.com/MSUHydrogeology/cairn/issues/84) |
-| 2 | Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot | accepted; plan next | [Accepted proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md) |
 | any | Adopter layout-page trial: prepare a new draft and matched trial tasks in the approved workspace | ready to implement | [Trial](plans/2026-11-20-layout-page-trial.md) |
 | any | Remove `upgrade --documentation-plan-moved` once v0.8 leaves the two-release upgrade window | queued | none yet |
+
+## v0.12
+
+Focus (Maintainer, 2026-12-07): unattended operation and the monitoring Dashboard, moved from v0.11.
+
+- A cooperative budget guard and unattended loop. Accepted; its plan is next, after v0.11's Meter work. [Proposal](proposals/2026-11-05-codex-budgeted-unattended-work.md)
+- How the Maintainer delegates decisions, with the unattended work above: [#84](https://github.com/MSUHydrogeology/cairn/issues/84).
+- Cairn Dashboard: build the local release-board reader, then run its four-view visual pilot. Accepted; its plan is next. [Proposal](proposals/2026-12-03-codex-local-dashboard-first-view.md)
 
 ## Deferred follow-ups
 
