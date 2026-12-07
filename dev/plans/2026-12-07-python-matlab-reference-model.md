@@ -1,7 +1,7 @@
 # Plan: Build the Python and MATLAB groundwater reference projects
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-python-matlab-reference-model.md
-**Status**: ready-to-implement
+**Status**: implementing
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [conventions](../rules/conventions.md), and [scientific verification](../agent_collaboration.md#verification).
@@ -136,3 +136,26 @@ complete per-file results and input invalidation in the reference layout.
 ## Response to plan review -- Codex (Implementation) -- 2026-12-07
 
 Accepted P1 through P4. The plan names the scientific discriminators and the complete native, benchmark, Python graph and collection evidence. The license startup check passed. Native execution and results remain part of implementation.
+
+## Scientific evidence before implementation
+
+The shared specification and cases are fixed at `9be30ffe`. The author
+audited 14 complete inputs, six refinement predictions, six held-out
+observations and both benchmark workloads.
+
+I received a separate check from the independent scientific verifier.
+They read the committed fixtures, integrated the face resistances and
+sources and used a discrete sine transform and an independent
+continuum image series. The series case gave 1 m²/day to round-off.
+The planted arithmetic-interface answer gave 1.043478 m²/day and failed
+the same 9.095 × 10⁻¹³ m²/day limit. The recharge offset was +0.00390625 m
+at each center. Equal zones, off-center pumping, mirrored flow and the
+well-on-face controls matched the reference.
+
+Halving the cell width reduced errors by factors of 4.238 and 3.875.
+Halving the time step reduced errors by 1.981 and 1.990. The verifier
+confirmed both limits on interference from the other error source.
+The six held-out points scored 0.052440265841064 m, below 0.125 m.
+Both benchmark cases met their independent head and water-budget limits.
+These checks used analytical and arithmetic probes. The native suites,
+public entry points and timing runs still need to be exercised.
