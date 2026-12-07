@@ -4,12 +4,15 @@
 Guards:
 - tests/verify_reference_graph.py
 - dev/tools/test_graph_matlab.py
+- dev/tools/test_graph_matlab_runner.m
 
 Whole-file guard reasons:
 tests/verify_reference_graph.py — the public verifier builds independent
   projects and drives the installed graph commands for both languages.
 dev/tools/test_graph_matlab.py — the MATLAB graph run checks runtime binding
   and records the selected native file results.
+dev/tools/test_graph_matlab_runner.m — the installed driver collects and runs
+  the selected MATLAB test files through MATLAB's test API.
 """
 
 from pathlib import Path

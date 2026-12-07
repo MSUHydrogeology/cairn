@@ -5,6 +5,8 @@
 Promises:
 - The run command writes the SPEC.md CSV tables with every required row and
   binary64 round-trip precision.
+- The run command refuses a nonfinite final time before creating its output
+  directory.
 - The plot command writes an SVG with positive-time head profiles and labeled
   exact overlays for the demo.
 """

@@ -64,19 +64,26 @@ def _prepare(source, revision, language, work):
     return project
 
 
-def _status(project, path, *, stale):
-    output = _graph(project, "test_graph_run", "status")
-    filename = Path(path).name
-    reports = [line.strip() for line in output.splitlines() if line.startswith(f"  {filename}:")]
-    if stale and any(line.startswith(f"{filename}: stale") for line in reports):
-        return
-    graph = project / ".git/test-graph" / f"graph-{sys.platform}.json"
-    data = json.loads(graph.read_text(encoding="utf-8"))
-    if not stale and data["files"].get(path, {}).get("pass") and all(
-            line.startswith(f"{filename}: green") for line in reports):
-        return
-    expected = "stale" if stale else "current and passing"
-    raise AssertionError(f"expected {path} to be {expected}\n{output}")
+def _check_states(project, expected):
+    """Read the exported project's installed graph and check exact file states."""
+    source = """\
+import json
+from pathlib import Path
+from dev.tools import test_graph, test_graph_run as runner
+
+root = Path.cwd()
+config = test_graph.load_config(root)
+store = runner.find_store(root)
+board = runner.read_board(store, runner.pytest_hash(root, config=config), config=config)
+tree, ids = test_graph.read_worktree(root, config)
+report = runner.board_report(board, tree, ids, config=config)
+print(json.dumps({path: info["state"] for path, info in report["files"].items()}))
+"""
+    states = json.loads(_run(project, sys.executable, "-B", "-c", source))
+    for path, required in expected.items():
+        actual = states.get(path, "missing from the report")
+        if actual != required:
+            raise AssertionError(f"expected {path} to be {required}, got {actual}")
 
 
 def verify(source, language):
@@ -91,8 +98,8 @@ def verify(source, language):
         affected, unaffected = probe["affected"], probe["unaffected"]
         named = list(dict.fromkeys([probe["canary"], affected, unaffected]))
         _graph(project, "test_graph_run", "run", "--files", *named)
-        _status(project, affected, stale=False)
-        _status(project, unaffected, stale=False)
+        current = {affected: "green", unaffected: "green"}
+        _check_states(project, current)
 
         case = project / probe["case"]
         original = case.read_bytes()
@@ -104,14 +111,12 @@ def verify(source, language):
         selected = _graph(project, "test_graph", "select", "HEAD^", "HEAD").splitlines()
         if selected != [affected]:
             raise AssertionError(f"expected just {affected}, got {selected}")
-        _status(project, affected, stale=True)
-        _status(project, unaffected, stale=False)
+        _check_states(project, {**current, affected: "stale"})
 
         _git(project, "revert", "--no-edit", "HEAD")
         if case.read_bytes() != original:
             raise AssertionError("the fixture revert did not restore the case")
-        _status(project, affected, stale=False)
-        _status(project, unaffected, stale=False)
+        _check_states(project, current)
         print(f"{language}: {len(named)} recorded files, case selection and reuse passed at {revision}")
 
 

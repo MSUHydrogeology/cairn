@@ -19,7 +19,7 @@ dev/tools/test_graph_coverage.py — the fixture copies the coverage report impl
 dev/tools/test_graph_environment.py — the fixture copies the environment admission code.
 dev/tools/test_graph_certify.py — the fixture copies the shared verdict code.
 dev/tools/test_graph_plugins.py — the fixture exercises the registered pytest entry.
-dev/tools/graph_release.py — the release fixtures exercise the native receipt and candidate checks together.
+dev/tools/graph_release.py — the Python release fixture exercises receipt replay and candidate checks together.
 """
 
 import ast

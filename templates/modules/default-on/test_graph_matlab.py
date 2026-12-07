@@ -306,7 +306,14 @@ def _files(rows, request):
 
 
 def validate_report(raw, request, identity, runtime):
-    """Return normalized evidence only when the report matches the bound request."""
+    """Return normalized evidence only when the report matches the bound request.
+
+    Promises:
+    - Match the acquisition, runtime, driver, setup and exact requested files.
+    - Require distinct collected cases and exactly one outcome per case for
+      execution, or no outcomes for collection alone.
+    - Refuse malformed or foreign reports with ValueError.
+    """
     if not isinstance(raw, bytes) or len(raw) > _REPORT_LIMIT:
         raise ValueError('MATLAB report exceeds its limit or is not bytes')
     try:
