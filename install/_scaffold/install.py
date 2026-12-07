@@ -1363,6 +1363,7 @@ def _substitute_module_inventory(text: str, modules: list[str]) -> str:
 def _reconcile_generated_blocks(
     text: str, modules: list[str], *, kind: str,
     legacy_seeds: dict[str, dict[str, str]] | None = None,
+    retired_inventory: dict[str, set[str]] | None = None,
 ) -> str:
     """Reconcile marked module entries while preserving edits and completion.
 
@@ -1428,7 +1429,8 @@ def _reconcile_generated_blocks(
         r"(?m)^" + re.escape(item_start) + r"([a-z0-9-]+) -->")
     closer_pattern = re.compile(
         r"^" + re.escape(item_end) + r"([a-z0-9-]+) -->$")
-    entries: dict[str, tuple[str, str]] = {}
+    retired = retired_inventory or {}
+    entries: dict[str, tuple[str, str | None]] = {}
     close_ends: dict[str, int] = {}
     matches: list[re.Match[str]] = []
     active: tuple[str, int, re.Match[str]] | None = None
@@ -1451,11 +1453,11 @@ def _reconcile_generated_blocks(
             if name in entries:
                 raise ModuleDiscoveryConflict(
                     f"duplicate {kind} entry for {name}; save the files and reconcile manually")
-            if name not in _MODULE_DISCOVERY:
+            if name not in _MODULE_DISCOVERY and name not in retired:
                 raise ModuleDiscoveryConflict(
                     f"unknown {kind} entry for {name!r}; save its contents and "
                     "remove the marked entry manually, then retry")
-            canonical = renderer(name)
+            canonical = None if name in retired else renderer(name)
             entries[name] = (block, canonical)
             close_ends[name] = block_end
             matches.append(opener_match)
@@ -1503,6 +1505,13 @@ def _reconcile_generated_blocks(
                     "before adopting")
     additions: list[str] = []
     for name, (block, canonical) in entries.items():
+        if name in retired:
+            if block not in retired[name]:
+                selected.add(name)  # Keep the original span in place, byte for byte.
+                print(f"  note: the retired inventory entry {name} is kept: its text matches no "
+                      "Cairn release from v0.7.0 on, so it may be yours; check it by hand.",
+                      file=sys.stderr)
+            continue
         if name in selected:
             if block == canonical:
                 continue
@@ -1528,6 +1537,8 @@ def _reconcile_generated_blocks(
         if name in selected:
             chunks.append(body[match.start():block_end])
         cursor = block_end
+        if name in retired and name not in selected and body.startswith("\n", cursor):
+            cursor += 1  # Remove the released entry's own line ending.
     chunks.append(body[cursor:])
     reconciled = "".join(chunks).rstrip()
     if additions:

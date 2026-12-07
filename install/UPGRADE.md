@@ -465,6 +465,7 @@ location. The old setting is `incident_log_path`.
     dev/measurement/coordination_incidents.md
     dev/measurement/coordination_log.md
     dev/incident_log.md
+    dev/coordination_log.md
 
 Before opening a configuration file or a named document, use existing safe
 file operations to establish that it is a regular file inside the upgrade
