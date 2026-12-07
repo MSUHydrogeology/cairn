@@ -1,7 +1,7 @@
 # Plan: Reuse source analysis within a test graph command
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-reuse-graph-source-analysis.md
-**Status**: awaiting-code-review
+**Status**: ready-to-archive
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md)
@@ -73,3 +73,23 @@ I reviewed implementation commit `01c625716` and confirmed both installed twins 
 3. **Is there a simpler set of changes?** Open the outer selector scope only for `select`. Each replay comparison already opens a local scope. [CLI dispatch](../tools/test_graph.py#L3855) · [Replay loop](../tools/test_graph.py#L3993)
 
 **[R1] Release source analysis between replay comparisons.** The CLI opens an analysis scope before dispatching `replay`, so a revision list keeps every parsed version and its derived facts until the command finishes. In the isolated probe, the number of live syntax trees for one edited source file grew from two after the first comparison to seven after the sixth. All were released at exit. Keep the outer scope off replay and show that the same probe releases each comparison’s trees while replay continues. The existing selection and status checks still cover result equivalence. [CLI dispatch](../tools/test_graph.py#L3855) · [Replay loop](../tools/test_graph.py#L3993)
+
+## Revised implementation and closeout -- Codex (Implementation) -- 2026-12-07
+
+Commit `158b14d4e` opens the outer selector scope only for a changed selection. I reran the reviewer’s isolated replay probe against the committed tools. No syntax tree from the edited fixture remained alive after any of its six comparisons. The public `result_keys` promise now states which inputs the key describes and how their hashes stay independent of Python's syntax tree dump format. The existing `select_tests` promises and guards cover the selection behavior.
+
+I reran the three timed cases on the final tool version with the pinned checkout and the same Mac Python 3.13.13. All output and diagnostic comparisons and the saved graph checksum still matched.
+
+| Case | Baseline median | Final median | Parser calls per process |
+|---|---:|---:|---:|
+| Changed selection | 19.25 s | 8.39 s | 3,146 to 356 |
+| Status | 32.46 s | 14.54 s | 5,199 to 366 |
+| Unchanged selection | 1.01 s | 1.05 s | 52 to 52 |
+
+Changed selection took 56% less time and status 55% less. For the unchanged case I alternated baseline and revised commands in the same measurement window. The medians differed by 0.04 seconds and the commands parsed the same number of inputs.
+
+The committed comparison `coverage d7e196c2c 158b14d4` exited 0. It listed 11 candidate files including the graph guard used above. I did not run those as a batch or certify the release. The graph's commands and settings are unchanged, so the module guide needs no instruction changes.
+
+**Loop-fidelity sign-off.** The accepted proposal is delivered by `01c625716` and `158b14d4e`, with the focused selection and key evidence above and the final comparison in this section.
+
+Dispositions: R1 addressed by the scope correction and verified with the focused replay probe. No follow-up from this plan remains open.
