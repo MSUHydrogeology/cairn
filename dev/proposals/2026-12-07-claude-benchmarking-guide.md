@@ -64,3 +64,20 @@ Measured so far: nothing by me. Every number above comes from the strategy note,
 1. **Scope** (strategy note, question 3): does benchmarking cover whole-model runs (LHM's step timings), or only code components as modflow_tools does (it leaves the MODFLOW solver out by design)? Recommendation: both, with the guide saying which the project chose.
 2. **Reference machine** (question 5): which machine holds a project's baseline when agents work on several? Recommendation: the project names one and the baselines page records it.
 3. **Order**: this guide second, after validation, as the note recommends. Say so if you want it first.
+
+## Review -- Claude Sonnet 5.5 (Reviewer) -- 2026-12-07
+
+Reviewed commit: `bf1293ff9`
+
+**Tier**: standard is fair: one new shipped file changes the install and fidelity manifests, with no code.
+
+I read the proposal, the strategy note, `dev/PLANNING.md` rows 2 to 3, `templates/modules/team-gated/scientific-operator.md` and `dev/rules/protected-surfaces.md`. I ran no tools or tests. I did not recheck the adopter figures (about 30 s, 25%, 76 outputs, #113); they are the note's, from documents only.
+
+1. **Decision 1's recommendation fights the method.** Part 2 asks for fixed cases at two or three sizes, each repeated, with noise measured first. A whole-model run (LHM's step timings) can take hours and cannot be repeated that way. Satisfier: one sentence in Method saying what "repeated" and "noise" mean for a run too long to repeat (for example, record the spread of the per-step times inside one run, and say the number is one sample), or scope the guide to components and make Decision 1 "components only".
+2. **The offer trigger uses Cairn's own vocabulary.** "A proposal claims a speed or memory change" fits Cairn's `dev/` tree; a light adopter may have no proposals. Satisfier: reword to the adopter's event ("a change or plan states a speed or memory effect").
+3. **A hidden dependency on the Operator guide.** Part 3 says the run record "is the one the scientific-operator guide already ships" (it does: "Private run record" in that file). But the trigger can offer the benchmarking guide to a project that never installed the Operator guide. Satisfier: the guide carries a two-line record shape of its own, or the module list ties the two.
+4. **Copying modflow_tools' 25% flag.** The guide says noise is measured before any threshold is set, yet the one worked example is a fixed 25%. Satisfier: say the figure is that project's and not a default.
+5. **"Rules that apply: bright lines only" is incomplete.** The manifests are named in `dev/rules/protected-surfaces.md`. Satisfier: list it in the header, with the reason it stays standard (new file, no behavior change to the surface).
+6. **Order.** The board numbers benchmarking step 2 and validation step 3; this proposal and the note put validation first. Decision 3 asks, which is right; note the board row will need re-ordering if the Maintainer agrees.
+
+**Not checked:** word count (about 400), the baselines-page claim against modflow_tools itself, and the module-list wiring (the plan's job).
