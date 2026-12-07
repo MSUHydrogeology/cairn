@@ -16,16 +16,18 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 ## v0.11
 
-Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 comes first (the Consumer's pass after the v0.10.0 tag, and the fix that unblocks the release ZIP), then step 1. `any` rows fit wherever there is room before the cut; the Maintainer wants the layout-page trial done in this release.
+Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well built and used as it should be. A few tools may be retired; that is not the aim. Step 0 comes first (an adopter's graph-runner defect, the Consumer's pass after the v0.10.0 tag, and the fix that unblocks the release ZIP), then step 1. `any` rows fit wherever there is room before the cut; the Maintainer wants the layout-page trial done in this release.
 
 Completed rows removed so far: 1.
 
 | Step | Item | Next | Record |
 |---|---|---|---|
+| 0 | Fix the graph runner refusing to record results when git-ignored files, such as macOS `.DS_Store`, sit in a code root; reported by LHM on 0.10.0 | queued; a defect in the shipped release | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) |
 | 0 | Run the Consumer's pass after the v0.10.0 tag; the release procedure puts it first after each tag, and none is recorded for v0.10.0 | queued; an Implementation agent with an independent reviewer | [Consumer module](modules/consumer.md) · [record](release/consumer.md) · [release procedure](release/RELEASE_PROCESS.md) |
 | 0 | Fix the changelog’s link to the Consumer release record so the v0.11 release ZIP can be built | queued | [Changelog](../CHANGELOG.md) |
 | 1 | Assess every tool in `dev/tools/`: whether it is used, whether it works, and whether it needs further investment; size is one part of that, not the main question | queued; an assessment note first, then a proposal for each change it finds | counts in `461b10751` |
 | 1 | Revisit the Meter and the Pulse tool to make sure they are built carefully; they may need splitting into components | queued; with the assessment above | line counts and the Maintainer's words in `f97399497` |
+| 1 | Make the test graph work in any language: trace promises and run tests beyond Python and pytest; requested by the Maintainer, reported by LHM for its MATLAB model core | queued; a design note first, starting from the [promise-graph note](strategy/2026-11-30-claude-the-promise-graph.md) | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
 | 1 | Record plan costs completely: refresh the Meter before archiving, rewrite stale archived cost tables, and include proposal-stage steps | queued; with the Meter row above | [#112](https://github.com/MSUHydrogeology/cairn/issues/112) |
 | 1 | Make `session-end --prepare-handoff` make sure no reflection goes unread and no takeaway is lost: it names every reflection no handoff owner has read yet, and the owner reads them and moves each takeaway to the living note before the prune | queued; needs a proposal | [living takeaways note](strategy/2026-12-05-claude-reflection-takeaways.md) · [learning-from-use note](strategy/2026-12-02-claude-learning-from-use.md) · the Maintainer's words in `fd7c6fe23` |
 | 1 | Review the closing steps of `session-end --handoff`, which look little used: the tracker check in `dev/tools/evolution_infer.py` and the prompt to file improvements upstream | queued; with the assessment above | run output in `a70acc9ce` |
