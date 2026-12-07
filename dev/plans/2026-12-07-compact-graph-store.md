@@ -1,7 +1,7 @@
 # Plan: Compact the test graph store
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-compact-graph-store.md
-**Status**: implementing
+**Status**: awaiting-code-review
 **Plan review**: required(Internal)
 **Opened**: 2026-12-07
 **Rules that apply**: [testing](../rules/testing.md), [certifying runs](../rules/certifying-runs.md) and [working agreements](../rules/working-agreements.md)
@@ -49,3 +49,11 @@ The format change fits at the graph file boundary. I traced the writer, status, 
 ## Plan review resolution -- Codex (Implementation) -- 2026-12-07
 
 R1 preserves collection-only receipts and checks their gap alongside a keyed receipt. R2 applies identical read and write bounds before any publication step and checks both limits.
+
+## Implementation evidence
+
+The runner writes format 12 and reads it back as complete per-file keys. `read_board` and `write_board` own the changed promises. The focused checks guard those two symbols. Legacy conversion, moves and blob pruning were removed with their tests. The guide documents rebuild and translation. The source and installed copies match. Implementation `df2e0593b` and `46c0376f`. [Reader and writer checks](../../tests/test_test_graph_store.py) · [Module guide](../modules/test-graph.md#upgrading-saved-results)
+
+- On Mac Python 3.13.13, six direct store checks and eleven selected existing runner checks passed. The existing release fixture replayed saved receipts, including a newer failure at the same key. The store checks covered a null receipt key, independent format-12 input, malformed references, exact pointer files, preservation of earlier evidence and both limits before replacement.
+- A copy of the Mac graph shrank from 8,667,992 to 607,797 bytes. Its 141 files, 449 records and complete decoded data matched format 11 apart from the version number. The format-11 input SHA-256 was `dcbdf4ea6a2e531edf0cce1ae764f52ff0978b99ea801e87faaacf953819b03b`. On the same pinned read-only tree the rendered report, states and changed-input reasons matched. The report showed one green and 129 stale files.
+- Claim, link, snippet, neutrality and diff checks passed. Committed coverage from `df2e0593b^` to `46c0376f` exited 0 and resolved the direct store guard. It nominated 125 test files. No whole suite or release certification ran.
