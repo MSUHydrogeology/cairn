@@ -10,7 +10,7 @@
 
 ## Summary
 
-Cairn should offer benchmarking and validation as two short guides that help an adopter design its own benchmarking and its own validation. They are not a framework, not a tool, and not part of the test graph. Each guide is driven by the science: it draws on the published practice for its kind of check, gives a clear structure to design with, and centres on designing appropriate synthetic cases (small made-up inputs whose correct answer is known in advance). What a project needs depends on its science, data, machines and budget, so the guides pose the design questions and decide none of them. **Benchmarking** asks "how fast and how large?" against the code's own earlier numbers. **Validation** asks "does the code meet its scientific objectives?" against known answers or observations, through three checks: solved right, unchanged, right science. Both reuse the run record the Operator guide already ships. No Cairn tool until two adopters need the same one. This note authorizes no work.
+Cairn should offer benchmarking and validation as two short guides that help an adopter design its own benchmarking and its own validation. They are not a framework, not a tool, and not part of the test graph. Each guide is driven by the science: it draws on the published practice for its kind of check, gives a clear structure to design with, and centres on designing appropriate synthetic cases (small made-up inputs whose correct answer is known in advance). What a project needs depends on its science, data, machines and budget, so the guides pose the design questions and decide none of them. **Benchmarking** asks "how fast and how large?" against the code's own earlier numbers. **Validation** asks "does the code meet its scientific objectives?" against known answers or observations, through three checks: solved right, unchanged, right science. Both reuse the run record the Operator guide already ships. No Cairn tool until two adopters need the same one. Cairn develops both guides against its small reference model, where every right answer is known. This note authorizes no work.
 
 ## The question
 
@@ -23,6 +23,8 @@ This revision follows that direction. Choices the first draft made for adopters 
 ## Method
 
 I read, at Cairn `21209ab12`: the [Operator](2026-12-02-claude-operator-role.md), [promise-graph](2026-11-30-claude-the-promise-graph.md) and [adoption-levels](2026-12-02-claude-adoption-levels.md) notes, the archived [scientific-operator plan](../plans/archive/2026-12-04-codex-scientific-operator.md), the shipped guide, `templates/core/OPERATOR.md`, #19 and #113. In LHM at `9e8e2e977`: `RULES.md`, `dev/rules/run_rules.md`, `dev/rules/model_runs_for_plans.md`, `docs/theory/verification.rst`, the user guide's timing options, and the openings of the run-comparison, snow-evaluation, exchange-timing and benchmark-case documents. In modflow_tools at `11e1129f`: `tests/benchmarks/README.md`, `tests/benchmarks/baselines.md`, the pytest settings, `docs/user_guide/verifiability.md`, the CLI reference and its mass-balance check.
+
+For "How Cairn develops the guides" (added later on 2026-12-07 by Claude Fable 5.2) I read the [reference-model note](2026-12-07-claude-reference-model-in-many-languages.md), the two guide proposals' evidence plans, and the Python and MATLAB reference-projects proposal with its second review at `62caebc76` on `0.10.1-dev`.
 
 Not done: I ran nothing, and read docs, not the comparison or scoring code. I did not search modflow_tools' tests for analytic cases, or look for LHM timing records outside Git. For the published sources under "Research the guides draw on", I checked each one's publisher or index record (authors, venue, volume, pages, DOI) and its abstract or table of contents, but did not read the full texts. The recommendation is wrong if a third adopter's checks fit none of these categories.
 
@@ -81,6 +83,19 @@ Two design guides, each with the same shape: what the check is for, a structure 
 
 **Residual risk.** The objectives list can become paperwork; a long catalogue of case types can read as a checklist to complete rather than a menu to choose from.
 
+## How Cairn develops the guides
+
+The reference model is a one-dimensional groundwater model that Cairn keeps for its own development and does not ship. Its specification fixes every right answer, including which checks ought to exist. Cairn uses the Python and MATLAB copies in four ways. All four wait on the reference-projects proposal, which is awaiting the Maintainer's Decision on `0.10.1-dev`.
+
+1. **Work each guide's design once.** Cairn fills in the validation guide's list (each objective, the check that judges it, its reference) and the benchmarking guide's five parts for the reference model. The validation proposal says its worked example must be run before the guide claims it works; Cairn can now run it without waiting for an adopter.
+2. **Measure what each case type catches.** Plant one known defect at a time in a copy: a reversed pumping sign, a wrong conductance at the join between zones, a cell index off by one, a wrong time-step factor, a unit slip. Record which cases fail. The guide's statements of what each case type "catches and cannot" then rest on a measured table as well as the literature. The first row exists: in the review's probe, a parabola-shaped answer gave only round-off error (2e-15 to 7e-14) on every grid, so it cannot measure a convergence rate. For benchmarking, plant a slowdown whose cost grows with the square of the size, and a faster change that gives a wrong answer. Record whether the designed benchmark shows the first and refuses the second.
+3. **Try the guide on a fresh agent.** Give an agent that has not seen the specification one copy of the model without its tests, with the guide, and ask it to design the checks. Compare its design with the specification: the case types it found, those it missed, and any case that cannot fail. Repeat with the MATLAB copy to see whether the guide depends on the language. Revise the guide where the design went wrong.
+4. **Measure the benchmarking method's own advice.** On the Mac, in each language, record how many warm-up runs pass before times settle and how much repeats differ. The guide's advice on warm-up, repeats and noise then has one measured example per language.
+
+**What the reference model cannot show.** It is one small model with one kind of physics on one processor. It says nothing about memory at real size, reading and writing large files, or parallel runs. Its synthetic observations show the validation procedure, not skill against a real system. So each guide is also read against one real project: modflow_tools' baselines page for benchmarking, as the proposal says, and LHM's verification page for validation. Only counts and findings from those enter Cairn's record.
+
+**Residual risk.** A list of planted defects becomes a target. A guide revised until its designs catch every one is fitted to this model. Keep some planted defects from the guide's author until the end, which is the same split the validation guide teaches.
+
 ## Research the guides draw on
 
 Checked 2026-12-07 against publisher, OSTI, Crossref or index records and each work's abstract or table of contents. I did not read the full texts. The guide author reads each one in full before the guide relies on a specific passage. Each entry says what the record supports.
@@ -104,9 +119,10 @@ Checked 2026-12-07 against publisher, OSTI, Crossref or index records and each w
 
 ## Open questions
 
-1. Word choice, for the Maintainer: adopt LHM's split, where "verification" means solved right and "validation" means right science, or keep "validation" for all three checks? The Maintainer's 2026-12-07 words did not address this.
+1. Is the development work above added to the two accepted proposals? It is more evidence work than their evidence plans name, so it is the Maintainer's to add.
+2. May a shipped guide's worked example describe the reference model in words, given that adopters do not receive the model?
 
-The earlier questions 2 to 5 (graph placement of small cases, whole-model or component benchmarks, recording a poor-fit acceptance and release status, the reference machine) are now each adopter's, posed in the guides above.
+The word choice is settled: the Maintainer chose the standard split on 2026-12-07 ("verification" means solved right, "validation" means right science). The earlier questions 2 to 5 (graph placement of small cases, whole-model or component benchmarks, recording a poor-fit acceptance and release status, the reference machine) are now each adopter's, posed in the guides above.
 
 ## Fold-up note
 
