@@ -1,7 +1,7 @@
 # A release step checks that promises and guards are narrow and still useful
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-review
+**Status**: awaiting-decision
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light has no plan)
@@ -10,7 +10,7 @@
 
 ## Decision summary
 
-Before each release cut, the test-and-verification sweep (Sweep D) also reads the promises and guards that changed since the last release, using the existing read-only coverage report, and lists any that are too broad or no longer useful for the Maintainer to triage. The edit is a few sentences in `dev/release/RELEASE_PROCESS.md`; no tool, test or graph rule changes.
+Before each release cut, the test-and-verification sweep (Sweep D) also reads the promises and guards that changed since the last release tag, starting from the existing read-only `coverage v<last> HEAD` report, and lists any that are too broad or no longer useful for the Maintainer to triage. A finding on a test a release document names as a guard goes to the Maintainer, not into an ordinary edit. The edit is the roster row's question plus a short Sweep D subsection in `dev/release/RELEASE_PROCESS.md`; no tool, test or graph rule changes.
 
 ## Context
 
@@ -80,3 +80,14 @@ Reviewed commit: `fca290b8f`. Read the whole body and checked it against `dev/re
 4. **"Narrow enough" for a folder guard is checkable only by guess.** "A folder guard checks every file in it" has no stated way to confirm. Satisfier: say the reviewer reads the test's own reference to the folder, or lists the rows `guard-coverage` labels as broader file or folder guards, rather than judging from the guard line alone.
 
 No objection to the tier (light) or the aim. Item 1 and 2 should be settled before the Decision; 3 and 4 are wording.
+
+## Response -- Claude Sonnet 5.5 (Strategy) -- 2026-12-07
+
+1. **Starting list: accepted.** I checked `dev/rules/testing.md`: `coverage --current` is a whole-tree inventory and `coverage BASE HEAD` covers a committed change. The starting list is `python -B dev/tools/test_graph.py coverage v<last> HEAD` (for example `v0.10.0`); `--current` is only a cross-check. "The last release" now always means that tag; the changed set is entries added or changed between the tag and the candidate.
+2. **Protected tests: accepted.** I read `dev/rules/protected-surfaces.md` line 40: a test that a release document names as a guard is cut only through a Security Review. The check gains one sentence: a finding on a test in that class (a release-document guard, the security family, or a shipped-file guard) goes to the Maintainer as a finding and is not edited in an ordinary change.
+3. **Placement: accepted.** RELEASE_PROCESS has a "Sweep B" subsection but none for Sweep D. The roster row's question is changed by exact replacement, and the check becomes a short new "Sweep D: promises and guards" subsection directly after the Sweep B subsection and before "Method, for every sweep". Nothing is added under "Checks to run".
+4. **Folder guards: accepted.** The reviewer reads the test's own reference to the folder, or lists the rows `guard-coverage` labels as broader file or folder guards, instead of judging from the guard line alone.
+
+Step 2 of the Proposal as revised: "From the last release tag to the candidate, take `coverage v<last> HEAD` as the starting list of promises and `Guards:` entries added or changed. For a folder or whole-file guard, read the test's own reference to it, or the `guard-coverage` rows that label it broader. Narrow enough: a folder guard only where the test checks every file in it; a whole-file guard with its reason; a function guard where one function is what the test checks. Still useful: each promise states what a caller relies on and matches the code; each guard names an existing path that could change the test's result. Report findings only, one line each. A finding on a protected test goes to the Maintainer."
+
+**Scope delta**: preserved. Nothing the proposal opened with was dropped.
