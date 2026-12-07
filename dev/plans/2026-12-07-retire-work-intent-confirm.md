@@ -1,7 +1,7 @@
 # Plan: Retire interactive work-intent commit confirmation
 
 **Source proposal**: dev/proposals/archive/2026-12-07-codex-retire-work-intent-confirm.md
-**Status**: ready-to-implement
+**Status**: awaiting-code-review
 **Plan review**: required(Internal + Internal Security Review)
 **Opened**: 2026-12-07
 **Rules that apply**: [protected surfaces](../rules/protected-surfaces.md), [testing](../rules/testing.md) and [working agreements](../rules/working-agreements.md).
@@ -63,3 +63,27 @@ I found no security blocker. Removing the terminal prompt leaves one existing re
 ## Response to plan reviews -- Codex (Implementation) -- 2026-12-07
 
 Accepted both reviews. The plan names the two live coordination documents and identifies the Git commit checks that need new evidence. The override check includes the overlapping-path warning. No tests dedicated to the prompt were found.
+
+## Implementation evidence
+
+Implementation commit `7040b0120` removed the terminal prompt and its two
+private helpers and kept the existing refusal and override. The committed
+coverage comparison completed. All five shipped and self-hosted pairs match.
+The retirement search found the old prompt at the previous revision and no
+live copy after the change. The published and installed guidance describes
+the compatibility behavior. The scoped prose checks passed. The content scan
+found no flags across 197 audited text files.
+
+Six disposable Git probes under Cairn Python 3.13.13 confirmed that the
+exact old setting blocks under both configuration paths. Explicit warning
+mode, an unrecognized value, malformed JSON and a stale claim all warned
+and allowed the commits.
+
+In a disposable macOS repository with a real controlling terminal, the
+old setting immediately refused the commit with the existing block
+message. The overlap warning named the staged file. The one-commit override
+let Git commit and still showed that warning. The prompt did not appear.
+
+The scoped graph command ran `tests/test_intents.py` on macOS using Cairn
+Python 3.13.13. All 16 tests passed in 16.95 seconds, including fresh
+overlap in warning and block modes, the override and the committer's own claim.
