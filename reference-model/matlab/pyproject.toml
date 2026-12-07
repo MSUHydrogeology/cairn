@@ -3,6 +3,7 @@ roots = [
     {path = "tests", kind = "tests"},
     {path = "src", kind = "code"},
     {path = "cases", kind = "code"},
+    {path = "benchmarks", kind = "code"},
 ]
 pytest_config = "pyproject.toml"
 root_files = ["SPEC.md", "setup_groundwater.m"]
