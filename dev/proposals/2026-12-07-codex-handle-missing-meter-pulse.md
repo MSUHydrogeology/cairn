@@ -24,3 +24,20 @@ Bring the startup failure under the existing CLI error handling. With Pulse miss
 ## Shown working
 
 Use the isolated copy to check the JSON status response and one JSON refresh receipt, with no traceback or local path. Use the existing synthetic Meter report check for the normal Pulse path and confirm the shipped copy matches. The check uses no configured Meter or provider data. [Meter tests](../../tests/test_meter.py#L269)
+
+## Review -- Codex (Internal Proposal Reviewer) -- 2026-12-07
+
+**Tier**: usual
+
+The fix restores Meter's existing unavailable response at the command boundary. I ran the committed Meter in an isolated copy without Pulse. Both `--json` and `refresh --json` exited 1 with no standard output and a traceback on Python 3.13.13. I did not read live Meter data or run a refresh with Pulse installed. [Startup](../tools/meter.py#L65) · [Command boundary](../tools/meter.py#L6208)
+
+**Foundations**
+
+1. **Should this happen as framed?** Yes. Restore the existing clean response in the light tier.
+2. **How does it fit the project?** Status and refresh already have distinct unavailable receipts. Keep the neighboring-file lookup and existing module use.
+3. **Best alternative.** Check for a missing file in the launcher. That would leave later load failures outside the existing response.
+4. **What would show it wrong?** A traceback or a changed response schema when Pulse is unavailable, or an ordinary report failing with Pulse present.
+
+**[R1] Cover the full startup dependency.** Moving only the initial load into `main` leaves another dependency at module scope. The `_fraction_text` alias reads from Pulse before `main` runs, and the archive imports Meter to reuse its report checks. Carry the missing-Pulse response through the entire startup and preserve the normal import path. The proposed isolated CLI checks and existing report check cover the result. [Module-level alias](../tools/meter.py#L4892) · [Archive import caller](../tools/archive.py#L118)
+
+**Briefing for the Maintainer.** This changes Meter's response to a missing dependency. It leaves the Meter and Pulse split for v0.11.
