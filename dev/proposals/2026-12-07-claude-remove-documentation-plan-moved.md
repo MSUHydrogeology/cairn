@@ -1,7 +1,7 @@
 # Remove `upgrade --documentation-plan-moved`
 
 **Author**: Claude Sonnet 5.5 (Strategy)
-**Status**: awaiting-decision
+**Status**: accepted
 **Review**: usual
 **Proposed tier**: light
 **Plan review**: none (light tier, no plan)
@@ -101,3 +101,17 @@ The Maintainer, verbatim: "Read the upgrade guide: the last two versions are sup
 The Maintainer, verbatim: "Removing the upgrade flag doesn't trigger a heavy review. Removing something that other security tools aren't based on is not a security risk". Only the Maintainer lowers a tier, and this lowers it. The proposal is now **light**: the Review rules make light the default, say a light proposal gets no plan "however wide the work", and say to take the lighter lane when in doubt; nothing here adds a place where outside input meets the system, and the one-review standard lane would add a plan this removal does not need. It takes no Security Review at any stage.
 
 What changes: wherever the proposal says "the plan", read "the implementing change", which carries the line-by-line list of the flag's callers in its commit body. Nothing now checks adopters' lockfiles for the `docs/` case. The safeguard for that case is the replacement guide row and the upgrade report message with its test (see the earlier note), which route such a project to the tagged v0.10 guide; no lockfile audit is claimed. The Decisions still asked are unchanged: accept the proposal as amended.
+
+## Decision -- Maintainer (scribed by Claude Haiku 5.5) -- 2026-12-07
+
+**Tier**: light
+
+**ACCEPTED.** The Maintainer's words, verbatim:
+
+> "Use the standard verification and validation split; accept 4, 5 and 8"
+
+This settles:
+
+- The proposal is accepted at its proposed tier (light), as it now stands: removal of `upgrade --documentation-plan-moved` in v0.11, with the tagged v0.10 guide as the bridge for any project whose documentation plan is still at `docs/`.
+- In the coordinator's numbered list, this is item 8.
+- The first clause of the quote answers the validation guide's vocabulary question, not this one.
