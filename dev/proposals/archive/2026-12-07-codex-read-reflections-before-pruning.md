@@ -14,9 +14,9 @@ Add one instruction to Cairn’s existing Goodnight routine. Before pruning, the
 
 ## Context
 
-The [living note](../strategy/2026-12-05-claude-reflection-takeaways.md) reports that the December 5 handoff removed 18 November reflections before an owner read them. Its author recovered 16 lessons from four surviving reflections. I checked the note and its creation in `6e8543be3`, not the underlying private files. The [learning-from-use note](../strategy/2026-12-02-claude-learning-from-use.md) had already identified the risk. The Maintainer specified all dates in `172f9e5d7`, suggested the living note in `fd7c6fe23`, and moved both handoff items to [v0.10.1 step 3](../PLANNING.md) in `6e1066231`.
+The [living note](../../strategy/2026-12-05-claude-reflection-takeaways.md) reports that the December 5 handoff removed 18 November reflections before an owner read them. Its author recovered 16 lessons from four surviving reflections. I checked the note and its creation in `6e8543be3`, not the underlying private files. The [learning-from-use note](../../strategy/2026-12-02-claude-learning-from-use.md) had already identified the risk. The Maintainer specified all dates in `172f9e5d7`, suggested the living note in `fd7c6fe23`, and moved both handoff items to [v0.10.1 step 3](../../PLANNING.md) in `6e1066231`.
 
-I traced both deletion paths. Preparation in [the session tool](../tools/session.py) creates the owner's scaffold and previews dated Markdown files older than the grace period, 14 days by default. Full handoff recomputes that set and unlinks its members. Its lock excludes other full handoffs. The [standalone pruner](../tools/prune_reflections.py) separately selects timestamped filenames with agent and role segments and keeps the latest 30 distinct dates by default. An old file of that form can qualify on both paths. Neither deletion path checks what the owner read.
+I traced both deletion paths. Preparation in [the session tool](../../tools/session.py) creates the owner's scaffold and previews dated Markdown files older than the grace period, 14 days by default. Full handoff recomputes that set and unlinks its members. Its lock excludes other full handoffs. The [standalone pruner](../../tools/prune_reflections.py) separately selects timestamped filenames with agent and role segments and keeps the latest 30 distinct dates by default. An old file of that form can qualify on both paths. Neither deletion path checks what the owner read.
 
 ## Proposal
 
@@ -36,7 +36,7 @@ A checklist or a later cutoff date leaves old unread files eligible. A “last h
 
 ## Documentation / doctrine surface
 
-Align the [published method](../../docs/methodology/session-routines.md), the [installed skill](../../templates/skills/session-end/SKILL.md) and its self-hosted copy, the reflections module and guide, and both copies of the session and standalone tools. Replace the current day-only reading instruction at its existing homes. Put Cairn's specific living-note destination in its project-owned Goodnight instructions. An adopter uses its own tracked lesson destination, such as an existing project note, and the existing permission route for an upstream draft. An installation without private reflections needs no note or invented lessons. The generic tool must work without Cairn's internal strategy tree. The [doctrine gate](../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence) applies to the method change. For the doctrine trigger, the living note identifies the same missed-reading problem in two agents' accounts. Check those reported observations against the recurrence or session-close synthesis criterion at plan review. Changed shipped Python and the private-file deletion boundary warrant the proposed heavy tier.
+Align the [published method](../../../docs/methodology/session-routines.md), the [installed skill](../../../templates/skills/session-end/SKILL.md) and its self-hosted copy, the reflections module and guide, and both copies of the session and standalone tools. Replace the current day-only reading instruction at its existing homes. Put Cairn's specific living-note destination in its project-owned Goodnight instructions. An adopter uses its own tracked lesson destination, such as an existing project note, and the existing permission route for an upstream draft. An installation without private reflections needs no note or invented lessons. The generic tool must work without Cairn's internal strategy tree. The [doctrine gate](../../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence) applies to the method change. For the doctrine trigger, the living note identifies the same missed-reading problem in two agents' accounts. Check those reported observations against the recurrence or session-close synthesis criterion at plan review. Changed shipped Python and the private-file deletion boundary warrant the proposed heavy tier.
 
 ## Evidence / verification plan
 
@@ -61,11 +61,11 @@ and both current prune paths. I did not open private reflections, run a
 handoff or prune, or run behavioral tests.
 
 1. **The published method needs an established doctrine trigger.** The
-   [living note](../strategy/2026-12-05-claude-reflection-takeaways.md#what-was-read)
+   [living note](../../strategy/2026-12-05-claude-reflection-takeaways.md#what-was-read)
    reports one December 5 prune. Its two named agents corroborate that event.
-   The earlier [learning note](../strategy/2026-12-02-claude-learning-from-use.md)
+   The earlier [learning note](../../strategy/2026-12-02-claude-learning-from-use.md)
    identifies the same risk and gives no second dated deletion. The
-   [doctrine gate](../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence)
+   [doctrine gate](../../../docs/methodology/rationale.md#how-the-doctrine-evolves-under-evidence)
    requires recurrence, qualifying session-close synthesis, or a recorded
    Maintainer classification of a single incident as high-risk. Name and
    substantiate the trigger before the doctrine Decision, or keep the
@@ -102,9 +102,9 @@ rule above to give each worktree the same deletion protection.
 
 ## Revision — use Cairn’s existing Goodnight routine
 
-The Maintainer clarified on December 7 that losing a reflection is low risk and does not need incident tracking. I recommend a single addition under Goodnight in [Cairn’s local routine](../rules/custom_session_routines.md#goodnight).
+The Maintainer clarified on December 7 that losing a reflection is low risk and does not need incident tracking. I recommend a single addition under Goodnight in [Cairn’s local routine](../../rules/custom_session_routines.md#goodnight).
 
-During handoff preparation, the designated owner looks across all dates for regular, untracked reflection files in this checkout. Before writing their own reflection, they read the written sections of any outstanding files and reread a file if its status is uncertain. They skip usage attachments and treat reflections as private data. They add useful lessons in their own words to the [living takeaways note](../strategy/2026-12-05-claude-reflection-takeaways.md), updating an existing row when appropriate. If reading or saving a lesson is still pending, the owner tells the Maintainer before the usual prune.
+During handoff preparation, the designated owner looks across all dates for regular, untracked reflection files in this checkout. Before writing their own reflection, they read the written sections of any outstanding files and reread a file if its status is uncertain. They skip usage attachments and treat reflections as private data. They add useful lessons in their own words to the [living takeaways note](../../strategy/2026-12-05-claude-reflection-takeaways.md), updating an existing row when appropriate. If reading or saving a lesson is still pending, the owner tells the Maintainer before the usual prune.
 
 **Scope delta**: preserved for reading across dates and keeping the lessons. **Scope delta**: lost for machine verification of reading and for enforcing it at deletion. **Disposition**: accept the owner’s judgment and the occasional reread. This revision withdraws the proposed receipt, fingerprints, verification gate, loss tracking, changes to either prune command, and changes to published doctrine or adopter installations. The earlier heavy-tier recommendation covered those changes. This revision proposes only the local prose edit.
 
@@ -115,3 +115,7 @@ During handoff preparation, the designated owner looks across all dates for regu
 **ACCEPTED.** The Maintainer approved the [local Goodnight revision](#revision--use-cairns-existing-goodnight-routine) in chat:
 
 > Go ahead with it
+
+## Implementation verification -- Codex (Implementation) -- 2026-12-07
+
+Implementation commit `ee9fb6bc7ffa8ebe5644d86cccd2e2a967fc2b99` adds the approved owner instruction to [Cairn’s Goodnight routine](../../rules/custom_session_routines.md#goodnight). I checked the commit against the accepted revision and the existing session-end skill pointer to the local Goodnight section. The implementer’s claim, link, snippet, neutrality and whitespace checks passed. This was a local prose change. No behavioral tests or live handoff ran, and no private reflections were read.
