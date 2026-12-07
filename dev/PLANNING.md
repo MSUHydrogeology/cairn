@@ -14,7 +14,6 @@ One line or row per item. Keep evidence, history, measurements and quotes in lin
 
 - **Waiting on Maintainer**: Turn on the security settings for Cairn's repository on GitHub (step 1 of the accepted host security proposal).
 - **Waiting on Maintainer**: Decide the [review guidance proposal](proposals/2026-12-07-claude-review-guidance-no-graph-changes.md) (light tier).
-- **Waiting on Maintainer**: Decide the [reference model proposal](proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md) (heavy tier).
 - **Waiting on Maintainer**: Decide the [release scope check proposal](proposals/2026-12-07-claude-release-scope-check.md) (light tier), and whether its first pass reads the whole tree.
 
 ## v0.10.1
@@ -47,7 +46,7 @@ Focus (Maintainer, 2026-12-07): make sure everything Cairn has built is well bui
 | 2 | Rebuild the Meter as one tool in components and retire Pulse | accepted at heavy tier; its plan follows the `session.py` split and the v0.10.1 cut | [proposal](proposals/2026-12-07-claude-meter-and-pulse-split.md) · [design note](strategy/2026-12-07-claude-meter-and-pulse-structure.md) |
 | 2 | Organize the tests by component after each split: the tests that call `session.py` first, then the Meter's | accepted at standard tier, full regroup; its plan follows the manifest audit and the split | [proposal](proposals/2026-12-07-claude-split-session-tests.md) |
 | 2 | Remove `upgrade --documentation-plan-moved` | accepted at light tier; ready to implement | [proposal](proposals/2026-12-07-claude-remove-documentation-plan-moved.md) |
-| 3 | Reference model: add R, C++, Fortran, C, Julia, Java, Rust and JavaScript, with a graph plugin for each | reviewed; awaiting the Maintainer's decision; starts after `0.10.1-dev` merges here | [proposal](proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md) · [note](strategy/2026-12-07-claude-reference-model-in-many-languages.md) · [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
+| 3 | Reference model: add R, C++, Fortran, C, Julia, Java, Rust and JavaScript, with a graph plugin for each | accepted at heavy tier; its plans start after `0.10.1-dev` merges here | [proposal](proposals/2026-12-07-claude-reference-model-in-eight-more-languages.md) · [note](strategy/2026-12-07-claude-reference-model-in-many-languages.md) · [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
 | 4 | Benchmarking guide: how well does the code perform? | accepted; its plan is next | [proposal](proposals/2026-12-07-claude-benchmarking-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) |
 | 5 | Validation guide: does the code meet its scientific objectives? | accepted; its plan is next | [proposal](proposals/2026-12-07-claude-validation-guide.md) · [design note](strategy/2026-12-07-claude-benchmarking-and-validation.md) · [#19](https://github.com/MSUHydrogeology/cairn/issues/19) |
 | 6 | Host security tools as a second layer beside Cairn's own checks | accepted; its plan is next; the Maintainer turns the settings on and reads the alerts | [proposal](proposals/2026-12-07-claude-host-security-layer.md) · [strategy note](strategy/2026-12-04-claude-host-security-tools.md) |
