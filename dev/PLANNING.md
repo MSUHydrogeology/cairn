@@ -21,7 +21,7 @@ Focus (Maintainer, 2026-12-07): a testing tool LHM can use, and defect fixes. An
 | Step | Item | Next | Record |
 |---|---|---|---|
 | 1 | Fix the graph runner refusing to record results when git-ignored files, such as macOS `.DS_Store`, sit in a code root; reported by LHM on 0.10.0 | queued | [#113](https://github.com/MSUHydrogeology/cairn/issues/113) |
-| 2 | Make the test graph work in any language: trace promises and run tests beyond Python and pytest; requested by the Maintainer, reported by LHM for its MATLAB model core | queued; a design note first, starting from the [promise-graph note](strategy/2026-11-30-claude-the-promise-graph.md) | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
+| 2 | Make the promise graph language-independent. It already reads promises from Python, Markdown and notebooks; its tests and its runner are Python and pytest only. MATLAB first, for LHM's model core | queued; a design note first, starting from the [promise-graph note](strategy/2026-11-30-claude-the-promise-graph.md) | [#114](https://github.com/MSUHydrogeology/cairn/issues/114) |
 | 3 | Fix the changelog’s link to the Consumer release record so the release ZIP can be built | queued | [Changelog](../CHANGELOG.md) |
 
 ## v0.11
