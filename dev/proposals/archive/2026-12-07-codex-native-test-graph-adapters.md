@@ -16,7 +16,7 @@ Give pytest, MATLAB and later frameworks one way to plug into the existing `test
 
 ## What exists
 
-Cairn’s selector and runner currently assume Python and pytest. On the Mac, MATLAB R2026a Update 2 discovered the expected case when given one tracked groundwater test file. The standalone MATLAB suite passed all 11 cases. LHM already has native tests and a path-order ambiguity between two copies of `unit_conversions.m`. These checks establish native inputs for the design. Mixed dispatch, certification and LHM graph runs are implementation evidence. [Selector](../../tools/test_graph.py) · [Runner](../../tools/test_graph_run.py) · [Groundwater evidence](../../plans/archive/2026-12-07-python-matlab-reference-model.md#implementation-evidence) · [LHM design note](../../strategy/2026-12-07-codex-matlab-promise-graph.md)
+Cairn’s selector and runner currently assume Python and pytest. On the Mac, MATLAB R2026a Update 2 discovered the expected case when given one tracked groundwater test file. The standalone MATLAB suite passed all 11 cases. LHM already has native tests and a path-order ambiguity between two copies of `unit_conversions.m`. These checks establish native inputs for the design. Mixed dispatch, certification and LHM graph runs are implementation evidence. [Selector](../../tools/test_graph.py) · [Runner](../../tools/test_graph_run.py) · [Groundwater evidence](../../plans/archive/2026-12-07-python-matlab-reference-model.md#implementation-evidence) · [LHM design note](../../strategy/archive/2026-12-07-codex-matlab-promise-graph.md)
 
 ## One graph and a common plugin contract
 
@@ -57,7 +57,7 @@ Proposed paths:
 
 Estimate **10–17 engineering person-days**, about **6–10 more** than the earlier named-run draft. Wiring plugins into dispatch and resume accounts for 3–5, the MATLAB plugin for 2–3, certification integration for 2–4, installation and permanent guards for 1–2, and integration evidence and review responses for 2–3. These are planning estimates. LHM had 213 tracked MATLAB files with test-prefixed names at `9e8e2e977`. Measure the eligible mixed roster and run time before the first-fill approval.
 
-Hold the v0.10.1 cut for full #114 evidence and fix the missing-Pulse refusal in parallel. If the cut date is fixed, bring #112 back to the Maintainer as the first candidate to move. [v0.10.1 board](../../PLANNING.md#v0101)
+Hold the v0.10.1 cut for full #114 evidence and fix the missing-Pulse refusal in parallel. If the cut date is fixed, bring #112 back to the Maintainer as the first candidate to move. [v0.10.1 board](https://github.com/MSUHydrogeology/cairn/blob/v0.10.1/dev/PLANNING.md#v0101)
 
 ## Review -- Codex (Independent Internal Proposal Reviewer) -- 2026-12-07
 
@@ -78,7 +78,7 @@ One graph is the strongest part of this design. Teams can guard a shared promise
 
 **[R3] Walk the adapter boundary through one different framework shape.** A future runner may build a package once and return one combined report. Describe how it associates collected cases and outcomes with the requested tracked files, and what happens when its report identifies only the package. This can be a short design example. It should use the same graph admission rules and keep framework-specific code behind the adapter. [Current file-based result key](../../tools/test_graph.py#L2874)
 
-**[R4] Include the small adopter changes the LHM trial needs.** The design note says LHM’s current `run_all.m` sets paths and runs the whole folder, and the latent-heat function has no marked promise. Name a tracked setup-only entry that both run paths can use, and include the narrow model promise and test guard declarations in the authorized trial. Use the existing scientific assertions. Check the conversion binding where the test calls the model so the negative trial uses the relevant path order. [LHM design note](../../strategy/2026-12-07-codex-matlab-promise-graph.md#what-i-checked) · [Reference setup-only entry](../../../reference-model/matlab/setup_groundwater.m)
+**[R4] Include the small adopter changes the LHM trial needs.** The design note says LHM’s current `run_all.m` sets paths and runs the whole folder, and the latent-heat function has no marked promise. Name a tracked setup-only entry that both run paths can use, and include the narrow model promise and test guard declarations in the authorized trial. Use the existing scientific assertions. Check the conversion binding where the test calls the model so the negative trial uses the relevant path order. [LHM design note](../../strategy/archive/2026-12-07-codex-matlab-promise-graph.md#what-i-checked) · [Reference setup-only entry](../../../reference-model/matlab/setup_groundwater.m)
 
 **Briefing for the Maintainer.** The adapter gives native runs shared selection and saved results. The existing standalone runs keep their scientific evidence either way. The decision is whether to take on the adapter and the LHM setup needed for evidence from both repositories. A grouped-report example can test the boundary now while the first release implements only MATLAB.
 

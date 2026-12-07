@@ -3,9 +3,9 @@
 **Author**: Codex (Strategy)
 **Model**: gpt-6.2-astra
 **Date**: 2026-12-07
-**Status**: promoted (→ [native test graph adapter proposal](../proposals/archive/2026-12-07-codex-native-test-graph-adapters.md))
+**Status**: promoted (→ [native test graph adapter proposal](../../proposals/archive/2026-12-07-codex-native-test-graph-adapters.md))
 **Type**: design-exploration
-**Surfaces this would feed**: v0.10.1 step 2 (shipped in [CHANGELOG](../../CHANGELOG.md)), issue #114, and a possible test-graph proposal.
+**Surfaces this would feed**: v0.10.1 step 2 (shipped in [CHANGELOG](../../../CHANGELOG.md)), issue #114, and a possible test-graph proposal.
 
 ## Summary
 
@@ -13,7 +13,7 @@ LHM already has native MATLAB tests. I recommend trying one of them through Cair
 
 ## What I checked
 
-I traced declaration reading, test discovery and saved-result keys in Cairn at `4639cb629`. The coverage reader accepts Markdown promise comments, including one in a notebook’s first Markdown cell. Test discovery accepts Python filenames matching pytest conventions. The guard reader expects a Python syntax tree, and the result-key builder starts from Python test files. Changing a filename filter alone would leave MATLAB files without the inputs needed to reuse a pass. The runner launches pytest and checks its collection and outcomes. [Selector and keys](../tools/test_graph.py) · [Runner and file verdicts](../tools/test_graph_run.py)
+I traced declaration reading, test discovery and saved-result keys in Cairn at `4639cb629`. The coverage reader accepts Markdown promise comments, including one in a notebook’s first Markdown cell. Test discovery accepts Python filenames matching pytest conventions. The guard reader expects a Python syntax tree, and the result-key builder starts from Python test files. Changing a filename filter alone would leave MATLAB files without the inputs needed to reuse a pass. The runner launches pytest and checks its collection and outcomes. [Selector and keys](../../tools/test_graph.py) · [Runner and file verdicts](../../tools/test_graph_run.py)
 
 I read LHM at commit `9e8e2e977`. Its graph configuration already includes its test folder and model code. I ran neither MATLAB nor pytest.
 
@@ -23,7 +23,7 @@ External-repo paths: `dev/tests/matlab/run_all.m`, `dev/tests/matlab/characteriz
 
 ## What belongs in the graph
 
-The graph gives each promise a source owner and records a verdict for each test file. A saved result is tied to its input hashes and the commit tested. Promise declarations and guards guide selection and coverage. A Python test and a MATLAB test can guard the same owner and keep their own file results. [Current graph](../modules/test-graph.md) · [Archived starting note](archive/2026-11-30-claude-the-promise-graph.md)
+The graph gives each promise a source owner and records a verdict for each test file. A saved result is tied to its input hashes and the commit tested. Promise declarations and guards guide selection and coverage. A Python test and a MATLAB test can guard the same owner and keep their own file results. [Current graph](../../modules/test-graph.md) · [Archived starting note](2026-11-30-claude-the-promise-graph.md)
 
 For the LHM trial, the model function could own one file-level `% Promises:` block covering the result and its units. The MATLAB test could name that file in a `% Guards:` list. Repository-relative paths distinguish same-named files. The test’s existing numerical assertions would still provide the evidence. The graph also needs the files used to produce it, including the shared comparison helper, the conversion function MATLAB resolved and the path setup. Those inputs can be declared for the trial. Inspect their resolved locations in the private checkout before reusing a result. This matters in LHM, which has a `unit_conversions.m` under both `frontend/` and `lhm/`.
 
