@@ -97,5 +97,5 @@ Done in v0.10.1: the specification was written and independently checked before 
 The Maintainer, 2026-12-07: "That list of languages looks good to me. This should become Step 2 so that it is ready for subsequent steps. Yes, each language will get a corresponding plugin built."
 
 1. **The other languages:** R, C++, Fortran, C, Julia, Java, Rust and JavaScript. SQL and Shell are left out: no numerical model is written in them.
-2. **Step 2 of v0.11,** ahead of benchmarking, validation and security, which use the model.
+2. **Ahead of benchmarking, validation and security,** which use the model. It was step 2 when the Maintainer said this; it is step 3 since the audits took step 1 the same day.
 3. **Each language gets a graph plugin,** tested on its copy of the model.
