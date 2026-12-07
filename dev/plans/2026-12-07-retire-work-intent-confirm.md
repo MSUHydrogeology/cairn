@@ -35,3 +35,15 @@ The [decision](../proposals/archive/2026-12-07-codex-retire-work-intent-confirm.
 | Step | Model | Tier | Replies | Weighted tokens | Test time | Agent turnaround |
 |---|---|---|---:|---:|---:|---:|
 | Plan total | unknown | unknown | unknown | unknown | unknown | unknown |
+
+## Plan review -- Codex (GPT-6.2 Sol, medium) -- 2026-12-07
+
+The plan can deliver the accepted retirement in two engine files and their callers. Clarify the documentation and the Git commit checks before implementation.
+
+1. **What already exists?** Both copies of `_intent/conflict.py` share the same configuration reader and the same refusal and override path. I compared the committed copies and found them identical.
+2. **Is the arc complete?** Include `dev/agent_collaboration.md` and `docs/methodology/coordination.md` explicitly. Both list the old mode. Document the compatibility mapping in both work-intent guides and preserve their separate authorship consent rule.
+3. **Is there a simpler set of changes?** Map the exact old value in the existing reader and use the existing block path. The canonical and legacy locations already feed that reader.
+
+**Finding.** `tests/test_intents.py` checks a two-session overlap when recording claims. Its Git commit checks cover unclaimed files, own claims, folder claims and release after commit. Clarify that the fresh overlap in warn and block modes, the explicit override, the old value from each config location, and the stale claim need focused Git commit evidence. Reuse the existing fixture and retain the standing tests. I found no prompt helper references in the committed tests, so record that there were no prompt-only tests to remove if the implementation inventory agrees.
+
+**Coverage.** I read the plan, Decision, engine, CLI, facade, guides and tests at `f4723e226`. I checked the retirement search against the existing prompt literal and `/dev/tty`, and searched separately for the old mode in the governing prose. I did not run behavior tests.
